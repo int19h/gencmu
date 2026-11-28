@@ -90,6 +90,12 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
     return { hash: fnv1a64(markdown), ...(names.dependencies && { names: names.dependencies }), dom };
   }
 
+  function lexDocument(markdown, document) {
+    const { text, positions } = extractGrammarText(markdown, document, unicode);
+    const result = pipeline.run(text, { features: new Set(), until: "lexical" });
+    return { text, positions, tokens: result.ok ? result.stages[0].output : null };
+  }
+
   function pipelineReadings(entry) {
     const documents = new Map();
     const active = [];
@@ -139,7 +145,7 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
         first : { readings }];
     }));
   }
-  return { compileDocument, compilePipeline, pipelineReadings, documentEntry, unicode };
+  return { compileDocument, compilePipeline, pipelineReadings, documentEntry, lexDocument, unicode };
 }
 
 function main() {

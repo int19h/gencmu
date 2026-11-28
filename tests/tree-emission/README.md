@@ -2,7 +2,17 @@
 
 `pairs.json` groups each valid case with a corresponding malformed case. A pair can add `controls` with related inputs and their own outcomes.
 
-Each pair names public manuals and headings that define its outcomes. The shape checker reads this file separately from the engine and notation fixtures. No library runs these cases. The checks cover fixture structure, and the outcomes await a runner.
+Each pair names public manuals and headings that define its outcomes. The shape checker reads this file separately from the engine and notation fixtures. The format 50 runner compares the recorded outcomes. The transition compiler test reads their source documents.
+
+## Pending feature
+
+A case with a group or try header can set `pending: "groups"`. The mark keeps the final expectation for the reader that supports groups.
+
+While support is pending, the runner reads the original document, including any bundled source before an overlay. The complete diagnostic and source position must match the notation reader's report. A different failure or a successful read fails the test.
+
+The `groups` mark requires a failure at a group or try header. The `groups-preheader` mark requires a failure at a rule clause before the first header. The clause and that header must belong to the same declaration.
+
+If the reader supports groups, remove every pending mark. Compare each full expectation. For a negative case, compare the actual failure phase and diagnostic cause. A mismatch fails the test.
 
 ## Inputs
 
@@ -25,6 +35,7 @@ Each case states its `outcome`. For a grammar, document or result error, `phase`
 | Outcome | `accept` | Parsing returns a result with `ok:true`. |
 | Outcome | `rejected` | Recognition finds no complete derivation. The result has `ok:false`, `error.kind:"rejected"`, and a null tree. |
 | Outcome | `ambiguous` | Parsing returns `ok:false` and `error.kind:"ambiguous"`. The error gives the tie or elision-only reason. |
+| Outcome | `reported` | Parsing returns `ok:false` and `error.kind:"reported"` with the chosen tree and its diagnostics. |
 | Outcome | `grammar` | The operation named by `phase` reports a grammar error. The phase determines whether a parse result exists. |
 | Outcome | `dom` | The notation reader returns the serialized grammar structure. |
 | Outcome | `invalid-dom` | The supplied document fails decoding or document validation. The loader returns a grammar error before the pipeline can parse. |
@@ -46,6 +57,16 @@ An assertion selects a location with a JSON Pointer, a slash-delimited path into
 `roundTrip` applies result assertions before serialization and after decoding. Each `references` entry gives the stage, reading, and node that the selected reference must resolve to.
 
 Reading zero uses the stage's chosen table in `root` and `nodes`. Entry `i` of the stage's `readings` array uses reading number `i + 1`.
+
+`trees` gives one or more tree expectations. Each expectation selects a stage by its zero-based index. A node selector gives the span in the result and either a rule name or a terminal. The tree must contain a node for every selector. An edge joins two such selectors. If `relation` is `"descendant"`, the edge allows an indirect child. Otherwise it requires a direct child.
+
+For a chosen reading, compare each tree expectation with the chosen tree. For ambiguity, compare the expectations with distinct reported readings of that stage. The order of the expectations is immaterial.
+
+`audit` lists the expected records from the JavaScript [group safety audit](../../docs/engine.md#the-safety-audit). Each listed rule requires every entry for that rule. Compare the complete records for those rules in any order.
+
+An audit requires a loaded pipeline. A failure during lowering, recognition or publication can still give an audit. Each reason allows only the evidence that it describes.
+
+Each clause has one classification reason and status. A separate pending requirement note can accompany that classification. Use the fields in the audit table.
 
 ## Document paths
 

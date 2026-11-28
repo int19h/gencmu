@@ -376,15 +376,13 @@ function generate50(grammar50) {
 
   const enginePath = "docs/engine.md";
   const engineText = fs.readFileSync(path.join(root, enginePath), "utf8");
-  const recognitionBlock = /(Recognition productions:\n\n```text\n)[\s\S]*?(\n```)/;
+  const recognitionBlock = /^(Bundled recognition productions:\n\n```text\n)[\s\S]*?(\n```$)/gmu;
+  if ([...engineText.matchAll(recognitionBlock)].length !== 1) {
+    throw new Error(`${enginePath}: expected one bundled recognition production block`);
+  }
   const syntaxPath = path.posix.join(path.posix.dirname(resources50.bundle.notation), "syntax.md");
   const listing = syntaxEbnf(resources50.documents[syntaxPath].dom);
-  const listingText = `Recognition productions:\n\n\`\`\`text\n${listing}\n\`\`\`\n\n`;
-  const conversionHeading = "### 9.3 Conversion and validation";
-  if (!engineText.includes(conversionHeading)) throw new Error(`${enginePath}: missing conversion heading`);
-  write(enginePath, recognitionBlock.test(engineText)
-    ? engineText.replace(recognitionBlock, (_whole, before, after) => before + listing + after)
-    : engineText.replace(conversionHeading, () => listingText + conversionHeading));
+  write(enginePath, engineText.replace(recognitionBlock, (_whole, before, after) => before + listing + after));
 
   const sources50 = Object.fromEntries(grammar50.sources.map(file =>
     [file, formatted50.get(file) ?? fs.readFileSync(path.join(root, file), "utf8")]));

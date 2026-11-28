@@ -422,7 +422,7 @@ The pass inspects leading directives in source order. For each directive, a wron
 
 Ordinary escape inspection applies the same restricted decoder to every `%names` path, including a misplaced directive's path. It never loads names data for that path. A misplaced `%names` fails later during reader conversion at the directive. The syntax grammar still recognizes ordinary directive operands. The handwritten bootstrap reader follows the same preamble pass.
 
-A document inherits the extra resources of its includers and adds its own declarations. The resulting set applies to all strings in that document and to its nested includes. Returning from an include restores the includer's set. A declaration in one sibling never affects another sibling. Resource selection is independent of stage selection, feature gates, and stage replacement.
+For each include, the loader combines the includer's current extra resources with those that the included document declares. The resulting set applies to all strings in that document and to its nested includes. Returning from an include restores the includer's set. A declaration in one sibling never affects another sibling. Resource selection is independent of stage selection, feature gates, and stage replacement.
 
 Normalized resolved paths identify resources. Repeated declarations of one path select it once. Lookup combines the selected standard file with all selected extras, without priority between files. Every extra uses the `unicode-names VERSION` header and the record syntax above. Its version must match the active core.
 
@@ -484,7 +484,7 @@ Corresponding stitching errors use common wording across libraries. A located me
 
 A duplicate rule names its earlier document as `%rule NAME is already defined, in DOCUMENT; %redefine-rule replaces a rule`. An invalid extension says `%extend-rule NAME extends a rule that is not defined before it`. An undefined constant dependency adds `; dependency $FROM → $MISSING` after its undefined-constant message.
 
-An undefined capture diagnostic uses the first unknown name in written clause order. Inspect the statement term, alternatives with their terms, conditions, message and output items. Visit each item in expression order.
+An undefined capture diagnostic uses the first unknown name in [written declaration order](#written-declaration-order).
 
 Stitch declarations in written order within each document run. Equal positions keep category order among rules, directives and constants. The loader rejects a duplicate resolution directive when it records that directive.
 
@@ -500,7 +500,7 @@ Within each binding phase, constant, type, and bound-value inspection use those 
 
 A rule resolves every retained and rewritten constant reference before type inspection. Its type inspection precedes bound-value inspection.
 
-Constant-reference inspection follows source clause order, including inside retained templates. Conditions precede the diagnostic message, suppression, and emission items. A test visits its symbol before its value operand or tag requirements, then continues to the next body symbol. Serialized DOM member order does not change this inspection order.
+Constant-reference inspection follows [written declaration order](#written-declaration-order), including inside retained templates. A test visits its symbol before its value operand or tag requirements. It then continues to the next body symbol. Serialized DOM member order does not change this inspection order.
 
 A pattern call visits its arguments before its attached children. Arguments include terms, requirements, body fragments, target lists, and nested patterns. Pattern context does not remove operands of union, intersection, or difference terms. Every term and condition container uses its semantic child order, regardless of JSON member order.
 
@@ -546,7 +546,7 @@ A predecessor remains an expression. Its other references use final definitions.
 
 This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects direct empty delimiters and invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
 
-Inspect delimiters, range endpoints and pattern values in written order. Include the statement term, each alternative with its body and term, the conditions, message, suppression and output items.
+Inspect delimiters, range endpoints and pattern values in [written declaration order](#written-declaration-order).
 
 A constant in a value test must resolve to a string (§9). The requirements of §9 that depend on the value of a constant apply there too. The loader applies these requirements to every definition of the stage. That includes a definition that a later `%redefine-rule` replaces, although its alternatives are then gone.
 
@@ -682,7 +682,15 @@ After expansion, only an instance owns each elidable optional of its expanded de
 
 A family argument is a rule reference, so the reference checks of this section cover it. A call can stand in a term, condition or output expression. The loader reports an undefined family rule at the definition that contains the call.
 
-Visit references in expanded rule order (§2.3), in written operand order within each definition. Visit the statement term, then each alternative with its body and term. Then inspect conditions, messages and output items. The first undefined name determines the error. The site of an extension's error comes from that extension.
+Visit references in expanded rule order (§2.3). Use [written declaration order](#written-declaration-order) within each definition. The first undefined name determines the error. The site of an extension's error comes from that extension.
+
+#### Written declaration order
+
+Visit head arguments before the rest of the declaration. After the head, visit the statement term first. Within each alternative, visit the body then its term. Visit operands within each body, term and clause in written order.
+
+In a plain rule, visit the alternatives before the rule clauses. In a grouped rule or rule of tries, visit the rule clauses before the headers. Within each group or tier, visit its bars before its local conditions.
+
+Use the positions of the owning declarations after stitching. A shared clause still precedes its bars. An extension keeps its own order. For example, a missing query target in a shared block precedes a missing call in the first group. Unless a rule states another order, use this order for competing group load errors.
 
 ### 2.3 Templates and instances
 
@@ -928,19 +936,19 @@ The second declaration fails even when nothing calls it. The first declaration h
 
 The loader first records declaration order, bindings, template signatures, and edits. It then resolves names, constants, and parameter binders and performs the flow analysis. It records only closed calls during instance discovery.
 
-Flow inspection and substitution report the first error in source order. They visit declarations by source position. Within a rule, visit the statement term, then each alternative with its body and term. Conditions follow the alternatives, then messages and output items. An exact-instance edit visits its head arguments before its clauses.
+Flow inspection and substitution report the first error in source order. They visit declarations by source position. Within a declaration, use [written declaration order](#written-declaration-order).
 
-The retained argument inspection uses this same order, including within each argument. It reports a condition's argument fault before an emission argument fault.
+The retained argument inspection uses this same order, including within each argument. A local group condition follows an emission clause before the header.
 
 The source pass visits declarations in source order. Every binding visits its instance call, including a binding that a later rebinding replaces. An exact-instance edit visits its head call before its body. A template head declares parameters and creates no instance.
 
-Within each retained definition, the pass uses the reference traversal of §2.2. It visits a call's arguments from left to right and finishes each argument before recording the enclosing call. Inner closed calls therefore precede outer closed calls.
+Within each retained definition, use [written declaration order](#written-declaration-order). It visits a call's arguments from left to right and finishes each argument before recording the enclosing call. Inner closed calls therefore precede outer closed calls.
 
 Calls that still contain parameters wait for substitution.
 
 The source pass records retained event indexes once for each owning history. Its per-declaration work does not search those histories again.
 
-The source pass finishes before the loader reads the discovery queue. Each new instance adds its effective expanded definitions to this first-in, first-out queue. Each definition includes its body, bag terms, conditions, diagnostics, suppression and emission. The loader uses the same reference traversal and inner-first argument walk there. A repeated key adds nothing, including a recursive reference.
+The source pass finishes before the loader reads the discovery queue. Each new instance adds its effective expanded definitions to this first-in, first-out queue. The loader uses the same declaration order and inner-first argument walk there. A repeated key adds nothing, including a recursive reference.
 
 Every output event stream starts with its existing defining event. Expansion does not promote an edit into a definition.
 
@@ -1075,6 +1083,8 @@ One guaranteed binding yields one node. Optional and repeated bindings yield ord
 An existential failure can reject only after the list ends. Retain outer bindings and correlated frames.
 
 A statement term evaluates its whole guard separately for each alternative. Any entry operand that reads a capture needs its binding on every route that reaches the operand. The term of one alternative cannot name a capture from another alternative.
+
+For an unordered group label, evaluate each predicate on every member. See [Group invocations and readings](#group-invocations-and-readings).
 
 ### 3.7 Ordered bags and demand
 
@@ -1233,7 +1243,7 @@ When an item reads a tested symbol, the recognizer produces the advanced item on
 
 The recognizer applies the test before any condition that the advance makes ready. The paragraphs below say when a condition is ready, and they give the order of one step in full. If the test fails, the recognizer evaluates none of the conditions that the advance makes ready. The order is observable, because a condition can end the parse with an error of the grammar.
 
-The test does not stop the conditions that run earlier. These are the conditions inside the referenced rule, which run before that rule completes. They are also the conditions of the advancing item's own production that run when the recognizer predicts that item.
+The test does not stop ordinary conditions that run earlier. The referenced rule evaluates its ordinary conditions before it completes. The advancing item's production can evaluate ordinary conditions at prediction. For label clauses, see [Group admission](#group-admission-and-raw-queries).
 
 The test is not part of the terminal's identity. A tested terminal `T="s"` is the terminal `T` for the actions of §6. It is also `T` in the tree's token nodes (§12) and in the witness. The test only removes matches.
 
@@ -1241,7 +1251,7 @@ A partial or complete chart item carries the observations that reachable early r
 
 A possible reader does not force an observation. A port can retain a deferred value or failure with its location. Looking up a chart key never reports a dormant failure. Only the active reader that reaches it reports it. Cold and warm caches must agree.
 
-Evaluate a condition at its first ready step. A bound node is true even at zero width. A shared term or condition sees false for a presence test of a capture declared only on another alternative. A span uses only its original input window for truth. A bag truth test demands presence alone. A forest truth test demands eligibility alone. [Expression truth rules](notation.md#expressions) list all conversions.
+Evaluate an ordinary condition at its first ready step. Evaluate a label clause during group admission (§6.2). A bound node is true even at zero width. A shared term or condition sees false for a presence test of a capture declared only on another alternative. A span uses only its original input window for truth. A bag truth test demands presence alone. A forest truth test demands eligibility alone. [Expression truth rules](notation.md#expressions) list all conversions.
 
 Keep bindings from the same proof together. Two advances with pairs (A,B) and (B,A) cannot supply a witness for (A,A). Assign public occurrence IDs during materialization of a selected or displayed reading.
 
@@ -1249,13 +1259,13 @@ An outer capture stays out of the helper frame unless a condition in the repetit
 
 A direct predicate on a repeated capture can run when its item and required outer bindings are ready. Until then, keep their observations on the same proof. A reached map still evaluates every demanded item before a later reduction.
 
-The recognizer evaluates a condition that uses no capture when it predicts the item. It does the same with a condition that uses only `$` in a production with no symbols, over the empty span there. So a rule whose only production has no symbols and the condition `$.starts-input` completes only at the start of the input. Anywhere else, the recognizer never advances an alternative that begins with that rule, and that alternative predicts nothing after the rule.
+At prediction, the recognizer evaluates an ordinary condition that uses no capture. It does the same with a condition that uses only `$` in a production with no symbols, over the empty span there. So a rule whose only production has no symbols and the condition `$.starts-input` completes only at the start of the input. Anywhere else, the recognizer never advances an alternative that begins with that rule, and that alternative predicts nothing after the rule.
 
 A step of the recognizer is an advance of one item, or the prediction of one production at one position. Each step evaluates its parts in this order, and it stops at the first part that drops the item:
 
 1. In the check of §7, the step drops an additional item that is strict and stands at the end of its production (§7.4).
 2. The test of the symbol that the step advances over, where that symbol has one.
-3. The conditions that the step makes ready, in their written order. A condition on captures and a condition on `$` that become ready at one advance keep that order. Each one stops early as §10 says. The first that fails drops the item.
+3. The ordinary conditions that the step makes ready, in their written order. A condition on captures and a condition on `$` that become ready at one advance keep that order. Each one stops early as §10 says. The first that fails drops the item.
 4. Boundary obligations for the step (§4.2). Evaluate required trials in the established condition order.
 
 Early property readers request only the needed bag observation. A completed item does not force other keys. Preserve distinct demanded answers, including dormant failures, across packed advances.
@@ -1310,7 +1320,7 @@ A parse query returns one forest of eligible finite proofs. It performs no emiss
 
 Order eligible roots by the start and end of their input windows, then by written target ordinal. Then compare complete physical action sequences lexicographically, including transparent closes. A read precedes a close. Compare reads by terminal name in scalar order, then by physical token index. Compare closes by expanded production number, physical start and physical end.
 
-For equal prefixes, the shorter sequence comes first. This uses the canonical action keys of §6 without computing ranking profiles. This order chooses an error and never filters eligible proofs by rank. Proofs with identical keys and action sequences have the same bindings and predicate outcome in the same outer context.
+For equal prefixes, the shorter sequence comes first. This uses the canonical action keys of §6 without computing ranking profiles. This order chooses an error and never filters eligible proofs by rank. Use the same order for members of a group label (§6.2). Use each member span for the boundaries. Use the position of its bar in the stitched rule for the ordinal. Proofs with identical keys and action sequences have the same bindings and predicate outcome in the same outer context.
 
 Evaluate every eligible root of a predicate, even after a decisive truth value. If any predicate fails, return the first failing root’s first reached error in this order. Otherwise return the existential or universal result. Empty forests give false for `.any` and true for `.all`. Predicate-free `.any()` tests eligibility without demanding any payload.
 
@@ -1324,7 +1334,7 @@ An eligible query proof tree has no unerased error production of its own and no 
 
 The `.error-free` filter additionally requires zero carried measure outside erased witness subtrees. Eligibility and this filter concern the same proof, rather than independent proofs that happen to share an item. Both use the erasure composition of §6. Raw chart items remain available regardless of either answer.
 
-An ordinary query that the check of §7 starts reads the projected span in the stage's input. It uses this lowered grammar in its ordinary mode (§7.6). Its chart is every item, partial or completed, that this recognition holds after it ends. The query methods, including `parse` and aligned forms, read eligible proof trees before ranked admission (§6.1) or ranking. Their structural observations still use the sealed leaves of §4.1:
+An ordinary query that the check of §7 starts reads the projected span in the stage's input. It uses this lowered grammar in its ordinary mode (§7.6). Its chart is every item, partial or completed, that this recognition holds after it ends. The query methods, including `parse` and aligned forms, read eligible proofs before either admission filter (§6) or ranking. Their structural observations still use the sealed leaves of §4.1:
 
 - Whole mode holds when a completed item of `rule` spans the tokens and has an eligible proof tree.
 - Prefix mode holds when a completed item of `rule` has its origin at the span's start, in any set, and has an eligible proof tree. So it covers a prefix of the span, the empty prefix included.
@@ -1414,7 +1424,7 @@ The permission depends on ownership alone. A witness can close a member construc
 
 After original position `b`, an extended witness follows ordinary omission rules. It can read real written terminators in the raw suffix. Those tokens retain written status. The candidate supplies no restoration records after `b`.
 
-Qualification uses original eligible proofs before applying the alignment filter. The witness's tests and conditions must hold on O. Written-terminator priority retains the full context bound and cannot treat a restored token as a written blocker. A blocker with another internal division still belongs to original eligibility. Filtering alignment before computing eligibility changes this policy and is forbidden. Ranked admission and stage ranking do not run inside the query.
+Qualification uses original eligible proofs before applying the alignment filter. The witness's tests and conditions must hold on O. Written-terminator priority retains the full context bound and cannot treat a restored token as a written blocker. A blocker with another internal division still belongs to original eligibility. Filtering alignment before computing eligibility changes this policy and is forbidden. The query skips both admission filters and stage ranking.
 
 A terminal target has a witness with one original token and no close or block records. Restored queries apply the same alignment test to this witness. A retained candidate record in the comparison therefore prevents a terminal target from succeeding. With no such record, a matching original token supplies a positive terminal witness.
 
@@ -1497,9 +1507,13 @@ In a derivation, an empty elidable helper supplies one omission at its input bou
 
 The query blocker relation uses the logical preceding symbol described above. Braces use their expanded logical productions. Production start, a preceding terminal, and an initial recursive self-reference retain their immediate-prefix treatment.
 
-A counted derivation is a noncyclic derivation of a completed `text` item that spans the input. With a counted derivation, a stage accepts its input. Ranked admission preserves this recognition for the sealed grammar. Section 6.1 defines admission before ranking, with raw charts and query answers unchanged.
+A counted derivation is a noncyclic derivation of a completed `text` item that spans the input. If a counted derivation survives admission, the stage accepts. Ranked admission preserves this recognition for the sealed grammar (§6.1). Group admission can exclude the last counted derivation (§6.2). Both filters keep the raw chart and query answers.
 
-The stage rejects an input whose every completed text derivation is cyclic, as it rejects one with no such item. A stage that accepts its input can still end with a tie, which is an error (§6). A rejected input reports the furthest position that any item reached. It also reports the terminals that the items there can read next, together with the rules that those items belong to. The stage writes a tested terminal with its test, such as `LE="la"` (`docs/output.md`).
+If no counted derivation survives, the stage rejects the input. A stage that accepts its input can end with a tie, which is an error (§6).
+
+An admitted item meets two tests. The item has at least one derivation in which each complete reading survives group admission. If the item is complete, that derivation includes the item itself. At its invocation, every tier exclusion or open-end clause that applies to its bar is true or still undecided. At least one chain from the item through its containing items to the root must meet both tests at every step. In a grammar with no groups or tries, every item is admitted.
+
+A rejection reports the furthest position reached by admitted items and the terminals those items expect there. It gives the rules of the admitted items that expect each terminal. The stage writes a tested terminal with its test, such as `LE="la"` (`docs/output.md`).
 
 A rejection at the end of a stage's input has an empty source at the source end of its last input token. If the stage has no input tokens, that source is `[0,0]`. The original text's length does not determine this position. This follows the empty-node source rule of §12.
 
@@ -1667,7 +1681,7 @@ Let the receiver span `[a,b)` in derivation D. `$x.followed-by(S)` is true when 
 
 A condition item holds at most one atom (§9.3). The same rule applies to each condition appended by neighbor guard lowering. An `%error` rule can carry a boundary atom in its conditions.
 
-A choice of names is one atom. Its value in D is its value under §10, with the atom's value in D. If any condition item fails, that derivation does not count. This filter applies before ranked admission and ranking (§6). It applies to the counted derivations of a stage, to query witnesses, and to the derivations of §7.
+A choice of names is one atom. Its value in D is its value under §10, with the atom's value in D. If any condition item fails, that derivation does not count. This filter applies before admission and ranking (§6). It applies to the counted derivations of a stage, to query witnesses, and to the derivations of §7.
 
 The recognizer cannot know the atom's value at the step that makes the item ready (§4). So the step evaluates the item twice under §10, once with the atom true and once with it false. Each evaluation stops where §10 stops. If either evaluation raises a grammar error, the step raises it, as any condition does. Otherwise the step reduces the item:
 
@@ -1713,11 +1727,11 @@ Each step applies these rules after the order of §4, which they extend. A token
 
 A ranked helper can evaluate a condition that an enclosing group owns. It keeps the ordinary evaluations and their error order. It introduces a whole-rule literal only when the written condition reads a private capture that its group binds, including an absent descendant capture. Determine that ownership before capture-presence simplification. A nested helper never moves an enclosing group's literal to its own start. A common whole-rule condition introduces its literal at the named completion.
 
-A completed `text` item that spans the input settles all its literals: its pending literals, or its start and end literals. A nested query settles its witness root's remaining literals in the same way before it counts the witness. An inner completion can receive boundary offers from its ancestors. The witness's span stands in for the input. In an aligned query, the witness reads restored terminators as synthetic tokens (§7). Its atoms read projected spans, as §7.5 says for the check.
+A completed `text` item that spans the input settles all its literals: its pending literals, or its start and end literals. A nested query settles its witness root's remaining literals in the same way before it counts the witness. An inner completion can receive boundary offers from ancestors in the same derivation. The witness's span stands in for the input. In an aligned query, the witness reads restored terminators as synthetic tokens (§7). Its atoms read projected spans, as §7.5 says for the check.
 
 A synthetic read has an empty projected span, so it gives no offer and makes no node count.
 
-The chart of §4 holds exactly the items that these rules keep. Written-terminator priority, query eligibility, the rejection position and ranked admission read that chart. So the meetings of rules 2, 3 and 5 are part of the result, not an optimization. An item that a meeting drops never blocks an omission, for example. An item whose obligations are still pending is in the chart, and it blocks as any item does.
+The chart of §4 holds exactly the items that these rules keep. Written-terminator priority, query eligibility and both admission filters read that chart. Rejection reports use the admitted items (§4). So the meetings of rules 2, 3 and 5 are part of the result, not an optimization. An item that a meeting drops never blocks an omission, for example. An item whose obligations are still pending is in the chart, and it blocks as any item does.
 
 The rules are exact. Let `p` be a boundary inside the input, and L the lowest node that holds the tokens on both sides of `p`. Every node that starts or ends at `p`, and every receiver at `p`, lies under L. C's first offers in rule 4 at L are all the forward targets that start at `p`. The item's last offers there are all the backward targets that end just before `p`. So rule 4 at L settles `p` with all its facts.
 
@@ -1733,7 +1747,7 @@ An implementation must not limit the number of records.
 
 Offers resemble the first-path and last-path observations of §4.1. They differ in two ways: they skip nodes that read no token, and they do not stop at seals.
 
-An obligation that drops an item makes a dropped item. A rejected input reports the furthest position of a live item, as above. If a dropped item reached that position or a later one, the error also names its failed obligation in the member `boundary` (`docs/output.md`).
+An obligation that fails drops its item. A rejection takes its position from admitted items (§4). If a dropped item otherwise meets the admission tests, it can supply its failed obligation. If that item reached the rejection position or a later position, the error names its failed obligation in `boundary` (`docs/output.md`).
 
 Among several, the first is the one with the least boundary. Then comes the earliest rule in expanded order (§2.3). Last comes the least condition index. That index counts the rule's condition items from 0, through its definitions (§2) in source order, so an extension's items follow the base rule's.
 
@@ -1743,7 +1757,7 @@ A second note names each target that no derivation of `text` can build, only a q
 
 ### 4.3 The shared memo
 
-A shared memo keeps ordinary query answers across parses. This cache is optional. Section 4.4 describes suffix sharing within one parse.
+A shared memo keeps ordinary query answers across parses. These answers use raw proofs before either admission filter. This cache is optional. Section 4.4 describes suffix sharing within one parse.
 
 One shared memo serves one stage of a loaded pipeline. Its identity includes the effective constants, Unicode table, input interface and relevant gate outcomes. Query entries identify the target, input and required outer observations. A feature with no reachable gate does not by itself change that identity.
 
@@ -1804,7 +1818,7 @@ The method holds when some permitted completion has an eligible proof tree. A nu
 
 On the two tokens with values `b` and `a`, `.parse(… start-a)` is false. The target starts after the fixed window's beginning. Parsing the final token alone with `.parse(start-a)` instead holds.
 
-All target starts belong to one recognition computation. Written-terminator priority and finite eligible proofs follow §4. Ranked admission, ranking steps, and stage preferences do not rank query proofs.
+All target starts belong to one recognition computation. Written-terminator priority and finite eligible proofs follow §4. Neither admission filter runs inside a query. Ranking steps and stage preferences leave query proofs unranked.
 
 The query selects no longest suffix. A grammar error that this computation reaches remains an error even when another suffix succeeds. Within one shared recognition, an error first raised at input boundary p fails its requests ending at p or later. It does not fail a request ending before p.
 
@@ -1974,7 +1988,7 @@ Every ranking rule composes over the packed forest. The packed forest is the sha
 
 An edge of an item is one step by which the recognizer makes it. A start edge predicts an item with its dot at the start, and it combines nothing. A read edge advances an item over a token that its next terminal reads. A completion edge advances an item over a completed item of its next symbol. A read or completion edge has two children: the item before the step, and the token or completed item that the step reads.
 
-A cycle context records ancestor rules over the same span. The context of a child is its cycle context under every ranking rule.
+A cycle context records ancestor rules over the same span along one path to the root. The context of a child is its cycle context under every ranking rule.
 
 A child cannot reuse an ancestor rule over its own span, or the derivation is cyclic (§4).
 
@@ -2106,6 +2120,137 @@ Admission composes over packed facts without complete derivation enumeration.
 
 The export proof follows every demanded early dependency through the active options and their effective suppliers.
 
+### 6.2 Group admission before ranking
+
+Group admission compares sibling readings at one rule invocation. It runs before the stage ranks complete parses. [Groups and tries](notation.md#groups-and-tries) defines the headers and clause scope.
+
+#### Group invocations and readings
+
+An invocation is one call of one rule instance in one recognition, at one physical start, with one incoming state. Each expanded template instance has its own invocations and labels. When all these components agree, calls can share an invocation. The chosen alternative and its end belong to the proof within the invocation.
+
+The recognition identifies the input, the active features and the mode, including reconstruction. The incoming state includes the control route and grammar path to the call. It includes common bindings, required structural observations and boundary obligations from the preceding input. It also includes any relevant cycle and restoration state.
+
+A reading is one qualified finite proof of one alternative. A qualified proof passes its gates, applicable ordinary conditions and boundary advance. Its children survive admission. The boundary advance matches its edge facts against those of the prefix (§4.2). Ordinary conditions include both shared and local clauses that read no label. A faulty proof or a recovery can qualify.
+
+Proof identity includes the alternative, its token reads and its child proofs. Two proofs can have the same tree, bag or spelling and still count as different readings. Duplicate chart entries for one proof count once.
+
+A label holds all survivors of its group at this invocation, including survivors from extensions. The members have no order. The same collection applies to every reading of the rule. A group with no survivors supplies an empty collection. A surviving empty proof supplies one member with an empty span.
+
+Union combines members by proof identity. Union with an empty label keeps every member of the other label. For `.any(predicate)` and `.all(predicate)`, the engine evaluates the predicate on every member. An empty label gives false for existence and true for a universal test.
+
+If any member fails, return the first failing member’s first reached error in the [canonical order](#forests-and-deterministic-errors). Member permutations preserve the result and the selected error.
+
+The loader simplifies known guards and capture presence for each bar (§3.6). If the bar declares every capture that the simplified clause still names, the clause applies. An optional capture declares a slot. That slot can hold an empty list. A label is bound in every reading and adds no capture requirement.
+
+Each bar carries only the clauses of its declaration. Within that declaration, a shared clause covers all groups and a local clause covers its own group. The loader decides applicability in that scope for each expanded instance. The stitched rule supplies the groups and all their bars.
+
+#### Group admission and raw queries
+
+When all applicable clauses that read labels hold, a qualified reading survives group admission. This includes the implicit exclusion in a later try tier. If no such clause applies, the qualified reading survives.
+
+A sibling reads the survivors after the producer group finishes its own admission. A producer is a bar or child call that supplies a reading. The engine retains pending neighbor requirements on survivors. Later failure in a caller can defeat the complete parse while the invocation keeps the same surviving readings.
+
+A query reads raw readings. A clause that reads a label is an admission clause. It can remove readings of its group at this invocation. A query applies no group admission at any depth of its witness. It sees the readings of every tier of a rule of tries. Ordinary conditions still qualify query proofs. Group admission leaves the raw chart and the query window unchanged. The grammar prose identifies every admission clause, including a certified one.
+
+Raw query eligibility follows §4. A witness must honor written terminators. An error produced by the witness must lie inside an erased subtree for the witness to qualify. Carried errors can remain. The `.error-free` filter applies to the same proof and counts blame outside erased subtrees.
+
+Labels describe complete readings. Observing a rule entry that a prefix reaches without a completed reading requires a separate observation.
+
+#### Group dependencies and cycles
+
+The loader builds the dependency graph from the stitched grammar. A group depends on each sibling label that an applicable clause on any of its bars reads. A later try tier has an implicit dependency on every earlier tier. The engine settles producers before their consumers. Independent groups can settle in either order, and discovery order has no effect on admission.
+
+A group can read a sibling declared later. The loader rejects a read of the current group's own label and any cycle of label dependencies. This covers positive and negative tests. A guard or capture applicability cannot permit a reference to the current label or a reference in a shared block.
+
+If a rule reads a label or uses tries, the loader rejects any path of calls back to that rule before a token read. It follows direct calls, helpers, expanded templates and calls after a prefix that can read zero tokens. A token after the recursive call gives no progress before it. Other recognition cycles follow the rules for finite proofs.
+
+#### Group spans and decision time
+
+A span is a pair of physical boundaries in one recognition. Span equality compares both boundaries and the recognition. Empty spans compare equal at the same boundary of the same recognition. The group comparison supplies equality only.
+
+During reconstruction, restored tokens occupy physical positions. A restored token can have zero source width. The engine compares spans in that restored input. Spelling, token values and projected source offsets cannot establish span equality.
+
+A fixed-end test restricts every witness to one end. A same-span test fixes that end to the end of the current reading. Before deciding absence, the engine settles all producers at that end and all groups on which they depend. A helper can supply a witness after another bar reaches that end. An open-end dependency can delay a fixed-end decision.
+
+An open-end test leaves the witness end unspecified. Before deciding absence, the engine settles all reachable ends from the invocation start and their dependencies. The last reachable end can be the end of the input.
+
+A bare existence test can succeed as soon as one reading survives. A predicate can still raise an error on a member outside the requested span. Within the predicate, a span guard can settle the result before a later conjunct runs. When no remaining member can change the truth or raise an error, the result is final. The test needs no selected tree for the stage.
+
+An open-end commitment such as `¬$g.any()` counts every survivor, including one with a pending forward requirement. Each try tier after the first tests for the absence of a survivor in all earlier tiers. All eligible ends and readings of the first successful tier remain available. A later failure in the caller leaves the fallback excluded. A qualified recovery can therefore take priority over a clean fallback.
+
+#### The rank of a reading
+
+The opaque `.rank` compares the parts of the recovery order from §6. It prefers less source blame, then fewer errors without a source, then more total errors. If two proofs tie on all three parts, their ranks are equal. Adding a member to a label leaves all ranks unchanged. Stage ranking applies grammar preferences and other tie breakers later.
+
+For an error with source, use the source envelope in §1. Its Unicode scalar length gives the blame, including gaps. If all token sources are empty, count one error without a source even where those positions differ (§6). Every error adds one to the total. Warnings add zero.
+
+A constituent includes charges from its own errors, its children and input tokens that it reads directly. Overlapping charges count separately. An erased occurrence contributes zero to its parent. Pending diagnostics with no carrier contribute once to the stage. This common charge cannot distinguish two proofs of a group.
+
+If a replacement must rank no worse, include `$r.rank ≤ $.rank` in the same predicate. Separate predicates can select different witnesses. A grammar cannot inspect a rank component.
+
+#### Usable witnesses
+
+The set `.needs` contains pending neighbor tests. Each need identifies its physical edge, direction, target set and sign. Diagnostic annotations do not affect need identity. The set `.offers` identifies what the reading supplies to its neighbors. An offer identifies its target name and its role at the start or end edge. One name at opposite edges gives two different offers.
+
+The boundary advance at this invocation gives both sets (§4.2). In reconstruction, the advance uses the neighbor offer rules of §7.5. An empty reading keeps only the pending needs that remain. A nonempty reading after a nonempty prefix keeps only its end needs and last offers. After an empty prefix, a nonempty reading keeps the facts at both edges.
+
+The replacement test uses one surviving witness for all three comparisons.
+
+```jbogenbau
+$r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers
+```
+
+The subset and equality tests apply at each edge because each member identifies its edge. Two readings with different ends can have equal empty sets. The span comparison fixes the end. If the clause also compares rank, it uses the same witness.
+
+A predicate applies its written tests. A span comparison tests only span. A try looks for a survivor and adds no pair comparison. Neither the later satisfaction of an obligation nor the keys that a caller tests change the group admission decision.
+
+#### The safety audit
+
+The JavaScript [audit tool](design.md#diagnostics-and-debugging) examines the grammar after stitching. A certified exclusion tests each witness with the following form.
+
+```jbogenbau
+¬$W.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧ Q)
+```
+
+Here `W` denotes one other settled group or a union of such groups in the same rule. The optional `Q` reads only facts of that pair of readings. Every branch that can supply a witness must satisfy the required comparisons.
+
+The short form omits both set comparisons. To qualify for certification, every competing bar must always have empty needs and offers at both edges. This includes the bars of the group that yields and all witness groups, including extensions. Other same-span exclusions without both comparisons appear in the audit with the reason. The written condition still determines admission.
+
+For certification, competing bars must export the same keys that a caller can test. The audit lists a clause whose bars differ on those keys and gives the difference as the reason. A rank comparison cannot establish equality of exported keys. Callers that test different keys see the same members of a label at the same invocation.
+
+Each entry has `rule`, `unit`, `status` and `reason`. Use the stitched rule name, or the exact instance name for a template. The unit is the zero-based group or tier index in that rule. A `clause` is the zero-based index in its unit's local conditions, in stitched declaration order. Count ordinary conditions as well as conditions that read labels. A producer reference has `unit` and the zero-based `bar` index within that unit.
+
+Each clause that reads a label has one status and one classification reason. Use the first applicable clause reason in the table. The same reason can give separate entries for distinct affected keys or units. A pending requirement is an additional note. It leaves the classification unchanged.
+
+For the audit, a certified exclusion can always empty its group. If a bar can end with a forward atom that leaves a literal (§4.2), its producer can retain that requirement. A child can supply the literal at the bar's end.
+
+| Reason | Status | Condition | Additional fields |
+| --- | --- | --- | --- |
+| `consumer-of-exclusion` | `listed` | The clause reads a group that a certified exclusion can empty, directly or through dependent groups. | `clause`, `emptied` for each such group index |
+| `open-end` | `listed` | The clause reads a label without fixing the witness end. | `clause` |
+| `uncertified-form` | `listed` | A fixed-end clause lacks the required negated existence test or uses tests beyond the pair. | `clause` |
+| `missing-neighbor-comparisons` | `listed` | A same-span exclusion changes or omits a required set comparison. This includes a short form without proof of empty needs and offers. | `clause` |
+| `different-exports` | `listed` | The competing bars differ in keys that a caller can test. | `clause`, `key` for each differing key |
+| `usable-witness` | `certified` | The clause meets the certified form, neighbor and export rules above. | `clause` |
+| `try-tier` | `listed` | One entry for each try tier. | Tier zero gives `producers` in bar order. A later tier gives `consults` with all earlier tier indices in order. |
+| `pending-forward-requirement` | `listed` | An open-end clause or try consults a producer that can retain a pending forward requirement. | `producer`, `requirement` naming the target, and `clause` for an explicit clause |
+
+The audit gives a pending requirement note for each consulted producer and requirement that meets the rule. An open-end clause can get this note under any classification. An audit entry leaves the rule legal. The rule prose must state why the text keeps a reading or which loss the grammar intends.
+
+A certificate establishes a surviving replacement at the substitution site under the span, boundary and key tests. Equal key names give no guarantee of equal values. The selected tree, diagnostics and survival of dependent groups require separate comparisons.
+
+For example, A and B both read `x` with equal exports and always empty neighbor sets. A certified exclusion can remove B in favor of A. If C reads `xy` and requires a survivor from B, C then fails. The audit lists C because it observes B's loss.
+
+#### Ranked admission and structural seals
+
+Ranked admission (§6.1) governs `≻`. It compares qualified proofs of one ranked choice at the same span, in the same entry and cycle context. If the higher proof needs a subset, offers equal facts and ranks at least as well, it displaces the lower proof.
+
+A ranked choice exposes one opaque leaf to outside patterns, even for an empty option. It exposes the corresponding opaque block to outside restoration queries. The actual proof still supplies neighbor offers. Private gates, emission and diagnostics keep their usual observations.
+
+A group header supplies no seal. If a consumer can distinguish the views, a replacement must supply the same leaf or block wherever the consumer observes it. If the grammar cannot supply an observed seal, keep the ranked choice. If no consumer can distinguish the views, the replacement needs no seal.
+
+Before migrating a ranked site, compare admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. The comparison must show the same results. An aligned query can gain an endpoint inside the restoration block of the ranked choice. Include those endpoints in the comparison. A span test supplies no seal or rank comparison. Stage ranking works with complete derivations that survive admission and cannot restore an excluded proof. See [Groups and ranked choices](notation.md#groups-and-ranked-choices).
+
 ## 7. Elision-only
 
 ### 7.1 When the check runs
@@ -2140,7 +2285,7 @@ Each token of R has a provenance, which the engine keeps to itself. It is an ori
 
 For a position `k` of R, from 0 to the length of R, π(k) is the number of original tokens before `k`. So π(0) is 0 and π of the length of R is N. π stays the same across a synthetic token and goes up by one across an original one. A span [a, b) of R projects to the span [π(a), π(b)) of O.
 
-The recognizer reads R, and its items, spans and cycles are in positions of R. Every observation (§7.5) reads the projected span, in positions of O. A span of R that holds only synthetic tokens projects to an empty span at its position.
+The recognizer reads R. Its items, spans and cycles use positions of R. Ordinary span observations (§7.5) use positions of O. A reading’s `.span` in a label predicate uses physical positions of R (§6.2). A span of R that holds only synthetic tokens projects to an empty span at its position.
 
 A projected span is a span of O like any other. Its text and value come from its own tokens, as §5 says.
 
@@ -2201,7 +2346,7 @@ The mode removes no other derivation. Strict items remove only paths on which th
 
 ### 7.5 Observations
 
-Project each occurrence's span onto original tokens before reading input methods. A span's tokens, truth, flags and classes come from that projected window. A span with only synthetic tokens is empty. A node bound at that span is still present.
+Project each occurrence’s span onto original tokens before reading input methods. A span's tokens, truth, flags and classes come from that projected window. A span with only synthetic tokens is empty. A node bound at that span is still present. The `.span` of a reading in a label predicate uses its physical boundaries in R (§6.2).
 
 A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. This binding participates in working children even though its span contributes no original input token.
 
@@ -2237,7 +2382,9 @@ Cycles are found over spans of R, as §4 says. Two constituents of one rule whos
 
 If reconstruction has no root or no walk for W(D), the check reports witness loss without preparing admission or ranking.
 
-Locate concrete raw W(D) before applying ranked admission or erased collapse. Admission groups options by their physical spans in R, including synthetic tokens. The reconstruction rules, including the omission ban and strictness test of §7.4, still apply. Equal projected O spans do not establish equal admission spans. Rank admitted derivations by profiles over projected spans `[π(a),π(b))` in O. Reconstruction summaries retain their best measure and its total, capped at two, under §6.
+Locate concrete raw W(D) before admission or erased collapse. Ranked admission compares options at the same physical span in R. Group admission also uses R, including synthetic tokens. Each invocation compares its sibling readings by the written tests (§6.2).
+
+The reconstruction rules, including the omission ban and strictness test of §7.4, still apply. Equal projected O spans do not establish equal admission spans. Rank admitted derivations by profiles over projected spans `[π(a),π(b))` in O. Reconstruction summaries retain their best measure and its total, capped at two, under §6.
 
 No lean applies, whatever the directive ends with. The measure remains the first profile component. An error occurrence uses its projected original token sources under §6. A synthetic token has an empty projected source and no carried charge. An error over synthetic tokens alone therefore adds `(0,1,1)` before erasure. Each grammar key step ignores occurrences whose projected spans are empty.
 
@@ -2273,13 +2420,13 @@ W(D) is a derivation of R that counts in the raw reconstructed forest. In outlin
 
 So, unless an error of the grammar ends the check, the raw reconstructed forest contains W(D). The argument depends on no corpus, no terminal and no shape of the optional's content. It depends on every observer, every test and every tag rule following §7.5 and §7.6. The strict items of §7.4 do not touch W(D), whose written optionals all start with an original token.
 
-Ranked admission can exclude W(D). Section 7.10 then reports W(D) first. Witness loss means only raw absence.
+Either admission filter can exclude W(D). If a competitor survives that exclusion, §7.10 reports W(D) first. Witness loss means only raw absence.
 
 The theorem does not excuse errors. A competing derivation can meet an error of the grammar, such as a `split` with an empty delimiter, that D never met. That error is the result's (§7.7).
 
 ### 7.9 A lost witness
 
-Raw absence of W(D) is witness loss (§7.10). A lost witness is a defect of the library, not a property of the text. The result is an error of kind `grammar` with the code `elision-witness-lost`:
+Raw absence of W(D) is witness loss (§7.10). The check for witness loss uses the raw forest before either admission filter. A lost witness is a defect of the library, not a property of the text. The result is an error of kind `grammar` with the code `elision-witness-lost`:
 
 ```json
 {"kind":"grammar","stage":"syntax","code":"elision-witness-lost",
@@ -2309,14 +2456,15 @@ Runtime witness tracking is mandatory. It records class membership separately fr
 If recognition ends without a grammar error, decide in this order.
 
 1. Locate concrete W(D) in the raw reconstruction forest. If it is absent, report `elision-witness-lost` (§7.9).
-2. Apply ranked admission without preserving W(D) artificially.
+2. Apply group admission (§6.2) and ranked admission (§6.1) in reconstruction. Use admitted child proofs at each parent. W(D) must pass the same rules as every other reading.
 3. Collapse equivalent erased interiors and rank admitted classes by projected profiles without a lean.
-4. If the class containing admitted W(D) is the sole best admitted class, preserve the main result.
-5. Otherwise, report `ambiguous` with reason `elision-only`, with W(D) first and one competitor second.
+4. If group admission leaves no admitted root, preserve the main result because reconstruction finds no second reading.
+5. If the class containing admitted W(D) is the sole best admitted class, preserve the main result.
+6. Otherwise, report `ambiguous` with reason `elision-only`, with W(D) first and one competitor second.
 
-The competitor comes from the T-first best admitted class that does not represent admitted W(D). If admission excludes W(D), the competitor comes from the T-first best admitted class. The kept representative supplies each admitted reading's tree and actions. An excluded W(D) remains the concrete raw restored reading. Transparent actions remain part of T (§6).
+In an ambiguity result, the competitor comes from the T-first best admitted class that does not represent admitted W(D). If admission excludes W(D), the competitor comes from the T-first best admitted class. The kept representative supplies each admitted reading's tree and actions. An excluded W(D) remains the concrete raw restored reading. Transparent actions remain part of T (§6).
 
-A smaller filtered best profile does not prove witness loss. Intentional exclusion gives an expected ambiguity.
+A smaller filtered best profile does not prove witness loss.
 
 A competing reading never replaces D. Both reported trees and their action witness map to O. Distinct reconstructed derivations can display equal trees.
 
@@ -2547,9 +2695,16 @@ The following EBNF describes recognition. Quoted text denotes tokens. Brackets m
 text               = { statement }
 statement          = rule | ranking-directive | directive | constant-definition
 rule               = rule-keyword (rule-name | call)
-                     ( "=" call | (body | statement-term headed-body)
-                       [conditions-clause] [diagnostic-clause]
-                       [suppress-warnings-clause] [output-clause] )
+                     ( "=" call
+                     | (body | statement-term headed-body) rule-clauses
+                     | [statement-term] rule-clauses
+                       (bar-group { bar-group } | bar-tier { bar-tier }) )
+rule-clauses       = [conditions-clause] [diagnostic-clause]
+                     [suppress-warnings-clause] [output-clause]
+bar-group          = KW-GROUP [Capture] ":" "|" ordinary-body [conditions-clause]
+bar-tier           = KW-TRY "|" ordinary-body [conditions-clause]
+KW-GROUP           = "%group"
+KW-TRY             = "%try"
 rule-keyword       = "%rule" | "%extend-rule" | "%redefine-rule"
 rule-name          = NAME | EMOJI
 statement-term     = "→" bag
@@ -2761,7 +2916,9 @@ An output list takes its commas directly from the directive. Bare `%emit` select
 
 A braced item requires one occurrence as its part. A braced item produces a `projection` node. The insertion `ε` requires a bag. See [Emission](notation.md#emission) for the strings and placement of selected items.
 
-Recognition productions:
+The listing below gives the complete syntax of the bundled reader. [Document and body grammar](#document-and-body-grammar) also gives the grouped rule branch and its header productions.
+
+Bundled recognition productions:
 
 ```text
 text = [statement {statement}]
@@ -2961,7 +3118,9 @@ A position uses the first token in the subtree. If the subtree has no token, use
 | `ranking-directive` | Keyword, then ordered `ranking-step` parts | Declaration with `steps`. An invalid step form fails at the directive. |
 | `ranking-step` | Name, then the optional pattern or constant reference | Step with its optional `pattern` operand. |
 | `constant-definition` | Keyword, capitalized constant name, then expression | Operation, name without `$`, expression `value`, and `at`. |
-| `rule` | Keyword and head. Then binding call, or statement term, body and trailing clauses. | Definition, template, exact edit or binding. |
+| `rule` | Keyword and head, then one of the rule forms in §9.2. | Definition, template, exact edit or binding. |
+| `rule-clauses` | Clauses after a plain body or before the first header. | The clauses of the declaration. |
+| `bar-group`, `bar-tier` | One header, its ordinary body and its optional block. | Keep the ordered bars, their header and the local clause scope. |
 | `rule-keyword`, `rule-name` | One token of the named kind | Operation or the lowercase or emoji name. |
 | `statement-term`, `alternative-term` | One `bag` | The owner's `term`. |
 | `body`, `headed-body` | Alternatives in order, or one `ranked-body` | Nonempty alternatives array. |
@@ -2994,7 +3153,7 @@ A position uses the first token in the subtree. If the subtree has no token, use
 
 Look up a rule's keyword before its head. Prefer the plain name part and then the head call. If neither exists, report the missing name at the rule. A head call needs its name before it needs its arguments. A head of all distinct parameters declares or edits a template. A closed head selects an exact instance for editing.
 
-Report a repeated parameter at its second occurrence, even through grouping. Report a mixed head or a closed head on `%rule` at the call. If the rule has a binding equals sign, require a plain head and then the right-hand call. Return the binding before looking up any term or body. Otherwise read the statement term before the body. Look for `body` before requiring `headed-body`.
+Report a repeated parameter at its second occurrence, even through grouping. Report a mixed head or a closed head on `%rule` at the call. If the rule has a binding equals sign, require a plain head and then the right-hand call. Return the binding before looking up any term or body. Otherwise read the optional statement term first. For a plain rule, read its body before its rule clauses. Use `headed-body` for a plain rule with a statement term. For groups and tries, read the rule clauses before the headers. Keep each bar and local block with its header and declaration. Stitching joins group membership and preserves the declaration that owns each clause.
 
 For a supplied tested factor, require tests before looking up the base. Read the target and the tests' arrangement before decoding test operands. Prefer a `factor` wrapper for the base. Otherwise take the first base constructor and ignore nested tested parts in that search. A test on a capture in a supplied tree is an invalid target.
 
@@ -3004,7 +3163,7 @@ For an optional, a direct captured-terminator part selects the captured route. T
 
 For a repetition, require its item choice before inspecting markers. Inspect markers and whole-alternative placement before converting the item and separator. For a group, require its choice before converting its contents.
 
-##### Expressions and trailing clauses
+##### Expressions and clauses
 
 Read an expression in its owning syntax context. The [expression tables](output.md#expression-records) give the canonical record and field order for each row. Grouping changes no record. Normalize operators only as those tables specify.
 
@@ -3283,10 +3442,11 @@ Here K denotes a key set, B a bag, N a number, P a pattern and T an element type
 | Method, map, flatten | Dispatch by receiver. Mapping a function from T to U over `[T]` gives `[U]`. Postfix `↓` maps `[[T]]` to `[T]` by concatenating one level. |
 | `++`, `+` | Two strings give their concatenation. Two numbers give their exact sum. |
 | `∪ ∩ ∖` | Two key sets give a key set. Two patterns give a pattern on the same candidate. List difference follows [Lists, functions and numbers](notation.md#lists-functions-and-numbers). |
-| `= ≠` | Truth for like strings, numbers, truths or key sets. Compare key sets by their members. |
-| `< ≤ > ≥` | Two numbers give truth. |
+| `∪` on labels | Two labels give a label. Union combines their readings by proof identity. |
+| `= ≠` | Truth for like strings, numbers, truths, key sets, physical reading spans, ranks, needs sets or offers sets. Compare two sets of the same kind by their members. |
+| `< ≤ > ≥` | Two numbers or two ranks give truth. |
 | `∈ ∉` | One comparable element and a list of such elements give truth. List element comparison follows [Lists, functions and numbers](notation.md#lists-functions-and-numbers). |
-| `⊆ ⊈` | Two key sets give truth. Inclusion tests every key of the left operand. |
+| `⊆ ⊈` | Two key sets, two needs sets or two offers sets give truth. Inclusion tests every member of the left operand. |
 | `≅ ≇` | The left operand is a bare capture or the current function item, bound to one node. Compare it with a pattern or another bound node. Both operators return truth. |
 | `¬ ∧ ∨ ⟹` | Convert each reached operand to truth. The result is truth. Evaluate left to right and short-circuit inside one predicate. |
 
@@ -3301,6 +3461,7 @@ A node's bag and span are separate observations. Truth conversion applies in a c
 | Bag or key set | True if any key is present. Do not demand the payload. |
 | Forest | True if it has an eligible root. |
 | String, number, pattern or function | Type error. |
+| Group label, reading, physical reading span, rank, needs set or offers set | Type error. Use the explicit operations for that type. |
 
 Every reachable operand type must support conversion. Apply refinement before the read. On the true path of `.has(k)`, exclude absence. On the true path of `.has-value(k)`, exclude absence and bare presence. On its false path, exclude every valued state. Apply these refinements only to the same receiver and key.
 
@@ -3311,6 +3472,8 @@ A node forwards span methods through its span. Its own `.flags` and `.classes` m
 | Receiver | Methods and results |
 |---|---|
 | Node | `.span` returns its span. `.children` returns immediate working occurrences in body order. `.present` is true even at zero width. The bag methods below use its working bag. |
+| Group reading | `.span` returns its physical boundaries in the recognition. `.rank`, `.needs` and `.offers` return the opaque values of §6.2. These methods take no arguments. |
+| Group label | `.any()` tests existence. `.any(predicate)` and `.all(predicate)` bind a reading and test every member. The canonical order of §6.2 selects the error. |
 | Node children | Expand ordinary groups, optionals and repetitions with their separators. Keep a spliced call as one working child with its own bag. Keep chain levels. An erased child's two strings are empty. |
 | Bound node | `.without-elision` and `.without-elision-except(family)` return restored spans for this proof, even at zero width. `.followed-by(targets)` and `.preceded-by(targets)` return truth with boundary obligations (§4.2). |
 | Leaf | Node methods. Its children form an empty list. A written leaf reads its input bag. An omitted leaf has its default value, empty image and empty place. |
@@ -3331,7 +3494,7 @@ A node forwards span methods through its span. Its own `.flags` and `.classes` m
 | Number | `.at-most(k)` caps the number at a decimal literal. |
 | Forest | `.any()` tests existence. With a predicate, `.any(predicate)` or `.all(predicate)` visits each eligible root. `.flags` gives a key set. `.error-free` filters by blame. |
 
-A span's data methods observe original tokens. A forest never supplies a scalar property read. `$` is the rule occurrence inside a rule and the input span inside a feature declaration.
+A span's data methods observe original tokens. A forest never supplies a scalar property read. In a label predicate, `$` supplies the current reading, with only the four reading values. The predicate can also read ordinary capture observations. Elsewhere, `$` denotes the rule occurrence inside a rule and the input span inside a feature declaration.
 
 During recognition a list of candidate bindings admits the following reductions. An ordered map includes a property selector, method selector, function literal or named function. Each step requires ready operands on the same proof.
 
@@ -3463,9 +3626,9 @@ A tie collection starts with pending stage-level diagnostics once, then the firs
 
 After message evaluation, an error whose occurrence is itself a ranked option can receive a `rejection` member. A descendant error inside an option, a plain alternative, or a spliced recovery receives none. The competitors are the other options and other alternatives of the enclosing written definition with entries at the error's start.
 
-Starting at those entries, traverse the chart items and advances reachable through productions without `%error`. Include descendants at their own origins, rather than restricting every item to the group's origin. This is the competitor slice. Compute ordinary rejection evidence over that slice, with the furthest boundary capped at the error occurrence's end. Take expected terminals from slice items at that boundary. If the slice contains no item, omit the member.
+Starting at those entries, traverse the chart items and advances reachable through productions without `%error`. Include descendants at their own origins. This is the competitor slice. Compute ordinary rejection evidence from its admitted items, with the furthest boundary capped at the error occurrence's end. Take expected terminals from admitted items at that boundary. If the slice contains no admitted item, omit the member.
 
-The member holds `token`, `source`, `line`, `column`, and `expected`, in that order. Flow preserves its raising-stage coordinates. Computing it costs one reachability pass over the chart per qualifying reported error. A tie computes it separately for each shown reading after its messages. An all-error ranked group can obtain evidence from a non-error alternative of its enclosing definition. Only an empty competitor slice omits the member.
+The member holds `token`, `source`, `line`, `column`, and `expected`, in that order. Flow preserves its raising-stage coordinates. Computing it costs one reachability pass over the chart per qualifying reported error. A tie computes it separately for each shown reading after its messages. An all-error ranked group can obtain evidence from a non-error alternative of its enclosing definition.
 
 #### Failure order
 
@@ -3473,7 +3636,7 @@ The member holds `token`, `source`, `line`, `column`, and `expected`, in that or
 |---|---|
 | Document and stitch | Use written positions and template expansion order. Inspect syntax and types before specialization. Perform unconditional overlap analysis last in each stitched stage. |
 | Lowering | Resolve gates, suppliers, shape refinements, span proofs and live cycles. Report an invalid early dependency at its reader with the dependency path. |
-| Recognition | Run active conditions at their first ready step. Cache a dormant failure without reporting it. Preserve the established order of active condition and obligation trials. |
+| Recognition | Run active ordinary conditions at their first ready step. Run label clauses during group admission (§6.2). Preserve the order of condition and obligation trials. Cache a dormant failure without reporting it. |
 | Messages | An evaluated message error gives `grammar`, the completed verdict and eligible diagnostic prefix. No failed-stage output or reconstruction follows. |
 | Tie | Evaluate messages and competitor evidence on the first and then second displayed reading. Use distinct occurrence memos. Run no current-stage emission, presentation expression or claim. |
 | Chosen publishing stage | Select items and visible satellite subtrees. Evaluate operands in expression order, public fields in scalar name order, then visible presentation in display order. |

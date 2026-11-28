@@ -291,7 +291,7 @@ Each document conversion caches the flattened parts of each syntax node. The cac
 
 Method conversion also caches whether each completed subtree contains unresolved parameters or calls. Each dependency walk visits a node once per conversion and counts that work.
 
-Ranking rejects a forest without roots before it builds admission. The later ranking step receives only forests with roots.
+The engine tests the raw forest for roots before admission. The ranking step uses the roots that survive.
 
 Grammar authors get the same diagnostics for a malformed grammar as for a malformed Lojban text. The playground can also show how a grammar document parses. The cost is load time. The bundled Markdown grammar documents include prose and diagram links. A character-level stage reads these documents quickly in Rust and JavaScript but slowly in pure Python.
 
@@ -477,7 +477,7 @@ A demanded pattern is one that recognition reads. A structural state records a c
 
 A packed edge records one way to build a node. These edges keep correlated answers for one candidate. Outside erased collapse, equal observation states still retain distinct derivations.
 
-A summary combines the derivations of one item. Its cycle context records ancestor rules over the same span. Ranking summaries retain that context. Ranked admission keeps query eligibility and cycle contexts separate. A structural-state change does not bypass rule-and-span cycle exclusion.
+A summary combines the derivations of one item. Its cycle context records ancestor rules over the same span along one path to the root. Ranking summaries retain that context. Ranked admission keeps query eligibility and cycle contexts separate. A structural-state change does not bypass rule-and-span cycle exclusion.
 
 Reconstruction projects each candidate's span onto original tokens. A restored optional or a bare synthetic terminal read contributes one omitted leaf. A pattern value test reads its resolved default. Its image is empty. Every omission must pass its tests before recognition admits it.
 
@@ -650,13 +650,13 @@ The words stage declares `sa-su` with conditions on its input classes. It enable
 
 ## Ambiguity
 
-Ranked choices filter the parses that recognition allows before ranking. The parses that survive are admitted. The engine first prefers the better three-part blame measure, then applies the stage directive to equal measures. Erasure contributes zero to its parent. Warnings never affect ranking. If no other admitted parse beats a parse, that parse is best.
+Ranked choices and group admission filter the parses that recognition allows before ranking. The parses that survive are admitted. The engine first prefers the better three-part blame measure, then applies the stage directive to equal measures. Erasure contributes zero to its parent. Warnings never affect ranking. If no other admitted parse beats a parse, that parse is best.
 
 Verdicts count admitted derivations with the best measure. One gives `unique`, several with one best give `resolved`, and several best give a tie. Each summary keeps that measure and its verdict total, capped at two, before grammar preferences. Worse-measure readings do not change the verdict.
 
 Erased productions with the same span, cycle context, and observable item state collapse across productions. Their kept measure-optimal canonical derivation is the shown tree. Distinct outer erasure routes remain distinct. At equal zero measure, they can give `resolved`. Consumers treat `unique` and `resolved` alike.
 
-Ranking stops before admission preparation when the forest has no roots.
+An empty raw forest needs no admission work. If no root survives admission, the ranking step has no derivation to compare.
 
 An index into the visible actions counts only visible actions, even when its comparison includes transparent closes. Sharing a prefix does not change that index.
 
@@ -720,9 +720,7 @@ The initial search stops at the first elided node. The check walks the chosen de
 
 Synthetic tokens carry no diagnostics or carried charge. An error occurrence over synthetic tokens alone still adds `(0,1,1)` before erasure. The check evaluates no messages.
 
-   The admitted witness's collapsed class passes only as the sole best admitted class. A pass leaves the main result in place.
-
-   If filtering excludes the restored chosen derivation, the check fails. Otherwise, its collapsed class must be the sole best admitted class of the written-back text. Only a failure gives an error of kind `ambiguous`, with the reason `elision-only`, and `ok` is false. The error carries the readings that engine §7.10 names, shown over the original input. An intentionally excluded witness gives ordinary ambiguity, not witness loss.
+   Use the decision order in engine §7.10. A pass leaves the main result in place. An ambiguity gives an error of kind `ambiguous`, with reason `elision-only` and `ok` false. The error carries the readings that engine §7.10 names, shown over the original input.
 
 The stage ranks and collects reports. A publishing stage emits after message evaluation. If no error counts, it runs the applicable check. A tie ends the stage before emission and before the check. So a stage reports at most one `ambiguous` error, and a tie comes first.
 
@@ -961,6 +959,8 @@ The product provides these diagnostics and debugging tools:
 
   The trace position must be a finite integer. The trace clamps it to the stage's token boundaries. Printed conditions preserve method receivers with parentheses around compound terms.
 - The audit reports unreachable rules, every rule that a later document replaced or extended, and the kind of every `%erased` production. Speaker erasure drops diagnostics and collapses interiors, so it cannot serve merely to omit stream plumbing. To exclude a part's output, select the output you want at its parent. Only erasure that changes no emission, counted parts, diagnostics, or observable derivation choice is inert.
+
+  The JavaScript audit also reports [group safety entries](engine.md#the-safety-audit) for the stitched grammar. These entries belong to the audit tool outside the common API.
 
   The audit names each redefinition or extension of a counted rule, with the step that it affects. A counted rule is one that a key step names. The audit also labels a key step impossible where its stage cannot match it. That is the one label of a step.
 

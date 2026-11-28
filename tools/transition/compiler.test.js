@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { after, test } from "node:test";
 import { createDifferential } from "./differential.js";
+import { fixtureMarkdown, checkPendingGroup } from "../tree-emission-pending.js";
+import { checkCompilerCase } from "./case-checks.js";
 
 const fixture = new URL("../../tests/tree-emission/pairs.json", import.meta.url);
 const pairs = JSON.parse(fs.readFileSync(fixture, "utf8"));
@@ -36,54 +38,20 @@ function cases(pair) {
   ];
 }
 
-function selected(record, pointer) {
-  return pointer.split("/").slice(1)
-    .map(key => key.replaceAll("~1", "/").replaceAll("~0", "~"))
-    .reduce((value, key) => value?.[key], record);
-}
-
-// These cases fail during source reading. The remaining grammar errors need
-// the format 50 loader to validate the DOM, stitch the stage or run the parse.
-const sourceErrors = new Map([
-  ["bare-and-zero/malformed", /duplicate direct write/],
-  ["false-guard-after-splat/malformed", /does not have a truth value/],
-  ["singleton-repetition/malformed", /primary must mark a mandatory child/],
-  ["ordered-deletion/malformed", /stage syntax/],
-  ["synthetic-bare-read/malformed", /_Elided/],
-  ["guarded-defaults/malformed", /explicit binder/],
-  ["truth-conversions/control/2", /does not have a truth value/],
-  ["shared-capture-guard/malformed", /\$x is absent from this expansion/],
-  ["shared-capture-guard/control/3", /\$x is absent from this expansion/],
-  ["shared-capture-guard/control/4", /\$y is captured by no alternative/],
-  ["empty-term/malformed", /stage syntax/],
-  ["truth-conversions/control/4", /wrong receiver or arguments/],
-  ["eberban-omitted-cai/malformed", /_Elided/],
-  ["expression-depth/malformed", /nested more than 256 deep/],
-  ["expression-depth/control/1", /nested more than 256 deep/],
-  ...["malformed", "control/0", "control/1", "control/2", "control/3", "control/4", "control/8"]
-    .map(name => [`origin-filter-on-rule/${name}`, /_Elided origin test/]),
-]);
-
 for (const pair of pairs) {
   for (const [name, entry] of cases(pair)) {
-    const lines = entry.source ?? entry.overlay;
-    if (!entry.document && !lines) continue;
-    const markdown = entry.document ?? ["```jbogenbau", ...lines, "```"].join("\n");
+    const markdown = fixtureMarkdown(entry);
+    if (markdown === undefined) continue;
     const id = `${pair.id}/${name}`;
     test(id, () => {
-      const pattern = sourceErrors.get(id);
-      if (pattern) {
-        assert.throws(() => compiler.compileDocument(markdown, `${id}.md`), error =>
-          error.kind === "grammar" && pattern.test(error.message));
-        return;
-      }
-      const dom = compiler.compileDocument(markdown, `${id}.md`);
-      assert.equal(dom.format, 50);
-      if (entry.expect.outcome === "dom") {
-        for (const assertion of entry.expect.assertions ?? []) {
-          assert.ok(Object.hasOwn(assertion, "equals"));
-          assert.deepEqual(selected(dom, assertion.path), assertion.equals);
-        }
+      if (entry.pending) {
+        const document = entry.pipeline ? `grammars50/${entry.pipeline}/pipeline.md` : `${id}.md`;
+        const original = entry.pipeline
+          ? fs.readFileSync(new URL(`../../${document}`, import.meta.url), "utf8") + "\n" + markdown
+          : markdown;
+        checkPendingGroup(original, document, { compiler, read: compiler.compileDocument, pending: entry.pending });
+      } else {
+        checkCompilerCase(compiler, entry, id);
       }
     });
   }

@@ -81,7 +81,7 @@ A rule can give a bag term after an alternative or on the statement header. A te
 - `%emit` selects the output nodes.
 - `%erased` replaces emission and removes the occurrence from counted parts.
 
-Each trailing clause is optional and occurs at most once in this order.
+Each rule clause is optional and occurs at most once in this order. Plain rules put these clauses after the body. [Groups and tries](#groups-and-tries) put them before the first header.
 
 `--` outside a string starts a line comment, which ends at the next line ending or the end of the file.
 
@@ -362,9 +362,106 @@ Outside patterns see one seal for the whole ranked choice, even when its complet
 
 An action reads one token or closes a constituent. Internal named rules and ready conditions on their captures retain their own pattern views. The seal changes no output tree, omission, action, or captured constituent. An author who needs that hidden structure outside the choice cannot rank that position.
 
-An early reader outside the group needs an identical expression from every active option. The expression must use common input and bindings. A forest reads eligible proofs before ranked admission.
+An early reader outside the group needs an identical expression from every active option. The expression must use common input and bindings. A forest reads eligible proofs before either admission filter.
 
-After admission, the steps of the stage directive rank the admitted parses in order (see "Ambiguity").
+After admission, the steps of the stage directive rank the admitted parses in order (see "Ambiguity"). See [Groups and ranked choices](#groups-and-ranked-choices) for rules that compare top-level alternatives.
+
+## Groups and tries
+
+A group collects top-level alternatives of one rule under a header. A plain rule keeps its usual form, with alternatives first and its rule clauses after them. For conditions, a plain rule has one implicit group.
+
+```jbogenbau
+%rule text
+  | "x"
+  | "y"
+%conditions
+  $.ends-input
+```
+
+A grouped rule starts each group with `%group $name:` or the unnamed header `%group:`. After the header, a bar `|` introduces the first of one or more alternatives. The next header or the end of the rule ends the group. A header leaves the tests, captures, feature gates and arrow of each alternative intact.
+
+```jbogenbau
+%rule text
+%group $preferred:
+  | "x" → {Preferred}
+%group:
+  | "x" → {Plain}
+  %conditions
+    ¬$preferred.any($r ↦ $r.span = $.span)
+```
+
+Each group or tier has at most one local `%conditions` block after its bars. The block ends the bars of that header. Indent the block under the header. Clause order determines its scope regardless of indentation. See [Group conditions and labels](#group-conditions-and-labels).
+
+A tier is one attempt in an ordered rule. A rule of tries starts every tier with `%try`, including the first. Tiers have no names. The first tier with a surviving reading supplies all its surviving readings at every end. A later failure in the caller leaves the later tiers excluded.
+
+```jbogenbau
+%rule text
+  piece "c"
+%rule piece
+%try
+  | "a"
+  | "a" "b"
+  %conditions
+    $.starts-input
+%try
+  | "d"
+```
+
+On `abc`, the first tier supplies both lengths. The caller can use the longer reading. On `dc`, the second tier supplies the only reading of `piece`.
+
+### Rule clauses before a header
+
+Place the rule clauses before the first header in a grouped rule or a rule of tries. Keep their usual order. A statement term stays after the rule name. A group or tier accepts only its bars and its local conditions.
+
+A shared block is the `%conditions` block before the first header. Each clause in it must apply to at least one bar in every group or tier of its declaration. A declaration with a shared block needs at least two groups or two tiers. For one group or tier, write the conditions in its local block.
+
+```jbogenbau
+%rule text → {Result}
+%conditions
+  $.ends-input
+%warning "example"
+%emit
+%group $double:
+  | "x" "x"
+%group:
+  | "x"
+  %conditions
+    ¬$double.any()
+```
+
+The shared condition applies to both bars. The local condition applies only to the second bar.
+
+A group or tier holds an ordinary body. A ranked choice remains legal in parentheses inside an alternative, as in `| ("x" ≻ "y")`. See the [document and body grammar](engine.md#document-and-body-grammar).
+
+### Extending grouped rules
+
+Every added bar in a grouped rule needs a group header. A known name adds the bars to that group. A new name or an unnamed header appends a new group. Each bar carries the clauses of its own declaration. The label includes the readings from all declarations that supply its bars.
+
+```jbogenbau
+%rule text
+  piece "z"
+%rule piece
+%group $part:
+  | "x"
+  %conditions
+    $.ends-input
+
+%extend-rule piece
+%group $part:
+  | "y"
+```
+
+On `yz`, the extension can read `y` because it has no condition on the end of its reading. The base condition still applies to `x`. To apply it to the added bar, write it in the extension.
+
+`%redefine-rule` replaces the groups along with the rest of the rule. Plain extensions use the ordinary form. A rule of tries rejects every extension. If an extension adds a group header to a plain rule, the base bars lack a header. The loader rejects that assembled rule. The loader applies the group rules to the assembled rule, with the clause scope of each declaration intact. See [Stitching documents](#stitching-documents).
+
+### Groups and ranked choices
+
+Groups let sibling alternatives compete within one rule. To move a nested ranked choice to groups, put its alternatives in a named rule. Splice that rule where the output tree needs the same layout.
+
+A splice preserves the output layout. Ranked choices also expose an opaque structural leaf and a restoration block. A group header supplies neither. If a consumer sees either view, the replacement interface must supply the same view. If the grammar cannot preserve an observed view, keep the ranked choice.
+
+Before moving a site, compare admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. The comparison must show the same results. A condition that moves to group admission loses its restriction on raw query proofs. An aligned query can gain an endpoint inside the restoration block of the ranked choice. An individual group bar can also use an arrow and its own gate. See [Ranked admission and structural seals](engine.md#ranked-admission-and-structural-seals).
 
 ## Feature gates
 
@@ -502,6 +599,8 @@ So `%rule` never quietly replaces a rule. A misspelled name in `%redefine-rule` 
 The alternatives that an extension adds carry the extension's own clauses, not those of the base rule. The clauses of the base rule do not apply to them. So an extension says everything about what it adds. The loader, the part of gencmu that reads the documents, reports every replacement and extension: which document changed which rule. So a reader can see the effect of a pipeline on its base in one place.
 
 A ranking step that names a rule counts the redefinition and the extensions of that rule too, because the name is the stitched rule's. A step that tests a tag counts an added alternative only where that alternative's working bag supplies the key (see "Ambiguity"). The printed audit report names each redefinition or extension of a rule that a step names or whose tags a step can match.
+
+For grouped rules, see [Extending grouped rules](#extending-grouped-rules).
 
 The notation has no way to remove a single alternative. A rule is small enough to restate, and a restated rule reads better than a list of deletions.
 
@@ -660,11 +759,11 @@ Every White_Space scalar except U+0020 requires an escape. A backslash remains l
 
 ## Expressions
 
-An expression computes one result. A bag, list, string, number, node, span, forest, pattern, truth value or function can be that result. The operator or method determines which types it accepts.
+An expression computes one result. The operator or method determines which types it accepts. [The operator table](engine.md#operators-and-truth) lists the ordinary types and the types for group comparisons.
 
-The apostrophe reads a key, and a dot calls a method. In `$x'value`, `value` is a key of the node. In `$x.span`, `span` is a method that returns the input window. A method with no argument positions omits parentheses. A method that accepts arguments requires parentheses, even for an empty argument list such as `.join()`.
+The apostrophe reads a key, and a dot calls a method. In `$x'value`, `value` is a key of the node. On a node, `.span` returns its input window. In a group predicate, the reading comparison `.span` gives physical boundaries in the recognition. See [Reading comparisons](#reading-comparisons). A method with no argument positions omits parentheses. A method that accepts arguments requires parentheses, even for an empty argument list such as `.join()`.
 
-A source string starts with a double quote. A dollar sign introduces a capture, bound argument, occurrence or constant. A lowercase name adjacent to `(` starts a template call in a grammar context. `$F(` starts a function call in an expression.
+A source string starts with a double quote. A dollar sign introduces a capture, bound argument, occurrence, group label or constant. A lowercase name adjacent to `(` starts a template call in a grammar context. `$F(` starts a function call in an expression.
 
 | Binding, strongest first | Form |
 | --- | --- |
@@ -697,6 +796,7 @@ Five positions convert their operands to truth. They are a condition clause, a g
 | Bag or key set | True where it has a present key. |
 | Forest | True where it has an eligible root. |
 | String, number, pattern or function | Type error. |
+| Group label, reading or its comparison value | Type error. Use an explicit test from [Reading comparisons](#reading-comparisons). |
 
 Comparisons keep the types of their operands. A map keeps the types of its results. A valued key with an empty list is false in a truth position even though `.has(k)` is true.
 
@@ -945,7 +1045,7 @@ Inside a ranked option, local conditions can read its ready bindings. A late exp
 
 ## Conditions
 
-`%conditions` lists the truth tests that a reading must satisfy. When the required observations become ready, the parser evaluates the clause. Separate clauses let the parser evaluate their tests independently.
+`%conditions` lists the truth tests that a reading must satisfy. The parser evaluates an ordinary clause as soon as its observations are ready. A [clause that reads a group label](#group-conditions-and-labels) runs during admission. Separate clauses let the parser evaluate their tests independently.
 
 For each alternative, the loader simplifies known guards and capture presence tests. A shared clause applies where that alternative declares every remaining capture it names. A clause that applies nowhere is an error. An optional or repetition declares its slot even where it binds an empty list.
 
@@ -1025,7 +1125,7 @@ The span keeps the captured words and the candidate's closes. It restores each c
 
 `$x.without-elision.parse(R)` asks for an aligned witness over the complete capture. `$x.without-elision.parse(R …)` permits a witness that ends within the capture. `$x.without-elision.onward.parse(R …)` also permits a witness that ends after the capture. Following words remain raw input and permit ordinary omissions after the captured endpoint.
 
-Inside the shared stretch, the witness of `.without-elision` cannot add, drop, move, or reorder closes. At its end, a prefix must match the complete group of closes at that boundary. The witness of `.without-elision-except` can also add the closes that its family permits, as the paragraphs below say. It still cannot drop, move or reorder a candidate close, so a prefix still ends after the candidate's complete group. A restored terminator cannot supply a bare terminal read. The witness must qualify on the original input before ranked admission.
+Inside the shared stretch, the witness of `.without-elision` cannot add, drop, move, or reorder closes. At its end, a prefix must match the complete group of closes at that boundary. The witness of `.without-elision-except` can also add the closes that its family permits, as the paragraphs below say. It still cannot drop, move or reorder a candidate close, so a prefix still ends after the candidate's complete group. A restored terminator cannot supply a bare terminal read. The witness must qualify on the original input before either admission filter.
 
 The witness's conditions and written-terminator priority can inspect following words beyond the capture.
 
@@ -1092,6 +1192,343 @@ In `le ke my .e gy ke'e broda`, the inner sumti `ke my .e gy ke'e` omits no KUhE
 In `le ke my .e gy broda`, the KE group omits its own KEhE at the capture's end. The quantifier's KUhE comes just before that KEhE, so it still lies inside the shared stretch, and the description takes the quantifier again.
 
 The receiver and composition rules of `.without-elision` apply unchanged. `$x.onward.without-elision-except(math)` is an error. The argument is one ordinary rule name or exact instance. A family whose members own no elidable optional permits nothing, and its queries answer as `.without-elision` does.
+
+### Group conditions and labels
+
+A group label is an unordered collection of surviving readings. A reading is one qualified proof of an alternative. The label `$a` names the readings of `%group $a:` at this call. [Group invocations and readings](engine.md#group-invocations-and-readings) defines the call context and proof identity.
+
+Only a local condition of another group in the same rule can read a label. A label is available in every reading of its rule. Guards and capture presence still decide which bars a clause applies to. A label adds no capture requirement.
+
+For example, let `$a` name a sibling group. A clause `$v.ends-input ∧ ¬$a.any()` does not limit a bar without `$v`. A clause `$v.present ∨ ¬$a.any()` simplifies to `¬$a.any()` on that bar. If `$a` has a survivor, the bar then yields.
+
+An ordinary condition also limits raw query proofs. A condition that reads a label limits admission, which decides which readings survive the call. A query applies no group admission at any depth of its witness. It sees the readings of every tier of a rule of tries. The grammar prose identifies each clause that controls admission, including a certified clause. See [Group admission and raw queries](engine.md#group-admission-and-raw-queries).
+
+A label permits `.any()` for existence, `.any(predicate)` for existence with a test, and `.all(predicate)` for a test on every member. Its only other operation is union. Union `∪` combines two labels by proof identity. An empty label gives false for `.any` and true for `.all`. The engine evaluates a predicate for every member. It reports the first reached error of the first failing member in the [canonical error order](engine.md#forests-and-deterministic-errors).
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group $b:
+  | "z"
+%group:
+  | "x" "y"
+  %conditions
+    ($a ∪ $b).any(),
+    ($a ∪ $b).all($r ↦ $r.span ≠ $.span)
+```
+
+On `xy`, the union has one member. It covers only `x`, so both conditions hold for the last bar.
+
+### Reading comparisons
+
+In a label predicate, `$r` denotes the member bound by `$r ↦`. Bare `$` denotes the current reading. Only these two receivers supply the four reading values, and only inside such a predicate. Outside that scope, `$.span` keeps its ordinary meaning. `$.rank`, `$.needs` and `$.offers` are load errors there.
+
+A reading supplies only the values below. In particular, it supports no key read, child access, structural comparison or query. An ordinary capture span is an input window. Comparing it with a physical reading span, as in `$r.span = $x.span`, is a load error.
+
+| Value | Meaning | Comparison |
+| --- | --- | --- |
+| `.span` | Physical start and end in this recognition. | Equality. |
+| `.rank` | Recovery rank before the grammar steps of stage ranking. | Order, with smaller values first. |
+| `.needs` | Set of tests that still wait on a neighbor. | Set comparison with another needs set. |
+| `.offers` | Set of facts that the reading supplies at its edges. | Set comparison with another offers set. |
+
+Ranks and the elements of both sets are opaque. A condition can compare those values as shown, but cannot inspect their parts or elements. The engine defines [spans and decision time](engine.md#group-spans-and-decision-time), [rank](engine.md#the-rank-of-a-reading) and [usable witnesses](engine.md#usable-witnesses).
+
+```jbogenbau
+%rule text
+%group $preferred:
+  | "x" → {Preferred}
+%group:
+  | "x" → {Plain}
+  %conditions
+    ¬$preferred.any($r ↦ $r.span = $.span ∧
+      $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧
+      $r.rank ≤ $.rank)
+```
+
+The last bar yields to a preferred reading over the same span that waits on a subset of its neighbor tests and offers identical facts. The same preferred reading must also rank at least as well. The rank prefers less source blame, then fewer errors without a source, then more total errors.
+
+These conditions express a preference, a commitment and a requirement.
+
+| Condition | Effect |
+| --- | --- |
+| `¬$a.any($r ↦ $r.span = $.span)` | Yield to a reading at the same end. |
+| `¬$a.any()` | Yield to a survivor at any end. A pending neighbor test still allows the witness. |
+| `$a.any()` | Require a survivor at any end. |
+
+A later try tier uses the same exclusion as `¬($a ∪ $b).any()` over all earlier tiers. A pending neighbor requirement can defeat the surviving tier later. The ordered choice still excludes its fallback.
+
+If the rule must commit before the neighbor arrives, put a waiting bar in an earlier tier. Put it outside the try to keep a later alternative available after that neighbor fails.
+
+```jbogenbau
+%rule text
+  | waiting "f"
+  | *run-item "f"
+  | "t" P
+%rule waiting
+  "d"
+  %conditions $.followed-by(P)
+%rule run-item
+%try
+  | "a"
+%try
+  | "d" "e"
+```
+
+On `def`, the first alternative expects `"f"` at `e` and fails. The spliced rule can read `de`.
+
+The engine applies the written tests. A span-only condition can remove a reading whose witness still waits on a neighbor. The [safety audit](engine.md#the-safety-audit) reports clauses and try tiers that need an explanation in the grammar prose.
+
+### Group load errors
+
+The loader rejects the forms below. The loader examines the assembled rule, including extensions. Unless a rule states otherwise, competing errors follow the existing [written declaration order](engine.md#written-declaration-order). See [Group dependencies and cycles](engine.md#group-dependencies-and-cycles) for recursion and dependency rules.
+
+#### 1. Bar outside a header
+
+Every top-level bar of a grouped rule or a rule of tries needs a header.
+
+```jbogenbau
+%rule text
+  | "x"
+%group:
+  | "y"
+```
+
+#### 2. Rule clause after a header
+
+Rule-level diagnostics, warning suppression and output clauses precede the first header.
+
+```jbogenbau
+%rule text
+%group:
+  | "x"
+%error "bad"
+```
+
+#### 3. Second conditions block
+
+A group or tier takes one local block at most.
+
+```jbogenbau
+%rule text
+%group:
+  | "x"
+  %conditions $.starts-input
+  %conditions $.ends-input
+```
+
+#### 4. Empty group or tier
+
+Each group or tier needs a bar.
+
+```jbogenbau
+%rule text
+%group:
+```
+
+#### 5. Shared block with one group or tier
+
+A single group or tier takes its conditions after its bars.
+
+```jbogenbau
+%rule text
+%conditions $.ends-input
+%group:
+  | "x"
+```
+
+#### 6. Shared clause that applies nowhere in a group
+
+The second group has no bar that declares `$v`.
+
+```jbogenbau
+%rule text
+%conditions $v.ends-input
+%group:
+  | $v:"x"
+%group:
+  | "y"
+```
+
+#### 7. Label in a shared block
+
+The local condition of another group is the only place a label can appear.
+
+```jbogenbau
+%rule text
+%conditions ¬$a.any()
+%group $a:
+  | "x"
+%group:
+  | "y"
+```
+
+#### 8. Label outside a condition
+
+A label cannot appear in a term, an arrow, a diagnostic message or an emission.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group $b:
+  | "y" → {$a.any()? Seen}
+```
+
+#### 9. Read of the current group label
+
+The restriction also applies inside a guard and on a bar where the clause cannot apply.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+  %conditions ¬$a.any()
+```
+
+#### 10. Cycle of label dependencies
+
+The loader refuses a cycle of positive or negative reads.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+  %conditions $b.any()
+%group $b:
+  | "y"
+  %conditions ¬$a.any()
+```
+
+#### 11. Recursive call before a token
+
+This restriction applies to a rule that reads a label and to every rule of tries.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+  %conditions ¬$b.any()
+%group $b:
+  | text "y"
+```
+
+#### 12. Unknown label
+
+A label defined in another rule is also unknown here. An unknown label uses the [undefined capture diagnostic](engine.md#2-grammars).
+
+```jbogenbau
+%rule text
+%group:
+  | "x"
+  %conditions ¬$a.any()
+```
+
+#### 13. Conflicting name
+
+A label cannot share a name with another group label or a capture of the same rule.
+
+```jbogenbau
+%rule text
+%group $a:
+  | $a:"x"
+```
+
+#### 14. Label used as a node
+
+An individual reading supplies its span. The whole collection cannot supply a span, a value or a tree.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group:
+  | "y"
+  %conditions $a.span = $.span
+```
+
+#### 15. Order-dependent operation
+
+Mapping and joining can expose the order of the readings.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "d"
+  | "d" "e"
+%group:
+  | "d" "e"
+  %conditions
+    $a!($r ↦ ($r.span = $.span ? "same" | "short")).join() = "shortsame"
+```
+
+#### 16. Mixed headers
+
+A rule uses one kind of header throughout.
+
+```jbogenbau
+%rule text
+%try
+  | "x"
+%group:
+  | "y"
+```
+
+#### 17. Extension without a group header
+
+An extension of a grouped rule identifies the group of every added bar.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%extend-rule text
+  | "y"
+```
+
+#### 18. Extension of a rule of tries
+
+A tier has no name, so an extension cannot identify it.
+
+```jbogenbau
+%rule text
+%try
+  | "x"
+%extend-rule text
+%try
+  | "y"
+```
+
+#### 19. Inspection of an opaque value
+
+A grammar cannot inspect a set element or a rank component. It also cannot compare a needs set with an offers set.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group:
+  | "y"
+  %conditions ¬$a.any($r ↦ "p" ∈ $r.needs)
+```
+
+### Errors during label evaluation
+
+A valid predicate can fail while the engine evaluates a member. The following rule reports an empty delimiter on `x`. Its predicate succeeds for the reading of `"x"` and fails on the empty reading.
+
+```jbogenbau
+%rule text
+%group $g:
+  | ε
+  | "x"
+%group:
+  | "x"
+  %conditions
+    $g.any($r ↦ $r.span = $.span ∨ "v" ∈ "v".split(($r.span = $.span ? "v" | "")))
+```
+
+The error takes precedence over the true result. If several members fail, the engine selects the error in the canonical order. Member discovery order has no effect.
 
 ### Fixed-window suffix queries
 
@@ -1564,15 +2001,15 @@ The check keeps every step of the directive but a final `greedy` or `lazy`, whic
 
 The blame measure remains first. It uses projected original sources, and synthetic tokens carry no diagnostics or carried charge. An error occurrence over synthetic tokens alone still adds `(0,1,1)` before erasure (engine §7.7). The check evaluates no diagnostic message. A restored terminator has an empty projected span, so it counts nothing in the check, whatever pattern matches it.
 
-If filtering excludes the restored chosen derivation, the check fails. After admission, its membership follows its class under erased collapse (engine §6). If that class is not the sole best admitted class, the check also fails. Failure gives an ambiguity error, never a replacement chosen parse.
+If the restored chosen derivation survives admission, it belongs to an admitted class under erased collapse (engine §6). The check uses the admitted classes to keep the main result or report ambiguity, as [engine §7.10](engine.md#710-readings) defines.
 
-With no grammar key step, the check requires the restored chosen parse's class as the only admitted class of best measure. Before filtering and collapse, recognition always keeps the concrete restored parse. If a library loses it, the library has a defect and reports `elision-witness-lost` (engine §7.9). Filtering can exclude that present parse and cause ordinary ambiguity. A tie ends the stage before this check.
+With no grammar key step, the check compares admitted classes by measure. Before filtering and collapse, recognition always keeps the concrete restored parse. If a library loses it, the library has a defect and reports `elision-witness-lost` (engine §7.9). A tie ends the stage before this check.
 
 A grammar can also contain ambiguities unrelated to terminators. The experimental Lojban grammar is an example. A sumti is an argument of the selbri, the main predicate. A term includes sumti and other kinds of arguments. The experimental grammar gives sumti connections priority over term connections. It therefore reads `mi .e do` in `mi .e do klama` as two connected sumti.
 
 `late #·_<_Elided>` does not make `elision-only` redundant. Written-back terminators can let another alternative match, or let a test on a terminal match. So the check can find a second reading that the steps do not rank below the chosen parse.
 
-The `lojban/experimental` and `lojban/zantufa` pipelines do not declare `%elision-only`. A caller can switch `elision-only` on to require the restored chosen reading's class as the sole best admitted class of the written-back text. A condition can treat a restored terminator differently from a written one. In those grammars, such a condition can produce a second reading in reconstruction. A caller can also switch it off, to loosen a grammar that declares it.
+The `lojban/experimental` and `lojban/zantufa` pipelines do not declare `%elision-only`. A caller can switch `elision-only` on to check the reconstructed input for a competing reading. A condition can treat a restored terminator differently from a written one. In those grammars, such a condition can produce a second reading in reconstruction. A caller can also switch it off, to loosen a grammar that declares it.
 
 ## Layout of the bundled grammars
 
@@ -1619,7 +2056,7 @@ A statement term can hold entries common to its alternatives. If an alternative 
 
 A comment on a whole definition stands on its own lines before the definition. A comment on one alternative or entry goes on its own lines immediately before that part. Keep comments off header and alternative lines. A comment between a header and the first alternative or entry describes that part.
 
-Before factoring shared bodies, gates or terms, make sure that the result preserves bindings, writes, primary selection and reading order. A shared header term applies before every alternative term. If a moved term suppresses the plain symbol copy, keep a primary. If grouping preserves the result, combine adjacent bodies with matching gates and terms. If an identical first or last item can move without changing bindings, put it outside the group. Put a sole alternative after a bare header without a leading bar.
+Before factoring shared bodies, gates or terms, make sure that the result preserves bindings, writes, primary selection and reading order. A shared header term applies before every alternative term. If a moved term suppresses the plain symbol copy, keep a primary. If grouping preserves the result, combine adjacent bodies with matching gates and terms. If an identical first or last item can move without changing bindings, put it outside the group. For a plain rule without a statement term, put a sole alternative after the header without a leading bar. Write a bar before every alternative under `%group` or `%try`. Indent its conditions under the same header.
 
 If grouping alters the meaning or order of table rows, keep them separate. The following fragment groups two spellings on each row and preserves the complete vowel's bag through a primary.
 
