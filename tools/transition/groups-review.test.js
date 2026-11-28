@@ -243,6 +243,13 @@ function checkTierAudit(entry) {
   }
 }
 
+function auditRecord(entry, rule, unit, reason) {
+  const records = entry.expect.audit.filter(record =>
+    record.rule === rule && record.unit === unit && record.reason === reason);
+  assert.equal(records.length, 1, `expected one ${reason} record for ${rule} unit ${unit}`);
+  return records[0];
+}
+
 test("saved ordinary tier entries match the grammar of each fixture", () => {
   const entries = pairs.flatMap(fixtureCases).filter(entry =>
     entry.expect.audit?.some(record => record.reason === "try-tier"));
@@ -265,26 +272,30 @@ for (const control of [2, 4]) {
     const entry = draft.controls[control];
     entry.expect.audit.reverse();
     checkTierAudit(entry);
-    const first = entry.expect.audit.find(record => record.reason === "try-tier" && record.unit === 0);
+    const first = auditRecord(entry, "piece", 0, "try-tier");
     first.producers[0].bar = 99;
     assert.deepEqual(problems(draft), []);
     assert.throws(() => checkTierAudit(entry), assertionError);
   });
 }
 
-test("a comparison in the first bar leaves both ordinary producers in the valid case", () => {
-  const draft = pair("groups-mixed-headers");
-  const { valid } = draft;
-  valid.source.splice(2, 0, "%const $OUTPUTS {Marked}");
-  const firstBar = valid.source.indexOf('  | "d"');
-  assert.ok(firstBar >= 0);
-  valid.source[firstBar] += " → {(1 < 2)? Marked}";
-  assert.deepEqual(problems(draft), []);
-  checkTierAudit(valid);
-  valid.expect.audit[0].producers.pop();
-  assert.deepEqual(problems(draft), []);
-  assert.throws(() => checkTierAudit(valid), assertionError);
-});
+for (const order of ["saved", "reversed"]) {
+  test(`a comparison in the first bar leaves both ordinary producers in the ${order} audit`, () => {
+    const draft = pair("groups-mixed-headers");
+    const { valid } = draft;
+    if (order === "reversed") valid.expect.audit.reverse();
+    valid.source.splice(2, 0, "%const $OUTPUTS {Marked}");
+    const firstBar = valid.source.indexOf('  | "d"');
+    assert.ok(firstBar >= 0);
+    valid.source[firstBar] += " → {(1 < 2)? Marked}";
+    assert.deepEqual(problems(draft), []);
+    checkTierAudit(valid);
+    const first = auditRecord(valid, "piece", 0, "try-tier");
+    first.producers = first.producers.filter(producer => producer.bar !== 1);
+    assert.deepEqual(problems(draft), []);
+    assert.throws(() => checkTierAudit(valid), assertionError);
+  });
+}
 
 test("a guarded bar before the pending producer keeps both ordinary bars in control 2", () => {
   const draft = pair("groups-mixed-headers");
@@ -293,11 +304,11 @@ test("a guarded bar before the pending producer keeps both ordinary bars in cont
   const preferred = entry.source.indexOf("  | preferred");
   assert.ok(preferred >= 0);
   entry.source.splice(preferred, 0, '  | "v" → {(1 < 2)? Marked}');
-  const pending = entry.expect.audit.find(record => record.reason === "pending-forward-requirement");
+  const pending = auditRecord(entry, "piece", 1, "pending-forward-requirement");
   pending.producer.bar = 1;
   assert.deepEqual(problems(draft), []);
   assert.throws(() => checkTierAudit(entry), assertionError);
-  const first = entry.expect.audit.find(record => record.reason === "try-tier" && record.unit === 0);
+  const first = auditRecord(entry, "piece", 0, "try-tier");
   first.producers.push({ unit: 0, bar: 1 });
   assert.deepEqual(problems(draft), []);
   checkTierAudit(entry);
@@ -320,14 +331,18 @@ test("ordinary tier entries resolve by rule and tier across nested bars", () => 
 for (const [field, value] of [["producer", { unit: 0, bar: 0 }], ["requirement", "P"], ["emptied", 99], ["key", "bogus"]]) {
   test(`an ordinary later tier rejects ${field} evidence`, () => {
     const draft = pair("groups-mixed-headers");
-    draft.valid.expect.audit[1][field] = value;
+    draft.valid.expect.audit.reverse();
+    auditRecord(draft.valid, "piece", 1, "try-tier")[field] = value;
     assert.match(problems(draft).join("\n"), new RegExp(`audit reason try-tier does not use ${field}`));
   });
 }
 
 test("a certified witness rejects pending-requirement evidence", () => {
   const draft = pair("groups-label-cycle");
-  Object.assign(draft.controls[0].expect.audit[0], { producer: { unit: 99, bar: 0 }, requirement: "P" });
+  const entry = draft.controls[0];
+  entry.expect.audit.reverse();
+  const witness = auditRecord(entry, "choice", 1, "usable-witness");
+  Object.assign(witness, { producer: { unit: 99, bar: 0 }, requirement: "P" });
   const errors = problems(draft).join("\n");
   assert.match(errors, /audit reason usable-witness does not use producer/);
   assert.match(errors, /audit reason usable-witness does not use requirement/);
