@@ -70,10 +70,19 @@ const treeEmissionTree = object({ stage: natural, nodes: caseList(treeEmissionNo
   edges: caseList(treeEmissionEdge),
 });
 const treeEmissionProducer = object({ unit: natural, bar: natural });
+const auditEvidence = new Map([
+  ["usable-witness", ["clause"]],
+  ["missing-neighbor-comparisons", ["clause"]],
+  ["different-exports", ["clause", "key"]],
+  ["uncertified-form", ["clause"]],
+  ["open-end", ["clause"]],
+  ["try-tier", ["producers", "consults"]],
+  ["pending-forward-requirement", ["clause", "producer", "requirement"]],
+  ["consumer-of-exclusion", ["clause", "emptied"]],
+]);
 const treeEmissionAudit = object({
   rule: nonempty, unit: natural, status: choice("certified", "listed"),
-  reason: choice("usable-witness", "missing-neighbor-comparisons", "different-exports",
-    "uncertified-form", "open-end", "try-tier", "pending-forward-requirement", "consumer-of-exclusion"),
+  reason: choice(...auditEvidence.keys()),
 }, {
   clause: natural, producer: treeEmissionProducer,
   producers: caseList(treeEmissionProducer), consults: caseList(natural),
@@ -81,14 +90,14 @@ const treeEmissionAudit = object({
 }, [
   (v) => (v.status === "certified") === (v.reason === "usable-witness")
     ? [] : ["the audit reason must agree with its classification"],
+  (v) => Object.keys(v).filter(key => !["rule", "unit", "status", "reason", ...auditEvidence.get(v.reason)].includes(key))
+    .map(key => `audit reason ${v.reason} does not use ${key}`),
   (v) => v.reason === "pending-forward-requirement" && (!has(v, "producer") || !has(v, "requirement"))
     ? ["a pending requirement needs its producer and name"] : [],
   (v) => v.reason === "consumer-of-exclusion" && !has(v, "emptied")
     ? ["a consumer entry needs the group that can become empty"] : [],
   (v) => v.reason === "different-exports" && !has(v, "key") ? ["an export difference needs its key"] : [],
-  (v) => v.reason === "try-tier"
-    ? tierAuditProblems(v)
-    : has(v, "producers") || has(v, "consults") ? ["only a try tier lists producers or consulted tiers"] : [],
+  (v) => v.reason === "try-tier" ? tierAuditProblems(v) : [],
 ]);
 const treeEmissionError = ["grammar", "invalid-dom", "invalid-result"];
 const treeEmissionResults = ["accept", "rejected", "ambiguous", "reported"];
@@ -127,6 +136,7 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
   resultJson: string, domJson: string, domPaths: treeEmissionDomPaths, input: string, options: treeEmissionOptions,
   tokens: list(treeEmissionCaller),
   pending: choice("groups"),
+  plainError: object({ cause: nonempty, at: object(coordinates), stage: nonempty }),
 }, [
   exactly("source", "document", "pipeline", "resultJson", "domJson"),
   (v) => has(v, "overlay") && !has(v, "pipeline") ? ["an overlay requires a bundled pipeline"] : [],
@@ -142,6 +152,8 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
     ? ["a document cache hit requires a decoded DOM"] : [],
   (v) => v.pending === "groups" && !hasPendingGroupHeader(fixtureMarkdown(v))
     ? ["a pending groups case needs a group or try header"] : [],
+  (v) => has(v, "plainError") && (v.pending !== "groups" || v.expect.outcome !== "grammar" || v.expect.phase !== "load")
+    ? ["a plain twin load error needs a pending groups load error case"] : [],
   treeEmissionOutcomeProblems,
 ]);
 const treeEmissionPair = object({
@@ -206,12 +218,11 @@ function treeEmissionEvidenceProblems(expect) {
   if (has(expect, "trees") && !["accept", "ambiguous", "reported"].includes(outcome)) {
     problems.push("tree expectations need a chosen or ambiguous reading");
   }
-  if (has(expect, "audit") && !resultOutcome) problems.push("audit expectations need a loaded pipeline");
+  if (has(expect, "audit") && !result) problems.push("audit expectations need a loaded pipeline");
   return problems;
 }
 
 function tierAuditProblems(entry) {
-  if (has(entry, "producer")) return ["a try tier uses producers or consulted tiers"];
   if (entry.unit === 0) {
     return entry.producers?.every(producer => producer.unit === 0) &&
       new Set(entry.producers.map(producer => producer.bar)).size === entry.producers.length &&

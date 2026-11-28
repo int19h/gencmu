@@ -8,9 +8,13 @@ Each pair names public manuals and headings that define its outcomes. The shape 
 
 A case can set `pending: "groups"`. The source for such a case contains a group or try header. The mark keeps the final expectation available for the reader that supports groups.
 
-While support is pending, the runner requires the reader's unsupported groups failure. A successful read or a different failure fails the test. Read the grammar fences and tokenize their contents with the notation reader.
+While support is pending, the runner reads a header probe and a plain twin. A plain twin is the document with ordinary rules in place of grouped rules. Both documents use tokens from the grammar fences.
 
-For a reader without the group productions, inspect the syntax rejection. It must identify the first header or a clause at the start of the rule body. The reported token index and source position must match. Use the expected tokens to distinguish a complete rule, a complete head or a statement term. Supply only an empty body in the last two cases and make sure that the reader accepts the resulting rule. Apply the same rule in the transition compiler test.
+The header probe must fail at the first group or try header. The document, position, token index and full expected token list must match the notation reader's report. If rule clauses precede the header, the probe moves those clauses after its block. The plain twin keeps the clauses in the corresponding ordinary rule.
+
+The plain twin keeps the other declarations and retains ordinary body and clause text. If a block has its own ordinary conditions, a helper rule can preserve their scope. A grouped rule without a body gets an empty alternative. The transition compiler reads the twin, and the format 50 runner also stitches the pipeline.
+
+The plain twin must load unless a pending load error case supplies `plainError`. This field gives the plain twin's load failure, with its exact `cause`, `stage`, and position in `at`. The position counts the twin's opening fence. The grouped outcome remains in `expect`.
 
 When the reader supports groups, remove the mark and compare the final expectation. For a negative case, compare both the actual failure phase and the diagnostic cause. A mismatch fails the test.
 
@@ -63,6 +67,8 @@ Reading zero uses the stage's chosen table in `root` and `nodes`. Entry `i` of t
 For a chosen reading, compare each tree expectation with the chosen tree. For ambiguity, compare the expectations with distinct reported readings of that stage. The order of the expectations is immaterial.
 
 `audit` gives expected entries in the group safety audit. Each entry names its rule, zero-based group or tier index, classification and reason. An optional `clause` names the zero-based condition within its block. A producer uses the group or tier index and bar index.
+
+An audit requires a loaded pipeline. A failure during lowering, recognition or publication can still give an audit. Each reason allows only the evidence that it describes.
 
 A pending requirement gives the producer and target name. An export difference gives its key. A dependent clause uses `emptied` for the group that the exclusion can empty.
 

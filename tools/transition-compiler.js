@@ -96,15 +96,6 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
     return { text, positions, tokens: result.ok ? result.stages[0].output : null };
   }
 
-  function recognizesPlainRule(text) {
-    const result = pipeline.run(text, { features: new Set() });
-    if (!result.ok) return false;
-    const [statement, ...rest] = result.tree.children;
-    const rule = statement?.children?.[0];
-    return rest.length === 0 && rule?.rule === "rule" &&
-      rule.children.some(part => part.rule === "body" || part.rule === "headed-body");
-  }
-
   function pipelineReadings(entry) {
     const documents = new Map();
     const active = [];
@@ -154,7 +145,7 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
         first : { readings }];
     }));
   }
-  return { compileDocument, compilePipeline, pipelineReadings, documentEntry, lexDocument, recognizesPlainRule, unicode };
+  return { compileDocument, compilePipeline, pipelineReadings, documentEntry, lexDocument, unicode };
 }
 
 function main() {

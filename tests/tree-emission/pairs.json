@@ -7386,7 +7386,15 @@
           "phase": "load",
           "cause": "The rule early-missing is undefined."
         },
-        "pending": "groups"
+        "pending": "groups",
+        "plainError": {
+          "cause": "later-missing is not a rule of stage main",
+          "at": {
+            "line": 4,
+            "column": 1
+          },
+          "stage": "main"
+        }
       },
       {
         "source": [
@@ -7406,7 +7414,15 @@
           "phase": "load",
           "cause": "The rule early-missing is undefined."
         },
-        "pending": "groups"
+        "pending": "groups",
+        "plainError": {
+          "cause": "later-missing is not a rule of stage main",
+          "at": {
+            "line": 5,
+            "column": 1
+          },
+          "stage": "main"
+        }
       }
     ]
   },
