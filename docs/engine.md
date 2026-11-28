@@ -1511,7 +1511,7 @@ A counted derivation is a noncyclic derivation of a completed `text` item that s
 
 If no counted derivation survives, the stage rejects the input. A stage that accepts its input can end with a tie, which is an error (§6).
 
-An admitted item meets two tests. Each complete reading inside it survives group admission. If the item is complete, the first test includes the item itself. At its invocation, every tier exclusion or open-end clause that applies to its bar is true or still undecided. At least one chain from the item through its containing items to the root must meet both tests at every step. In a grammar with no groups or tries, every item is admitted.
+An admitted item meets two tests. The item has at least one derivation in which each complete reading survives group admission. If the item is complete, that derivation includes the item itself. At its invocation, every tier exclusion or open-end clause that applies to its bar is true or still undecided. At least one chain from the item through its containing items to the root must meet both tests at every step. In a grammar with no groups or tries, every item is admitted.
 
 A rejection reports the furthest position reached by admitted items and the terminals those items expect there. It gives the rules of the admitted items that expect each terminal. The stage writes a tested terminal with its test, such as `LE="la"` (`docs/output.md`).
 

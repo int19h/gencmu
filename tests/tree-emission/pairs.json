@@ -11535,6 +11535,42 @@
           ]
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"d\"",
+          "%group:",
+          "  | \"d\"",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "dx",
+        "expect": {
+          "outcome": "rejected",
+          "assertions": [
+            {
+              "path": "/error/token",
+              "equals": 1
+            },
+            {
+              "path": "/error/expected",
+              "equals": [
+                {
+                  "terminal": "\"f\"",
+                  "rules": [
+                    "text"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   },
