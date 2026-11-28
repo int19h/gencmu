@@ -8,7 +8,9 @@ Each pair names public manuals and headings that define its outcomes. The shape 
 
 A case can set `pending: "groups"`. The source for such a case contains a group or try header. The mark keeps the final expectation available for the reader that supports groups.
 
-While support is pending, the runner requires the reader's unsupported groups failure. A successful read or a different failure fails the test. For a reader without these keywords, the failure is a syntax rejection at the first header or the first clause before that header. The clause must occupy the plain body position. The failure must name the source document and the exact token position. Apply the same rule in the transition compiler test.
+While support is pending, the runner requires the reader's unsupported groups failure. A successful read or a different failure fails the test. Read the grammar fences and tokenize their contents with the notation reader.
+
+For a reader without the group productions, inspect the syntax rejection. It must identify the first header or a clause at the start of the rule body. The reported token index and source position must match. Use the expected tokens to distinguish a complete rule, a complete head or a statement term. Supply only an empty body in the last two cases and make sure that the reader accepts the resulting rule. Apply the same rule in the transition compiler test.
 
 When the reader supports groups, remove the mark and compare the final expectation. For a negative case, compare both the actual failure phase and the diagnostic cause. A mismatch fails the test.
 
@@ -63,6 +65,8 @@ For a chosen reading, compare each tree expectation with the chosen tree. For am
 `audit` gives expected entries in the group safety audit. Each entry names its rule, zero-based group or tier index, classification and reason. An optional `clause` names the zero-based condition within its block. A producer uses the group or tier index and bar index.
 
 A pending requirement gives the producer and target name. An export difference gives its key. A dependent clause uses `emptied` for the group that the exclusion can empty.
+
+An ordinary entry for the first try tier lists its bars in `producers`. Each later tier lists the indices of all earlier tiers in `consults`. A separate pending requirement entry identifies the bar in `producer`.
 
 ## Document paths
 

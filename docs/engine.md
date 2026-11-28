@@ -484,7 +484,7 @@ Corresponding stitching errors use common wording across libraries. A located me
 
 A duplicate rule names its earlier document as `%rule NAME is already defined, in DOCUMENT; %redefine-rule replaces a rule`. An invalid extension says `%extend-rule NAME extends a rule that is not defined before it`. An undefined constant dependency adds `; dependency $FROM → $MISSING` after its undefined-constant message.
 
-An undefined capture diagnostic uses the first unknown name in written clause order. Inspect the term, bars and clauses at their written positions. Visit each item in expression order.
+An undefined capture diagnostic uses the first unknown name in [written declaration order](#written-declaration-order).
 
 Stitch declarations in written order within each document run. Equal positions keep category order among rules, directives and constants. The loader rejects a duplicate resolution directive when it records that directive.
 
@@ -500,7 +500,7 @@ Within each binding phase, constant, type, and bound-value inspection use those 
 
 A rule resolves every retained and rewritten constant reference before type inspection. Its type inspection precedes bound-value inspection.
 
-Constant-reference inspection follows source clause order, including inside retained templates. Conditions precede the diagnostic message, suppression, and emission items. A test visits its symbol before its value operand or tag requirements, then continues to the next body symbol. Serialized DOM member order does not change this inspection order.
+Constant-reference inspection follows [written declaration order](#written-declaration-order), including inside retained templates. A test visits its symbol before its value operand or tag requirements. It then continues to the next body symbol. Serialized DOM member order does not change this inspection order.
 
 A pattern call visits its arguments before its attached children. Arguments include terms, requirements, body fragments, target lists, and nested patterns. Pattern context does not remove operands of union, intersection, or difference terms. Every term and condition container uses its semantic child order, regardless of JSON member order.
 
@@ -546,7 +546,7 @@ A predecessor remains an expression. Its other references use final definitions.
 
 This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects direct empty delimiters and invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
 
-Inspect delimiters, range endpoints and pattern values in written order. Include the statement term, each alternative with its body and term, the conditions, message, suppression and output items.
+Inspect delimiters, range endpoints and pattern values in [written declaration order](#written-declaration-order).
 
 A constant in a value test must resolve to a string (§9). The requirements of §9 that depend on the value of a constant apply there too. The loader applies these requirements to every definition of the stage. That includes a definition that a later `%redefine-rule` replaces, although its alternatives are then gone.
 
@@ -682,7 +682,15 @@ After expansion, only an instance owns each elidable optional of its expanded de
 
 A family argument is a rule reference, so the reference checks of this section cover it. A call can stand in a term, condition or output expression. The loader reports an undefined family rule at the definition that contains the call.
 
-Visit references in expanded rule order (§2.3), in written operand order within each definition. Visit the statement term, then each alternative with its body and term. Then inspect conditions, messages and output items. The first undefined name determines the error. The site of an extension's error comes from that extension.
+Visit references in expanded rule order (§2.3). Use [written declaration order](#written-declaration-order) within each definition. The first undefined name determines the error. The site of an extension's error comes from that extension.
+
+#### Written declaration order
+
+Visit head arguments before the rest of the declaration. After the head, visit the statement term first. Within each alternative, visit the body then its term. Visit operands within each body, term and clause in written order.
+
+In a plain rule, visit the alternatives before the rule clauses. In a grouped rule or rule of tries, visit the rule clauses before the headers. Within each group or tier, visit its bars before its local conditions.
+
+Use the positions of the owning declarations after stitching. A shared clause still precedes its bars. An extension keeps its own order. For example, a missing query target in a shared block precedes a missing call in the first group.
 
 ### 2.3 Templates and instances
 
@@ -928,19 +936,19 @@ The second declaration fails even when nothing calls it. The first declaration h
 
 The loader first records declaration order, bindings, template signatures, and edits. It then resolves names, constants, and parameter binders and performs the flow analysis. It records only closed calls during instance discovery.
 
-Flow inspection and substitution report the first error in source order. They visit declarations by source position. Within a rule, visit the statement term first. Then visit each bar and clause at its written position. An exact-instance edit visits its head arguments before its clauses.
+Flow inspection and substitution report the first error in source order. They visit declarations by source position. Within a declaration, use [written declaration order](#written-declaration-order).
 
-The retained argument inspection uses this same order, including within each argument. It reports a condition's argument fault before an emission argument fault.
+The retained argument inspection uses this same order, including within each argument. A local group condition follows an emission clause before the header.
 
 The source pass visits declarations in source order. Every binding visits its instance call, including a binding that a later rebinding replaces. An exact-instance edit visits its head call before its body. A template head declares parameters and creates no instance.
 
-Within each retained definition, the pass uses the reference traversal of §2.2. It visits a call's arguments from left to right and finishes each argument before recording the enclosing call. Inner closed calls therefore precede outer closed calls.
+Within each retained definition, use [written declaration order](#written-declaration-order). It visits a call's arguments from left to right and finishes each argument before recording the enclosing call. Inner closed calls therefore precede outer closed calls.
 
 Calls that still contain parameters wait for substitution.
 
 The source pass records retained event indexes once for each owning history. Its per-declaration work does not search those histories again.
 
-The source pass finishes before the loader reads the discovery queue. Each new instance adds its effective expanded definitions to this first-in, first-out queue. Each definition includes its body, bag terms, conditions, diagnostics, suppression and emission. The loader uses the same reference traversal and inner-first argument walk there. A repeated key adds nothing, including a recursive reference.
+The source pass finishes before the loader reads the discovery queue. Each new instance adds its effective expanded definitions to this first-in, first-out queue. The loader uses the same declaration order and inner-first argument walk there. A repeated key adds nothing, including a recursive reference.
 
 Every output event stream starts with its existing defining event. Expansion does not promote an edit into a definition.
 
@@ -2886,13 +2894,14 @@ An output list takes its commas directly from the directive. Bare `%emit` select
 
 A braced item requires one occurrence as its part. A braced item produces a `projection` node. The insertion `ε` requires a bag. See [Emission](notation.md#emission) for the strings and placement of selected items.
 
-The rule production and its group and tier parts are in [Document and body grammar](#document-and-body-grammar). The listing below gives the other productions from the bundled reader.
+The listing below gives the complete syntax of the bundled reader. [Document and body grammar](#document-and-body-grammar) also gives the grouped rule branch and its header productions.
 
-Shared recognition productions:
+Bundled recognition productions:
 
 ```text
 text = [statement {statement}]
 statement = rule | ranking-directive | directive | constant-definition
+rule = rule-keyword (rule-name | call) "=" call | rule-keyword (rule-name | call) (body | (statement-term headed-body)) [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [output-clause]
 rule-keyword = KW-RULE | KW-EXTEND-RULE | KW-REDEFINE-RULE
 rule-name = Identifier | Emoji-Name
 statement-term = "→" bag

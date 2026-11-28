@@ -117,8 +117,3 @@ export function syntaxEbnf(dom) {
     }
   }).join("\n");
 }
-
-export function sharedSyntaxEbnf(dom) {
-  // The document and body grammar owns the complete rule production.
-  return syntaxEbnf({ ...dom, rules: dom.rules.filter(rule => rule.name !== "rule") });
-}

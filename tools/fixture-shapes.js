@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { UnicodeTable } from "../lib/js/src/unicode.js";
-import { groupHeader } from "./tree-emission-pending.js";
+import { fixtureMarkdown, hasPendingGroupHeader } from "./tree-emission-pending.js";
 
 const string = "string", boolean = "boolean", any = "any", record = "record";
 const nonempty = { pattern: /\S/u };
@@ -69,12 +69,14 @@ const treeEmissionEdge = object({ parent: treeEmissionNode, child: treeEmissionN
 const treeEmissionTree = object({ stage: natural, nodes: caseList(treeEmissionNode) }, {
   edges: caseList(treeEmissionEdge),
 });
+const treeEmissionProducer = object({ unit: natural, bar: natural });
 const treeEmissionAudit = object({
   rule: nonempty, unit: natural, status: choice("certified", "listed"),
   reason: choice("usable-witness", "missing-neighbor-comparisons", "different-exports",
     "uncertified-form", "open-end", "try-tier", "pending-forward-requirement", "consumer-of-exclusion"),
 }, {
-  clause: natural, producer: object({ unit: natural, bar: natural }),
+  clause: natural, producer: treeEmissionProducer,
+  producers: caseList(treeEmissionProducer), consults: caseList(natural),
   requirement: nonempty, emptied: natural, key: nonempty,
 }, [
   (v) => (v.status === "certified") === (v.reason === "usable-witness")
@@ -84,8 +86,12 @@ const treeEmissionAudit = object({
   (v) => v.reason === "consumer-of-exclusion" && !has(v, "emptied")
     ? ["a consumer entry needs the group that can become empty"] : [],
   (v) => v.reason === "different-exports" && !has(v, "key") ? ["an export difference needs its key"] : [],
+  (v) => v.reason === "try-tier"
+    ? tierAuditProblems(v)
+    : has(v, "producers") || has(v, "consults") ? ["only a try tier lists producers or consulted tiers"] : [],
 ]);
 const treeEmissionError = ["grammar", "invalid-dom", "invalid-result"];
+const treeEmissionResults = ["accept", "rejected", "ambiguous", "reported"];
 const treeEmissionExpectation = object({
   outcome: choice("accept", "rejected", "ambiguous", "reported", ...treeEmissionError, "dom"),
 }, {
@@ -99,6 +105,7 @@ const treeEmissionExpectation = object({
     : has(v, "phase") || has(v, "cause") ? ["only negative cases name phase and cause"] : [],
   (v) => has(v, "at") && v.outcome !== "grammar"
     ? ["a source position requires a diagnostic that owns a position"] : [],
+  treeEmissionEvidenceProblems,
 ]);
 const treeEmissionDomPaths = object({ json: string, cache: choice("hit", "miss") }, {
   supplied: treeEmissionExpectation,
@@ -106,8 +113,6 @@ const treeEmissionDomPaths = object({ json: string, cache: choice("hit", "miss")
   ? v.supplied?.outcome === "invalid-dom" && v.supplied.phase === "load"
     ? [] : ["a cache miss needs a supplied DOM load error"]
   : has(v, "supplied") ? ["a cache hit uses the case expectation for the supplied DOM"] : [],
-  (v) => v.supplied && ["assertions", "references", "roundTrip"].some((key) => has(v.supplied, key))
-    ? ["a supplied DOM load error has no result"] : [],
 ]);
 const treeEmissionCaller = object({ text: string, props: map(either(string, choice(true))) }, {}, [
   (v) => Object.entries(v.props).flatMap(([key, value]) => {
@@ -135,7 +140,7 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
     ? ["alternate DOM paths require source or a document"] : [],
   (v) => has(v, "document") && v.domPaths?.cache === "hit" && v.expect.outcome !== "dom"
     ? ["a document cache hit requires a decoded DOM"] : [],
-  (v) => v.pending === "groups" && groupHeader(v.source ?? v.overlay ?? v.document?.split(/\r?\n/u) ?? []) < 0
+  (v) => v.pending === "groups" && !hasPendingGroupHeader(fixtureMarkdown(v))
     ? ["a pending groups case needs a group or try header"] : [],
   treeEmissionOutcomeProblems,
 ]);
@@ -174,7 +179,7 @@ function treeEmissionOutcomeProblems(value) {
   const { expect } = value;
   const { outcome, phase } = expect;
   const parse = has(value, "source") || has(value, "pipeline");
-  const resultOutcome = ["accept", "rejected", "ambiguous", "reported"].includes(outcome);
+  const resultOutcome = treeEmissionResults.includes(outcome);
   const compatible = parse
     ? resultOutcome || (outcome === "grammar" && phase !== "decode")
     : has(value, "document")
@@ -184,12 +189,16 @@ function treeEmissionOutcomeProblems(value) {
         : outcome === "invalid-result" && phase === "decode";
   if (!compatible) return ["outcome or phase does not apply to the input"];
 
-  const result = parse && (resultOutcome ||
+  return has(expect, "at") && !has(value, "source") && !has(value, "document")
+    ? ["a source position requires source or a document"] : [];
+}
+
+function treeEmissionEvidenceProblems(expect) {
+  const { outcome, phase } = expect;
+  const resultOutcome = treeEmissionResults.includes(outcome);
+  const result = resultOutcome || (outcome === "grammar" &&
     ["lowering", "recognition", "publication"].includes(phase));
   const problems = [];
-  if (has(expect, "at") && !has(value, "source") && !has(value, "document")) {
-    problems.push("a source position requires source or a document");
-  }
   if (has(expect, "assertions") && !result && outcome !== "dom") problems.push("assertions need a result or DOM");
   if ((has(expect, "references") || has(expect, "roundTrip")) && !result) {
     problems.push("references and roundTrip need a result");
@@ -199,6 +208,19 @@ function treeEmissionOutcomeProblems(value) {
   }
   if (has(expect, "audit") && !resultOutcome) problems.push("audit expectations need a loaded pipeline");
   return problems;
+}
+
+function tierAuditProblems(entry) {
+  if (has(entry, "producer")) return ["a try tier uses producers or consulted tiers"];
+  if (entry.unit === 0) {
+    return entry.producers?.every(producer => producer.unit === 0) &&
+      new Set(entry.producers.map(producer => producer.bar)).size === entry.producers.length &&
+      !has(entry, "consults")
+      ? [] : ["the first tier lists its own producers"];
+  }
+  return entry.consults?.length === entry.unit &&
+    entry.consults.every((tier, index) => tier === index) && !has(entry, "producers")
+    ? [] : ["a later tier lists all earlier tiers in order"];
 }
 const suppliedExpectation = object({}, { dom: record, error: object(coordinates), message: string }, [
   exactly("dom", "error"), (v) => has(v, "message") && !has(v, "error") ? ["message requires error"] : [],

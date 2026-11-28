@@ -7319,14 +7319,15 @@
           "%rule admitted",
           "  \"y\" choice<Plain>",
           "%rule raw",
-          "  \"z\" $x:(\"x\" \"y\")",
+          "  \"z\" $x:pair",
           "  %conditions $x.parse(choice<Plain> …)",
           "%rule choice",
           "%group $a:",
           "  | \"x\"",
           "%group:",
           "  | \"x\" → {Plain}",
-          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%rule pair \"x\" \"y\""
         ],
         "input": "zxy",
         "expect": {
@@ -7352,18 +7353,58 @@
           "%rule admitted",
           "  \"y\" choice<Plain>",
           "%rule raw",
-          "  \"z\" $x:(\"x\" \"y\")",
+          "  \"z\" $x:pair",
           "  %conditions $x.parse(choice<Plain> …)",
           "%rule choice",
           "%group $a:",
           "  | \"x\"",
           "%group:",
           "  | \"x\" → {Plain}",
-          "  %conditions $.ends-input, ¬$a.any($r ↦ $r.span = $.span)"
+          "  %conditions $.ends-input, ¬$a.any($r ↦ $r.span = $.span)",
+          "%rule pair \"x\" \"y\""
         ],
         "input": "zxy",
         "expect": {
           "outcome": "rejected"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%conditions $.parse(early-missing)",
+          "%group $a:",
+          "  | later-missing",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "y",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The rule early-missing is undefined."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text",
+          "%emit",
+          "  ${$.parse(early-missing)? Seen}",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $.parse(later-missing)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The rule early-missing is undefined."
         },
         "pending": "groups"
       }
@@ -9345,6 +9386,7 @@
         "%rule piece",
         "%try",
         "  | \"d\"",
+        "  | \"a\"",
         "%try",
         "  | \"d\" \"e\""
       ],
@@ -9357,20 +9399,25 @@
             "unit": 0,
             "status": "listed",
             "reason": "try-tier",
-            "producer": {
-              "unit": 0,
-              "bar": 0
-            }
+            "producers": [
+              {
+                "unit": 0,
+                "bar": 0
+              },
+              {
+                "unit": 0,
+                "bar": 1
+              }
+            ]
           },
           {
             "rule": "piece",
             "unit": 1,
             "status": "listed",
             "reason": "try-tier",
-            "producer": {
-              "unit": 0,
-              "bar": 0
-            }
+            "consults": [
+              0
+            ]
           }
         ]
       },
@@ -9455,20 +9502,21 @@
               "unit": 0,
               "status": "listed",
               "reason": "try-tier",
-              "producer": {
-                "unit": 0,
-                "bar": 0
-              }
+              "producers": [
+                {
+                  "unit": 0,
+                  "bar": 0
+                }
+              ]
             },
             {
               "rule": "piece",
               "unit": 1,
               "status": "listed",
               "reason": "try-tier",
-              "producer": {
-                "unit": 0,
-                "bar": 0
-              }
+              "consults": [
+                0
+              ]
             },
             {
               "rule": "piece",
@@ -9582,20 +9630,21 @@
               "unit": 0,
               "status": "listed",
               "reason": "try-tier",
-              "producer": {
-                "unit": 0,
-                "bar": 0
-              }
+              "producers": [
+                {
+                  "unit": 0,
+                  "bar": 0
+                }
+              ]
             },
             {
               "rule": "piece",
               "unit": 1,
               "status": "listed",
               "reason": "try-tier",
-              "producer": {
-                "unit": 0,
-                "bar": 0
-              }
+              "consults": [
+                0
+              ]
             },
             {
               "rule": "piece",

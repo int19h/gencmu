@@ -1,27 +1,76 @@
-const header = /^\s*%(?:group|try)(?=\s|:|$)/u;
-const rule = /^\s*%(?:rule|extend-rule|redefine-rule)\s/u;
-const clause = /^\s*%(?:conditions|error|warning|suppress-warnings|emit|erased)(?=\s|$)/u;
+import { createTransitionCompiler } from "./transition-compiler.js";
 
-export function groupHeader(lines) {
-  return lines.findIndex(line => header.test(line));
+const headers = new Set(["%group", "%try"]);
+const ruleKeywords = ["KW-RULE", "KW-EXTEND-RULE", "KW-REDEFINE-RULE"];
+const ruleClauses = ["KW-CONDITIONS", "KW-ERROR", "KW-WARNING", "KW-SUPPRESS-WARNINGS", "KW-EMIT", "KW-ERASED"];
+const afterHead = [
+  '"&"', '"("', '"*"', '"="', '"["', '"^"', '"_"', '"{"', '"|"', '"¬"', '"ε"', '"→"',
+  "Call-Name", "Capture", "Constant", "Emoji-Name", "Engine-Tag", "Identifier",
+  "Lowercase-Name", "Parameter", "String", "Uppercase-Name",
+].join(", ");
+
+let bundledReader;
+function reader() {
+  return bundledReader ??= createTransitionCompiler();
 }
 
-// The reader without groups stops either at the first header or at a
-// rule clause that occupies the place where it expects the plain body.
-export function pendingGroupSyntax(error, lines, document, lineOffset) {
+export function fixtureMarkdown(entry) {
+  const lines = entry.source ?? entry.overlay;
+  return entry.document ?? (lines && fenced(lines.join("\n")));
+}
+
+function fenced(text) {
+  return "```jbogenbau\n" + text + "\n```";
+}
+
+function readHeaders(markdown, document, compiler) {
+  try {
+    const lexed = compiler.lexDocument(markdown, document);
+    const header = lexed.tokens?.findIndex(token => token.tags.has("Keyword") && headers.has(token.text));
+    return header >= 0 ? { ...lexed, header } : null;
+  } catch (error) {
+    if (error.kind !== "grammar") throw error;
+    return null;
+  }
+}
+
+export function hasPendingGroupHeader(markdown) {
+  return markdown !== undefined && readHeaders(markdown, "fixture.md", reader()) !== null;
+}
+
+// The syntax rejection must leave a complete legacy declaration if the body
+// was already read, or need only an empty body after a complete head or term.
+export function pendingGroupSyntax(error, markdown, document, compiler = reader()) {
   if (error?.kind !== "grammar" || error.where?.stage !== "syntax" ||
-      error.where.document !== document ||
-      !/^the syntax stage could not continue at token \d+(?:; expected .+)?$/u.test(error.description)) return false;
-  const firstHeader = groupHeader(lines);
-  if (firstHeader < 0) return false;
-  const at = error.where.line - lineOffset - 1;
-  if (at < 0 || at > firstHeader) return false;
-  const line = lines[at];
-  if (error.where.column !== line.search(/\S/u) + 1) return false;
-  if (at === firstHeader) return true;
-  if (!clause.test(line)) return false;
-  const head = lines.slice(0, at).findLastIndex(line => rule.test(line));
-  if (head < 0) return false;
-  return lines.slice(head + 1, at).every(line => !line.trim() || line.trimStart().startsWith("--")) &&
-    lines.slice(at + 1, firstHeader).every(line => !rule.test(line));
+      error.where.document !== document) return false;
+  const failure = /^the syntax stage could not continue at token (\d+); expected (.+)$/u.exec(error.description);
+  if (!failure) return false;
+  const lexed = readHeaders(markdown, document, compiler);
+  if (!lexed) return false;
+  const { text, positions, tokens, header } = lexed;
+  const index = Number(failure[1]);
+  if (index > header) return false;
+  const token = tokens[index];
+  const owner = tokens.slice(0, index).findLast(token => ruleKeywords.some(key => token.tags.has(key)));
+  if (!owner) return false;
+  const [line, column] = positions[token.source[0]];
+  if (error.where.line !== line || error.where.column !== column) return false;
+
+  const expected = failure[2];
+  const needsBody = expected === afterHead || expected === '"|"';
+  if (index !== header && !(needsBody && ruleClauses.some(key => token.tags.has(key)))) return false;
+  if (!needsBody && !expected.split(", ").includes("KW-RULE")) return false;
+
+  const source = [...text];
+  const beforeOwner = source.slice(0, owner.source[0]).join("");
+  const declaration = source.slice(owner.source[0], token.source[0]).join("");
+  // A newline prevents a trailing line comment from consuming the probe body.
+  const body = expected === '"|"' ? "\n| ε" : needsBody ? "\nε" : "";
+  try {
+    compiler.compileDocument(fenced(beforeOwner), document);
+    return compiler.recognizesPlainRule(declaration + body);
+  } catch (error) {
+    if (error.kind !== "grammar") throw error;
+    return false;
+  }
 }
