@@ -104,9 +104,9 @@ An error that is itself a ranked option can also carry default-rejection evidenc
 {"stage":"forms","code":"junk-run","rule":"junk-run","span":[0,2],"source":[0,2],"message":"the run bj has no word reading","rejection":{"token":2,"source":[2,3],"line":1,"column":3,"expected":[{"terminal":"Hyphen","rules":["hyphen-misplaced"]},{"terminal":"Letter<Vowel>","rules":["vowel"]}]}}
 ```
 
-The corpus identifier is `eberban.adhoc.precomposed-letter-is-space`. The letters stage represents `é` as one `Space` token, so `bj` remains junk. Neither letter breaks a fault-class restriction, and the missing vowel supplies no such class. The strict root reader reaches boundary 2, before `é`. Its live items expect `Hyphen` or `Letter<Vowel>` there. Fresh item entries at boundary 2 are outside this competitor slice.
+The corpus identifier is `eberban.adhoc.precomposed-letter-is-space`. The letters stage represents `é` as one `Space` token, so `bj` remains junk. Neither letter breaks a fault-class restriction, and the missing vowel supplies no such class. The strict root reader reaches boundary 2, before `é`. Its admitted items expect `Hyphen` or `Letter<Vowel>` there. Fresh item entries at boundary 2 are outside this competitor slice.
 
-The member order is `token`, `source`, `line`, `column`, `expected`. Positions and expected-terminal spelling follow the ordinary rejection rules below. The furthest boundary is capped at the error occurrence's end. Descendant items count at their own origins. No reachable competitor item means no member. Carried errors retain this evidence from their raising stage.
+The member order is `token`, `source`, `line`, `column`, `expected`. Positions and expected-terminal spelling follow the ordinary rejection rules below. The furthest boundary is capped at the error occurrence's end. Descendant items count at their own origins. The member requires an admitted item in the competitor slice. Carried errors retain this evidence from their raising stage.
 
 A reporting stage with counted errors gives this envelope:
 
@@ -150,7 +150,7 @@ A `feature-conflict` envelope orders `kind`, `stage`, `feature`, `errors`, `warn
 
 For these three envelopes, `warnings` equals the result's complete warning collection. A `reported` envelope has `kind`, `stage`, `errors`, `message`, with warnings only at result level. A tie envelope has `kind`, `stage`, `reason`, `readings`, optional `errors`, then `message`. An elision-only envelope has `kind`, `stage`, `reason`, `readings`, `witness`, `message`, with no `errors` member. Its warnings also remain at result level.
 
-`boundary` appears only when a failed boundary obligation dropped an item at the reported position or later (engine §4.2). `rule` is the rule of the condition. `condition` is the index of the condition item among the rule's condition items, from 0. The count runs through the rule's definitions in source order, so an extension's items follow those of the rule it extends.
+If an otherwise admitted item fails a boundary obligation at the reported position or later, `boundary` identifies a failed obligation (engine §4.2). `rule` is the rule of the condition. `condition` is the index of the condition item among the rule's condition items, from 0. The count runs through the rule's definitions in source order, so an extension's items follow those of the rule it extends.
 
 Guard atoms in statement and alternative bag terms follow their definition's written conditions and count toward indexes in later definitions. Each written guard atom takes its own index, in written order, with the header term first and then the term of each alternative. The atoms of an alternative that a gate drops still count.
 
@@ -188,7 +188,7 @@ A mistake of the caller is not a result. It is an error of kind `usage` (engine 
 
 At the end of a stage's input, a rejection has `token` equal to the number of input tokens. Its `source` is `[S,S]`. `S` is the source end of the last stage-input token, or 0 if there are no input tokens. Its `line` and `column` locate `S` in the original text. The original text can continue after `S` (engine §4, §12).
 
-`expected` lists terminals in code point order. When group admission causes the rejection, the position and expected terminals come from admitted items (engine §4). The library writes a tested terminal as the terminal followed by its test, as in `LE="la"`, and sorts it by that text. So `LE` comes before `LE="la"`, which comes before `LEhU`. Each terminal comes with the rules whose items can read it at that position, also in code point order. `message` is the description for people. Shared cases can pin an agreed reason with `expect.message` (`tests/README.md`).
+`expected` lists terminals in code point order. The rejection position and expected terminals come from admitted items (engine §4). The library writes a tested terminal as the terminal followed by its test, as in `LE="la"`, and sorts it by that text. So `LE` comes before `LE="la"`, which comes before `LEhU`. Each terminal lists the rules whose admitted items can read it there, also in code point order. `message` is the description for people. Shared cases can pin an agreed reason with `expect.message` (`tests/README.md`).
 
 Expected-terminal diagnostics use exact value tests and signed tag tests. Constants expand to resolved strings or requirements. Requirements sort by tag name in code point order. For one name, the positive requirement comes first. Duplicate requirements of one sign collapse.
 

@@ -690,7 +690,7 @@ Visit head arguments before the rest of the declaration. After the head, visit t
 
 In a plain rule, visit the alternatives before the rule clauses. In a grouped rule or rule of tries, visit the rule clauses before the headers. Within each group or tier, visit its bars before its local conditions.
 
-Use the positions of the owning declarations after stitching. A shared clause still precedes its bars. An extension keeps its own order. For example, a missing query target in a shared block precedes a missing call in the first group.
+Use the positions of the owning declarations after stitching. A shared clause still precedes its bars. An extension keeps its own order. For example, a missing query target in a shared block precedes a missing call in the first group. Unless a rule states another order, use this order for competing group load errors.
 
 ### 2.3 Templates and instances
 
@@ -1511,7 +1511,9 @@ A counted derivation is a noncyclic derivation of a completed `text` item that s
 
 If no counted derivation survives, the stage rejects the input. A stage that accepts its input can end with a tie, which is an error (§6).
 
-A rejection reports the furthest position reached and the terminals expected there. It gives the rules of the items that expect each terminal. If group admission causes the rejection, only admitted items contribute to the position and expected terminals. Otherwise, all chart items can contribute. The stage writes a tested terminal with its test, such as `LE="la"` (`docs/output.md`).
+An admitted item meets two tests. Each complete reading inside it survives group admission. At its invocation, every tier exclusion or open-end clause that applies to its bar is true or still undecided. Each item that contains it must meet the same tests. In a grammar with no groups or tries, every item is admitted.
+
+A rejection reports the furthest position reached by admitted items and the terminals those items expect there. It gives the rules of the admitted items that expect each terminal. The stage writes a tested terminal with its test, such as `LE="la"` (`docs/output.md`).
 
 A rejection at the end of a stage's input has an empty source at the source end of its last input token. If the stage has no input tokens, that source is `[0,0]`. The original text's length does not determine this position. This follows the empty-node source rule of §12.
 
@@ -1729,7 +1731,7 @@ A completed `text` item that spans the input settles all its literals: its pendi
 
 A synthetic read has an empty projected span, so it gives no offer and makes no node count.
 
-The chart of §4 holds exactly the items that these rules keep. Written-terminator priority, query eligibility and both admission filters read that chart. If group admission causes a rejection, the rejection position uses the admitted items (§4). So the meetings of rules 2, 3 and 5 are part of the result, not an optimization. An item that a meeting drops never blocks an omission, for example. An item whose obligations are still pending is in the chart, and it blocks as any item does.
+The chart of §4 holds exactly the items that these rules keep. Written-terminator priority, query eligibility and both admission filters read that chart. Rejection reports use the admitted items (§4). So the meetings of rules 2, 3 and 5 are part of the result, not an optimization. An item that a meeting drops never blocks an omission, for example. An item whose obligations are still pending is in the chart, and it blocks as any item does.
 
 The rules are exact. Let `p` be a boundary inside the input, and L the lowest node that holds the tokens on both sides of `p`. Every node that starts or ends at `p`, and every receiver at `p`, lies under L. C's first offers in rule 4 at L are all the forward targets that start at `p`. The item's last offers there are all the backward targets that end just before `p`. So rule 4 at L settles `p` with all its facts.
 
@@ -1745,7 +1747,7 @@ An implementation must not limit the number of records.
 
 Offers resemble the first-path and last-path observations of §4.1. They differ in two ways: they skip nodes that read no token, and they do not stop at seals.
 
-An obligation that drops an item makes a dropped item. A rejected input reports the furthest position of a live item, as above. If a dropped item reached that position or a later one, the error also names its failed obligation in the member `boundary` (`docs/output.md`).
+An obligation that fails drops its item. A rejection takes its position from admitted items (§4). If a dropped item otherwise meets the admission tests, it can supply its failed obligation. If that item reached the rejection position or a later position, the error names its failed obligation in `boundary` (`docs/output.md`).
 
 Among several, the first is the one with the least boundary. Then comes the earliest rule in expanded order (§2.3). Last comes the least condition index. That index counts the rule's condition items from 0, through its definitions (§2) in source order, so an extension's items follow the base rule's.
 
@@ -2156,7 +2158,7 @@ Labels describe complete readings. Observing a rule entry that a prefix reaches 
 
 #### Group dependencies and cycles
 
-For competing group load errors, use [written declaration order](#written-declaration-order) unless a rule states another order. The loader builds the dependency graph from the stitched grammar. A group depends on each sibling label that an applicable clause on any of its bars reads. A later try tier has an implicit dependency on every earlier tier. The engine settles producers before their consumers. Independent groups can settle in either order, and discovery order has no effect on admission.
+The loader builds the dependency graph from the stitched grammar. A group depends on each sibling label that an applicable clause on any of its bars reads. A later try tier has an implicit dependency on every earlier tier. The engine settles producers before their consumers. Independent groups can settle in either order, and discovery order has no effect on admission.
 
 A group can read a sibling declared later. The loader rejects a read of the current group's own label and any cycle of label dependencies. This covers positive and negative tests. A guard or capture applicability cannot permit a reference to the current label or a reference in a shared block.
 
@@ -2220,6 +2222,8 @@ Each entry has `rule`, `unit`, `status` and `reason`. Use the stitched rule name
 
 Each clause that reads a label has one status and one classification reason. Use the first applicable clause reason in the table. The same reason can give separate entries for distinct affected keys or units. A pending requirement is an additional note. It leaves the classification unchanged.
 
+For the audit, a certified exclusion can always empty its group. If a bar can end with a forward atom that leaves a literal (§4.2), its producer can retain that requirement. A child can supply the literal at the bar's end.
+
 | Reason | Status | Condition | Additional fields |
 | --- | --- | --- | --- |
 | `consumer-of-exclusion` | `listed` | The clause reads a group that a certified exclusion can empty, directly or through dependent groups. | `clause`, `emptied` for each such group index |
@@ -2231,7 +2235,7 @@ Each clause that reads a label has one status and one classification reason. Use
 | `try-tier` | `listed` | One entry for each try tier. | Tier zero gives `producers` in bar order. A later tier gives `consults` with all earlier tier indices in order. |
 | `pending-forward-requirement` | `listed` | An open-end clause or try consults a producer that can retain a pending forward requirement. | `producer`, `requirement` naming the target, and `clause` for an explicit clause |
 
-The audit gives a pending requirement note for each consulted producer and requirement that meets the rule. An audit entry leaves the rule legal. The rule prose must state why the text keeps a reading or which loss the grammar intends.
+The audit gives a pending requirement note for each consulted producer and requirement that meets the rule. An open-end clause can get this note under any classification. An audit entry leaves the rule legal. The rule prose must state why the text keeps a reading or which loss the grammar intends.
 
 A certificate establishes a surviving replacement at the substitution site under the span, boundary and key tests. Equal key names give no guarantee of equal values. The selected tree, diagnostics and survival of dependent groups require separate comparisons.
 
@@ -2342,7 +2346,7 @@ The mode removes no other derivation. Strict items remove only paths on which th
 
 ### 7.5 Observations
 
-Project each occurrence’s span onto original tokens before reading input methods. The `.span` of a reading in a label predicate uses its physical boundaries in R (§6.2). A span's tokens, truth, flags and classes come from that projected window. A span with only synthetic tokens is empty. A node bound at that span is still present.
+Project each occurrence’s span onto original tokens before reading input methods. A span's tokens, truth, flags and classes come from that projected window. A span with only synthetic tokens is empty. A node bound at that span is still present. The `.span` of a reading in a label predicate uses its physical boundaries in R (§6.2).
 
 A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. This binding participates in working children even though its span contributes no original input token.
 
@@ -3622,9 +3626,9 @@ A tie collection starts with pending stage-level diagnostics once, then the firs
 
 After message evaluation, an error whose occurrence is itself a ranked option can receive a `rejection` member. A descendant error inside an option, a plain alternative, or a spliced recovery receives none. The competitors are the other options and other alternatives of the enclosing written definition with entries at the error's start.
 
-Starting at those entries, traverse the chart items and advances reachable through productions without `%error`. Include descendants at their own origins, rather than restricting every item to the group's origin. This is the competitor slice. Compute ordinary rejection evidence over that slice, with the furthest boundary capped at the error occurrence's end. Take expected terminals from slice items at that boundary. If the slice contains no item, omit the member.
+Starting at those entries, traverse the chart items and advances reachable through productions without `%error`. Include descendants at their own origins. This is the competitor slice. Compute ordinary rejection evidence from its admitted items, with the furthest boundary capped at the error occurrence's end. Take expected terminals from admitted items at that boundary. If the slice contains no admitted item, omit the member.
 
-The member holds `token`, `source`, `line`, `column`, and `expected`, in that order. Flow preserves its raising-stage coordinates. Computing it costs one reachability pass over the chart per qualifying reported error. A tie computes it separately for each shown reading after its messages. An all-error ranked group can obtain evidence from a non-error alternative of its enclosing definition. Only an empty competitor slice omits the member.
+The member holds `token`, `source`, `line`, `column`, and `expected`, in that order. Flow preserves its raising-stage coordinates. Computing it costs one reachability pass over the chart per qualifying reported error. A tie computes it separately for each shown reading after its messages. An all-error ranked group can obtain evidence from a non-error alternative of its enclosing definition.
 
 #### Failure order
 

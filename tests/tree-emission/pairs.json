@@ -10471,11 +10471,17 @@
               "nodes": [
                 {
                   "rule": "piece",
-                  "span": [0, 1]
+                  "span": [
+                    0,
+                    1
+                  ]
                 },
                 {
                   "terminal": "T",
-                  "span": [1, 1]
+                  "span": [
+                    1,
+                    1
+                  ]
                 }
               ]
             }
@@ -10933,6 +10939,10 @@
       {
         "file": "docs/engine.md",
         "heading": "The safety audit"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "4. Recognition"
       }
     ],
     "valid": {
@@ -11407,6 +11417,78 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A try header follows a group header in the stitched rule."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%try",
+          "  | \"d\"",
+          "  | \"a\"",
+          "%try",
+          "  | \"d\" \"e\" \"g\""
+        ],
+        "input": "def",
+        "expect": {
+          "outcome": "rejected",
+          "assertions": [
+            {
+              "path": "/error/token",
+              "equals": 1
+            },
+            {
+              "path": "/error/expected",
+              "equals": [
+                {
+                  "terminal": "\"f\"",
+                  "rules": [
+                    "text"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\" \"g\"",
+          "%rule piece",
+          "%try",
+          "  | \"d\"",
+          "  | \"a\"",
+          "%try",
+          "  | \"d\" \"e\""
+        ],
+        "input": "def",
+        "expect": {
+          "outcome": "rejected",
+          "assertions": [
+            {
+              "path": "/error/token",
+              "equals": 1
+            },
+            {
+              "path": "/error/expected",
+              "equals": [
+                {
+                  "terminal": "\"f\"",
+                  "rules": [
+                    "text"
+                  ]
+                }
+              ]
+            }
+          ]
         },
         "pending": "groups"
       }
@@ -12113,8 +12195,9 @@
               "rule": "head",
               "unit": 2,
               "status": "listed",
-              "reason": "open-end",
-              "clause": 0
+              "reason": "consumer-of-exclusion",
+              "clause": 0,
+              "emptied": 1
             }
           ]
         },
@@ -12173,8 +12256,9 @@
               "rule": "head",
               "unit": 2,
               "status": "listed",
-              "reason": "open-end",
-              "clause": 0
+              "reason": "consumer-of-exclusion",
+              "clause": 0,
+              "emptied": 1
             }
           ]
         },
@@ -12241,8 +12325,9 @@
               "rule": "head",
               "unit": 2,
               "status": "listed",
-              "reason": "open-end",
-              "clause": 0
+              "reason": "consumer-of-exclusion",
+              "clause": 0,
+              "emptied": 1
             }
           ]
         },
@@ -13593,6 +13678,64 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "The reading property .offers requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $a.any($r ↦ $'T)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate reads a key from the current reading."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $a.any($r ↦ $.parse(probe).any())",
+          "%rule probe \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate runs a query on the current reading."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $a.any($r ↦ $.ends-input)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate tests the input boundary on the current reading."
         },
         "pending": "groups"
       }

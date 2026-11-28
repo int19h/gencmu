@@ -1276,7 +1276,7 @@ If the rule must commit before the neighbor arrives, put a waiting bar in an ear
   | "d" "e"
 ```
 
-On `def`, `waiting` fails, and the spliced rule can read `de`.
+On `def`, the first alternative expects `"f"` at `e` and fails. The spliced rule can read `de`.
 
 The engine applies the written tests. A span-only condition can remove a reading whose witness still waits on a neighbor. The [safety audit](engine.md#the-safety-audit) reports clauses and try tiers that need an explanation in the grammar prose.
 
