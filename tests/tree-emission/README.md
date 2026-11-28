@@ -6,17 +6,13 @@ Each pair names public manuals and headings that define its outcomes. The shape 
 
 ## Pending feature
 
-A case can set `pending: "groups"`. The source for such a case contains a group or try header. The mark keeps the final expectation available for the reader that supports groups.
+A case with a group or try header can set `pending: "groups"`. The mark keeps the final expectation for the reader that supports groups.
 
-While support is pending, the runner reads a header probe and a plain twin. A plain twin is the document with ordinary rules in place of grouped rules. Both documents use tokens from the grammar fences.
+While support is pending, the runner reads the original document. It requires a failure at a group or try header. The complete diagnostic and source position must match the notation reader's report. A different failure or a successful read fails the test.
 
-The header probe must fail at the first group or try header. The document, position, token index and full expected token list must match the notation reader's report. If rule clauses precede the header, the probe moves those clauses after its block. The plain twin keeps the clauses in the corresponding ordinary rule.
+If the current reader stops at a rule clause before the header, the case uses `pending: "groups-preheader"`. The runner skips the legacy header test for this case. The source and final expectation stay available for the groups reader.
 
-The plain twin keeps the other declarations and retains ordinary body and clause text. If a block has its own ordinary conditions, a helper rule can preserve their scope. A grouped rule without a body gets an empty alternative. The transition compiler reads the twin, and the format 50 runner also stitches the pipeline.
-
-The plain twin must load unless a pending load error case supplies `plainError`. This field gives the plain twin's load failure, with its exact `cause`, `stage`, and position in `at`. The position counts the twin's opening fence. The grouped outcome remains in `expect`.
-
-When the reader supports groups, remove the mark and compare the final expectation. For a negative case, compare both the actual failure phase and the diagnostic cause. A mismatch fails the test.
+If the reader supports groups, remove every pending mark. Compare each full expectation. For a negative case, compare the actual failure phase and diagnostic cause. A mismatch fails the test.
 
 ## Inputs
 

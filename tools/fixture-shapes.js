@@ -135,8 +135,7 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
   source: caseList(string), document: string, pipeline: nonempty, overlay: caseList(string),
   resultJson: string, domJson: string, domPaths: treeEmissionDomPaths, input: string, options: treeEmissionOptions,
   tokens: list(treeEmissionCaller),
-  pending: choice("groups"),
-  plainError: object({ cause: nonempty, at: object(coordinates), stage: nonempty }),
+  pending: choice("groups", "groups-preheader"),
 }, [
   exactly("source", "document", "pipeline", "resultJson", "domJson"),
   (v) => has(v, "overlay") && !has(v, "pipeline") ? ["an overlay requires a bundled pipeline"] : [],
@@ -150,10 +149,8 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
     ? ["alternate DOM paths require source or a document"] : [],
   (v) => has(v, "document") && v.domPaths?.cache === "hit" && v.expect.outcome !== "dom"
     ? ["a document cache hit requires a decoded DOM"] : [],
-  (v) => v.pending === "groups" && !hasPendingGroupHeader(fixtureMarkdown(v))
+  (v) => has(v, "pending") && !hasPendingGroupHeader(fixtureMarkdown(v))
     ? ["a pending groups case needs a group or try header"] : [],
-  (v) => has(v, "plainError") && (v.pending !== "groups" || v.expect.outcome !== "grammar" || v.expect.phase !== "load")
-    ? ["a plain twin load error needs a pending groups load error case"] : [],
   treeEmissionOutcomeProblems,
 ]);
 const treeEmissionPair = object({

@@ -32,6 +32,23 @@ const sourceErrors = new Map([
     ]]),
 ]);
 
+// The reader uses one diagnostic for several operand kinds. Its position
+// identifies the operand that failed.
+const truthOperands = new Map([
+  ["A number cannot serve as a guard.", "number"],
+  ["A pattern does not convert to truth.", "pattern"],
+]);
+
+function truthOperandAt(compiler, markdown, { document, line, column }) {
+  const { tokens, positions } = compiler.lexDocument(markdown, document);
+  const token = tokens?.find(token => {
+    const at = positions[token.source[0]];
+    return at[0] === line && at[1] === column;
+  });
+  if (token?.tags.has("Integer")) return "number";
+  if (token?.text === "#") return "pattern";
+}
+
 export function checkCompilerCase(compiler, entry, id) {
   const markdown = fixtureMarkdown(entry);
   if (markdown === undefined) return;
@@ -46,10 +63,15 @@ export function checkCompilerCase(compiler, entry, id) {
     assert.ok(match, `unexpected fixture cause: ${expect.cause}`);
     const description = typeof diagnostic === "function" ? diagnostic(match) : diagnostic;
     const at = expect.at ?? (site && { line: site[0], column: site[1] });
-    assert.throws(() => compiler.compileDocument(markdown, document), error =>
-      error.kind === "grammar" && error.description === description &&
-      error.where?.document === document && error.where.stage === (site ? "syntax" : undefined) &&
-      (!at || (error.where.line === at.line + (entry.document === undefined ? 1 : 0) && error.where.column === at.column)));
+    const operand = truthOperands.get(expect.cause);
+    assert.throws(() => compiler.compileDocument(markdown, document), error => {
+      if (error.kind !== "grammar" || error.description !== description ||
+          error.where?.document !== document || error.where.stage !== (site ? "syntax" : undefined)) return false;
+      if (at && (error.where.line !== at.line + (entry.document === undefined ? 1 : 0) ||
+          error.where.column !== at.column)) return false;
+      if (operand) assert.equal(truthOperandAt(compiler, markdown, error.where), operand, "operand at the error site");
+      return true;
+    });
     return;
   }
   const dom = compiler.compileDocument(markdown, document);
