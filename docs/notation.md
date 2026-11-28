@@ -2001,15 +2001,15 @@ The check keeps every step of the directive but a final `greedy` or `lazy`, whic
 
 The blame measure remains first. It uses projected original sources, and synthetic tokens carry no diagnostics or carried charge. An error occurrence over synthetic tokens alone still adds `(0,1,1)` before erasure (engine §7.7). The check evaluates no diagnostic message. A restored terminator has an empty projected span, so it counts nothing in the check, whatever pattern matches it.
 
-If filtering excludes the restored chosen derivation, the check fails. After admission, its membership follows its class under erased collapse (engine §6). If that class is not the sole best admitted class, the check also fails. Failure gives an ambiguity error, never a replacement chosen parse.
+If the restored chosen derivation survives admission, it belongs to an admitted class under erased collapse (engine §6). The check uses the admitted classes to keep the main result or report ambiguity, as [engine §7.10](engine.md#710-readings) defines.
 
-With no grammar key step, the check requires the restored chosen parse's class as the only admitted class of best measure. Before filtering and collapse, recognition always keeps the concrete restored parse. If a library loses it, the library has a defect and reports `elision-witness-lost` (engine §7.9). Filtering can exclude that present parse and cause ordinary ambiguity. A tie ends the stage before this check.
+With no grammar key step, the check compares admitted classes by measure. Before filtering and collapse, recognition always keeps the concrete restored parse. If a library loses it, the library has a defect and reports `elision-witness-lost` (engine §7.9). A tie ends the stage before this check.
 
 A grammar can also contain ambiguities unrelated to terminators. The experimental Lojban grammar is an example. A sumti is an argument of the selbri, the main predicate. A term includes sumti and other kinds of arguments. The experimental grammar gives sumti connections priority over term connections. It therefore reads `mi .e do` in `mi .e do klama` as two connected sumti.
 
 `late #·_<_Elided>` does not make `elision-only` redundant. Written-back terminators can let another alternative match, or let a test on a terminal match. So the check can find a second reading that the steps do not rank below the chosen parse.
 
-The `lojban/experimental` and `lojban/zantufa` pipelines do not declare `%elision-only`. A caller can switch `elision-only` on to require the restored chosen reading's class as the sole best admitted class of the written-back text. A condition can treat a restored terminator differently from a written one. In those grammars, such a condition can produce a second reading in reconstruction. A caller can also switch it off, to loosen a grammar that declares it.
+The `lojban/experimental` and `lojban/zantufa` pipelines do not declare `%elision-only`. A caller can switch `elision-only` on to check the reconstructed input for a competing reading. A condition can treat a restored terminator differently from a written one. In those grammars, such a condition can produce a second reading in reconstruction. A caller can also switch it off, to loosen a grammar that declares it.
 
 ## Layout of the bundled grammars
 

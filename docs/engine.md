@@ -2416,7 +2416,7 @@ W(D) is a derivation of R that counts in the raw reconstructed forest. In outlin
 
 So, unless an error of the grammar ends the check, the raw reconstructed forest contains W(D). The argument depends on no corpus, no terminal and no shape of the optional's content. It depends on every observer, every test and every tag rule following §7.5 and §7.6. The strict items of §7.4 do not touch W(D), whose written optionals all start with an original token.
 
-Either admission filter can exclude W(D). Section 7.10 then reports W(D) first. Witness loss means only raw absence.
+Either admission filter can exclude W(D). If a competitor survives that exclusion, §7.10 reports W(D) first. Witness loss means only raw absence.
 
 The theorem does not excuse errors. A competing derivation can meet an error of the grammar, such as a `split` with an empty delimiter, that D never met. That error is the result's (§7.7).
 
@@ -2454,12 +2454,13 @@ If recognition ends without a grammar error, decide in this order.
 1. Locate concrete W(D) in the raw reconstruction forest. If it is absent, report `elision-witness-lost` (§7.9).
 2. Apply group admission (§6.2) and ranked admission (§6.1) in reconstruction. Use admitted child proofs at each parent. W(D) must pass the same rules as every other reading.
 3. Collapse equivalent erased interiors and rank admitted classes by projected profiles without a lean.
-4. If the class containing admitted W(D) is the sole best admitted class, preserve the main result.
-5. Otherwise, report `ambiguous` with reason `elision-only`, with W(D) first and one competitor second.
+4. If group admission leaves no admitted root, preserve the main result because reconstruction finds no second reading.
+5. If the class containing admitted W(D) is the sole best admitted class, preserve the main result.
+6. Otherwise, report `ambiguous` with reason `elision-only`, with W(D) first and one competitor second.
 
-The competitor comes from the T-first best admitted class that does not represent admitted W(D). If admission excludes W(D), the competitor comes from the T-first best admitted class. The kept representative supplies each admitted reading's tree and actions. An excluded W(D) remains the concrete raw restored reading. Transparent actions remain part of T (§6).
+In an ambiguity result, the competitor comes from the T-first best admitted class that does not represent admitted W(D). If admission excludes W(D), the competitor comes from the T-first best admitted class. The kept representative supplies each admitted reading's tree and actions. An excluded W(D) remains the concrete raw restored reading. Transparent actions remain part of T (§6).
 
-A smaller filtered best profile does not prove witness loss. Intentional exclusion gives an expected ambiguity.
+A smaller filtered best profile does not prove witness loss.
 
 A competing reading never replaces D. Both reported trees and their action witness map to O. Distinct reconstructed derivations can display equal trees.
 

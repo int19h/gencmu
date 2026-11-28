@@ -9320,6 +9320,10 @@
       {
         "file": "docs/engine.md",
         "heading": "Ranked admission and structural seals"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "7.10 Readings"
       }
     ],
     "valid": {
@@ -10442,6 +10446,40 @@
         "input": "x",
         "expect": {
           "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%elision-only",
+          "%rule text piece [+T=\"ta\"]",
+          "%rule piece",
+          "%try",
+          "  | \"x\" T=\"ta\"",
+          "%try",
+          "  | \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept",
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "piece",
+                  "span": [0, 1]
+                },
+                {
+                  "terminal": "T",
+                  "span": [1, 1]
+                }
+              ]
+            }
+          ]
         },
         "pending": "groups"
       }

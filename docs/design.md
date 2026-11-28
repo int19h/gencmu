@@ -720,9 +720,7 @@ The initial search stops at the first elided node. The check walks the chosen de
 
 Synthetic tokens carry no diagnostics or carried charge. An error occurrence over synthetic tokens alone still adds `(0,1,1)` before erasure. The check evaluates no messages.
 
-   The admitted witness's collapsed class passes only as the sole best admitted class. A pass leaves the main result in place.
-
-   If filtering excludes the restored chosen derivation, the check fails. Otherwise, its collapsed class must be the sole best admitted class of the written-back text. Only a failure gives an error of kind `ambiguous`, with the reason `elision-only`, and `ok` is false. The error carries the readings that engine §7.10 names, shown over the original input. An intentionally excluded witness gives ordinary ambiguity, not witness loss.
+   Use the decision order in engine §7.10. A pass leaves the main result in place. An ambiguity gives an error of kind `ambiguous`, with reason `elision-only` and `ok` false. The error carries the readings that engine §7.10 names, shown over the original input.
 
 The stage ranks and collects reports. A publishing stage emits after message evaluation. If no error counts, it runs the applicable check. A tie ends the stage before emission and before the check. So a stage reports at most one `ambiguous` error, and a tie comes first.
 
