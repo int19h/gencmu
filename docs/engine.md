@@ -1076,6 +1076,8 @@ An existential failure can reject only after the list ends. Retain outer binding
 
 A statement term evaluates its whole guard separately for each alternative. Any entry operand that reads a capture needs its binding on every route that reaches the operand. The term of one alternative cannot name a capture from another alternative.
 
+For an unordered group label, evaluate each predicate on every member. See [Group invocations and readings](#group-invocations-and-readings).
+
 ### 3.7 Ordered bags and demand
 
 Each key has three states: absent, present bare, or present with a payload. Case controls visibility. A capitalized key with a payload can satisfy a terminal without evaluating that payload. A lowercase key can be bare. A key set is a bag of bare entries.
@@ -2105,6 +2107,120 @@ Let F count stored prefix facts, completion facts, proof edges, query eligibilit
 Admission composes over packed facts without complete derivation enumeration.
 
 The export proof follows every demanded early dependency through the active options and their effective suppliers.
+
+### 6.2 Group admission before ranking
+
+Group admission compares sibling readings at one rule invocation. It runs before the stage ranks complete parses. [Groups and tries](notation.md#groups-and-tries) defines the headers and clause scope.
+
+#### Group invocations and readings
+
+An invocation is one call of one rule instance in one recognition, at one physical start, with one incoming state. Each expanded template instance has its own invocations and labels. When all these components agree, calls can share an invocation. The chosen alternative and its end belong to the proof within the invocation.
+
+The recognition identifies the input, the active features and the mode, including reconstruction. The incoming state includes the control route and grammar path to the call. It includes common bindings, required structural observations and boundary obligations from the preceding input. It also includes any relevant cycle and restoration state.
+
+A reading is one qualified finite proof of one alternative. A qualified proof passes its gates, applicable ordinary conditions and boundary advance. Its children survive admission. The boundary advance matches its edge facts against those of the prefix (§4.2). Ordinary conditions include both shared and local clauses that read no label. A faulty proof or a recovery can qualify.
+
+Proof identity includes the alternative, its token reads and its child proofs. Two proofs can have the same tree, bag or spelling and still count as different readings. Duplicate chart entries for one proof count once.
+
+A label holds all survivors of its group at this invocation, including survivors from extensions. The members have no order. The same collection applies to every reading of the rule. A group with no survivors supplies an empty collection. A surviving empty proof supplies one member with an empty span.
+
+Union combines members by proof identity. Union with an empty label keeps every member of the other label. For `.any(predicate)` and `.all(predicate)`, the engine evaluates the predicate on every member. A member can raise an error after another member settles the truth value. Any member error makes the clause fail with a grammar error. An empty label gives false for existence and true for a universal test.
+
+The loader simplifies known guards and capture presence for each bar (§3.6). If the bar declares every capture that the simplified clause still names, the clause applies. An optional capture declares a slot. That slot can hold an empty list. A label is bound in every reading and adds no capture requirement.
+
+Each bar carries only the clauses of its declaration. Within that declaration, a shared clause covers all groups and a local clause covers its own group. The loader decides applicability in that scope for each expanded instance. The stitched rule supplies the groups and all their bars.
+
+#### Group admission and raw queries
+
+When all applicable clauses that read labels hold, a qualified reading survives group admission. This includes the implicit exclusion in a later try tier. If no such clause applies, the qualified reading survives.
+
+A sibling reads the survivors after the producer group finishes its own admission. A producer is a bar or child call that supplies a reading. The engine retains pending neighbor requirements on survivors. Later failure in a caller can defeat the complete parse while the invocation keeps the same surviving readings.
+
+A query reads raw readings. A clause that reads a label is an admission clause. It removes readings of its group at this invocation, and a query of that rule elsewhere does not see that removal. Ordinary conditions still qualify query proofs. Group admission leaves the raw chart and the query window unchanged.
+
+Raw query eligibility follows §4. A witness must honor written terminators. An error produced by the witness must lie inside an erased subtree for the witness to qualify. Carried errors can remain. The `.error-free` filter applies to the same proof and counts blame outside erased subtrees.
+
+Labels describe complete readings. Observing a rule entry that a prefix reaches without a completed reading requires a separate observation.
+
+#### Group dependencies and cycles
+
+The loader builds the dependency graph from the stitched grammar. A group depends on each sibling label that an applicable clause on any of its bars reads. A later try tier has an implicit dependency on every earlier tier. The engine settles producers before their consumers. Independent groups can settle in either order, and discovery order has no effect on admission.
+
+A group can read a sibling declared later. The loader rejects a read of the current group's own label and any cycle of label dependencies. This covers positive and negative tests. A guard or capture applicability cannot permit a reference to the current label or a reference in a shared block.
+
+If a rule reads a label or uses tries, the loader rejects any path of calls back to that rule before a token read. It follows direct calls, helpers, expanded templates and calls after a prefix that can read zero tokens. A token after the recursive call gives no progress before it. Other recognition cycles follow the rules for finite proofs.
+
+#### Group spans and decision time
+
+A span is a pair of physical boundaries in one recognition. Span equality compares both boundaries and the recognition. Empty spans compare equal at the same boundary of the same recognition. The group comparison supplies equality only.
+
+During reconstruction, restored tokens occupy physical positions. A restored token can have zero source width. The engine compares spans in that restored input. Spelling, token values and projected source offsets cannot establish span equality.
+
+A fixed-end test restricts every witness to one end. A same-span test fixes that end to the end of the current reading. Before deciding absence, the engine settles all producers at that end and all groups on which they depend. A helper can supply a witness after another bar reaches that end. An open-end dependency can delay a fixed-end decision.
+
+An open-end test leaves the witness end unspecified. Before deciding absence, the engine settles all reachable ends from the invocation start and their dependencies. The last reachable end can be the end of the input.
+
+A bare existence test can succeed as soon as one reading survives. A predicate can still raise an error on a member outside the requested span. Within the predicate, a span guard can settle the result before a later conjunct runs. When no remaining member can change the truth or raise an error, the result is final. The test needs no selected tree for the stage.
+
+An open-end commitment such as `¬$g.any()` counts every survivor, including one with a pending forward requirement. Each try tier after the first tests for the absence of a survivor in all earlier tiers. All eligible ends and readings of the first successful tier remain available. A later failure in the caller leaves the fallback excluded. A qualified recovery can therefore take priority over a clean fallback.
+
+#### The rank of a reading
+
+The opaque `.rank` compares the parts of the recovery order from §6. It prefers less source blame, then fewer errors without a source, then more total errors. If two proofs tie on all three parts, their ranks are equal. Adding a member to a label leaves all ranks unchanged. Stage ranking applies grammar preferences and other tie breakers later.
+
+The source envelope covers the first source start through the last source end of the tokens of an error. Its Unicode scalar length gives the blame, including gaps. If all token sources of an error are empty, the error adds one to the count of errors without a source. Every error adds one to the total. Warnings add zero.
+
+A constituent includes charges from its own errors, its children and input tokens that it reads directly. Overlapping charges count separately. An erased occurrence contributes zero to its parent. Pending diagnostics with no carrier contribute once to the stage. This common charge cannot distinguish two proofs of a group.
+
+If a replacement must rank at least as well, compare `$r.rank ≤ $.rank` in the predicate that tests the span and neighbor sets. Separate predicates can select different witnesses. A grammar cannot inspect a rank component.
+
+#### Usable witnesses
+
+The set `.needs` contains pending neighbor tests. Each need identifies its physical edge, direction, target set and sign. Diagnostic annotations do not affect need identity. The set `.offers` identifies what the reading supplies to its neighbors. An offer identifies its target name and its role at the start or end edge. One name at opposite edges gives two different offers.
+
+The boundary advance at this invocation gives both sets (§4.2). An empty reading keeps only the pending needs that remain. A nonempty reading after a nonempty prefix keeps only its end needs and last offers. After an empty prefix, a nonempty reading keeps the facts at both edges.
+
+The replacement test uses one surviving witness for all three comparisons.
+
+```jbogenbau
+$r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers
+```
+
+The subset and equality tests apply at each edge because each member identifies its edge. Two readings with different ends can have equal empty sets. The span comparison fixes the end. If the clause also compares rank, it uses the same witness.
+
+A predicate applies its written tests. A span comparison tests only span. A try looks for a survivor and adds no pair comparison. Neither the later satisfaction of an obligation nor the keys that a caller tests change the group admission decision.
+
+#### The safety audit
+
+The audit examines the grammar after stitching. A certified exclusion tests each witness with the following form.
+
+```jbogenbau
+¬$W.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧ Q)
+```
+
+Here `W` denotes one other settled group or a union of such groups in the same rule. The optional `Q` reads only facts of that pair of readings. Every branch that can supply a witness must satisfy the required comparisons.
+
+The short form omits both set comparisons. To qualify for certification, every competing bar must always have empty needs and offers at both edges. This includes the bars of the group that yields and all witness groups, including extensions. Other same-span exclusions without both comparisons appear in the audit with the reason. The written condition still determines admission.
+
+For certification, competing bars must export the same keys that a caller can test. The audit lists a clause whose bars differ on those keys and gives the difference as the reason. A rank comparison cannot establish equality of exported keys. Callers that test different keys see the same members of a label at the same invocation.
+
+The audit lists every other clause that reads a label, with its reason. This includes every open-end clause and every try tier. The first tier's entry identifies its producers. Each later entry names the earlier tiers that it consults.
+
+For an open-end clause or try, the audit names every consulted producer that can retain a pending forward requirement. The entry names the requirement and the clause or tier that reads the producer. An audit entry leaves the rule legal. The rule prose must state why the text keeps a reading or which loss the grammar intends.
+
+The audit also lists consumers of a group that a certified exclusion can empty. This effect can pass through dependent groups. A certificate establishes a surviving replacement at the substitution site under the span, boundary and key tests. Equal key names give no guarantee of equal values. The selected tree, diagnostics and survival of dependent groups require separate comparisons.
+
+For example, A and B both read `x` with equal exports and always empty neighbor sets. A certified exclusion can remove B in favor of A. If C reads `xy` and requires a survivor from B, C then fails. The audit lists C because it observes B's loss.
+
+#### Ranked admission and structural seals
+
+Ranked admission (§6.1) still governs `≻`. It compares qualified proofs of one ranked choice at the same span, in the same entry and cycle context. If the higher proof needs a subset, offers equal facts and ranks at least as well, it displaces the lower proof.
+
+A ranked choice exposes one opaque leaf to outside patterns, even for an empty option. It exposes the corresponding opaque block to outside restoration queries. The actual proof still supplies neighbor offers. Private gates, emission and diagnostics keep their usual observations.
+
+A group header supplies no seal. If a consumer can distinguish the views, a replacement must supply the same leaf or block wherever the consumer observes it. If the grammar cannot supply an observed seal, keep the ranked choice. If no consumer can distinguish the views, the replacement needs no seal.
+
+A migration must preserve admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. A span test supplies no seal or rank comparison. Stage ranking works with complete derivations that survive admission and cannot restore an excluded proof. See [Groups and ranked choices](notation.md#groups-and-ranked-choices).
 
 ## 7. Elision-only
 

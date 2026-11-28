@@ -364,7 +364,115 @@ An action reads one token or closes a constituent. Internal named rules and read
 
 An early reader outside the group needs an identical expression from every active option. The expression must use common input and bindings. A forest reads eligible proofs before ranked admission.
 
-After admission, the steps of the stage directive rank the admitted parses in order (see "Ambiguity").
+After admission, the steps of the stage directive rank the admitted parses in order (see "Ambiguity"). See [Groups and ranked choices](#groups-and-ranked-choices) for rules that compare top-level alternatives.
+
+## Groups and tries
+
+A group collects top-level alternatives of one rule under a header. A plain rule keeps its usual form, with alternatives first and its rule clauses after them. For conditions, a plain rule has one implicit group.
+
+```jbogenbau
+%rule text
+  | "x"
+  | "y"
+%conditions
+  $.ends-input
+```
+
+A grouped rule starts each group with `%group $name:` or the unnamed header `%group:`. Each group starts with a bar, `|`, and contains at least one alternative. The next header or the end of the rule ends the group. A header leaves the tests, captures, feature gates and arrow of each alternative intact.
+
+```jbogenbau
+%rule text
+%group $preferred:
+  | "x" → {Preferred}
+%group:
+  | "x" → {Plain}
+  %conditions
+    ¬$preferred.any($r ↦ $r.span = $.span)
+```
+
+Each group or tier has at most one local `%conditions` block after its bars. Indent that block under the header. Clause order determines its scope regardless of indentation. See [Group conditions and labels](#group-conditions-and-labels).
+
+A tier is one attempt in an ordered rule. A rule of tries starts every tier with `%try`, including the first. Tiers have no names. The first tier with a surviving reading supplies all its surviving readings at every end. A later failure in the caller leaves the later tiers excluded.
+
+```jbogenbau
+%rule text
+  piece "c"
+%rule piece
+%try
+  | "a"
+  | "a" "b"
+  %conditions
+    $.starts-input
+%try
+  | "d"
+```
+
+On `abc`, the first tier supplies both lengths. The caller can use the longer reading. On `dc`, the second tier supplies the only reading of `piece`.
+
+### Rule clauses before a header
+
+Place the rule clauses before the first header in a grouped rule or a rule of tries. Keep their usual order. A statement term stays after the rule name. A group or tier accepts only its bars and its local conditions.
+
+A shared block is the `%conditions` block before the first header. Each clause in it must apply to at least one bar in every group or tier of its declaration. A declaration with a shared block needs at least two groups or two tiers. For one group or tier, write the conditions in its local block.
+
+```jbogenbau
+%rule text → {Result}
+%conditions
+  $.ends-input
+%warning "example"
+%emit
+%group $double:
+  | "x" "x"
+%group:
+  | "x"
+  %conditions
+    ¬$double.any()
+```
+
+The shared condition applies to both bars. The local condition applies only to the second bar.
+
+The following forms use the terms from [the body grammar](engine.md#document-and-body-grammar). A group or tier holds an ordinary body. A ranked choice remains legal inside parentheses in an alternative, as in `| ("x" ≻ "y")`.
+
+```ebnf
+rule         = rule-keyword (rule-name | call)
+               ( "=" call
+               | (body | statement-term headed-body) rule-clauses
+               | [statement-term] rule-clauses (bar-group { bar-group } | bar-tier { bar-tier }) )
+rule-clauses = [conditions-clause] [diagnostic-clause]
+               [suppress-warnings-clause] [output-clause]
+bar-group    = "%group" [BINDING-TOKEN] ":" "|" ordinary-body [conditions-clause]
+bar-tier     = "%try" "|" ordinary-body [conditions-clause]
+```
+
+### Extending grouped rules
+
+Every added bar in a grouped rule needs a group header. A known name adds the bars to that group. A new name or an unnamed header appends a new group. Each bar carries the clauses of its own declaration. The label includes the readings from all declarations that supply its bars.
+
+```jbogenbau
+%rule text
+  piece "z"
+%rule piece
+%group $part:
+  | "x"
+  %conditions
+    $.ends-input
+
+%extend-rule piece
+%group $part:
+  | "y"
+```
+
+On `yz`, the extension can read `y` because it has no condition on the end of its reading. The base condition still applies to `x`. To apply it to the added bar, write it in the extension.
+
+`%redefine-rule` replaces the groups along with the rest of the rule. Plain extensions use the ordinary form. A rule of tries rejects every extension. The loader applies the group rules to the assembled rule, with the clause scope of each declaration intact. See [Stitching documents](#stitching-documents).
+
+### Groups and ranked choices
+
+Groups let sibling alternatives compete within one rule. To move a nested ranked choice to groups, put its alternatives in a named rule. Splice that rule where the output tree needs the same layout.
+
+A splice preserves the output layout. Ranked choices also expose an opaque structural leaf and a restoration block. A group header supplies neither. If a consumer sees either view, the replacement interface must supply the same view. If the grammar cannot preserve an observed view, keep the ranked choice.
+
+A move requires the same admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. A condition that moves to group admission changes which proofs a query can see. An individual group bar can also use an arrow and its own gate. See [Ranked admission and structural seals](engine.md#ranked-admission-and-structural-seals).
 
 ## Feature gates
 
@@ -502,6 +610,8 @@ So `%rule` never quietly replaces a rule. A misspelled name in `%redefine-rule` 
 The alternatives that an extension adds carry the extension's own clauses, not those of the base rule. The clauses of the base rule do not apply to them. So an extension says everything about what it adds. The loader, the part of gencmu that reads the documents, reports every replacement and extension: which document changed which rule. So a reader can see the effect of a pipeline on its base in one place.
 
 A ranking step that names a rule counts the redefinition and the extensions of that rule too, because the name is the stitched rule's. A step that tests a tag counts an added alternative only where that alternative's working bag supplies the key (see "Ambiguity"). The printed audit report names each redefinition or extension of a rule that a step names or whose tags a step can match.
+
+For grouped rules, see [Extending grouped rules](#extending-grouped-rules).
 
 The notation has no way to remove a single alternative. A rule is small enough to restate, and a restated rule reads better than a list of deletions.
 
@@ -1092,6 +1202,318 @@ In `le ke my .e gy ke'e broda`, the inner sumti `ke my .e gy ke'e` omits no KUhE
 In `le ke my .e gy broda`, the KE group omits its own KEhE at the capture's end. The quantifier's KUhE comes just before that KEhE, so it still lies inside the shared stretch, and the description takes the quantifier again.
 
 The receiver and composition rules of `.without-elision` apply unchanged. `$x.onward.without-elision-except(math)` is an error. The argument is one ordinary rule name or exact instance. A family whose members own no elidable optional permits nothing, and its queries answer as `.without-elision` does.
+
+### Group conditions and labels
+
+A group label is an unordered collection of surviving readings. A reading is one qualified proof of an alternative. The label `$a` names the readings of `%group $a:` at this call. [Group invocations and readings](engine.md#group-invocations-and-readings) defines the call context and proof identity.
+
+Only a local condition of another group in the same rule can read a label. A label is available in every reading of its rule. Guards and capture presence still decide which bars a clause applies to. A label adds no capture requirement.
+
+An ordinary condition also limits raw query proofs. A condition that reads a label limits admission, which decides which readings survive the call. A query of the rule sees the raw readings before that admission. See [Group admission and raw queries](engine.md#group-admission-and-raw-queries).
+
+A label supports `.any()` for existence, `.any(predicate)` for existence with a test, and `.all(predicate)` for a test on every member. Union `∪` combines two labels by proof identity. An empty label gives false for `.any` and true for `.all`. The engine evaluates a predicate for every member, because an error on any member is an error of the clause.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group $b:
+  | "z"
+%group:
+  | "x" "y"
+  %conditions
+    ($a ∪ $b).any(),
+    ($a ∪ $b).all($r ↦ $r.span ≠ $.span)
+```
+
+On `xy`, the union has one member. It covers only `x`, so both conditions hold for the last bar.
+
+### Reading comparisons
+
+In a label predicate, `$r` denotes the member bound by `$r ↦`. Bare `$` denotes the current reading. The two readings supply these values.
+
+| Value | Meaning | Comparison |
+| --- | --- | --- |
+| `.span` | Physical start and end in this recognition. | Equality. |
+| `.rank` | Recovery rank before the grammar steps of stage ranking. | Order, with smaller values first. |
+| `.needs` | Set of tests that still wait on a neighbor. | Set comparison with another needs set. |
+| `.offers` | Set of facts that the reading supplies at its edges. | Set comparison with another offers set. |
+
+Ranks and the elements of both sets are opaque. A condition can compare those values as shown, but cannot inspect their parts or elements. The engine defines [spans and decision time](engine.md#group-spans-and-decision-time), [rank](engine.md#the-rank-of-a-reading) and [usable witnesses](engine.md#usable-witnesses).
+
+```jbogenbau
+%rule text
+%group $preferred:
+  | "x" → {Preferred}
+%group:
+  | "x" → {Plain}
+  %conditions
+    ¬$preferred.any($r ↦ $r.span = $.span
+      ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers
+      ∧ $r.rank ≤ $.rank)
+```
+
+The last bar yields to a preferred reading over the same span that waits on a subset of its neighbor tests and offers identical facts. The same preferred reading must also rank at least as well. The rank compares source blame, errors without a source and total errors, in that order.
+
+These conditions express a preference, a commitment and a requirement.
+
+| Condition | Effect |
+| --- | --- |
+| `¬$a.any($r ↦ $r.span = $.span)` | Yield to a reading at the same end. |
+| `¬$a.any()` | Yield to a survivor at any end. A pending neighbor test still allows the witness. |
+| `$a.any()` | Require a survivor at any end. |
+
+A later try tier uses the same exclusion as `¬($a ∪ $b).any()` over all earlier tiers. A pending neighbor requirement can defeat the surviving tier later. The ordered choice still excludes its fallback.
+
+The engine applies the written tests. A span-only condition can remove a reading whose witness still waits on a neighbor. The [safety audit](engine.md#the-safety-audit) reports clauses and try tiers that need an explanation in the grammar prose.
+
+### Group load errors
+
+The loader rejects the forms below. The loader examines the assembled rule, including extensions. See [Group dependencies and cycles](engine.md#group-dependencies-and-cycles) for recursion and dependency rules.
+
+#### 1. Bar outside a header
+
+Every top-level bar of a grouped rule or a rule of tries needs a header.
+
+```jbogenbau
+%rule text
+  | "x"
+%group:
+  | "y"
+```
+
+#### 2. Rule clause after a header
+
+Rule-level diagnostics, warning suppression and output clauses precede the first header.
+
+```jbogenbau
+%rule text
+%group:
+  | "x"
+%error "bad"
+```
+
+#### 3. Second conditions block
+
+A group or tier takes one local block at most.
+
+```jbogenbau
+%rule text
+%group:
+  | "x"
+  %conditions $.starts-input
+  %conditions $.ends-input
+```
+
+#### 4. Empty group or tier
+
+Each group or tier needs a bar.
+
+```jbogenbau
+%rule text
+%group:
+```
+
+#### 5. Shared block with one group or tier
+
+A single group or tier takes its conditions after its bars.
+
+```jbogenbau
+%rule text
+%conditions $.ends-input
+%group:
+  | "x"
+```
+
+#### 6. Shared clause that applies nowhere in a group
+
+The second group has no bar that declares `$v`.
+
+```jbogenbau
+%rule text
+%conditions $v.ends-input
+%group:
+  | $v:"x"
+%group:
+  | "y"
+```
+
+#### 7. Label in a shared block
+
+The local condition of another group is the only place a label can appear.
+
+```jbogenbau
+%rule text
+%conditions ¬$a.any()
+%group $a:
+  | "x"
+%group:
+  | "y"
+```
+
+#### 8. Label outside a condition
+
+A label cannot appear in a term, an arrow, a diagnostic message or an emission.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x" → {$a.any()? Seen}
+```
+
+#### 9. Read of the current group label
+
+The restriction also applies inside a guard and on a bar where the clause cannot apply.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+  %conditions ¬$a.any()
+```
+
+#### 10. Cycle of label dependencies
+
+The loader refuses a cycle of positive or negative reads.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+  %conditions $b.any()
+%group $b:
+  | "y"
+  %conditions ¬$a.any()
+```
+
+#### 11. Recursive call before a token
+
+This restriction applies to a rule that reads a label and to every rule of tries.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+  %conditions ¬$b.any()
+%group $b:
+  | text "y"
+```
+
+#### 12. Unknown label
+
+A label defined in another rule is also unknown here.
+
+```jbogenbau
+%rule text
+%group:
+  | "x"
+  %conditions ¬$a.any()
+```
+
+#### 13. Conflicting name
+
+A label cannot share a name with another group label or a capture of the same rule.
+
+```jbogenbau
+%rule text
+%group $a:
+  | $a:"x"
+```
+
+#### 14. Label used as a node
+
+An individual reading supplies its span. The whole collection cannot supply a span, a value or a tree.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group:
+  | "y"
+  %conditions $a.span = $.span
+```
+
+#### 15. Order-dependent operation
+
+Mapping and joining can expose the order of the readings.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "d"
+  | "d" "e"
+%group:
+  | "d" "e"
+  %conditions
+    $a!($r ↦ ($r.span = $.span ? "same" | "short")).join() = "shortsame"
+```
+
+#### 16. Mixed headers
+
+A rule uses one kind of header throughout.
+
+```jbogenbau
+%rule text
+%try
+  | "x"
+%group:
+  | "y"
+```
+
+#### 17. Extension without a group header
+
+An extension of a grouped rule identifies the group of every added bar.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%extend-rule text
+  | "y"
+```
+
+#### 18. Extension of a rule of tries
+
+A tier has no name, so an extension cannot identify it.
+
+```jbogenbau
+%rule text
+%try
+  | "x"
+%extend-rule text
+%try
+  | "y"
+```
+
+#### 19. Inspection of an opaque value
+
+A grammar cannot inspect a set element or a rank component. It also cannot compare a needs set with an offers set.
+
+```jbogenbau
+%rule text
+%group $a:
+  | "x"
+%group:
+  | "y"
+  %conditions ¬$a.any($r ↦ "p" ∈ $r.needs)
+```
+
+### Errors during label evaluation
+
+A valid predicate can fail while the engine evaluates a member. The following rule reports an empty delimiter on `x`. Its predicate succeeds for the reading of `"x"` and fails on the empty reading.
+
+```jbogenbau
+%rule text
+%group $g:
+  | ε
+  | "x"
+%group:
+  | "x"
+  %conditions
+    $g.any($r ↦ $r.span = $.span ∨ "v" ∈ "v".split(($r.span = $.span ? "v" | "")))
+```
+
+The error takes precedence over the true result. The result is the same in either order of the label members.
 
 ### Fixed-window suffix queries
 

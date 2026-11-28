@@ -4313,5 +4313,3003 @@
         }
       }
     ]
+  },
+  {
+    "id": "groups-outside-header",
+    "description": "A header owns every bar in a grouped rule or a rule of tries.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "1. Bar outside a header"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "  | \"x\"",
+        "%group:",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A bar occurs before the first group header."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  | \"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar occurs before the first try header."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"x\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The stitched rule has a bar outside a group."
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-clause-position",
+    "description": "Rule clauses precede the first group or try header.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "2. Rule clause after a header"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text → {Result}",
+        "%warning \"example\"",
+        "%group:",
+        "  | \"x\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group:",
+        "  | \"x\"",
+        "%error \"bad\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A rule diagnostic clause follows a group header."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a try header."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An output clause follows a group header."
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-second-block",
+    "description": "One local conditions block limits each group or tier.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "3. Second conditions block"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions $.ends-input"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group:",
+        "  | \"x\"",
+        "  %conditions $.starts-input",
+        "  %conditions $.ends-input"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "One group has two local conditions blocks."
+      }
+    }
+  },
+  {
+    "id": "groups-empty-group",
+    "description": "A group or tier contains at least one bar.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "4. Empty group or tier"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group:",
+        "  | \"x\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group:"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A group has no bar."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A tier has no bar."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece<Retained> \"x\"",
+          "%rule piece",
+          "%group $a:",
+          "  | ε",
+          "%group:",
+          "  | ε → {Retained}",
+          "  %conditions $a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-single-shared",
+    "description": "A shared block requires at least two groups or tiers.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "5. Shared block with one group or tier"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%conditions $.ends-input",
+        "%group $a:",
+        "  | \"x\"",
+        "%group $b:",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%conditions $.ends-input",
+        "%group:",
+        "  | \"x\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A shared conditions block occurs with just one group."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%conditions $.ends-input",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared conditions block occurs with just one tier."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%conditions $.ends-input",
+          "%try",
+          "  | \"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "y",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-shared-applicability",
+    "description": "Each shared clause applies to at least one bar of each group.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "6. Shared clause that applies nowhere in a group"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%conditions $v.ends-input",
+        "%group $a:",
+        "  | $v:\"x\"",
+        "%group $b:",
+        "  | $v:\"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%conditions $v.ends-input",
+        "%group:",
+        "  | $v:\"x\"",
+        "%group:",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A shared condition has no applicable bar in the second group."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | $v:\"x\"",
+          "  | \"y\"",
+          "  %conditions $v.ends-input ∧ ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | $v:\"x\"",
+          "  | \"y\"",
+          "  %conditions $v.ends-input ∧ ¬$a.any()"
+        ],
+        "input": "y",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | $v:\"x\"",
+          "  | \"y\"",
+          "  %conditions $v.present ∨ ¬$a.any()"
+        ],
+        "input": "y",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"y\"",
+          "%group:",
+          "  | $v:\"x\"",
+          "  | \"y\" \"z\"",
+          "  %conditions $v.present ∨ ¬$a.any()"
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | [$v:\"x\"] \"y\"",
+          "  %conditions $v.present ∧ ¬$a.any()"
+        ],
+        "input": "y",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-shared-label",
+    "description": "A group block can combine ordinary conditions and label reads.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "7. Label in a shared block"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group admission and raw queries"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Group conditions and labels"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"z\"",
+        "%group $b:",
+        "  | \"x\"",
+        "  %conditions ¬$a.any()"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%conditions ¬$a.any()",
+        "%group $a:",
+        "  | \"x\"",
+        "%group:",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A shared condition reads a group label."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%conditions $.ends-input ∨ $a.any()",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared condition reads a group label inside a guard."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(choice<Plain>)",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "zx",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "raw"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(choice<Plain>)",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "yx",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(choice<Plain>)",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions $.starts-input ∧ ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "zx",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "pipeline": "lojban/experimental",
+        "overlay": [
+          "%redefine-rule text",
+          "  | ¬cbm? [{NAI}] {CMEVLA} 🆓 *text-body",
+          "  | [indicators & {free}] *text-body",
+          "%rule text-body",
+          "%group $ordinary:",
+          "  | text-1",
+          "%group $connected:",
+          "  | $c:connective $t:text-1",
+          "  %conditions",
+          "    $c ≇ $NEEDS-TEXT ∨ $t.first-token.parse(any-token),",
+          "    ¬$c.preceded-by(free),",
+          "    ¬$ordinary.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": ".e mi klama",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "connective"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/experimental",
+        "overlay": [
+          "%redefine-rule text",
+          "  | ¬cbm? [{NAI}] {CMEVLA} 🆓 *text-body",
+          "  | [indicators & {free}] *text-body",
+          "%rule text-body",
+          "%group $ordinary:",
+          "  | text-1",
+          "%group $connected:",
+          "  | $c:connective $t:text-1",
+          "  %conditions",
+          "    $c ≇ $NEEDS-TEXT ∨ $t.first-token.parse(any-token),",
+          "    ¬$c.preceded-by(free),",
+          "    ¬$ordinary.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": ".e",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "excludes": {
+                "kind": "rule",
+                "rule": "connective"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/experimental",
+        "overlay": [
+          "%redefine-rule text",
+          "  | ¬cbm? [{NAI}] {CMEVLA} 🆓 *text-body",
+          "  | [indicators & {free}] *text-body",
+          "%rule text-body",
+          "%group $ordinary:",
+          "  | text-1",
+          "%group $connected:",
+          "  | $c:connective $t:text-1",
+          "  %conditions",
+          "    $c ≇ $NEEDS-TEXT ∨ $t.first-token.parse(any-token),",
+          "    ¬$c.preceded-by(free),",
+          "    ¬$ordinary.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": "to e .i mi klama",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "excludes": {
+                "kind": "rule",
+                "rule": "connective"
+              }
+            },
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "free",
+                "span": [
+                  0,
+                  5
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/experimental",
+        "overlay": [
+          "%redefine-rule text",
+          "  | ¬cbm? [{NAI}] {CMEVLA} 🆓 *text-body",
+          "  | [indicators & {free}] *text-body",
+          "%rule text-body",
+          "%group $ordinary:",
+          "  | text-1",
+          "%group $connected:",
+          "  | $c:connective $t:text-1",
+          "  %conditions",
+          "    $c ≇ $NEEDS-TEXT ∨ $t.first-token.parse(any-token),",
+          "    ¬$c.preceded-by(free),",
+          "    ¬$ordinary.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": "to e mi klama",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "connective"
+              }
+            },
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "free",
+                "span": [
+                  0,
+                  4
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/experimental",
+        "overlay": [
+          "%redefine-rule text",
+          "  | ¬cbm? [{NAI}] {CMEVLA} 🆓 *text-body",
+          "  | [indicators & {free}] *text-body",
+          "%rule text-body",
+          "%group $ordinary:",
+          "  | text-1",
+          "%group $connected:",
+          "  | $c:connective $t:text-1",
+          "  %conditions",
+          "    $c ≇ $NEEDS-TEXT ∨ $t.first-token.parse(any-token),",
+          "    ¬$c.preceded-by(free),",
+          "    ¬$ordinary.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": "to e toi mi klama",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "excludes": {
+                "kind": "rule",
+                "rule": "connective"
+              }
+            },
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "free",
+                "span": [
+                  0,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/experimental",
+        "overlay": [
+          "%redefine-rule text",
+          "  | ¬cbm? [{NAI}] {CMEVLA} 🆓 *text-body",
+          "  | [indicators & {free}] *text-body",
+          "%rule text-body",
+          "%group $ordinary:",
+          "  | text-1",
+          "%group $connected:",
+          "  | $c:connective $t:text-1",
+          "  %conditions",
+          "    $c ≇ $NEEDS-TEXT ∨ $t.first-token.parse(any-token),",
+          "    ¬$c.preceded-by(free),",
+          "    ¬$ordinary.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": "to e mi klama toi",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "connective"
+              }
+            },
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "free",
+                "span": [
+                  0,
+                  5
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-label-outside-condition",
+    "description": "A group label has scope only in a local condition.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "8. Label outside a condition"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"z\"",
+        "%group $b:",
+        "  | \"x\"",
+        "  %conditions ¬$a.any()"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\" → {$a.any()? Seen}"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "An alternative term reads a group label."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text → {$a.any()? Seen}",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A statement term reads a group label."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%warning ($a.any()? \"yes\" | \"no\")",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A diagnostic message reads a group label."
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-self-label",
+    "description": "A group can read a sibling label declared after its own block.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "9. Read of the current group label"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group dependencies and cycles"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions ¬$b.any()",
+        "%group $b:",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions ¬$a.any()"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A group condition reads its own label."
+      }
+    }
+  },
+  {
+    "id": "groups-label-cycle",
+    "description": "Each producer settles before its consumers test its survivors.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "10. Cycle of label dependencies"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group dependencies and cycles"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "The safety audit"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "  piece \"f\"",
+        "%rule piece",
+        "%group $c:",
+        "  | last",
+        "  %conditions ¬$b.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+        "%group $b:",
+        "  | middle",
+        "  %conditions ¬$a.any()",
+        "%group $a:",
+        "  | \"d\"",
+        "%rule middle \"d\" \"e\"",
+        "%rule last \"d\" \"e\""
+      ],
+      "input": "def",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/nodes",
+            "contains": {
+              "kind": "rule",
+              "rule": "last"
+            }
+          },
+          {
+            "path": "/stages/0/nodes",
+            "excludes": {
+              "kind": "rule",
+              "rule": "middle"
+            }
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions $b.any()",
+        "%group $b:",
+        "  | \"y\"",
+        "  %conditions ¬$a.any()"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "The group label dependencies form a cycle."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%group:",
+          "  | \"x\" \"y\"",
+          "  %conditions $b.any()"
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice",
+          "%rule choice",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%group:",
+          "  | \"x\" \"y\"",
+          "  %conditions $b.any()",
+          "%extend-rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.followed-by(P)"
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" \"y\"",
+          "  %conditions $b.any()"
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-zero-progress",
+    "description": "Recursion of a rule with label reads requires a token before the recursive call.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "11. Recursive call before a token"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group dependencies and cycles"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions ¬$b.any()",
+        "%group $b:",
+        "  | \"y\" text"
+      ],
+      "input": "yx",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions ¬$b.any()",
+        "%group $b:",
+        "  | text \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A rule that reads a label calls itself before reading a token."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%try",
+          "  | text \"y\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule of tries reaches itself before reading a token."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions ¬$b.any()",
+          "%group $b:",
+          "  | [prefix] helper \"y\"",
+          "%rule prefix \"z\"",
+          "%rule helper text"
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule reaches itself through a helper after a nullable prefix."
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-unknown-label",
+    "description": "Labels belong to one rule instance.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "12. Unknown label"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group dependencies and cycles"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"z\"",
+        "%group $b:",
+        "  | \"x\"",
+        "  %conditions ¬$a.any()"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group:",
+        "  | \"x\"",
+        "  %conditions ¬$a.any()"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A local condition reads an unknown label."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $a.any()",
+          "%rule other",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A local condition reads a label from another rule."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  item(\"x\") item(\"y\")",
+          "%rule item(@Item)",
+          "%group $a:",
+          "  | @Item",
+          "%group:",
+          "  | \"z\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-name-collision",
+    "description": "A label name has one meaning in its rule.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "13. Conflicting name"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | $v:\"x\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | $a:\"x\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A capture and a group label have the same name."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $a:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "Two groups of one declaration use the same label."
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-label-as-node",
+    "description": "A predicate reads the span of one member.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "14. Label used as a node"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group spans and decision time"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "The rank of a reading"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Ranked admission and structural seals"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"z\"",
+        "%group $b:",
+        "  | \"x\"",
+        "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "%group:",
+        "  | \"y\"",
+        "  %conditions $a.span = $.span"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A span is requested from the label collection."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions $a = $"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label collection is used as a node value."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice<Chosen>",
+          "%rule choice",
+          "%group $a:",
+          "  | whole",
+          "%group $b:",
+          "  | parts",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧ $r.rank ≤ $.rank)",
+          "%group:",
+          "  | \"x\" \"y\" → {Chosen}",
+          "  %conditions $b.any()",
+          "%rule whole \"x\" \"y\" %error \"whole\"",
+          "%rule parts first second",
+          "%rule first \"x\" %error \"first\"",
+          "%rule second \"y\" %error \"second\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice<Chosen>",
+          "%rule choice",
+          "%group $a:",
+          "  | whole",
+          "%group $b:",
+          "  | parts",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%group:",
+          "  | \"x\" \"y\" → {Chosen}",
+          "  %conditions $b.any()",
+          "%rule whole \"x\" \"y\" %error \"whole\"",
+          "%rule parts first second",
+          "%rule first \"x\" %error \"first\"",
+          "%rule second \"y\" %error \"second\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice<Chosen>",
+          "%rule choice",
+          "%group $a:",
+          "  | faulty",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧ $r.rank ≤ $.rank)",
+          "%group:",
+          "  | \"x\" → {Chosen}",
+          "  %conditions $b.any()",
+          "%rule faulty \"x\" %error \"faulty\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  choice<Chosen>",
+          "%rule choice",
+          "%group $a:",
+          "  | faulty",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%group:",
+          "  | \"x\" → {Chosen}",
+          "  %conditions $b.any()",
+          "%rule faulty \"x\" %error \"faulty\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "pipeline": "lojban/cll",
+        "overlay": [
+          "%redefine-rule afterthought-connection(@Group, @Unit)",
+          "  | @Unit",
+          "  | afterthought-connection(@Group, @Unit) *connection-tail(@Group, @Unit)",
+          "%rule connection-tail(@Group, @Unit)",
+          "%group $ke:",
+          "  | joik [stag] KE 🆓 @Group [+KEhE 🆓]",
+          "%group $plain:",
+          "  | joik-jek @Unit",
+          "  %conditions ¬$ke.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "mi broda joi ke brode ke'e",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "excludes": {
+                "kind": "rule",
+                "rule": "joik-jek",
+                "span": [
+                  2,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/cll",
+        "overlay": [
+          "%redefine-rule afterthought-connection(@Group, @Unit)",
+          "  | @Unit",
+          "  | afterthought-connection(@Group, @Unit) *connection-tail(@Group, @Unit)",
+          "%rule connection-tail(@Group, @Unit)",
+          "%group $ke:",
+          "  | joik [stag] KE 🆓 @Group [+KEhE 🆓]",
+          "%group $plain:",
+          "  | joik-jek @Unit",
+          "  %conditions ¬$ke.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "mi broda joi ke brode ke'e bo brodi",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "joik-jek",
+                "span": [
+                  2,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "pipeline": "lojban/cll",
+        "overlay": [
+          "%redefine-rule afterthought-connection(@Group, @Unit)",
+          "  | @Unit",
+          "  | afterthought-connection(@Group, @Unit) *connection-tail(@Group, @Unit)",
+          "%rule connection-tail(@Group, @Unit)",
+          "%group $ke:",
+          "  | joik [stag] KE 🆓 @Group [+KEhE 🆓]",
+          "%group $plain:",
+          "  | joik-jek @Unit",
+          "  %conditions ¬$ke.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "mi broda joi ke brode bo brodi",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/4/nodes",
+              "excludes": {
+                "kind": "rule",
+                "rule": "joik-jek",
+                "span": [
+                  2,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-label-order",
+    "description": "Union and predicate tests give results independent of discovery order.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "15. Order-dependent operation"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "%group $b:",
+        "  | \"z\"",
+        "%group:",
+        "  | \"x\" \"y\"",
+        "  %conditions",
+        "    ($a ∪ $b).any(),",
+        "    ($a ∪ $b).all($r ↦ ¬($r.span = $.span))"
+      ],
+      "input": "xy",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"d\"",
+        "  | \"d\" \"e\"",
+        "%group:",
+        "  | \"d\" \"e\"",
+        "  %conditions",
+        "    $a!($r ↦ ($r.span = $.span ? \"same\" | \"short\")).join() = \"shortsame\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "An order-dependent map reads a group label."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $g:",
+          "  | ε",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions",
+          "    $g.any($r ↦ $r.span = $.span ∨ \"v\" ∈ \"v\".split(($r.span = $.span ? \"v\" | \"\")))"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A label member causes an empty split delimiter."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $g:",
+          "  | \"x\"",
+          "  | ε",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions",
+          "    $g.any($r ↦ $r.span = $.span ∨ \"v\" ∈ \"v\".split(($r.span = $.span ? \"v\" | \"\")))"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A label member causes an empty split delimiter."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions $a.all($r ↦ $r.span = $.span)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions $a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-mixed-headers",
+    "description": "The first successful tier commits at all ends of the invocation.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "16. Mixed headers"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group spans and decision time"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "The safety audit"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "  piece \"f\"",
+        "%rule piece",
+        "%try",
+        "  | \"d\"",
+        "%try",
+        "  | \"d\" \"e\""
+      ],
+      "input": "def",
+      "expect": {
+        "outcome": "rejected"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%try",
+        "  | \"x\"",
+        "%group:",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A rule mixes group and try headers."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%try",
+          "  | \"d\"",
+          "  | \"d\" \"e\"",
+          "%try",
+          "  | \"d\" \"e\""
+        ],
+        "input": "def",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%try",
+          "  | \"a\"",
+          "%try",
+          "  | \"d\" \"e\""
+        ],
+        "input": "def",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%try",
+          "  | \"d\"",
+          "  %conditions $.followed-by(P)",
+          "%try",
+          "  | \"d\" \"e\""
+        ],
+        "input": "d e f",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "d",
+            "props": {}
+          },
+          {
+            "text": "e",
+            "props": {
+              "Q": true
+            }
+          },
+          {
+            "text": "f",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%group $earlier:",
+          "  | \"d\"",
+          "  %conditions $.followed-by(P)",
+          "%group:",
+          "  | \"d\" \"e\"",
+          "  %conditions ¬$earlier.any()"
+        ],
+        "input": "d e f",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "d",
+            "props": {}
+          },
+          {
+            "text": "e",
+            "props": {
+              "Q": true
+            }
+          },
+          {
+            "text": "f",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece Q",
+          "%rule piece",
+          "%try",
+          "  | preferred",
+          "%try",
+          "  | plain",
+          "%rule preferred \"d\" %conditions $.followed-by(P)",
+          "%rule plain \"d\""
+        ],
+        "input": "d q",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "d",
+            "props": {}
+          },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece Q",
+          "%rule piece",
+          "%group $a:",
+          "  | preferred",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule preferred \"d\" %conditions $.followed-by(P)",
+          "%rule plain \"d\""
+        ],
+        "input": "d q",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "plain"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "d",
+            "props": {}
+          },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "groups-extension-header",
+    "description": "An extension contributes to a label while retaining its own clause scope.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "17. Extension without a group header"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group invocations and readings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "  piece \"z\"",
+        "%rule piece",
+        "%group $a:",
+        "  | \"x\"",
+        "  %conditions $.ends-input",
+        "%extend-rule piece",
+        "%group $a:",
+        "  | \"y\""
+      ],
+      "input": "yz",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "%extend-rule text",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "An extension of a grouped rule adds a bar without a group header."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.ends-input",
+          "%extend-rule piece",
+          "%group $a:",
+          "  | \"y\"",
+          "  %conditions $.ends-input"
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.ends-input",
+          "%extend-rule piece",
+          "%group $new:",
+          "  | \"y\""
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.ends-input",
+          "%redefine-rule piece",
+          "%group $a:",
+          "  | \"y\""
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\"",
+          "  %conditions ¬$a.any()",
+          "%extend-rule piece",
+          "%group $a:",
+          "  | \"y\" \"z\""
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-try-extension",
+    "description": "A tier takes no extension and commits before a later failure.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "18. Extension of a rule of tries"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Group spans and decision time"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%try",
+        "  | \"x\"",
+        "%try",
+        "  | \"y\""
+      ],
+      "input": "y",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%try",
+        "  | \"x\"",
+        "%extend-rule text",
+        "%try",
+        "  | \"y\""
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A rule of tries has an extension."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%extend-rule text",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule of tries has an extension without a header."
+        }
+      }
+    ]
+  },
+  {
+    "id": "groups-opaque-values",
+    "description": "A usable witness passes the span and both set comparisons on one reading.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "19. Inspection of an opaque value"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Usable witnesses"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "The safety audit"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "  head tail",
+        "%rule head",
+        "%group $a:",
+        "  | preferred",
+        "%group:",
+        "  | plain",
+        "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+        "%rule tail",
+        "  \"q\" %conditions $.preceded-by(plain)",
+        "%rule preferred \"x\"",
+        "%rule plain \"x\""
+      ],
+      "input": "xq",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/nodes",
+            "contains": {
+              "kind": "rule",
+              "rule": "plain"
+            }
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text",
+        "%group $a:",
+        "  | \"x\"",
+        "%group:",
+        "  | \"y\"",
+        "  %conditions ¬$a.any($r ↦ \"p\" ∈ $r.needs)"
+      ],
+      "input": "x",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A condition inspects an element of an opaque needs set."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.needs = $.offers)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A comparison mixes needs and offers."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.rank.first = $.rank)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A condition inspects part of an opaque rank."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ $r.span ≤ $.span)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A condition orders two spans."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  head tail",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs)",
+          "%rule tail",
+          "  \"q\" %conditions $.preceded-by(plain)",
+          "%rule preferred \"x\"",
+          "%rule plain \"x\""
+        ],
+        "input": "xq",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  head<Plain> \"q\"",
+          "%rule head",
+          "%group $rivals:",
+          "  | offers",
+          "  | pending",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$rivals.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule offers \"x\"",
+          "%rule pending \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\" → {Plain}",
+          "%rule target \"t\" %conditions $.preceded-by(offers)"
+        ],
+        "input": "xq",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "plain"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  head<Plain> \"q\"",
+          "%rule head",
+          "%group $rivals:",
+          "  | offers",
+          "  | pending",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬($rivals.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs) ∧ $rivals.any($r ↦ $r.span = $.span ∧ $r.offers = $.offers))",
+          "%rule offers \"x\"",
+          "%rule pending \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\" → {Plain}",
+          "%rule target \"t\" %conditions $.preceded-by(offers)"
+        ],
+        "input": "xq",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  one | two",
+          "%rule one",
+          "  head<¬T> %conditions $.starts-input",
+          "%rule two",
+          "  head",
+          "%rule head",
+          "%group $a:",
+          "  | \"x\" → {T}",
+          "%group $b:",
+          "  | \"x\" → {}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "two"
+              }
+            },
+            {
+              "path": "/stages/0/nodes",
+              "excludes": {
+                "kind": "rule",
+                "rule": "one"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  one",
+          "%rule one",
+          "  head<¬T> %conditions $.starts-input",
+          "%rule two",
+          "  head",
+          "%rule head",
+          "%group $a:",
+          "  | \"x\" → {T}",
+          "%group $b:",
+          "  | \"x\" → {}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x q",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "plain"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x p",
+        "expect": {
+          "outcome": "ambiguous",
+          "assertions": [
+            {
+              "path": "/error/reason",
+              "equals": "tie"
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x v",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "preferred"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "v",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions $a.all($r ↦ ¬($r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers))",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x q",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "plain"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions $a.all($r ↦ ¬($r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers))",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x p",
+        "expect": {
+          "outcome": "ambiguous",
+          "assertions": [
+            {
+              "path": "/error/reason",
+              "equals": "tie"
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions $a.all($r ↦ ¬($r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers))",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x v",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "preferred"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "v",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x q",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x p",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "preferred"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x v",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "v",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions $a.all($r ↦ ¬($r.span = $.span))",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x q",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head (P | Q)",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions $a.all($r ↦ ¬($r.span = $.span))",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x p",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "preferred"
+              }
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  head",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group $b:",
+          "  | plain",
+          "  %conditions $a.all($r ↦ ¬($r.span = $.span))",
+          "%group:",
+          "  | \"x\" \"v\"",
+          "  %conditions $b.any()",
+          "%rule preferred \"x\" %conditions $.followed-by(P)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "x v",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {}
+          },
+          {
+            "text": "v",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  $first:cell \"#\" $second:cell",
+          "%conditions",
+          "  ($first'Marked ∧ ¬$second'Marked) ∨ (¬$first'Marked ∧ $second'Marked)",
+          "%rule cell",
+          "  head $tail:tail → {$tail'Marked? Marked}",
+          "%rule tail",
+          "  | marked",
+          "  | ordinary",
+          "%rule marked \"y\" → {Marked}",
+          "%rule ordinary \"y\"",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule preferred \"x\" %conditions $.followed-by(marked)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "xy#xy",
+        "expect": {
+          "outcome": "ambiguous",
+          "assertions": [
+            {
+              "path": "/error/reason",
+              "equals": "tie"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  $first:cell \"#\" $second:cell",
+          "%conditions",
+          "  ($first'Marked ∧ ¬$second'Marked) ∨ (¬$first'Marked ∧ $second'Marked)",
+          "%rule cell",
+          "  head $tail:tail → {$tail'Marked? Marked}",
+          "%rule tail",
+          "  | marked",
+          "  | ordinary",
+          "%rule marked \"y\" → {Marked}",
+          "%rule ordinary \"y\"",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%rule preferred \"x\" %conditions $.followed-by(marked)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "xy#xy",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   }
 ]
