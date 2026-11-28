@@ -8,9 +8,9 @@ Each pair names public manuals and headings that define its outcomes. The shape 
 
 A case with a group or try header can set `pending: "groups"`. The mark keeps the final expectation for the reader that supports groups.
 
-While support is pending, the runner reads the original document. It requires a failure at a group or try header. The complete diagnostic and source position must match the notation reader's report. A different failure or a successful read fails the test.
+While support is pending, the runner reads the original document, including any bundled source before an overlay. The complete diagnostic and source position must match the notation reader's report. A different failure or a successful read fails the test.
 
-If the current reader stops at a rule clause before the header, the case uses `pending: "groups-preheader"`. The runner skips the legacy header test for this case. The source and final expectation stay available for the groups reader.
+The `groups` mark requires a failure at a group or try header. The `groups-preheader` mark requires a failure at a rule clause before the first header. The clause and that header must belong to the same declaration.
 
 If the reader supports groups, remove every pending mark. Compare each full expectation. For a negative case, compare the actual failure phase and diagnostic cause. A mismatch fails the test.
 

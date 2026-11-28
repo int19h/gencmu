@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
+import { Loader } from "../../lib/js/src/node.js";
 import { fixtureProblems } from "../check-fixtures.js";
-import { createTransitionCompiler } from "../transition-compiler.js";
-import { checkPendingGroup, fixtureMarkdown } from "../tree-emission-pending.js";
+import { createTransitionCompiler, readFile } from "../transition-compiler.js";
+import { checkPendingGroup, fixtureMarkdown, isDirective, isRuleHead, isRuleClause } from "../tree-emission-pending.js";
 import { checkCompilerCase } from "./case-checks.js";
 
 const compiler = createTransitionCompiler();
@@ -15,7 +16,6 @@ const markdown = (...source) => fixtureMarkdown({ source });
 const read = source => compiler.compileDocument(source, document);
 const requirePending = (source, options) => checkPendingGroup(source, document, { compiler, ...options });
 const assertionError = { code: "ERR_ASSERTION" };
-const ruleClauses = new Set(["%conditions", "%emit", "%erased", "%error", "%warning", "%suppress-warnings"]);
 
 function diagnostic(source) {
   try { read(source); }
@@ -47,21 +47,24 @@ for (const [description, next, body] of [
     const error = diagnostic(grouped);
     assert.deepEqual(error, diagnostic(plain));
     assert.deepEqual(error.where, { document, line: 5, column: 1, stage: "syntax" });
-    assert.throws(() => requirePending(grouped), assertionError);
+    for (const pending of ["groups", "groups-preheader"]) {
+      assert.throws(() => requirePending(grouped, { pending }), assertionError);
+    }
   });
 }
 
-for (const [description, source] of [
-  ["a one-line group", markdown('%rule text %group: | "y"')],
-  ["a preheader clause", markdown("%rule text → {Result}", '%warning "example"', '%group: | "y"')],
+for (const { source, name, pending } of [
+  { source: markdown('%rule text %group: | "y"'), name: document, pending: "groups" },
+  { source: fixtureMarkdown(pair("groups-single-shared").valid),
+    name: "groups-single-shared/valid.md", pending: "groups-preheader" },
 ]) {
-  test(`pending reads the original and rejects unexpected success with ${description}`, () => {
+  test(`${pending} reads the original and rejects unexpected success`, () => {
     const inputs = [];
     const compileDocument = (...args) => { inputs.push(args); };
     const actual = { ...compiler, compileDocument };
-    assert.throws(() => requirePending(source, { compiler: actual, read: actual.compileDocument }),
+    assert.throws(() => checkPendingGroup(source, name, { compiler: actual, read: actual.compileDocument, pending }),
       /the original document must fail/);
-    assert.deepEqual(inputs, [[source, document]]);
+    assert.deepEqual(inputs, [[source, name]]);
   });
 }
 
@@ -87,7 +90,7 @@ test("pending accepts an inline header in an indented tilde fence", () => {
   requirePending(document);
 });
 
-test("pending rejects the original clause failure before a group header", () => {
+test("only the preheader mark accepts the original clause failure", () => {
   const source = markdown("%rule text → {Result}", '%warning "example"', '%group: | "x"');
   const inputs = [];
   const readOriginal = (input, path) => {
@@ -95,43 +98,43 @@ test("pending rejects the original clause failure before a group header", () => 
     return compiler.compileDocument(input, path);
   };
   assert.throws(() => requirePending(source, { read: readOriginal }), /the original document must fail/);
-  assert.deepEqual(inputs, [[source, document]]);
+  requirePending(source, { read: readOriginal, pending: "groups-preheader" });
+  assert.deepEqual(inputs, [[source, document], [source, document]]);
+});
+
+test("the preheader stop must belong to the rule that owns the first header", () => {
+  for (const source of [
+    markdown("%rule text", '%warning "example"', "%unknown", '%group: | "x"'),
+    markdown("%conditions $.ends-input", '%group: | "x"'),
+  ]) {
+    assert.throws(() => requirePending(source, { pending: "groups-preheader" }), assertionError);
+  }
 });
 
 function fixtureCases({ valid, malformed, controls = [] }) {
   return [valid, malformed, ...controls];
 }
 
-test("each preheader case stops at a clause before its original header", () => {
-  const entries = pairs.flatMap(fixtureCases).filter(entry => entry.pending === "groups-preheader");
-  assert.ok(entries.length > 0);
-  for (const entry of entries) {
-    const source = fixtureMarkdown(entry);
-    const error = diagnostic(source);
-    assert.equal(error.where.stage, "syntax");
-    const { tokens, positions } = compiler.lexDocument(source, document);
-    const site = tokens.findIndex(token => {
-      const [line, column] = positions[token.source[0]];
-      return line === error.where.line && column === error.where.column;
-    });
-    const header = tokens.findIndex(token => token.tags.has("Keyword") && ["%group", "%try"].includes(token.text));
-    assert.ok(site >= 0 && site < header && ruleClauses.has(tokens[site].text), error.description);
-  }
-});
-
-for (const [shape, head, mutations] of [
-  ["a rule head", "%rule text", [
+for (const [shape, pending, source, mutations] of [
+  ["a rule head", "groups", markdown("%rule text", '%group: | "y"'), [
     description => description.replace("token 2", "token 1"),
     description => description.replace('", "="', '"'),
   ]],
-  ["a complete body", '%rule text | "z"', [
+  ["a complete body", "groups", markdown('%rule text | "z"', '%group: | "y"'), [
     description => description.replace(/expected .*/u, "expected KW-RULE"),
     description => description.replace(/expected .*/u, "expected Imaginary, KW-RULE"),
   ]],
+  ["a shared condition", "groups-preheader", fixtureMarkdown(pair("groups-single-shared").valid), [
+    () => "the syntax stage could not continue at token 999; expected Imaginary",
+    description => description.replace(/expected .*/u, "expected Imaginary"),
+  ]],
+  ["a clause after a statement term", "groups-preheader", fixtureMarkdown(pair("groups-clause-position").valid), [
+    description => description.replace(/token \d+/u, "token 999"),
+    description => description.replace(/expected .*/u, "expected Imaginary"),
+  ]],
 ]) {
   test(`pending rejects forged reader evidence after ${shape}`, () => {
-    const source = markdown(head, '%group: | "y"');
-    requirePending(source);
+    requirePending(source, { pending });
     for (const mutate of mutations) {
       const compileDocument = (input, name) => {
         assert.deepEqual([input, name], [source, document]);
@@ -143,7 +146,7 @@ for (const [shape, head, mutations] of [
       const actual = { ...compiler, compileDocument };
       for (const options of [{ compiler: actual, read: actual.compileDocument },
         { compiler: actual }, { read: actual.compileDocument }]) {
-        assert.throws(() => requirePending(source, options), /the original document must fail/);
+        assert.throws(() => requirePending(source, { ...options, pending }), /the original document must fail/);
       }
     }
   });
@@ -180,39 +183,46 @@ for (const [key, value, message] of [
   }
 }
 
-function tryBars(source) {
-  const { tokens } = compiler.lexDocument(source, document);
-  assert.ok(tokens, "the reader must supply tokens for the tier audit");
-  const rules = new Map();
-  const ruleHeads = new Set(["%rule", "%extend-rule", "%redefine-rule"]);
-  const opening = new Set(["(", "[", "{", "⁅", "<"]);
-  const closing = new Set([")", "]", "}", "⁆", ">"]);
-  let rule, tiers, depth;
+const bodyEntry = "tools/transition/ordinary-body.md";
+let bodyReader;
 
-  for (const [index, token] of tokens.entries()) {
-    const { text, tags } = token;
-    const keyword = text.startsWith("%") && (tags.has("Keyword") || [...tags].some(tag => tag.startsWith("KW-")));
-    if (keyword) {
-      if (ruleHeads.has(text)) {
-        rule = tokens[index + 1]?.value;
-        tiers = undefined;
-      } else if (text === "%try" && rule !== undefined) {
-        if (!tiers) {
-          assert.ok(!rules.has(rule), `the audit rule ${rule} must identify one tier list`);
-          tiers = [];
-          rules.set(rule, tiers);
-        }
-        tiers.push(0);
-        depth = 0;
-      } else if (ruleClauses.has(text)) {
-        depth = undefined;
-      } else {
-        rule = tiers = undefined;
+function readTierBars(source) {
+  bodyReader ??= new Loader(file => {
+    const bundled = name => readFile(new URL(`../../${name}`, import.meta.url));
+    if (file !== bodyEntry) return bundled(file);
+    return bundled("tools/transition/pipeline.md") + "\n" +
+      markdown('%redefine-rule text "|" ordinary-body');
+  }).pipeline(bodyEntry);
+  const result = bodyReader.run(source, { features: new Set() });
+  assert.ok(result.ok, result.error?.message);
+  const body = result.tree.children.find(child => child.rule === "ordinary-body");
+  assert.ok(body, "the ordinary-body reader must return a body");
+  return body.children.filter(child => child.rule === "alternative").length;
+}
+
+function tryBars(source) {
+  const { text, tokens } = compiler.lexDocument(source, document);
+  assert.ok(tokens, "the reader must supply tokens for the tier audit");
+  const scalars = [...text];
+  const directives = tokens.flatMap((token, index) => isDirective(token) ? [index] : []);
+  const rules = new Map();
+  let rule, tiers;
+
+  for (const [i, index] of directives.entries()) {
+    const token = tokens[index];
+    if (isRuleHead(token)) {
+      rule = tokens[index + 1]?.value;
+      tiers = undefined;
+    } else if (token.text === "%try" && rule !== undefined) {
+      if (!tiers) {
+        assert.ok(!rules.has(rule), `the audit rule ${rule} must identify one tier list`);
+        tiers = [];
+        rules.set(rule, tiers);
       }
-    } else if (tiers && depth !== undefined) {
-      if (opening.has(text)) depth++;
-      else if (closing.has(text)) depth--;
-      else if (depth === 0 && text === "|") tiers[tiers.length - 1]++;
+      const end = tokens[directives[i + 1]]?.source[0] ?? scalars.length;
+      tiers.push(readTierBars(scalars.slice(token.source[1], end).join("")));
+    } else if (!isRuleClause(token)) {
+      rule = tiers = undefined;
     }
   }
   return rules;
@@ -261,6 +271,37 @@ for (const control of [2, 4]) {
     assert.throws(() => checkTierAudit(entry), assertionError);
   });
 }
+
+test("a comparison in the first bar leaves both ordinary producers in the valid case", () => {
+  const draft = pair("groups-mixed-headers");
+  const { valid } = draft;
+  valid.source.splice(2, 0, "%const $OUTPUTS {Marked}");
+  const firstBar = valid.source.indexOf('  | "d"');
+  assert.ok(firstBar >= 0);
+  valid.source[firstBar] += " → {(1 < 2)? Marked}";
+  assert.deepEqual(problems(draft), []);
+  checkTierAudit(valid);
+  valid.expect.audit[0].producers.pop();
+  assert.deepEqual(problems(draft), []);
+  assert.throws(() => checkTierAudit(valid), assertionError);
+});
+
+test("a guarded bar before the pending producer keeps both ordinary bars in control 2", () => {
+  const draft = pair("groups-mixed-headers");
+  const entry = draft.controls[2];
+  entry.source.splice(2, 0, "%const $OUTPUTS {Marked}");
+  const preferred = entry.source.indexOf("  | preferred");
+  assert.ok(preferred >= 0);
+  entry.source.splice(preferred, 0, '  | "v" → {(1 < 2)? Marked}');
+  const pending = entry.expect.audit.find(record => record.reason === "pending-forward-requirement");
+  pending.producer.bar = 1;
+  assert.deepEqual(problems(draft), []);
+  assert.throws(() => checkTierAudit(entry), assertionError);
+  const first = entry.expect.audit.find(record => record.reason === "try-tier" && record.unit === 0);
+  first.producers.push({ unit: 0, bar: 1 });
+  assert.deepEqual(problems(draft), []);
+  checkTierAudit(entry);
+});
 
 test("ordinary tier entries resolve by rule and tier across nested bars", () => {
   const { valid } = pair("groups-mixed-headers");

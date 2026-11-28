@@ -43,14 +43,13 @@ for (const pair of pairs) {
     const markdown = fixtureMarkdown(entry);
     if (markdown === undefined) continue;
     const id = `${pair.id}/${name}`;
-    const skip = entry.pending === "groups-preheader" && "the legacy reader stops at a clause before the header";
-    test(id, { skip }, () => {
-      if (entry.pending === "groups") {
+    test(id, () => {
+      if (entry.pending) {
         const document = entry.pipeline ? `grammars50/${entry.pipeline}/pipeline.md` : `${id}.md`;
         const original = entry.pipeline
           ? fs.readFileSync(new URL(`../../${document}`, import.meta.url), "utf8") + "\n" + markdown
           : markdown;
-        checkPendingGroup(original, document, { compiler, read: compiler.compileDocument });
+        checkPendingGroup(original, document, { compiler, read: compiler.compileDocument, pending: entry.pending });
       } else {
         checkCompilerCase(compiler, entry, id);
       }
