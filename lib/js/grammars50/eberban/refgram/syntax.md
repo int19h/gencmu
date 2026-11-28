@@ -28,27 +28,27 @@ A further sentence cannot start with a paragraph mark or the end of a parenthesi
 Erased text after a complete sentence cannot start with a sentence starter either. A malformed starter is the one exception, and only right after a `ra`. There the malformed word starts no sentence, so that `ra` cannot erase it, and a later `ra` erases it as words. A malformed paragraph mark or closer is not such an exception. It would otherwise leave the sentence before it standing, although the book erases back to the last grammatical sentence.
 
 ```jbogenbau
-%rule text-of(@Open)
-  [{DO}] [paragraphs-of(@Open)]
+%rule text
+  [{DO}] [paragraphs]
 
-%rule paragraphs-of(@Open)
-  [po-head] sentences-of(@Open) [{po-head sentences-of(@Open)}]
+%rule paragraphs
+  [po-head] sentences [{po-head sentences}]
 
 %rule po-head
   PO [{free-suffix}]
 
-%rule sentences-of(@Open)
-  sentence-or-erasure-of(@Open) [{tail-sentence-of(@Open)}]
+%rule sentences
+  sentence [{tail-sentence}]
 
-%rule tail-sentence-of(@Open)
-  starter-sentence-of(@Open)
+%rule tail-sentence
+  starter-sentence
   | invalid-tail
 
 %const $ERASED-TAIL-SENTENCE
-  #·sentence-or-erasure-of⁅ (sentence-erasure | words-erasure) [unmatched-tail] ⁆
+  #·sentence⁅ (sentence-erasure | words-erasure) [unmatched-tail] ⁆
 
-%rule starter-sentence-of(@Open)
-  $s:sentence-or-erasure-of(@Open)
+%rule starter-sentence
+  $s:sentence
 %conditions
   $s.onward.parse(starter-head …),
   $s ≅ $ERASED-TAIL-SENTENCE ⟹ $s.onward.parse(starter-head …).error-free
@@ -58,48 +58,22 @@ Erased text after a complete sentence cannot start with a sentence starter eithe
 %conditions
   ¬$s.onward.parse(starter-head …) ∨
     (¬$s.onward.parse(starter-head …).error-free ∧ $s.preceding-tokens.parse(… RA)),
-  ¬$s.onward.parse((PO | DAI) …).error-free,
+  ¬$s.onward.parse(PO …).error-free,
   ¬$s.onward.parse((PO | sentence-closer) …) ∨ $s.preceding-tokens.parse(… RA)
 
 %rule starter-head
   [{free-prefix}] (A | O | NI)
-
-%rule text = text-of(open-sentence)
-%rule paragraphs = paragraphs-of(open-sentence)
-%rule sentences = sentences-of(open-sentence)
-%rule tail-sentence = tail-sentence-of(open-sentence)
-%rule starter-sentence = starter-sentence-of(open-sentence)
-%rule sentence = sentence-or-erasure-of(open-sentence)
-
-%rule elided-cai-text = text-of(quote-sentence-witness)
-%rule elided-cai-paragraphs = paragraphs-of(quote-sentence-witness)
-%rule elided-cai-sentences = sentences-of(quote-sentence-witness)
-%rule elided-cai-tail-sentence = tail-sentence-of(quote-sentence-witness)
-%rule elided-cai-starter-sentence = starter-sentence-of(quote-sentence-witness)
-%rule elided-cai-sentence = sentence-or-erasure-of(quote-sentence-witness)
 ```
 
-<details><summary>Railroad diagrams of the 20 rules from <code>text-of</code> to <code>elided-cai-sentence</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/text-of.svg" alt="Railroad diagram of the rule text-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/paragraphs-of.svg" alt="Railroad diagram of the rule paragraphs-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/po-head.svg" alt="Railroad diagram of the rule po-head"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentences-of.svg" alt="Railroad diagram of the rule sentences-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/tail-sentence-of.svg" alt="Railroad diagram of the rule tail-sentence-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-sentence-of.svg" alt="Railroad diagram of the rule starter-sentence-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/invalid-tail.svg" alt="Railroad diagram of the rule invalid-tail"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-head.svg" alt="Railroad diagram of the rule starter-head"></p>
+<details><summary>Railroad diagrams of the 8 rules from <code>text</code> to <code>starter-head</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/text.svg" alt="Railroad diagram of the rule text"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/paragraphs.svg" alt="Railroad diagram of the rule paragraphs"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/po-head.svg" alt="Railroad diagram of the rule po-head"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentences.svg" alt="Railroad diagram of the rule sentences"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/tail-sentence.svg" alt="Railroad diagram of the rule tail-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-sentence.svg" alt="Railroad diagram of the rule starter-sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence.svg" alt="Railroad diagram of the rule sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elided-cai-text.svg" alt="Railroad diagram of the rule elided-cai-text"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elided-cai-paragraphs.svg" alt="Railroad diagram of the rule elided-cai-paragraphs"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elided-cai-sentences.svg" alt="Railroad diagram of the rule elided-cai-sentences"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elided-cai-tail-sentence.svg" alt="Railroad diagram of the rule elided-cai-tail-sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elided-cai-starter-sentence.svg" alt="Railroad diagram of the rule elided-cai-starter-sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elided-cai-sentence.svg" alt="Railroad diagram of the rule elided-cai-sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/invalid-tail.svg" alt="Railroad diagram of the rule invalid-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-head.svg" alt="Railroad diagram of the rule starter-head"></p>
 </details>
 
 ## Sentences and erasure
@@ -121,23 +95,18 @@ In the whole text, the parameter is `open-sentence`. A parenthetical uses `paren
 A written paragraph mark at the start of a paragraph is always the paragraph's mark. So the second condition keeps it out of the erased text. A malformed `PO` is no such mark, so that condition tests an error-free `PO`. A `ra` can also stand where a sentence starts, with nothing to erase. That is `empty-erasure`.
 
 ```jbogenbau
-%rule sentence-or-erasure-of(@Open)
+%rule sentence
   | sentence-erasure | sentence-with-end
   | $i:words-erasure
   | empty-erasure
 %conditions
-  ¬$i.onward.parse(@Open …).error-free,
+  ¬$i.onward.parse(open-sentence …).error-free,
   ¬$i.onward.parse(PO …).error-free
 
 %rule sentence-with-end
   $s:sentence-body
 %conditions
   $s.following-tokens.parse(sentence-end …)
-
-%rule quote-sentence-witness
-  $s:sentence-body
-%conditions
-  $s.following-tokens.parse(sentence-end …).error-free
 
 %rule sentence-body
   o-sentence | ni-sentence | a-sentence
@@ -178,10 +147,9 @@ A written paragraph mark at the start of a paragraph is always the paragraph's m
   [{free-prefix}] NI definable
 ```
 
-<details><summary>Railroad diagrams of the 13 rules from <code>sentence-or-erasure-of</code> to <code>ni-sentence</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-or-erasure-of.svg" alt="Railroad diagram of the rule sentence-or-erasure-of"></p>
+<details><summary>Railroad diagrams of the 12 rules from <code>sentence</code> to <code>ni-sentence</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence.svg" alt="Railroad diagram of the rule sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-with-end.svg" alt="Railroad diagram of the rule sentence-with-end"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/quote-sentence-witness.svg" alt="Railroad diagram of the rule quote-sentence-witness"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-body.svg" alt="Railroad diagram of the rule sentence-body"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-end.svg" alt="Railroad diagram of the rule sentence-end"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/quote-ender.svg" alt="Railroad diagram of the rule quote-ender"></p>
@@ -227,10 +195,6 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 %conditions
   $.following-tokens.parse(after-erasure …)
 
-%const $CLOSER-HEAD-ERASURE
-  #elided-cai-text⁅ ⋯ elided-cai-paragraphs⁅ ⋯ elided-cai-sentences⁅ ⋯
-    words-erasure⁅ erased-words<Closer-Head> ⋯ ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
-
 %rule erased-sentence
   $s:sentence-with-end
 %conditions
@@ -238,11 +202,7 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 %erased
 
 %rule erased-words
-  $h:invalid-head [{erasure-word}]
-      → {$h.onward.parse(quote-ender …).error-free? Closer-Head,
-         $h.onward.parse([{free-prefix}] CAI …).error-free? Cai-Head}
-%conditions
-  ¬$.parse(note-walk …)
+  invalid-head [{erasure-word}]
 %erased
 
 %rule empty-erasure
@@ -258,95 +218,7 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 %rule erasure-reach
   {_<¬RA>} RA
 
--- The walk reads the erased words from their start, as the text does. A ci pair, a clean written
--- quote and a closed note are units of it, so a quoted da and a da inside a quote open no note.
-%rule note-walk
-  [{walk-token}] open-note-start
-
-%rule walk-token
-  | _<¬DA ¬CI ¬CA>
-  | ci-pair
-  | lone-ci
-  | faulty-ci
-  | lone-ca
-  | clean-quote
-  | faulty-da
-  | closed-note
-  | unhosted-da
-
--- An open note starts at a clean da that a word before it can host, after which the note has
--- started a sentence and does not close.
-%rule open-note-start
-  clean-da note-start
-%conditions
-  ¬$.onward.parse(closed-note …),
-  $.preceding-tokens.parse(… note-host [DU])
-
--- A da with no word before it in the erased words, or after a word that takes no free suffix.
-%rule unhosted-da
-  clean-da
-%conditions
-  ¬$.preceding-tokens.parse(… note-host [DU])
-
--- The words that a free suffix can follow, by the rules that read [{free-suffix}]: a starter, a binder,
--- an enumeration opener, a paragraph mark, the end of a verb or of an earlier note.
-%rule note-host
-  | A | O | PO | BI | VI | FI | PE | PEI
-  | GI | Freeform | Compound | Root | KI | BA | MI | Stray-Prefix
-  | CE<Quote>
-  | CO<Quote>
-  | COI | Borrowing
-  | TI | JU | JO | JA | JE | JI
-  | clean-cai
-  | clean-dai
-  | ci-pair
-
--- The note has started a sentence. Its errors are sealed, as in the text of the note.
-%rule note-start
-  [{DO}] [po-head] (starter-head | sentence-body)
-%erased
-
--- A note closes at the clean DAI that balances its clean DA, by tokens.
-%rule closed-note
-  clean-da note-tokens clean-dai
-
-%rule note-tokens
-  [{note-token}]
-%erased
-
-%rule note-token
-  | _<¬DA ¬DAI ¬CI ¬CA>
-  | ci-pair
-  | lone-ci
-  | faulty-ci
-  | faulty-da
-  | faulty-dai
-  | lone-ca
-  | clean-quote
-  | closed-note
-
--- A ci and the word it quotes, read by the operand of the word quote.
-%rule ci-pair
-  clean-ci ci-operand
-
-%rule lone-ci
-  $c:clean-ci
-%conditions
-  ¬$c.onward.parse(ci-pair …)
-
--- A written quote whose text reads without errors owns everything inside it, its inner erasures too.
-%rule clean-quote
-  $q:written-quote
-%conditions
-  $q.parse(written-quote).error-free
-
--- A ca that starts no clean written quote, as where its cai is left out, is one token of the scan.
-%rule lone-ca
-  $c:CA
-%conditions
-  ¬$c.onward.parse(clean-quote …)
-
--- The clean markers that a condition tests. A faulty marker carries an error of the word forms.
+-- The clean markers that the rules read. A faulty marker carries an error of the word forms.
 %rule clean-da
   $d:DA
 %conditions
@@ -361,21 +233,6 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
   $c:CI
 %conditions
   $c.parse(CI).error-free
-
-%rule faulty-da
-  $d:DA
-%conditions
-  ¬$d.parse(clean-da)
-
-%rule faulty-dai
-  $d:DAI
-%conditions
-  ¬$d.parse(clean-dai)
-
-%rule faulty-ci
-  $c:CI
-%conditions
-  ¬$c.parse(clean-ci)
 
 %rule clean-ca
   $c:CA
@@ -397,7 +254,7 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
   starter-head | PO | words-erasure | sentence-closer | end-of-text
 ```
 
-<details><summary>Railroad diagrams of the 31 rules from <code>sentence-erasure</code> to <code>after-erasure</code></summary>
+<details><summary>Railroad diagrams of the 15 rules from <code>sentence-erasure</code> to <code>after-erasure</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-erasure.svg" alt="Railroad diagram of the rule sentence-erasure"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/words-erasure.svg" alt="Railroad diagram of the rule words-erasure"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erased-sentence.svg" alt="Railroad diagram of the rule erased-sentence"></p>
@@ -405,25 +262,9 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/empty-erasure.svg" alt="Railroad diagram of the rule empty-erasure"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/invalid-head.svg" alt="Railroad diagram of the rule invalid-head"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erasure-reach.svg" alt="Railroad diagram of the rule erasure-reach"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/note-walk.svg" alt="Railroad diagram of the rule note-walk"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/walk-token.svg" alt="Railroad diagram of the rule walk-token"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-note-start.svg" alt="Railroad diagram of the rule open-note-start"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/unhosted-da.svg" alt="Railroad diagram of the rule unhosted-da"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/note-host.svg" alt="Railroad diagram of the rule note-host"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/note-start.svg" alt="Railroad diagram of the rule note-start"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/closed-note.svg" alt="Railroad diagram of the rule closed-note"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/note-tokens.svg" alt="Railroad diagram of the rule note-tokens"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/note-token.svg" alt="Railroad diagram of the rule note-token"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ci-pair.svg" alt="Railroad diagram of the rule ci-pair"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/lone-ci.svg" alt="Railroad diagram of the rule lone-ci"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-quote.svg" alt="Railroad diagram of the rule clean-quote"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/lone-ca.svg" alt="Railroad diagram of the rule lone-ca"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-da.svg" alt="Railroad diagram of the rule clean-da"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-dai.svg" alt="Railroad diagram of the rule clean-dai"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-ci.svg" alt="Railroad diagram of the rule clean-ci"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/faulty-da.svg" alt="Railroad diagram of the rule faulty-da"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/faulty-dai.svg" alt="Railroad diagram of the rule faulty-dai"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/faulty-ci.svg" alt="Railroad diagram of the rule faulty-ci"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-ca.svg" alt="Railroad diagram of the rule clean-ca"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-cai.svg" alt="Railroad diagram of the rule clean-cai"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erasure-word.svg" alt="Railroad diagram of the rule erasure-word"></p>
@@ -653,43 +494,29 @@ A quote holds several sentences in two cases: it has several paragraphs, or its 
 
 ```jbogenbau
 %const $SEVERAL-SENTENCES
-  #⁅ ⋯ elided-cai-paragraphs⁅ ⋯ elided-cai-sentences po-head ⋯ ⁆ ⁆ ∪
-  #⁅ ⋯ elided-cai-paragraphs⁅ [po-head] elided-cai-sentences⁅ ⋯ sentence-with-end ⋯
+  #⁅ ⋯ paragraphs⁅ ⋯ sentences po-head ⋯ ⁆ ⁆ ∪
+  #⁅ ⋯ paragraphs⁅ [po-head] sentences⁅ ⋯ sentence-with-end ⋯
     sentence-with-end ⋯ ⁆ ⋯ ⁆ ⁆
-
-%rule quote-open-sentence
-  $s:sentence-body
-%conditions
-  $s.following-tokens.parse((open-end | [{free-prefix}] CAI) …).error-free
-
-%const $CAI-HEAD-ERASURE
-  #text-of⁅ ⋯ paragraphs-of⁅ ⋯ sentences-of⁅ ⋯
-    tail-sentence-of⁅ invalid-tail⁅ words-erasure⁅ erased-words<Cai-Head> ⋯ ⁆ ⁆ ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
 
 %rule grammatical-quote
   | *written-quote
-  | [{free-prefix}] clean-ca $q:elided-cai-text [+CAI<_Elided>]
+  | [{free-prefix}] clean-ca $q:text [+CAI<_Elided>]
   | *multi-sentence-cai-elided
 %conditions
-  ¬$q.parse([{DO}] [{free-prefix}] CAI …).error-free,
+  ¬$q.parse(… RA …),
   $q ≇ $TEXT-RECOVERY,
-  $q ≇ $CAI-HEAD-ERASURE,
-  $q ≇ $CLOSER-HEAD-ERASURE,
   $q ≅ $SEVERAL-SENTENCES ⟹ $.following-tokens.parse(end-of-text …)
 
 %rule written-quote
-  [{free-prefix}] clean-ca $t:text-of(quote-open-sentence) [{free-prefix}] clean-cai
+  [{free-prefix}] clean-ca $t:text [{free-prefix}] clean-cai
 %conditions
-  ¬$t.parse([{DO}] [{free-prefix}] CAI …).error-free,
-  $t ≇ $CAI-HEAD-ERASURE
+  ¬$t.parse(… RA …)
 
 %rule multi-sentence-cai-elided
-  [{free-prefix}] clean-ca $l:elided-cai-text [+CAI<_Elided>]
+  [{free-prefix}] clean-ca $l:text [+CAI<_Elided>]
 %conditions
-  ¬$l.parse([{DO}] [{free-prefix}] CAI …).error-free,
+  ¬$l.parse(… RA …),
   $l ≇ $TEXT-RECOVERY,
-  $l ≇ $CAI-HEAD-ERASURE,
-  $l ≇ $CLOSER-HEAD-ERASURE,
   $l ≅ $SEVERAL-SENTENCES,
   ¬$.following-tokens.parse(end-of-text …)
 %warning "a quote of several sentences omits cai before more text"
@@ -710,8 +537,7 @@ A quote holds several sentences in two cases: it has several paragraphs, or its 
   [{free-prefix}] (CO<Quote> | COI)
 ```
 
-<details><summary>Railroad diagrams of the 8 rules from <code>quote-open-sentence</code> to <code>foreign-quote</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/quote-open-sentence.svg" alt="Railroad diagram of the rule quote-open-sentence"></p>
+<details><summary>Railroad diagrams of the 7 rules from <code>grammatical-quote</code> to <code>foreign-quote</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/grammatical-quote.svg" alt="Railroad diagram of the rule grammatical-quote"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/written-quote.svg" alt="Railroad diagram of the rule written-quote"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/multi-sentence-cai-elided.svg" alt="Railroad diagram of the rule multi-sentence-cai-elided"></p>
@@ -826,30 +652,25 @@ The chapter ends a parenthetical with `dai`. This grammar closes it at the clean
   DE [prefixed-si] verb
 
 %const $TEXT-RECOVERY
-  #text-of⁅ ⋯ paragraphs-of⁅ ⋯ sentences-of⁅ ⋯ sentence-or-erasure-of⁅ ⋯ unmatched-tail ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
+  #text⁅ ⋯ paragraphs⁅ ⋯ sentences⁅ ⋯ sentence⁅ ⋯ unmatched-tail ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
 
 %const $OWNED-DAI-RECOVERY
-  #text-of⁅ ⋯ paragraphs-of⁅ ⋯ sentences-of⁅ ⋯
-    sentence-or-erasure-of⁅ ⋯ unmatched-tail<DAI> ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
+  #text⁅ ⋯ paragraphs⁅ ⋯ sentences⁅ ⋯
+    sentence⁅ ⋯ unmatched-tail<DAI> ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
 
-%rule paren-open-sentence
-  $s:sentence-body
-%conditions
-  $s.following-tokens.parse((open-end | DAI) …).error-free
-
+-- The text of a note reads no erasure, so it holds no ra.
 %rule parenthetical
-  clean-da $t:text-of(paren-open-sentence) clean-dai
+  clean-da $t:text clean-dai
 %conditions
+  ¬$t.parse(… RA …),
   $t ≇ $OWNED-DAI-RECOVERY,
-  ¬$t.parse(ε),
-  ¬$t.parse(note-tokens clean-dai …)
+  ¬$t.parse(ε)
 ```
 
-<details><summary>Railroad diagrams of the 5 rules from <code>free-prefix</code> to <code>parenthetical</code></summary>
+<details><summary>Railroad diagrams of the 4 rules from <code>free-prefix</code> to <code>parenthetical</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/free-prefix.svg" alt="Railroad diagram of the rule free-prefix"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/free-suffix.svg" alt="Railroad diagram of the rule free-suffix"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/interjection.svg" alt="Railroad diagram of the rule interjection"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/paren-open-sentence.svg" alt="Railroad diagram of the rule paren-open-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/parenthetical.svg" alt="Railroad diagram of the rule parenthetical"></p>
 </details>
 
@@ -878,14 +699,14 @@ Each recovery tail has the tag `DAI` where its own unmatched closer is `dai`. It
 A quote with written `cai` retains its own recovery scope. Without `cai`, a quote leaves unmatched closers to the enclosing text. The two quote rules whose `cai` is left out test `$TEXT-RECOVERY` on their own text. It finds a recovery tail in that text's own sentences, without crossing into nested text scopes.
 
 ```jbogenbau
-%extend-rule sentence-or-erasure-of(@Open)
+%extend-rule sentence
   | sentence-body unmatched-tail
   | sentence-erasure unmatched-tail
   | $i:words-erasure unmatched-tail
   | empty-erasure unmatched-tail
   | unmatched-tail
 %conditions
-  ¬$i.onward.parse(@Open …).error-free,
+  ¬$i.onward.parse(open-sentence …).error-free,
   ¬$i.onward.parse(PO …).error-free
 
 %extend-rule base-verb
@@ -952,8 +773,8 @@ A quote with written `cai` retains its own recovery scope. Without `cai`, a quot
 
 ```
 
-<details><summary>Railroad diagrams of the 15 rules from <code>sentence-or-erasure-of</code> to <code>modified-empty</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-or-erasure-of.2.svg" alt="Railroad diagram of the rule sentence-or-erasure-of"></p>
+<details><summary>Railroad diagrams of the 15 rules from <code>sentence</code> to <code>modified-empty</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence.2.svg" alt="Railroad diagram of the rule sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/base-verb.2.svg" alt="Railroad diagram of the rule base-verb"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/unmatched-tail.svg" alt="Railroad diagram of the rule unmatched-tail"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/unmatched-closer.svg" alt="Railroad diagram of the rule unmatched-closer"></p>
@@ -1101,10 +922,10 @@ An unclosed parenthetical reports on its whole span, from `da` through the input
   | *empty-parenthetical
 
 %rule unclosed-parenthetical
-  clean-da $t:text-of(paren-open-sentence)
+  clean-da $t:text
 %conditions
+  ¬$t.parse(… RA …),
   $t ≇ $OWNED-DAI-RECOVERY,
-  ¬$t.parse(note-tokens clean-dai …),
   $.ends-input ∨ $.following-tokens.parse([{free-prefix}] CAI …)
 %error "the parenthetical needs its closing dai"
 
