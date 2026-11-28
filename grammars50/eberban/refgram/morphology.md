@@ -6,7 +6,7 @@ The stage reads the letter tokens of the [letters stage](letters.md). It is the 
 
 The reference grammar's [morphology chapter](https://eberban.github.io/eberban/books/refgram/book/morphonology/morphology.html) states the word shapes. Eberban has a self-segregating morphology. A stream of letters divides into words in one way only. The chapter gives the reasoning.
 
-Outside borrowings and freeform variables, a non-sonorant consonant begins a word, except as the first letter of a medial pair or a triplet. A word that begins with a vowel or a sonorant needs a space before it. So the rules below never look past a word to decide where it ends. The next word begins where a non-sonorant consonant stands outside a cluster, or after a space. After a closing foreign quote, both this grammar and the PEG accept a word that begins with a vowel or a sonorant. No space stands before it, as in `a co[ba]an mo`. The book does not say whether the closing bracket counts as that space.
+Outside borrowings and freeform variables, a non-sonorant consonant begins a word, except as the first letter of a medial pair or a triplet. The chapter says that a non-sonorant consonant or a pause ends a word, unless the consonant is the first letter of a medial pair. This holds after every word that ends in a vowel, a faulty word included ("Recovering word readers" below). A word that begins with a vowel or a sonorant needs a space before it. So the rules below never look past a word to decide where it ends. The next word begins where a non-sonorant consonant stands outside a cluster, or after a space. After a closing foreign quote, both this grammar and the PEG accept a word that begins with a vowel or a sonorant. No space stands before it, as in `a co[ba]an mo`. The book does not say whether the closing bracket counts as that space.
 
 The prose uses these Eberban terms:
 
@@ -1701,9 +1701,15 @@ The edge readers collect faulty `h` letters and their hyphens before or after a 
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/recovering-final-sonorant.svg" alt="Railroad diagram of the rule recovering-final-sonorant"></p>
 </details>
 
-The root skeleton retains the ordinary distinction between a particle and a root. In its ordinary shape, a single onset needs a middle or a final sonorant. An onset pair needs neither. A faulty onset can retain one further consonant, so `tkco` reaches its faulty initial `tk`. A faulty onset cannot begin with a sonorant or detach after a vowel. Thus `pinrna` stays junk, and `tapmla` retains its faulty middle rather than becoming `ta pmla`. The vowel of a closed foreign quote belongs to its delimiter, which is no word of the run. So an onset can follow it, as in `a co bu[x]bupban ra a mo`. The junk query starts at the run and sees no such vowel, so it reads the same words as the real parse.
+The root skeleton retains the ordinary distinction between a particle and a root. In its ordinary shape, a single onset needs a middle or a final sonorant. An onset pair needs neither. A faulty onset can retain one further consonant, so `tkco` reaches its faulty initial `tk`. A faulty onset cannot begin with a sonorant, so `pinrna` stays junk.
 
-A bare medial pair or quadruplet can retain its root error without a vowel frame. The vowel-free root ends before any further letter. A bare medial pair can follow a vowel, so `mipt` reads `mi` and the faulty `pt`. The bare quadruplet keeps its preceding-vowel bar, so `mibcdf` stays one root. This prevents splitting `bcdfga` into a bare faulty word and another word. A root with preceding vowels can also retain a final quadruplet, as in `mikstr`.
+The [morphology chapter](https://eberban.github.io/eberban/books/refgram/book/morphonology/morphology.html) says that a non-sonorant consonant or a pause ends a word, unless the consonant is the first letter of a medial pair. This holds after every word that ends in a vowel. Such a word can be a particle, a root, a spelling closer, a delimiter or a quote marker. So a cluster after a vowel stays in the word only where `word-cluster` reads a medial pair or a triplet at its start. A root middle reads a faulty triplet or a long cluster only on that condition, and it reads no pair fault. Every other cluster after a vowel starts a new word, and `faulty-root-onset` reads its fault. So `mipban` is `mi` and the faulty `pban`, and `ceipban` is `cei` and `pban`, because `pb` is no medial pair. In `tapmla`, `pm` is a medial pair, so the word keeps its faulty triplet `pml`.
+
+An onset reads every fault that a middle no longer reads, wherever the onset stands. So `a tampa mo` is `ta` and the faulty `mpa`, and both it and `a mpa mo` report `invalid-medial-pair` on `mp`. Likewise `a tasmla mo` is `ta` and `smla`, with `triplet-middle-m` on `sml`.
+
+The vowel of a closed foreign quote belongs to its delimiter, which is no word of the run. The junk query starts at the run and sees no such vowel. So the onset tests treat the end of a delimiter as the start of a run, and both readings agree, as in `a co bu[x]bupban ra a mo`. The delimiter itself ends only where no medial pair follows it, by `particle-end`.
+
+A bare medial pair or quadruplet can retain its root error without a vowel frame. The vowel-free root ends before any further letter. This prevents splitting `bcdfga` into a bare faulty word and another word. After a vowel, a bare piece follows the rule of the chapter as an onset does. A medial pair stays in the word before it, so the run `mipt` has no word reading and is junk. A quadruplet that starts no medial pair and no triplet starts a new word, so `mibcdf` is `mi` and `bcdf`. A root with preceding vowels keeps a final quadruplet that starts a medial pair or a triplet, as in `mipkst`.
 
 ```jbogenbau
 %rule recovering-root
@@ -1721,21 +1727,23 @@ A bare medial pair or quadruplet can retain its root error without a vowel frame
 %extend-rule recovering-root
   | *h-before-word ns-consonant
       recovering-gap(hyphen-misplaced) recovering-vhowels [{recovering-root-middle}]
-      faulty-long-cluster *h-after-word bare-root-end
+      inner-long-cluster *h-after-word bare-root-end
   | *h-before-word recovering-root-onset
       recovering-gap(hyphen-misplaced) recovering-vhowels [{recovering-root-middle}]
-      faulty-long-cluster *h-after-word bare-root-end
+      inner-long-cluster *h-after-word bare-root-end
 
 %rule bare-root-piece
   root-starts-with-medial-pair
 %conditions
-  ¬$.first-token.flags'Sonorant
+  ¬$.first-token.flags'Sonorant,
+  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ $.preceded-by(foreign-quote)
 
 %extend-rule bare-root-piece
   quadruplet
 %conditions
   ¬$.first-token.flags'Sonorant,
-  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ $.preceded-by(foreign-quote)
+  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ $.preceded-by(foreign-quote) ∨
+    ¬$.parse(word-cluster …)
 
 %rule bare-root-end
   ε
@@ -1746,18 +1754,33 @@ A bare medial pair or quadruplet can retain its root error without a vowel frame
   recovering-initial-pair | faulty-root-onset
 
 %rule faulty-root-onset
-  | faulty-pair
+  | (faulty-pair ≻ invalid-medial-pair)
   | root-starts-with-medial-pair [recovering-gap(Hyphen) consonant]
+  | faulty-root-triplet
   | faulty-long-cluster
 %conditions
   ¬$.first-token.flags'Sonorant,
-  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ $.preceded-by(foreign-quote)
+  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ $.preceded-by(foreign-quote) ∨
+    ¬$.parse(word-cluster …)
 
 %rule recovering-root-middle
   | recovering-gap(Hyphen) sonorant recovering-gap(hyphen-misplaced) recovering-vhowels
-  | middle-gap (recovering-medial-pair | (faulty-pair ≻ invalid-medial-pair)
-      | recovering-root-triplet | faulty-root-triplet | faulty-long-cluster)
+  | middle-gap (recovering-medial-pair | recovering-root-triplet | inner-faulty-cluster)
       recovering-gap(hyphen-misplaced) recovering-vhowels
+
+-- A cluster after a vowel stays in the word only where it starts a medial pair or a triplet.
+%rule word-cluster
+  recovering-medial-pair | recovering-root-triplet
+
+%rule inner-faulty-cluster
+  faulty-root-triplet | faulty-long-cluster
+%conditions
+  $.parse(word-cluster …)
+
+%rule inner-long-cluster
+  faulty-long-cluster
+%conditions
+  $.parse(word-cluster …)
 
 -- An h before a non-sonorant consonant ends the word, because a new word can start there.
 %rule middle-gap
@@ -1769,7 +1792,7 @@ A bare medial pair or quadruplet can retain its root error without a vowel frame
   triplet-middle-m ≻ triplet-root-first-pair ≻ triplet-root-shape
 ```
 
-<details><summary>Railroad diagrams of the 8 rules from <code>recovering-root</code> to <code>faulty-root-triplet</code></summary>
+<details><summary>Railroad diagrams of the 11 rules from <code>recovering-root</code> to <code>faulty-root-triplet</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/recovering-root.svg" alt="Railroad diagram of the rule recovering-root"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/recovering-root.2.svg" alt="Railroad diagram of the rule recovering-root"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/bare-root-piece.svg" alt="Railroad diagram of the rule bare-root-piece"></p>
@@ -1778,6 +1801,9 @@ A bare medial pair or quadruplet can retain its root error without a vowel frame
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/recovering-root-onset.svg" alt="Railroad diagram of the rule recovering-root-onset"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/faulty-root-onset.svg" alt="Railroad diagram of the rule faulty-root-onset"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/recovering-root-middle.svg" alt="Railroad diagram of the rule recovering-root-middle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/word-cluster.svg" alt="Railroad diagram of the rule word-cluster"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/inner-faulty-cluster.svg" alt="Railroad diagram of the rule inner-faulty-cluster"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/inner-long-cluster.svg" alt="Railroad diagram of the rule inner-long-cluster"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/middle-gap.svg" alt="Railroad diagram of the rule middle-gap"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/faulty-root-triplet.svg" alt="Railroad diagram of the rule faulty-root-triplet"></p>
 </details>
@@ -1894,7 +1920,7 @@ The particle tail retains its family even with two adjacent sonorants. An errone
 <p><img src="../../../docs/diagrams/50/eberban/refgram/morphology/hyphen-same-vowels.svg" alt="Railroad diagram of the rule hyphen-same-vowels"></p>
 </details>
 
-Pair faults share one ordered group. Its order distinguishes overlapping faults, such as voicing and sibilants in `zs`. Strict pairs stand outside the group. The onset and medial root slots add their own failed restriction after these common faults. `faulty-long-cluster` retains extra consonants after the four-letter fault without enlarging its diagnostic.
+Pair faults share one ordered group. Its order distinguishes overlapping faults, such as voicing and sibilants in `zs`. Strict pairs stand outside the group. The onset slot adds its own failed restriction, `invalid-medial-pair`, after these common faults. A root middle reads no pair fault, because a faulty pair after a vowel starts a new word. The code keeps the name of the PEG's `E_InvalidMedialPair`, which reports the same pair inside a root. `faulty-long-cluster` retains extra consonants after the four-letter fault without enlarging its diagnostic.
 
 ```jbogenbau
 %rule faulty-pair
@@ -2028,11 +2054,13 @@ The sentences chapter says that a `ra` inside a foreign quote erases a sentence 
 
 Her intent is that words and quotes are read first and parsed after. This stage does that. A closed quote is one unit wherever it stands, so a `ra` inside it is quoted text. A `co` and opener that no closer follows is an unclosed quote, and the text is rejected. The PEG reads such text again as erasable characters. So `a sune co [mi ra a sunu` and `a co [x ra a mo` are texts there.
 
-The quotes chapter starts a spelling quote with `ce` and ends it with `cei`, and no source lets `cei` be left out. The PEG's `SpellingQuote` needs its `CEI` too, but where that rule fails, the PEG reads `ce` as a plain word. So the PEG erases `a ce bu` in `a ce bu ra a mo` and keeps `a mo`. Here the `ce` opens a quote that `cei` must close, so the text is rejected with `unclosed-spelling-quote`, and the `ra` inside it erases nothing. The same holds for `a ce bun ra a mo` and for `a ce bu ra a mo a chei ra a ke`, where `chei` is no closer. It holds for `a ce tcei ra a mo`, `a ce bu ceipt ra a mo` and `a ce bu cei-pt ra a mo` too, where no word can start or end at that `cei`. In `a ce bu ra a mo a ceip ra a ke`, the quote closes at `cei`, so its first `ra` erases nothing, and only `a ke` survives. The PEG reads a plain `ce` there and keeps `a mo` too. A delimiter ends the same way, so `zao-` before `pt` is no complete delimiter. Thus `a co zao[x]zao-pt ra a mo` is an unclosed foreign quote here, and the PEG closes the quote at `]zao-` and erases it.
+The quotes chapter starts a spelling quote with `ce` and ends it with `cei`, and no source lets `cei` be left out. The PEG's `SpellingQuote` needs its `CEI` too, but where that rule fails, the PEG reads `ce` as a plain word. So the PEG erases `a ce bu` in `a ce bu ra a mo` and keeps `a mo`. Here the `ce` opens a quote that `cei` must close, so the text is rejected with `unclosed-spelling-quote`, and the `ra` inside it erases nothing. The same holds for `a ce bun ra a mo` and for `a ce bu ra a mo a chei ra a ke`, where `chei` is no closer. It holds for `a ce tcei ra a mo`, `a ce bu ceipt ra a mo` and `a ce bu cei-pt ra a mo` too, where no word can start or end at that `cei`. In `a ce bu ra a mo a ceip ra a ke` and `a ce bu ra a mo a ceipban ra a ke`, the quote closes at `cei`, so its first `ra` erases nothing, and only `a ke` survives. The PEG reads a plain `ce` there and keeps `a mo` too. A delimiter ends the same way, so `zao-` before `pt` is no complete delimiter. Thus `a co zao[x]zao-pt ra a mo` is an unclosed foreign quote here, and the PEG closes the quote at `]zao-` and erases it.
 
 A closed spelling quote with text that is no unit, as in `a ce bun cei ra a mo`, is one quote token here, with the error `spelling-faulty`. A `ra` after its `cei` erases it, so both parsers keep `a mo`. A `ra` before the `cei` is quoted text here, so `a ce bun ra cei` is rejected with `spelling-faulty`. The PEG reads a plain `ce` there, erases it, and rejects the text because no starter follows the `ra`.
 
-The words before a quote opener can hold a fault, as in `a pbanco[x ra a mo`, `a mhico[x ra a mo`, `a hmico[x ra a mo`, `a mihco[x ra a mo` and `a chico[x ra a mo`. Here a faulty word does not hide the opener after it, so each `co` opens an unclosed quote, and each text is rejected. The PEG reads each run as ungrammatical text that `ra` erases.
+The words before a quote opener can hold a fault, as in `a pbanco[x ra a mo`, `a ce bu ceipbanco[ra a mo`, `a mhico[x ra a mo`, `a hmico[x ra a mo`, `a mihco[x ra a mo` and `a chico[x ra a mo`. Here a faulty word does not hide the opener after it, so each `co` opens an unclosed quote, and each text is rejected. The PEG reads each run as ungrammatical text that `ra` erases.
+
+A faulty cluster after a vowel starts a new word here, by the rule of the morphology chapter. The PEG reads such a cluster inside one root and queues its error there. Both parsers report the same code on the same pair, as in `a mipban mo`, `a tampa mo` and `a mikstr mo`. Only the words differ. The PEG reports `pt` in `a mipt mo` as a pair that is neither medial nor initial. Here `pt` is a medial pair, which keeps the run one word. That word has no reading, so the run is junk.
 
 Both parsers read `u ra` as a borrowing, so its `ra` is content and no eraser. So `a e u ra` is rejected here, because nothing erases the unfinished compound. The PEG reads the characters of an ungrammatical sentence again, finds the `ra` there and erases `a e u`. The same holds inside a nested compound, as in `a e e-nu ra a mo`, whose nested `en` holds the borrowing `ura`. Both parsers accept `a u ra` and `a e u ra a mo`.
 
@@ -2171,6 +2199,7 @@ The format 49 copy of this document is `grammars/eberban/refgram/morphology.md`.
 - A closed spelling quote with text that is no unit is one quote token with the error `spelling-faulty`. A `ra` inside it erases nothing. So `a ce bun ra a ce bu cei` is rejected. The format 49 copy read a plain `ce` there, as the PEG does, and `ra` erased it.
 - A faulty `ci`, as `cih`, `chi`, `hci` or `ci-i`, quotes nothing. So `a cihco[x ra a mo` and `a chico[x ra a mo` are unclosed quotes and are rejected. The format 49 copy read `ci hco` or junk there.
 - A `cei` closes a spelling quote only where a word can start at its `c` and end after it. So `a ce tcei ra a mo`, `a ce bu ceipt ra a mo` and `a ce bu cei-pt ra a mo` are unclosed quotes and are rejected. The format 49 copy closed the quote early there. A closed quote can end its run before letters that start no word, so `a ce bu ra a mo a ceip ra a ke` keeps only `a ke`. The format 49 copy kept `a mo` too.
+- A faulty cluster after a vowel starts a new word, as the morphology chapter says. So `ceipban` is `cei` and `pban`, and `a ce bu ra a mo a ceipban ra a ke` keeps only `a ke`. The format 49 copy kept `a mo` too.
 - A particle or delimiter ends only where no medial pair follows the hyphen that it reads. So `a co zao[x]zao-pt ra a mo` is an unclosed foreign quote and is rejected, and `a co zao[x]zao-pt]zao mo` closes at the later `]zao`. The format 49 copy closed the quote at `]zao-`.
 - Only a correct marker opens or closes a quote, because the book allows `h` only between vowels. So `a che bu ra a mo a cei ra a ke` keeps `a mo`, and `a cho [ra a mo] a ke` and `a co-o [ra a mo] a ke` are texts. The format 49 copy opened a quote at the faulty marker.
 - A faulty word before a quote opener does not hide it, so `a pbanco[x ra a mo`, `a mhico[x ra a mo`, `a hmico[x ra a mo` and `a mihco[x ra a mo` are rejected. The format 49 copy read them as junk or words that `ra` erases (see the PEG section above).
