@@ -207,6 +207,7 @@ const OTHER_FAULT = {
   "engine/ranked-recipe-export-cycle-and-inserted-item-value.json": [3, 30, "The rule's value term reads the bag of $, which it builds."],
   "engine/ranked-recipe-export-cycle-and-item-image.json": [3, 23, "The rule's image term reads the bag of $, which it builds."],
   "engine/ranked-recipe-export-cycle-and-item-value.json": [3, 30, "The rule's value term reads the bag of $, which it builds."],
+  "engine/ranked-recipe-export-innermost-group.json": [4, 46, "The alternative term reads $x unguarded on the route D C, where the outer choice leaves it absent."],
   "engine/ranked-recipe-export-pruned-item-image.json": [6, 24, "The emission of the alternative $c:C reads $x, which that alternative does not bind."],
   "engine/ranked-recipe-export-pruned-item-value.json": [6, 31, "The emission of the alternative $c:C reads $x, which that alternative does not bind."],
 };
@@ -237,7 +238,9 @@ function translateCase(family, file, testCase) {
     return { id, status: record.expected ? "native-pending" : record.retired ? "retired" : "hand-migrated", ...record,
       ...(record.expected || record.retired ? { oldPath: true } : {}),
       ...(merged && { fixture: merged }),
-      reference: testCase.expect ?? testCase.parses };
+      // A migration whose format 50 answer differs from the old one gives
+      // its own reference.
+      reference: record.reference ?? testCase.expect ?? testCase.parses };
   }
   if (testCase.pipeline !== undefined) {
     const valid = typeof testCase.pipeline === "string" && /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)+$/.test(testCase.pipeline);

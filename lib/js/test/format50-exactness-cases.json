@@ -1,6 +1,6 @@
 [
  {
-  "name": "1a_lambda_skip",
+  "name": "lambda-condition-holds-for-every-item",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { Good }\n%rule text {$x:a}\n  %conditions $x.all($item \u21a6 $item.has(Good))\n```\n"
   },
@@ -10,7 +10,7 @@
   }
  },
  {
-  "name": "1b_non_lambda_exposes_disagreement",
+  "name": "default-value-read-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r [+JI=\"jie\"] A\n%rule text $r:r\n  %conditions $r'value = \"a\"\n```\n"
   },
@@ -39,7 +39,7 @@
   }
  },
  {
-  "name": "1b_lambda_hides_disagreement",
+  "name": "default-value-read-through-lambda-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r [+JI=\"jie\"] A\n%rule text {$r:r}\n  %conditions $r.all($item \u21a6 $item'value = \"a\")\n```\n"
   },
@@ -68,7 +68,7 @@
   }
  },
  {
-  "name": "1c_i_ab",
+  "name": "node-and-list-binding-refused-in-shared-clause-ab",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { K }\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions $x'K\n```\n"
   },
@@ -78,7 +78,7 @@
   }
  },
  {
-  "name": "1c_i_b",
+  "name": "node-and-list-binding-refused-in-shared-clause-b",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { K }\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions $x'K\n```\n"
   },
@@ -88,7 +88,7 @@
   }
  },
  {
-  "name": "1c_ii_ab",
+  "name": "node-and-list-binding-refused-in-negated-clause",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\"\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions \u00ac($x'K)\n```\n"
   },
@@ -98,7 +98,7 @@
   }
  },
  {
-  "name": "1c_iii_ac",
+  "name": "node-and-list-binding-refused-in-all-clause",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\"\n%rule text $x:a \"c\" | {$x:a} \"b\"\n  %conditions $x.all('K)\n```\n"
   },
@@ -108,18 +108,42 @@
   }
  },
  {
-  "name": "1d_ranked_fallback",
+  "name": "ranked-option-wins-where-its-condition-holds",
   "sources": {
-   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Hi, Lo, note }\n%const $CHECK $x \u21a6 $x.has(note)\n%rule hi \"a\" \u2192 { Hi, note, value: \"a\", image: \"a\" }\n  %conditions $CHECK($)\n%rule lo \"a\" \u2192 { Lo, value: \"a\", image: \"a\" }\n%rule pick (hi \u227b lo)\n%rule text pick\n  %emit\n```\n"
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Hi, Lo, note }\n%const $CHECK $x \u21a6 $x.has(note)\n%rule hi \"a\" \u2192 { Hi, note, value: \"a\", image: \"a\" }\n  %conditions $CHECK($)\n  %emit\n%rule lo \"a\" \u2192 { Lo, value: \"a\", image: \"a\" }\n  %emit\n%rule pick ($h:hi \u227b $l:lo)\n  %emit $h, $l\n%rule text $p:pick\n  %emit $p\n```\n"
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "the token of text has no value"
+   "ok": true,
+   "output": [
+    [
+     "Hi",
+     "image",
+     "note",
+     "value"
+    ]
+   ]
   }
  },
  {
-  "name": "1e_ranked_empty_list",
+  "name": "ranked-option-falls-back-where-its-condition-fails",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Hi, Lo, note }\n%const $CHECK $x \u21a6 $x.has(note)\n%rule hi \"a\" \u2192 { Hi, value: \"a\", image: \"a\" }\n  %conditions $CHECK($)\n  %emit\n%rule lo \"a\" \u2192 { Lo, value: \"a\", image: \"a\" }\n  %emit\n%rule pick ($h:hi \u227b $l:lo)\n  %emit $h, $l\n%rule text $p:pick\n  %emit $p\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true,
+   "output": [
+    [
+     "Lo",
+     "image",
+     "value"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "ranked-option-with-empty-optional-capture",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Tag }\n%rule a \"a\" \u2192 { K }\n%rule text ([$a:a] \"b\" \u227b \"b\" \"c\") \u2192 { Tag }\n  %conditions (\u00ac$a \u27f9 $'Tag)\n```\n"
   },
@@ -129,7 +153,7 @@
   }
  },
  {
-  "name": "2a_cond_dollar",
+  "name": "condition-on-dollar-holds",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule text \"a\"\n  %conditions $\n```\n"
   },
@@ -139,7 +163,7 @@
   }
  },
  {
-  "name": "2b_cond_dollar_present",
+  "name": "condition-dollar-present-holds",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule text \"a\"\n  %conditions $.present\n```\n"
   },
@@ -149,7 +173,7 @@
   }
  },
  {
-  "name": "2c_select_cond",
+  "name": "select-with-constant-mask-refused-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $MASK { A, note, kind }\n%rule inner \"a\" \u2192 { A, note, kind: \"ok\" }\n%rule mid $i:inner \u2192 { *$i.select($MASK) }\n%rule text $m:mid\n  %conditions $m.has(note) \u2227 $m'kind = \"ok\"\n```\n"
   },
@@ -159,7 +183,7 @@
   }
  },
  {
-  "name": "2c_select_emit_only",
+  "name": "select-with-constant-mask-in-output",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { A, note, kind }\n%const $MASK { A, note, kind }\n%rule inner \"a\" \u2192 { A, note, kind: \"ok\" }\n%rule mid $i:inner \u2192 { *$i.select($MASK) }\n%rule text $m:mid\n  %emit $m\n```\n"
   },
@@ -169,7 +193,7 @@
   }
  },
  {
-  "name": "2d_i_nested_bag_splat",
+  "name": "nested-bag-splat-key-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule inner \"a\" \u2192 { *{ note } }\n%rule text $i:inner\n  %conditions $i.has(note)\n```\n"
   },
@@ -179,7 +203,7 @@
   }
  },
  {
-  "name": "2d_ii_overwrite_cond",
+  "name": "later-splat-overwrites-key-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule i1 \"a\" \u2192 { k: \"old\" }\n%rule i2 \u03b5 \u2192 { k: \"new\" }\n%rule mid $x:i1 $y:i2 \u2192 { *{*$x, *$y} }\n%rule text $m:mid\n  %conditions $m'k \u2260 \"old\"\n```\n"
   },
@@ -189,7 +213,7 @@
   }
  },
  {
-  "name": "2d_ii_overwrite_emit_only",
+  "name": "later-splat-overwrites-key-in-output",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { k }\n%rule i1 \"a\" \u2192 { k: \"old\" }\n%rule i2 \u03b5 \u2192 { k: \"new\" }\n%rule mid $x:i1 $y:i2 \u2192 { *{*$x, *$y} }\n%rule text $m:mid\n  %emit $m\n```\n"
   },
@@ -199,7 +223,7 @@
   }
  },
  {
-  "name": "2e_hidden_keys_fn_const",
+  "name": "function-constant-reads-key-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $CHECK $x \u21a6 $x.has(note)\n%rule r \"a\" \u2192 { note }\n%rule text $r:r\n  %conditions $CHECK($r)\n```\n"
   },
@@ -209,7 +233,7 @@
   }
  },
  {
-  "name": "2f_redefine_const_cond",
+  "name": "redefined-list-constant-refused-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"a.md\"\n%include \"b.md\"\n%rule text $w:wrap\n  %conditions $w'Hit\n```\n",
    "a.md": "```jbogenbau\n%const $LIST [\"a\", \"b\"]\n%rule item \"c\" \u2192 { k: \"c\" }\n%rule wrap $x:item \u2192 { ($x'k \u2208 $LIST)? Hit }\n```\n",
@@ -221,7 +245,7 @@
   }
  },
  {
-  "name": "2f_redefine_const_emit_only",
+  "name": "redefined-list-constant-in-output",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%const $OUTPUTS { Hit }\n%include \"a.md\"\n%include \"b.md\"\n%rule text $w:wrap\n  %emit $w\n```\n",
    "a.md": "```jbogenbau\n%const $LIST [\"a\", \"b\"]\n%rule item \"c\" \u2192 { k: \"c\" }\n%rule wrap $x:item \u2192 { ($x'k \u2208 $LIST)? Hit }\n```\n",
@@ -233,7 +257,7 @@
   }
  },
  {
-  "name": "2g_stage2_input_domain_cond",
+  "name": "second-stage-input-key-can-be-absent-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, kind, n }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", kind: \"x\", n: 1 }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%rule wrap $t:T \u2192 { mykind: $t'kind, m: $t'n + 1 }\n%rule text $w:wrap\n  %conditions $w'mykind = \"x\" \u2227 $w'm = 2\n```\n"
   },
@@ -244,7 +268,7 @@
   }
  },
  {
-  "name": "2g_stage2_input_domain_emit_only",
+  "name": "second-stage-input-key-can-be-absent-in-output",
   "sources": {
    "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, kind, n }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", kind: \"x\", n: 1 }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%const $OUTPUTS { mykind, m }\n%rule wrap $t:T \u2192 { mykind: $t'kind, m: $t'n + 1 }\n%rule text $w:wrap\n  %emit $w\n```\n"
   },
@@ -255,7 +279,7 @@
   }
  },
  {
-  "name": "2h_outputStates_splat",
+  "name": "second-stage-key-of-splat-constant-can-be-absent",
   "sources": {
    "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, k }\n%const $EXTRA { k: 3 }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", *$EXTRA }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%rule text $t:T\n  %conditions $t'k = 3\n```\n"
   },
@@ -266,7 +290,7 @@
   }
  },
  {
-  "name": "2h_outputStates_inline",
+  "name": "second-stage-key-of-inline-write-can-be-absent",
   "sources": {
    "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, k }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", k: 3 }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%rule text $t:T\n  %conditions $t'k = 3\n```\n"
   },
@@ -277,7 +301,7 @@
   }
  },
  {
-  "name": "3a_equality_default_cert",
+  "name": "default-value-equality-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { A }\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r [+JI=\"jie\"] A\n  %emit\n%rule text $r:r\n  %conditions $r'value = \"a\"\n  %emit $r{}\n```\n"
   },
@@ -306,7 +330,7 @@
   }
  },
  {
-  "name": "3b_primary_in_choice",
+  "name": "primary-in-choice-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n%rule c \"c\" \u2192 { value: \"c\", image: \"c\" }\n%rule d \"d\" \u2192 { value: \"d\", image: \"d\" }\n%rule r (^a b | ^c d)\n  %emit\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n  %emit $r{}\n```\n"
   },
@@ -317,7 +341,7 @@
   }
  },
  {
-  "name": "3c_choice_no_defaults",
+  "name": "choice-without-defaults-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule r (\"a\" \"b\" | \"c\" \"d\")\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n```\n"
   },
@@ -328,7 +352,7 @@
   }
  },
  {
-  "name": "3d_i_defaults_not_value",
+  "name": "defaults-without-value-need-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join(), \u00acvalue }\n%rule r \"a\" \"b\"\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n```\n"
   },
@@ -339,7 +363,7 @@
   }
  },
  {
-  "name": "3d_ii_defaults_feature_gate",
+  "name": "gated-default-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%features f\n%const $DEFAULTS $n \u21a6 { f? value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r \"a\" \"b\"\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n```\n"
   },
@@ -355,7 +379,7 @@
   }
  },
  {
-  "name": "3e_classifier_bare_value",
+  "name": "classifier-bare-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%const $LEX { value: [\"a\"] }\n%rule r $x:\"a\" \u2192 { *$LEX.classify($x'value) }\n%rule text $r:r\n  %conditions $r'value = \"a\"\n```\n"
   },
@@ -366,7 +390,7 @@
   }
  },
  {
-  "name": "3f_i_query_template",
+  "name": "query-template-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { K, value: \"z\", image: \"a\" }\n%rule t(@X) $x:@X\n  %conditions $x'value = \"a\"\n\n%rule text \"a\"\n  %conditions $.parse(t(uncert))\n```\n"
   },
@@ -377,7 +401,7 @@
   }
  },
  {
-  "name": "3f_ii_template_refinement",
+  "name": "template-refinement-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { K, value: \"z\", image: \"a\" }\n%rule t(@X) $x:@X\n  %conditions $x'value = \"a\"\n\n%rule text t(uncert<K>)\n```\n"
   },
@@ -388,7 +412,7 @@
   }
  },
  {
-  "name": "3f_iii_nested_template",
+  "name": "nested-template-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { K, value: \"z\", image: \"a\" }\n%rule t(@X) $x:@X\n  %conditions $x'value = \"a\"\n\n%rule outer(@Y) t(@Y)\n%rule text outer(uncert)\n```\n"
   },
@@ -399,7 +423,7 @@
   }
  },
  {
-  "name": "3g_i_capture_choice_uncert",
+  "name": "capture-choice-uncertain-value-needs-proof",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule uncert \"b\" \u2192 { value: \"z\", image: \"b\" }\n%rule text ($x:\"a\"=\"a\" | $x:uncert)\n  %conditions $x'value = \"a\"\n```\n"
   },
@@ -410,7 +434,7 @@
   }
  },
  {
-  "name": "3g_ii_capture_choice_wildcard",
+  "name": "capture-choice-wildcard-value-test-rejects",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule text ($x:_=\"a\" | $x:_=\"b\")\n  %conditions $x'value = \"a\"\n```\n"
   },
@@ -421,7 +445,7 @@
   }
  },
  {
-  "name": "3h_recon_synthetic_default",
+  "name": "restored-terminator-supplies-no-bare-terminal-read",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%elision-only\n%ambiguity-resolution greedy\n%rule check $j:JI\n  %conditions $j.span.tokens!'value.join() = \"\"\n%rule a [+JI \u225d \"jie\"] B\n  %conditions $.without-elision.parse(check \u2026)\n%rule c JI B\n%rule text (a | c)\n```\n"
   },
@@ -450,7 +474,35 @@
   }
  },
  {
-  "name": "3i_i_erased_value",
+  "name": "restored-terminator-fills-elidable-slot",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule check [+JI] B\n%rule a [+JI \u225d \"jie\"] B\n  %conditions $.without-elision.parse(check)\n%rule text a\n```\n"
+  },
+  "input": "b",
+  "options": {
+   "tokens": [
+    {
+     "text": "b",
+     "props": {
+      "B": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "erased-forest-root-value-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule er \"a\" \u2192 { K }\n  %erased\n%rule text \"a\"\n  %conditions $.parse(er).any($x \u21a6 $x'value = \"a\")\n```\n"
   },
@@ -460,7 +512,7 @@
   }
  },
  {
-  "name": "3i_i_uncert_z",
+  "name": "forest-root-uncertain-value-needs-proof-z",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { value: \"z\", image: \"a\" }\n%rule text \"a\"\n  %conditions $.parse(uncert).any($x \u21a6 $x'value = \"z\")\n```\n"
   },
@@ -471,7 +523,7 @@
   }
  },
  {
-  "name": "3i_i_uncert_a",
+  "name": "forest-root-uncertain-value-needs-proof-a",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { value: \"z\", image: \"a\" }\n%rule text \"a\"\n  %conditions $.parse(uncert).any($x \u21a6 $x'value = \"a\")\n```\n"
   },
@@ -482,7 +534,7 @@
   }
  },
  {
-  "name": "3i_ii_empty_forest_impl",
+  "name": "empty-forest-implication-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule target \"b\" \u2192 { A }\n%rule text \"a\"\n  %conditions $.parse(target).any($x \u21a6 ($x'A \u27f9 $x'B))\n```\n"
   },
@@ -492,7 +544,7 @@
   }
  },
  {
-  "name": "3i_ii_empty_forest_subset",
+  "name": "empty-forest-subset-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule target \"b\" \u2192 { A }\n%rule text \"a\"\n  %conditions $.parse(target).any($x \u21a6 $x.flags \u2286 {A})\n```\n"
   },
@@ -502,7 +554,7 @@
   }
  },
  {
-  "name": "3i_ii_empty_forest_notsubset",
+  "name": "empty-forest-not-subset-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule target \"b\" \u2192 { A }\n%rule text \"a\"\n  %conditions $.parse(target).any($x \u21a6 {A} \u2288 $x.flags)\n```\n"
   },
@@ -512,7 +564,7 @@
   }
  },
  {
-  "name": "3i_iii_two_root_impl",
+  "name": "two-root-forest-implication-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule amb \"a\" \u2192 {} | \"a\" \u2192 { B }\n%rule text \"a\"\n  %conditions $.parse(amb).any($x \u21a6 ($x'B \u27f9 $x'A))\n```\n"
   },
@@ -522,7 +574,7 @@
   }
  },
  {
-  "name": "3i_iii_two_root_subset",
+  "name": "two-root-forest-subset-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule amb \"a\" \u2192 {} | \"a\" \u2192 { B }\n%rule text \"a\"\n  %conditions $.parse(amb).any($x \u21a6 $x.flags \u2286 {A})\n```\n"
   },
@@ -532,7 +584,7 @@
   }
  },
  {
-  "name": "4a_i_defaults_ident",
+  "name": "defaults-constant-key-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $F\n%rule r \"a\"\n%rule text $r:r\n  %conditions $r'K\n```\n"
   },
@@ -542,7 +594,7 @@
   }
  },
  {
-  "name": "4a_i_defaults_ident_neg",
+  "name": "defaults-constant-key-refused-negated",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $F\n%rule r \"a\"\n%rule text $r:r\n  %conditions \u00ac($r'K)\n```\n"
   },
@@ -552,7 +604,7 @@
   }
  },
  {
-  "name": "4a_ii_defaults_call",
+  "name": "defaults-call-key-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $n \u21a6 $F($n)\n%rule r \"a\"\n%rule text $r:r\n  %conditions $r'K\n```\n"
   },
@@ -562,7 +614,7 @@
   }
  },
  {
-  "name": "4a_ii_defaults_call_neg",
+  "name": "defaults-call-key-refused-negated",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $n \u21a6 $F($n)\n%rule r \"a\"\n%rule text $r:r\n  %conditions \u00ac($r'K)\n```\n"
   },
@@ -572,7 +624,7 @@
   }
  },
  {
-  "name": "4a_iii_defaults_cond",
+  "name": "defaults-conditional-key-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 ((\"\" = \"\") ? { K } | {})\n%rule r \"a\"\n%rule text $r:r\n  %conditions $r'K\n```\n"
   },
@@ -582,7 +634,7 @@
   }
  },
  {
-  "name": "4a_iii_defaults_cond_neg",
+  "name": "defaults-conditional-key-refused-negated",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 ((\"\" = \"\") ? { K } | {})\n%rule r \"a\"\n%rule text $r:r\n  %conditions \u00ac($r'K)\n```\n"
   },
@@ -592,7 +644,7 @@
   }
  },
  {
-  "name": "4b_i_rule_term_cond",
+  "name": "compound-binding-pattern-of-rule-term-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule inner $g:(\"a\" \"b\")\n  \u2192 { ($g \u2245 #\u2045 \"a\" \"b\" \u2046)? Match }\n%rule text $i:inner\n  %conditions $i'Match\n```\n"
   },
@@ -602,27 +654,27 @@
   }
  },
  {
-  "name": "4b_i_rule_term_emit",
+  "name": "compound-binding-pattern-of-rule-term-in-output",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Match }\n%rule inner $g:(\"a\" \"b\")\n  \u2192 { ($g \u2245 #\u2045 \"a\" \"b\" \u2046)? Match }\n%rule text $i:inner\n  %emit $i\n```\n"
   },
   "input": "ab",
   "outcome": {
-   "ok": true
+   "load": "p.md:7:11: the format 50 recognizer cannot yet compare the compound binding $g with a patt"
   }
  },
  {
-  "name": "4b_ii_fn_const_match",
+  "name": "compound-binding-pattern-through-function-constant",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $M $x \u21a6 ($x \u2245 #\u2045 \"a\" \"b\" \u2046)\n%rule text $g:(\"a\" \"b\")\n  %conditions $M($g)\n```\n"
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:5:20: the format 50 recognizer cannot yet compare the compound binding $g with a patt"
+   "load": "p.md:7:15: the format 50 recognizer cannot yet compare the compound binding $g with a patt"
   }
  },
  {
-  "name": "4c_symbolNames_ranked",
+  "name": "string-of-ranked-symbol-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a $x:\"a\" \u2192 { ($x.verbatim-text = \"a\")? K }\n%rule b \"b\"\n%rule text \"a\"\n  %conditions $.parse(a \u227b b).any('K)\n```\n"
   },
@@ -632,7 +684,7 @@
   }
  },
  {
-  "name": "4c_symbolNames_choice",
+  "name": "string-of-choice-symbol-refused",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a $x:\"a\" \u2192 { ($x.verbatim-text = \"a\")? K }\n%rule b \"b\"\n%rule text \"a\"\n  %conditions $.parse(a | b).any('K)\n```\n"
   },
@@ -642,7 +694,7 @@
   }
  },
  {
-  "name": "4d_ranking_step_const",
+  "name": "ranking-step-needs-pattern",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%const $OUTPUTS { A, B }\n%const $P ((\"\" = \"\") ? #a | #b)\n%ambiguity-resolution fewest $P\n%rule a \"x\" \u2192 { A }\n%rule b \"x\" \u2192 { B }\n%rule wrap b\n%rule text (a | wrap)\n  %emit\n```\n"
   },
@@ -652,7 +704,7 @@
   }
  },
  {
-  "name": "5a_i_rule_instance_b",
+  "name": "emission-overlap-through-instance-b",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule tok(@X) @X \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule a = tok(\"a\")\n%rule dup $x:a\n  %emit $x{value: \"1\", image: \"1\"}, $x{value: \"2\", image: \"2\"}\n%rule text\n  | dup\n  | \"b\" \u2192 { value: \"b\", image: \"b\" }\n    %emit\n```\n"
   },
@@ -662,7 +714,7 @@
   }
  },
  {
-  "name": "5a_i_rule_instance_a",
+  "name": "emission-overlap-through-instance-a",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule tok(@X) @X \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule a = tok(\"a\")\n%rule dup $x:a\n  %emit $x{value: \"1\", image: \"1\"}, $x{value: \"2\", image: \"2\"}\n%rule text\n  | dup\n  | \"b\" \u2192 { value: \"b\", image: \"b\" }\n    %emit\n```\n"
   },
@@ -672,7 +724,7 @@
   }
  },
  {
-  "name": "5a_ii_choice_order_ab",
+  "name": "emission-order-across-choice-ab",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:a $y:b | $y:b $x:a)\n  %emit $x{}, $y{}\n```\n"
   },
@@ -682,7 +734,7 @@
   }
  },
  {
-  "name": "5a_ii_choice_order_ba",
+  "name": "emission-order-across-choice-ba",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:a $y:b | $y:b $x:a)\n  %emit $x{}, $y{}\n```\n"
   },
@@ -692,7 +744,7 @@
   }
  },
  {
-  "name": "5a_iii_nullable_first_b",
+  "name": "emission-order-with-nullable-first-b",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
   },
@@ -702,7 +754,7 @@
   }
  },
  {
-  "name": "5a_iii_nullable_first_ab",
+  "name": "emission-order-with-nullable-first-ab",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
   },
@@ -712,7 +764,7 @@
   }
  },
  {
-  "name": "5a_iv_rep_interleave_ab",
+  "name": "braced-repetition-item-needs-node-ab",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text { $x:a $y:b }\n  %emit $x{}, $y{}\n```\n"
   },
@@ -722,7 +774,7 @@
   }
  },
  {
-  "name": "5a_iv_rep_interleave_abab",
+  "name": "braced-repetition-item-needs-node-abab",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text { $x:a $y:b }\n  %emit $x{}, $y{}\n```\n"
   },
@@ -732,7 +784,7 @@
   }
  },
  {
-  "name": "5b_i_same_stage_error",
+  "name": "reported-error-of-same-stage",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%elision-only\n%ambiguity-resolution greedy\n%rule bad A\n  %error \"err\"\n%rule left bad [+KU] bad\n%rule right bad KU bad\n%rule text left | right\n```\n"
   },
@@ -775,7 +827,7 @@
   }
  },
  {
-  "name": "5b_ii_carried_error",
+  "name": "reported-error-carried-from-earlier-stage",
   "sources": {
    "p.md": "```jbogenbau\n%stage s1\n%include \"s1.md\"\n%stage s2\n%include \"s2.md\"\n```\n",
    "s1.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $OUTPUTS { A, KU }\n%rule bad \"a\" \u2192 { A, value: \"a\", image: \"a\" }\n  %error \"e1\"\n  %emit\n%rule k \"k\" \u2192 { KU, value: \"k\", image: \"k\" }\n  %emit\n%rule text { bad | k }\n```\n",
@@ -788,7 +840,7 @@
   }
  },
  {
-  "name": "6a_inputs_union",
+  "name": "inputs-union-cannot-supply-memberships",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule tok \"1\" \u2192 { value: \"1\", image: \"1\", *([$INPUTS].union) }\n  %emit\n%rule lat \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule text { tok | lat }\n  %emit\n```\n"
   },
@@ -798,7 +850,7 @@
   }
  },
  {
-  "name": "6b_script_latin_union",
+  "name": "script-union-cannot-supply-memberships",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule text \"1\" \u2192 { value: \"1\", image: \"1\", *([{_Script_Latin}].union) }\n  %emit\n```\n"
   },
@@ -808,7 +860,7 @@
   }
  },
  {
-  "name": "6c_box_script_latin_cond",
+  "name": "boxed-script-membership-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $B { box: {_Script_Latin} }\n%rule text \"1\" \u2192 { value: \"1\", image: \"1\", *($B'box) }\n  %conditions $B'box'_Script_Latin\n  %emit\n```\n"
   },
@@ -818,7 +870,7 @@
   }
  },
  {
-  "name": "6c_box_script_latin_emit",
+  "name": "boxed-script-membership-in-output",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $B { box: {_Script_Latin} }\n%rule text \"1\" \u2192 { value: \"1\", image: \"1\", *($B'box) }\n  %emit\n```\n"
   },
@@ -828,7 +880,7 @@
   }
  },
  {
-  "name": "6c_bi_inputs",
+  "name": "boxed-inputs-cannot-supply-memberships",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $BI { box: $INPUTS }\n%rule tok \"1\" \u2192 { value: \"1\", image: \"1\", *($BI'box) }\n  %emit\n%rule lat \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule text { tok | lat }\n  %emit\n```\n"
   },
@@ -838,7 +890,7 @@
   }
  },
  {
-  "name": "6d_value_null",
+  "name": "caller-value-null-is-usage-error",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
   },
@@ -864,7 +916,7 @@
   }
  },
  {
-  "name": "6d_lone_surrogate",
+  "name": "caller-value-lone-surrogate-is-usage-error",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
   },
@@ -890,7 +942,7 @@
   }
  },
  {
-  "name": "6d_elided_tags",
+  "name": "caller-elided-tag-is-usage-error",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
   },
@@ -919,7 +971,7 @@
   }
  },
  {
-  "name": "6d_errors",
+  "name": "caller-diagnostics-are-usage-error",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
   },
@@ -949,7 +1001,7 @@
   }
  },
  {
-  "name": "6d_before",
+  "name": "caller-attachments-are-usage-error",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
   },

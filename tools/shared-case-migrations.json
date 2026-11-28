@@ -588,6 +588,75 @@
   },
   "engine/classifier-inactive-duplicate.json": {
     "reason": "The enabled gate adds a repeated spelling. The new classifier returns the class once on every run.",
+    "reference": [
+      {
+        "options": {},
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "main",
+                "output": [
+                  {
+                    "tags": [
+                      "KOhA",
+                      "Tag-w"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "options": {
+          "features": [
+            "f"
+          ]
+        },
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "main",
+                "output": [
+                  {
+                    "tags": [
+                      "KOhA",
+                      "Tag-w"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "options": {},
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "main",
+                "output": [
+                  {
+                    "tags": [
+                      "KOhA",
+                      "Tag-w"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
     "fixture": {
       "source": [
         "%stage main",
@@ -602,6 +671,54 @@
   },
   "engine/classifier-inactive-remove.json": {
     "reason": "The enabled gate removes a spelling that is absent. List difference preserves the existing membership.",
+    "reference": [
+      {
+        "options": {},
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "main",
+                "output": [
+                  {
+                    "tags": [
+                      "KOhA",
+                      "Tag-w"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "options": {
+          "features": [
+            "f"
+          ]
+        },
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "main",
+                "output": [
+                  {
+                    "tags": [
+                      "KOhA",
+                      "Tag-w"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
     "fixture": {
       "source": [
         "%stage main",
