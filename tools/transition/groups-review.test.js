@@ -12,7 +12,7 @@ const pairs = JSON.parse(fs.readFileSync(new URL("../../tests/tree-emission/pair
 const pair = id => structuredClone(pairs.find(item => item.id === id));
 const problems = entry => fixtureProblems("tree-emission/pairs.json", JSON.stringify([entry]));
 const document = "groups-review.md";
-const markdown = (...source) => fixtureMarkdown({ source });
+const markdown = source => fixtureMarkdown({ source });
 const read = source => compiler.compileDocument(source, document);
 const requirePending = (source, options) => checkPendingGroup(source, document, { compiler, ...options });
 const assertionError = { code: "ERR_ASSERTION" };
@@ -32,7 +32,7 @@ for (const [description, source] of [
   ["a header after an unknown directive", ["%rule text", '%warning "ok"', "%unknown", '%group: | "y"']],
 ]) {
   test(`pending rejects ${description}`, () => {
-    assert.throws(() => requirePending(markdown(...source)), assertionError);
+    assert.throws(() => requirePending(markdown(source)), assertionError);
   });
 }
 
@@ -42,8 +42,8 @@ for (const [description, next, body] of [
 ]) {
   test(`pending rejects a missing body before a header in ${description}`, () => {
     const prefix = ["%stage main", "%ambiguity-resolution greedy", "%rule broken", "%conditions $.ends-input"];
-    const grouped = markdown(...prefix, ...next, body);
-    const plain = markdown(...prefix, ...next.slice(0, -1), '%rule text "y"');
+    const grouped = markdown([...prefix, ...next, body]);
+    const plain = markdown([...prefix, ...next.slice(0, -1), '%rule text "y"']);
     const error = diagnostic(grouped);
     assert.deepEqual(error, diagnostic(plain));
     assert.deepEqual(error.where, { document, line: 5, column: 1, stage: "syntax" });
@@ -54,7 +54,7 @@ for (const [description, next, body] of [
 }
 
 for (const { source, name, pending } of [
-  { source: markdown('%rule text %group: | "y"'), name: document, pending: "groups" },
+  { source: markdown(['%rule text %group: | "y"']), name: document, pending: "groups" },
   { source: fixtureMarkdown(pair("groups-single-shared").valid),
     name: "groups-single-shared/valid.md", pending: "groups-preheader" },
 ]) {
@@ -91,7 +91,7 @@ test("pending accepts an inline header in an indented tilde fence", () => {
 });
 
 test("only the preheader mark accepts the original clause failure", () => {
-  const source = markdown("%rule text → {Result}", '%warning "example"', '%group: | "x"');
+  const source = markdown(["%rule text → {Result}", '%warning "example"', '%group: | "x"']);
   const inputs = [];
   const readOriginal = (input, path) => {
     inputs.push([input, path]);
@@ -104,8 +104,8 @@ test("only the preheader mark accepts the original clause failure", () => {
 
 test("the preheader stop must belong to the rule that owns the first header", () => {
   for (const source of [
-    markdown("%rule text", '%warning "example"', "%unknown", '%group: | "x"'),
-    markdown("%conditions $.ends-input", '%group: | "x"'),
+    markdown(["%rule text", '%warning "example"', "%unknown", '%group: | "x"']),
+    markdown(["%conditions $.ends-input", '%group: | "x"']),
   ]) {
     assert.throws(() => requirePending(source, { pending: "groups-preheader" }), assertionError);
   }
@@ -116,11 +116,11 @@ function fixtureCases({ valid, malformed, controls = [] }) {
 }
 
 for (const [shape, pending, source, mutations] of [
-  ["a rule head", "groups", markdown("%rule text", '%group: | "y"'), [
+  ["a rule head", "groups", markdown(["%rule text", '%group: | "y"']), [
     description => description.replace("token 2", "token 1"),
     description => description.replace('", "="', '"'),
   ]],
-  ["a complete body", "groups", markdown('%rule text | "z"', '%group: | "y"'), [
+  ["a complete body", "groups", markdown(['%rule text | "z"', '%group: | "y"']), [
     description => description.replace(/expected .*/u, "expected KW-RULE"),
     description => description.replace(/expected .*/u, "expected Imaginary, KW-RULE"),
   ]],
@@ -160,7 +160,7 @@ for (const [description, outside] of [
   test(`pending rejects a header in ${description}`, () => {
     const draft = pair("groups-outside-header");
     const source = outside ? '%rule text "x"' : '-- %group:\n%rule text "%try"';
-    const document = "# Example\n\n" + outside + markdown(source);
+    const document = "# Example\n\n" + outside + markdown([source]);
     draft.valid = { document, pending: "groups", expect: { outcome: "dom" } };
     assert.match(problems(draft).join("\n"), /needs a group or try header/);
     assert.throws(() => requirePending(document), assertionError);
@@ -191,7 +191,7 @@ function readTierBars(source) {
     const bundled = name => readFile(new URL(`../../${name}`, import.meta.url));
     if (file !== bodyEntry) return bundled(file);
     return bundled("tools/transition/pipeline.md") + "\n" +
-      markdown('%redefine-rule text "|" ordinary-body');
+      markdown(['%redefine-rule text "|" ordinary-body']);
   }).pipeline(bodyEntry);
   const result = bodyReader.run(source, { features: new Set() });
   assert.ok(result.ok, result.error?.message);

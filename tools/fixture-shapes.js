@@ -82,7 +82,7 @@ const auditEvidence = new Map([
 ]);
 const treeEmissionAudit = object({
   rule: nonempty, unit: natural, status: choice("certified", "listed"),
-  reason: choice(...auditEvidence.keys()),
+  reason: { choice: Array.from(auditEvidence.keys()) },
 }, {
   clause: natural, producer: treeEmissionProducer,
   producers: caseList(treeEmissionProducer), consults: caseList(natural),
@@ -104,7 +104,7 @@ const treeEmissionAudit = object({
 const treeEmissionError = ["grammar", "invalid-dom", "invalid-result"];
 const treeEmissionResults = ["accept", "rejected", "ambiguous", "reported"];
 const treeEmissionExpectation = object({
-  outcome: choice("accept", "rejected", "ambiguous", "reported", ...treeEmissionError, "dom"),
+  outcome: { choice: [...treeEmissionResults, ...treeEmissionError, "dom"] },
 }, {
   phase: choice("load", "lowering", "recognition", "publication", "decode"),
   cause: nonempty, at: object(coordinates), roundTrip: choice(true),
