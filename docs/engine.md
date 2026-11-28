@@ -422,7 +422,7 @@ The pass inspects leading directives in source order. For each directive, a wron
 
 Ordinary escape inspection applies the same restricted decoder to every `%names` path, including a misplaced directive's path. It never loads names data for that path. A misplaced `%names` fails later during reader conversion at the directive. The syntax grammar still recognizes ordinary directive operands. The handwritten bootstrap reader follows the same preamble pass.
 
-A document inherits the extra resources of its includers and adds its own declarations. The resulting set applies to all strings in that document and to its nested includes. Returning from an include restores the includer's set. A declaration in one sibling never affects another sibling. Resource selection is independent of stage selection, feature gates, and stage replacement.
+For each include, the loader combines the includer's current extra resources with those that the included document declares. The resulting set applies to all strings in that document and to its nested includes. Returning from an include restores the includer's set. A declaration in one sibling never affects another sibling. Resource selection is independent of stage selection, feature gates, and stage replacement.
 
 Normalized resolved paths identify resources. Repeated declarations of one path select it once. Lookup combines the selected standard file with all selected extras, without priority between files. Every extra uses the `unicode-names VERSION` header and the record syntax above. Its version must match the active core.
 
@@ -1511,7 +1511,7 @@ A counted derivation is a noncyclic derivation of a completed `text` item that s
 
 If no counted derivation survives, the stage rejects the input. A stage that accepts its input can end with a tie, which is an error (§6).
 
-An admitted item meets two tests. Each complete reading inside it survives group admission. At its invocation, every tier exclusion or open-end clause that applies to its bar is true or still undecided. Each item that contains it must meet the same tests. In a grammar with no groups or tries, every item is admitted.
+An admitted item meets two tests. Each complete reading inside it survives group admission. If the item is complete, the first test includes the item itself. At its invocation, every tier exclusion or open-end clause that applies to its bar is true or still undecided. At least one chain from the item through its containing items to the root must meet both tests at every step. In a grammar with no groups or tries, every item is admitted.
 
 A rejection reports the furthest position reached by admitted items and the terminals those items expect there. It gives the rules of the admitted items that expect each terminal. The stage writes a tested terminal with its test, such as `LE="la"` (`docs/output.md`).
 
@@ -1727,7 +1727,7 @@ Each step applies these rules after the order of §4, which they extend. A token
 
 A ranked helper can evaluate a condition that an enclosing group owns. It keeps the ordinary evaluations and their error order. It introduces a whole-rule literal only when the written condition reads a private capture that its group binds, including an absent descendant capture. Determine that ownership before capture-presence simplification. A nested helper never moves an enclosing group's literal to its own start. A common whole-rule condition introduces its literal at the named completion.
 
-A completed `text` item that spans the input settles all its literals: its pending literals, or its start and end literals. A nested query settles its witness root's remaining literals in the same way before it counts the witness. An inner completion can receive boundary offers from its ancestors. The witness's span stands in for the input. In an aligned query, the witness reads restored terminators as synthetic tokens (§7). Its atoms read projected spans, as §7.5 says for the check.
+A completed `text` item that spans the input settles all its literals: its pending literals, or its start and end literals. A nested query settles its witness root's remaining literals in the same way before it counts the witness. An inner completion can receive boundary offers from ancestors in the same derivation. The witness's span stands in for the input. In an aligned query, the witness reads restored terminators as synthetic tokens (§7). Its atoms read projected spans, as §7.5 says for the check.
 
 A synthetic read has an empty projected span, so it gives no offer and makes no node count.
 
@@ -1988,7 +1988,7 @@ Every ranking rule composes over the packed forest. The packed forest is the sha
 
 An edge of an item is one step by which the recognizer makes it. A start edge predicts an item with its dot at the start, and it combines nothing. A read edge advances an item over a token that its next terminal reads. A completion edge advances an item over a completed item of its next symbol. A read or completion edge has two children: the item before the step, and the token or completed item that the step reads.
 
-A cycle context records ancestor rules over the same span. The context of a child is its cycle context under every ranking rule.
+A cycle context records ancestor rules over the same span along one path to the root. The context of a child is its cycle context under every ranking rule.
 
 A child cannot reuse an ancestor rule over its own span, or the derivation is cyclic (§4).
 

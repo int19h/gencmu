@@ -11491,6 +11491,50 @@
           ]
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"f\"",
+          "%rule piece",
+          "%try",
+          "  | inner",
+          "%try",
+          "  | inner \"e\"",
+          "%rule inner",
+          "  | \"d\"",
+          "  | \"d\" \"q\""
+        ],
+        "input": "dx",
+        "expect": {
+          "outcome": "rejected",
+          "assertions": [
+            {
+              "path": "/error/token",
+              "equals": 1
+            },
+            {
+              "path": "/error/expected",
+              "equals": [
+                {
+                  "terminal": "\"f\"",
+                  "rules": [
+                    "text"
+                  ]
+                },
+                {
+                  "terminal": "\"q\"",
+                  "rules": [
+                    "inner"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   },

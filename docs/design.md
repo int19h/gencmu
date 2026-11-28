@@ -477,7 +477,7 @@ A demanded pattern is one that recognition reads. A structural state records a c
 
 A packed edge records one way to build a node. These edges keep correlated answers for one candidate. Outside erased collapse, equal observation states still retain distinct derivations.
 
-A summary combines the derivations of one item. Its cycle context records ancestor rules over the same span. Ranking summaries retain that context. Ranked admission keeps query eligibility and cycle contexts separate. A structural-state change does not bypass rule-and-span cycle exclusion.
+A summary combines the derivations of one item. Its cycle context records ancestor rules over the same span along one path to the root. Ranking summaries retain that context. Ranked admission keeps query eligibility and cycle contexts separate. A structural-state change does not bypass rule-and-span cycle exclusion.
 
 Reconstruction projects each candidate's span onto original tokens. A restored optional or a bare synthetic terminal read contributes one omitted leaf. A pattern value test reads its resolved default. Its image is empty. Every omission must pass its tests before recognition admits it.
 
