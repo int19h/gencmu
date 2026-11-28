@@ -362,7 +362,7 @@ Outside patterns see one seal for the whole ranked choice, even when its complet
 
 An action reads one token or closes a constituent. Internal named rules and ready conditions on their captures retain their own pattern views. The seal changes no output tree, omission, action, or captured constituent. An author who needs that hidden structure outside the choice cannot rank that position.
 
-An early reader outside the group needs an identical expression from every active option. The expression must use common input and bindings. A forest reads eligible proofs before ranked admission.
+An early reader outside the group needs an identical expression from every active option. The expression must use common input and bindings. A forest reads eligible proofs before either admission filter.
 
 After admission, the steps of the stage directive rank the admitted parses in order (see "Ambiguity"). See [Groups and ranked choices](#groups-and-ranked-choices) for rules that compare top-level alternatives.
 
@@ -378,7 +378,7 @@ A group collects top-level alternatives of one rule under a header. A plain rule
   $.ends-input
 ```
 
-A grouped rule starts each group with `%group $name:` or the unnamed header `%group:`. Each group starts with a bar, `|`, and contains at least one alternative. The next header or the end of the rule ends the group. A header leaves the tests, captures, feature gates and arrow of each alternative intact.
+A grouped rule starts each group with `%group $name:` or the unnamed header `%group:`. After the header, a bar `|` introduces the first of one or more alternatives. The next header or the end of the rule ends the group. A header leaves the tests, captures, feature gates and arrow of each alternative intact.
 
 ```jbogenbau
 %rule text
@@ -390,7 +390,7 @@ A grouped rule starts each group with `%group $name:` or the unnamed header `%gr
     ¬$preferred.any($r ↦ $r.span = $.span)
 ```
 
-Each group or tier has at most one local `%conditions` block after its bars. Indent that block under the header. Clause order determines its scope regardless of indentation. See [Group conditions and labels](#group-conditions-and-labels).
+Each group or tier has at most one local `%conditions` block after its bars. The block ends the bars of that header. Indent the block under the header. Clause order determines its scope regardless of indentation. See [Group conditions and labels](#group-conditions-and-labels).
 
 A tier is one attempt in an ordered rule. A rule of tries starts every tier with `%try`, including the first. Tiers have no names. The first tier with a surviving reading supplies all its surviving readings at every end. A later failure in the caller leaves the later tiers excluded.
 
@@ -461,7 +461,7 @@ Groups let sibling alternatives compete within one rule. To move a nested ranked
 
 A splice preserves the output layout. Ranked choices also expose an opaque structural leaf and a restoration block. A group header supplies neither. If a consumer sees either view, the replacement interface must supply the same view. If the grammar cannot preserve an observed view, keep the ranked choice.
 
-Before moving a site, compare admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. The comparison must show the same results. A condition that moves to group admission loses its restriction on raw query proofs. An aligned query can gain an endpoint inside the former restoration block. An individual group bar can also use an arrow and its own gate. See [Ranked admission and structural seals](engine.md#ranked-admission-and-structural-seals).
+Before moving a site, compare admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. The comparison must show the same results. A condition that moves to group admission loses its restriction on raw query proofs. An aligned query can gain an endpoint inside the restoration block of the ranked choice. An individual group bar can also use an arrow and its own gate. See [Ranked admission and structural seals](engine.md#ranked-admission-and-structural-seals).
 
 ## Feature gates
 
@@ -1125,7 +1125,7 @@ The span keeps the captured words and the candidate's closes. It restores each c
 
 `$x.without-elision.parse(R)` asks for an aligned witness over the complete capture. `$x.without-elision.parse(R …)` permits a witness that ends within the capture. `$x.without-elision.onward.parse(R …)` also permits a witness that ends after the capture. Following words remain raw input and permit ordinary omissions after the captured endpoint.
 
-Inside the shared stretch, the witness of `.without-elision` cannot add, drop, move, or reorder closes. At its end, a prefix must match the complete group of closes at that boundary. The witness of `.without-elision-except` can also add the closes that its family permits, as the paragraphs below say. It still cannot drop, move or reorder a candidate close, so a prefix still ends after the candidate's complete group. A restored terminator cannot supply a bare terminal read. The witness must qualify on the original input before ranked admission.
+Inside the shared stretch, the witness of `.without-elision` cannot add, drop, move, or reorder closes. At its end, a prefix must match the complete group of closes at that boundary. The witness of `.without-elision-except` can also add the closes that its family permits, as the paragraphs below say. It still cannot drop, move or reorder a candidate close, so a prefix still ends after the candidate's complete group. A restored terminator cannot supply a bare terminal read. The witness must qualify on the original input before either admission filter.
 
 The witness's conditions and written-terminator priority can inspect following words beyond the capture.
 
@@ -1199,7 +1199,9 @@ A group label is an unordered collection of surviving readings. A reading is one
 
 Only a local condition of another group in the same rule can read a label. A label is available in every reading of its rule. Guards and capture presence still decide which bars a clause applies to. A label adds no capture requirement.
 
-An ordinary condition also limits raw query proofs. A condition that reads a label limits admission, which decides which readings survive the call. A query of the rule sees the raw readings before that admission. The grammar prose identifies each clause that controls admission, including a certified clause. See [Group admission and raw queries](engine.md#group-admission-and-raw-queries).
+For example, let `$a` name a sibling group. A clause `$v.ends-input ∧ ¬$a.any()` does not limit a bar without `$v`. A clause `$v.present ∨ ¬$a.any()` simplifies to `¬$a.any()` on that bar. If `$a` has a survivor, the bar then yields.
+
+An ordinary condition also limits raw query proofs. A condition that reads a label limits admission, which decides which readings survive the call. A query applies no group admission at any depth of its witness. It sees the readings of every tier of a rule of tries. The grammar prose identifies each clause that controls admission, including a certified clause. See [Group admission and raw queries](engine.md#group-admission-and-raw-queries).
 
 A label permits `.any()` for existence, `.any(predicate)` for existence with a test, and `.all(predicate)` for a test on every member. Its only other operation is union. Union `∪` combines two labels by proof identity. An empty label gives false for `.any` and true for `.all`. The engine evaluates a predicate for every member. It reports the first reached error of the first failing member in the [canonical error order](engine.md#forests-and-deterministic-errors).
 
@@ -1220,7 +1222,9 @@ On `xy`, the union has one member. It covers only `x`, so both conditions hold f
 
 ### Reading comparisons
 
-In a label predicate, `$r` denotes the member bound by `$r ↦`. Bare `$` denotes the current reading. The two readings supply these values.
+In a label predicate, `$r` denotes the member bound by `$r ↦`. Bare `$` denotes the current reading. Only these two receivers supply the four reading values, and only inside such a predicate. Outside that scope, `$.span` keeps its ordinary meaning. `$.rank`, `$.needs` and `$.offers` are load errors there.
+
+A reading supplies only the values below. In particular, it supports no key read, child access, structural comparison or query. An ordinary capture span is an input window. Comparing it with a physical reading span, as in `$r.span = $x.span`, is a load error.
 
 | Value | Meaning | Comparison |
 | --- | --- | --- |
@@ -1243,7 +1247,7 @@ Ranks and the elements of both sets are opaque. A condition can compare those va
       $r.rank ≤ $.rank)
 ```
 
-The last bar yields to a preferred reading over the same span that waits on a subset of its neighbor tests and offers identical facts. The same preferred reading must also rank at least as well. The rank compares source blame, errors without a source and total errors, in that order.
+The last bar yields to a preferred reading over the same span that waits on a subset of its neighbor tests and offers identical facts. The same preferred reading must also rank at least as well. The rank prefers less source blame, then fewer errors without a source, then more total errors.
 
 These conditions express a preference, a commitment and a requirement.
 
@@ -1255,11 +1259,30 @@ These conditions express a preference, a commitment and a requirement.
 
 A later try tier uses the same exclusion as `¬($a ∪ $b).any()` over all earlier tiers. A pending neighbor requirement can defeat the surviving tier later. The ordered choice still excludes its fallback.
 
+If the rule must commit before the neighbor arrives, put a waiting bar in an earlier tier. Put it outside the try to keep a later alternative available after that neighbor fails.
+
+```jbogenbau
+%rule text
+  | waiting "f"
+  | *run-item "f"
+  | "t" P
+%rule waiting
+  "d"
+  %conditions $.followed-by(P)
+%rule run-item
+%try
+  | "a"
+%try
+  | "d" "e"
+```
+
+On `def`, `waiting` fails, and the spliced rule can read `de`.
+
 The engine applies the written tests. A span-only condition can remove a reading whose witness still waits on a neighbor. The [safety audit](engine.md#the-safety-audit) reports clauses and try tiers that need an explanation in the grammar prose.
 
 ### Group load errors
 
-The loader rejects the forms below. The loader examines the assembled rule, including extensions. See [Group dependencies and cycles](engine.md#group-dependencies-and-cycles) for recursion and dependency rules.
+The loader rejects the forms below. The loader examines the assembled rule, including extensions. Unless a rule states otherwise, competing errors follow the existing [written declaration order](engine.md#written-declaration-order). See [Group dependencies and cycles](engine.md#group-dependencies-and-cycles) for recursion and dependency rules.
 
 #### 1. Bar outside a header
 
@@ -1348,7 +1371,9 @@ A label cannot appear in a term, an arrow, a diagnostic message or an emission.
 ```jbogenbau
 %rule text
 %group $a:
-  | "x" → {$a.any()? Seen}
+  | "x"
+%group $b:
+  | "y" → {$a.any()? Seen}
 ```
 
 #### 9. Read of the current group label
@@ -1391,7 +1416,7 @@ This restriction applies to a rule that reads a label and to every rule of tries
 
 #### 12. Unknown label
 
-A label defined in another rule is also unknown here.
+A label defined in another rule is also unknown here. An unknown label uses the [undefined capture diagnostic](engine.md#2-grammars).
 
 ```jbogenbau
 %rule text

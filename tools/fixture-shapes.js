@@ -92,6 +92,8 @@ const treeEmissionAudit = object({
     ? [] : ["the audit reason must agree with its classification"],
   (v) => Object.keys(v).filter(key => !["rule", "unit", "status", "reason", ...auditEvidence.get(v.reason)].includes(key))
     .map(key => `audit reason ${v.reason} does not use ${key}`),
+  (v) => !["try-tier", "pending-forward-requirement"].includes(v.reason) && !has(v, "clause")
+    ? ["a clause classification needs its clause index"] : [],
   (v) => v.reason === "pending-forward-requirement" && (!has(v, "producer") || !has(v, "requirement"))
     ? ["a pending requirement needs its producer and name"] : [],
   (v) => v.reason === "consumer-of-exclusion" && !has(v, "emptied")
@@ -115,6 +117,7 @@ const treeEmissionExpectation = object({
   (v) => has(v, "at") && v.outcome !== "grammar"
     ? ["a source position requires a diagnostic that owns a position"] : [],
   treeEmissionEvidenceProblems,
+  (v) => auditClassificationProblems(v.audit ?? []),
 ]);
 const treeEmissionDomPaths = object({ json: string, cache: choice("hit", "miss") }, {
   supplied: treeEmissionExpectation,
@@ -229,6 +232,34 @@ function tierAuditProblems(entry) {
   return entry.consults?.length === entry.unit &&
     entry.consults.every((tier, index) => tier === index) && !has(entry, "producers")
     ? [] : ["a later tier lists all earlier tiers in order"];
+}
+
+function auditClassificationProblems(entries) {
+  const classifications = new Map();
+  const notes = new Set();
+  const problems = [];
+  for (const entry of entries) {
+    const { rule, unit, clause, reason, status, key, emptied, producer, requirement } = entry;
+    const identity = JSON.stringify([rule, unit, clause]);
+    if (reason !== "pending-forward-requirement") {
+      const classification = JSON.stringify([reason, status]);
+      const saved = classifications.get(identity);
+      if (saved !== undefined && saved !== classification) {
+        problems.push("an audit clause has one classification reason and status");
+      }
+      classifications.set(identity, classification);
+    }
+    const evidence = JSON.stringify([identity, reason, key, emptied, producer?.unit, producer?.bar, requirement]);
+    if (notes.has(evidence)) problems.push("an audit entry appears more than once");
+    notes.add(evidence);
+  }
+  for (const entry of entries) {
+    if (entry.reason === "pending-forward-requirement" &&
+        !classifications.has(JSON.stringify([entry.rule, entry.unit, entry.clause]))) {
+      problems.push("a pending requirement needs its clause or tier classification");
+    }
+  }
+  return problems;
 }
 const suppliedExpectation = object({}, { dom: record, error: object(coordinates), message: string }, [
   exactly("dom", "error"), (v) => has(v, "message") && !has(v, "error") ? ["message requires error"] : [],

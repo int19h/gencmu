@@ -4392,6 +4392,202 @@
           "cause": "The stitched rule has a bar outside a group."
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar occurs before the first group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "  | \"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar occurs before the first try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\" ≻ \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A header requires an ordinary body."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | (\"x\" ≻ \"y\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | @Unit ≻ \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A header requires an ordinary body."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | (@Unit ≻ \"y\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\" ≻ \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A header requires an ordinary body."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | (\"x\" ≻ \"y\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | @Unit ≻ \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A header requires an ordinary body."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | (@Unit ≻ \"y\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\" ≻ \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A header requires an ordinary body."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | (\"x\" ≻ \"y\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5370,6 +5566,202 @@
           "outcome": "accept"
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule emission clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule emission clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit) → {Result}",
+          "%warning \"example\"",
+          "%group:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups-preheader"
       }
     ]
   },
@@ -5602,6 +5994,175 @@
           "outcome": "accept"
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One group has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One try has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar follows the local conditions block."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | @Unit",
+          "  %conditions $.starts-input",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar follows the local conditions block."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar follows the local conditions block."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | @Unit",
+          "  %conditions $.starts-input",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar follows the local conditions block."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A bar follows the local conditions block."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | @Unit",
+          "  %conditions $.ends-input",
+          "%group:",
+          "  | @Unit"
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%try",
+          "  | @Unit",
+          "  %conditions $.ends-input",
+          "%try",
+          "  | @Unit"
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5679,6 +6240,56 @@
         "input": "x",
         "expect": {
           "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group has no bar."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A tier has no bar."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%extend-rule text",
+          "%group $b:"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An extension group has no bar."
         },
         "pending": "groups"
       }
@@ -5881,6 +6492,114 @@
           "outcome": "accept"
         },
         "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%group:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared conditions block occurs with just one group."
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared conditions block occurs with just one tier."
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%group:",
+          "  | @Unit",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%group:",
+          "  | @Unit",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%try",
+          "  | @Unit",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%try",
+          "  | @Unit",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups-preheader"
       }
     ]
   },
@@ -6055,6 +6774,87 @@
         "input": "xy",
         "expect": {
           "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%conditions $v.ends-input",
+          "%try",
+          "  | $v:\"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared condition has no applicable bar in the second tier."
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%conditions $v.ends-input",
+          "%group:",
+          "  | $v:\"x\"",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared condition has no applicable bar in the second group."
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%conditions $v.ends-input",
+          "%try",
+          "  | $v:\"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared condition has no applicable bar in the second tier."
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%conditions $v.ends-input",
+          "%group $a:",
+          "  | $v:\"x\"",
+          "%group $b:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An extension shared condition has no applicable bar in its second group."
         },
         "pending": "groups"
       }
@@ -7407,6 +8207,162 @@
           "cause": "The rule early-missing is undefined."
         },
         "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%conditions ¬$a.any()",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared condition reads a group label."
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%conditions ¬$a.any()",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An extension shared condition reads a group label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" piece<Late>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(piece<Late>)",
+          "%rule piece",
+          "%try",
+          "  | \"x\"",
+          "%try",
+          "  | \"x\" → {Late}"
+        ],
+        "input": "zx",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "raw"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(wrapper)",
+          "%rule wrapper choice<Plain>",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "zx",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "raw"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" piece<Late>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(piece<Late>)",
+          "%rule piece",
+          "%try",
+          "  | \"x\"",
+          "%try",
+          "  | \"x\" → {Late}"
+        ],
+        "input": "yx",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:\"x\"",
+          "  %conditions $x.parse(wrapper)",
+          "%rule wrapper choice<Plain>",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "yx",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -7446,7 +8402,9 @@
         "%ambiguity-resolution greedy",
         "%rule text",
         "%group $a:",
-        "  | \"x\" → {$a.any()? Seen}"
+        "  | \"x\"",
+        "%group $b:",
+        "  | \"y\" → {$a.any()? Seen}"
       ],
       "input": "x",
       "expect": {
@@ -7529,6 +8487,44 @@
           "outcome": "accept"
         },
         "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"y\" → {$a.any()? Seen}"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An alternative term reads a group label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | \"y\" → {$a.any()? Seen}"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An extension alternative term reads a sibling group label."
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -7594,6 +8590,44 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A group condition refers to its own label inside a guard."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group condition reads its own label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group condition in an extension reads its own label."
         },
         "pending": "groups"
       }
@@ -7747,6 +8781,13 @@
               "status": "listed",
               "reason": "missing-neighbor-comparisons",
               "clause": 0
+            },
+            {
+              "rule": "choice",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -7793,6 +8834,27 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "The group labels form a cycle after stitching."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $b.any()",
+          "%group $b:",
+          "  | \"y\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The group label dependencies form a cycle."
         },
         "pending": "groups"
       }
@@ -7886,6 +8948,97 @@
           "cause": "A rule reaches itself through a helper after a nullable prefix."
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | @Unit",
+          "  %conditions ¬$b.any()",
+          "%group $b:",
+          "  | item(@Unit) \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A template instance that reads a label reaches itself before reading a token."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | item(@Unit) \"y\"",
+          "%try",
+          "  | @Unit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A try template instance reaches itself before reading a token."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions ¬$b.any()",
+          "%group $b:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | text \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An extension adds a call back to a rule that reads a label before a token is read."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text piece",
+          "%rule piece",
+          "%group:",
+          "  | piece \"y\"",
+          "%group:",
+          "  | \"x\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "piece",
+                "span": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -7932,7 +9085,7 @@
       "expect": {
         "outcome": "grammar",
         "phase": "load",
-        "cause": "A local condition reads an unknown label."
+        "cause": "$a is captured by no alternative of text."
       },
       "pending": "groups"
     },
@@ -7953,7 +9106,7 @@
         "expect": {
           "outcome": "grammar",
           "phase": "load",
-          "cause": "A local condition reads a label from another rule."
+          "cause": "$a is captured by no alternative of text."
         },
         "pending": "groups"
       },
@@ -7988,6 +9141,61 @@
               ]
             }
           ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The name $a has no capture in the template instance."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The name $a is captured by no alternative of text."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$missing.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The name $missing is captured by no alternative of text."
         },
         "pending": "groups"
       }
@@ -8052,6 +9260,42 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "Two groups of one declaration use the same label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | $a:\"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A capture and a group label have the same name."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | $a:\"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A capture in an extension has the same name as a base group label."
         },
         "pending": "groups"
       }
@@ -9139,6 +10383,67 @@
           ]
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\"",
+          "  %conditions $a.span = $.span"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A span is requested from the label collection."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions $a.span = $.span"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A span is requested from the label collection in an extension."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%elision-only",
+          "%rule text",
+          "  piece [+T=\"ta\"]",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\" → {A}",
+          "%group:",
+          "  | \"x\" → {B}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%rule unused \"u\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -9305,7 +10610,7 @@
           "  %conditions",
           "    $g.any($r ↦ ($r.span = $.span ?",
           "      \"a\" ∈ \"a\".split($bad'value) |",
-          "      $.parse(loop)))",
+          "      $bad.parse(loop).any()))",
           "%rule loop A %conditions $.parse(loop)"
         ],
         "input": "x",
@@ -9338,7 +10643,222 @@
           "  %conditions",
           "    $g.any($r ↦ ($r.span = $.span ?",
           "      \"a\" ∈ \"a\".split($bad'value) |",
-          "      $.parse(loop)))",
+          "      $bad.parse(loop).any()))",
+          "%rule loop A %conditions $.parse(loop)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A query of loop re-enters itself on the same span."
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "A": true,
+              "value": ""
+            }
+          }
+        ],
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"d\"",
+          "  | \"d\" \"e\"",
+          "%group:",
+          "  | \"d\" \"e\"",
+          "  %conditions",
+          "    $a!($r ↦ ($r.span = $.span ? \"same\" | \"short\")).join() = \"shortsame\""
+        ],
+        "input": "de",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An order-dependent map reads a group label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"d\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ($a!($r ↦ \"x\")).any($s ↦ $s = \"x\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An ordered map reads a group label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"a\"",
+          "%group $b:",
+          "  | \"b\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions ($a ∩ $b).any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group label does not support intersection."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"a\"",
+          "%group $b:",
+          "  | \"b\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions ($a ∖ $b).any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group label does not support difference."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"a\"",
+          "%group $b:",
+          "  | \"b\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions ($a!($r ↦ \"x\")).any($s ↦ $s = \"x\")"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group label does not support map without a join."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"a\"",
+          "%group $b:",
+          "  | \"b\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $a.flags = {T}"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group label does not support flags."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"a\"",
+          "%group $b:",
+          "  | \"b\"",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $a.error-free.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group label does not support error-free."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $g:",
+          "  | A",
+          "  | faulty",
+          "%group:",
+          "  | $bad:A",
+          "  %conditions",
+          "    $g.any($r ↦ ($r.rank = $.rank ?",
+          "      \"a\" ∈ \"a\".split($bad'value) |",
+          "      $bad.parse(loop).any()))",
+          "%rule faulty A %error \"faulty\"",
+          "%rule loop A %conditions $.parse(loop)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A label member causes an empty split delimiter."
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "A": true,
+              "value": ""
+            }
+          }
+        ],
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $g:",
+          "  | faulty",
+          "  | A",
+          "%group:",
+          "  | $bad:A",
+          "  %conditions",
+          "    $g.any($r ↦ ($r.rank = $.rank ?",
+          "      \"a\" ∈ \"a\".split($bad'value) |",
+          "      $bad.parse(loop).any()))",
+          "%rule faulty A %error \"faulty\"",
           "%rule loop A %conditions $.parse(loop)"
         ],
         "input": "x",
@@ -9417,6 +10937,23 @@
             "reason": "try-tier",
             "consults": [
               0
+            ]
+          }
+        ],
+        "assertions": [
+          {
+            "path": "/error/token",
+            "equals": 1
+          },
+          {
+            "path": "/error/expected",
+            "equals": [
+              {
+                "terminal": "\"f\"",
+                "rules": [
+                  "text"
+                ]
+              }
             ]
           }
         ]
@@ -9759,6 +11296,81 @@
           ]
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule mixes group and try headers."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule mixes group and try headers."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | \"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule mixes group and try headers."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "%extend-rule text",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A try header follows a group header in the stitched rule."
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -9953,6 +11565,69 @@
           "outcome": "accept"
         },
         "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | @Unit",
+          "%extend-rule item(\"x\")",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An extension of a grouped template instance adds a bar without a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%conditions $.ends-input",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"y\"",
+          "%extend-rule piece",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups-preheader"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  item(\"x\") \"z\"",
+          "%rule item(@Unit)",
+          "%conditions $.ends-input",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"y\"",
+          "%extend-rule item(@Unit)",
+          "%group $a:",
+          "  | @Unit"
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups-preheader"
       }
     ]
   },
@@ -10020,6 +11695,45 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A rule of tries has an extension without a header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%try",
+          "  | @Unit",
+          "%extend-rule item(\"x\")",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule of tries has an extension."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%extend-rule text",
+          "%group:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule of tries has an extension."
         },
         "pending": "groups"
       }
@@ -10356,6 +12070,13 @@
               "status": "certified",
               "reason": "usable-witness",
               "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -10408,6 +12129,13 @@
               "unit": 1,
               "status": "certified",
               "reason": "usable-witness",
+              "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
               "clause": 0
             }
           ]
@@ -10469,6 +12197,13 @@
               "unit": 1,
               "status": "certified",
               "reason": "usable-witness",
+              "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
               "clause": 0
             }
           ]
@@ -10524,6 +12259,13 @@
               "status": "listed",
               "reason": "uncertified-form",
               "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -10576,6 +12318,13 @@
               "unit": 1,
               "status": "listed",
               "reason": "uncertified-form",
+              "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
               "clause": 0
             }
           ]
@@ -10638,6 +12387,13 @@
               "status": "listed",
               "reason": "uncertified-form",
               "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -10682,6 +12438,13 @@
               "unit": 1,
               "status": "listed",
               "reason": "missing-neighbor-comparisons",
+              "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
               "clause": 0
             }
           ]
@@ -10739,6 +12502,13 @@
               "status": "listed",
               "reason": "missing-neighbor-comparisons",
               "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -10787,6 +12557,13 @@
               "status": "listed",
               "reason": "missing-neighbor-comparisons",
               "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -10831,6 +12608,13 @@
               "unit": 1,
               "status": "listed",
               "reason": "uncertified-form",
+              "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
               "clause": 0
             }
           ]
@@ -10888,6 +12672,13 @@
               "status": "listed",
               "reason": "uncertified-form",
               "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
             }
           ]
         },
@@ -10935,6 +12726,13 @@
               "unit": 1,
               "status": "listed",
               "reason": "uncertified-form",
+              "clause": 0
+            },
+            {
+              "rule": "head",
+              "unit": 2,
+              "status": "listed",
+              "reason": "open-end",
               "clause": 0
             }
           ]
@@ -11352,6 +13150,411 @@
               ]
             }
           ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"y\"",
+          "  %conditions ¬$a.any($r ↦ \"p\" ∈ $r.needs)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A condition inspects an element of an opaque needs set."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | \"x\"",
+          "  %conditions ¬$a.any($r ↦ \"p\" ∈ $r.needs)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A condition in an extension inspects an element of an opaque needs set."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | $x:\"x\"",
+          "  %conditions $a.any($r ↦ $r'T)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate uses a key read on a reading."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | $x:\"x\"",
+          "  %conditions $a.any($r ↦ $r.children.any($n ↦ $n.present))"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate uses child access on a reading."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | $x:\"x\"",
+          "  %conditions $a.any($r ↦ $r ≅ $)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate uses structural comparison of two readings."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | $x:\"x\"",
+          "  %conditions $a.any($r ↦ $r.parse(\"x\").any())"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate uses a query on a reading."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | $x:\"x\"",
+          "  %conditions $a.any($r ↦ $r.span = $x.span)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A label predicate uses comparison of a reading span with an ordinary input window."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"x\"",
+          "  %conditions $.rank = $.rank",
+          "%rule unused",
+          "%group:",
+          "  | \"u\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .rank requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $.rank = $.rank"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .rank requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.rank = $.rank"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .rank requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | @Unit",
+          "  %conditions $.rank = $.rank"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .rank requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.rank = $.rank"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .rank requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"x\"",
+          "  %conditions $.needs = $.needs",
+          "%rule unused",
+          "%group:",
+          "  | \"u\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .needs requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $.needs = $.needs"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .needs requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.needs = $.needs"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .needs requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | @Unit",
+          "  %conditions $.needs = $.needs"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .needs requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.needs = $.needs"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .needs requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"x\"",
+          "  %conditions $.offers = $.offers",
+          "%rule unused",
+          "%group:",
+          "  | \"u\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .offers requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group:",
+          "  | \"x\"",
+          "  %conditions $.offers = $.offers"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .offers requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.offers = $.offers"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .offers requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text item(\"x\")",
+          "%rule item(@Unit)",
+          "%group:",
+          "  | @Unit",
+          "  %conditions $.offers = $.offers"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .offers requires a label predicate."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.offers = $.offers"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The reading property .offers requires a label predicate."
         },
         "pending": "groups"
       }

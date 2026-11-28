@@ -169,7 +169,7 @@ for (const [description, outside] of [
 
 for (const [key, value, message] of [
   ["trees", [{ stage: 0, nodes: [{ rule: "missing", span: [0, 1] }] }], /tree expectations need a chosen or ambiguous reading/],
-  ["audit", [{ rule: "missing", unit: 0, status: "listed", reason: "open-end" }], /audit expectations need a loaded pipeline/],
+  ["audit", [{ rule: "missing", unit: 0, status: "listed", reason: "open-end", clause: 0 }], /audit expectations need a loaded pipeline/],
 ]) {
   for (const location of ["main", "supplied"]) {
     test(`${location} load failure rejects ${key}`, () => {
@@ -346,6 +346,40 @@ test("a certified witness rejects pending-requirement evidence", () => {
   const errors = problems(draft).join("\n");
   assert.match(errors, /audit reason usable-witness does not use producer/);
   assert.match(errors, /audit reason usable-witness does not use requirement/);
+});
+
+test("each audit clause has one classification and a clause index", () => {
+  const draft = pair("groups-label-cycle");
+  const entry = draft.controls[0];
+  const witness = auditRecord(entry, "choice", 1, "usable-witness");
+  entry.expect.audit.push({ ...witness, status: "listed", reason: "open-end" });
+  assert.match(problems(draft).join("\n"), /an audit clause has one classification reason and status/);
+  entry.expect.audit.pop();
+  delete witness.clause;
+  assert.match(problems(draft).join("\n"), /a clause classification needs its clause index/);
+});
+
+test("an audit may give separate evidence under one classification", () => {
+  const draft = pair("groups-opaque-values");
+  const entry = draft.controls[6];
+  const difference = auditRecord(entry, "head", 1, "different-exports");
+  entry.expect.audit.push({ ...difference, key: "Other" });
+  assert.deepEqual(problems(draft), []);
+  entry.expect.audit.push({ ...difference });
+  assert.match(problems(draft).join("\n"), /an audit entry appears more than once/);
+});
+
+test("a pending audit note requires its clause or tier classification", () => {
+  const draft = pair("groups-mixed-headers");
+  for (const control of [2, 3]) {
+    const entry = draft.controls[control];
+    const audit = entry.expect.audit;
+    const note = auditRecord(entry, "piece", 1, "pending-forward-requirement");
+    assert.deepEqual(problems(draft), []);
+    entry.expect.audit = [note];
+    assert.match(problems(draft).join("\n"), /a pending requirement needs its clause or tier classification/);
+    entry.expect.audit = audit;
+  }
 });
 
 for (const phase of ["lowering", "recognition", "publication"]) {

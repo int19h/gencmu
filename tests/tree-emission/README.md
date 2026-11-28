@@ -62,13 +62,11 @@ Reading zero uses the stage's chosen table in `root` and `nodes`. Entry `i` of t
 
 For a chosen reading, compare each tree expectation with the chosen tree. For ambiguity, compare the expectations with distinct reported readings of that stage. The order of the expectations is immaterial.
 
-`audit` gives expected entries in the group safety audit. Each entry names its rule, zero-based group or tier index, classification and reason. An optional `clause` names the zero-based condition within its block. A producer uses the group or tier index and bar index.
+`audit` lists the expected records from the JavaScript [group safety audit](../../docs/engine.md#the-safety-audit). Each listed rule requires every entry for that rule. Compare the complete records for those rules in any order.
 
 An audit requires a loaded pipeline. A failure during lowering, recognition or publication can still give an audit. Each reason allows only the evidence that it describes.
 
-A pending requirement gives the producer and target name. An export difference gives its key. A dependent clause uses `emptied` for the group that the exclusion can empty.
-
-An ordinary entry for the first try tier lists its bars in `producers`. Each later tier lists the indices of all earlier tiers in `consults`. A separate pending requirement entry identifies the bar in `producer`.
+Each clause has one classification reason and status. A separate pending requirement note can accompany that classification. Use the fields in the audit table.
 
 ## Document paths
 
