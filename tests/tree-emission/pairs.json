@@ -4338,7 +4338,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4354,7 +4355,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A bar occurs before the first group header."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -4371,7 +4373,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A bar occurs before the first try header."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4387,7 +4390,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "The stitched rule has a bar outside a group."
-        }
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -4416,7 +4420,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4432,9 +4437,614 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A rule diagnostic clause follows a group header."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%error \"bad\"",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors",
+              "contains": {
+                "message": "bad"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%warning \"bad\"",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%suppress-warnings _",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule emission clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%emit",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%erased",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%error \"bad\"",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors",
+              "contains": {
+                "message": "bad"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%warning \"bad\"",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%suppress-warnings _",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule emission clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%emit",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%erased",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%error \"bad\"",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors",
+              "contains": {
+                "message": "bad"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%warning \"bad\"",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%suppress-warnings _",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule emission clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%emit",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a group header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%erased",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%error \"bad\"",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors",
+              "contains": {
+                "message": "bad"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
       {
         "source": [
           "%stage main",
@@ -4449,14 +5059,62 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A rule warning clause follows a try header."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "%group:",
+          "%warning \"bad\"",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%suppress-warnings _",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
           "  | \"x\"",
           "%emit"
         ],
@@ -4464,8 +5122,254 @@
         "expect": {
           "outcome": "grammar",
           "phase": "load",
-          "cause": "An output clause follows a group header."
-        }
+          "cause": "A rule emission clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%emit",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%erased",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "%error \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule diagnostic clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%error \"bad\"",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors",
+              "contains": {
+                "message": "bad"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "%warning \"bad\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%warning \"bad\"",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "%suppress-warnings _"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule warning suppression clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%suppress-warnings _",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "%emit"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule emission clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%emit",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A rule erasure clause follows a try header."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%erased",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -4494,7 +5398,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4511,8 +5416,194 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "One group has two local conditions blocks."
+      },
+      "pending": "groups"
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One group has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input, $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One group has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input, $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One group has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%extend-rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.starts-input, $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One try has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.starts-input, $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.starts-input",
+          "  %conditions $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "One try has two local conditions blocks."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | \"z\"",
+          "%redefine-rule text",
+          "%try",
+          "  | \"x\"",
+          "  %conditions $.starts-input, $.ends-input"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
-    }
+    ]
   },
   {
     "id": "groups-empty-group",
@@ -4538,7 +5629,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4552,7 +5644,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A group has no bar."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -4567,7 +5660,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A tier has no bar."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4585,7 +5679,8 @@
         "input": "x",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -4616,7 +5711,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4632,7 +5728,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A shared conditions block occurs with just one group."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -4649,7 +5746,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A shared conditions block occurs with just one tier."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4665,7 +5763,124 @@
         "input": "y",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"w\"",
+          "%extend-rule text",
+          "%conditions $.ends-input",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared conditions block occurs in an extension with just one group."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group $b:",
+          "  | \"w\"",
+          "%extend-rule text",
+          "%conditions $.ends-input",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"z\"",
+          "%redefine-rule text",
+          "%conditions $.ends-input",
+          "%group $a:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared conditions block occurs in a replacement with just one group."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"z\"",
+          "%redefine-rule text",
+          "%conditions $.ends-input",
+          "%group $a:",
+          "  | \"x\"",
+          "%group $b:",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"z\"",
+          "%redefine-rule text",
+          "%conditions $.ends-input",
+          "%try",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A shared conditions block occurs in a replacement with just one try."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"z\"",
+          "%redefine-rule text",
+          "%conditions $.ends-input",
+          "%try",
+          "  | \"x\"",
+          "%try",
+          "  | \"y\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -4696,7 +5911,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4714,7 +5930,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A shared condition has no applicable bar in the second group."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -4732,7 +5949,8 @@
         "input": "x",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4749,7 +5967,8 @@
         "input": "y",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4766,7 +5985,8 @@
         "input": "y",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4783,7 +6003,8 @@
         "input": "yz",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4798,8 +6019,44 @@
         ],
         "input": "y",
         "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"y\"",
+          "%group:",
+          "  | $v:\"x\"",
+          "  | \"y\" \"z\"",
+          "  %conditions $v.ends-input ∧ ¬$a.any()"
+        ],
+        "input": "yz",
+        "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | [$v:\"x\"] \"y\"",
+          "  %conditions $v.present ∧ ¬$a.any()"
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -4834,7 +6091,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -4852,7 +6110,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A shared condition reads a group label."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -4871,7 +6130,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A shared condition reads a group label inside a guard."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4903,7 +6163,8 @@
               }
             }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4926,7 +6187,8 @@
         "input": "yx",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -4949,7 +6211,8 @@
         "input": "zx",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/experimental",
@@ -4978,8 +6241,73 @@
                 "rule": "connective"
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "text",
+                  "span": [
+                    0,
+                    3
+                  ]
+                },
+                {
+                  "rule": "connective",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    1,
+                    3
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      3
+                    ]
+                  },
+                  "child": {
+                    "rule": "connective",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      3
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      1,
+                      3
+                    ]
+                  },
+                  "relation": "descendant"
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/experimental",
@@ -5008,8 +6336,79 @@
                 "rule": "connective"
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "text",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "fragment",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "ek",
+                  "span": [
+                    0,
+                    1
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "fragment",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  },
+                  "child": {
+                    "rule": "ek",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  }
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/experimental",
@@ -5049,8 +6448,195 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "text",
+                  "span": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    1,
+                    5
+                  ]
+                },
+                {
+                  "rule": "free",
+                  "span": [
+                    0,
+                    5
+                  ]
+                },
+                {
+                  "terminal": "TO",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "terminal": "TOI",
+                  "span": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "rule": "text",
+                  "span": [
+                    0,
+                    5
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    5,
+                    5
+                  ]
+                },
+                {
+                  "rule": "fragment",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "ek",
+                  "span": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      1,
+                      5
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TO",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TOI",
+                    "span": [
+                      5,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      5,
+                      5
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "fragment",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  },
+                  "child": {
+                    "rule": "ek",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  }
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/experimental",
@@ -5090,8 +6676,189 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "text",
+                  "span": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "rule": "connective",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "rule": "free",
+                  "span": [
+                    0,
+                    4
+                  ]
+                },
+                {
+                  "terminal": "TO",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "terminal": "TOI",
+                  "span": [
+                    4,
+                    4
+                  ]
+                },
+                {
+                  "rule": "text",
+                  "span": [
+                    0,
+                    4
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    4,
+                    4
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "connective",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      2,
+                      4
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TO",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      4
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TOI",
+                    "span": [
+                      4,
+                      4
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      4
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      4,
+                      4
+                    ]
+                  },
+                  "relation": "descendant"
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/experimental",
@@ -5131,8 +6898,195 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "text",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "free",
+                  "span": [
+                    0,
+                    3
+                  ]
+                },
+                {
+                  "terminal": "TO",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "terminal": "TOI",
+                  "span": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "rule": "text",
+                  "span": [
+                    0,
+                    5
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    3,
+                    5
+                  ]
+                },
+                {
+                  "rule": "fragment",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "ek",
+                  "span": [
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      3
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TO",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      3
+                    ]
+                  },
+                  "child": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      3
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TOI",
+                    "span": [
+                      2,
+                      3
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      3
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      3,
+                      5
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "fragment",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  },
+                  "child": {
+                    "rule": "ek",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  }
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/experimental",
@@ -5172,8 +7126,246 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "text",
+                  "span": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "rule": "connective",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    2,
+                    4
+                  ]
+                },
+                {
+                  "rule": "free",
+                  "span": [
+                    0,
+                    5
+                  ]
+                },
+                {
+                  "terminal": "TO",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "terminal": "TOI",
+                  "span": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "rule": "text",
+                  "span": [
+                    0,
+                    5
+                  ]
+                },
+                {
+                  "rule": "text-1",
+                  "span": [
+                    5,
+                    5
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "connective",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      4
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      2,
+                      4
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TO",
+                    "span": [
+                      0,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "text",
+                    "span": [
+                      1,
+                      4
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "terminal": "TOI",
+                    "span": [
+                      4,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "free",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "text",
+                    "span": [
+                      0,
+                      5
+                    ]
+                  },
+                  "child": {
+                    "rule": "text-1",
+                    "span": [
+                      5,
+                      5
+                    ]
+                  },
+                  "relation": "descendant"
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:(\"x\" \"y\")",
+          "  %conditions $x.parse(choice<Plain> …)",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "zxy",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "raw"
+              }
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  admitted | raw",
+          "%rule admitted",
+          "  \"y\" choice<Plain>",
+          "%rule raw",
+          "  \"z\" $x:(\"x\" \"y\")",
+          "  %conditions $x.parse(choice<Plain> …)",
+          "%rule choice",
+          "%group $a:",
+          "  | \"x\"",
+          "%group:",
+          "  | \"x\" → {Plain}",
+          "  %conditions $.ends-input, ¬$a.any($r ↦ $r.span = $.span)"
+        ],
+        "input": "zxy",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5204,7 +7396,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5219,7 +7412,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "An alternative term reads a group label."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -5235,7 +7429,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A statement term reads a group label."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5251,7 +7446,48 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A diagnostic message reads a group label."
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text",
+          "%emit",
+          "  ${$a.any()? Seen}",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "An emission reads a sibling group label."
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text",
+          "%emit",
+          "  ${$.ends-input? Seen}",
+          "%group $a:",
+          "  | \"z\"",
+          "%group:",
+          "  | \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5282,7 +7518,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5298,8 +7535,28 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A group condition reads its own label."
+      },
+      "pending": "groups"
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $.ends-input ∨ $a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A group condition refers to its own label inside a guard."
+        },
+        "pending": "groups"
       }
-    }
+    ]
   },
   {
     "id": "groups-label-cycle",
@@ -5355,7 +7612,8 @@
             }
           }
         ]
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5374,7 +7632,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "The group label dependencies form a cycle."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -5395,15 +7654,34 @@
         ],
         "input": "xy",
         "expect": {
-          "outcome": "rejected"
-        }
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "choice",
+              "unit": 1,
+              "status": "certified",
+              "reason": "usable-witness",
+              "clause": 0
+            },
+            {
+              "rule": "choice",
+              "unit": 2,
+              "status": "listed",
+              "reason": "consumer-of-exclusion",
+              "clause": 0,
+              "emptied": 1
+            }
+          ]
+        },
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  choice",
+          "  | \"t\" P",
+          "  | choice",
           "%rule choice",
           "%group $a:",
           "  | \"z\"",
@@ -5420,8 +7698,18 @@
         ],
         "input": "xy",
         "expect": {
-          "outcome": "rejected"
-        }
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "choice",
+              "unit": 1,
+              "status": "listed",
+              "reason": "missing-neighbor-comparisons",
+              "clause": 0
+            }
+          ]
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5441,7 +7729,31 @@
         "input": "xy",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | \"x\"",
+          "  %conditions $b.any()",
+          "%group $b:",
+          "  | \"y\"",
+          "%extend-rule text",
+          "%group $b:",
+          "  | \"z\"",
+          "  %conditions ¬$a.any()"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The group labels form a cycle after stitching."
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5472,7 +7784,8 @@
       "input": "yx",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5485,12 +7798,13 @@
         "%group $b:",
         "  | text \"y\""
       ],
-      "input": "x",
+      "input": "xy",
       "expect": {
         "outcome": "grammar",
         "phase": "load",
         "cause": "A rule that reads a label calls itself before reading a token."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -5508,7 +7822,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A rule of tries reaches itself before reading a token."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5528,7 +7843,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A rule reaches itself through a helper after a nullable prefix."
-        }
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5559,7 +7875,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5575,7 +7892,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A local condition reads an unknown label."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -5595,25 +7913,42 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A local condition reads a label from another rule."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  item(\"x\") item(\"y\")",
+          "  item(\"x\") \"w\" | item(\"z\") \"y\"",
           "%rule item(@Item)",
           "%group $a:",
           "  | @Item",
           "%group:",
-          "  | \"z\"",
-          "  %conditions ¬$a.any()"
+          "  | fallback",
+          "  %conditions ¬$a.any()",
+          "%rule fallback \"x\""
         ],
         "input": "xy",
         "expect": {
-          "outcome": "accept"
-        }
+          "outcome": "accept",
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "fallback",
+                  "span": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5641,7 +7976,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5656,7 +7992,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A capture and a group label have the same name."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -5674,7 +8011,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "Two groups of one declaration use the same label."
-        }
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5713,7 +8051,8 @@
       "input": "x",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5731,7 +8070,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A span is requested from the label collection."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -5750,7 +8090,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A label collection is used as a node value."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5775,7 +8116,8 @@
         "input": "xy",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5800,7 +8142,8 @@
         "input": "xy",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5822,7 +8165,8 @@
         "input": "x",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -5844,7 +8188,8 @@
         "input": "x",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/cll",
@@ -5874,8 +8219,121 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "selbri-4",
+                  "span": [
+                    1,
+                    6
+                  ]
+                },
+                {
+                  "rule": "joik",
+                  "span": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "terminal": "KE",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "selbri-3",
+                  "span": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "terminal": "KEhE",
+                  "span": [
+                    5,
+                    6
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "rule": "joik",
+                    "span": [
+                      2,
+                      3
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "terminal": "KE",
+                    "span": [
+                      3,
+                      4
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "rule": "selbri-3",
+                    "span": [
+                      4,
+                      5
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "terminal": "KEhE",
+                    "span": [
+                      5,
+                      6
+                    ]
+                  },
+                  "relation": "descendant"
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/cll",
@@ -5905,8 +8363,225 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "selbri-4",
+                  "span": [
+                    1,
+                    8
+                  ]
+                },
+                {
+                  "rule": "joik-jek",
+                  "span": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "rule": "selbri-5",
+                  "span": [
+                    3,
+                    8
+                  ]
+                },
+                {
+                  "rule": "selbri-6",
+                  "span": [
+                    3,
+                    8
+                  ]
+                },
+                {
+                  "rule": "tanru-unit",
+                  "span": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "terminal": "BO",
+                  "span": [
+                    6,
+                    7
+                  ]
+                },
+                {
+                  "rule": "selbri-6",
+                  "span": [
+                    7,
+                    8
+                  ]
+                },
+                {
+                  "rule": "tanru-unit-2",
+                  "span": [
+                    3,
+                    6
+                  ]
+                },
+                {
+                  "terminal": "KE",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "selbri-3",
+                  "span": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "terminal": "KEhE",
+                  "span": [
+                    5,
+                    6
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      8
+                    ]
+                  },
+                  "child": {
+                    "rule": "joik-jek",
+                    "span": [
+                      2,
+                      3
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      8
+                    ]
+                  },
+                  "child": {
+                    "rule": "selbri-5",
+                    "span": [
+                      3,
+                      8
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-6",
+                    "span": [
+                      3,
+                      8
+                    ]
+                  },
+                  "child": {
+                    "rule": "tanru-unit",
+                    "span": [
+                      3,
+                      6
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-6",
+                    "span": [
+                      3,
+                      8
+                    ]
+                  },
+                  "child": {
+                    "terminal": "BO",
+                    "span": [
+                      6,
+                      7
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-6",
+                    "span": [
+                      3,
+                      8
+                    ]
+                  },
+                  "child": {
+                    "rule": "selbri-6",
+                    "span": [
+                      7,
+                      8
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "tanru-unit-2",
+                    "span": [
+                      3,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "terminal": "KE",
+                    "span": [
+                      3,
+                      4
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "tanru-unit-2",
+                    "span": [
+                      3,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "rule": "selbri-3",
+                    "span": [
+                      4,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "tanru-unit-2",
+                    "span": [
+                      3,
+                      6
+                    ]
+                  },
+                  "child": {
+                    "terminal": "KEhE",
+                    "span": [
+                      5,
+                      6
+                    ]
+                  }
+                }
+              ]
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "pipeline": "lojban/cll",
@@ -5936,8 +8611,493 @@
                 ]
               }
             }
+          ],
+          "trees": [
+            {
+              "stage": 4,
+              "nodes": [
+                {
+                  "rule": "selbri-4",
+                  "span": [
+                    1,
+                    7
+                  ]
+                },
+                {
+                  "rule": "joik",
+                  "span": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "terminal": "KE",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "selbri-3",
+                  "span": [
+                    4,
+                    7
+                  ]
+                },
+                {
+                  "terminal": "KEhE",
+                  "span": [
+                    7,
+                    7
+                  ]
+                },
+                {
+                  "rule": "selbri-6",
+                  "span": [
+                    4,
+                    7
+                  ]
+                },
+                {
+                  "rule": "tanru-unit",
+                  "span": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "terminal": "BO",
+                  "span": [
+                    5,
+                    6
+                  ]
+                },
+                {
+                  "rule": "selbri-6",
+                  "span": [
+                    6,
+                    7
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "rule": "joik",
+                    "span": [
+                      2,
+                      3
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "terminal": "KE",
+                    "span": [
+                      3,
+                      4
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "rule": "selbri-3",
+                    "span": [
+                      4,
+                      7
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-4",
+                    "span": [
+                      1,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "terminal": "KEhE",
+                    "span": [
+                      7,
+                      7
+                    ]
+                  },
+                  "relation": "descendant"
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-6",
+                    "span": [
+                      4,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "rule": "tanru-unit",
+                    "span": [
+                      4,
+                      5
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-6",
+                    "span": [
+                      4,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "terminal": "BO",
+                    "span": [
+                      5,
+                      6
+                    ]
+                  }
+                },
+                {
+                  "parent": {
+                    "rule": "selbri-6",
+                    "span": [
+                      4,
+                      7
+                    ]
+                  },
+                  "child": {
+                    "rule": "selbri-6",
+                    "span": [
+                      6,
+                      7
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | whole",
+          "%group:",
+          "  | parts",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧ $r.rank ≤ $.rank)",
+          "%rule whole \"x\" \"y\" %error \"whole\"",
+          "%rule parts first second",
+          "%rule first \"x\" %error \"first\"",
+          "%rule second \"y\" %error \"second\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors/0",
+              "matches": {
+                "rule": "first",
+                "message": "first"
+              }
+            },
+            {
+              "path": "/error/errors/1",
+              "matches": {
+                "rule": "second",
+                "message": "second"
+              }
+            },
+            {
+              "path": "/error/errors/2",
+              "absent": true
+            }
+          ],
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "parts",
+                  "span": [
+                    0,
+                    2
+                  ]
+                },
+                {
+                  "rule": "first",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "second",
+                  "span": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | whole",
+          "%group:",
+          "  | parts",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule whole \"x\" \"y\" %error \"whole\"",
+          "%rule parts first second",
+          "%rule first \"x\" %error \"first\"",
+          "%rule second \"y\" %error \"second\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors/0",
+              "matches": {
+                "rule": "whole",
+                "message": "whole"
+              }
+            },
+            {
+              "path": "/error/errors/1",
+              "absent": true
+            }
+          ],
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "whole",
+                  "span": [
+                    0,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | faulty",
+          "%group:",
+          "  | clean",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧ $r.rank ≤ $.rank)",
+          "%rule faulty \"x\" %error \"faulty\"",
+          "%rule clean \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept",
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "clean",
+                  "span": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $a:",
+          "  | faulty",
+          "%group:",
+          "  | clean",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule faulty \"x\" %error \"faulty\"",
+          "%rule clean \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors/0",
+              "matches": {
+                "rule": "faulty",
+                "message": "faulty"
+              }
+            },
+            {
+              "path": "/error/errors/1",
+              "absent": true
+            }
+          ],
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "faulty",
+                  "span": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text faulty ≻ clean",
+          "%rule faulty \"x\" %error \"faulty\"",
+          "%rule clean \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept",
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "clean",
+                  "span": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            }
           ]
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece<Plain>",
+          "%rule piece",
+          "%group $b:",
+          "  | \"x\" \"y\" → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%group $a:",
+          "  | delayed",
+          "%rule delayed \"x\" last",
+          "%rule last \"y\""
+        ],
+        "input": "xy",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·selected",
+          "%elision-only",
+          "%rule text",
+          "  selected | competing",
+          "%rule selected piece<Short> [+T=\"ta\"]",
+          "%rule competing piece<Long>",
+          "%rule piece",
+          "%group $a:",
+          "  | long",
+          "%group:",
+          "  | short",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
+          "%rule long \"x\" T=\"ta\" → {Long}",
+          "%rule short \"x\" → {Short}"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept",
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "selected",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "short",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "terminal": "T",
+                  "span": [
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -5972,7 +9132,8 @@
       "input": "xy",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -5987,12 +9148,13 @@
         "  %conditions",
         "    $a!($r ↦ ($r.span = $.span ? \"same\" | \"short\")).join() = \"shortsame\""
       ],
-      "input": "x",
+      "input": "de",
       "expect": {
         "outcome": "grammar",
         "phase": "load",
         "cause": "An order-dependent map reads a group label."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -6002,18 +9164,28 @@
           "%rule text",
           "%group $g:",
           "  | ε",
-          "  | \"x\"",
+          "  | A",
           "%group:",
-          "  | \"x\"",
+          "  | $bad:A",
           "  %conditions",
-          "    $g.any($r ↦ $r.span = $.span ∨ \"v\" ∈ \"v\".split(($r.span = $.span ? \"v\" | \"\")))"
+          "    $g.any($r ↦ ($r.span = $.span ∨ \"v\" ∈ \"v\".split($bad'value)) ∧ $r.span = $.span)"
         ],
         "input": "x",
         "expect": {
           "outcome": "grammar",
           "phase": "recognition",
           "cause": "A label member causes an empty split delimiter."
-        }
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "A": true,
+              "value": ""
+            }
+          }
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -6021,19 +9193,29 @@
           "%ambiguity-resolution greedy",
           "%rule text",
           "%group $g:",
-          "  | \"x\"",
+          "  | A",
           "  | ε",
           "%group:",
-          "  | \"x\"",
+          "  | $bad:A",
           "  %conditions",
-          "    $g.any($r ↦ $r.span = $.span ∨ \"v\" ∈ \"v\".split(($r.span = $.span ? \"v\" | \"\")))"
+          "    $g.any($r ↦ ($r.span = $.span ∨ \"v\" ∈ \"v\".split($bad'value)) ∧ $r.span = $.span)"
         ],
         "input": "x",
         "expect": {
           "outcome": "grammar",
           "phase": "recognition",
           "cause": "A label member causes an empty split delimiter."
-        }
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "A": true,
+              "value": ""
+            }
+          }
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -6049,7 +9231,8 @@
         "input": "x",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6065,7 +9248,74 @@
         "input": "x",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $g:",
+          "  | ε",
+          "  | A",
+          "%group:",
+          "  | $bad:A",
+          "  %conditions",
+          "    $g.any($r ↦ ($r.span = $.span ?",
+          "      \"a\" ∈ \"a\".split($bad'value) |",
+          "      $.parse(loop)))",
+          "%rule loop A %conditions $.parse(loop)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A query of loop re-enters itself on the same span."
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "A": true,
+              "value": ""
+            }
+          }
+        ],
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%group $g:",
+          "  | A",
+          "  | ε",
+          "%group:",
+          "  | $bad:A",
+          "  %conditions",
+          "    $g.any($r ↦ ($r.span = $.span ?",
+          "      \"a\" ∈ \"a\".split($bad'value) |",
+          "      $.parse(loop)))",
+          "%rule loop A %conditions $.parse(loop)"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A query of loop re-enters itself on the same span."
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "A": true,
+              "value": ""
+            }
+          }
+        ],
+        "pending": "groups"
       }
     ]
   },
@@ -6100,8 +9350,31 @@
       ],
       "input": "def",
       "expect": {
-        "outcome": "rejected"
-      }
+        "outcome": "rejected",
+        "audit": [
+          {
+            "rule": "piece",
+            "unit": 0,
+            "status": "listed",
+            "reason": "try-tier",
+            "producer": {
+              "unit": 0,
+              "bar": 0
+            }
+          },
+          {
+            "rule": "piece",
+            "unit": 1,
+            "status": "listed",
+            "reason": "try-tier",
+            "producer": {
+              "unit": 0,
+              "bar": 0
+            }
+          }
+        ]
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -6118,7 +9391,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A rule mixes group and try headers."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -6137,7 +9411,8 @@
         "input": "def",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6154,24 +9429,59 @@
         "input": "def",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  piece \"f\"",
+          "  | piece \"f\"",
+          "  | \"t\" P",
           "%rule piece",
           "%try",
-          "  | \"d\"",
-          "  %conditions $.followed-by(P)",
+          "  | preferred",
           "%try",
-          "  | \"d\" \"e\""
+          "  | \"d\" Q",
+          "%rule preferred \"d\" %conditions $.followed-by(P)"
         ],
         "input": "d e f",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "piece",
+              "unit": 0,
+              "status": "listed",
+              "reason": "try-tier",
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              }
+            },
+            {
+              "rule": "piece",
+              "unit": 1,
+              "status": "listed",
+              "reason": "try-tier",
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              }
+            },
+            {
+              "rule": "piece",
+              "unit": 1,
+              "status": "listed",
+              "reason": "pending-forward-requirement",
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              },
+              "requirement": "P"
+            }
+          ]
         },
         "tokens": [
           {
@@ -6188,25 +9498,48 @@
             "text": "f",
             "props": {}
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  piece \"f\"",
+          "  | piece \"f\"",
+          "  | \"t\" P",
           "%rule piece",
           "%group $earlier:",
-          "  | \"d\"",
-          "  %conditions $.followed-by(P)",
+          "  | preferred",
           "%group:",
-          "  | \"d\" \"e\"",
-          "  %conditions ¬$earlier.any()"
+          "  | \"d\" Q",
+          "  %conditions ¬$earlier.any()",
+          "%rule preferred \"d\" %conditions $.followed-by(P)"
         ],
         "input": "d e f",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "piece",
+              "unit": 1,
+              "status": "listed",
+              "reason": "open-end",
+              "clause": 0
+            },
+            {
+              "rule": "piece",
+              "unit": 1,
+              "status": "listed",
+              "reason": "pending-forward-requirement",
+              "clause": 0,
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              },
+              "requirement": "P"
+            }
+          ]
         },
         "tokens": [
           {
@@ -6223,14 +9556,15 @@
             "text": "f",
             "props": {}
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  piece Q",
+          "  piece (P | Q)",
           "%rule piece",
           "%try",
           "  | preferred",
@@ -6241,7 +9575,40 @@
         ],
         "input": "d q",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "piece",
+              "unit": 0,
+              "status": "listed",
+              "reason": "try-tier",
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              }
+            },
+            {
+              "rule": "piece",
+              "unit": 1,
+              "status": "listed",
+              "reason": "try-tier",
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              }
+            },
+            {
+              "rule": "piece",
+              "unit": 1,
+              "status": "listed",
+              "reason": "pending-forward-requirement",
+              "producer": {
+                "unit": 0,
+                "bar": 0
+              },
+              "requirement": "P"
+            }
+          ]
         },
         "tokens": [
           {
@@ -6254,14 +9621,15 @@
               "Q": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  piece Q",
+          "  piece (P | Q)",
           "%rule piece",
           "%group $a:",
           "  | preferred",
@@ -6295,7 +9663,53 @@
               "Q": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "%try",
+          "  | faulty",
+          "%try",
+          "  | clean",
+          "%rule faulty \"x\" %error \"faulty\"",
+          "%rule clean \"x\""
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "reported",
+          "assertions": [
+            {
+              "path": "/error/errors/0",
+              "matches": {
+                "rule": "faulty",
+                "message": "faulty"
+              }
+            },
+            {
+              "path": "/error/errors/1",
+              "absent": true
+            }
+          ],
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "faulty",
+                  "span": [
+                    0,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -6329,7 +9743,8 @@
       "input": "yz",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -6346,7 +9761,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "An extension of a grouped rule adds a bar without a group header."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -6367,7 +9783,8 @@
         "input": "yz",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6386,7 +9803,8 @@
         "input": "yz",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6405,7 +9823,8 @@
         "input": "yz",
         "expect": {
           "outcome": "accept"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6426,7 +9845,65 @@
         "input": "yz",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "%redefine-rule piece",
+          "%group $a:",
+          "  | \"y\""
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "%redefine-rule piece",
+          "%group $a:",
+          "  | \"y\""
+        ],
+        "input": "yz",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  piece \"z\"",
+          "%rule piece",
+          "%group $a:",
+          "  | \"x\"",
+          "%extend-rule piece",
+          "%group $a:",
+          "  | \"y\""
+        ],
+        "input": "xz",
+        "expect": {
+          "outcome": "accept"
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -6456,7 +9933,8 @@
       "input": "y",
       "expect": {
         "outcome": "accept"
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -6474,7 +9952,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A rule of tries has an extension."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -6492,7 +9971,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A rule of tries has an extension without a header."
-        }
+        },
+        "pending": "groups"
       }
     ]
   },
@@ -6542,7 +10022,8 @@
             }
           }
         ]
-      }
+      },
+      "pending": "groups"
     },
     "malformed": {
       "source": [
@@ -6560,7 +10041,8 @@
         "outcome": "grammar",
         "phase": "load",
         "cause": "A condition inspects an element of an opaque needs set."
-      }
+      },
+      "pending": "groups"
     },
     "controls": [
       {
@@ -6579,7 +10061,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A comparison mixes needs and offers."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6597,7 +10080,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A condition inspects part of an opaque rank."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6615,7 +10099,8 @@
           "outcome": "grammar",
           "phase": "load",
           "cause": "A condition orders two spans."
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6637,14 +10122,17 @@
         "input": "xq",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  head<Plain> \"q\"",
+          "  | head<Plain> \"q\"",
+          "  | \"t\" P",
+          "  | offers target",
           "%rule head",
           "%group $rivals:",
           "  | offers",
@@ -6669,14 +10157,17 @@
               }
             }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution greedy",
           "%rule text",
-          "  head<Plain> \"q\"",
+          "  | head<Plain> \"q\"",
+          "  | \"t\" P",
+          "  | offers target",
           "%rule head",
           "%group $rivals:",
           "  | offers",
@@ -6692,7 +10183,8 @@
         "input": "xq",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6729,8 +10221,19 @@
                 "rule": "one"
               }
             }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "different-exports",
+              "clause": 0,
+              "key": "T"
+            }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6751,8 +10254,19 @@
         ],
         "input": "x",
         "expect": {
-          "outcome": "rejected"
-        }
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "different-exports",
+              "clause": 0,
+              "key": "T"
+            }
+          ]
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -6767,11 +10281,12 @@
           "  | plain",
           "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x q",
         "expect": {
@@ -6784,6 +10299,15 @@
                 "rule": "plain"
               }
             }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "certified",
+              "reason": "usable-witness",
+              "clause": 0
+            }
           ]
         },
         "tokens": [
@@ -6797,7 +10321,8 @@
               "Q": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -6812,11 +10337,12 @@
           "  | plain",
           "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x p",
         "expect": {
@@ -6825,6 +10351,15 @@
             {
               "path": "/error/reason",
               "equals": "tie"
+            }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "certified",
+              "reason": "usable-witness",
+              "clause": 0
             }
           ]
         },
@@ -6839,14 +10374,16 @@
               "P": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution leftmost-longest #·unused",
           "%rule text",
-          "  head",
+          "  | head",
+          "  | \"z\" P",
           "%rule head",
           "%group $a:",
           "  | preferred",
@@ -6854,11 +10391,12 @@
           "  | plain",
           "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x v",
         "expect": {
@@ -6868,8 +10406,21 @@
               "path": "/stages/0/nodes",
               "contains": {
                 "kind": "rule",
-                "rule": "preferred"
+                "rule": "observer",
+                "span": [
+                  0,
+                  2
+                ]
               }
+            }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "certified",
+              "reason": "usable-witness",
+              "clause": 0
             }
           ]
         },
@@ -6882,7 +10433,8 @@
             "text": "v",
             "props": {}
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -6897,11 +10449,12 @@
           "  | plain",
           "  %conditions $a.all($r ↦ ¬($r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers))",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x q",
         "expect": {
@@ -6914,6 +10467,15 @@
                 "rule": "plain"
               }
             }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "uncertified-form",
+              "clause": 0
+            }
           ]
         },
         "tokens": [
@@ -6927,7 +10489,8 @@
               "Q": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -6942,11 +10505,12 @@
           "  | plain",
           "  %conditions $a.all($r ↦ ¬($r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers))",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x p",
         "expect": {
@@ -6956,6 +10520,15 @@
               "path": "/error/reason",
               "equals": "tie"
             }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "uncertified-form",
+              "clause": 0
+            }
           ]
         },
         "tokens": [
@@ -6969,14 +10542,16 @@
               "P": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution leftmost-longest #·unused",
           "%rule text",
-          "  head",
+          "  | head",
+          "  | \"z\" P",
           "%rule head",
           "%group $a:",
           "  | preferred",
@@ -6984,11 +10559,12 @@
           "  | plain",
           "  %conditions $a.all($r ↦ ¬($r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers))",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x v",
         "expect": {
@@ -6998,8 +10574,21 @@
               "path": "/stages/0/nodes",
               "contains": {
                 "kind": "rule",
-                "rule": "preferred"
+                "rule": "observer",
+                "span": [
+                  0,
+                  2
+                ]
               }
+            }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "uncertified-form",
+              "clause": 0
             }
           ]
         },
@@ -7012,7 +10601,8 @@
             "text": "v",
             "props": {}
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -7027,15 +10617,25 @@
           "  | plain",
           "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x q",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "missing-neighbor-comparisons",
+              "clause": 0
+            }
+          ]
         },
         "tokens": [
           {
@@ -7048,7 +10648,8 @@
               "Q": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -7063,11 +10664,12 @@
           "  | plain",
           "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x p",
         "expect": {
@@ -7079,6 +10681,15 @@
                 "kind": "rule",
                 "rule": "preferred"
               }
+            }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "missing-neighbor-comparisons",
+              "clause": 0
             }
           ]
         },
@@ -7093,14 +10704,16 @@
               "P": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution leftmost-longest #·unused",
           "%rule text",
-          "  head",
+          "  | head",
+          "  | \"z\" P",
           "%rule head",
           "%group $a:",
           "  | preferred",
@@ -7108,15 +10721,25 @@
           "  | plain",
           "  %conditions ¬$a.any($r ↦ $r.span = $.span)",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x v",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "missing-neighbor-comparisons",
+              "clause": 0
+            }
+          ]
         },
         "tokens": [
           {
@@ -7127,7 +10750,8 @@
             "text": "v",
             "props": {}
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -7142,15 +10766,25 @@
           "  | plain",
           "  %conditions $a.all($r ↦ ¬($r.span = $.span))",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x q",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "uncertified-form",
+              "clause": 0
+            }
+          ]
         },
         "tokens": [
           {
@@ -7163,7 +10797,8 @@
               "Q": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -7178,11 +10813,12 @@
           "  | plain",
           "  %conditions $a.all($r ↦ ¬($r.span = $.span))",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x p",
         "expect": {
@@ -7194,6 +10830,15 @@
                 "kind": "rule",
                 "rule": "preferred"
               }
+            }
+          ],
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "uncertified-form",
+              "clause": 0
             }
           ]
         },
@@ -7208,14 +10853,16 @@
               "P": true
             }
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
           "%stage main",
           "%ambiguity-resolution leftmost-longest #·unused",
           "%rule text",
-          "  head",
+          "  | head",
+          "  | \"z\" P",
           "%rule head",
           "%group $a:",
           "  | preferred",
@@ -7223,15 +10870,25 @@
           "  | plain",
           "  %conditions $a.all($r ↦ ¬($r.span = $.span))",
           "%group:",
-          "  | \"x\" \"v\"",
+          "  | observer",
           "  %conditions $b.any()",
           "%rule preferred \"x\" %conditions $.followed-by(P)",
           "%rule plain \"x\"",
-          "%rule unused \"u\""
+          "%rule unused \"u\"",
+          "%rule observer \"x\" \"v\""
         ],
         "input": "x v",
         "expect": {
-          "outcome": "rejected"
+          "outcome": "rejected",
+          "audit": [
+            {
+              "rule": "head",
+              "unit": 1,
+              "status": "listed",
+              "reason": "uncertified-form",
+              "clause": 0
+            }
+          ]
         },
         "tokens": [
           {
@@ -7242,7 +10899,8 @@
             "text": "v",
             "props": {}
           }
-        ]
+        ],
+        "pending": "groups"
       },
       {
         "source": [
@@ -7278,7 +10936,8 @@
               "equals": "tie"
             }
           ]
-        }
+        },
+        "pending": "groups"
       },
       {
         "source": [
@@ -7308,7 +10967,344 @@
         "input": "xy#xy",
         "expect": {
           "outcome": "rejected"
-        }
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  | head<Plain> tail",
+          "  | \"z\" probe",
+          "%rule head",
+          "%group $a:",
+          "  | N \"y\"",
+          "%group:",
+          "  | \"x\" N → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule tail \"q\" %conditions $.preceded-by(N)",
+          "%rule probe \"z\" %conditions $.followed-by(N)"
+        ],
+        "input": "x y q",
+        "expect": {
+          "outcome": "accept",
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "head",
+                  "span": [
+                    0,
+                    2
+                  ]
+                },
+                {
+                  "terminal": "N",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "tail",
+                  "span": [
+                    2,
+                    3
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "parent": {
+                    "rule": "head",
+                    "span": [
+                      0,
+                      2
+                    ]
+                  },
+                  "child": {
+                    "terminal": "N",
+                    "span": [
+                      1,
+                      2
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "N": true
+            }
+          },
+          {
+            "text": "y",
+            "props": {
+              "N": true
+            }
+          },
+          {
+            "text": "q",
+            "props": {}
+          }
+        ],
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text",
+          "  | head<Plain> tail",
+          "  | \"z\" probe",
+          "%rule head",
+          "%group $a:",
+          "  | N \"y\"",
+          "%group:",
+          "  | \"x\" N → {Plain}",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs)",
+          "%rule tail \"q\" %conditions $.preceded-by(N)",
+          "%rule probe \"z\" %conditions $.followed-by(N)"
+        ],
+        "input": "x y q",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "x",
+            "props": {
+              "N": true
+            }
+          },
+          {
+            "text": "y",
+            "props": {
+              "N": true
+            }
+          },
+          {
+            "text": "q",
+            "props": {}
+          }
+        ],
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  $first:cell \"#\" $second:cell",
+          "%conditions",
+          "  $first'Marked ∧ ¬$second'Marked",
+          "%rule cell",
+          "  head $tail:tail → {$tail'Marked? Marked}",
+          "%rule tail",
+          "  | marked",
+          "  | ordinary",
+          "%rule marked \"y\" → {Marked}",
+          "%rule ordinary \"y\"",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule preferred \"x\" %conditions $.followed-by(marked)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "xy#xy",
+        "expect": {
+          "outcome": "ambiguous",
+          "assertions": [
+            {
+              "path": "/error/reason",
+              "equals": "tie"
+            }
+          ],
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "preferred",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "marked",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "plain",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "ordinary",
+                  "span": [
+                    4,
+                    5
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "plain",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "marked",
+                  "span": [
+                    1,
+                    2
+                  ]
+                },
+                {
+                  "rule": "plain",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "ordinary",
+                  "span": [
+                    4,
+                    5
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution leftmost-longest #·unused",
+          "%rule text",
+          "  $first:cell \"#\" $second:cell",
+          "%conditions",
+          "  ¬$first'Marked ∧ $second'Marked",
+          "%rule cell",
+          "  head $tail:tail → {$tail'Marked? Marked}",
+          "%rule tail",
+          "  | marked",
+          "  | ordinary",
+          "%rule marked \"y\" → {Marked}",
+          "%rule ordinary \"y\"",
+          "%rule head",
+          "%group $a:",
+          "  | preferred",
+          "%group:",
+          "  | plain",
+          "  %conditions ¬$a.any($r ↦ $r.span = $.span ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers)",
+          "%rule preferred \"x\" %conditions $.followed-by(marked)",
+          "%rule plain \"x\"",
+          "%rule unused \"u\""
+        ],
+        "input": "xy#xy",
+        "expect": {
+          "outcome": "ambiguous",
+          "assertions": [
+            {
+              "path": "/error/reason",
+              "equals": "tie"
+            }
+          ],
+          "trees": [
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "preferred",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "marked",
+                  "span": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "rule": "plain",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "ordinary",
+                  "span": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 0,
+              "nodes": [
+                {
+                  "rule": "plain",
+                  "span": [
+                    3,
+                    4
+                  ]
+                },
+                {
+                  "rule": "marked",
+                  "span": [
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "rule": "plain",
+                  "span": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "rule": "ordinary",
+                  "span": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "pending": "groups"
       }
     ]
   }

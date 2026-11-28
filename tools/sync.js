@@ -21,7 +21,7 @@
 // without `npm ci` in lib/js, it skips those checks, and --check fails. The
 // libraries' own reader of grammar blocks (lib/js/src/markdown.js), which
 // docs/engine.md specifies, reads the grammar, as every library does.
-import { syntaxEbnf } from "./notation-ebnf.js";
+import { sharedSyntaxEbnf } from "./notation-ebnf.js";
 import { manifestPath, notation50Resources } from "./notation50-resources.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -376,10 +376,10 @@ function generate50(grammar50) {
 
   const enginePath = "docs/engine.md";
   const engineText = fs.readFileSync(path.join(root, enginePath), "utf8");
-  const recognitionBlock = /(Recognition productions:\n\n```text\n)[\s\S]*?(\n```)/;
+  const recognitionBlock = /(Shared recognition productions:\n\n```text\n)[\s\S]*?(\n```)/;
   const syntaxPath = path.posix.join(path.posix.dirname(resources50.bundle.notation), "syntax.md");
-  const listing = syntaxEbnf(resources50.documents[syntaxPath].dom);
-  const listingText = `Recognition productions:\n\n\`\`\`text\n${listing}\n\`\`\`\n\n`;
+  const listing = sharedSyntaxEbnf(resources50.documents[syntaxPath].dom);
+  const listingText = `Shared recognition productions:\n\n\`\`\`text\n${listing}\n\`\`\`\n\n`;
   const conversionHeading = "### 9.3 Conversion and validation";
   if (!engineText.includes(conversionHeading)) throw new Error(`${enginePath}: missing conversion heading`);
   write(enginePath, recognitionBlock.test(engineText)

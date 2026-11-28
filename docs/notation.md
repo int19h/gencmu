@@ -81,7 +81,7 @@ A rule can give a bag term after an alternative or on the statement header. A te
 - `%emit` selects the output nodes.
 - `%erased` replaces emission and removes the occurrence from counted parts.
 
-Each trailing clause is optional and occurs at most once in this order.
+Each rule clause is optional and occurs at most once in this order. Plain rules put these clauses after the body. [Groups and tries](#groups-and-tries) put them before the first header.
 
 `--` outside a string starts a line comment, which ends at the next line ending or the end of the file.
 
@@ -431,18 +431,7 @@ A shared block is the `%conditions` block before the first header. Each clause i
 
 The shared condition applies to both bars. The local condition applies only to the second bar.
 
-The following forms use the terms from [the body grammar](engine.md#document-and-body-grammar). A group or tier holds an ordinary body. A ranked choice remains legal inside parentheses in an alternative, as in `| ("x" ≻ "y")`.
-
-```ebnf
-rule         = rule-keyword (rule-name | call)
-               ( "=" call
-               | (body | statement-term headed-body) rule-clauses
-               | [statement-term] rule-clauses (bar-group { bar-group } | bar-tier { bar-tier }) )
-rule-clauses = [conditions-clause] [diagnostic-clause]
-               [suppress-warnings-clause] [output-clause]
-bar-group    = "%group" [BINDING-TOKEN] ":" "|" ordinary-body [conditions-clause]
-bar-tier     = "%try" "|" ordinary-body [conditions-clause]
-```
+A group or tier holds an ordinary body. A ranked choice remains legal in parentheses inside an alternative, as in `| ("x" ≻ "y")`. See the [document and body grammar](engine.md#document-and-body-grammar).
 
 ### Extending grouped rules
 
@@ -464,7 +453,7 @@ Every added bar in a grouped rule needs a group header. A known name adds the ba
 
 On `yz`, the extension can read `y` because it has no condition on the end of its reading. The base condition still applies to `x`. To apply it to the added bar, write it in the extension.
 
-`%redefine-rule` replaces the groups along with the rest of the rule. Plain extensions use the ordinary form. A rule of tries rejects every extension. The loader applies the group rules to the assembled rule, with the clause scope of each declaration intact. See [Stitching documents](#stitching-documents).
+`%redefine-rule` replaces the groups along with the rest of the rule. Plain extensions use the ordinary form. A rule of tries rejects every extension. If an extension adds a group header to a plain rule, the base bars lack a header. The loader rejects that assembled rule. The loader applies the group rules to the assembled rule, with the clause scope of each declaration intact. See [Stitching documents](#stitching-documents).
 
 ### Groups and ranked choices
 
@@ -472,7 +461,7 @@ Groups let sibling alternatives compete within one rule. To move a nested ranked
 
 A splice preserves the output layout. Ranked choices also expose an opaque structural leaf and a restoration block. A group header supplies neither. If a consumer sees either view, the replacement interface must supply the same view. If the grammar cannot preserve an observed view, keep the ranked choice.
 
-A move requires the same admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. A condition that moves to group admission changes which proofs a query can see. An individual group bar can also use an arrow and its own gate. See [Ranked admission and structural seals](engine.md#ranked-admission-and-structural-seals).
+Before moving a site, compare admitted readings, raw query answers, trees and diagnostics in main recognition and reconstruction. The comparison must show the same results. A condition that moves to group admission loses its restriction on raw query proofs. An aligned query can gain an endpoint inside the former restoration block. An individual group bar can also use an arrow and its own gate. See [Ranked admission and structural seals](engine.md#ranked-admission-and-structural-seals).
 
 ## Feature gates
 
@@ -770,11 +759,11 @@ Every White_Space scalar except U+0020 requires an escape. A backslash remains l
 
 ## Expressions
 
-An expression computes one result. A bag, list, string, number, node, span, forest, pattern, truth value or function can be that result. The operator or method determines which types it accepts.
+An expression computes one result. The operator or method determines which types it accepts. [The operator table](engine.md#operators-and-truth) lists the ordinary types and the types for group comparisons.
 
-The apostrophe reads a key, and a dot calls a method. In `$x'value`, `value` is a key of the node. In `$x.span`, `span` is a method that returns the input window. A method with no argument positions omits parentheses. A method that accepts arguments requires parentheses, even for an empty argument list such as `.join()`.
+The apostrophe reads a key, and a dot calls a method. In `$x'value`, `value` is a key of the node. On a node, `.span` returns its input window. In a group predicate, the reading comparison `.span` gives physical boundaries in the recognition. See [Reading comparisons](#reading-comparisons). A method with no argument positions omits parentheses. A method that accepts arguments requires parentheses, even for an empty argument list such as `.join()`.
 
-A source string starts with a double quote. A dollar sign introduces a capture, bound argument, occurrence or constant. A lowercase name adjacent to `(` starts a template call in a grammar context. `$F(` starts a function call in an expression.
+A source string starts with a double quote. A dollar sign introduces a capture, bound argument, occurrence, group label or constant. A lowercase name adjacent to `(` starts a template call in a grammar context. `$F(` starts a function call in an expression.
 
 | Binding, strongest first | Form |
 | --- | --- |
@@ -807,6 +796,7 @@ Five positions convert their operands to truth. They are a condition clause, a g
 | Bag or key set | True where it has a present key. |
 | Forest | True where it has an eligible root. |
 | String, number, pattern or function | Type error. |
+| Group label, reading or its comparison value | Type error. Use an explicit test from [Reading comparisons](#reading-comparisons). |
 
 Comparisons keep the types of their operands. A map keeps the types of its results. A valued key with an empty list is false in a truth position even though `.has(k)` is true.
 
@@ -1055,7 +1045,7 @@ Inside a ranked option, local conditions can read its ready bindings. A late exp
 
 ## Conditions
 
-`%conditions` lists the truth tests that a reading must satisfy. When the required observations become ready, the parser evaluates the clause. Separate clauses let the parser evaluate their tests independently.
+`%conditions` lists the truth tests that a reading must satisfy. The parser evaluates an ordinary clause as soon as its observations are ready. A [clause that reads a group label](#group-conditions-and-labels) runs during admission. Separate clauses let the parser evaluate their tests independently.
 
 For each alternative, the loader simplifies known guards and capture presence tests. A shared clause applies where that alternative declares every remaining capture it names. A clause that applies nowhere is an error. An optional or repetition declares its slot even where it binds an empty list.
 
@@ -1209,9 +1199,9 @@ A group label is an unordered collection of surviving readings. A reading is one
 
 Only a local condition of another group in the same rule can read a label. A label is available in every reading of its rule. Guards and capture presence still decide which bars a clause applies to. A label adds no capture requirement.
 
-An ordinary condition also limits raw query proofs. A condition that reads a label limits admission, which decides which readings survive the call. A query of the rule sees the raw readings before that admission. See [Group admission and raw queries](engine.md#group-admission-and-raw-queries).
+An ordinary condition also limits raw query proofs. A condition that reads a label limits admission, which decides which readings survive the call. A query of the rule sees the raw readings before that admission. The grammar prose identifies each clause that controls admission, including a certified clause. See [Group admission and raw queries](engine.md#group-admission-and-raw-queries).
 
-A label supports `.any()` for existence, `.any(predicate)` for existence with a test, and `.all(predicate)` for a test on every member. Union `∪` combines two labels by proof identity. An empty label gives false for `.any` and true for `.all`. The engine evaluates a predicate for every member, because an error on any member is an error of the clause.
+A label permits `.any()` for existence, `.any(predicate)` for existence with a test, and `.all(predicate)` for a test on every member. Its only other operation is union. Union `∪` combines two labels by proof identity. An empty label gives false for `.any` and true for `.all`. The engine evaluates a predicate for every member. It reports the first reached error of the first failing member in the [canonical error order](engine.md#forests-and-deterministic-errors).
 
 ```jbogenbau
 %rule text
@@ -1248,9 +1238,9 @@ Ranks and the elements of both sets are opaque. A condition can compare those va
 %group:
   | "x" → {Plain}
   %conditions
-    ¬$preferred.any($r ↦ $r.span = $.span
-      ∧ $r.needs ⊆ $.needs ∧ $r.offers = $.offers
-      ∧ $r.rank ≤ $.rank)
+    ¬$preferred.any($r ↦ $r.span = $.span ∧
+      $r.needs ⊆ $.needs ∧ $r.offers = $.offers ∧
+      $r.rank ≤ $.rank)
 ```
 
 The last bar yields to a preferred reading over the same span that waits on a subset of its neighbor tests and offers identical facts. The same preferred reading must also rank at least as well. The rank compares source blame, errors without a source and total errors, in that order.
@@ -1513,7 +1503,7 @@ A valid predicate can fail while the engine evaluates a member. The following ru
     $g.any($r ↦ $r.span = $.span ∨ "v" ∈ "v".split(($r.span = $.span ? "v" | "")))
 ```
 
-The error takes precedence over the true result. The result is the same in either order of the label members.
+The error takes precedence over the true result. If several members fail, the engine selects the error in the canonical order. Member discovery order has no effect.
 
 ### Fixed-window suffix queries
 
@@ -2041,7 +2031,7 @@ A statement term can hold entries common to its alternatives. If an alternative 
 
 A comment on a whole definition stands on its own lines before the definition. A comment on one alternative or entry goes on its own lines immediately before that part. Keep comments off header and alternative lines. A comment between a header and the first alternative or entry describes that part.
 
-Before factoring shared bodies, gates or terms, make sure that the result preserves bindings, writes, primary selection and reading order. A shared header term applies before every alternative term. If a moved term suppresses the plain symbol copy, keep a primary. If grouping preserves the result, combine adjacent bodies with matching gates and terms. If an identical first or last item can move without changing bindings, put it outside the group. Put a sole alternative after a bare header without a leading bar.
+Before factoring shared bodies, gates or terms, make sure that the result preserves bindings, writes, primary selection and reading order. A shared header term applies before every alternative term. If a moved term suppresses the plain symbol copy, keep a primary. If grouping preserves the result, combine adjacent bodies with matching gates and terms. If an identical first or last item can move without changing bindings, put it outside the group. For a plain rule without a statement term, put a sole alternative after the header without a leading bar. Write a bar before every alternative under `%group` or `%try`. Indent its conditions under the same header.
 
 If grouping alters the meaning or order of table rows, keep them separate. The following fragment groups two spellings on each row and preserves the complete vowel's bag through a primary.
 

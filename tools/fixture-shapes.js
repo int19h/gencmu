@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { UnicodeTable } from "../lib/js/src/unicode.js";
+import { groupHeader } from "./tree-emission-pending.js";
 
 const string = "string", boolean = "boolean", any = "any", record = "record";
 const nonempty = { pattern: /\S/u };
@@ -59,16 +60,43 @@ const treeEmissionReference = object({
   path: memberPointer,
   target: { tuple: ["path-index", choice(0, 1, 2), natural] },
 }, {}, [(v) => v.target[0] === -1 && v.target[1] !== 0 ? ["an origin reference uses reading zero"] : []]);
+const treeEmissionNode = object({ span: pair }, { rule: nonempty, terminal: nonempty }, [
+  exactly("rule", "terminal"),
+]);
+const treeEmissionEdge = object({ parent: treeEmissionNode, child: treeEmissionNode }, {
+  relation: choice("descendant"),
+});
+const treeEmissionTree = object({ stage: natural, nodes: caseList(treeEmissionNode) }, {
+  edges: caseList(treeEmissionEdge),
+});
+const treeEmissionAudit = object({
+  rule: nonempty, unit: natural, status: choice("certified", "listed"),
+  reason: choice("usable-witness", "missing-neighbor-comparisons", "different-exports",
+    "uncertified-form", "open-end", "try-tier", "pending-forward-requirement", "consumer-of-exclusion"),
+}, {
+  clause: natural, producer: object({ unit: natural, bar: natural }),
+  requirement: nonempty, emptied: natural, key: nonempty,
+}, [
+  (v) => (v.status === "certified") === (v.reason === "usable-witness")
+    ? [] : ["the audit reason must agree with its classification"],
+  (v) => v.reason === "pending-forward-requirement" && (!has(v, "producer") || !has(v, "requirement"))
+    ? ["a pending requirement needs its producer and name"] : [],
+  (v) => v.reason === "consumer-of-exclusion" && !has(v, "emptied")
+    ? ["a consumer entry needs the group that can become empty"] : [],
+  (v) => v.reason === "different-exports" && !has(v, "key") ? ["an export difference needs its key"] : [],
+]);
+const treeEmissionError = ["grammar", "invalid-dom", "invalid-result"];
 const treeEmissionExpectation = object({
-  outcome: choice("accept", "rejected", "ambiguous", "grammar", "dom", "invalid-dom", "invalid-result"),
+  outcome: choice("accept", "rejected", "ambiguous", "reported", ...treeEmissionError, "dom"),
 }, {
   phase: choice("load", "lowering", "recognition", "publication", "decode"),
   cause: nonempty, at: object(coordinates), roundTrip: choice(true),
   assertions: caseList(treeEmissionAssertion), references: caseList(treeEmissionReference),
+  trees: caseList(treeEmissionTree), audit: caseList(treeEmissionAudit),
 }, [
-  together("phase", "cause"),
-  (v) => ["grammar", "invalid-dom", "invalid-result"].includes(v.outcome) === has(v, "cause")
-    ? [] : ["only error outcomes require phase and cause"],
+  (v) => treeEmissionError.includes(v.outcome)
+    ? has(v, "phase") && has(v, "cause") ? [] : ["a negative case needs phase and cause"]
+    : has(v, "phase") || has(v, "cause") ? ["only negative cases name phase and cause"] : [],
   (v) => has(v, "at") && v.outcome !== "grammar"
     ? ["a source position requires a diagnostic that owns a position"] : [],
 ]);
@@ -93,6 +121,7 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
   source: caseList(string), document: string, pipeline: nonempty, overlay: caseList(string),
   resultJson: string, domJson: string, domPaths: treeEmissionDomPaths, input: string, options: treeEmissionOptions,
   tokens: list(treeEmissionCaller),
+  pending: choice("groups"),
 }, [
   exactly("source", "document", "pipeline", "resultJson", "domJson"),
   (v) => has(v, "overlay") && !has(v, "pipeline") ? ["an overlay requires a bundled pipeline"] : [],
@@ -106,6 +135,8 @@ const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
     ? ["alternate DOM paths require source or a document"] : [],
   (v) => has(v, "document") && v.domPaths?.cache === "hit" && v.expect.outcome !== "dom"
     ? ["a document cache hit requires a decoded DOM"] : [],
+  (v) => v.pending === "groups" && groupHeader(v.source ?? v.overlay ?? v.document?.split(/\r?\n/u) ?? []) < 0
+    ? ["a pending groups case needs a group or try header"] : [],
   treeEmissionOutcomeProblems,
 ]);
 const treeEmissionPair = object({
@@ -119,7 +150,7 @@ const treeEmissionPair = object({
   malformed: treeEmissionCase,
 }, { bundledSource: nonempty, controls: caseList(treeEmissionCase) }, [
   (v) => has(v, "bundledSource") && !has(v.valid, "pipeline") ? ["bundledSource requires a bundled pipeline"] : [],
-  (v) => ["accept", "rejected", "ambiguous", "dom"].includes(v.valid.expect.outcome)
+  (v) => ["accept", "rejected", "ambiguous", "reported", "dom"].includes(v.valid.expect.outcome)
     ? [] : ["the valid case requires a valid grammar or document"],
   (v) => ["grammar", "invalid-dom", "invalid-result"].includes(v.malformed.expect.outcome)
     ? [] : ["the malformed case requires an invalid grammar, document or result"],
@@ -143,7 +174,7 @@ function treeEmissionOutcomeProblems(value) {
   const { expect } = value;
   const { outcome, phase } = expect;
   const parse = has(value, "source") || has(value, "pipeline");
-  const resultOutcome = ["accept", "rejected", "ambiguous"].includes(outcome);
+  const resultOutcome = ["accept", "rejected", "ambiguous", "reported"].includes(outcome);
   const compatible = parse
     ? resultOutcome || (outcome === "grammar" && phase !== "decode")
     : has(value, "document")
@@ -163,6 +194,10 @@ function treeEmissionOutcomeProblems(value) {
   if ((has(expect, "references") || has(expect, "roundTrip")) && !result) {
     problems.push("references and roundTrip need a result");
   }
+  if (has(expect, "trees") && !["accept", "ambiguous", "reported"].includes(outcome)) {
+    problems.push("tree expectations need a chosen or ambiguous reading");
+  }
+  if (has(expect, "audit") && !resultOutcome) problems.push("audit expectations need a loaded pipeline");
   return problems;
 }
 const suppliedExpectation = object({}, { dom: record, error: object(coordinates), message: string }, [

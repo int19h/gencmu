@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { after, test } from "node:test";
 import { createDifferential } from "./differential.js";
+import { pendingGroupSyntax } from "../tree-emission-pending.js";
 
 const fixture = new URL("../../tests/tree-emission/pairs.json", import.meta.url);
 const pairs = JSON.parse(fs.readFileSync(fixture, "utf8"));
@@ -71,6 +72,13 @@ for (const pair of pairs) {
     const markdown = entry.document ?? ["```jbogenbau", ...lines, "```"].join("\n");
     const id = `${pair.id}/${name}`;
     test(id, () => {
+      if (entry.pending === "groups") {
+        const source = entry.document ? entry.document.split(/\r?\n/u) : lines;
+        const document = `${id}.md`;
+        assert.throws(() => compiler.compileDocument(markdown, document), error =>
+          pendingGroupSyntax(error, source, document, entry.document ? 0 : 1));
+        return;
+      }
       const pattern = sourceErrors.get(id);
       if (pattern) {
         assert.throws(() => compiler.compileDocument(markdown, `${id}.md`), error =>
