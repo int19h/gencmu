@@ -72,8 +72,8 @@ export declare class Stage50 {
         evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
     }>;
-    /** @type {((name: string) => import("./evaluate.js").Vocabulary) | undefined} the suppliers of each classifier, from the static evaluator */
-    vocabulary: ((name: string) => import("./evaluate.js").Vocabulary) | undefined;
+    /** @type {((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined} the vocabulary of each receiver of .classify */
+    vocabulary: ((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
     probe: any;
     instanceNames: {

@@ -63,14 +63,14 @@ export type StageData = {
      */
     lateQuery?: (kind: string, node: any, scope: any) => any;
     /**
-     * the classes that some version of a classifier can supply
+     * the vocabulary of a receiver of .classify, by its
+     * constant name or its closed expression
      */
-    vocabulary?: (name: string) => Vocabulary;
+    vocabulary?: (receiver: any, scope?: any) => Vocabulary | undefined;
 };
 export type Vocabulary = {
-    name: string;
-    names: Set<string>;
-    open: boolean;
+    scope: string;
+    has: (name: string) => boolean;
 };
 /**
  * What an expression can read of its stage.
@@ -81,11 +81,12 @@ export type Vocabulary = {
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
- * @property {(name: string) => Vocabulary} [vocabulary] the classes that some version of a classifier can supply
+ * @property {(receiver: any, scope?: any) => Vocabulary | undefined} [vocabulary] the vocabulary of a receiver of .classify, by its
+ *   constant name or its closed expression
  */
 /**
- * @typedef {{name: string, names: Set<string>, open: boolean}} Vocabulary the classes that the versions of a classifier can
- *   supply, as the static evaluator gives them, where the loader does not refuse the table
+ * @typedef {{scope: string, has: (name: string) => boolean}} Vocabulary the names that a possible supplier of a receiver of
+ *   .classify gives, which each reference of its table names, and how a message names their scope
  */
 /**
  * @param {any} description
@@ -279,14 +280,14 @@ export declare class Evaluator {
  * string or list holds it, and the keys whose key set names a class found.
  * @param {Bag} lexicon
  * @param {string} spelling
- * @param {Vocabulary} [vocabulary] the suppliers of the table's versions, which each reference names
+ * @param {Vocabulary} [vocabulary] the vocabulary of the receiver, which each reference names
  */
 export declare function classify(lexicon: Bag, spelling: string, vocabulary?: Vocabulary): Bag;
 /**
  * The index of an effective classifier table. The evaluator and the
  * recognizer both read it, so they give each string the same classes.
  * @param {Bag} lexicon
- * @param {Vocabulary} [vocabulary] the suppliers of the table's versions, which each reference names
+ * @param {Vocabulary} [vocabulary] the vocabulary of the receiver, which each reference names
  */
 export declare function classIndex(lexicon: Bag, vocabulary?: Vocabulary): ClassIndex;
 /**
@@ -304,7 +305,7 @@ export declare class ClassIndex {
     answers: Map<string, string[]>;
     /**
      * @param {Bag} lexicon
-     * @param {Vocabulary} [vocabulary] the suppliers of the table's versions, which each reference names (engine §2, "Classification")
+     * @param {Vocabulary} [vocabulary] the vocabulary of the receiver, which each reference names (engine §2, "Classification")
      */
     constructor(lexicon: Bag, vocabulary?: Vocabulary);
     /**

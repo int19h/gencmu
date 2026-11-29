@@ -1,5 +1,6 @@
 import { GencmuError } from "../errors.js";
 import { Definitions } from "./definitions.js";
+import { Bag } from "./bag.js";
 import { StaticEvaluator, WAITS } from "./static.js";
 /**
  * The forms that the stage cannot yet run after the choice of a parse, in
@@ -65,6 +66,18 @@ export declare class StageCheck {
         argument: any;
         env: import("./static.js").Env;
         at: any;
+    }[];
+    /** @type {{receiver: any, env: {self: VersionSite | null, document: string | undefined}, label: {name: string, scope: string}}[]} the classifier tables that wait for the invocation */
+    stagedTables: {
+        receiver: any;
+        env: {
+            self: VersionSite | null;
+            document: string | undefined;
+        };
+        label: {
+            name: string;
+            scope: string;
+        };
     }[];
     /**
      * @param {Map<string, {record: any, document: string}[]>} constants
@@ -340,34 +353,77 @@ export declare class StageCheck {
     /** @param {any} rules */
     classifiers(rules: any): void;
     /**
-     * Checks the table that a computed receiver of .classify gives, where the
-     * static evaluator knows it as a closed bag. A table that a node, an item
-     * or a parameter gives is not closed, so the check leaves it to the
-     * index that the stage builds (docs/engine.md, "Classification").
-     * @param {any} node
-     * @param {VersionSite | null} self
+     * Checks one receiver of .classify.
+     * @param {{receiver: any, self: VersionSite | null, document: string | undefined, bound: string[], at: any}} use
+     */
+    classifierUse({ receiver, self, document, bound, at }: {
+        receiver: any;
+        self: VersionSite | null;
+        document: string | undefined;
+        bound: string[];
+        at: any;
+    }): void;
+    /**
+     * Whether a possible supplier of a receiver gives a name.
+     * @param {any} receiver
      * @param {string | undefined} document
+     * @param {string} name
      */
-    computedTable(node: any, self: VersionSite | null, document: string | undefined): void;
+    supplied(receiver: any, document: string | undefined, name: string): boolean;
     /**
-     * Checks the effective table of one version of a classifier.
-     * @param {VersionSite} site
+     * Checks the exact table of a closed receiver: each effective class holds a
+     * string, a list of strings or a key set of bare references, and each
+     * reference names a class of the vocabulary of the receiver. True where
+     * the table passes, and WAITS where a class reads $INPUTS or a gate, which
+     * the stage then checks at the invocation. A class whose evaluation fails
+     * keeps its failure for the demand that reaches it.
+     * @param {any} receiver
+     * @param {{self: VersionSite | null, document: string | undefined}} env
+     * @param {{name: string, scope: string}} label
+     * @param {any} table the lazy runtime value
+     * @returns {true | typeof WAITS}
      */
-    classifierTable(site: VersionSite): void;
+    exactTable(receiver: any, env: {
+        self: VersionSite | null;
+        document: string | undefined;
+    }, label: {
+        name: string;
+        scope: string;
+    }, table: any): true | typeof WAITS;
     /**
-     * Checks the effective entries of a classifier table, and its references
-     * against the names that its supply holds.
+     * The fault of one class of an exact table, or null: a bare class, a
+     * list of other than strings, a payload of another kind, a valued
+     * reference, or a reference outside the vocabulary of the receiver.
+     * @param {any} receiver
+     * @param {string | undefined} document
+     * @param {{name: string, scope: string}} label
+     * @param {Bag} table
+     * @param {string} key
+     * @returns {GencmuError | null}
+     */
+    classFault(receiver: any, document: string | undefined, label: {
+        name: string;
+        scope: string;
+    }, table: Bag, key: string): GencmuError | null;
+    /**
+     * The tables that wait for the invocation, which the stage checks with the
+     * permissions and gates of each invocation, before recognition.
+     * @returns {GencmuError[]}
+     */
+    tableFailures(): GencmuError[];
+    /**
+     * Checks the effective entries of a classifier table that the symbolic
+     * value gives, and its references against the vocabulary of its receiver.
      * @param {import("./static.js").Value} value
-     * @param {string} label how a message names the table
-     * @param {{names: Set<string>, open: boolean}} supply
+     * @param {{name: string, scope: string}} names how a message names the table
+     * @param {(name: string) => boolean} supplied whether the vocabulary holds a name
      * @param {string | undefined} versionDocument
      * @param {any} versionAt
-     * @param {boolean} versions whether the supply covers the versions of a constant
      */
-    tableEntries(value: import("./static.js").Value, label: string, supply: {
-        names: Set<string>;
-        open: boolean;
-    }, versionDocument: string | undefined, versionAt: any, versions: boolean): void;
+    tableEntries(value: import("./static.js").Value, names: {
+        name: string;
+        scope: string;
+    }, supplied: (name: string) => boolean, versionDocument: string | undefined, versionAt: any): void;
     /**
      * Whether a splat of a statement can give the key value, as the static
      * evaluator gives its source: an entry for value with some state, or keys
@@ -378,19 +434,6 @@ export declare class StageCheck {
      * @param {string | undefined} document
      */
     splatMayWriteValue(node: any, document: string | undefined): "waits" | boolean;
-    /**
-     * The classes that some version of a classifier can supply, before gates
-     * and deletions, as the static evaluator gives them: the keys of writes,
-     * bare entries and copies, also through constants, calls and splats, and
-     * through each set operation by its operator. The supply is open where a
-     * part of a version is computed.
-     * @param {string} name
-     * @returns {{names: Set<string>, open: boolean}}
-     */
-    classNames(name: string): {
-        names: Set<string>;
-        open: boolean;
-    };
     /**
      * The checks of the stage over the static evaluator of one invocation,
      * which give the proofs that wait for it.

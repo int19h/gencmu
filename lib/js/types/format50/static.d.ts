@@ -22,8 +22,6 @@ export type StaticKey = {
 export type StaticBag = {
     keys: Map<string, StaticKey>;
     open: boolean;
-    suppliers: Set<string>;
-    suppliersOpen: boolean;
     permission: Permission;
     bare: boolean;
     names: ((name: string) => boolean) | null;
@@ -83,10 +81,10 @@ export type Env = {
  *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it, and
  *   the entry of the bag being built that gives it
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
- * @typedef {{keys: Map<string, StaticKey>, open: boolean, suppliers: Set<string>, suppliersOpen: boolean, permission: Permission, bare: boolean,
+ * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean,
  *   names: ((name: string) => boolean) | null}} StaticBag
- *   a bag: its keys, whether keys that it does not list can stand in it, the keys that it can supply before gates and
- *   deletions, whether it can hold an engine membership that no node gives, and whether a key that it does not list
+ *   a bag: its keys, whether keys that it does not list can stand in it, whether it can hold an engine membership that
+ *   no node gives, and whether a key that it does not list
  *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
  *   not every name can stand there
  * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
@@ -147,6 +145,22 @@ export declare const SPAN_VALUED: Set<string>;
 export declare const TRUTH_METHODS: Set<string>;
 export declare const BAG_METHODS: Set<string>;
 export declare const STRING_METHODS: Set<string>;
+export type SupplyEnv = {
+    document?: string;
+    names: Map<string, {
+        node: any;
+        env: SupplyEnv;
+    }>;
+    item?: {
+        node: any;
+        env: SupplyEnv;
+    };
+};
+/**
+ * The bindings of a supplier query: the document, each parameter of a
+ * function body with its actual, and the item.
+ * @typedef {{document?: string, names: Map<string, {node: any, env: SupplyEnv}>, item?: {node: any, env: SupplyEnv}}} SupplyEnv
+ */
 /**
  * The signal that an exact evaluation reached a fact of the invocation: the
  * permission set $INPUTS or a feature gate of the stage. Such a value waits
@@ -206,6 +220,8 @@ export declare class StaticEvaluator {
         record: any;
         document: string;
     }[]>;
+    /** @type {(name: string) => boolean} whether a name can stand in the permission set $INPUTS of the stage, in some invocation */
+    inputNames: (name: string) => boolean;
     /** @type {{features: Set<string>, inputs: () => Bag} | undefined} the permissions and gates of one invocation, where the evaluator has them */
     specialization: {
         features: Set<string>;
@@ -324,6 +340,67 @@ export declare class StaticEvaluator {
         inputs: () => Bag;
     }): StaticEvaluator;
     /**
+     * Whether an expression can supply the key of a name: a possible supplier
+     * of a classifier (docs/notation.md, "Classifiers"). The answer is an
+     * upper bound before gates, guards, deletions and specialization, and the
+     * least fixed point over constants, calls and payloads. A constant counts
+     * each of its versions. A reference payload supplies no key of the bag
+     * that holds it. The answer never gives a value.
+     * @param {any} node
+     * @param {SupplyEnv} env
+     * @param {string} name
+     * @param {Set<any>} [active] the expressions under way, which a cycle reads as no supplier
+     * @returns {boolean}
+     */
+    supplies(node: any, env: SupplyEnv, name: string, active?: Set<any>): boolean;
+    /**
+     * @param {any} node
+     * @param {SupplyEnv} env
+     * @param {string} name
+     * @param {Set<any>} active
+     * @returns {boolean}
+     */
+    suppliesForm(node: any, env: SupplyEnv, name: string, active: Set<any>): boolean;
+    /**
+     * The bodies of a call: the result body of each callable version of the
+     * function, with the actual bound to the parameter and as the item. A
+     * function alias follows the same rule.
+     * @param {any} node
+     * @param {SupplyEnv} env
+     * @returns {{node: any, env: SupplyEnv}[]}
+     */
+    callBodies(node: any, env: SupplyEnv): {
+        node: any;
+        env: SupplyEnv;
+    }[];
+    /**
+     * The payload expressions that a property of an expression can read: each
+     * possible valued writer of the key, through constants, calls, copies,
+     * splats and conditionals.
+     * @param {any} node
+     * @param {string} key
+     * @param {SupplyEnv} env
+     * @param {Set<any>} [seen]
+     * @returns {{node: any, env: SupplyEnv}[]}
+     */
+    payloadSources(node: any, key: string, env: SupplyEnv, seen?: Set<any>): {
+        node: any;
+        env: SupplyEnv;
+    }[];
+    /**
+     * The element expressions of a list: its items and the elements of its
+     * splats, through constants, calls, conditionals and the left side of a
+     * list difference.
+     * @param {any} node
+     * @param {SupplyEnv} env
+     * @param {Set<any>} [seen]
+     * @returns {{node: any, env: SupplyEnv}[]}
+     */
+    listElements(node: any, env: SupplyEnv, seen?: Set<any>): {
+        node: any;
+        env: SupplyEnv;
+    }[];
+    /**
      * The writer that wins a key of closed data that is a bag, by the runtime
      * operators: its entry and place, or null where the key is absent. WAITS
      * where that writer reads $INPUTS or a gate. Undefined where the
@@ -337,6 +414,13 @@ export declare class StaticEvaluator {
         entry: any;
         site: any;
     } | null | typeof WAITS | undefined;
+    /**
+     * The outcome of a query of a lazy runtime value: true where it ends,
+     * WAITS where it reads $INPUTS or a gate, and null where it fails.
+     * @param {() => void} query
+     * @returns {true | typeof WAITS | null}
+     */
+    settled(query: () => void): true | typeof WAITS | null;
     /**
      * The runtime value of closed data, with its parts still lazy: the
      * entries of a bag and the payloads of its keys. Null where the
@@ -452,7 +536,7 @@ export declare class StaticEvaluator {
     /**
      * A union or an intersection of key sets (evaluate.js, setOperation).
      * The result holds bare keys. A key stands in an intersection only where
-     * it can stand in every operand. The suppliers follow the operator.
+     * it can stand in every operand.
      * @param {"union" | "intersection"} operation
      * @param {any[]} operands
      * @param {Env} env
