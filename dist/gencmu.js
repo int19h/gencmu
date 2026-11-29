@@ -29015,6 +29015,16 @@
   ]);
 
   /**
+   * The type of the first argument of a method, by the table of the closed
+   * check, or undefined for a method that the table does not hold.
+   * @param {string} name
+   * @returns {string | undefined}
+   */
+  function methodArgument(name) {
+    return methodArguments.get(name);
+  }
+
+  /**
    * The receiver kinds of a method, by the table of the closed check, or
    * undefined for a method that the table does not hold.
    * @param {string} name
@@ -35870,6 +35880,9 @@
 
 
 
+  // The written form of a condition that holds nowhere, as the bridge writes it.
+  const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
+
 
 
 
@@ -36126,12 +36139,41 @@
         }
         return node;
       };
-      /** @param {any} conditions */
+      /**
+       * A term with the guard of each guarded part folded. A part whose guard
+       * holds everywhere is the part itself, and one whose guard holds nowhere
+       * is the empty set. The checks of an expanded template read only the
+       * written forms of the grammar DOM, so no shared constant stays in a
+       * guard.
+       * @param {any} node
+       * @returns {any}
+       */
+      const foldTerm = node => {
+        if (Array.isArray(node)) return node.map(foldTerm);
+        if (!node || typeof node !== "object" || node === DOM_TRUE || node === DOM_FALSE) return node;
+        if (node.if !== undefined && node.then !== undefined) {
+          const test = fold(node.if);
+          if (test === DOM_TRUE) return foldTerm(node.then);
+          if (test === DOM_FALSE) return { emptySet: true };
+          return { ...node, if: test, then: foldTerm(node.then) };
+        }
+        const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, foldTerm(value)]));
+        return Object.entries(copy).every(([key, value]) => value === node[key]) ? node : copy;
+      };
+      /**
+       * A list of conditions with each folded truth taken in. A condition
+       * that holds everywhere is dropped. One that holds nowhere takes the
+       * written form that the bridge gives such a condition, which the checks
+       * of an expanded template accept.
+       * @param {any} conditions
+       */
       const conditionsOf = conditions => Array.isArray(conditions)
-        ? replace(conditions).map(fold).filter((/** @type {any} */ condition) => condition !== DOM_TRUE) : replace(conditions);
+        ? replace(conditions).map(fold).filter((/** @type {any} */ condition) => condition !== DOM_TRUE)
+          .map((/** @type {any} */ condition) => condition === DOM_FALSE ? HOLDS_NOWHERE : condition)
+        : replace(conditions);
       return this.runs.map((/** @type {any} */ run) => ({ ...run, dom: { ...run.dom,
         rules: run.dom.rules.map((/** @type {any} */ rule) => ({ ...rule, conditions: conditionsOf(rule.conditions),
-          ...(rule.alternatives ? { alternatives: rule.alternatives.map((/** @type {any} */ alternative) => alternative.tags ? { ...alternative, tags: replace(alternative.tags) } : alternative) } : {}) })),
+          ...(rule.alternatives ? { alternatives: rule.alternatives.map((/** @type {any} */ alternative) => alternative.tags ? { ...alternative, tags: foldTerm(replace(alternative.tags)) } : alternative) } : {}) })),
         directives: run.dom.directives.map((/** @type {any} */ directive) => directive.conditions ? { ...directive, conditions: conditionsOf(directive.conditions) } : directive) } }));
     }
 
@@ -39277,6 +39319,8 @@
 
   // The kinds of the closed check (validate.js) that a kind of the stage
   // check can stand for. A bag of the stage check is a bag or a key set.
+  /** The kinds of a value that no set operation takes. */
+  const SCALAR_KINDS = new Set(["string", "number", "truth", "span", "forest", "function"]);
   const CLOSED_KINDS = new Map([["bag", ["bag", "keys"]], ["node", ["node"]], ["span", ["span"]], ["list", ["list"]],
     ["string", ["string"]], ["number", ["number"]], ["truth", ["truth"]], ["forest", ["forest"]], ["pattern", ["pattern"]], ["function", ["function"]]]);
 
@@ -40134,12 +40178,17 @@
       }
       // A union or an intersection that reads a constant has the kinds of its
       // operands only in the stage. Key sets and lists do not unite.
-      for (const op of ["union", "intersection"]) {
+      // A scalar is never an operand of a set operation, and a difference of
+      // key sets takes no scalar either (validate.js, the closed check).
+      for (const op of ["union", "intersection", "difference"]) {
         if (!Array.isArray(node[op]) || !readsConstant(node)) continue;
         const kinds = node[op].map((/** @type {any} */ part) => this.typeOf(part, ctx)).filter((/** @type {Set<string>} */ types) => types.size === 1 && !types.has("unknown"))
           .map((/** @type {Set<string>} */ types) => [...types][0]);
-        if (kinds.includes("list") && kinds.some((/** @type {string} */ kind) => kind === "bag" || kind === "node")) {
-          throw located(`${op === "union" ? "∪" : "∩"} requires compatible operands`, document, node.at);
+        const symbol = op === "union" ? "∪" : op === "intersection" ? "∩" : "∖";
+        const listDifference = op === "difference" && [...this.typeOf(node[op][0], ctx)].every(kind => kind === "list");
+        if (op !== "difference" && kinds.includes("list") && kinds.some((/** @type {string} */ kind) => kind === "bag" || kind === "node") ||
+            !listDifference && kinds.some((/** @type {string} */ kind) => SCALAR_KINDS.has(kind))) {
+          throw located(`${symbol} requires compatible operands`, document, node.at);
         }
       }
       // A value write, a bag splat and a method that read a constant have
@@ -40151,6 +40200,20 @@
         const kinds = types.size === 1 ? CLOSED_KINDS.get([...types][0]) : undefined;
         if (receivers && kinds && !kinds.some(kind => receivers.includes(kind))) {
           throw located("a method has the wrong receiver or arguments", document, node.at);
+        }
+      }
+      // So does an argument that reads a constant, such as the delimiter of
+      // .split. A delimiter that the static evaluator knows as the empty
+      // string fails as a written one does (validate.js).
+      const argument = node.method !== undefined ? node.args?.[0] : undefined;
+      const argumentType = argument && typeof argument === "object" && readsConstant(argument) ? methodArgument(node.method) : undefined;
+      if (argumentType) {
+        const types = this.typeOf(argument, ctx);
+        const kinds = types.size === 1 ? CLOSED_KINDS.get([...types][0]) : undefined;
+        if (kinds && !kinds.includes(argumentType)) throw located("a method has the wrong receiver or arguments", document, argument.at ?? node.at);
+        if (node.method === "split") {
+          const value = this.evaluator.evaluate(argument, { self: ctx.constant ?? null, document });
+          if (value.length === 1 && value[0].kind === "string" && value[0].value === "") throw located("a split delimiter cannot be empty", document, argument.at ?? node.at);
         }
       }
       if (Array.isArray(node.bag)) {

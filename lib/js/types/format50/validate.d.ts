@@ -132,6 +132,13 @@ export declare function validateDefinitionConditions50(rule: any, slots: any, fa
  */
 export declare function validateDefinitionNullability50(productions: any, nullable: any, fail: any): void;
 /**
+ * The type of the first argument of a method, by the table of the closed
+ * check, or undefined for a method that the table does not hold.
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+export declare function methodArgument(name: string): string | undefined;
+/**
  * The receiver kinds of a method, by the table of the closed check, or
  * undefined for a method that the table does not hold.
  * @param {string} name
