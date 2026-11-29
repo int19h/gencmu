@@ -40203,15 +40203,16 @@
         }
       }
       // So does an argument that reads a constant, such as the delimiter of
-      // .split. A delimiter that the static evaluator knows as the empty
-      // string fails as a written one does (validate.js).
+      // .split. A constant delimiter that holds the empty string fails during
+      // loading, as a written one does. A computed one fails only where its
+      // evaluation runs (docs/notation.md, ".split").
       const argument = node.method !== undefined ? node.args?.[0] : undefined;
       const argumentType = argument && typeof argument === "object" && readsConstant(argument) ? methodArgument(node.method) : undefined;
       if (argumentType) {
         const types = this.typeOf(argument, ctx);
         const kinds = types.size === 1 ? CLOSED_KINDS.get([...types][0]) : undefined;
         if (kinds && !kinds.includes(argumentType)) throw located("a method has the wrong receiver or arguments", document, argument.at ?? node.at);
-        if (node.method === "split") {
+        if (node.method === "split" && argument.const !== undefined) {
           const value = this.evaluator.evaluate(argument, { self: ctx.constant ?? null, document });
           if (value.length === 1 && value[0].kind === "string" && value[0].value === "") throw located("a split delimiter cannot be empty", document, argument.at ?? node.at);
         }
