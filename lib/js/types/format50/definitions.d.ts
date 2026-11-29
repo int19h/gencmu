@@ -42,7 +42,6 @@ export declare class Definitions {
     names: Map<string, string>;
     /** @type {string[] | null} */
     discovered: string[] | null;
-    truncated: boolean;
     /** @type {RuleEvent[]} */
     events: RuleEvent[];
     /** @type {Map<string, string>} the public name of each bound instance */

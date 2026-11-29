@@ -61,6 +61,10 @@ export declare class StageCheck {
     bags: Map<string, RuleBag>;
     /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
     firstStage: boolean;
+    /** whether the rule bags are settling, when a rule with no node yet supplies none */
+    settling: boolean;
+    /** whether the alternative under way binds a capture or a primary to rules with no node yet */
+    waiting: boolean;
     /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
     inputRanges: Map<string, import("./static.js").Range>;
     /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
@@ -168,10 +172,11 @@ export declare class StageCheck {
      * with the record that wrote it. The type is a union over these
      * alternatives. A template, an instance binding, a call and a terminal
      * give an open bag.
-     * @param {{rule: any}[]} rules
+     * @param {{rule: any, document?: string}[]} rules
      */
     ruleBags(rules: {
         rule: any;
+        document?: string;
     }[]): Map<string, RuleBag>;
     /**
      * The static bag of a node of one alternative, in the order in which the
@@ -344,7 +349,7 @@ export declare class StageCheck {
      * A stored number must stay within 0 through 255 on every route
      * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
      * comes from its possible writers, recursive steps included. A key whose
-     * interval passes 255, or grows without a bound, fails at its writer.
+     * interval passes 255, or has no bound, fails at its writer.
      * @param {{rule: any, document: string}[]} rules
      */
     storedNumbers(rules: {
@@ -606,6 +611,7 @@ export type RuleBag = {
     open: boolean;
     held: Map<string, import("./static.js").Permission>;
     ranges: Map<string, import("./static.js").Range>;
+    reached: boolean;
 };
 export type VersionSite = import("./versions.js").VersionSite;
 /**

@@ -367,7 +367,7 @@
     if (most !== undefined && counted > most) throw new WorkBudget(`${counted} ${kind}, past the budget of ${most}`);
   }
 
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, skipInstallations50: boolean}} */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, skipInstallations50: boolean, limits50: {steps?: number, passes?: number, instances?: number} | null}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -382,7 +382,12 @@
     oracle50: null,
     // Whether the format 50 loader skips its check of engine memberships, so
     // that a fixture of the oracle runs an installation for the oracle to judge.
-    skipInstallations50: false };
+    skipInstallations50: false,
+    // The work limits of the format 50 loader that a test lowers, or null
+    // for the limits of the library: the steps of the static evaluator of a
+    // stage, the passes of the fixed point of its rule bags, and the template
+    // instances that its discovery reads.
+    limits50: null };
 
   /**
    * Whether a fault is on, at one of its sites. A fault that is on counts the
@@ -29944,6 +29949,8 @@
 
 
 
+
+
   /**
    * @typedef {import("./versions.js").VersionSite} VersionSite
    * @typedef {{document: string | undefined, at: any}} Place a written place
@@ -30323,9 +30330,10 @@
     return result;
   }
 
-  // The most steps that one evaluation takes. A pathological grammar can
-  // apply functions many times over, and an evaluation past the bound gives
-  // an unknown value.
+  // The most steps that the static evaluator of a stage takes, over all its
+  // checks. A pathological grammar can apply functions many times over. A
+  // step past the bound is a precise refusal that names the count and the
+  // limit (docs/engine.md, "Static evaluation").
   const STEP_BOUND = 200000;
 
   class StaticEvaluator {
@@ -30522,7 +30530,11 @@
      * @returns {Value}
      */
     evaluate(node, env) {
-      if (++this.steps > STEP_BOUND) return unknown("limit");
+      const bound = hooks.limits50?.steps ?? STEP_BOUND;
+      if (++this.steps > bound) {
+        throw refusal(new GencmuError("grammar", `the format 50 loader stops the static evaluation of the stage at step ${this.steps}, past its limit of ${bound} steps`,
+          { document: env.document, ...(node?.at ? { line: node.at[0], column: node.at[1] } : {}) }));
+      }
       if (!node || typeof node !== "object") return unknown("form");
       if (node.string !== undefined) return [{ kind: "string", value: node.string }];
       // Closed data has one exact value, which the runtime operators give. A
@@ -39973,6 +39985,9 @@
 
 
 
+
+
+
   /**
    * @typedef {import("./versions.js").VersionSite} VersionSite
    * @typedef {{rule: any, document: string, index: number}} RuleEvent a written rule record and its place in the stage
@@ -40089,9 +40104,10 @@
     }
   }
 
-  // The most instances that a discovery reads. The recognizer refuses an
-  // unbounded instantiation before the checks that need every instance, so
-  // a stage that reaches this bound gives an undecided answer.
+  // The most instances that a discovery reads. The loader rejects an
+  // unbounded instantiation by the rules of finite expansion. A finite one
+  // past this bound is a precise refusal that names the count and the limit
+  // (docs/engine.md, "Static evaluation").
   const INSTANCE_BOUND = 100000;
 
   class Definitions {
@@ -40121,7 +40137,6 @@
       this.names = new Map();
       /** @type {string[] | null} */
       this.discovered = null;
-      this.truncated = false;
       /** @type {RuleEvent[]} */
       this.events = written.map(({ rule, document }, index) => ({ rule, document, index }));
       /** @type {Map<string, string>} */
@@ -40244,13 +40259,16 @@
       /** @type {string[]} */
       const found = [];
       const seen = new Set();
+      const bound = hooks.limits50?.instances ?? INSTANCE_BOUND;
+      /** @type {string | undefined} the document of the record whose calls the discovery reads */
+      let document;
       /** @param {any} call */
       const add = call => {
         const key = this.intern(call);
         if (seen.has(key)) return;
-        if (found.length >= INSTANCE_BOUND) {
-          this.truncated = true;
-          return;
+        if (found.length >= bound) {
+          throw refusal(new GencmuError("grammar", `the format 50 loader stops the discovery of template instances at instance ${found.length + 1}, past its limit of ${bound} instances`,
+            { document, ...(call.at ? { line: call.at[0], column: call.at[1] } : {}) }));
         }
         seen.add(key);
         found.push(key);
@@ -40261,15 +40279,23 @@
       for (const events of [...this.ordinary.values(), ...this.templates.values()]) for (const event of retained(events)) live.add(event);
       for (const event of this.events) {
         const { rule } = event;
+        document = event.document;
         if (rule.instance) closedCalls(rule.instance, add);
         else if (rule.args) add({ call: rule.name, args: rule.args, at: rule.at });
         else if (live.has(event)) closedCalls(rule, add);
       }
-      for (const versions of this.constants.values()) for (const version of versions) closedCalls(version.record.value, add);
+      for (const versions of this.constants.values()) for (const version of versions) {
+        document = version.document;
+        closedCalls(version.record.value, add);
+      }
       for (const directive of this.directives) closedCalls(directive, add);
       for (let cursor = 0; cursor < found.length; cursor++) {
-        const records = new Set(this.instance(found[cursor]).map(entry => entry.rule));
-        for (const record of records) closedCalls(record, add);
+        const entries = this.instance(found[cursor]);
+        const records = new Map(entries.map(entry => [entry.rule, entry.document]));
+        for (const [record, at] of records) {
+          document = at;
+          closedCalls(record, add);
+        }
       }
       this.discovered = found;
       return found;
@@ -40874,6 +40900,10 @@
       this.bags = new Map();
       /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
       this.firstStage = false;
+      /** whether the rule bags are settling, when a rule with no node yet supplies none */
+      this.settling = false;
+      /** whether the alternative under way binds a capture or a primary to rules with no node yet */
+      this.waiting = false;
       /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
       this.inputRanges = new Map();
       /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
@@ -40968,7 +40998,9 @@
       if (kind === undefined) return undefined;
       const rules = ctx.captureRules?.get(name);
       const node = { kind: /** @type {const} */ ("node"), bag: () => rules ? this.symbolsBag([...rules].map((/** @type {string} */ ref) => ({ ref }))) : openBag() };
-      if (kind === "list") return [{ kind: "list", items: null, element: [node] }];
+      // While the rule bags settle, a list of nodes of rules that have no
+      // node yet has no element yet.
+      if (kind === "list") return [{ kind: "list", items: null, element: rules && this.settling && [...rules].every(ref => this.bags.get(ref)?.reached === false) ? [] : [node] }];
       return [node];
     }
 
@@ -41097,16 +41129,23 @@
      * with the record that wrote it. The type is a union over these
      * alternatives. A template, an instance binding, a call and a terminal
      * give an open bag.
-     * @param {{rule: any}[]} rules
+     * @param {{rule: any, document?: string}[]} rules
      */
     ruleBags(rules) {
       /** @type {Map<string, RuleBag>} */
       const bags = new Map();
-      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false, held: new Map(), ranges: new Map() });
-      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true, held: new Map(), ranges: new Map() });
+      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false, held: new Map(), ranges: new Map(), reached: false });
+      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true, held: new Map(), ranges: new Map(), reached: true });
       this.bags = bags;
-      // The types only grow, so the loop ends. A bound keeps a cycle of
-      // copies from running long, and then every bag is open.
+      // Each pass is the union over the nodes that the passes before it
+      // reach, so a state comes only from a node that exists. A rule has no
+      // node until one of its alternatives builds one. An alternative whose
+      // one-node capture or primary binds only such rules builds no node in
+      // this pass. The types only grow, and an interval stops at 256, past
+      // the largest stored number, so the loop ends. A rule that still has
+      // no node at the end has no finite derivation.
+      this.settling = true;
+      const limit = hooks.limits50?.passes ?? PASS_LIMIT;
       for (let round = 0; ; round++) {
         let changed = false;
         for (const name of this.definitions.ordinary.keys()) {
@@ -41115,7 +41154,13 @@
           /** @type {Map<string, import("./static.js").Range>} the intervals of the stored numbers in this pass */
           const ranges = new Map();
           for (const { rule, alternative } of this.definitions.entries(name)) {
+            this.waiting = false;
             const next = toRuleBag(this.nodeBag(rule, alternative));
+            if (this.waiting) continue;
+            if (!bag.reached) {
+              bag.reached = true;
+              changed = true;
+            }
             // A key that this alternative lists takes an unknown state only
             // from an open alternative before it.
             const before = bag.open;
@@ -41130,7 +41175,8 @@
             }
             for (const [key, range] of next.ranges) {
               const known = ranges.get(key);
-              ranges.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
+              const stopped = /** @type {import("./static.js").Range} */ ([Math.min(range[0], 256), range[1] === Infinity ? Infinity : Math.min(range[1], 256)]);
+              ranges.set(key, known ? [Math.min(known[0], stopped[0]), Math.max(known[1], stopped[1])] : stopped);
             }
             for (const key of new Set([...bag.keys.keys(), ...next.keys.keys()])) {
               const states = next.keys.get(key) ?? new Set(next.open ? ["unknown"] : ["absent"]);
@@ -41145,19 +41191,18 @@
           for (const [key, range] of ranges) {
             const known = bag.ranges.get(key);
             if (known && range[0] >= known[0] && range[1] <= known[1]) continue;
-            // An interval that still grows after the chains of rules can
-            // settle reads a cycle of rules, so it widens to all naturals.
-            bag.ranges.set(key, !known ? range : round < WIDEN_ROUND ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])]
-              : [range[0] < known[0] ? 0 : known[0], range[1] > known[1] ? Infinity : known[1]]);
+            bag.ranges.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
             changed = true;
           }
         }
         if (!changed) break;
-        if (round > 64) {
-          for (const bag of bags.values()) bag.open = true;
-          break;
+        if (round + 1 >= limit) {
+          const [first] = rules;
+          throw refused(`the format 50 loader stops the fixed point of the rule bags of the stage at pass ${round + 1}, at its limit of ${limit} passes`,
+            first?.document, first?.rule.at);
         }
       }
+      this.settling = false;
       return bags;
     }
 
@@ -41206,6 +41251,15 @@
      */
     symbolsBag(symbols) {
       /** @type {import("./static.js").StaticBag[]} */
+      // While the rule bags settle, a rule with no node yet supplies none. A
+      // node of such rules alone does not exist yet, so its alternative waits
+      // for a later pass.
+      const live = this.settling ? symbols.filter(symbol => !(typeof symbol.ref === "string" && this.bags.get(symbol.ref)?.reached === false)) : symbols;
+      if (!live.length) {
+        this.waiting = true;
+        return emptyBag();
+      }
+      symbols = live;
       const bags = symbols.map(symbol => {
         if (typeof symbol.ref === "string" && /^[a-z]/.test(symbol.ref)) {
           const bag = this.bags.get(symbol.ref);
@@ -42268,7 +42322,7 @@
      * A stored number must stay within 0 through 255 on every route
      * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
      * comes from its possible writers, recursive steps included. A key whose
-     * interval passes 255, or grows without a bound, fails at its writer.
+     * interval passes 255, or has no bound, fails at its writer.
      * @param {{rule: any, document: string}[]} rules
      */
     storedNumbers(rules) {
@@ -43078,7 +43132,7 @@
    */
   function toRuleBag(bag) {
     /** @type {RuleBag} */
-    const out = { keys: new Map(), open: bag.open, held: new Map(), ranges: new Map() };
+    const out = { keys: new Map(), open: bag.open, held: new Map(), ranges: new Map(), reached: true };
     for (const [key, known] of bag.keys) {
       /** @type {Set<string>} */
       const states = new Set();
@@ -43108,8 +43162,8 @@
     return out;
   }
 
-  /** The pass of the fixed point of the rule bags after which a growing interval widens. */
-  const WIDEN_ROUND = 16;
+  /** The most passes of the fixed point of the rule bags of a stage. */
+  const PASS_LIMIT = 4096;
 
   /**
    * Whether a bag can hold an engine membership without evidence: HELD where
@@ -43486,7 +43540,7 @@
     "tokens-after-first", "starts-input", "ends-input", "followed-by", "preceded-by", "source-text", "decomposed-source-text"]);
 
   /**
-   * @typedef {{keys: Map<string, Set<string>>, open: boolean, held: Map<string, import("./static.js").Permission>, ranges: Map<string, import("./static.js").Range>}} RuleBag
+   * @typedef {{keys: Map<string, Set<string>>, open: boolean, held: Map<string, import("./static.js").Permission>, ranges: Map<string, import("./static.js").Range>, reached: boolean}} RuleBag
    * The type of a bag: for each key, its possible states and payload types.
    */
 
@@ -43971,7 +44025,7 @@
         const fail = (fault, item) => {
           // A fault needs an actual pair of producers. A cover whose producer
           // the check cannot tell gives no proof either way.
-          if (doubt.size || definitions.truncated) {
+          if (doubt.size) {
             throw refused(`the format 50 loader cannot yet tell the producers of the emission of ${shown}`, document, item.at);
           }
           throw located(fault, document, item.at);

@@ -644,7 +644,9 @@ Each invocation has its own static answers. The stage keeps them by the input in
 
 An ordinary key of a first-stage token is absent or bare. Its read has the type truth at load, for literal text and for every valid batch of caller tokens. In a later stage, a key can be on every node that the stage before publishes, on every route. Then it is never absent, and its read needs no presence test.
 
-A stored number gets the least interval of its possible writers, from no value up to a fixed point. A recursive step that still grows the interval widens it to all naturals. A store that can pass 255 fails at its writer. A number that the stage before publishes keeps its interval in the next stage.
+The bag type of a rule is the union over its possible nodes. The loader builds it in passes, from no node up to a fixed point. Each pass reads only the nodes that the passes before it found. So a rule with no node yet supplies no key state, and an alternative that needs one of its nodes waits for a later pass.
+
+A stored number gets the least interval of its possible writers, in the same passes. An interval stops growing at 256, since every value above 255 fails alike. A store that can pass 255 fails at its writer. A number that the stage before publishes keeps its interval in the next stage.
 
 The output mask and the stage defaults have their roles in their final versions. Publication reads the final mask, and each member that it gives must be bare. The final defaults must be a function of a node. An earlier version gets only the ordinary checks of its expressions.
 
@@ -653,6 +655,8 @@ A reference of a classifier needs a possible supplier of its receiver. The suppl
 Each engine membership on a node needs evidence. An input token and a node give evidence. A literal name, a permission set and closed data give none. A copy, a splat, a key view and a selection keep the evidence of their source. A union and an intersection have evidence where an operand that holds the key has it. A difference keeps the evidence of its left side. At the stage boundary, the entries inside a published payload lose their evidence. The top-level memberships of a token keep it.
 
 A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. A computed split, a call and a query are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
+
+A proof can pass a work limit of the loader: the steps of the static evaluation of a stage, the passes of its rule bags or the template instances that it discovers. Then the loader gives a precise refusal that names the proof, its count and the limit. A limit never gives a grammar error, and the count never depends on time.
 
 The test suite runs an oracle beside the engine. In a run of the oracle, each concrete engine entry carries an evidence bit by the rules above. The oracle fails the run where a node receives an engine membership without evidence.
 
