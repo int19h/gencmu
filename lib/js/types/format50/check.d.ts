@@ -1,5 +1,6 @@
+import { GencmuError } from "../errors.js";
 import { Definitions } from "./definitions.js";
-import { StaticEvaluator } from "./static.js";
+import { StaticEvaluator, WAITS } from "./static.js";
 /**
  * The forms that the stage cannot yet run after the choice of a parse, in
  * the emission lists of a stage (lateForms). The check runs after the stage
@@ -57,6 +58,14 @@ export declare class StageCheck {
     evaluator: StaticEvaluator;
     /** @type {Map<string, RuleBag>} the bag type of each rule of the stage */
     bags: Map<string, RuleBag>;
+    /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
+    firstStage: boolean;
+    /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
+    stagedDelimiters: {
+        argument: any;
+        env: import("./static.js").Env;
+        at: any;
+    }[];
     /**
      * @param {Map<string, {record: any, document: string}[]>} constants
      * @param {Definitions} [definitions] the definitions of the stage as they run
@@ -65,6 +74,29 @@ export declare class StageCheck {
         record: any;
         document: string;
     }[]>, definitions?: Definitions);
+    /**
+     * Whether the gates of an entry hold: their exact answer in the
+     * invocation, or WAITS at load.
+     * @param {{feature: string, negated: boolean}[]} gates
+     * @returns {Proof}
+     */
+    gatesHold(gates: {
+        feature: string;
+        negated: boolean;
+    }[]): Proof;
+    /**
+     * The last entry of a bag that can write value and whose gates hold, or
+     * WAITS where a gate that waits can make another entry win.
+     * @param {any[]} bag
+     * @returns {any}
+     */
+    lastValueWriter(bag: any[]): any;
+    /**
+     * The named split delimiters that wait for the invocation, which fail
+     * where the invocation gives them the empty string.
+     * @returns {GencmuError[]}
+     */
+    delimiterFailures(): GencmuError[];
     /** The written value of the final version of the stage defaults, if any. */
     defaultsValue(): any;
     /**
@@ -183,11 +215,18 @@ export declare class StageCheck {
     /**
      * The value certificate (docs/engine.md, "Proof for a rule value"): the rules whose value provably
      * equals the join of their input values. Returns each value test or
-     * recognition read of a rule value that has no certificate.
+     * recognition read of a rule value that has no certificate, and whether
+     * the proof of a read waits for the invocation. A writer that reads
+     * $INPUTS or a gate waits, and the stage proves that read before
+     * recognition (docs/engine.md, "Static evaluation"). A read that fails
+     * for a reason that waits for nothing fails at load.
      * @param {any} rules
-     * @returns {any}
+     * @returns {{failures: GencmuError[], waits: boolean}}
      */
-    certificates(rules: any, readers?: Set<any>, valueReads?: any[]): any;
+    certificates(rules: any, readers?: Set<any>, valueReads?: any[]): {
+        failures: GencmuError[];
+        waits: boolean;
+    };
     /**
      * A read of a payload needs a payload on each route that reaches it. A
      * route of a rule without the key, or with the key bare, needs a test of
@@ -246,8 +285,8 @@ export declare class StageCheck {
      * Whether the stage defaults give each node the join of the values of
      * its input tokens, as `value: $n.span.tokens!'value.join()`.
      */
-    defaultsJoinInput(): boolean;
-    defaultsJoinChildren(): boolean;
+    defaultsJoinInput(): "waits" | boolean;
+    defaultsJoinChildren(): "waits" | boolean;
     /**
      * @param {any} term
      * @param {any} rule
@@ -338,7 +377,7 @@ export declare class StageCheck {
      * @param {any} node
      * @param {string | undefined} document
      */
-    splatMayWriteValue(node: any, document: string | undefined): boolean;
+    splatMayWriteValue(node: any, document: string | undefined): "waits" | boolean;
     /**
      * The classes that some version of a classifier can supply, before gates
      * and deletions, as the static evaluator gives them: the keys of writes,
@@ -352,6 +391,13 @@ export declare class StageCheck {
         names: Set<string>;
         open: boolean;
     };
+    /**
+     * The checks of the stage over the static evaluator of one invocation,
+     * which give the proofs that wait for it.
+     * @param {StaticEvaluator} evaluator
+     * @returns {StageCheck}
+     */
+    specialized(evaluator: StaticEvaluator): StageCheck;
     /**
      * The checks of a %features condition that need the constants of the
      * stage: the types that a constant gives an operand.
@@ -418,6 +464,7 @@ export declare class StageCheck {
     } | null): any;
     outputs(): void;
 }
+export type Proof = boolean | typeof WAITS;
 export type RuleBag = {
     keys: Map<string, Set<string>>;
     open: boolean;

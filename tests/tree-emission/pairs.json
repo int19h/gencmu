@@ -1019,7 +1019,7 @@
       "input": "aaa",
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The recursive supplier does not preserve the input join.",
         "at": {
           "line": 4,
@@ -1850,26 +1850,8 @@
       "input": "abc",
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
-        "cause": "The presence test leaves a bare route to the payload read.",
-        "assertions": [
-          {
-            "path": "/tree",
-            "equals": null
-          },
-          {
-            "path": "/stages/0/output/0/props",
-            "matches": {
-              "k": true,
-              "data": {},
-              "xs": []
-            }
-          },
-          {
-            "path": "/stages/1/output",
-            "absent": true
-          }
-        ]
+        "phase": "load",
+        "cause": "The presence test leaves a bare route to the payload read."
       }
     }
   },
@@ -2332,7 +2314,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The normalized letter rule is not certified as an input join."
       }
     }
@@ -2810,7 +2792,7 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The second read can reach an absent payload.",
         "at": {
           "line": 5,
@@ -2839,7 +2821,7 @@
         "input": "a",
         "expect": {
           "outcome": "grammar",
-          "phase": "lowering",
+          "phase": "load",
           "cause": "The second read can reach an absent payload.",
           "at": {
             "line": 7,
@@ -2865,7 +2847,7 @@
         "input": "a",
         "expect": {
           "outcome": "grammar",
-          "phase": "lowering",
+          "phase": "load",
           "cause": "The first read can reach an absent payload.",
           "at": {
             "line": 4,
@@ -2893,7 +2875,7 @@
         "input": "a",
         "expect": {
           "outcome": "grammar",
-          "phase": "lowering",
+          "phase": "load",
           "cause": "The first read can reach an absent payload.",
           "at": {
             "line": 4,
@@ -11510,7 +11492,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "A constant cannot certify a consuming span."
       }
     },
@@ -11622,7 +11604,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The changed spelling breaks the certificate."
       }
     }
@@ -11694,7 +11676,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The erased child contributes an empty string."
       }
     },
@@ -11774,7 +11756,7 @@
       "tokens": [],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The omitted head contributes no original token."
       }
     }
@@ -11928,7 +11910,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The copied child covers only half the input."
       }
     }
@@ -11994,7 +11976,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "No supplier gives the group a string."
       }
     },
@@ -12652,7 +12634,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
+        "phase": "load",
         "cause": "The value read inside $F lacks a certificate."
       }
     },

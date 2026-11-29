@@ -1,3 +1,4 @@
+import { GencmuError } from "../errors.js";
 import { Token } from "../tokens.js";
 import { Bag } from "./bag.js";
 import { Occurrence } from "./evaluate.js";
@@ -54,10 +55,23 @@ export declare class Stage50 {
     grammars: Map<string, any>;
     /** @type {any[]} */
     closed: any[];
+    /** @type {string[]} the origins of the constant versions that wait for the invocation */
+    staged: string[];
+    /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */
+    placeholders: Map<string, any>;
+    /** @type {Map<string, GencmuError>} the refusal of a recognizer read of each constant, where its value can have no literal */
+    constantReads: Map<string, GencmuError>;
     /** @type {any[] | undefined} the %features directives, with their documents */
     featureDeclarations: any[] | undefined;
-    /** @type {any[] | undefined} the errors of bridging, which a parse reports */
-    loweringErrors: any[] | undefined;
+    /** @type {import("./static.js").StaticEvaluator | undefined} the static evaluator of the stitched stage */
+    staticEvaluator: import("./static.js").StaticEvaluator | undefined;
+    /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
+    specializedChecks: ((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[];
+    /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null}>} the answers of each interface and gate vector */
+    specializations: Map<string, {
+        evaluator: import("./static.js").StaticEvaluator | undefined;
+        failure: GencmuError | null;
+    }>;
     /** @type {((name: string) => import("./evaluate.js").Vocabulary) | undefined} the suppliers of each classifier, from the static evaluator */
     vocabulary: ((name: string) => import("./evaluate.js").Vocabulary) | undefined;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
@@ -75,11 +89,13 @@ export declare class Stage50 {
      */
     constructor(name: string, runs: any, origins: Map<string, any>, constants: Map<string, any[]>, makeGrammar: any);
     /**
-     * The runs with each closed condition replaced by its truth.
+     * The runs with each closed condition replaced by its truth, and each
+     * constant version that waits replaced by its exact value.
      * @param {any} truth
+     * @param {Map<string, any>} [literals] the recognizer literal of each version that waits, by its origin
      * @returns {any}
      */
-    folded(truth: any): any;
+    folded(truth: any, literals?: Map<string, any>): any;
     /**
      * The stage-local %features declarations, in their order (engine §13).
      * A declaration with conditions turns its features on where every
@@ -117,11 +133,27 @@ export declare class Stage50 {
         };
     } | null;
     /**
-     * The recognizer grammar, with each closed condition replaced by its
-     * truth for these features and this input interface.
+     * The static answers of one invocation (docs/engine.md, "Static
+     * evaluation"): the static evaluator with the exact permissions and gates,
+     * and the first failure of the checks that wait for them. The stage keeps
+     * them by the interface and the gates, so another batch with the same
+     * names reuses them.
      * @param {any} data
      */
-    grammarFor(data: any): any;
+    specialize(data: any): {
+        evaluator: import("./static.js").StaticEvaluator | undefined;
+        failure: GencmuError | null;
+    };
+    /**
+     * The recognizer grammar, with each closed condition replaced by its
+     * truth for these features and this input interface, and each constant
+     * version that waits replaced by its exact value.
+     * @param {any} data
+     * @param {{evaluator: import("./static.js").StaticEvaluator | undefined}} special the static answers of the invocation
+     */
+    grammarFor(data: any, special: {
+        evaluator: import("./static.js").StaticEvaluator | undefined;
+    }): any;
     /**
      * Runs the stage over its input tokens.
      * @param {Token50[]} tokens

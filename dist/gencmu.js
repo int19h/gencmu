@@ -29859,6 +29859,9 @@
   /** @param {string} reason @returns {Value} */
   const unknown = reason => [{ kind: "unknown", reason }];
 
+  /** The answer of a static question that waits for the invocation of the stage. */
+  const WAITS = /** @type {const} */ ("waits");
+
   /**
    * Whether an expression reads the constant of a name or calls it, in the
    * functions that it holds too.
@@ -30191,6 +30194,8 @@
      */
     constructor(constants) {
       this.constants = constants;
+      /** @type {{features: Set<string>, inputs: () => Bag} | undefined} the permissions and gates of one invocation, where the evaluator has them */
+      this.specialization = undefined;
       /** @type {Map<string, Value>} the value of each version */
       this.values = new Map();
       /** @type {Set<string>} the versions being evaluated */
@@ -30500,7 +30505,7 @@
      * @returns {{value?: Value, staged?: boolean}}
      */
     exactOutcome(node, env) {
-      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic);
+      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic, this.specialization);
       const scope = { constant: env.self ?? null, items: [], names: new Map(), document: env.document };
       const site = { document: env.document, at: node.at, via: env.via ?? (node.const !== undefined && node.at ? { document: env.document, at: node.at } : undefined) };
       try {
@@ -30513,6 +30518,43 @@
     }
 
     /**
+     * The static evaluator of one invocation of the stage: the same stitched
+     * constants, with the exact permissions and gates of the invocation, so
+     * that no answer waits.
+     * @param {{features: Set<string>, inputs: () => Bag}} specialization
+     * @returns {StaticEvaluator}
+     */
+    specialized(specialization) {
+      const out = new StaticEvaluator(this.constants);
+      out.specialization = specialization;
+      return out;
+    }
+
+    /**
+     * The writer that wins a key of closed data that is a bag, by the runtime
+     * operators: its entry and place, or null where the key is absent. WAITS
+     * where that writer reads $INPUTS or a gate. Undefined where the
+     * evaluation fails or the value is no bag.
+     * @param {any} node
+     * @param {Env} env
+     * @param {string} key
+     * @returns {{entry: any, site: any} | null | typeof WAITS | undefined}
+     */
+    exactWinner(node, env, key) {
+      const outcome = this.lazyValue(node, env);
+      if (!outcome) return undefined;
+      if ("staged" in outcome) return WAITS;
+      if (!(outcome.value instanceof Bag)) return undefined;
+      try {
+        return outcome.value.winner(key);
+      } catch (error) {
+        if (error instanceof Staged && error.reason !== "cycle") return WAITS;
+        if (error instanceof Staged || error instanceof GencmuError) return undefined;
+        throw error;
+      }
+    }
+
+    /**
      * The runtime value of closed data, with its parts still lazy: the
      * entries of a bag and the payloads of its keys. Null where the
      * evaluation fails, and `staged` where the whole reads $INPUTS or a gate.
@@ -30521,7 +30563,7 @@
      * @returns {{value: any} | {staged: true} | null}
      */
     lazyValue(node, env) {
-      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic);
+      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic, this.specialization);
       try {
         return { value: this.closed.evaluate(node, { constant: env.self ?? null, items: [], names: new Map(), document: env.document }) };
       } catch (error) {
@@ -31628,14 +31670,19 @@
       }
       for (const constant of this.dom.constants) {
         if (constant.name === "INPUTS") throw new GencmuError("grammar", "a grammar cannot define $INPUTS", { document: this.path, line: constant.at[0], column: constant.at[1] });
-        const origin50 = this.origin({ constant });
         if (kinds.get(constant.name) === "mixed") this.opaque.add(constant.name);
         const data = kinds.get(constant.name) === "mixed" ? OPAQUE : this.definitionData(constant);
+        // A version that waits for the invocation names its site, so that the
+        // stage can give it its exact value.
+        const origin50 = this.origin({ constant, ...(data === STAGED ? { staged: this.stage.siteOf(constant) } : {}) });
         // The loader refuses every recognizer read of a constant with a
         // placeholder, so only the type of the placeholder matters. A
         // redefinition names the version before it, which keeps its type. A
-        // definition takes the type of the form of its value.
-        const value = data !== OPAQUE ? data : constant.op === "redefine" ? { const: constant.name, at: constant.at } : this.placeholder(constant.value);
+        // definition takes the type of the form of its value. A version that
+        // waits gets the placeholder of its kind, with a string that is not
+        // empty, since the recognizer checks a constant delimiter at load. A
+        // redefinition that waits names the version before it too.
+        const value = data === STAGED ? (constant.op === "redefine" ? { const: constant.name, at: constant.at } : stagedPlaceholder(this.placeholder(constant.value))) : data !== OPAQUE ? data : constant.op === "redefine" ? { const: constant.name, at: constant.at } : this.placeholder(constant.value);
         constants.push({ name: constant.name, op: constant.op, value, at: constant.at, origin50 });
       }
       return {
@@ -31864,6 +31911,8 @@
         }
         return "string";
       }
+      // The engine gives $INPUTS, a key set, to the stage.
+      if (value.const === "INPUTS") return "keys";
       if (value.const !== undefined) {
         const found = this.evaluator.follow(value.const, self);
         return found && !found.cyclic ? this.formKind(found.value, depth + 1, found.site) : "string";
@@ -31896,7 +31945,11 @@
         // with references to the final versions.
         const value = constant.value;
         if (value.pattern === undefined && !isPatternSet(value) && isClosedData(value)) {
-          const exact = this.evaluator.exact(value, this.foldEnv());
+          const outcome = this.evaluator.exactOutcome(value, this.foldEnv());
+          // A value that reads $INPUTS or a gate waits for the invocation,
+          // which gives it its exact value (stage.js, grammarFor).
+          if (outcome.staged) return STAGED;
+          const exact = outcome.value ?? null;
           // An empty set keeps its written form, which gives its kind.
           if (exact && !isEmptyValue(exact)) return literalData(exact) ?? OPAQUE;
         }
@@ -34480,9 +34533,6 @@
     return null;
   }
 
-  // Whether an expression reads or calls the constant of a name.
-  /** @param {any} node @param {string} name @returns {boolean} */
-
   // Whether an expression names a constant, or the constant of that name.
   /** @param {any} node @param {string} [name] @returns {boolean} */
   function mentionsConstant(node, name) {
@@ -34753,6 +34803,18 @@
 
   /** The placeholder of a constant whose value the recognizer cannot hold. */
   const OPAQUE = Object.freeze({ string: "" });
+  // The data of a constant that waits for the invocation: it reads $INPUTS
+  // or a gate (docs/engine.md, "Static evaluation").
+  const STAGED = Symbol("staged");
+
+  /**
+   * The placeholder of a constant version that waits for the invocation: the
+   * placeholder of its kind, with a string that is not empty.
+   * @param {any} placeholder
+   */
+  function stagedPlaceholder(placeholder) {
+    return placeholder.string === "" ? { string: "\uE000" } : placeholder;
+  }
 
   /** The pattern set that matches nothing. */
   const EMPTY_PATTERN = Object.freeze({ empty: true });
@@ -36495,10 +36557,20 @@
       this.grammars = new Map();
       /** @type {any[]} */
       this.closed = [];
+      /** @type {string[]} the origins of the constant versions that wait for the invocation */
+      this.staged = [];
+      /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */
+      this.placeholders = new Map();
+      /** @type {Map<string, GencmuError>} the refusal of a recognizer read of each constant, where its value can have no literal */
+      this.constantReads = new Map();
       /** @type {any[] | undefined} the %features directives, with their documents */
       this.featureDeclarations = undefined;
-      /** @type {any[] | undefined} the errors of bridging, which a parse reports */
-      this.loweringErrors = undefined;
+      /** @type {import("./static.js").StaticEvaluator | undefined} the static evaluator of the stitched stage */
+      this.staticEvaluator = undefined;
+      /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
+      this.specializedChecks = [];
+      /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null}>} the answers of each interface and gate vector */
+      this.specializations = new Map();
       /** @type {((name: string) => import("./evaluate.js").Vocabulary) | undefined} the suppliers of each classifier, from the static evaluator */
       this.vocabulary = undefined;
       // Bridged records share subtrees, so each object is visited once.
@@ -36513,22 +36585,29 @@
       for (const run of runs) {
         for (const rule of run.dom.rules) visit([rule.conditions, (rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.tags)]);
         for (const directive of run.dom.directives) visit(directive.conditions);
+        for (const constant of run.dom.constants) {
+          if (!origins.get(constant.origin50)?.staged) continue;
+          this.staged.push(constant.origin50);
+          this.placeholders.set(constant.origin50, constant.value);
+        }
       }
       // Stitching errors belong to loading, so the grammar is built now. The
       // outcome of a closed condition does not change the stitched grammar.
       const probe = makeGrammar(this.folded(() => true));
       /** @type {any} the stitched grammar, which the pipeline checks for its features */
       this.probe = probe;
-      if (!this.closed.length) this.grammars.set("", probe);
+      if (!this.closed.length && !this.staged.length) this.grammars.set("", probe);
     }
 
     /**
-     * The runs with each closed condition replaced by its truth.
+     * The runs with each closed condition replaced by its truth, and each
+     * constant version that waits replaced by its exact value.
      * @param {any} truth
+     * @param {Map<string, any>} [literals] the recognizer literal of each version that waits, by its origin
      * @returns {any}
      */
-    folded(truth) {
-      if (!this.closed.length) return this.runs;
+    folded(truth, literals = new Map()) {
+      if (!this.closed.length && !literals.size) return this.runs;
       // A shared subtree gets one copy, so the copy keeps the sharing.
       const copies = new WeakMap();
       /**
@@ -36607,6 +36686,7 @@
           .map((/** @type {any} */ condition) => condition === DOM_FALSE ? HOLDS_NOWHERE : condition)
         : replace(conditions);
       return this.runs.map((/** @type {any} */ run) => ({ ...run, dom: { ...run.dom,
+        constants: run.dom.constants.map((/** @type {any} */ constant) => literals.has(constant.origin50) ? { ...constant, value: literals.get(constant.origin50) } : constant),
         rules: run.dom.rules.map((/** @type {any} */ rule) => ({ ...rule, conditions: conditionsOf(rule.conditions),
           ...(rule.alternatives ? { alternatives: rule.alternatives.map((/** @type {any} */ alternative) => alternative.tags ? { ...alternative, tags: foldTerm(replace(alternative.tags)) } : alternative) } : {}) })),
         directives: run.dom.directives.map((/** @type {any} */ directive) => directive.conditions ? { ...directive, conditions: conditionsOf(directive.conditions) } : directive) } }));
@@ -36653,11 +36733,52 @@
     }
 
     /**
-     * The recognizer grammar, with each closed condition replaced by its
-     * truth for these features and this input interface.
+     * The static answers of one invocation (docs/engine.md, "Static
+     * evaluation"): the static evaluator with the exact permissions and gates,
+     * and the first failure of the checks that wait for them. The stage keeps
+     * them by the interface and the gates, so another batch with the same
+     * names reuses them.
      * @param {any} data
      */
-    grammarFor(data) {
+    specialize(data) {
+      const key = JSON.stringify([[...data.inputKeys].sort(compareCodePoints), [...data.features].sort(compareCodePoints)]);
+      let special = this.specializations.get(key);
+      if (!special) {
+        const inputs = keySet(data.inputKeys);
+        const evaluator = this.staticEvaluator?.specialized({ features: new Set(data.features), inputs: () => inputs });
+        /** @type {GencmuError | null} */
+        let failure = null;
+        for (const check of evaluator ? this.specializedChecks : []) {
+          failure = check(/** @type {import("./static.js").StaticEvaluator} */ (evaluator))[0] ?? null;
+          if (failure) break;
+        }
+        special = { evaluator, failure };
+        this.specializations.set(key, special);
+      }
+      return special;
+    }
+
+    /**
+     * The recognizer grammar, with each closed condition replaced by its
+     * truth for these features and this input interface, and each constant
+     * version that waits replaced by its exact value.
+     * @param {any} data
+     * @param {{evaluator: import("./static.js").StaticEvaluator | undefined}} special the static answers of the invocation
+     */
+    grammarFor(data, special) {
+      // A constant version that waits has its exact value in this
+      // invocation. A recognizer read of it needs a literal of that value.
+      const literals = new Map();
+      for (const id of this.staged) {
+        const { constant, document, staged } = this.origins.get(id);
+        const exact = special.evaluator?.exact(constant.value, { self: staged, document }) ?? null;
+        // An empty value is the difference of the placeholder with itself,
+        // which keeps the kind of the placeholder.
+        const placeholder = this.placeholders.get(id);
+        const literal = exact && (literalData(exact) ?? (isEmptyValue(exact) ? { difference: [placeholder, placeholder] } : null));
+        if (literal) literals.set(id, literal);
+        else if (this.constantReads.has(constant.name)) throw this.constantReads.get(constant.name);
+      }
       const values = new Map();
       for (const id of this.closed) {
         const { closed, lowered, document } = this.origins.get(id);
@@ -36670,8 +36791,9 @@
           values.set(id, lowered);
         }
       }
-      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("");
-      if (!this.grammars.has(key)) this.grammars.set(key, this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id))));
+      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") +
+        (literals.size ? JSON.stringify([...literals]) : "");
+      if (!this.grammars.has(key)) this.grammars.set(key, this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals)));
       return this.grammars.get(key);
     }
 
@@ -36690,9 +36812,10 @@
       let lowered, context, chart, roots;
       const recognizerTokens = tokens.map(token => token.recognizerToken());
       try {
-        if (this.loweringErrors?.length) throw this.loweringErrors[0];
         data = this.stageData(tokens, sourceText, { ...options, unicode });
-        data.grammar = this.grammarFor(data);
+        const special = this.specialize(data);
+        if (special.failure) throw special.failure;
+        data.grammar = this.grammarFor(data, special);
         lowered = classifiersFor(data.grammar.lower(options.features), data);
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
         chart = recognize(context, "text", 0, recognizerTokens.length);
@@ -40291,6 +40414,56 @@
       this.evaluator = definitions.evaluator;
       /** @type {Map<string, RuleBag>} the bag type of each rule of the stage */
       this.bags = new Map();
+      /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
+      this.firstStage = false;
+      /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
+      this.stagedDelimiters = [];
+    }
+
+    /**
+     * Whether the gates of an entry hold: their exact answer in the
+     * invocation, or WAITS at load.
+     * @param {{feature: string, negated: boolean}[]} gates
+     * @returns {Proof}
+     */
+    gatesHold(gates) {
+      const features = this.evaluator.specialization?.features;
+      if (!features) return WAITS;
+      return gates.every(gate => features.has(gate.feature) !== gate.negated);
+    }
+
+    /**
+     * The last entry of a bag that can write value and whose gates hold, or
+     * WAITS where a gate that waits can make another entry win.
+     * @param {any[]} bag
+     * @returns {any}
+     */
+    lastValueWriter(bag) {
+      let writer = null;
+      let waiting = false;
+      for (const entry of bag) {
+        if (!writesValue(entry)) continue;
+        const holds = entry.gates?.length ? this.gatesHold(entry.gates) : true;
+        if (holds === false) continue;
+        if (holds === WAITS) waiting = true;
+        else {
+          writer = entry;
+          waiting = false;
+        }
+      }
+      return waiting ? WAITS : writer;
+    }
+
+    /**
+     * The named split delimiters that wait for the invocation, which fail
+     * where the invocation gives them the empty string.
+     * @returns {GencmuError[]}
+     */
+    delimiterFailures() {
+      return this.stagedDelimiters.flatMap(({ argument, env, at }) => {
+        const value = this.evaluator.exact(argument, env);
+        return value?.length === 1 && value[0].kind === "string" && value[0].value === "" ? [located("a split delimiter cannot be empty", env.document, at)] : [];
+      });
     }
 
     /** The written value of the final version of the stage defaults, if any. */
@@ -40437,6 +40610,9 @@
         /** @type {Set<string>} */
         const types = new Set();
         for (const rule of rules) {
+          // A first-stage token holds any other key absent or bare, whatever
+          // the invocation gives (docs/engine.md, "Static evaluation").
+          if (rule === TOKEN_CAPTURE && this.firstStage) continue;
           const bag = this.bags.get(rule);
           const states = bag?.keys.get(key);
           if (!bag || !states && bag.open) return new Set(["unknown"]);
@@ -40548,7 +40724,7 @@
           const bag = this.bags.get(symbol.ref);
           return bag ? fromRuleBag(bag) : openBag();
         }
-        const token = openBag();
+        const token = symbol.ref === TOKEN_CAPTURE && this.firstStage ? openBag(NONE, true) : openBag();
         for (const key of ["value", "image"]) token.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
         return token;
       });
@@ -40665,8 +40841,14 @@
           throw located("a method has the wrong receiver or arguments", document, argument.at ?? node.at);
         }
         if (node.method === "split" && argument.const !== undefined) {
-          const value = this.evaluator.evaluate(argument, { self: ctx.constant ?? null, document });
-          if (value.length === 1 && value[0].kind === "string" && value[0].value === "") throw located("a split delimiter cannot be empty", document, argument.at ?? node.at);
+          const env = { self: ctx.constant ?? null, document };
+          // A constant that reads $INPUTS or a gate gets this check at the
+          // invocation, before recognition.
+          if (isClosedData(argument) && this.evaluator.exactOutcome(argument, env).staged) this.stagedDelimiters.push({ argument, env, at: argument.at ?? node.at });
+          else {
+            const value = this.evaluator.evaluate(argument, env);
+            if (value.length === 1 && value[0].kind === "string" && value[0].value === "") throw located("a split delimiter cannot be empty", document, argument.at ?? node.at);
+          }
         }
       }
       if (Array.isArray(node.bag)) {
@@ -40912,9 +41094,13 @@
     /**
      * The value certificate (docs/engine.md, "Proof for a rule value"): the rules whose value provably
      * equals the join of their input values. Returns each value test or
-     * recognition read of a rule value that has no certificate.
+     * recognition read of a rule value that has no certificate, and whether
+     * the proof of a read waits for the invocation. A writer that reads
+     * $INPUTS or a gate waits, and the stage proves that read before
+     * recognition (docs/engine.md, "Static evaluation"). A read that fails
+     * for a reason that waits for nothing fails at load.
      * @param {any} rules
-     * @returns {any}
+     * @returns {{failures: GencmuError[], waits: boolean}}
      */
     certificates(rules, readers = new Set(), valueReads = /** @type {any[]} */ ([])) {
       void rules;
@@ -40947,38 +41133,39 @@
       }
       const joinsChildren = this.defaultsJoinChildren();
       const joinsInput = this.defaultsJoinInput();
-      const certified = new Set(byName.keys());
-      /** @type {Map<string, boolean>} the proofs of template calls in bodies */
+      /** @type {Map<string, Proof>} the proof of each rule, which only weakens */
+      const status = new Map([...byName.keys()].map(name => [name, /** @type {Proof} */ (true)]));
+      /** @type {Map<string, Proof>} the proofs of template calls in bodies */
       const callProofs = new Map();
       /**
        * @param {any} node
-       * @returns {boolean}
+       * @returns {Proof}
        */
       const symbolPasses = node => {
         if (!node || typeof node !== "object") return true;
         if (node.primary) return symbolPasses(node.primary);
         if (node.capture !== undefined && node.expr) return symbolPasses(node.expr);
         if (node.test !== undefined) return symbolPasses(node.expr);
-        if (node.ref !== undefined) return !/^[a-z]/.test(node.ref) || certified.has(node.ref);
+        if (node.ref !== undefined) return !/^[a-z]/.test(node.ref) || (status.get(node.ref) ?? false);
         // A call of a template passes where each alternative of its instance
         // passes. A call that is still being checked passes, as in the
         // greatest fixed point of the certificate.
         if (node.call !== undefined && Array.isArray(node.args)) {
           if (!definitions.templates.has(node.call)) return false;
           const key = definitions.intern(node);
-          if (callProofs.has(key)) return /** @type {boolean} */ (callProofs.get(key));
+          if (callProofs.has(key)) return /** @type {Proof} */ (callProofs.get(key));
           callProofs.set(key, true);
           const entries = definitions.instance(key);
-          const passes = entries.length > 0 && entries.every(({ rule, alternative, document }) => alternativePasses(rule, alternative, document));
+          const passes = entries.length > 0 ? allProofs(entries.map(({ rule, alternative, document }) => alternativePasses(rule, alternative, document))) : false;
           callProofs.set(key, passes);
           return passes;
         }
         if (node.literal || node.range || node.wildcard || node.empty) return true;
         // A splice adds its called rule's value.
         if (node.splice) return symbolPasses(node.splice);
-        if (node.seq || node.choice || node.and || node.ranked) return (node.seq ?? node.choice ?? node.and ?? node.ranked).every(symbolPasses);
-        if (node.optional) return (!node.elidable || !elidableDefault(node)) && symbolPasses(node.optional);
-        if (node.repeat) return symbolPasses(node.repeat) && symbolPasses(node.separator);
+        if (node.seq || node.choice || node.and || node.ranked) return allProofs((node.seq ?? node.choice ?? node.and ?? node.ranked).map(symbolPasses));
+        if (node.optional) return !node.elidable || !elidableDefault(node) ? symbolPasses(node.optional) : false;
+        if (node.repeat) return allProofs([symbolPasses(node.repeat), symbolPasses(node.separator)]);
         return false;
       };
       /** @param {any} value */
@@ -40989,19 +41176,44 @@
        * @param {any} rule
        * @param {any} alternative
        * @param {string} [document]
+       * @returns {Proof}
        */
       const alternativePasses = (rule, alternative, document) => {
         const terms = [rule.term, alternative.term].filter(Boolean);
         let writer = null;
+        // A splat whose value entry waits for the invocation can write the
+        // value after the last writer that the load knows.
+        let waiting = false;
         for (const term of terms) for (const entry of term.bag) {
-          if (entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
-              entry.kind === "splat" && this.splatMayWriteValue(entry.value, document) ||
-              entry.kind === "copy" && entry.key === "value") writer = entry;
+          // An entry whose gates are off writes nothing. One whose gates wait
+          // can write, so the proof waits unless a later writer wins.
+          const gated = entry.gates?.length ? this.gatesHold(entry.gates) : true;
+          if (gated === false) continue;
+          const splat = entry.kind === "splat" ? this.splatMayWriteValue(entry.value, document) : false;
+          const writes = entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
+            splat === true || entry.kind === "copy" && entry.key === "value";
+          if (splat === WAITS || writes && gated === WAITS) waiting = true;
+          else if (writes) {
+            writer = entry;
+            waiting = false;
+          }
         }
         // An erased rule has the empty string as its value, which is not the
         // join of a consuming window, whatever its terms write.
         if (rule.erased) return false;
-        if (writer) return writer.kind === "write" && !writer.guard && !writer.gates.length && isInputJoin(writer.value);
+        // A writer that waits can win, so the proof waits.
+        return waiting ? WAITS : writerProof(writer, terms.length > 0, alternative);
+      };
+      /**
+       * The proof of an alternative from its last writer of value that the
+       * load knows, or from its body where it has none.
+       * @param {any} writer
+       * @param {boolean} termed whether the rule or the alternative has a term
+       * @param {any} alternative
+       * @returns {Proof}
+       */
+      const writerProof = (writer, termed, alternative) => {
+        if (writer) return writer.kind === "write" && !writer.guard && isInputJoin(writer.value);
         // A compound binding of the body is no sole symbol, and a primary
         // inside it is the primary of the rule.
         let body = alternative.expr;
@@ -41009,21 +41221,26 @@
         if (body.primary) return symbolPasses(body.primary);
         if (body.seq?.some((/** @type {any} */ item) => item.primary || hasPrimary(item))) return false;
         const compound = isCompoundCapture50(alternative.expr);
-        if (!compound && !terms.length && plainSymbol(body)) return symbolPasses(body);
-        return joinsInput || joinsChildren && symbolPasses(body);
+        if (!compound && !termed && plainSymbol(body)) return symbolPasses(body);
+        return anyProof([joinsInput, joinsChildren === false ? false : allProofs([joinsChildren, symbolPasses(body)])]);
       };
       const reasons = new Map();
       for (let changed = true; changed;) {
         changed = false;
-        // The proofs of calls read the certified rules, which shrink.
+        // The proofs of calls read the proofs of the rules, which weaken.
         callProofs.clear();
-        for (const name of [...certified]) {
-          const failing = /** @type {import("./definitions.js").Entry[]} */ (byName.get(name)).map(({ rule, alternative, document }, index) => [rule, alternative, index, document])
-            .find(([rule, alternative, , document]) => !alternativePasses(rule, alternative, document));
-          if (failing) {
-            certified.delete(name);
+        for (const name of byName.keys()) {
+          if (status.get(name) === WAITS) continue;
+          const entries = /** @type {import("./definitions.js").Entry[]} */ (byName.get(name));
+          const proofs = entries.map(({ rule, alternative, document }) => alternativePasses(rule, alternative, document));
+          const proof = allProofs(proofs);
+          if (proof === status.get(name)) continue;
+          status.set(name, proof);
+          changed = true;
+          if (proof === false) {
             // The first supplier that breaks the proof, for the message.
-            const [, alternative, index] = failing;
+            const index = proofs.indexOf(false);
+            const alternative = entries[index].alternative;
             /** @type {any[]} */
             const refs = [];
             /** @param {any} node */
@@ -41033,10 +41250,9 @@
               for (const value of Object.values(node)) if (value && typeof value === "object") collect(value);
             };
             collect(alternative.expr);
-            const child = refs.find(ref => byName.has(ref) && !certified.has(ref));
+            const child = refs.find(ref => byName.has(ref) && status.get(ref) === false);
             reasons.set(name, child ? `alternative ${index + 1} reads ${child}, ${reasons.get(child) ?? "which has no certificate"}` :
               `alternative ${index + 1} writes or keeps a value that is not the join of its input`);
-            changed = true;
           }
         }
       }
@@ -41045,7 +41261,7 @@
        * why not.
        * @param {any} target
        * @param {string | undefined} template the template whose parameters the read names
-       * @returns {string | null}
+       * @returns {string | null | typeof WAITS}
        */
       const proof = (target, template, seen = new Set()) => {
         if (target.leaf || target.ref !== undefined && /^[A-Z_]/.test(target.ref)) return null;
@@ -41053,15 +41269,19 @@
         if (target.ref !== undefined && definitions.templates.has(target.ref)) {
           // A family atom matches every live instance of its template, each
           // with the actuals of its call in place.
+          let waits = false;
           for (const call of definitions.instancesOf(target.ref)) {
-            if (!symbolPasses(call)) return `${target.ref}: the instance of the call at ${call.at?.join(":") ?? "?"} is not the join of its input`;
+            const passes = symbolPasses(call);
+            if (passes === false) return `${target.ref}: the instance of the call at ${call.at?.join(":") ?? "?"} is not the join of its input`;
+            if (passes === WAITS) waits = true;
           }
-          return null;
+          return waits ? WAITS : null;
         }
         if (target.ref !== undefined) {
           const shown = target.ref.startsWith(COMPOUND_PREFIX) ? `the compound binding $${target.ref.split(":").at(-1)}` : target.ref;
           if (!byName.has(target.ref)) return `${shown}: the stage has no definition of it`;
-          return certified.has(target.ref) ? null : `${shown}: ${reasons.get(target.ref) ?? "it has no certificate"}`;
+          const passes = status.get(target.ref);
+          return passes === true ? null : passes === WAITS ? WAITS : `${shown}: ${reasons.get(target.ref) ?? "it has no certificate"}`;
         }
         if (target.param !== undefined) {
           // A parameter stands for the actual of each live instance of the
@@ -41070,32 +41290,37 @@
           const indexes = new Set(events.map(({ rule }) => rule.params.indexOf(target.param)).filter((/** @type {number} */ index) => index >= 0));
           const key = `${template}@${target.param}`;
           if (!indexes.size || seen.has(key)) return null;
+          let waits = false;
           for (const call of definitions.instancesOf(/** @type {string} */ (template))) {
             for (const index of indexes) {
               const actual = actualBody(call.args[index]);
               const failed = actual && proof(actual, undefined, new Set([...seen, key]));
-              if (failed) return `the actual of @${target.param} in a call of ${template}: ${failed}`;
+              if (failed === WAITS) waits = true;
+              else if (failed) return `the actual of @${target.param} in a call of ${template}: ${failed}`;
             }
           }
-          return null;
+          return waits ? WAITS : null;
         }
-        return symbolPasses(target) ? null : "a supplier of its value is not the join of its input";
+        const passes = symbolPasses(target);
+        return passes === true ? null : passes === WAITS ? WAITS : "a supplier of its value is not the join of its input";
       };
-      /** @type {any[]} */
+      /** @type {GencmuError[]} */
       const failures = [];
+      let waits = false;
       for (const read of valueReads) {
         // A read inside a tag term runs where a recognizer test reads the
         // keys of its rule.
         if (read.term !== null && !readers.has(read.term)) continue;
-        for (const target of read.targets) {
-          const failed = proof(target, read.template);
-          if (failed) {
-            failures.push(located(`${read.shown} has no proof that the value equals the join of its input: ${failed}`, read.document, read.at));
-            break;
-          }
+        // A target that waits makes the read wait, even beside one that
+        // fails. Otherwise the first target that fails decides the read.
+        const found = read.targets.map((/** @type {any} */ target) => proof(target, read.template));
+        if (found.includes(WAITS)) waits = true;
+        else {
+          const failed = found.find((/** @type {any} */ reason) => reason);
+          if (failed) failures.push(located(`${read.shown} has no proof that the value equals the join of its input: ${failed}`, read.document, read.at));
         }
       }
-      return failures;
+      return { failures, waits };
     }
 
     /**
@@ -41400,9 +41625,10 @@
     defaultsJoinInput() {
       const value = this.defaultsValue();
       if (!value || value.lambda === undefined || !value.body?.bag) return false;
-      const writer = lastValueWriter(value.body.bag);
+      const writer = this.lastValueWriter(value.body.bag);
+      if (writer === WAITS) return WAITS;
       const join = writer?.value;
-      return writer?.kind === "write" && !writer.guard && !writer.gates.length && join?.method === "join" && !join.args.length &&
+      return writer?.kind === "write" && !writer.guard && join?.method === "join" && !join.args.length &&
         join.receiver?.map?.method === "tokens" && join.receiver.by?.property === "value" &&
         join.receiver.map.receiver?.method === "span" && join.receiver.map.receiver.receiver?.capture === value.lambda;
     }
@@ -41410,9 +41636,10 @@
     defaultsJoinChildren() {
       const value = this.defaultsValue();
       if (!value || value.lambda === undefined || !value.body?.bag) return false;
-      const writer = lastValueWriter(value.body.bag);
+      const writer = this.lastValueWriter(value.body.bag);
+      if (writer === WAITS) return WAITS;
       const join = writer?.value;
-      return writer?.kind === "write" && !writer.guard && !writer.gates.length && join?.method === "join" && !join.args.length &&
+      return writer?.kind === "write" && !writer.guard && join?.method === "join" && !join.args.length &&
         join.receiver?.map?.method === "children" && join.receiver.map.receiver?.capture === value.lambda &&
         join.receiver.by?.property === "value";
     }
@@ -41718,6 +41945,13 @@
      */
     splatMayWriteValue(node, document) {
       if (typeof node.ref === "string" && /^[A-Z_]/.test(node.ref)) return false;
+      // Closed data has the exact writer of value that wins, by the runtime
+      // operators. That writer waits where it reads $INPUTS or a gate.
+      if (isClosedData(node)) {
+        const won = this.evaluator.exactWinner(node, { self: null, document }, "value");
+        if (won === WAITS) return WAITS;
+        if (won !== undefined) return won !== null;
+      }
       const bag = this.evaluator.bagOfValue(this.evaluator.evaluate(node, { self: null, document }));
       return !!bag.keys.get("value")?.states.length || bag.open && !bag.bare;
     }
@@ -41740,6 +41974,18 @@
         if (bag.suppliersOpen) supply.open = true;
       });
       return supply;
+    }
+
+    /**
+     * The checks of the stage over the static evaluator of one invocation,
+     * which give the proofs that wait for it.
+     * @param {StaticEvaluator} evaluator
+     * @returns {StageCheck}
+     */
+    specialized(evaluator) {
+      const out = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+      out.evaluator = evaluator;
+      return out;
     }
 
     /**
@@ -41972,6 +42218,47 @@
     return true;
   }
 
+  /** The bag of a capture that binds an input token: a literal, a range, a wildcard or a tag test. */
+  const TOKEN_CAPTURE = "\u0000token";
+
+  /**
+   * Whether a symbol matches one input token.
+   * @param {any} node
+   */
+  function isTokenForm(node) {
+    return node.literal !== undefined || node.range !== undefined || node.wildcard !== undefined || typeof node.ref === "string" && /^[A-Z_]/.test(node.ref);
+  }
+
+  /**
+   * A proof that can wait for the invocation: true where it holds, false
+   * where it fails, and WAITS where it reads $INPUTS or a gate.
+   * @typedef {boolean | typeof WAITS} Proof
+   */
+
+  /**
+   * The conjunction of proofs. The phase of a proof follows its written
+   * dependencies, before any simplification, so a part that waits makes the
+   * whole wait, even beside a part that fails (docs/engine.md, "Static
+   * evaluation"). Otherwise a part that fails makes the whole fail.
+   * @param {Proof[]} proofs
+   * @returns {Proof}
+   */
+  function allProofs(proofs) {
+    if (proofs.includes(WAITS)) return WAITS;
+    return !proofs.includes(false);
+  }
+
+  /**
+   * The disjunction of proofs: WAITS where one waits, as for the
+   * conjunction, and otherwise whether one holds.
+   * @param {Proof[]} proofs
+   * @returns {Proof}
+   */
+  function anyProof(proofs) {
+    if (proofs.includes(WAITS)) return WAITS;
+    return proofs.includes(true);
+  }
+
   /**
    * The possibility of a value that a type name of a bag type stands for.
    * @param {string} type
@@ -42110,18 +42397,14 @@
       Boolean(node.splice) || node.call !== undefined;
   }
 
+
   /**
-   * The last entry of a bag that can change the key value: a write, a
-   * deletion, a copy or a splat.
-   * @param {any[]} bag
+   * Whether an entry of a bag can write the key value.
+   * @param {any} entry
    */
-  function lastValueWriter(bag) {
-    let writer = null;
-    for (const entry of bag) {
-      if (entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
-          entry.kind === "copy" && entry.key === "value" || entry.kind === "splat") writer = entry;
-    }
-    return writer;
+  function writesValue(entry) {
+    return entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
+      entry.kind === "copy" && entry.key === "value" || entry.kind === "splat";
   }
 
   /**
@@ -42383,7 +42666,7 @@
     if (node.capture !== undefined && node.expr) {
       let base = node.expr;
       while (base.test !== undefined || base.primary) base = base.expr ?? base.primary;
-      const name = typeof base.ref === "string" && /^[a-z]/.test(base.ref) ? base.ref : "\u0000open";
+      const name = typeof base.ref === "string" && /^[a-z]/.test(base.ref) ? base.ref : isTokenForm(base) ? TOKEN_CAPTURE : "\u0000open";
       if (!into.has(node.capture)) into.set(node.capture, new Set());
       into.get(node.capture)?.add(name);
     }
@@ -43444,6 +43727,7 @@
         // reads: the stitched rules, the instances and the constant versions.
         const definitions = new Definitions(written, stageConstants, stageDirectives.map(({ directive }) => directive));
         const checker = new StageCheck(stageConstants, definitions);
+        checker.firstStage = inputStates === null;
         checker.check(written);
         const interfaceFailures = inputStates ? checker.inputRefinement(written, inputStates) : [];
         const previousStates = inputStates;
@@ -43589,7 +43873,11 @@
         // unbounded instantiation, so the checks below read every instance.
         definitions.nameInstances(made.probe?.instances, origins);
         inputStates = checker.outputStates(previousStates);
-        const certificateFailures = [...earlyFailures, ...checker.certificates(written, readers, valueReads)];
+        // A proof that waits for nothing fails at load, and one that reads
+        // $INPUTS or a gate gets its verdict before recognition
+        // (docs/engine.md, "Static evaluation").
+        const certificate = checker.certificates(written, readers, valueReads);
+        const loadFailures = [...earlyFailures, ...certificate.failures];
         // The reads of constants that only the stage evaluates, and the forms
         // of its emission lists that it cannot yet run.
         undefinedConstants(written, constants, stage.name);
@@ -43599,7 +43887,25 @@
         // The covers of the emission lists, after the stitching that the
         // stage did with its first grammar.
         emissionCovers(definitions);
-        made.loweringErrors = certificateFailures;
+        made.staticEvaluator = definitions.evaluator;
+        // A version that waits for the invocation has its literal only there.
+        // Where its value has none, the stage refuses a recognizer read of it
+        // there, also a read through another constant.
+        for (const document of documents) {
+          for (const [name, error] of document.constantReads) {
+            const terms = /** @type {any} */ (error).tagTerms;
+            if (terms && ![...terms].some((/** @type {string} */ rule) => readers.has(rule))) continue;
+            const seen = new Set([name]);
+            const pending = [name];
+            while (pending.length) {
+              const next = /** @type {string} */ (pending.pop());
+              if (!made.constantReads.has(next)) made.constantReads.set(next, error);
+              for (const dep of deps.get(next) ?? []) if (!seen.has(dep)) seen.add(dep), pending.push(dep);
+            }
+          }
+        }
+        if (checker.stagedDelimiters.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).delimiterFailures());
+        if (certificate.waits) made.specializedChecks.push(evaluator => checker.specialized(evaluator).certificates(written, readers, valueReads).failures);
         // The index of each classifier checks its references against the
         // suppliers that the static evaluator gives the table's versions.
         /** @type {Map<string, import("./evaluate.js").Vocabulary>} */
@@ -43619,6 +43925,7 @@
             checker.featureCondition(condition, document);
           }
         }
+        if (loadFailures.length) throw loadFailures[0];
         return made;
       });
       checkFeatures(stages, spliced.features);
@@ -44131,11 +44438,47 @@
       if (node.method !== undefined && FEATURE_FORBIDDEN.has(node.method)) fail("use ." + node.method, node);
       if (node.op === "≅" || node.op === "≇") fail("compare with " + node.op, node);
       if (node.capture !== undefined && node.capture !== "" && !bound.has(node.capture)) fail("read the capture $" + node.capture, node);
-      if (node.const !== undefined && !constants.has(node.const)) fail("read $" + node.const + ", which is not defined", node);
+      if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) fail("read $" + node.const + ", which is not defined", node);
       if (node.method === "split" && closedString(node.args?.[0]) === "") fail("split with an empty delimiter", node);
       if (node.lambda !== undefined && node.lambda !== "") bound.add(node.lambda);
       for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
     }
+    // The stage decides its features before it reads any gate, so a
+    // condition reads no gate of its own stage, even in a branch that does
+    // not run (docs/engine.md, "Static evaluation").
+    const gate = conditionGate(condition, constants);
+    if (gate) fail(`read the gate ${gate.gate.feature} of its own stage${gate.through ? `, which $${gate.through} reads` : ""}`, gate.reference ?? condition);
+  }
+
+  /**
+   * The first gate that a %features condition reads, in the condition or in
+   * a version of a constant that it reads, with the constant and the place
+   * of its reference.
+   * @param {any} condition
+   * @param {Map<string, {record: any}[]>} constants
+   * @returns {{gate: any, through: string | null, reference: any} | null}
+   */
+  function conditionGate(condition, constants) {
+    /** @type {{node: any, through: string | null, reference: any}[]} */
+    const pending = [{ node: condition, through: null, reference: null }];
+    const seen = new Set();
+    while (pending.length) {
+      const { node, through, reference } = /** @type {any} */ (pending.pop());
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (let index = node.length - 1; index >= 0; index--) pending.push({ node: node[index], through, reference });
+        continue;
+      }
+      if (Array.isArray(node.gates) && node.gates.length) return { gate: node.gates[0], through, reference };
+      for (const field of ["const", "apply"]) {
+        const name = node[field];
+        if (typeof name !== "string" || seen.has(name)) continue;
+        seen.add(name);
+        for (const version of constants.get(name) ?? []) pending.push({ node: version.record.value, through: through ?? name, reference: reference ?? node });
+      }
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push({ node: value, through, reference });
+    }
+    return null;
   }
 
   /**

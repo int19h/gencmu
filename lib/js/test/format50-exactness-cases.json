@@ -34,8 +34,7 @@
    ]
   },
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:17: the read of the value of $r in recognition has no proof tha"
+   "load": "p.md:8:17: the read of the value of $r in recognition has no proof that the value equals t"
   }
  },
  {
@@ -63,8 +62,7 @@
    ]
   },
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:35: the read of the value of $r in recognition has no proof tha"
+   "load": "p.md:8:35: the read of the value of $r in recognition has no proof that the value equals t"
   }
  },
  {
@@ -263,8 +261,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:10:31: the read of 'kind on $t can reach an absent or bare key"
+   "load": "p.md:10:31: the read of 'kind on $t can reach an absent or bare key"
   }
  },
  {
@@ -274,8 +271,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:11:31: the read of 'kind on $t can reach an absent or bare key"
+   "load": "p.md:11:31: the read of 'kind on $t can reach an absent or bare key"
   }
  },
  {
@@ -285,8 +281,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:12:17: the read of 'k on $t can reach an absent or bare key"
+   "load": "p.md:12:17: the read of 'k on $t can reach an absent or bare key"
   }
  },
  {
@@ -296,8 +291,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:11:17: the read of 'k on $t can reach an absent or bare key"
+   "load": "p.md:11:17: the read of 'k on $t can reach an absent or bare key"
   }
  },
  {
@@ -325,8 +319,7 @@
    ]
   },
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:10:17: the read of the value of $r in recognition has no proof th"
+   "load": "p.md:10:17: the read of the value of $r in recognition has no proof that the value equals "
   }
  },
  {
@@ -336,8 +329,7 @@
   },
   "input": "ab",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:14:17: the read of the value of $r in recognition has no proof th"
+   "load": "p.md:14:17: the read of the value of $r in recognition has no proof that the value equals "
   }
  },
  {
@@ -347,8 +339,7 @@
   },
   "input": "ab",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:7:17: the read of the value of $r in recognition has no proof tha"
+   "load": "p.md:7:17: the read of the value of $r in recognition has no proof that the value equals t"
   }
  },
  {
@@ -358,8 +349,7 @@
   },
   "input": "ab",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:17: the read of the value of $r in recognition has no proof tha"
+   "load": "p.md:8:17: the read of the value of $r in recognition has no proof that the value equals t"
   }
  },
  {
@@ -395,8 +385,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
+   "load": "p.md:8:17: the read of the value of $x in recognition has no proof that the value equals t"
   }
  },
  {
@@ -406,8 +395,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
+   "load": "p.md:8:17: the read of the value of $x in recognition has no proof that the value equals t"
   }
  },
  {
@@ -417,8 +405,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
+   "load": "p.md:8:17: the read of the value of $x in recognition has no proof that the value equals t"
   }
  },
  {
@@ -428,8 +415,7 @@
   },
   "input": "b",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:7:17: the read of the value of $x in recognition has no proof tha"
+   "load": "p.md:7:17: the read of the value of $x in recognition has no proof that the value equals t"
   }
  },
  {
@@ -517,8 +503,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:49: the read of the value of a root of a forest of uncert has n"
+   "load": "p.md:8:49: the read of the value of a root of a forest of uncert has no proof that the val"
   }
  },
  {
@@ -528,8 +513,7 @@
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:8:49: the read of the value of a root of a forest of uncert has n"
+   "load": "p.md:8:49: the read of the value of a root of a forest of uncert has no proof that the val"
   }
  },
  {

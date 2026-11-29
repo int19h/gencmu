@@ -853,6 +853,18 @@ export declare function argumentExpression(arg: any): any;
  */
 export declare function isClosed(node: any, bound?: Set<any>): any;
 /**
+ * Whether an exact value is the empty list or the empty bag.
+ * @param {import("./static.js").Value} value
+ */
+export declare function isEmptyValue(value: import("./static.js").Value): boolean;
+/**
+ * The recognizer's literal of an exact value: a string, a list of strings,
+ * or a key set of visible keys. Null for any other value.
+ * @param {import("./static.js").Value} value
+ * @returns {any}
+ */
+export declare function literalData(value: import("./static.js").Value): any;
+/**
  * The name of the termless rule that a compound binding stands for in the
  * certificate of values.
  * @param {string} rule

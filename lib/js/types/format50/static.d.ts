@@ -101,6 +101,8 @@ export type Env = {
  */
 /** @param {string} reason @returns {Value} */
 export declare const unknown: (reason: string) => Value;
+/** The answer of a static question that waits for the invocation of the stage. */
+export declare const WAITS: "waits";
 /**
  * Whether an expression reads the constant of a name or calls it, in the
  * functions that it holds too.
@@ -204,6 +206,11 @@ export declare class StaticEvaluator {
         record: any;
         document: string;
     }[]>;
+    /** @type {{features: Set<string>, inputs: () => Bag} | undefined} the permissions and gates of one invocation, where the evaluator has them */
+    specialization: {
+        features: Set<string>;
+        inputs: () => Bag;
+    } | undefined;
     /** @type {Map<string, Value>} the value of each version */
     values: Map<string, Value>;
     /** @type {Set<string>} the versions being evaluated */
@@ -305,6 +312,31 @@ export declare class StaticEvaluator {
         value?: Value;
         staged?: boolean;
     };
+    /**
+     * The static evaluator of one invocation of the stage: the same stitched
+     * constants, with the exact permissions and gates of the invocation, so
+     * that no answer waits.
+     * @param {{features: Set<string>, inputs: () => Bag}} specialization
+     * @returns {StaticEvaluator}
+     */
+    specialized(specialization: {
+        features: Set<string>;
+        inputs: () => Bag;
+    }): StaticEvaluator;
+    /**
+     * The writer that wins a key of closed data that is a bag, by the runtime
+     * operators: its entry and place, or null where the key is absent. WAITS
+     * where that writer reads $INPUTS or a gate. Undefined where the
+     * evaluation fails or the value is no bag.
+     * @param {any} node
+     * @param {Env} env
+     * @param {string} key
+     * @returns {{entry: any, site: any} | null | typeof WAITS | undefined}
+     */
+    exactWinner(node: any, env: Env, key: string): {
+        entry: any;
+        site: any;
+    } | null | typeof WAITS | undefined;
     /**
      * The runtime value of closed data, with its parts still lazy: the
      * entries of a bag and the payloads of its keys. Null where the

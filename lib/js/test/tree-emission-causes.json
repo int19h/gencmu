@@ -176,5 +176,19 @@
   "compound-dom-operands/control/2": "cannot be an empty record",
   "compound-dom-operands/control/3": "cannot be a chain record",
   "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided",
-  "kihei-layer/malformed": "\\$OUTPUTS cannot give the key KIhEI a value"
+  "kihei-layer/malformed": "\\$OUTPUTS cannot give the key KIhEI a value",
+  "recursive-certificate/malformed": "the value test on seq has no proof that the value equals the join of its input",
+  "presence-and-payload/malformed": "the presence test leaves a bare route to the read of 'k on \\$x",
+  "eberban-letter-spelling/malformed": "the value test on a has no proof that the value equals the join of its input",
+  "property-read-position/malformed": "the read of 'note on \\$x can reach an absent payload",
+  "property-read-position/control/0": "the read of 'note on \\$x can reach an absent payload",
+  "property-read-position/control/1": "the read of 'note on \\$x can reach an absent payload",
+  "property-read-position/control/2": "the read of 'note on \\$x can reach an absent payload",
+  "compound-value-certificate/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input",
+  "compound-changed-spelling/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input",
+  "compound-erased-input-join/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input",
+  "compound-synthetic-default/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input",
+  "compound-primary-and-sibling/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input",
+  "compound-missing-strings/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input",
+  "compound-function-recognition/malformed": "the read of the value of the compound binding \\$g in recognition has no proof that the value equals the join of its input"
 }
