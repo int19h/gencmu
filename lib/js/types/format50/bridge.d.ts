@@ -871,3 +871,31 @@ export declare function literalData(value: import("./static.js").Value): any;
  * @param {string} capture
  */
 export declare function compoundRuleName(rule: string, capture: string): string;
+/**
+ * Whether the evaluation of a recognizer form cannot fail and has no
+ * effect, so that a fold can erase it.
+ * @param {any} node
+ * @returns {boolean}
+ */
+export declare function foldSafe(node: any): boolean;
+/**
+ * A conjunction or a disjunction with its constant parts folded in their
+ * order (docs/engine.md, "Static evaluation"). The parts after a decisive
+ * part do not run, and a part that decides nothing goes. The parts before
+ * a decisive part run first, so they stay up to the last one that can
+ * fail, since an earlier part can stop the operation before it.
+ * @param {"all" | "any"} key
+ * @param {any[]} parts
+ * @param {any} [base] the other fields of the written form
+ * @returns {any}
+ */
+export declare function orderedFold(key: "all" | "any", parts: any[], base?: any): any;
+/**
+ * An implication with its constant parts folded: the antecedent runs first,
+ * so one that can fail stays before a consequent that holds.
+ * @param {any} test the folded antecedent
+ * @param {() => any} consequent the folded consequent, which runs only where the antecedent can hold
+ * @param {any} [base] the other fields of the written form
+ * @returns {any}
+ */
+export declare function orderedImplication(test: any, consequent: () => any, base?: any): any;

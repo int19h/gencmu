@@ -5637,6 +5637,15 @@
    */
   const NATIVE_JOIN = "native50:input-join";
 
+  /**
+   * The condition of the bridge that stands for a closed part whose early
+   * evaluation failed: the recognizer raises that failure where the condition
+   * reaches the part, as a short circuit asks (docs/engine.md, "Static
+   * evaluation"). Its argument names the part. It stands only in a document
+   * of the bridge.
+   */
+  const NATIVE_FAILS = "native50:fails";
+
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
   /**
@@ -5663,6 +5672,9 @@
       const key = args?.[0]?.string;
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
         (key === "value" || key === "image") ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_FAILS) {
+      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
     }
     if (name === NATIVE_KEYS) {
       const mode = args?.[0]?.string;
@@ -5712,7 +5724,7 @@
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN) return null;
+    if (name === NATIVE_JOIN || name === NATIVE_FAILS) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
     const span = type === "span";
     const string = type === "string" || type === "any" || span;
@@ -5764,7 +5776,7 @@
   function methodType(name) {
     if (name === "parse" || name === "error-free") return "forest";
     if (SPAN_METHODS.has(name)) return "span";
-    if (QUERY_METHODS.has(name)) return "condition";
+    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS) return "condition";
     if (name === "emitted") return "emitted";
     if (name === "split" || name === "ngrams") return "strings";
     if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS) return "tags";
@@ -6901,7 +6913,7 @@
         else if ("capture" in value) { if (typeof value.capture !== "string" || value.capture !== "" && !CAPTURE_NAME.test(value.capture)) return "a malformed capture reference"; }
         else if ("method" in value) {
           // A native method of the bridge is no method of a written document.
-          if ((value.method === NATIVE_PAYLOAD || value.method === NATIVE_VISIBLE || value.method === NATIVE_KEYS || value.method === NATIVE_JOIN) && nativeDepth === 0) return `unknown method ${value.method}`;
+          if ((value.method === NATIVE_PAYLOAD || value.method === NATIVE_VISIBLE || value.method === NATIVE_KEYS || value.method === NATIVE_JOIN || value.method === NATIVE_FAILS) && nativeDepth === 0) return `unknown method ${value.method}`;
           if (["classify","ngrams"].includes(value.method) && Array.isArray(value.args) && value.args.some(hasUnresolved)) return "a parameter cannot replace a classifier name or integer argument";
           if (!Array.isArray(value.args) || !object(value.receiver) || (!task.recipe && (value.method === "verbatim-text" || value.method === "emitted")) || (!task.query && QUERY_METHODS.has(value.method) && !["parse","error-free"].includes(value.method))) return "a malformed method";
           push("method-shape", value, depth, { recipe: task.recipe });
@@ -16292,6 +16304,11 @@
     // A presence test is decided when the grammar is lowered (engine §3.6).
     if ("captured" in condition) throw new GencmuError("grammar", "a presence test outlived lowering");
     if ("method" in condition) {
+      // A closed part of the bridge whose early evaluation failed raises that
+      // failure where the condition reaches it.
+      if (condition.method === NATIVE_FAILS) {
+        throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (condition.args[0]).string) ?? new GencmuError("grammar", "a closed part of a condition failed");
+      }
       if (condition.method === "parse" || condition.method === "error-free") {
         let query = /** @type {any} */ (condition), errorFree = false;
         while (query.method === "error-free") { errorFree = true; query = query.receiver; }
@@ -33331,19 +33348,8 @@
         const inner = this.truth(node.not);
         return inner === DOM_TRUE ? DOM_FALSE : inner === DOM_FALSE ? DOM_TRUE : { not: inner };
       }
-      if (node.all || node.any) {
-        const [unit, zero] = node.all ? [DOM_TRUE, DOM_FALSE] : [DOM_FALSE, DOM_TRUE];
-        const parts = (node.all ?? node.any).map((/** @type {any} */ item) => this.truth(item));
-        if (parts.includes(zero)) return zero;
-        const kept = parts.filter((/** @type {any} */ part) => part !== unit);
-        return kept.length === 0 ? unit : kept.length === 1 ? kept[0] : { [node.all ? "all" : "any"]: kept };
-      }
-      if (node.if !== undefined && node.else === undefined) {
-        const test = this.truth(node.if);
-        if (test === DOM_FALSE) return DOM_TRUE;
-        const then = this.truth(node.then);
-        return test === DOM_TRUE ? then : then === DOM_TRUE ? DOM_TRUE : { if: test, then };
-      }
+      if (node.all || node.any) return orderedFold(node.all ? "all" : "any", (node.all ?? node.any).map((/** @type {any} */ item) => this.truth(item)));
+      if (node.if !== undefined && node.else === undefined) return orderedImplication(this.truth(node.if), () => this.truth(node.then));
       if (node.method === "classify" && node.receiver.const !== undefined) {
         return { op: "≠", left: this.tagsOf(node), right: { emptySet: true } };
       }
@@ -35040,6 +35046,80 @@
 
   /** The placeholder of a constant whose value the recognizer cannot hold. */
   const OPAQUE = Object.freeze({ string: "" });
+  /**
+   * The recognizer methods that cannot fail where their operands cannot. A
+   * split is safe only with a written delimiter that is not empty. Every
+   * other method and every call is unsafe to erase (docs/engine.md, "Static
+   * evaluation").
+   */
+  const SAFE_METHODS = new Set(["has", "has-value", "keys", "flags", "classes", "select", "join", "ngrams", "union", "length", "overlaps"]);
+
+  /**
+   * Whether the evaluation of a recognizer form cannot fail and has no
+   * effect, so that a fold can erase it.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function foldSafe(node) {
+    if (!node || typeof node !== "object") return true;
+    if (Array.isArray(node)) return node.every(foldSafe);
+    if (node.apply !== undefined || node.call !== undefined || node.closed50 !== undefined) return false;
+    if (node.method !== undefined) {
+      if (node.method === "split") {
+        const delimiter = node.args?.[0];
+        if (typeof delimiter?.string !== "string" || delimiter.string === "") return false;
+      } else if (!SAFE_METHODS.has(node.method)) return false;
+    }
+    return Object.entries(node).every(([key, value]) => key === "at" || !value || typeof value !== "object" || foldSafe(value));
+  }
+
+  /**
+   * A conjunction or a disjunction with its constant parts folded in their
+   * order (docs/engine.md, "Static evaluation"). The parts after a decisive
+   * part do not run, and a part that decides nothing goes. The parts before
+   * a decisive part run first, so they stay up to the last one that can
+   * fail, since an earlier part can stop the operation before it.
+   * @param {"all" | "any"} key
+   * @param {any[]} parts
+   * @param {any} [base] the other fields of the written form
+   * @returns {any}
+   */
+  function orderedFold(key, parts, base = {}) {
+    const [unit, zero] = key === "all" ? [DOM_TRUE, DOM_FALSE] : [DOM_FALSE, DOM_TRUE];
+    const decisive = parts.indexOf(zero);
+    const reached = (decisive < 0 ? parts : parts.slice(0, decisive)).filter(part => part !== unit);
+    if (decisive >= 0) {
+      let last = -1;
+      reached.forEach((part, index) => {
+        if (!foldSafe(part)) last = index;
+      });
+      return last < 0 ? zero : { ...base, [key]: [...reached.slice(0, last + 1), key === "all" ? REACHED_FALSE : REACHED_TRUE] };
+    }
+    return reached.length === 0 ? unit : reached.length === 1 ? reached[0] : { ...base, [key]: reached };
+  }
+
+  /**
+   * An implication with its constant parts folded: the antecedent runs first,
+   * so one that can fail stays before a consequent that holds.
+   * @param {any} test the folded antecedent
+   * @param {() => any} consequent the folded consequent, which runs only where the antecedent can hold
+   * @param {any} [base] the other fields of the written form
+   * @returns {any}
+   */
+  function orderedImplication(test, consequent, base = {}) {
+    if (test === DOM_FALSE) return DOM_TRUE;
+    const then = consequent();
+    if (test === DOM_TRUE) return then;
+    if (then === DOM_TRUE) return foldSafe(test) ? DOM_TRUE : { ...base, if: test, then: REACHED_TRUE };
+    return { ...base, if: test, then };
+  }
+
+  // The truth values that a fold keeps after a reached part that can fail.
+  // The recognizer folds a truth constant away together with the parts
+  // before it, so these are comparisons that hold or fail on their own.
+  const REACHED_TRUE = Object.freeze({ op: "=", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
+  const REACHED_FALSE = Object.freeze({ op: "≠", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
+
   // The data of a constant that waits for the invocation: it reads $INPUTS
   // or a gate (docs/engine.md, "Static evaluation").
   const STAGED = Symbol("staged");
@@ -36874,19 +36954,14 @@
           const inner = fold(node.not);
           return inner === DOM_TRUE ? DOM_FALSE : inner === DOM_FALSE ? DOM_TRUE : inner === node.not ? node : { ...node, not: inner };
         }
-        for (const [key, unit, zero] of /** @type {[string, any, any][]} */ ([["all", DOM_TRUE, DOM_FALSE], ["any", DOM_FALSE, DOM_TRUE]])) {
-          if (!Array.isArray(node[key])) continue;
-          const parts = node[key].map(fold);
-          if (parts.includes(zero)) return zero;
-          const kept = parts.filter((/** @type {any} */ part) => part !== unit);
-          return kept.length === 0 ? unit : kept.length === 1 ? kept[0] : { ...node, [key]: kept };
+        // The fold of the bridge, in the order of evaluation.
+        for (const key of /** @type {("all" | "any")[]} */ (["all", "any"])) {
+          if (Array.isArray(node[key])) return orderedFold(key, node[key].map(fold), node);
         }
         if (node.if !== undefined && node.then !== undefined && node.else === undefined) {
           const test = fold(node.if);
-          if (test === DOM_FALSE) return DOM_TRUE;
-          const then = fold(node.then);
-          if (test === DOM_TRUE) return then;
-          return then === DOM_TRUE ? DOM_TRUE : test === node.if && then === node.then ? node : { ...node, if: test, then };
+          const folded = orderedImplication(test, () => fold(node.then), node);
+          return folded.if === node.if && folded.then === node.then ? node : folded;
         }
         return node;
       };
@@ -37017,20 +37092,28 @@
         else if (this.constantReads.has(constant.name)) throw this.constantReads.get(constant.name);
       }
       const values = new Map();
+      /** @type {Map<string, GencmuError>} the failure of each closed part that the recognizer raises where it reaches the part */
+      const failures = new Map();
       for (const id of this.closed) {
         const { closed, lowered, document } = this.origins.get(id);
         try {
           values.set(id, data.evaluator.truth(closed, { items: [], names: new Map(), document }));
         } catch (error) {
           // A part that fails here can stand where a short circuit skips it.
-          // The recognizer then evaluates its lowered form where it runs.
-          if (!(error instanceof GencmuError) || !lowered) throw error;
-          values.set(id, lowered);
+          // The recognizer then evaluates its lowered form where it runs, or
+          // raises the failure there where the part has no lowered form.
+          if (!(error instanceof GencmuError)) throw error;
+          if (!lowered) failures.set(id, error);
+          values.set(id, lowered ?? { method: NATIVE_FAILS, receiver: { string: "" }, args: [{ string: id }] });
         }
       }
       const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") +
         (literals.size ? JSON.stringify([...literals]) : "");
-      if (!this.grammars.has(key)) this.grammars.set(key, this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals)));
+      if (!this.grammars.has(key)) {
+        const grammar = this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals));
+        grammar.failures50 = failures;
+        this.grammars.set(key, grammar);
+      }
       return this.grammars.get(key);
     }
 
@@ -37054,6 +37137,7 @@
         if (special.failure) throw special.failure;
         data.grammar = this.grammarFor(data, special);
         lowered = classifiersFor(data.grammar.lower(options.features), data);
+        lowered.failures50 = data.grammar.failures50 ?? new Map();
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
         chart = recognize(context, "text", 0, recognizerTokens.length);
         roots = rootItems(chart, "text");

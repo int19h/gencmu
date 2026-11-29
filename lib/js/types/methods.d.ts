@@ -2,6 +2,14 @@ export declare const SPAN_METHODS: Set<string>;
 export declare const QUERY_METHODS: Set<string>;
 export declare const INPUT_STRINGS: Set<string>;
 export declare const TARGET_METHODS: Set<string>;
+/**
+ * The condition of the bridge that stands for a closed part whose early
+ * evaluation failed: the recognizer raises that failure where the condition
+ * reaches the part, as a short circuit asks (docs/engine.md, "Static
+ * evaluation"). Its argument names the part. It stands only in a document
+ * of the bridge.
+ */
+export declare const NATIVE_FAILS = "native50:fails";
 export declare const METHODS: Set<string>;
 /**
  * Structural signatures do not read operand types or stage bindings (engine §9).
