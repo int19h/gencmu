@@ -19,14 +19,24 @@ export declare function isVisibleKey(key: any): boolean;
  * @param {any} origins
  * @param {HiddenKeys} [hidden] the hidden keys of the stages of the document,
  * where they are not those of the document alone
+ * @param {StageContext} [stage] the stitched stage that the document is lowered in
  */
-export declare function bridgeDocument(dom: any, path: string, origins: any, hidden?: HiddenKeys): any;
+export declare function bridgeDocument(dom: any, path: string, origins: any, hidden?: HiddenKeys, stage?: StageContext): any;
+export type StageContext = {
+    evaluator: StaticEvaluator;
+    siteOf: (record: any) => import("./versions.js").VersionSite | null;
+};
 export type HiddenKeys = {
     demanded: Set<string>;
     valued?: Set<string>;
     domains: Map<string, any[]>;
     roots: Map<string, Set<string>>;
 };
+/**
+ * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null}} StageContext
+ * The stitched stage that a document is lowered in (docs/engine.md, "Static evaluation"):
+ * its one static evaluator, and the version of each constant record.
+ */
 /**
  * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
  * The keys that are not visible and that recognizer tests read, with the
@@ -39,6 +49,8 @@ export declare class Bridge {
     path: any;
     origins: any;
     stageHidden: HiddenKeys | undefined;
+    /** @type {StageContext} */
+    stage: StageContext;
     /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
     classifierReads: Map<string, any>;
     /** @type {HiddenKeys} the hidden keys that recognizer tests read */
@@ -75,8 +87,6 @@ export declare class Bridge {
     opaque: Set<string>;
     /** @type {Map<string, GencmuError>} */
     constantReads: Map<string, GencmuError>;
-    /** @type {Map<string, GencmuError>} the constants that this document folds */
-    foldedConstants: Map<string, GencmuError>;
     /** @type {Set<string>} */
     untaggedPayloads: Set<string>;
     /** @type {Map<string, GencmuError>} */
@@ -106,6 +116,8 @@ export declare class Bridge {
     constantDeps: Map<string, Set<string>>;
     /** @type {string | null} */
     defining: string | null;
+    /** @type {import("./versions.js").VersionSite | null} the version of the constant being lowered */
+    definingSite: import("./versions.js").VersionSite | null;
     /** @type {Map<string, string>} the symbol of each capture of the rule in hand */
     captureSymbols: Map<string, string>;
     loweringClosed: boolean | undefined;
@@ -121,8 +133,9 @@ export declare class Bridge {
      * @param {any} path
      * @param {any} origins
      * @param {HiddenKeys} [stageHidden]
+     * @param {StageContext} [stage] the stitched stage, which every fold reads
      */
-    constructor(dom: any, path: any, origins: any, stageHidden?: HiddenKeys);
+    constructor(dom: any, path: any, origins: any, stageHidden?: HiddenKeys, stage?: StageContext);
     /** @param {any} call */
     registerCall(call: any): void;
     /** @param {any} record */
@@ -164,7 +177,6 @@ export declare class Bridge {
         }[];
         opaque: Set<string>;
         constantDeps: Map<string, Set<string>>;
-        foldedConstants: Map<string, GencmuError>;
         definedConstants: Set<any>;
         constantReads: Map<string, GencmuError>;
         untaggedPayloads: Set<string>;
@@ -184,10 +196,13 @@ export declare class Bridge {
         }[];
         instances50: any[];
     };
-    /** The static evaluator of the constants of this document. */
+    /** The static evaluator of the stitched stage. */
     get evaluator(): StaticEvaluator;
-    /** @param {string} name @param {any} at */
-    noteFold(name: string, at: any): void;
+    /** The environment of a fold: the version of the constant being lowered. */
+    foldEnv(): {
+        self: import("./versions.js").VersionSite | null;
+        document: any;
+    };
     lowerDocument(): {
         format: number;
         rules: any;
@@ -219,7 +234,6 @@ export declare class Bridge {
         }[];
         opaque: Set<string>;
         constantDeps: Map<string, Set<string>>;
-        foldedConstants: Map<string, GencmuError>;
         definedConstants: Set<any>;
         constantReads: Map<string, GencmuError>;
         untaggedPayloads: Set<string>;
@@ -416,21 +430,18 @@ export declare class Bridge {
      */
     splatTags(value: any, at: any, hidden: (key: string) => boolean): any;
     /**
-     * The keys of a mask that the document fixes, as the static evaluator of
-     * the document gives them: a key set whose keys stand on every route,
-     * through constants by the version that each use selects. A cycle gives
-     * no keys. The fold reads the versions of this document, so the loader
-     * fails on it where another document of the stage has a version and the
-     * fold gives hidden groups (noteFold). Null for any other mask.
+     * The keys of a mask that the stitched stage fixes, as its static
+     * evaluator gives them: a key set whose keys stand on every route, through
+     * constants by the version that each use selects. A cycle gives no keys.
+     * Null for any other mask.
      * @param {any} mask
-     * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the mask
-     * @param {string[]} [folded] the constants that the fold reads, for the caller
+     * @param {{name: string, index: number} | null} [self] the version of a constant that holds the mask
      * @returns {string[] | null}
      */
     closedKeys(mask: any, self?: {
         name: string;
         index: number;
-    } | null, folded?: string[]): string[] | null;
+    } | null): string[] | null;
     /**
      * Whether an entry writes, copies, splats or deletes a key that the tag
      * term holds.

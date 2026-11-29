@@ -9,6 +9,13 @@ export declare const counts50: {
     lookups: number;
     joinParts: number;
 };
+export type Site = {
+    document?: string;
+    at?: [number, number];
+    value?: any;
+    constant?: any;
+};
+/** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any}} Site the written place of an entry, its written payload and the version that holds it */
 /** A key that names a class (engine §3.7). */
 export declare const CLASS_KEY: RegExp;
 /** The entry of a key with no value. */
@@ -64,27 +71,43 @@ export declare class Bag {
      * @param {string[]} keys
      * @param {any} entry BARE, or an entry with a value
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site] the written place of the entry
      */
-    write(keys: string[], entry: any, guard: (() => boolean) | null): void;
+    write(keys: string[], entry: any, guard: (() => boolean) | null, site?: Site): void;
     /**
      * Writes the entry that `source` has for `key`, where it has one.
      * @param {string} key
      * @param {() => Bag} source
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site]
      */
-    copy(key: string, source: () => Bag, guard: (() => boolean) | null): void;
+    copy(key: string, source: () => Bag, guard: (() => boolean) | null, site?: Site): void;
     /**
      * Removes a key.
      * @param {string} key
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site]
      */
-    delete(key: string, guard: (() => boolean) | null): void;
+    delete(key: string, guard: (() => boolean) | null, site?: Site): void;
     /**
      * Writes each entry of a bag as it is.
      * @param {() => Bag} source
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site]
      */
-    splat(source: () => Bag, guard: (() => boolean) | null): void;
+    splat(source: () => Bag, guard: (() => boolean) | null, site?: Site): void;
+    /**
+     * The winning entry for a key with the written place of its writer, or
+     * null where the key is absent. A copy and a splat give the place of the
+     * entry in their source where it has one, and their own place otherwise.
+     * The static checks read it for the site of a diagnostic.
+     * @param {string} key
+     * @returns {{entry: Entry, site: Site | undefined} | null}
+     */
+    winner(key: string): {
+        entry: Entry;
+        site: Site | undefined;
+    } | null;
     /**
      * The winning entry for a key, or null where the key is absent.
      * @param {string} key

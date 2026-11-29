@@ -173,13 +173,13 @@
   }
  },
  {
-  "name": "select-with-constant-mask-refused-in-condition",
+  "name": "select-with-constant-mask-in-condition",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $MASK { A, note, kind }\n%rule inner \"a\" \u2192 { A, note, kind: \"ok\" }\n%rule mid $i:inner \u2192 { *$i.select($MASK) }\n%rule text $m:mid\n  %conditions $m.has(note) \u2227 $m'kind = \"ok\"\n```\n"
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:7:35: the format 50 recognizer cannot yet read the keys of the constant MASK"
+   "ok": true
   }
  },
  {

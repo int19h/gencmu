@@ -1,4 +1,6 @@
 import { GencmuError } from "../errors.js";
+import { Bag } from "./bag.js";
+import { Evaluator } from "./evaluate.js";
 export { versionIndex, versionKey } from "./versions.js";
 export type VersionSite = import("./versions.js").VersionSite;
 export type Place = {
@@ -61,6 +63,7 @@ export type Possibility = {
 } | {
     kind: "unknown";
     reason: string;
+    error?: GencmuError;
 };
 export type Value = Possibility[];
 export type Env = {
@@ -88,7 +91,7 @@ export type Env = {
  *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
  *   | {kind: "function", param: string, body: any, env: Env, site: VersionSite | null}
  *   | {kind: "pattern", meaning: any} | {kind: "node", bag: () => StaticBag} | {kind: "span"} | {kind: "forest"}
- *   | {kind: "unknown", reason: string}} Possibility
+ *   | {kind: "unknown", reason: string, error?: GencmuError}} Possibility
  * @typedef {Possibility[]} Value the possible values of an expression
  * @typedef {{self: VersionSite | null, document?: string, names?: Map<string, Value>, items?: Value[],
  *   captures?: (name: string) => Value | undefined, node?: Value, via?: Place}} Env
@@ -126,6 +129,60 @@ export declare const SPAN_VALUED: Set<string>;
 export declare const TRUTH_METHODS: Set<string>;
 export declare const BAG_METHODS: Set<string>;
 export declare const STRING_METHODS: Set<string>;
+/**
+ * The signal that an exact evaluation reached a fact of the invocation: the
+ * permission set $INPUTS or a feature gate of the stage. Such a value waits
+ * for specialization (docs/engine.md, "Static evaluation").
+ */
+export declare class Staged {
+    reason: string;
+    /** @param {string} reason */
+    constructor(reason: string);
+}
+/**
+ * The runtime evaluator over the stitched constants of a stage, before any
+ * input (docs/engine.md, "Static evaluation"). It uses the concrete operators. A read of $INPUTS or of a gate
+ * stops the evaluation as staged, and a version on a cycle stops it too.
+ */
+declare class ClosedEvaluator extends Evaluator {
+    cyclic: Set<string>;
+    /**
+     * @param {Map<string, {record: any, document: string}[]>} constants
+     * @param {Set<string>} cyclic the versions that no evaluation follows
+     * @param {{features?: Set<string>, inputs?: () => Bag}} [specialization]
+     */
+    constructor(constants: Map<string, {
+        record: any;
+        document: string;
+    }[]>, cyclic: Set<string>, specialization?: {
+        features?: Set<string>;
+        inputs?: () => Bag;
+    });
+    /**
+     * @override
+     * @param {string} name
+     * @param {number} index
+     * @param {any} node
+     * @param {any} scope
+     */
+    constant(name: string, index: number, node: any, scope: any): any;
+    /**
+     * @override
+     * @param {any} name
+     * @param {any} node
+     * @param {any} scope
+     */
+    constantReference(name: any, node: any, scope: any): any;
+}
+/**
+ * Whether an expression is closed data: it reads no capture, no item, no
+ * parameter and no occurrence outside the functions that it holds, and it
+ * is no pattern and no query. Its value then follows from the constants of
+ * the stage alone, and the runtime operators give it.
+ * @param {any} root
+ * @returns {boolean}
+ */
+export declare function isClosedData(root: any): boolean;
 export declare class StaticEvaluator {
     constants: Map<string, {
         record: any;
@@ -135,9 +192,11 @@ export declare class StaticEvaluator {
     values: Map<string, Value>;
     /** @type {Set<string>} the versions being evaluated */
     active: Set<string>;
-    /** @type {Set<string> | null} the names that the current trace follows */
-    trace: Set<string> | null;
     steps: number;
+    /** @type {ClosedEvaluator | null} the runtime operators over the stitched constants */
+    closed: ClosedEvaluator | null;
+    /** @type {any} the expression whose exact value waits, which the symbolic path evaluates */
+    noExact: any;
     /** @type {Set<string>} the versions on or before a cycle, which no evaluation follows */
     cyclic: Set<string>;
     /** @type {GencmuError | null} the first cycle in written order */
@@ -175,16 +234,6 @@ export declare class StaticEvaluator {
         cyclic: boolean;
     } | undefined;
     /**
-     * Runs an evaluation and gives the names that it followed too.
-     * @template T
-     * @param {() => T} run
-     * @returns {{value: T, names: Set<string>}}
-     */
-    traced<T>(run: () => T): {
-        value: T;
-        names: Set<string>;
-    };
-    /**
      * The value of a version of a constant. A function constant gives its
      * function, closed over the version.
      * @param {VersionSite} site
@@ -217,6 +266,54 @@ export declare class StaticEvaluator {
      * @returns {Value}
      */
     evaluate(node: any, env: Env): Value;
+    /**
+     * The exact value of closed data, by the runtime operators: its value, or
+     * an unknown that keeps the failure of its evaluation for the demand that
+     * reaches it. Null where the value waits for the invocation, or where the
+     * runtime refuses the form.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value | null}
+     */
+    exact(node: any, env: Env): Value | null;
+    /**
+     * The symbolic value of closed data that waits for the invocation.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    symbolic(node: any, env: Env): Value;
+    /**
+     * The value that an exception of an exact evaluation gives: null for a
+     * staged read or a refused form, an unknown with the failure for an error
+     * of the grammar.
+     * @param {unknown} error
+     * @returns {Value | null}
+     */
+    caught(error: unknown): Value | null;
+    /**
+     * The static value of a runtime value. A bag keeps the written place of
+     * each winning entry, and its payloads stay lazy.
+     * @param {any} value
+     * @param {{document?: string, at?: any, via?: Place}} site the place of the expression
+     * @returns {Value}
+     */
+    fromRuntime(value: any, site: {
+        document?: string;
+        at?: any;
+        via?: Place;
+    }): Value;
+    /**
+     * The static bag of a runtime bag: each present key with its one state.
+     * @param {Bag} bag
+     * @param {{document?: string, at?: any, via?: Place}} site
+     * @returns {StaticBag}
+     */
+    bagFromRuntime(bag: Bag, site: {
+        document?: string;
+        at?: any;
+        via?: Place;
+    }): StaticBag;
     /**
      * @param {any} node
      * @param {Env} env

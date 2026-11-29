@@ -25656,6 +25656,8 @@
    */
   const counts50 = { values: 0, writes: 0, lookups: 0, joinParts: 0 };
 
+  /** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any}} Site the written place of an entry, its written payload and the version that holds it */
+
   /** A key that names a class (engine §3.7). */
   const CLASS_KEY = /^[A-Z](.*[A-Z])?$/;
 
@@ -25785,10 +25787,11 @@
      * @param {string[]} keys
      * @param {any} entry BARE, or an entry with a value
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site] the written place of the entry
      */
-    write(keys, entry, guard) {
+    write(keys, entry, guard, site) {
       counts50.writes++;
-      this.writes.push({ kind: "write", keys: new Set(keys), entry, guard: once(guard) });
+      this.writes.push({ kind: "write", keys: new Set(keys), entry, guard: once(guard), site });
     }
 
     /**
@@ -25796,27 +25799,58 @@
      * @param {string} key
      * @param {() => Bag} source
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site]
      */
-    copy(key, source, guard) {
-      this.writes.push({ kind: "copy", key, source: new Deferred(source), guard: once(guard) });
+    copy(key, source, guard, site) {
+      this.writes.push({ kind: "copy", key, source: new Deferred(source), guard: once(guard), site });
     }
 
     /**
      * Removes a key.
      * @param {string} key
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site]
      */
-    delete(key, guard) {
-      this.writes.push({ kind: "delete", key, guard: once(guard) });
+    delete(key, guard, site) {
+      this.writes.push({ kind: "delete", key, guard: once(guard), site });
     }
 
     /**
      * Writes each entry of a bag as it is.
      * @param {() => Bag} source
      * @param {(() => boolean) | null} guard
+     * @param {Site} [site]
      */
-    splat(source, guard) {
-      this.writes.push({ kind: "splat", source: new Deferred(source), guard: once(guard) });
+    splat(source, guard, site) {
+      this.writes.push({ kind: "splat", source: new Deferred(source), guard: once(guard), site });
+    }
+
+    /**
+     * The winning entry for a key with the written place of its writer, or
+     * null where the key is absent. A copy and a splat give the place of the
+     * entry in their source where it has one, and their own place otherwise.
+     * The static checks read it for the site of a diagnostic.
+     * @param {string} key
+     * @returns {{entry: Entry, site: Site | undefined} | null}
+     */
+    winner(key) {
+      for (let index = this.writes.length - 1; index >= 0; index--) {
+        const write = this.writes[index];
+        if (write.kind === "write") {
+          if (!write.keys.has(key) || (write.guard && !write.guard())) continue;
+          return { entry: write.entry, site: write.site };
+        }
+        if (write.kind === "delete") {
+          if (write.key !== key || (write.guard && !write.guard())) continue;
+          return null;
+        }
+        if (write.kind === "copy" && (write.key !== key || (write.guard && !write.guard()))) continue;
+        if (write.kind === "splat" && write.guard && !write.guard()) continue;
+        const found = write.source.force().winner(key);
+        if (found === null) continue;
+        return { entry: found.entry, site: found.site ?? write.site };
+      }
+      return null;
     }
 
     /**
@@ -26336,21 +26370,24 @@
       for (const entry of entries) {
         if (!entry.gates.every((/** @type {any} */ gate) => this.stage.features.has(gate.feature) !== gate.negated)) continue;
         const guard = entry.guard ? () => this.truth(entry.guard, scope) : null;
+        // The written place of the entry, and its payload with the version
+        // that holds it, for the static checks (static.js, bagFromRuntime).
+        const site = { document: scope?.document, at: entry.at, value: entry.value, constant: scope?.constant ?? null };
         switch (entry.kind) {
           case "bare":
-            bag.write([entry.key], BARE, guard);
+            bag.write([entry.key], BARE, guard, site);
             break;
           case "write":
-            bag.write(entry.keys, valued(new Deferred(() => this.payload(entry.value, scope))), guard);
+            bag.write(entry.keys, valued(new Deferred(() => this.payload(entry.value, scope))), guard, site);
             break;
           case "copy":
-            bag.copy(entry.key, () => this.bagOf(this.evaluate(entry.source, scope), entry, scope), guard);
+            bag.copy(entry.key, () => this.bagOf(this.evaluate(entry.source, scope), entry, scope), guard, site);
             break;
           case "splat":
-            bag.splat(() => this.bagOf(this.evaluate(entry.value, scope), entry, scope), guard);
+            bag.splat(() => this.bagOf(this.evaluate(entry.value, scope), entry, scope), guard, site);
             break;
           case "delete":
-            bag.delete(entry.key, guard);
+            bag.delete(entry.key, guard, site);
             break;
           default:
             this.fail(`unknown entry ${entry.kind}`, entry, scope);
@@ -29794,6 +29831,8 @@
 
 
 
+
+
   /**
    * @typedef {import("./versions.js").VersionSite} VersionSite
    * @typedef {{document: string | undefined, at: any}} Place a written place
@@ -29810,7 +29849,7 @@
    *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
    *   | {kind: "function", param: string, body: any, env: Env, site: VersionSite | null}
    *   | {kind: "pattern", meaning: any} | {kind: "node", bag: () => StaticBag} | {kind: "span"} | {kind: "forest"}
-   *   | {kind: "unknown", reason: string}} Possibility
+   *   | {kind: "unknown", reason: string, error?: GencmuError}} Possibility
    * @typedef {Possibility[]} Value the possible values of an expression
    * @typedef {{self: VersionSite | null, document?: string, names?: Map<string, Value>, items?: Value[],
    *   captures?: (name: string) => Value | undefined, node?: Value, via?: Place}} Env
@@ -29831,10 +29870,11 @@
   const untold = possibility => possibility.kind === "unknown" && !deferred(possibility) ? UNTOLD : NONE;
 
   // The reasons of an unknown that another check decides: a parameter stands
-  // for an argument, which the check of each instance judges, and an
-  // undefined name and a cycle each fail the load at their own site. A value
+  // for an argument, which the check of each instance judges, an undefined
+  // name and a cycle each fail the load at their own site, and a failure of
+  // an exact evaluation stays for the demand that reaches it. A value
   // computed from such an unknown keeps its reason.
-  const DEFERRED = new Set(["parameter", "undefined", "cycle"]);
+  const DEFERRED = new Set(["parameter", "undefined", "cycle", "failure"]);
   /** @param {Possibility} possibility */
   const deferred = possibility => possibility.kind === "unknown" && DEFERRED.has(possibility.reason);
   /** @param {boolean | undefined} value @returns {Value} */
@@ -29993,6 +30033,109 @@
     }
   }
 
+  /**
+   * The signal that an exact evaluation reached a fact of the invocation: the
+   * permission set $INPUTS or a feature gate of the stage. Such a value waits
+   * for specialization (docs/engine.md, "Static evaluation").
+   */
+  class Staged {
+    /** @param {string} reason */
+    constructor(reason) {
+      this.reason = reason;
+    }
+  }
+
+  /** The features of a stage before its invocation: each gate waits. */
+  const STAGED_FEATURES = { has() { throw new Staged("gate"); } };
+
+  /**
+   * The runtime evaluator over the stitched constants of a stage, before any
+   * input (docs/engine.md, "Static evaluation"). It uses the concrete operators. A read of $INPUTS or of a gate
+   * stops the evaluation as staged, and a version on a cycle stops it too.
+   */
+  class ClosedEvaluator extends Evaluator {
+    /**
+     * @param {Map<string, {record: any, document: string}[]>} constants
+     * @param {Set<string>} cyclic the versions that no evaluation follows
+     * @param {{features?: Set<string>, inputs?: () => Bag}} [specialization]
+     */
+    constructor(constants, cyclic, specialization) {
+      super({ tokens: [], sourceText: [], leaf: () => { throw new Staged("input"); }, features: specialization?.features ?? /** @type {any} */ (STAGED_FEATURES), constants });
+      this.cyclic = cyclic;
+      this.inputs = specialization?.inputs ?? (() => { throw new Staged("inputs"); });
+    }
+
+    /**
+     * @override
+     * @param {string} name
+     * @param {number} index
+     * @param {any} node
+     * @param {any} scope
+     */
+    constant(name, index, node, scope) {
+      const versions = this.stage.constants.get(name);
+      if (versions && index >= 0 && this.cyclic.has(versionKey({ name, index: Math.min(index, versions.length - 1) }))) throw new Staged("cycle");
+      return super.constant(name, index, node, scope);
+    }
+
+    /**
+     * @override
+     * @param {any} name
+     * @param {any} node
+     * @param {any} scope
+     */
+    constantReference(name, node, scope) {
+      if (name === "INPUTS") return this.inputs();
+      return super.constantReference(name, node, scope);
+    }
+  }
+
+  /** The forms that only a node, a span, a pattern or a parse can give. */
+  const OCCURRENCE_METHODS = new Set(["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens",
+    "tokens", "children", "parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input", "source-text", "decomposed-source-text",
+    "verbatim-text", "present", "emitted", "without-elision", "without-elision-except"]);
+
+  /** @type {WeakMap<object, boolean>} whether a written expression is closed data */
+  const closedForms = new WeakMap();
+
+  /**
+   * Whether an expression is closed data: it reads no capture, no item, no
+   * parameter and no occurrence outside the functions that it holds, and it
+   * is no pattern and no query. Its value then follows from the constants of
+   * the stage alone, and the runtime operators give it.
+   * @param {any} root
+   * @returns {boolean}
+   */
+  function isClosedData(root) {
+    if (!root || typeof root !== "object") return false;
+    const known = closedForms.get(root);
+    if (known !== undefined) return known;
+    /** @param {any} node @param {Set<string>} bound @param {boolean} item @returns {boolean} */
+    const closed = (node, bound, item) => {
+      if (!node || typeof node !== "object") return true;
+      if (Array.isArray(node)) return node.every(child => closed(child, bound, item));
+      if (node.capture !== undefined) return node.capture !== "" && bound.has(node.capture);
+      if (node.item) return item;
+      if (node.param !== undefined || node.pattern !== undefined || node.emptySet || node.tag !== undefined) return false;
+      if (node.op === "≅" || node.op === "≇") return false;
+      if ((node.union || node.intersection || node.difference) && patternSetForm(node)) return false;
+      if (node.method !== undefined && OCCURRENCE_METHODS.has(node.method)) return false;
+      if ((node.property !== undefined || node.method !== undefined) && node.receiver === undefined && !item) return false;
+      if (node.lambda !== undefined) return closed(node.body, new Set([...bound, node.lambda]), true);
+      if (node.map !== undefined) return closed(node.map, bound, item) && closed(node.by, bound, true);
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "at" || !value || typeof value !== "object") continue;
+        // The predicate of .all and .any binds the item of each element.
+        const inner = (node.method === "all" || node.method === "any") && key === "args";
+        if (!closed(value, bound, item || inner)) return false;
+      }
+      return true;
+    };
+    const result = closed(root, new Set(), false);
+    closedForms.set(root, result);
+    return result;
+  }
+
   // The most steps that one evaluation takes. A pathological grammar can
   // apply functions many times over, and an evaluation past the bound gives
   // an unknown value.
@@ -30008,9 +30151,11 @@
       this.values = new Map();
       /** @type {Set<string>} the versions being evaluated */
       this.active = new Set();
-      /** @type {Set<string> | null} the names that the current trace follows */
-      this.trace = null;
       this.steps = 0;
+      /** @type {ClosedEvaluator | null} the runtime operators over the stitched constants */
+      this.closed = null;
+      /** @type {any} the expression whose exact value waits, which the symbolic path evaluates */
+      this.noExact = null;
       const { cyclic, error } = this.cycles();
       /** @type {Set<string>} the versions on or before a cycle, which no evaluation follows */
       this.cyclic = cyclic;
@@ -30100,27 +30245,8 @@
       const index = versionIndex(name, self, versions?.length ?? 0);
       const version = versions?.[index];
       if (!version) return undefined;
-      this.trace?.add(name);
       const site = { name, index };
       return { value: version.record.value, site, document: version.document, cyclic: this.cyclic.has(versionKey(site)) };
-    }
-
-    /**
-     * Runs an evaluation and gives the names that it followed too.
-     * @template T
-     * @param {() => T} run
-     * @returns {{value: T, names: Set<string>}}
-     */
-    traced(run) {
-      const outer = this.trace;
-      const names = new Set();
-      this.trace = names;
-      try {
-        return { value: run(), names };
-      } finally {
-        this.trace = outer;
-        for (const name of names) outer?.add(name);
-      }
     }
 
     /**
@@ -30208,6 +30334,12 @@
       if (++this.steps > STEP_BOUND) return unknown("limit");
       if (!node || typeof node !== "object") return unknown("form");
       if (node.string !== undefined) return [{ kind: "string", value: node.string }];
+      // Closed data has one exact value, which the runtime operators give. A
+      // read of the invocation stays symbolic until specialization.
+      if (node.integer === undefined && node !== this.noExact && isClosedData(node)) {
+        const exact = this.exact(node, env);
+        if (exact) return exact;
+      }
       if (node.inputs) return [{ kind: "bag", bag: openBag(HELD, true) }];
       if (node.integer !== undefined) return [{ kind: "number", value: Number(node.integer) }];
       if (node.capture !== undefined) return this.capture(node, env);
@@ -30299,6 +30431,120 @@
       }
       if (node.param !== undefined) return unknown("parameter");
       return unknown("form");
+    }
+
+    /**
+     * The exact value of closed data, by the runtime operators: its value, or
+     * an unknown that keeps the failure of its evaluation for the demand that
+     * reaches it. Null where the value waits for the invocation, or where the
+     * runtime refuses the form.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value | null}
+     */
+    exact(node, env) {
+      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic);
+      const scope = { constant: env.self ?? null, items: [], names: new Map(), document: env.document };
+      const site = { document: env.document, at: node.at, via: env.via ?? (node.const !== undefined && node.at ? { document: env.document, at: node.at } : undefined) };
+      try {
+        return this.fromRuntime(this.closed.evaluate(node, scope), site);
+      } catch (error) {
+        return this.caught(error);
+      }
+    }
+
+    /**
+     * The symbolic value of closed data that waits for the invocation.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    symbolic(node, env) {
+      const outer = this.noExact;
+      this.noExact = node;
+      try {
+        return this.evaluate(node, env);
+      } finally {
+        this.noExact = outer;
+      }
+    }
+
+    /**
+     * The value that an exception of an exact evaluation gives: null for a
+     * staged read or a refused form, an unknown with the failure for an error
+     * of the grammar.
+     * @param {unknown} error
+     * @returns {Value | null}
+     */
+    caught(error) {
+      if (error instanceof Staged) return error.reason === "cycle" ? unknown("cycle") : null;
+      if (error instanceof GencmuError) return isRefusal(error) ? null : [{ kind: "unknown", reason: "failure", error }];
+      throw error;
+    }
+
+    /**
+     * The static value of a runtime value. A bag keeps the written place of
+     * each winning entry, and its payloads stay lazy.
+     * @param {any} value
+     * @param {{document?: string, at?: any, via?: Place}} site the place of the expression
+     * @returns {Value}
+     */
+    fromRuntime(value, site) {
+      if (typeof value === "string") return [{ kind: "string", value }];
+      if (typeof value === "number") return [{ kind: "number", value }];
+      if (typeof value === "boolean") return truthOf(value);
+      if (Array.isArray(value)) {
+        const items = value.map(item => this.fromRuntime(item, site));
+        return [{ kind: "list", items, element: items.length ? merge(items) : unknown("element") }];
+      }
+      if (value instanceof Bag) return [{ kind: "bag", bag: this.bagFromRuntime(value, site) }];
+      if (value instanceof Fn) {
+        /** @type {Map<string, Value>} */
+        const names = new Map();
+        for (const [name, bound] of value.scope.names ?? []) names.set(name, this.fromRuntime(bound, site));
+        const self = value.scope.constant ?? null;
+        return [{ kind: "function", param: value.param, body: value.body, env: { self, document: value.scope.document, names,
+          items: (value.scope.items ?? []).map((/** @type {any} */ item) => this.fromRuntime(item, site)) }, site: self }];
+      }
+      return unknown("form");
+    }
+
+    /**
+     * The static bag of a runtime bag: each present key with its one state.
+     * @param {Bag} bag
+     * @param {{document?: string, at?: any, via?: Place}} site
+     * @returns {StaticBag}
+     */
+    bagFromRuntime(bag, site) {
+      const out = emptyBag();
+      for (const key of bag.keys()) {
+        const won = /** @type {{entry: any, site: any}} */ (bag.winner(key));
+        const where = { document: won.site?.document ?? site.document, at: won.site?.at ?? site.at, via: site.via };
+        /** @type {KeyState} */
+        let state;
+        if (won.entry === BARE) state = { kind: "bare", ...where };
+        else {
+          /** @type {Value | null} */
+          let payload = null;
+          // A payload that waits for the invocation has the symbolic value of
+          // its written expression.
+          const written = won.site?.value;
+          const read = () => {
+            if (payload) return payload;
+            try {
+              payload = this.fromRuntime(won.entry.deferred.force(), where);
+            } catch (error) {
+              payload = this.caught(error) ?? (written ? this.symbolic(written, { self: won.site?.constant ?? null, document: where.document }) : unknown("staged"));
+            }
+            return payload;
+          };
+          state = { kind: "valued", payload: read, ...where };
+        }
+        out.keys.set(key, { states: [state], absent: false });
+        out.suppliers.add(key);
+        if (key.startsWith("_")) out.permission = HELD;
+      }
+      return out;
     }
 
     /**
@@ -31054,10 +31300,17 @@
    * @param {any} origins
    * @param {HiddenKeys} [hidden] the hidden keys of the stages of the document,
    * where they are not those of the document alone
+   * @param {StageContext} [stage] the stitched stage that the document is lowered in
    */
-  function bridgeDocument(dom, path, origins, hidden) {
-    return new Bridge(dom, path, origins, hidden).document();
+  function bridgeDocument(dom, path, origins, hidden, stage) {
+    return new Bridge(dom, path, origins, hidden, stage).document();
   }
+
+  /**
+   * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null}} StageContext
+   * The stitched stage that a document is lowered in (docs/engine.md, "Static evaluation"):
+   * its one static evaluator, and the version of each constant record.
+   */
 
   /**
    * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
@@ -31073,12 +31326,15 @@
      * @param {any} path
      * @param {any} origins
      * @param {HiddenKeys} [stageHidden]
+     * @param {StageContext} [stage] the stitched stage, which every fold reads
      */
-    constructor(dom, path, origins, stageHidden) {
+    constructor(dom, path, origins, stageHidden, stage) {
       this.dom = dom;
       this.path = path;
       this.origins = origins;
       this.stageHidden = stageHidden;
+      /** @type {StageContext} */
+      this.stage = stage ?? documentStage(dom, path);
       /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
       this.classifierReads = new Map();
       /** @type {HiddenKeys} the hidden keys that recognizer tests read */
@@ -31116,8 +31372,6 @@
       // any document of the stage gives the constant only a placeholder.
       /** @type {Map<string, GencmuError>} */
       this.constantReads = new Map();
-      /** @type {Map<string, GencmuError>} the constants that this document folds */
-      this.foldedConstants = new Map();
       // The keys with no finite domain that some write cannot give a value tag
       // in recognition, and the first read of each such key. The loader fails
       // on a read of a key that a write of the stage cannot tag.
@@ -31149,6 +31403,8 @@
       this.constantDeps = new Map();
       /** @type {string | null} */
       this.defining = null;
+      /** @type {import("./versions.js").VersionSite | null} the version of the constant being lowered */
+      this.definingSite = null;
       /** @type {Map<string, string>} the symbol of each capture of the rule in hand */
       this.captureSymbols = new Map();
     }
@@ -31180,30 +31436,17 @@
     }
 
     document() {
-      foldNotes.set(this.dom.constants, (/** @type {any} */ name, /** @type {any} */ at) => this.noteFold(name, at));
-      try {
-        return this.lowerDocument();
-      } finally {
-        foldNotes.delete(this.dom.constants);
-      }
+      return this.lowerDocument();
     }
 
-    /** The static evaluator of the constants of this document. */
+    /** The static evaluator of the stitched stage. */
     get evaluator() {
-      return evaluatorOf(this.dom.constants, this.path);
+      return this.stage.evaluator;
     }
 
-    // A fold of a constant from the versions of this document. The loader
-    // fails on it where another document of the stage has a version of the
-    // constant, since the fold would read an earlier version.
-    /** @param {string} name @param {any} at */
-    noteFold(name, at) {
-      if (this.foldedConstants.has(name)) return;
-      try {
-        this.fail(`fold the constant $${name}, which another document of the stage redefines`, at);
-      } catch (error) {
-        this.foldedConstants.set(name, /** @type {GencmuError} */ (error));
-      }
+    /** The environment of a fold: the version of the constant being lowered. */
+    foldEnv() {
+      return { self: this.definingSite, document: this.path };
     }
 
     lowerDocument() {
@@ -31218,14 +31461,10 @@
       // list of strings, a pattern or a string. {B} and $E ∖ {B} are both key
       // sets, though their recognizer forms differ.
       const kinds = new Map();
-      /** @type {Map<string, number>} the index of each version in this document */
-      const seen = new Map();
       for (const constant of this.dom.constants) {
         const data = this.definitionData(constant);
         if (data === OPAQUE) this.opaque.add(constant.name);
-        const index = seen.get(constant.name) ?? 0;
-        seen.set(constant.name, index + 1);
-        const kind = this.formKind(constant.value, 0, { name: constant.name, index });
+        const kind = this.formKind(constant.value, 0, this.stage.siteOf(constant));
         kinds.set(constant.name, kinds.has(constant.name) && kinds.get(constant.name) !== kind ? "mixed" : kind);
       }
       for (const constant of this.dom.constants) {
@@ -31258,7 +31497,6 @@
         templateCalls: this.templateCalls,
         opaque: this.opaque,
         constantDeps: this.constantDeps,
-        foldedConstants: this.foldedConstants,
         definedConstants: new Set(this.dom.constants.map((/** @type {any} */ constant) => constant.name)),
         constantReads: this.constantReads,
         untaggedPayloads: this.untaggedPayloads,
@@ -31289,13 +31527,13 @@
         if (term && !term.emptySet) return term;
       }
       // A closed concatenation folds to its string.
-      const folded = closedConcat(value, this.dom.constants);
+      const folded = closedConcat(value, this.evaluator, this.foldEnv());
       if (folded !== undefined) return { string: folded };
       // A list of strings, with its splats in place (docs/notation.md, "Lists, functions and numbers").
-      const strings = closedStringList(value, this.dom.constants);
+      const strings = closedStringList(value, this.evaluator, this.foldEnv());
       if (strings?.length) return setOf(strings.map(text => ({ string: text })));
       // A key set of visible keys holds its tags.
-      const keys = keySetKeys(value, this.dom.constants);
+      const keys = keySetKeys(value, this.evaluator, this.foldEnv());
       if (keys?.length) return keys.length === 1 ? { tag: keys[0] } : { union: keys.map((/** @type {any} */ key) => ({ tag: key })) };
       // A closed set with no item, such as {A} ∖ {A}, keeps its written form,
       // which gives the recognizer its kind.
@@ -31354,7 +31592,7 @@
     records() {
       const nested = (/** @type {Map<any, any>} */ map) => [...map.values()].reduce((total, value) => total + (value?.size ?? value?.length ?? 1), map.size);
       return [this.classifierReads.size, this.untranslated.size, this.deferred.length, this.keyReaders.size, this.compoundKeyReads.length,
-        nested(this.tagSources), this.templateCalls.length, nested(this.captureRules), this.foldedConstants.size, this.untaggedPayloads.size,
+        nested(this.tagSources), this.templateCalls.length, nested(this.captureRules), this.untaggedPayloads.size,
         this.nativeReads.size, this.domainReads.length, this.valueReads.length, this.hidden.demanded.size, nested(this.hidden.domains), nested(this.hidden.roots)];
     }
 
@@ -31378,7 +31616,7 @@
      * @param {{readsOnly?: boolean}} [options]
      */
     restoreRecords(snapshot, options = {}) {
-      const [classifierReads, untranslated, deferred, keyReaders, compoundKeyReads, , templateCalls, , foldedConstants, untaggedPayloads,
+      const [classifierReads, untranslated, deferred, keyReaders, compoundKeyReads, , templateCalls, , untaggedPayloads,
         nativeReads, domainReads, valueReads, demanded] = snapshot.sizes;
       const keep = (/** @type {Map<any, any> | Set<any>} */ collection, /** @type {number} */ size) => {
         for (const key of [...collection.keys()].slice(size)) collection.delete(key);
@@ -31395,7 +31633,6 @@
       keep(this.untranslated, untranslated);
       this.deferred.length = deferred;
       this.templateCalls.length = templateCalls;
-      keep(this.foldedConstants, foldedConstants);
       keep(this.hidden.demanded, demanded);
       for (const [map, copy] of snapshot.nested) {
         map.clear();
@@ -31472,6 +31709,14 @@
         const found = this.evaluator.follow(value.const, self);
         return found && !found.cyclic ? this.formKind(found.value, depth + 1, found.site) : "string";
       }
+      // Closed data gives the kind of its exact value.
+      if (isClosedData(value)) {
+        const exact = this.evaluator.exact(value, { self, document: this.path });
+        if (exact?.length === 1) {
+          const kind = exact[0].kind;
+          return kind === "bag" ? "keys" : kind === "list" ? "strings" : "string";
+        }
+      }
       return "string";
     }
 
@@ -31485,10 +31730,21 @@
       // it, so the recognizer holds it as the empty key set.
       if (constant.op === "redefine" && Array.isArray(constant.value.bag) && constant.value.bag.length === 0) return { emptySet: true };
       this.defining = constant.name;
+      this.definingSite = this.stage.siteOf(constant);
       try {
-        return this.data(constant.value);
+        // Closed data has its exact stitched value, which the recognizer
+        // holds as a literal. Other data keeps its written form,
+        // with references to the final versions.
+        const value = constant.value;
+        if (value.pattern === undefined && !isPatternSet(value) && isClosedData(value)) {
+          const exact = this.evaluator.exact(value, this.foldEnv());
+          // An empty set keeps its written form, which gives its kind.
+          if (exact && !isEmptyValue(exact)) return literalData(exact) ?? OPAQUE;
+        }
+        return this.data(value);
       } finally {
         this.defining = null;
+        this.definingSite = null;
       }
     }
 
@@ -31549,7 +31805,7 @@
             parts.push(term);
             continue;
           }
-          const text = item.value?.string ?? closedConcat(item.value, this.dom.constants);
+          const text = item.value?.string ?? closedConcat(item.value, this.evaluator, this.foldEnv());
           if (typeof text !== "string") return null;
           parts.push({ string: text });
         }
@@ -31970,9 +32226,7 @@
       if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
       if (value?.method === "select") {
         const receiver = this.tagsOf(value.receiver, at);
-        /** @type {string[]} */
-        const folded = [];
-        const keys = this.closedKeys(value.args[0], null, folded);
+        const keys = this.closedKeys(value.args[0], this.definingSite);
         const visible = { intersection: [receiver, this.tagsOf(value.args[0], at)] };
         if (keys === null) {
           // A mask whose keys are not closed can name a hidden key that a
@@ -31982,8 +32236,6 @@
         }
         const groups = keys.filter(key => !isVisibleKey(key) && hidden(key));
         if (!groups.length) return visible;
-        // The hidden groups come from the fold of the mask's constants.
-        for (const name of folded) this.noteFold(name, at);
         const taken = { method: NATIVE_KEYS, receiver, args: [{ string: "take" }, ...groups.map(key => ({ string: hex(key) }))] };
         return { union: [visible, taken] };
       }
@@ -31991,20 +32243,16 @@
     }
 
     /**
-     * The keys of a mask that the document fixes, as the static evaluator of
-     * the document gives them: a key set whose keys stand on every route,
-     * through constants by the version that each use selects. A cycle gives
-     * no keys. The fold reads the versions of this document, so the loader
-     * fails on it where another document of the stage has a version and the
-     * fold gives hidden groups (noteFold). Null for any other mask.
+     * The keys of a mask that the stitched stage fixes, as its static
+     * evaluator gives them: a key set whose keys stand on every route, through
+     * constants by the version that each use selects. A cycle gives no keys.
+     * Null for any other mask.
      * @param {any} mask
-     * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the mask
-     * @param {string[]} [folded] the constants that the fold reads, for the caller
+     * @param {{name: string, index: number} | null} [self] the version of a constant that holds the mask
      * @returns {string[] | null}
      */
-    closedKeys(mask, self = null, folded = []) {
-      const { value, names } = this.evaluator.traced(() => this.evaluator.evaluate(mask, { self, document: this.path }));
-      for (const name of names) folded.push(name);
+    closedKeys(mask, self = null) {
+      const value = this.evaluator.evaluate(mask, { self, document: this.path });
       if (value.length !== 1 || value[0].kind !== "bag") return null;
       return definiteKeys(value[0].bag);
     }
@@ -32101,7 +32349,7 @@
     inlined(entries) {
       const result = [];
       for (const entry of entries) {
-        const body = entry.kind === "splat" ? inlineFunction(entry.value, this.dom.constants) : null;
+        const body = entry.kind === "splat" ? inlineFunction(entry.value, this.evaluator, true, this.definingSite) : null;
         if (!body) {
           result.push(entry);
           continue;
@@ -32216,14 +32464,17 @@
       if (node.capture !== undefined) return this.capturedTags(node.capture);
       if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
       if (node.const !== undefined) {
-        // A key set of visible keys has a tag term. A constant of another
-        // document has its own, and the recognizer checks that it is a key set.
-        const versions = (this.evaluator.constants.get(node.const) ?? []).map(version => version.record);
-        if (!versions.every((/** @type {any} */ constant) => this.setTerm(constant.value, "keys"))) {
+        // The stitched stage gives the exact key set of the version that the
+        // use selects, and the recognizer holds its visible keys. The
+        // type check of the stage diagnoses a value of another kind.
+        const exact = node.const === "INPUTS" ? null : this.evaluator.exact(node, this.foldEnv());
+        const bag = exact?.length === 1 && exact[0].kind === "bag" ? exact[0].bag : null;
+        const keys = bag ? definiteKeys(bag) : null;
+        if (!bag || !keys || !keys.every(key => /** @type {any} */ (bag.keys.get(key)).states.every((/** @type {any} */ state) => state.kind === "bare"))) {
           return this.fail("read the keys of the constant " + node.const, node.at ?? at);
         }
-        this.noteConstantRead(node.const, node.at ?? at);
-        return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+        const tags = keys.filter(isVisibleKey).map(key => ({ tag: key }));
+        return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
       }
       if (node.bag?.every((/** @type {any} */ entry) => (entry.kind === "bare" || entry.kind === "splat") && !entry.gates.length && !entry.guard)) {
         const parts = node.bag.map((/** @type {any} */ entry) => entry.kind === "bare" ? (isVisibleKey(entry.key) ? { tag: entry.key } : null) : this.tagsOf(entry.value, entry.at))
@@ -32582,7 +32833,7 @@
     // capture in place of its parameter, or null.
     /** @param {any} node */
     inline(node) {
-      return node?.apply !== undefined ? inlineFunction(node, this.dom.constants, false) : null;
+      return node?.apply !== undefined ? inlineFunction(node, this.evaluator, false, this.definingSite) : null;
     }
 
     // A condition: an expression in a truth position.
@@ -33062,7 +33313,7 @@
         // their final versions.
         const referenced = mentionsConstant(node) ? this.setTerm(node, "strings") : null;
         if (referenced) return referenced;
-        const closed = closedStringList(node, this.dom.constants);
+        const closed = closedStringList(node, this.evaluator, this.foldEnv());
         if (closed?.length) return setOf(closed.map(text => ({ string: text })));
         // A gate decides which items the list holds, after the choice of
         // the features.
@@ -33249,18 +33500,21 @@
    * static evaluator of the document follows the name, and only a function
    * with one version in the document folds.
    * @param {any} node
-   * @param {any} constants
+   * @param {StaticEvaluator} evaluator the static evaluator of the stitched stage
+   * @param {boolean} [bagsOnly]
+   * @param {import("./versions.js").VersionSite | null} [self] the version of the constant that holds the call
    * @returns {any}
    */
-  function inlineFunction(node, constants, bagsOnly = true) {
+  function inlineFunction(node, evaluator, bagsOnly = true, self = null) {
     if (node?.apply === undefined || !node.arg || typeof node.arg !== "object") return null;
-    const evaluator = evaluatorOf(constants);
-    if ((evaluator.constants.get(node.apply)?.length ?? 0) !== 1) return null;
-    const found = evaluator.follow(node.apply, null);
+    const found = evaluator.follow(node.apply, self);
     if (!found || found.cyclic) return null;
     const value = found.value;
     if (value.lambda === undefined || bagsOnly && !value.body?.bag) return null;
-    noteFold(constants, node.apply, node.at);
+    // A function body keeps its defining environment. A use of its own
+    // name there selects the version before it, which the call site cannot
+    // select, so such a body stays a call.
+    if (readsOrCalls(value.body, node.apply)) return null;
     // An argument that names a binder of the body would change its meaning
     // inside that binder.
     const binders = new Set();
@@ -33296,9 +33550,10 @@
    * keys of a node that any document of its stage writes, so the loader passes
    * the documents of the stage.
    * @param {any[]} doms
+   * @param {StaticEvaluator} [evaluator] the static evaluator of the stitched stage, which a guard reads
    * @returns {HiddenKeys}
    */
-  function hiddenKeys(doms) {
+  function hiddenKeys(doms, evaluator = documentStage({ constants: doms.flatMap(dom => dom.constants ?? []) }, "").evaluator) {
     const demanded = new Set();
     // The keys whose values recognition reads. A key that only .has(k) and
     // .has-value(k) read needs its presence and payload tags alone.
@@ -33314,13 +33569,9 @@
       if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined && !isVisibleKey(node.args[0].key)) demanded.add(node.args[0].key);
       for (const value of Object.values(node)) if (value && typeof value === "object") reads(value);
     };
-    // Each entry with the constants of its document, which its guard reads.
-    /** @type {{entry: any, constants: any[]}[]} */
+    /** @type {{entry: any}[]} */
     const writes = [];
     for (const dom of doms) {
-      // A guard reads the constants of its document. A fold that another
-      // document can change is refused where the bridge folds it.
-      const constants = dom.constants;
       for (const constant of dom.constants) {
         // A function is inlined where a condition calls it, so a key that its
         // body reads is read there.
@@ -33328,7 +33579,7 @@
         if (constant.value.lambda !== undefined && constant.value.body?.bag) {
           for (const entry of constant.value.body.bag) {
             reads(entry.guard);
-            writes.push({ entry, constants });
+            writes.push({ entry });
           }
         }
       }
@@ -33337,7 +33588,7 @@
         for (const term of [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)].filter(Boolean)) {
           for (const entry of term.bag) {
             reads(entry.guard);
-            writes.push({ entry, constants });
+            writes.push({ entry });
           }
         }
       }
@@ -33376,11 +33627,11 @@
     const unknown = new Set();
     for (let changed = true; changed;) {
       changed = false;
-      for (const { entry, constants } of writes) {
+      for (const { entry } of writes) {
         if (entry.kind !== "write") continue;
         for (const key of entry.keys.filter((/** @type {any} */ item) => demanded.has(item) && !unknown.has(item))) {
           let values = valuesOf(entry.value, domains, unknown);
-          const allowed = guardValues(entry.guard, entry.value, constants);
+          const allowed = guardValues(entry.guard, entry.value, evaluator);
           if (allowed) values = values === null ? allowed : values.filter((/** @type {any} */ value) => allowed.includes(value));
           if (values === null) {
             unknown.add(key);
@@ -33549,13 +33800,13 @@
   /**
    * @param {any} guard
    * @param {any} value
-   * @param {any} constants
+   * @param {StaticEvaluator} evaluator the static evaluator of the stitched stage
    */
-  function guardValues(guard, value, constants = []) {
+  function guardValues(guard, value, evaluator) {
     if (!guard) return null;
-    // A constant list of literals in this document stands for its items.
+    // A constant list of literals of the stage stands for its items.
     /** @param {any} node */
-    const literals = node => closedStringList(node, constants)?.map(text => ({ value: { string: text } })) ?? null;
+    const literals = node => closedStringList(node, evaluator, { self: null })?.map(text => ({ value: { string: text } })) ?? null;
     /**
      * @param {any} a
      * @param {any} b
@@ -33634,15 +33885,16 @@
   // The visible keys of a constant key set, or null for any other value. A
   // key set can combine other key-set constants of the same document.
   /**
-   * The visible keys of a closed key set of this document, as the static
-   * evaluator of the document gives them: each key bare and present on
-   * every route. Null for any other value.
+   * The visible keys of a closed key set of the stitched stage, as its static
+   * evaluator gives them: each key bare and present on every route. Null for
+   * any other value.
    * @param {any} value
-   * @param {any} constants
+   * @param {StaticEvaluator} evaluator
+   * @param {import("./static.js").Env} env
    * @returns {string[] | null}
    */
-  function keySetKeys(value, constants = []) {
-    return foldValue(value, constants, possibilities => {
+  function keySetKeys(value, evaluator, env) {
+    return foldValue(value, evaluator, env, possibilities => {
       if (possibilities.length !== 1 || possibilities[0].kind !== "bag") return null;
       const bag = possibilities[0].bag;
       const keys = definiteKeys(bag);
@@ -33777,15 +34029,16 @@
   }
 
   /**
-   * The strings of a closed list of this document, as the static evaluator of
-   * the document gives them. Null where a guard, a gate or another
-   * expression decides the items.
+   * The strings of a closed list of the stitched stage, as its static
+   * evaluator gives them. Null where a guard, a gate or another expression
+   * decides the items.
    * @param {any} node
-   * @param {any[]} constants
+   * @param {StaticEvaluator} evaluator
+   * @param {import("./static.js").Env} env
    * @returns {string[] | null}
    */
-  function closedStringList(node, constants) {
-    return foldValue(node, constants, possibilities => {
+  function closedStringList(node, evaluator, env) {
+    return foldValue(node, evaluator, env, possibilities => {
       if (possibilities.length !== 1 || possibilities[0].kind !== "list" || !possibilities[0].items) return null;
       const strings = possibilities[0].items.map(item => item.length === 1 && item[0].kind === "string" ? item[0].value : undefined);
       return strings.every(text => typeof text === "string") ? /** @type {string[]} */ (strings) : null;
@@ -33999,54 +34252,84 @@
   /** @type {WeakMap<any[], (name: string, at: any) => void>} */
   const foldNotes = new WeakMap();
 
-  /** @type {WeakMap<any[], StaticEvaluator>} the static evaluator of the constants of each document */
-  const documentEvaluators = new WeakMap();
-
   /**
-   * The static evaluator of the constants of one document, in their written
-   * order. A fold of the bridge follows names only through it.
-   * @param {any[]} constants the constants of the document
-   * @param {string} [path]
-   */
-  function evaluatorOf(constants, path = "") {
-    let evaluator = documentEvaluators.get(constants);
-    if (!evaluator) {
-      /** @type {Map<string, {record: any, document: string}[]>} */
-      const versions = new Map();
-      for (const constant of constants) {
-        if (!versions.has(constant.name)) versions.set(constant.name, []);
-        versions.get(constant.name)?.push({ record: constant, document: path });
-      }
-      evaluator = new StaticEvaluator(versions);
-      documentEvaluators.set(constants, evaluator);
-    }
-    return evaluator;
-  }
-
-  /**
-   * A closed value of a document, as its static evaluator gives it, read by a
-   * fold: the fold reads only constants with one version in the document, as
-   * the recognizer reads every other one by reference, and it notes the fold
-   * of each constant that it reads.
+   * A closed value of the stitched stage, as its static evaluator gives it,
+   * read by a fold.
    * @template T
    * @param {any} node
-   * @param {any[]} constants
+   * @param {StaticEvaluator} evaluator
+   * @param {import("./static.js").Env} env
    * @param {(value: import("./static.js").Value) => T | null | undefined} read
    * @returns {T | undefined}
    */
-  function foldValue(node, constants, read) {
-    const evaluator = evaluatorOf(constants);
-    const { value, names } = evaluator.traced(() => evaluator.evaluate(node, { self: null }));
-    for (const name of names) if ((evaluator.constants.get(name)?.length ?? 0) !== 1) return undefined;
-    const result = read(value);
-    if (result === null || result === undefined) return undefined;
-    for (const name of names) noteFold(constants, name, node.at);
-    return result;
+  function foldValue(node, evaluator, env, read) {
+    const result = read(evaluator.evaluate(node, env));
+    return result === null || result === undefined ? undefined : result;
   }
 
-  /** @param {any[]} constants @param {string} name @param {any} at */
-  function noteFold(constants, name, at) {
-    foldNotes.get(constants)?.(name, at);
+  /**
+   * The stage of a document lowered alone, outside a pipeline: its own
+   * constants in their written order.
+   * @param {any} dom
+   * @param {string} path
+   * @returns {StageContext}
+   */
+  function documentStage(dom, path) {
+    /** @type {Map<string, {record: any, document: string}[]>} */
+    const versions = new Map();
+    /** @type {Map<any, import("./versions.js").VersionSite>} */
+    const sites = new Map();
+    for (const constant of dom.constants ?? []) {
+      if (!versions.has(constant.name)) versions.set(constant.name, []);
+      const list = /** @type {any[]} */ (versions.get(constant.name));
+      sites.set(constant, { name: constant.name, index: list.length });
+      list.push({ record: constant, document: path });
+    }
+    return { evaluator: new StaticEvaluator(versions), siteOf: record => sites.get(record) ?? null };
+  }
+
+  /**
+   * Whether an exact value is the empty list or the empty bag.
+   * @param {import("./static.js").Value} value
+   */
+  function isEmptyValue(value) {
+    return value.length === 1 && (value[0].kind === "list" && value[0].items?.length === 0 || value[0].kind === "bag" && !value[0].bag.open && value[0].bag.keys.size === 0);
+  }
+
+  /**
+   * The recognizer's literal of an exact value: a string, a list of strings,
+   * or a key set of visible keys. Null for any other value.
+   * @param {import("./static.js").Value} value
+   * @returns {any}
+   */
+  function literalData(value) {
+    if (value.length !== 1) return null;
+    const [only] = value;
+    if (only.kind === "string" && typeof only.value === "string") return { string: only.value };
+    if (only.kind === "list" && only.items?.length) {
+      const strings = only.items.map(item => item.length === 1 && item[0].kind === "string" ? item[0].value : undefined);
+      return strings.every(text => typeof text === "string") ? setOf(strings.map(text => ({ string: text }))) : null;
+    }
+    if (only.kind === "bag" && !only.bag.open && only.bag.keys.size) {
+      const keys = [...only.bag.keys.keys()];
+      if (!keys.every(key => isVisibleKey(key) && /** @type {any} */ (only.bag.keys.get(key)).states.every((/** @type {any} */ state) => state.kind === "bare"))) return null;
+      return keys.length === 1 ? { tag: keys[0] } : { union: keys.map(key => ({ tag: key })) };
+    }
+    return null;
+  }
+
+  // Whether an expression reads or calls the constant of a name.
+  /** @param {any} node @param {string} name @returns {boolean} */
+  function readsOrCalls(node, name) {
+    /** @type {any[]} */
+    const pending = [node];
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object") continue;
+      if (!Array.isArray(item) && (item.const === name || item.apply === name)) return true;
+      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
+    }
+    return false;
   }
 
   // Whether an expression names a constant, or the constant of that name.
@@ -34302,17 +34585,18 @@
   }
 
   /**
-   * The string of a closed expression of this document, as the static
-   * evaluator of the document gives it, or undefined.
+   * The string of a closed expression of the stitched stage, as its static
+   * evaluator gives it, or undefined.
    * @param {any} node
-   * @param {any[]} constants
+   * @param {StaticEvaluator} evaluator
+   * @param {import("./static.js").Env} env
    * @returns {string | undefined}
    */
-  function closedConcat(node, constants) {
+  function closedConcat(node, evaluator, env) {
     if (!node || typeof node !== "object") return undefined;
     if (node.string !== undefined) return node.string;
     if (node.const === undefined && !Array.isArray(node.concat)) return undefined;
-    return foldValue(node, constants, possibilities =>
+    return foldValue(node, evaluator, env, possibilities =>
       possibilities.length === 1 && possibilities[0].kind === "string" && typeof possibilities[0].value === "string" ? possibilities[0].value : undefined);
   }
 
@@ -42613,6 +42897,7 @@
 
 
 
+
   /** The bundle of notation 50 in the package. */
   const BUNDLE_50 = Object.freeze({
     format: 50,
@@ -42898,35 +43183,24 @@
     /**
      * @param {any} path
      * @param {any} domOf
-     * @param {Map<string, import("./bridge.js").HiddenKeys>} [hidden] the hidden keys of each document
      * @returns {Pipeline50}
      */
-    build(path, domOf, hidden) {
-      const origins = new Map();
-      const bridged = new Map();
+    build(path, domOf) {
       /** @type {Map<string, any>} the DOM 50 of each document */
       const doms = new Map();
-      const spliced = splicePipeline(path, (document, inherited) => {
+      // The written records are stitched before any semantic fold (docs/engine.md, "Static evaluation"): the stages take the records of DOM 50, and each
+      // document is lowered afterwards in each stage that it serves.
+      const written = splicePipeline(path, (document, inherited) => {
         const dom = domOf(document, inherited);
         if (!dom) return undefined;
         doms.set(document, dom);
-        const lowered = bridgeDocument(dom, document, origins, hidden?.get(document));
-        bridged.set(document, lowered);
-        return lowered;
+        return { format: dom.format, rules: dom.rules, directives: dom.directives, constants: dom.constants, classifiers: [], implications: [] };
       });
-      // A recognizer test reads the hidden keys of a node that another
-      // document of its stage can write. Where a document alone gives other
-      // hidden keys than its stages, the documents are lowered again with
-      // the hidden keys of all the documents of the stages that each serves.
-      if (!hidden) {
-        const tables = stageHiddenKeys(spliced.stages, doms);
-        const own = (/** @type {string} */ document) => relevantHiddenKeys(hiddenKeys([doms.get(document)]), doms.get(document));
-        if ([...tables].some(([document, table]) => !sameHiddenKeys(table, own(document)))) return this.build(path, domOf, tables);
-      }
       // The inferred states of the keys that each stage hands on.
       /** @type {Map<string, Set<string>> | null} */
       let inputStates = null;
-      const stages = spliced.stages.map(stage => {
+      const spliced = { stages: written.stages.map(stage => lowerStage(stage, doms)), features: written.features };
+      const stages = spliced.stages.map(({ stage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
         // recognizer test of the stage reads the keys of its rule.
         const documents = [...new Set(stage.documents.map(run => run.path))].map(document => bridged.get(document));
@@ -43036,19 +43310,13 @@
         }
         // The recognizer reads the final version of a constant in the whole
         // stage, so a placeholder in one document hides it from every read.
-        // A read of a constant reads each constant that its definition refers to.
+        // A read of a constant reads each constant that its lowered value
+        // refers to.
         const opaque = new Set(documents.flatMap(document => [...document.opaque]));
         /** @type {Map<string, Set<string>>} */
         const deps = new Map();
         for (const document of documents) {
           for (const [name, names] of document.constantDeps) deps.set(name, new Set([...(deps.get(name) ?? []), ...names]));
-        }
-        // A fold of a constant from one document reads an earlier version where
-        // another document of the stage has a version of it.
-        for (const document of documents) {
-          for (const [name, error] of document.foldedConstants) {
-            if (documents.some(other => other !== document && other.definedConstants.has(name))) throw error;
-          }
         }
         // A read of the run-time value tag of a payload needs every write of
         // the key in the stage to give that tag.
@@ -43147,6 +43415,64 @@
       checkFeatures(stages, spliced.features);
       return new Pipeline50(path, stages, this, spliced.features);
     }
+  }
+
+  /**
+   * Lowers each document of a stitched stage in that stage (docs/engine.md, "Static evaluation"): the stage
+   * gives one static evaluator over its constants in stitched order, and the
+   * bridge reads every constant through it. The stage then holds the lowered
+   * records of its runs, in the same order.
+   * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
+   * @param {Map<string, any>} doms the DOM 50 of each document
+   * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
+   */
+  function lowerStage(stage, doms) {
+    /** @type {Map<string, {record: any, document: string}[]>} */
+    const constants = new Map();
+    /** @type {Map<any, import("./versions.js").VersionSite>} */
+    const sites = new Map();
+    for (const run of stage.documents) {
+      for (const constant of run.dom.constants) {
+        if (!constants.has(constant.name)) constants.set(constant.name, []);
+        const versions = /** @type {any[]} */ (constants.get(constant.name));
+        sites.set(constant, { name: constant.name, index: versions.length });
+        versions.push({ record: constant, document: run.path });
+      }
+    }
+    const evaluator = new StaticEvaluator(constants);
+    const context = { evaluator, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null };
+    const origins = new Map();
+    const paths = [...new Set(stage.documents.map((/** @type {any} */ run) => run.path))];
+    // A recognizer test reads the hidden keys of a node that another document
+    // of its stage can write.
+    const table = hiddenKeys(paths.map(document => doms.get(document)), evaluator);
+    /** @type {Map<string, any>} */
+    const bridged = new Map();
+    /** @type {Map<any, any>} the lowered record of each written record */
+    const lowered = new Map();
+    for (const document of paths) {
+      const dom = doms.get(document);
+      const result = bridgeDocument(dom, document, origins, relevantHiddenKeys(table, dom), context);
+      bridged.set(document, result);
+      dom.rules.forEach((/** @type {any} */ rule, /** @type {number} */ index) => lowered.set(rule, result.rules[index]));
+      dom.constants.forEach((/** @type {any} */ constant, /** @type {number} */ index) => lowered.set(constant, result.constants[index]));
+      dom.directives.forEach((/** @type {any} */ directive, /** @type {number} */ index) => lowered.set(directive, result.directives[index]));
+    }
+    /** @type {Set<string>} */
+    const declared = new Set();
+    const documents = stage.documents.map((/** @type {any} */ run) => {
+      /** @type {any[]} */
+      const classifiers = [];
+      // The classifiers that a document reads stand in its first run.
+      if (!declared.has(run.path)) {
+        declared.add(run.path);
+        for (const classifier of bridged.get(run.path)?.classifiers ?? []) classifiers.push(classifier);
+      }
+      return { path: run.path, dom: { format: 49, rules: run.dom.rules.map((/** @type {any} */ rule) => lowered.get(rule)),
+        directives: run.dom.directives.map((/** @type {any} */ directive) => lowered.get(directive)),
+        constants: run.dom.constants.map((/** @type {any} */ constant) => lowered.get(constant)), classifiers, implications: [] } };
+    });
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins };
   }
 
   class Pipeline50 {
@@ -43648,36 +43974,6 @@
   }
 
   /**
-   * The hidden keys of each document: those that the documents of all the
-   * stages that it serves read and write, among the keys that it mentions. A
-   * document in no stage keeps its own.
-   * @param {any[]} stages
-   * @param {Map<string, any>} doms
-   */
-  function stageHiddenKeys(stages, doms) {
-    /** @type {Map<string, Set<string>>} the documents that share a stage with each document */
-    const neighbors = new Map();
-    for (const stage of stages) {
-      const paths = [...new Set(stage.documents.map((/** @type {any} */ run) => run.path))];
-      for (const path of paths) {
-        if (!neighbors.has(path)) neighbors.set(path, new Set());
-        for (const other of paths) neighbors.get(path)?.add(other);
-      }
-    }
-    /** @type {Map<string, import("./bridge.js").HiddenKeys>} the keys of each set of documents */
-    const cache = new Map();
-    /** @type {Map<string, import("./bridge.js").HiddenKeys>} */
-    const tables = new Map();
-    for (const path of doms.keys()) {
-      const group = [...(neighbors.get(path) ?? [path])].filter(other => doms.has(other)).sort();
-      const key = JSON.stringify(group);
-      if (!cache.has(key)) cache.set(key, hiddenKeys(group.map(other => doms.get(other))));
-      tables.set(path, relevantHiddenKeys(/** @type {import("./bridge.js").HiddenKeys} */ (cache.get(key)), doms.get(path)));
-    }
-    return tables;
-  }
-
-  /**
    * The part of a table of hidden keys that changes how the bridge lowers a
    * document: the keys that it mentions, and the root rules that it defines or
    * that its forest predicates read.
@@ -43698,18 +43994,6 @@
     };
   }
 
-  /**
-   * @param {import("./bridge.js").HiddenKeys} a
-   * @param {import("./bridge.js").HiddenKeys} b
-   */
-  function sameHiddenKeys(a, b) {
-    /** @param {any[]} pairs */
-    const sorted = pairs => pairs.sort(([x], [y]) => x < y ? -1 : x > y ? 1 : 0);
-    /** @param {import("./bridge.js").HiddenKeys} table */
-    const text = table => JSON.stringify([[...table.demanded].sort(), [...table.valued ?? []].sort(), sorted([...table.domains]),
-      sorted([...table.roots].map(([key, rules]) => [key, [...rules].sort()]))]);
-    return text(a) === text(b);
-  }
 
   // ---- format50/result.js
   // Result 18: the canonical JSON of a format 50 parse (docs/output.md).
