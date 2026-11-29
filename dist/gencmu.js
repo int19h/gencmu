@@ -29860,6 +29860,25 @@
   const unknown = reason => [{ kind: "unknown", reason }];
 
   /**
+   * Whether an expression reads the constant of a name or calls it, in the
+   * functions that it holds too.
+   * @param {any} node
+   * @param {string} name
+   * @returns {boolean}
+   */
+  function readsOrCalls(node, name) {
+    /** @type {any[]} */
+    const pending = [node];
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object") continue;
+      if (!Array.isArray(item) && (item.const === name || item.apply === name)) return true;
+      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
+    }
+    return false;
+  }
+
+  /**
    * Whether a name can stand in the permission set $INPUTS: any key but the
    * two strings, which are not permissions.
    * @param {string} name
@@ -30459,23 +30478,119 @@
     }
 
     /**
-     * The exact value of closed data, by the runtime operators: its value, or
-     * an unknown that keeps the failure of its evaluation for the demand that
-     * reaches it. Null where the value waits for the invocation, or where the
-     * runtime refuses the form.
+     * The exact value of closed data, by the runtime operators. Null where
+     * the value waits for the invocation, where its evaluation fails, and
+     * where the runtime refuses the form. The symbolic path then gives its
+     * types.
      * @param {any} node
      * @param {Env} env
      * @returns {Value | null}
      */
     exact(node, env) {
+      return this.exactOutcome(node, env).value ?? null;
+    }
+
+    /**
+     * The outcome of an exact evaluation of closed data: its value, or
+     * whether it waits for the invocation, since it reads $INPUTS or a gate.
+     * Neither holds where the evaluation fails or the runtime refuses the
+     * form.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {{value?: Value, staged?: boolean}}
+     */
+    exactOutcome(node, env) {
       this.closed ??= new ClosedEvaluator(this.constants, this.cyclic);
       const scope = { constant: env.self ?? null, items: [], names: new Map(), document: env.document };
       const site = { document: env.document, at: node.at, via: env.via ?? (node.const !== undefined && node.at ? { document: env.document, at: node.at } : undefined) };
       try {
-        return this.fromRuntime(this.closed.evaluate(node, scope), site);
+        return { value: this.fromRuntime(this.closed.evaluate(node, scope), site) };
       } catch (error) {
-        return this.caught(error);
+        if (error instanceof Staged && error.reason !== "cycle") return { staged: true };
+        const value = this.caught(error);
+        return value ? { value } : {};
       }
+    }
+
+    /**
+     * The runtime value of closed data, with its parts still lazy: the
+     * entries of a bag and the payloads of its keys. Null where the
+     * evaluation fails, and `staged` where the whole reads $INPUTS or a gate.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {{value: any} | {staged: true} | null}
+     */
+    lazyValue(node, env) {
+      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic);
+      try {
+        return { value: this.closed.evaluate(node, { constant: env.self ?? null, items: [], names: new Map(), document: env.document }) };
+      } catch (error) {
+        if (error instanceof Staged && error.reason !== "cycle") return { staged: true };
+        if (error instanceof Staged || error instanceof GencmuError) return null;
+        throw error;
+      }
+    }
+
+    /**
+     * The kind of closed data by the runtime operators, which the parts of a
+     * bag do not change: "function", "bag", "list", "string", "number" or
+     * "truth". Null where the evaluation fails, and `staged` where the kind
+     * reads $INPUTS or a gate.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {string | {staged: true} | null}
+     */
+    exactKind(node, env) {
+      const outcome = this.lazyValue(node, env);
+      if (!outcome || "staged" in outcome) return outcome;
+      const value = outcome.value;
+      return value instanceof Fn ? "function" : value instanceof Bag ? "bag" : Array.isArray(value) ? "list"
+        : typeof value === "string" ? "string" : typeof value === "number" ? "number" : typeof value === "boolean" ? "truth" : null;
+    }
+
+    /**
+     * The members of closed data that is a bag, by the runtime operators.
+     * Each member that it gives has the state of the writer that wins, where
+     * the written entries fix that writer whatever the invocation. The
+     * runtime bag is lazy, so a query of one member reads $INPUTS or a gate
+     * only where that member depends on it. Such a member stays out, as does
+     * a member whose evaluation fails, and the list is not complete then.
+     * Null where the evaluation of the whole fails, and `staged` where the
+     * whole reads $INPUTS or a gate.
+     * @param {any} node
+     * @param {Env} env
+     * @param {Iterable<string>} candidates the members to ask first, in their order
+     * @returns {{staged: true} | {other: true} | {members: {key: string, valued: boolean, site: any}[], complete: boolean} | null}
+     */
+    exactMembers(node, env, candidates) {
+      const outcome = this.lazyValue(node, env);
+      if (!outcome || "staged" in outcome) return outcome;
+      if (!(outcome.value instanceof Bag)) return { other: true };
+      const bag = outcome.value;
+      /** @type {{key: string, valued: boolean, site: any}[]} */
+      const members = [];
+      const seen = new Set();
+      let complete = true;
+      /** @template T @param {() => T} query @returns {T | undefined} */
+      const settled = query => {
+        try {
+          return query();
+        } catch (error) {
+          if (!(error instanceof Staged || error instanceof GencmuError)) throw error;
+          complete = false;
+          return undefined;
+        }
+      };
+      /** @param {string} key */
+      const ask = key => {
+        if (seen.has(key)) return;
+        seen.add(key);
+        const won = settled(() => bag.winner(key));
+        if (won) members.push({ key, valued: won.entry !== BARE, site: won.site });
+      };
+      for (const key of candidates) ask(key);
+      for (const key of settled(() => bag.keys()) ?? []) ask(key);
+      return { members, complete };
     }
 
     /**
@@ -34367,17 +34482,6 @@
 
   // Whether an expression reads or calls the constant of a name.
   /** @param {any} node @param {string} name @returns {boolean} */
-  function readsOrCalls(node, name) {
-    /** @type {any[]} */
-    const pending = [node];
-    while (pending.length) {
-      const item = pending.pop();
-      if (!item || typeof item !== "object") continue;
-      if (!Array.isArray(item) && (item.const === name || item.apply === name)) return true;
-      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
-    }
-    return false;
-  }
 
   // Whether an expression names a constant, or the constant of that name.
   /** @param {any} node @param {string} [name] @returns {boolean} */
@@ -37496,6 +37600,12 @@
     outputMask(data) {
       const value = data.evaluator.constantReference("OUTPUTS", null, { items: [], names: new Map() });
       if (!(value instanceof Bag)) throw new GencmuError("grammar", "$OUTPUTS must be a key set");
+      // The loader checks a mask that it knows, and the invocation checks a
+      // mask that reads $INPUTS or a gate (docs/engine.md, "Stages").
+      for (const key of value.keys()) {
+        const won = /** @type {{entry: any, site: any}} */ (value.winner(key));
+        if (won.entry !== BARE) throw evaluationError(`$OUTPUTS cannot give the key ${key} a value`, won.site?.at, won.site?.document);
+      }
       return new Set([...value.keys(), "value", "image"]);
     }
 
@@ -40679,9 +40789,15 @@
           }
         }
       }
-      // Each version of the stage defaults is a constructor of rule nodes. It
-      // writes no engine key of its own either.
-      for (const [index, version] of (this.constants.get("DEFAULTS") ?? []).entries()) {
+      // The final version of the stage defaults constructs each rule node, so
+      // it is a function. An earlier version that it reads through its own
+      // name gives part of that node too. Each of these versions writes no
+      // engine key of its own. Other versions get the ordinary checks of
+      // their expressions (docs/notation.md, "Rule bags").
+      const defaults = this.constants.get("DEFAULTS") ?? [];
+      this.defaultsFunction(defaults);
+      for (const [index, version] of defaults.entries()) {
+        if (!constructs(defaults, index)) continue;
         const value = version.record.value;
         const body = value.lambda !== undefined ? value.body : value;
         // The defaults apply to a node, which is their argument and their item.
@@ -40696,6 +40812,30 @@
       this.classifiers(rules);
       this.outputs();
       return deferred;
+    }
+
+    /**
+     * The final version of the stage defaults is a function, which the stage
+     * applies to each rule node. A value that waits for the invocation gets
+     * this check before recognition.
+     * @param {{record: any, document: string}[]} versions
+     */
+    defaultsFunction(versions) {
+      if (!versions.length) return;
+      const index = versions.length - 1;
+      const version = versions[index];
+      const site = { name: "DEFAULTS", index };
+      const fail = () => located("$DEFAULTS must be a function of a node", version.document, version.record.at);
+      // The kind of closed data is exact. It waits only where the kind itself
+      // reads $INPUTS or a gate.
+      const kind = isClosedData(version.record.value) ? this.evaluator.exactKind(version.record.value, { self: site, document: version.document }) : null;
+      if (kind && typeof kind === "object") return;
+      if (typeof kind === "string") {
+        if (kind !== "function") throw fail();
+        return;
+      }
+      const value = this.evaluator.versionValue(site, version.record.value, version.document);
+      if (value.some(possibility => possibility.kind !== "function" && possibility.kind !== "unknown")) throw fail();
     }
 
     // Each call of a template: its arguments substituted into the terms of
@@ -41772,61 +41912,64 @@
       return null;
     }
 
-    // $OUTPUTS is a key set, so a valued member fails (docs/engine.md,
-    // "Initial interface and callers"). Each version is checked in written
-    // order, entry by entry. The static evaluator gives the states that a
-    // copy, a splat or a whole value of any form can give, by the version
-    // that each use selects. A splat of $OUTPUTS reads the version before,
-    // whose own check covers it. Where the evaluator cannot tell whether a
-    // member is valued, the loader refuses the form precisely.
+    // $OUTPUTS is a key set of bare members (docs/engine.md, "Stages").
+    // Publication reads the final version, so the check reads it, by its
+    // exact value in the stitched stage. A member that its value gives fails
+    // at the writer that wins. Where that writer depends on $INPUTS or a
+    // gate, the stage checks the member at the invocation, before
+    // recognition. Earlier versions get the ordinary checks of their
+    // expressions, and a use of one meets the needs of that use. Where the
+    // evaluator cannot tell whether a member is valued, the loader refuses
+    // the form precisely.
     outputs() {
-      (this.constants.get("OUTPUTS") ?? []).forEach((/** @type {any} */ version, /** @type {number} */ index) => {
-        const value = version.record.value;
-        /** @type {import("./static.js").Env} */
-        const env = { self: { name: "OUTPUTS", index }, document: version.document };
-        /**
-         * The first valued member of a value, or "unknown" where the
-         * evaluator cannot tell, or null.
-         * @param {import("./static.js").Value} given
-         * @param {(key: string) => boolean} [only]
-         * @returns {string | null}
-         */
-        const valued = (given, only = () => true) => {
-          if (given.every(deferred)) return null;
-          if (given.some(possibility => possibility.kind === "unknown" && !deferred(possibility))) return "unknown";
-          const bag = this.evaluator.bagOfValue(given);
-          let untold = false;
-          for (const [key, known] of bag.keys) {
-            if (!only(key)) continue;
-            if (known.states.some(state => state.kind === "valued")) return key;
-            if (known.states.some(state => state.kind === "unknown")) untold = true;
-          }
-          return untold || bag.open && !bag.bare ? "unknown" : null;
-        };
-        const refuse = (/** @type {any} */ at) => refused("the format 50 loader cannot yet tell whether this gives the output mask a valued entry", version.document, at);
-        if (!value?.bag) {
-          const key = valued(this.evaluator.versionValue({ name: "OUTPUTS", index }, value, version.document));
-          if (key === "unknown") throw refuse(version.record.at);
-          if (key) throw located(`$OUTPUTS cannot give the key ${key} a value`, version.document, version.record.at);
+      const versions = this.constants.get("OUTPUTS") ?? [];
+      if (!versions.length) return;
+      const index = versions.length - 1;
+      const version = versions[index];
+      const site = { name: "OUTPUTS", index };
+      const written = version.record.value;
+      const value = this.evaluator.versionValue(site, written, version.document);
+      const notKeySet = () => located("$OUTPUTS must be a key set", version.document, version.record.at);
+      if (isClosedData(written)) {
+        // The keys that the symbolic value lists come first, in their order.
+        const listed = value.flatMap(possibility => possibility.kind === "bag" ? [...possibility.bag.keys.keys()] : []);
+        const exact = this.evaluator.exactMembers(written, { self: site, document: version.document }, listed);
+        if (exact && "staged" in exact) return;
+        if (exact && "other" in exact) throw notKeySet();
+        if (exact && "members" in exact) {
+          const winner = exact.members.find(member => member.valued);
+          if (winner) throw located(`$OUTPUTS cannot give the key ${winner.key} a value`, winner.site?.document ?? version.document, winner.site?.at ?? version.record.at);
           return;
         }
-        for (const entry of value.bag) {
-          if (entry.kind === "write") throw located(`$OUTPUTS cannot give the key ${entry.keys[0]} a value`, version.document, entry.at);
-          if (entry.kind === "copy") {
-            const key = valued(this.evaluator.evaluate(entry.source, env), name => name === entry.key);
-            if (key === "unknown") throw refuse(entry.at);
-            if (key) throw located(`$OUTPUTS cannot give the key ${entry.key} a value`, version.document, entry.at);
-            continue;
-          }
-          if (entry.kind !== "splat") continue;
-          const source = entry.value;
-          if (source.const === "OUTPUTS") continue;
-          const key = valued(this.evaluator.evaluate(source, env));
-          if (key === "unknown") throw refuse(entry.at);
-          if (key) throw located(source.const !== undefined ? `a splat of $${source.const} gives valued entries to the output mask` : `a splat gives the valued entry ${key} to the output mask`, version.document, entry.at);
+      }
+      const refuse = () => refused("the format 50 loader cannot yet tell whether this gives the output mask a valued entry", version.document, version.record.at);
+      for (const possibility of value) {
+        if (deferred(possibility)) continue;
+        if (possibility.kind === "unknown") throw refuse();
+        if (possibility.kind !== "bag") throw notKeySet();
+        const bag = possibility.bag;
+        for (const [key, known] of bag.keys) {
+          const winner = known.states.find(state => state.kind === "valued");
+          if (winner) throw located(`$OUTPUTS cannot give the key ${key} a value`, winner.document ?? version.document, winner.at ?? version.record.at);
+          if (known.states.some(state => state.kind === "unknown")) throw refuse();
         }
-      });
+        if (bag.open && !bag.bare) throw refuse();
+      }
     }
+  }
+
+  /**
+   * Whether a version of the stage defaults constructs rule nodes: the final
+   * version, and each earlier version that a constructing version reads
+   * through its own name, which selects the version before it.
+   * @param {{record: any}[]} versions
+   * @param {number} index
+   */
+  function constructs(versions, index) {
+    for (let at = versions.length - 1; at > index; at--) {
+      if (!readsOrCalls(versions[at].record.value, "DEFAULTS")) return false;
+    }
+    return true;
   }
 
   /**

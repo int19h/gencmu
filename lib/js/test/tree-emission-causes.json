@@ -26,7 +26,7 @@
   "shared-capture-guard/malformed": "\\$x is absent from this expansion",
   "shared-capture-guard/control/3": "\\$x is absent from this expansion",
   "shared-capture-guard/control/4": "\\$y is captured by no alternative of text",
-  "explicit-classification/malformed": "a splat of \\$LEX gives valued entries to the output mask",
+  "explicit-classification/malformed": "\\$OUTPUTS cannot give the key Indicator a value",
   "ordinary-value-key/malformed": "the splat gives the node's string key value a value that is not a string",
   "expression-depth/malformed": "nested more than 256 deep",
   "expression-depth/control/1": "nested more than 256 deep",

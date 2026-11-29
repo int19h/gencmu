@@ -101,6 +101,14 @@ export type Env = {
  */
 /** @param {string} reason @returns {Value} */
 export declare const unknown: (reason: string) => Value;
+/**
+ * Whether an expression reads the constant of a name or calls it, in the
+ * functions that it holds too.
+ * @param {any} node
+ * @param {string} name
+ * @returns {boolean}
+ */
+export declare function readsOrCalls(node: any, name: string): boolean;
 export declare const NONE = 0, UNTOLD = 1, HELD = 2;
 /** @param {Possibility} possibility */
 export declare const deferred: (possibility: Possibility) => boolean;
@@ -275,15 +283,79 @@ export declare class StaticEvaluator {
      */
     evaluate(node: any, env: Env): Value;
     /**
-     * The exact value of closed data, by the runtime operators: its value, or
-     * an unknown that keeps the failure of its evaluation for the demand that
-     * reaches it. Null where the value waits for the invocation, or where the
-     * runtime refuses the form.
+     * The exact value of closed data, by the runtime operators. Null where
+     * the value waits for the invocation, where its evaluation fails, and
+     * where the runtime refuses the form. The symbolic path then gives its
+     * types.
      * @param {any} node
      * @param {Env} env
      * @returns {Value | null}
      */
     exact(node: any, env: Env): Value | null;
+    /**
+     * The outcome of an exact evaluation of closed data: its value, or
+     * whether it waits for the invocation, since it reads $INPUTS or a gate.
+     * Neither holds where the evaluation fails or the runtime refuses the
+     * form.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {{value?: Value, staged?: boolean}}
+     */
+    exactOutcome(node: any, env: Env): {
+        value?: Value;
+        staged?: boolean;
+    };
+    /**
+     * The runtime value of closed data, with its parts still lazy: the
+     * entries of a bag and the payloads of its keys. Null where the
+     * evaluation fails, and `staged` where the whole reads $INPUTS or a gate.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {{value: any} | {staged: true} | null}
+     */
+    lazyValue(node: any, env: Env): {
+        value: any;
+    } | {
+        staged: true;
+    } | null;
+    /**
+     * The kind of closed data by the runtime operators, which the parts of a
+     * bag do not change: "function", "bag", "list", "string", "number" or
+     * "truth". Null where the evaluation fails, and `staged` where the kind
+     * reads $INPUTS or a gate.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {string | {staged: true} | null}
+     */
+    exactKind(node: any, env: Env): string | {
+        staged: true;
+    } | null;
+    /**
+     * The members of closed data that is a bag, by the runtime operators.
+     * Each member that it gives has the state of the writer that wins, where
+     * the written entries fix that writer whatever the invocation. The
+     * runtime bag is lazy, so a query of one member reads $INPUTS or a gate
+     * only where that member depends on it. Such a member stays out, as does
+     * a member whose evaluation fails, and the list is not complete then.
+     * Null where the evaluation of the whole fails, and `staged` where the
+     * whole reads $INPUTS or a gate.
+     * @param {any} node
+     * @param {Env} env
+     * @param {Iterable<string>} candidates the members to ask first, in their order
+     * @returns {{staged: true} | {other: true} | {members: {key: string, valued: boolean, site: any}[], complete: boolean} | null}
+     */
+    exactMembers(node: any, env: Env, candidates: Iterable<string>): {
+        staged: true;
+    } | {
+        other: true;
+    } | {
+        members: {
+            key: string;
+            valued: boolean;
+            site: any;
+        }[];
+        complete: boolean;
+    } | null;
     /**
      * The symbolic value of closed data that waits for the invocation.
      * @param {any} node

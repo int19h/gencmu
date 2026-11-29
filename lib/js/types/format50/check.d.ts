@@ -165,6 +165,16 @@ export declare class StageCheck {
         document: string;
     }[]): any[];
     /**
+     * The final version of the stage defaults is a function, which the stage
+     * applies to each rule node. A value that waits for the invocation gets
+     * this check before recognition.
+     * @param {{record: any, document: string}[]} versions
+     */
+    defaultsFunction(versions: {
+        record: any;
+        document: string;
+    }[]): void;
+    /**
      * @param {any} rules
      * @param {any} deferred
      * @returns {any}
