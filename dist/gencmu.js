@@ -367,7 +367,7 @@
     if (most !== undefined && counted > most) throw new WorkBudget(`${counted} ${kind}, past the budget of ${most}`);
   }
 
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null}} */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, skipInstallations50: boolean}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -379,7 +379,10 @@
     memoLimit: null, memoInsert: null, memoHit: null, alignedQuery: null,
     // A function that takes the check of each chosen tree of a format 50
     // stage, from format50/oracle.js, or null.
-    oracle50: null };
+    oracle50: null,
+    // Whether the format 50 loader skips its check of engine memberships, so
+    // that a fixture of the oracle runs an installation for the oracle to judge.
+    skipInstallations50: false };
 
   /**
    * Whether a fault is on, at one of its sites. A fault that is on counts the
@@ -25673,7 +25676,7 @@
    */
   const counts50 = { values: 0, writes: 0, lookups: 0, joinParts: 0 };
 
-  /** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any}} Site the written place of an entry, its written payload and the version that holds it */
+  /** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any, evidence?: boolean}} Site the written place of an entry, its written payload, the version that holds it, and whether it gives evidence to an engine membership in a run of the oracle */
 
   /** A key that names a class (engine §3.7). */
   const CLASS_KEY = /^[A-Z](.*[A-Z])?$/;
@@ -25871,6 +25874,36 @@
     }
 
     /**
+     * Whether the entry that wins a key has evidence, as a run of the oracle
+     * tracks it for engine memberships (docs/engine.md, "Static evaluation"). An
+     * entry with no written place comes from an input token or a node, whose
+     * memberships the engine validated. A written place has evidence only
+     * where it says so. A copy and a splat keep the evidence of their source.
+     * An absent key needs none.
+     * @param {string} key
+     * @returns {boolean}
+     */
+    evidenceOf(key) {
+      for (let index = this.writes.length - 1; index >= 0; index--) {
+        const write = this.writes[index];
+        if (write.kind === "write") {
+          if (!write.keys.has(key) || (write.guard && !write.guard())) continue;
+          return write.site ? write.site.evidence === true : true;
+        }
+        if (write.kind === "delete") {
+          if (write.key !== key || (write.guard && !write.guard())) continue;
+          return true;
+        }
+        if (write.kind === "copy" && (write.key !== key || (write.guard && !write.guard()))) continue;
+        if (write.kind === "splat" && write.guard && !write.guard()) continue;
+        const source = write.source.force();
+        if (!source.has(key)) continue;
+        return source.evidenceOf(key);
+      }
+      return true;
+    }
+
+    /**
      * The winning entry for a key, or null where the key is absent.
      * @param {string} key
      */
@@ -25972,6 +26005,38 @@
     return Bag.from([...new Set(keys)].sort(compareCodePoints).map(key => [key, BARE]));
   }
 
+  /** The place of an entry that a permission set or closed data gives: it has no evidence. */
+  const WITHOUT_EVIDENCE = Object.freeze({ evidence: false });
+
+  /**
+   * A key set whose entries carry the evidence that a function gives each
+   * key, for a run of the oracle.
+   * @param {Iterable<string>} keys
+   * @param {(key: string) => boolean} evidence
+   */
+  function evidencedKeySet(keys, evidence) {
+    const bag = new Bag();
+    for (const key of [...new Set(keys)].sort(compareCodePoints)) bag.write([key], BARE, null, evidence(key) ? undefined : WITHOUT_EVIDENCE);
+    return bag;
+  }
+
+  /**
+   * A payload with the evidence of every engine entry inside it cleared, as
+   * the stage boundary clears it in a run of the oracle.
+   * @param {any} value
+   * @returns {any}
+   */
+  function withoutNestedEvidence(value) {
+    if (Array.isArray(value)) return value.map(withoutNestedEvidence);
+    if (!(value instanceof Bag)) return value;
+    const bag = new Bag();
+    for (const key of value.keys()) {
+      const entry = value.entry(key);
+      bag.write([key], entry === BARE ? BARE : valued(new Deferred(() => withoutNestedEvidence(/** @type {any} */ (entry).deferred.force()))), null, WITHOUT_EVIDENCE);
+    }
+    return bag;
+  }
+
   /**
    * Whether every present entry of a bag has no value.
    * @param {Bag} bag
@@ -26043,6 +26108,7 @@
   // recognizer evaluates the conditions that recognition needs. This module
   // evaluates what runs after the choice: bag terms, the defaults function,
   // emission terms and messages.
+
 
 
 
@@ -26519,15 +26585,29 @@
     }
 
     /**
+     * A key view of a bag: its keys of a class, bare. A run of the oracle keeps the
+     * evidence of each.
+     * @param {Bag} bag
+     * @param {(key: string) => boolean} keep
+     */
+    view(bag, keep) {
+      const keys = bag.keys().filter(keep);
+      return hooks.oracle50 ? evidencedKeySet(keys, key => bag.evidenceOf(key)) : keySet(keys);
+    }
+
+    /**
      * @param {any} kind
      * @param {any} operands
      * @param {any} scope
      * @param {any} node
      */
     setOperation(kind, operands, scope, node) {
-      const sets = operands.map((/** @type {any} */ item) => this.keys(this.evaluate(item, scope), node, scope));
-      if (kind === "union") return keySet(sets.flat());
-      return keySet(sets[0].filter((/** @type {any} */ key) => sets.slice(1).every((/** @type {any} */ set) => set.includes(key))));
+      const bags = operands.map((/** @type {any} */ item) => this.evaluate(item, scope));
+      const sets = bags.map((/** @type {any} */ bag) => this.keys(bag, node, scope));
+      const keys = kind === "union" ? sets.flat() : sets[0].filter((/** @type {any} */ key) => sets.slice(1).every((/** @type {any} */ set) => set.includes(key)));
+      // A run of the oracle gives a key evidence where a present operand has it.
+      if (!hooks.oracle50) return keySet(keys);
+      return evidencedKeySet(keys, key => bags.some((/** @type {any} */ bag) => bag.has(key) && bag.evidenceOf(key)));
     }
 
     /**
@@ -26547,7 +26627,8 @@
         return left.filter(item => !exclusions.some((/** @type {any} */ other) => equal(item, other)));
       }
       const remove = new Set(this.keys(right, node, scope));
-      return keySet(this.keys(left, node, scope).filter((/** @type {any} */ key) => !remove.has(key)));
+      const kept = this.keys(left, node, scope).filter((/** @type {any} */ key) => !remove.has(key));
+      return hooks.oracle50 ? evidencedKeySet(kept, key => left.evidenceOf(key)) : keySet(kept);
     }
 
     /**
@@ -26623,7 +26704,10 @@
             if (!receiver.every(item => typeof item === "string")) this.fail(".join() needs a list of strings", node, scope);
             return concatenate(receiver, separator);
           }
-          case "union": return keySet(receiver.flatMap(item => this.keys(item, node, scope)));
+          case "union": {
+            const keys = receiver.flatMap(item => this.keys(item, node, scope));
+            return hooks.oracle50 ? evidencedKeySet(keys, key => receiver.some(item => item.has(key) && item.evidenceOf(key))) : keySet(keys);
+          }
           default: break;
         }
       }
@@ -26655,14 +26739,19 @@
     bagMethod(bag, node, scope) {
       const name = node.method;
       switch (name) {
-        case "keys": return keySet(bag.keys());
-        case "flags": return keySet(bag.keys().filter((/** @type {any} */ key) => /^[A-Z_]/.test(key)));
-        case "classes": return keySet(bag.keys().filter((/** @type {any} */ key) => CLASS_KEY.test(key)));
+        case "keys": return this.view(bag, () => true);
+        case "flags": return this.view(bag, (/** @type {any} */ key) => /^[A-Z_]/.test(key));
+        case "classes": return this.view(bag, (/** @type {any} */ key) => CLASS_KEY.test(key));
         case "has": return bag.has(node.args[0].key);
         case "has-value": return bag.hasValue(node.args[0].key);
         case "select": {
           const mask = new Set(this.keys(this.evaluate(node.args[0], scope), node, scope));
-          return Bag.from(bag.keys().filter((/** @type {any} */ key) => mask.has(key)).map((/** @type {any} */ key) => [key, bag.entry(key)]));
+          const kept = bag.keys().filter((/** @type {any} */ key) => mask.has(key));
+          if (!hooks.oracle50) return Bag.from(kept.map((/** @type {any} */ key) => [key, bag.entry(key)]));
+          // A selection keeps the evidence of the receiver, and the mask gives none.
+          const out = new Bag();
+          for (const key of kept) out.write([key], bag.entry(key), null, bag.evidenceOf(key) ? undefined : { evidence: false });
+          return out;
         }
         case "overlaps": {
           const other = this.evaluate(node.args[0], scope);
@@ -35302,8 +35391,35 @@
       if (!node || (node.kind !== "rule" && node.kind !== "splice")) continue;
       for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
       checkOccurrence(node, context);
+      // Each engine membership that the node receives needs evidence
+      // (docs/engine.md, "Static evaluation").
+      checkEvidence(node, context);
     }
     return result;
+  }
+
+  /**
+   * Records a disagreement for each node that receives an engine membership
+   * without evidence, in a run of the oracle.
+   * @param {any} node a rule or splice occurrence
+   * @param {any} context
+   */
+  function checkEvidence(node, context) {
+    /** @type {string[]} */
+    let lacking;
+    try {
+      const bag = node.bag();
+      lacking = bag.keys().filter((/** @type {string} */ key) => key.startsWith("_") && !bag.evidenceOf(key));
+    } catch (error) {
+      // A bag that the late path cannot build gets its refusal from the
+      // other checks of the node.
+      if (error instanceof GencmuError) return;
+      throw error;
+    }
+    if (!lacking.length) return;
+    context.result.checked++;
+    context.result.disagreements.push({ stage: context.stage, kind: "evidence", rule: node.rule ?? node.origin?.rule?.name ?? "a node",
+      detail: `the node receives the engine membership ${lacking[0]}${lacking.length > 1 ? `, and ${lacking.length - 1} more` : ""} without evidence` });
   }
 
   /**
@@ -37559,7 +37675,8 @@
 
     /** @param {any} data */
     inputKeySet(data) {
-      data.inputBag ??= Bag.from([...data.inputKeys].sort(compareCodePoints).map(key => [key, BARE]));
+      // A permission gives no evidence (docs/engine.md, "Static evaluation").
+      data.inputBag ??= evidencedKeySet(data.inputKeys, () => false);
       return data.inputBag;
     }
 
@@ -38062,12 +38179,17 @@
      */
     token(node, place, data, mask, insertedBy) {
       const bag = node.bag();
+      // A run of the oracle inspects each engine membership that a braced item or an
+      // insertion receives, before the mask, and fails at one without
+      // evidence. The oracle inspects each rule node of the tree.
+      if (hooks.oracle50 && node.kind !== "rule" && node.kind !== "splice") installationEvidence(bag, node.producer?.rule ?? "an emitted node", this.name);
       /** @type {[string, import("./bag.js").Entry][]} */
       const entries = [];
       for (const key of bag.keys()) {
         if (!mask.has(key)) continue;
         const entry = bag.entry(key);
-        entries.push([key, entry === BARE ? BARE : valued(entry.deferred.force())]);
+        // The stage boundary ends the evidence of the entries inside a payload.
+        entries.push([key, entry === BARE ? BARE : valued(hooks.oracle50 ? withoutNestedEvidence(entry.deferred.force()) : entry.deferred.force())]);
       }
       for (const key of ["value", "image"]) {
         const value = bag.value(key);
@@ -38352,6 +38474,21 @@
     if (value === true) return DOM_TRUE;
     if (value === false || value === undefined || value === null) return DOM_FALSE;
     return value;
+  }
+
+  /**
+   * Reports to the oracle each engine membership of a node
+   * without evidence (docs/engine.md, "Static evaluation").
+   * @param {Bag} bag
+   * @param {string} rule
+   * @param {string} stage
+   */
+  function installationEvidence(bag, rule, stage) {
+    const lacking = bag.keys().filter(key => key.startsWith("_") && !bag.evidenceOf(key));
+    if (!lacking.length) return;
+    const others = lacking.length > 1 ? `, and ${lacking.length - 1} more` : "";
+    hooks.oracle50?.({ checked: 1, refused: [], undecided: [], evaluated: [], higher: { checked: 0, refused: 0, undecided: 0 },
+      disagreements: [{ stage, kind: "evidence", rule, detail: `the node receives the engine membership ${lacking[0]}${others} without evidence` }] });
   }
 
   /**
@@ -40184,6 +40321,7 @@
   // output masks, engine keys and capture scope (docs/notation.md, "Errors before recognition").
   // A check whose answer depends on the features of a parse returns the
   // expression, and the stage checks it again before recognition.
+
 
 
 
@@ -42145,6 +42283,7 @@
      * @param {any} at the place of the constructor
      */
     installations(build, sources, captureRules, document, at) {
+      if (hooks.skipInstallations50) return;
       const found = this.withoutEvidence(build(this));
       if (!found) return;
       const entry = found.state?.entry;

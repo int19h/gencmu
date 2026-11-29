@@ -353,3 +353,11 @@ export declare function readingCollection(root: any, input: any[], own: {
         record: any;
     };
 }[];
+/**
+ * Reports to the oracle each engine membership of a node
+ * without evidence (docs/engine.md, "Static evaluation").
+ * @param {Bag} bag
+ * @param {string} rule
+ * @param {string} stage
+ */
+export declare function installationEvidence(bag: Bag, rule: string, stage: string): void;

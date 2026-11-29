@@ -14,8 +14,9 @@ export type Site = {
     at?: [number, number];
     value?: any;
     constant?: any;
+    evidence?: boolean;
 };
-/** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any}} Site the written place of an entry, its written payload and the version that holds it */
+/** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any, evidence?: boolean}} Site the written place of an entry, its written payload, the version that holds it, and whether it gives evidence to an engine membership in a run of the oracle */
 /** A key that names a class (engine §3.7). */
 export declare const CLASS_KEY: RegExp;
 /** The entry of a key with no value. */
@@ -109,6 +110,17 @@ export declare class Bag {
         site: Site | undefined;
     } | null;
     /**
+     * Whether the entry that wins a key has evidence, as a run of the oracle
+     * tracks it for engine memberships (docs/engine.md, "Static evaluation"). An
+     * entry with no written place comes from an input token or a node, whose
+     * memberships the engine validated. A written place has evidence only
+     * where it says so. A copy and a splat keep the evidence of their source.
+     * An absent key needs none.
+     * @param {string} key
+     * @returns {boolean}
+     */
+    evidenceOf(key: string): boolean;
+    /**
      * The winning entry for a key, or null where the key is absent.
      * @param {string} key
      */
@@ -137,6 +149,24 @@ export declare class Bag {
  * @param {Iterable<string>} keys
  */
 export declare function keySet(keys: Iterable<string>): Bag;
+/** The place of an entry that a permission set or closed data gives: it has no evidence. */
+export declare const WITHOUT_EVIDENCE: Readonly<{
+    evidence: false;
+}>;
+/**
+ * A key set whose entries carry the evidence that a function gives each
+ * key, for a run of the oracle.
+ * @param {Iterable<string>} keys
+ * @param {(key: string) => boolean} evidence
+ */
+export declare function evidencedKeySet(keys: Iterable<string>, evidence: (key: string) => boolean): Bag;
+/**
+ * A payload with the evidence of every engine entry inside it cleared, as
+ * the stage boundary clears it in a run of the oracle.
+ * @param {any} value
+ * @returns {any}
+ */
+export declare function withoutNestedEvidence(value: any): any;
 /**
  * Whether every present entry of a bag has no value.
  * @param {Bag} bag

@@ -229,6 +229,13 @@ export declare class Evaluator {
      */
     keys(value: any, node: any, scope: any): string[];
     /**
+     * A key view of a bag: its keys of a class, bare. A run of the oracle keeps the
+     * evidence of each.
+     * @param {Bag} bag
+     * @param {(key: string) => boolean} keep
+     */
+    view(bag: Bag, keep: (key: string) => boolean): Bag;
+    /**
      * @param {any} kind
      * @param {any} operands
      * @param {any} scope
