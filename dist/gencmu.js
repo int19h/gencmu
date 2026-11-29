@@ -7054,6 +7054,17 @@
   const DOM_EMPTY = Object.freeze({ emptySet: true });
 
   /**
+   * Whether a node is one of the shared constants of simplification:
+   * DOM_TRUE, DOM_FALSE or the empty set. The simplifier tests them by
+   * identity, so a copy of a clause keeps each one as it is.
+   * @param {unknown} node
+   * @returns {boolean}
+   */
+  function isDomConstant(node) {
+    return node === DOM_TRUE || node === DOM_FALSE || node === DOM_EMPTY;
+  }
+
+  /**
    * A clause simplified for a production that has the captures `has`: each
    * presence test becomes true or false, and guards and logic over them are
    * reduced (engine §3.6). A condition may become DOM_TRUE or DOM_FALSE; a term may
@@ -10190,7 +10201,7 @@
     };
     /** @type {(root:any,env:Map<string,any>,event:any,position?:string)=>any} */
     const substitute=(root,env,event,position='term')=>{
-      if(!root || typeof root!=='object') return root;
+      if(!root || typeof root!=='object' || isDomConstant(root)) return root;
       if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position));
       if(root.param) {
         const converted=convert(env.get(root.param),position,event,root);
@@ -11634,7 +11645,7 @@
       const copy = source => {
         if (patterns.has(source)) return patterns.get(source);
         if (Array.isArray(source)) return source.map(copy);
-        if (!source || typeof source !== "object" || source instanceof Set) return source;
+        if (!source || typeof source !== "object" || source instanceof Set || isDomConstant(source)) return source;
         const result = Object.fromEntries(Object.entries(source).map(([key,value]) => [key,copy(value)]));
         copyRankedLocation(source,result);
         copyRecipeLocation(source,result);
@@ -12179,7 +12190,7 @@
    */
   function resolveNode(node, constants) {
     if (Array.isArray(node)) return node.map((item) => resolveNode(item, constants));
-    if (node === null || typeof node !== "object") return node;
+    if (node === null || typeof node !== "object" || isDomConstant(node)) return node;
     const record = /** @type {Record<string, unknown>} */ (node);
     if (typeof record.const === "string") {
       /** @type {ConstantTerm} */
@@ -36086,10 +36097,42 @@
         copies.set(node, copy);
         return copy;
       };
+      /**
+       * A condition with each folded truth taken into its connectives, as the
+       * bridge folds its own constant parts. A condition that holds
+       * everywhere constrains nothing, so a list of conditions drops it.
+       * @param {any} node
+       * @returns {any}
+       */
+      const fold = node => {
+        if (!node || typeof node !== "object" || node === DOM_TRUE || node === DOM_FALSE) return node;
+        if (node.not !== undefined) {
+          const inner = fold(node.not);
+          return inner === DOM_TRUE ? DOM_FALSE : inner === DOM_FALSE ? DOM_TRUE : inner === node.not ? node : { ...node, not: inner };
+        }
+        for (const [key, unit, zero] of /** @type {[string, any, any][]} */ ([["all", DOM_TRUE, DOM_FALSE], ["any", DOM_FALSE, DOM_TRUE]])) {
+          if (!Array.isArray(node[key])) continue;
+          const parts = node[key].map(fold);
+          if (parts.includes(zero)) return zero;
+          const kept = parts.filter((/** @type {any} */ part) => part !== unit);
+          return kept.length === 0 ? unit : kept.length === 1 ? kept[0] : { ...node, [key]: kept };
+        }
+        if (node.if !== undefined && node.then !== undefined && node.else === undefined) {
+          const test = fold(node.if);
+          if (test === DOM_FALSE) return DOM_TRUE;
+          const then = fold(node.then);
+          if (test === DOM_TRUE) return then;
+          return then === DOM_TRUE ? DOM_TRUE : test === node.if && then === node.then ? node : { ...node, if: test, then };
+        }
+        return node;
+      };
+      /** @param {any} conditions */
+      const conditionsOf = conditions => Array.isArray(conditions)
+        ? replace(conditions).map(fold).filter((/** @type {any} */ condition) => condition !== DOM_TRUE) : replace(conditions);
       return this.runs.map((/** @type {any} */ run) => ({ ...run, dom: { ...run.dom,
-        rules: run.dom.rules.map((/** @type {any} */ rule) => ({ ...rule, conditions: replace(rule.conditions),
+        rules: run.dom.rules.map((/** @type {any} */ rule) => ({ ...rule, conditions: conditionsOf(rule.conditions),
           ...(rule.alternatives ? { alternatives: rule.alternatives.map((/** @type {any} */ alternative) => alternative.tags ? { ...alternative, tags: replace(alternative.tags) } : alternative) } : {}) })),
-        directives: run.dom.directives.map((/** @type {any} */ directive) => directive.conditions ? { ...directive, conditions: replace(directive.conditions) } : directive) } }));
+        directives: run.dom.directives.map((/** @type {any} */ directive) => directive.conditions ? { ...directive, conditions: conditionsOf(directive.conditions) } : directive) } }));
     }
 
     /**

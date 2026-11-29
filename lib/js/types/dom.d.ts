@@ -72,6 +72,14 @@ export declare const DOM_FALSE: Readonly<{
     constant: false;
 }>;
 /**
+ * Whether a node is one of the shared constants of simplification:
+ * DOM_TRUE, DOM_FALSE or the empty set. The simplifier tests them by
+ * identity, so a copy of a clause keeps each one as it is.
+ * @param {unknown} node
+ * @returns {boolean}
+ */
+export declare function isDomConstant(node: unknown): boolean;
+/**
  * A clause simplified for a production that has the captures `has`: each
  * presence test becomes true or false, and guards and logic over them are
  * reduced (engine §3.6). A condition may become DOM_TRUE or DOM_FALSE; a term may
