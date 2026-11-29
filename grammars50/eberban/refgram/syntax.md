@@ -58,8 +58,8 @@ Erased text after a complete sentence cannot start with a sentence starter eithe
 %conditions
   ¬$s.onward.parse(starter-head …) ∨
     (¬$s.onward.parse(starter-head …).error-free ∧ $s.preceding-tokens.parse(… RA)),
-  ¬$s.onward.parse(PO …).error-free,
-  ¬$s.onward.parse((PO | sentence-closer) …) ∨ $s.preceding-tokens.parse(… RA)
+  ¬$s.onward.parse(po-head open-sentence …).error-free,
+  ¬$s.onward.parse(sentence-closer …) ∨ $s.preceding-tokens.parse(… RA)
 
 %rule starter-head
   [{free-prefix}] (A | O | NI)
@@ -96,10 +96,12 @@ A written paragraph mark at the start of a paragraph is always the paragraph's m
 %rule sentence
   | sentence-erasure | sentence-with-end
   | $i:words-erasure
-  | empty-erasure
+  | $e:empty-erasure
 %conditions
   ¬$i.onward.parse(open-sentence …).error-free,
-  ¬$i.onward.parse(PO …).error-free
+  ¬$i.onward.parse(po-head open-sentence …).error-free,
+  ¬$i.preceding-tokens.parse(… po-head),
+  ¬$e.preceding-tokens.parse(… po-head)
 
 %rule sentence-with-end
   $s:sentence-body
@@ -502,6 +504,7 @@ A quote holds several sentences in two cases: it has several paragraphs, or its 
   | *multi-sentence-cai-elided
 %conditions
   ¬$q.parse(… RA …),
+  ¬$q.following-tokens.parse([CAI<_Elided>] (starter-head | PO) …),
   $q ≇ $TEXT-RECOVERY,
   $q ≅ $SEVERAL-SENTENCES ⟹ $.following-tokens.parse(end-of-text …)
 
@@ -514,6 +517,7 @@ A quote holds several sentences in two cases: it has several paragraphs, or its 
   [{free-prefix}] clean-ca $l:text [+CAI<_Elided>]
 %conditions
   ¬$l.parse(… RA …),
+  ¬$l.following-tokens.parse([CAI<_Elided>] (starter-head | PO) …),
   $l ≇ $TEXT-RECOVERY,
   $l ≅ $SEVERAL-SENTENCES,
   ¬$.following-tokens.parse(end-of-text …)
@@ -701,11 +705,13 @@ A quote with written `cai` retains its own recovery scope. Without `cai`, a quot
   | sentence-body unmatched-tail
   | sentence-erasure unmatched-tail
   | $i:words-erasure unmatched-tail
-  | empty-erasure unmatched-tail
+  | $e:empty-erasure unmatched-tail
   | unmatched-tail
 %conditions
   ¬$i.onward.parse(open-sentence …).error-free,
-  ¬$i.onward.parse(PO …).error-free
+  ¬$i.onward.parse(po-head open-sentence …).error-free,
+  ¬$i.preceding-tokens.parse(… po-head),
+  ¬$e.preceding-tokens.parse(… po-head)
 
 %extend-rule base-verb
   | *select-empty | *modified-empty
