@@ -23,7 +23,7 @@ The chapter says that where several prefixes stand in a row, `PO` "must be the f
 
 The sentences chapter starts every sentence with a starter, and lets the first sentence of a paragraph leave it out. So a further sentence without a starter is always ungrammatical. `invalid-tail` reads it as erased text, even where the same words form a sentence at the start of a paragraph.
 
-A further sentence cannot start with a paragraph mark, because a paragraph mark ends the paragraph. Erased text can start with one, where the paragraph of that mark has no complete sentence at the `ra` ("Sentences and erasure"). If no `ra` comes right before it, erased text after a complete sentence cannot start with a sentence closer, with or without free prefixes. Such a closer starts no sentence and belongs to the sentence before it, which is then ungrammatical. So the erasure starts at that sentence. The closers are those of `sentence-closer`.
+A further sentence cannot start with a paragraph mark, because a paragraph mark ends the paragraph. Erased text can start with one, where the paragraph of that mark has no complete sentence at the `ra` ("Sentences and erasure"). A malformed paragraph mark starts no paragraph, so erased text after a complete sentence starts with one only right after a `ra`. So `a mi poh ra a ke` keeps only `a ke`. If no `ra` comes right before it, erased text after a complete sentence cannot start with a sentence closer, with or without free prefixes. Such a closer starts no sentence and belongs to the sentence before it, which is then ungrammatical. So the erasure starts at that sentence. The closers are those of `sentence-closer`.
 
 Erased text after a complete sentence cannot start with a sentence starter either. A malformed starter is the one exception, and only right after a `ra`. There the malformed word starts no sentence, so that `ra` cannot erase it, and a later `ra` erases it as words. A malformed paragraph mark or closer is not such an exception. It would otherwise leave the sentence before it standing, although the book erases back to the last grammatical sentence.
 
@@ -59,7 +59,8 @@ Erased text after a complete sentence cannot start with a sentence starter eithe
   ¬$s.onward.parse(starter-head …) ∨
     (¬$s.onward.parse(starter-head …).error-free ∧ $s.preceding-tokens.parse(… RA)),
   ¬$s.onward.parse(po-head open-sentence …).error-free,
-  ¬$s.onward.parse(sentence-closer …) ∨ $s.preceding-tokens.parse(… RA)
+  ¬$s.onward.parse(sentence-closer …) ∨ $s.preceding-tokens.parse(… RA),
+  ¬$s.onward.parse(PO …) ∨ $s.onward.parse(PO …).error-free ∨ $s.preceding-tokens.parse(… RA)
 
 %rule starter-head
   [{free-prefix}] (A | O | NI)
