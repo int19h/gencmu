@@ -26,6 +26,7 @@ export type StaticBag = {
     suppliersOpen: boolean;
     permission: Permission;
     bare: boolean;
+    names: ((name: string) => boolean) | null;
 };
 export type Permission = 0 | 1 | 2;
 export type Possibility = {
@@ -82,10 +83,12 @@ export type Env = {
  *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it, and
  *   the entry of the bag being built that gives it
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
- * @typedef {{keys: Map<string, StaticKey>, open: boolean, suppliers: Set<string>, suppliersOpen: boolean, permission: Permission, bare: boolean}} StaticBag
+ * @typedef {{keys: Map<string, StaticKey>, open: boolean, suppliers: Set<string>, suppliersOpen: boolean, permission: Permission, bare: boolean,
+ *   names: ((name: string) => boolean) | null}} StaticBag
  *   a bag: its keys, whether keys that it does not list can stand in it, the keys that it can supply before gates and
  *   deletions, whether it can hold an engine membership that no node gives, and whether a key that it does not list
- *   is bare where it stands, as in a key set
+ *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
+ *   not every name can stand there
  * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
  * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number} | {kind: "truth", value?: boolean}
  *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
@@ -103,8 +106,13 @@ export declare const NONE = 0, UNTOLD = 1, HELD = 2;
 export declare const deferred: (possibility: Possibility) => boolean;
 /** @returns {StaticBag} */
 export declare function emptyBag(): StaticBag;
-/** @param {Permission} [permission] @param {boolean} [bare] whether the bag is a key set @returns {StaticBag} */
-export declare function openBag(permission?: Permission, bare?: boolean): StaticBag;
+/**
+ * @param {Permission} [permission]
+ * @param {boolean} [bare] whether the bag is a key set
+ * @param {((name: string) => boolean) | null} [names] the name class of the keys that the bag does not list
+ * @returns {StaticBag}
+ */
+export declare function openBag(permission?: Permission, bare?: boolean, names?: ((name: string) => boolean) | null): StaticBag;
 /**
  * The kinds of the possibilities of a value, as the checks name them.
  * @param {Value} value
@@ -285,8 +293,10 @@ export declare class StaticEvaluator {
     symbolic(node: any, env: Env): Value;
     /**
      * The value that an exception of an exact evaluation gives: null for a
-     * staged read or a refused form, an unknown with the failure for an error
-     * of the grammar.
+     * staged read, a refused form or an error of the grammar. The symbolic
+     * path then gives the types: a closed conditional whose test fails joins
+     * its branches, and the failure stays for the demand that reaches it at
+     * run time.
      * @param {unknown} error
      * @returns {Value | null}
      */

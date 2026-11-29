@@ -379,14 +379,13 @@
   }
  },
  {
-  "name": "classifier-bare-value-needs-proof",
+  "name": "classifier-bare-value-fails-the-string-check",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%const $LEX { value: [\"a\"] }\n%rule r $x:\"a\" \u2192 { *$LEX.classify($x'value) }\n%rule text $r:r\n  %conditions $r'value = \"a\"\n```\n"
   },
   "input": "a",
   "outcome": {
-   "error": "grammar",
-   "message": "p.md:9:17: the read of the value of $r in recognition has no proof tha"
+   "load": "p.md:7:20: the splat gives the node's string key value a value that is not a string"
   }
  },
  {

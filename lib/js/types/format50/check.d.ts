@@ -265,8 +265,10 @@ export declare class StageCheck {
      */
     nodeStrings(rule: any, document: string): void;
     /**
-     * Fails where every state of the value or the image of a node bag is of
-     * another kind than a string.
+     * Fails where a possible winning state of the value or the image of a node
+     * bag is known to be no string: a bare state, or a payload of another
+     * kind (docs/engine.md, "Static evaluation"). A state that the loader cannot tell
+     * takes no part.
      * @param {import("./static.js").StaticBag} bag
      * @param {any[]} terms the terms that build the bag, whose entries name the fault
      * @param {string} document
