@@ -79,6 +79,12 @@ export declare class StageCheck {
             scope: string;
         };
     }[];
+    /** @type {{build: (checker: StageCheck) => import("./static.js").StaticBag, document: string | undefined, at: any}[]} the installations that wait for the invocation */
+    stagedInstallations: {
+        build: (checker: StageCheck) => import("./static.js").StaticBag;
+        document: string | undefined;
+        at: any;
+    }[];
     /**
      * @param {Map<string, {record: any, document: string}[]>} constants
      * @param {Definitions} [definitions] the definitions of the stage as they run
@@ -337,18 +343,74 @@ export declare class StageCheck {
      */
     stringKeys(bag: import("./static.js").StaticBag, terms: any[], document: string): void;
     /**
-     * Refuses a constructor that stores an engine membership from permission
-     * alone. A stored engine membership needs evidence from a node. Neither
-     * $INPUTS nor a constant that names an engine key gives it, also through
-     * an alias, a version, a function, a selection, a copy or a splat. A mask
-     * can still name an engine key for the selection of a node. The static
-     * evaluator tells whether each value can hold such a membership.
-     * @param {any} term a bag constructor
-     * @param {any} document
-     * @param {any} [at] the place to report instead of the entry
-     * @param {import("./static.js").Env} [env] the environment of the term
+     * The engine memberships that a node can hold without evidence
+     * (docs/engine.md, "Static evaluation"): a possible winning entry of an
+     * engine key after all the layers of the constructor. A literal name, a
+     * permission set and closed data give no evidence. An input token and a
+     * node give it, and a copy, a splat, a key view and a selection keep the
+     * evidence of their source. The first such entry, or the remainder of the
+     * bag where a permission set can stand there.
+     * @param {import("./static.js").StaticBag} bag the bag after all the layers
+     * @returns {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean} | null}
      */
-    provenance(term: any, document: any, at?: any, env?: import("./static.js").Env): void;
+    withoutEvidence(bag: import("./static.js").StaticBag): {
+        key: string | null;
+        state: import("./static.js").KeyState | null;
+        untold: boolean;
+    } | null;
+    /**
+     * Checks the installations of a constructor: the node of a rule
+     * alternative, a braced item or an insertion. An installation whose source
+     * reads $INPUTS, a gate, or in a later stage a payload of an input token,
+     * waits for the invocation, where the stage checks it again.
+     * @param {(checker: StageCheck) => import("./static.js").StaticBag} build the bag after all the layers, which the checker of the load or of an invocation builds
+     * @param {any[]} sources the written sources of the constructor, for the phase of the remainder
+     * @param {Map<string, Set<string>>} captureRules the rules that each capture binds
+     * @param {string | undefined} document
+     * @param {any} at the place of the constructor
+     */
+    installations(build: (checker: StageCheck) => import("./static.js").StaticBag, sources: any[], captureRules: Map<string, Set<string>>, document: string | undefined, at: any): void;
+    /**
+     * @param {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean}} found
+     * @param {string | undefined} document
+     * @param {any} at
+     */
+    installationError(found: {
+        key: string | null;
+        state: import("./static.js").KeyState | null;
+        untold: boolean;
+    }, document: string | undefined, at: any): GencmuError;
+    /**
+     * Whether a written source of a constructor reads $INPUTS, a gate, or in a
+     * later stage a payload of an input token.
+     * @param {any} node
+     * @param {Map<string, Set<string>>} captureRules
+     */
+    stagedSource(node: any, captureRules: Map<string, Set<string>>): boolean;
+    /**
+     * The written payloads that a property of a captured node can read: the
+     * value of each write of its key in the terms of the rules that the
+     * capture binds.
+     * @param {any} node
+     * @param {Map<string, Set<string>>} captureRules
+     * @returns {any[]}
+     */
+    payloadWriters(node: any, captureRules: Map<string, Set<string>>): any[];
+    /**
+     * The installations that wait for the invocation, which the stage checks
+     * with the permissions and gates of each invocation, before recognition.
+     * @returns {GencmuError[]}
+     */
+    installationFailures(): GencmuError[];
+    /**
+     * Checks the installations of the nodes of a rule: each alternative, with
+     * its defaults, its primary or sole symbol and its terms, and each braced
+     * item or insertion of its emission.
+     * @param {any} rule
+     * @param {string} document
+     * @param {any} shared the context of the statement
+     */
+    memberships(rule: any, document: string, shared: any): void;
     constantGraph(): void;
     /** @param {any} rules */
     classifiers(rules: any): void;
@@ -511,6 +573,7 @@ export type Proof = boolean | typeof WAITS;
 export type RuleBag = {
     keys: Map<string, Set<string>>;
     open: boolean;
+    held: Map<string, import("./static.js").Permission>;
 };
 export type VersionSite = import("./versions.js").VersionSite;
 /**

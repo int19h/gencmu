@@ -14,6 +14,7 @@ export type KeyState = {
     at: any;
     via?: Place;
     entry?: any;
+    unevidenced?: boolean;
 };
 export type StaticKey = {
     states: KeyState[];
@@ -24,6 +25,7 @@ export type StaticBag = {
     open: boolean;
     permission: Permission;
     bare: boolean;
+    foreign?: boolean;
     names: ((name: string) => boolean) | null;
 };
 export type Permission = 0 | 1 | 2;
@@ -77,14 +79,16 @@ export type Env = {
 /**
  * @typedef {import("./versions.js").VersionSite} VersionSite
  * @typedef {{document: string | undefined, at: any}} Place a written place
- * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any}} KeyState
- *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it, and
- *   the entry of the bag being built that gives it
+ * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any,
+ *   unevidenced?: boolean}} KeyState
+ *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it,
+ *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
- * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean,
+ * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
  *   names: ((name: string) => boolean) | null}} StaticBag
- *   a bag: its keys, whether keys that it does not list can stand in it, whether it can hold an engine membership that
- *   no node gives, and whether a key that it does not list
+ *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
+ *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
+ *   nested entries hold no evidence, and whether a key that it does not list
  *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
  *   not every name can stand there
  * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
@@ -361,6 +365,14 @@ export declare class StaticEvaluator {
      * @returns {boolean}
      */
     suppliesForm(node: any, env: SupplyEnv, name: string, active: Set<any>): boolean;
+    /**
+     * Whether an expression reads $INPUTS or a gate, through the constants
+     * and the functions that it names: a written dependency on the
+     * invocation (docs/engine.md, "Static evaluation").
+     * @param {any} node
+     * @returns {boolean}
+     */
+    readsStaged(node: any): boolean;
     /**
      * The bodies of a call: the result body of each callable version of the
      * function, with the actual bound to the parameter and as the item. A
@@ -673,16 +685,6 @@ export declare function readKey(bag: StaticBag, key: string): Value;
  * @param {boolean} conditional
  */
 export declare function overlay(bag: StaticBag, source: StaticBag, conditional: boolean): void;
-/**
- * Whether a value can hold an engine membership that no node gives, as the
- * highest level of its possibilities. A bag gives its own level. A value
- * that the loader cannot tell is UNTOLD. A parameter stands for an
- * argument, which the check of each instance judges. An undefined name and
- * a cycle each fail the load at their own site.
- * @param {Value} value
- * @returns {Permission}
- */
-export declare function permissionOf(value: Value): Permission;
 /**
  * The place that a diagnostic gives a state: the use of a constant that
  * leads to it, or else the place that writes it.

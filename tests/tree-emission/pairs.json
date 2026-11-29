@@ -352,7 +352,7 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "lowering",
         "cause": "A permission set cannot supply stored engine memberships."
       }
     }

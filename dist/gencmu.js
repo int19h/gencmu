@@ -29841,14 +29841,16 @@
   /**
    * @typedef {import("./versions.js").VersionSite} VersionSite
    * @typedef {{document: string | undefined, at: any}} Place a written place
-   * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any}} KeyState
-   *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it, and
-   *   the entry of the bag being built that gives it
+   * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any,
+   *   unevidenced?: boolean}} KeyState
+   *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it,
+   *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
    * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
-   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean,
+   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
    *   names: ((name: string) => boolean) | null}} StaticBag
-   *   a bag: its keys, whether keys that it does not list can stand in it, whether it can hold an engine membership that
-   *   no node gives, and whether a key that it does not list
+   *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
+   *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
+   *   nested entries hold no evidence, and whether a key that it does not list
    *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
    *   not every name can stand there
    * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
@@ -29894,16 +29896,18 @@
    */
   const permissionName = name => name !== "value" && name !== "image";
 
-  // The levels of the permission taint, in order. NONE: the value holds no
-  // engine membership that no node gives. UNTOLD: the loader cannot tell.
-  // HELD: a route of the value holds the permission set $INPUTS or writes an
-  // engine key. A value that some route can give takes the highest level of
-  // its routes, and an intersection takes the lowest level of its operands.
+  // The levels of the remainder of a bag, in order: whether the keys that it
+  // does not list can hold an engine membership without evidence. A listed
+  // key carries its own evidence in its states. NONE: they cannot, as in the
+  // bag of a node. UNTOLD: the loader cannot tell. HELD: they can, as in the
+  // permission set $INPUTS or a payload of a token of the stage before. A
+  // value that some route can give takes the highest level of its routes,
+  // and an intersection takes the lowest level of its operands.
   const NONE = 0, UNTOLD = 1, HELD = 2;
   /** @param {Permission} a @param {Permission} b @returns {Permission} */
   const higher = (a, b) => a > b ? a : b;
   /** @param {Possibility} possibility @returns {Permission} */
-  const untold = possibility => possibility.kind === "unknown" && !deferred(possibility) ? UNTOLD : NONE;
+  const untold = possibility => possibility.kind !== "unknown" || deferred(possibility) ? NONE : possibility.reason === "foreign" ? HELD : UNTOLD;
 
   // The reasons of an unknown that another check decides: a parameter stands
   // for an argument, which the check of each instance judges, an undefined
@@ -30447,8 +30451,7 @@
       // A tag stands for the key set of its one key.
       if (typeof node.tag === "string") {
         const bag = emptyBag();
-        bag.keys.set(node.tag, { states: [{ kind: "bare", document: env.document, at: node.at }], absent: false });
-        bag.permission = node.tag.startsWith("_") ? HELD : NONE;
+        bag.keys.set(node.tag, { states: [{ kind: "bare", document: env.document, at: node.at, ...(node.tag.startsWith("_") ? { unevidenced: true } : {}) }], absent: false });
         return [{ kind: "bag", bag }];
       }
       if (node.union || node.intersection) return this.keySetOperation(node.union ? "union" : "intersection", node.union ?? node.intersection, env);
@@ -30604,6 +30607,36 @@
       if (node.method === "keys" || node.method === "classify") return again(node.receiver);
       if (node.method === "flags" || node.method === "classes") return /** @type {(key: string) => boolean} */ (viewNames(node.method))(name) && again(node.receiver);
       if (node.method === "union") return this.listElements(node.receiver, env).some(element => again(element.node, element.env));
+      return false;
+    }
+
+    /**
+     * Whether an expression reads $INPUTS or a gate, through the constants
+     * and the functions that it names: a written dependency on the
+     * invocation (docs/engine.md, "Static evaluation").
+     * @param {any} node
+     * @returns {boolean}
+     */
+    readsStaged(node) {
+      /** @type {any[]} */
+      const pending = [node];
+      const seen = new Set();
+      while (pending.length) {
+        const item = pending.pop();
+        if (!item || typeof item !== "object") continue;
+        if (Array.isArray(item)) {
+          for (const each of item) pending.push(each);
+          continue;
+        }
+        if (item.const === "INPUTS" || item.inputs || Array.isArray(item.gates) && item.gates.length) return true;
+        for (const field of ["const", "apply"]) {
+          const name = item[field];
+          if (typeof name !== "string" || seen.has(name)) continue;
+          seen.add(name);
+          for (const version of this.constants.get(name) ?? []) pending.push(version.record.value);
+        }
+        for (const [key, value] of Object.entries(item)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+      }
       return false;
     }
 
@@ -30900,7 +30933,7 @@
         const where = { document: won.site?.document ?? site.document, at: won.site?.at ?? site.at, via: site.via };
         /** @type {KeyState} */
         let state;
-        if (won.entry === BARE) state = { kind: "bare", ...where };
+        if (won.entry === BARE) state = { kind: "bare", ...where, ...(key.startsWith("_") ? { unevidenced: true } : {}) };
         else {
           /** @type {Value | null} */
           let payload = null;
@@ -30919,7 +30952,6 @@
           state = { kind: "valued", payload: read, ...where };
         }
         out.keys.set(key, { states: [state], absent: false });
-        if (key.startsWith("_")) out.permission = HELD;
       }
       return out;
     }
@@ -31037,17 +31069,21 @@
             const known = part.keys.get(key);
             return !!known && known.states.length > 0 && !known.absent;
           });
-          bag.keys.set(key, { states: present.flatMap(part => bareStates(/** @type {StaticKey} */ (part.keys.get(key)))), absent: !certain });
+          const written = present.flatMap(part => /** @type {StaticKey} */ (part.keys.get(key)).states);
+          bag.keys.set(key, { states: combinedEvidence(parts, key, "union", written), absent: !certain });
         }
         return [{ kind: "bag", bag }];
       }
-      const [first, ...rest] = parts;
-      for (const [key, known] of first.keys) {
-        if (!known.states.length) continue;
-        const others = rest.map(part => part.keys.get(key));
-        if (others.some((other, index) => (other ? other.states.length === 0 : !rest[index].open))) continue;
-        const certain = !known.absent && others.every(other => !!other && other.states.length > 0 && !other.absent);
-        bag.keys.set(key, { states: bareStates(known), absent: !certain });
+      // A key that one operand lists stands in an intersection where every
+      // other operand lists it or can hold it in its remainder, whichever
+      // operand comes first.
+      for (const key of new Set(parts.flatMap(part => [...part.keys.keys()]))) {
+        const each = parts.map(part => part.keys.get(key));
+        const possible = each.every((known, index) => known ? known.states.length > 0 : parts[index].open && (!parts[index].names || /** @type {any} */ (parts[index].names)(key)));
+        if (!possible) continue;
+        const certain = each.every(known => !!known && known.states.length > 0 && !known.absent);
+        const written = each.flatMap(known => known?.states ?? []);
+        bag.keys.set(key, { states: combinedEvidence(parts, key, "intersection", written), absent: !certain });
       }
       return [{ kind: "bag", bag }];
     }
@@ -31180,8 +31216,9 @@
             const classes = bags.filter(part => part.open).map(part => part.names);
             bag.names = !possibility.items || classes.some(names => !names) ? null : (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key));
             for (const part of bags) bag.permission = higher(bag.permission, part.permission);
-            for (const part of bags) {
-              for (const [key, known] of part.keys) if (known.states.length) bag.keys.set(key, { states: bareStates(known), absent: true });
+            for (const key of new Set(bags.flatMap(part => [...part.keys.keys()]))) {
+              const written = bags.flatMap(part => part.keys.get(key)?.states ?? []);
+              if (written.length) bag.keys.set(key, { states: combinedEvidence(bags, key, "union", written), absent: true });
             }
             results.push([{ kind: "bag", bag }]);
           } else results.push(methodKind(name));
@@ -31299,21 +31336,15 @@
         const document = env.document;
         const via = env.via;
         if (entry.kind === "write") {
-          for (const key of entry.keys) {
-            if (key.startsWith("_")) bag.permission = HELD;
-          }
           if (guard === false) continue;
           /** @type {Value | null} */
           let payload = null;
           const read = () => (payload ??= this.evaluate(entry.value, env));
           for (const key of entry.keys) setKey(bag, key, [{ kind: "valued", payload: read, document, at, via, entry }], conditional);
-          // A payload that is itself a bag can carry engine keys that a
-          // property read takes out.
-          if (bagLikeForm(entry.value)) bag.permission = higher(bag.permission, permissionOf(read()));
         } else if (entry.kind === "bare") {
-          if (entry.key.startsWith("_")) bag.permission = HELD;
           if (guard === false) continue;
-          setKey(bag, entry.key, [{ kind: "bare", document, at, via, entry }], conditional);
+          // A literal engine name gives no evidence (docs/engine.md, "Static evaluation").
+          setKey(bag, entry.key, [{ kind: "bare", document, at, via, entry, ...(entry.key.startsWith("_") ? { unevidenced: true } : {}) }], conditional);
         } else if (entry.kind === "copy") {
           const source = this.bagOfValue(this.evaluate(entry.source, env));
           bag.permission = higher(bag.permission, source.permission);
@@ -31321,8 +31352,13 @@
           // A copy writes the entry of its source where the source has one.
           const known = source.keys.get(entry.key);
           const states = known ? known.states.map(state => ({ ...state, entry })) : [];
-          const copied = known ? (source.open ? [...states, { kind: /** @type {const} */ ("unknown"), document, at, via, entry }] : states)
-            : source.open ? [{ kind: /** @type {const} */ ("unknown"), document, at, via, entry }] : [];
+          // An unlisted key of an open key set is bare where it stands, and a
+          // permission set gives it no evidence.
+          /** @type {KeyState} */
+          const remainder = source.bare && (!source.names || source.names(entry.key))
+            ? { kind: "bare", document, at, via, entry, ...(entry.key.startsWith("_") && source.permission === HELD ? { unevidenced: true } : {}) }
+            : { kind: "unknown", document, at, via, entry };
+          const copied = known ? (source.open ? [...states, remainder] : states) : source.open ? [remainder] : [];
           if (copied.length) setKey(bag, entry.key, copied, conditional || !known || known.absent || source.open);
         } else if (entry.kind === "delete") {
           if (guard === false) continue;
@@ -31478,16 +31514,60 @@
     return [key.slice(0, at), Number(key.slice(at + 1))];
   }
 
-  /** @param {any} value */
-  function bagLikeForm(value) {
-    return Boolean(value && typeof value === "object" && (value.bag || value.const !== undefined || value.union || value.list ||
-      value.tag !== undefined || value.intersection || value.difference || value.apply !== undefined));
-  }
-
   /** @param {StaticKey} known @returns {KeyState[]} */
   function bareStates(known) {
     const state = known.states[0];
-    return [{ kind: "bare", document: state?.document, at: state?.at, via: state?.via, entry: state?.entry }];
+    /** @type {KeyState} */
+    const bare = { kind: "bare", document: state?.document, at: state?.at, via: state?.via, entry: state?.entry };
+    const lacking = known.states.find(each => each.unevidenced);
+    if (!lacking) return [bare];
+    /** @type {KeyState} */
+    const without = { kind: "bare", document: lacking.document, at: lacking.at, via: lacking.via, entry: lacking.entry, unevidenced: true };
+    return known.states.some(each => !each.unevidenced) ? [bare, without] : [without];
+  }
+
+  /**
+   * The evidence that an operand of a set operation can give a key: whether
+   * the key can be absent, present with evidence, or present without it.
+   * An unlisted key takes the remainder of an open operand, which a
+   * permission set holds without evidence.
+   * @param {StaticBag} part
+   * @param {string} key
+   */
+  function evidenceOf(part, key) {
+    const known = part.keys.get(key);
+    if (known) return { absent: known.absent || !known.states.length, without: known.states.some(state => state.unevidenced), with: known.states.some(state => !state.unevidenced) };
+    const stands = part.open && (!part.names || part.names(key));
+    const held = stands && key.startsWith("_") && part.permission !== NONE;
+    return { absent: true, without: held, with: stands && !held };
+  }
+
+  /**
+   * The bare states of a key in a union or an intersection, by edit 2 of
+   * the evidence rules: the result has evidence where a present operand has
+   * it. A union lacks it where one operand lacks it and each other is
+   * absent or lacks it too. An intersection lacks it where every operand
+   * lacks it.
+   * @param {StaticBag[]} parts
+   * @param {string} key
+   * @param {"union" | "intersection"} operation
+   * @param {KeyState[]} written the states that give the places
+   * @returns {KeyState[]}
+   */
+  function combinedEvidence(parts, key, operation, written) {
+    const each = parts.map(part => evidenceOf(part, key));
+    const without = operation === "union" ? each.some((one, index) => one.without && each.every((other, at) => at === index || other.absent || other.without))
+      : each.every(one => one.without);
+    const evidenced = each.some(one => one.with);
+    const place = written[0];
+    /** @type {KeyState[]} */
+    const states = [];
+    if (evidenced || !without) states.push({ kind: "bare", document: place?.document, at: place?.at, via: place?.via, entry: place?.entry });
+    if (without) {
+      const lacking = written.find(state => state.unevidenced) ?? place;
+      states.push({ kind: "bare", document: lacking?.document, at: lacking?.at, via: lacking?.via, entry: lacking?.entry, unevidenced: true });
+    }
+    return states;
   }
 
   /**
@@ -31500,7 +31580,10 @@
     const known = bag.keys.get(key);
     /** @type {Value[]} */
     const results = [];
-    if (!known) return bag.open && (!bag.names || bag.names(key)) ? unknown("open") : truthOf(false);
+    if (!known) {
+      if (!bag.open || bag.names && !bag.names(key)) return truthOf(false);
+      return unknown(bag.foreign ? "foreign" : "open");
+    }
     if (known.absent || !known.states.length) results.push(truthOf(false));
     for (const state of known.states) {
       if (state.kind === "bare") results.push(truthOf(true));
@@ -31582,7 +31665,8 @@
       // presence alone where the source is a key set.
       for (const [key, known] of bag.keys) {
         if (source.keys.has(key) || source.names && !source.names(key)) continue;
-        known.states.push(source.bare ? { kind: "bare", document: undefined, at: undefined } : { kind: "unknown", document: undefined, at: undefined });
+        const lacking = key.startsWith("_") && source.permission === HELD;
+        known.states.push(source.bare ? { kind: "bare", document: undefined, at: undefined, ...(lacking ? { unevidenced: true } : {}) } : { kind: "unknown", document: undefined, at: undefined });
       }
       // The keys that the bag does not list come from its own remainder,
       // where it was open, or from that of the source.
@@ -31592,22 +31676,6 @@
       bag.bare = (bag.open ? bag.bare : true) && source.bare;
       bag.open = true;
     }
-  }
-
-  /**
-   * Whether a value can hold an engine membership that no node gives, as the
-   * highest level of its possibilities. A bag gives its own level. A value
-   * that the loader cannot tell is UNTOLD. A parameter stands for an
-   * argument, which the check of each instance judges. An undefined name and
-   * a cycle each fail the load at their own site.
-   * @param {Value} value
-   * @returns {Permission}
-   */
-  function permissionOf(value) {
-    /** @type {Permission} */
-    let level = NONE;
-    for (const possibility of value) level = higher(level, possibility.kind === "bag" ? possibility.bag.permission : untold(possibility));
-    return level;
   }
 
   /**
@@ -40590,6 +40658,8 @@
       this.stagedDelimiters = [];
       /** @type {{receiver: any, env: {self: VersionSite | null, document: string | undefined}, label: {name: string, scope: string}}[]} the classifier tables that wait for the invocation */
       this.stagedTables = [];
+      /** @type {{build: (checker: StageCheck) => import("./static.js").StaticBag, document: string | undefined, at: any}[]} the installations that wait for the invocation */
+      this.stagedInstallations = [];
     }
 
     /**
@@ -40810,8 +40880,8 @@
     ruleBags(rules) {
       /** @type {Map<string, RuleBag>} */
       const bags = new Map();
-      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false });
-      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true });
+      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false, held: new Map() });
+      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true, held: new Map() });
       this.bags = bags;
       // The types only grow, so the loop ends. A bound keeps a cycle of
       // copies from running long, and then every bag is open.
@@ -40822,13 +40892,21 @@
           if (!bag) continue;
           for (const { rule, alternative } of this.definitions.entries(name)) {
             const next = toRuleBag(this.nodeBag(rule, alternative));
+            // A key that this alternative lists takes an unknown state only
+            // from an open alternative before it.
+            const before = bag.open;
             if (next.open && !bag.open) {
               bag.open = true;
               changed = true;
             }
+            for (const [key, level] of next.held) {
+              if (level <= (bag.held.get(key) ?? NONE)) continue;
+              bag.held.set(key, level);
+              changed = true;
+            }
             for (const key of new Set([...bag.keys.keys(), ...next.keys.keys()])) {
               const states = next.keys.get(key) ?? new Set(next.open ? ["unknown"] : ["absent"]);
-              if (!bag.keys.has(key)) bag.keys.set(key, new Set(bag.open && !states.has("absent") ? ["unknown"] : []));
+              if (!bag.keys.has(key)) bag.keys.set(key, new Set(before && !states.has("absent") ? ["unknown"] : []));
               const known = /** @type {Set<string>} */ (bag.keys.get(key));
               for (const state of states) if (!known.has(state)) {
                 known.add(state);
@@ -40898,6 +40976,8 @@
         }
         const token = symbol.ref === TOKEN_CAPTURE && this.firstStage ? openBag(NONE, true) : openBag();
         for (const key of ["value", "image"]) token.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
+        // Nested evidence ends at the stage boundary (docs/engine.md, "Static evaluation").
+        if (!this.firstStage) token.foreign = true;
         return token;
       });
       if (bags.length === 1) return bags[0];
@@ -41025,8 +41105,8 @@
       }
       if (Array.isArray(node.bag)) {
         for (const entry of node.bag) {
-          if (entry.kind === "splat" && readsConstant(entry.value)) {
-            if ([...this.typeOf(entry.value, ctx)].some(type => !["unknown", "bag", "node"].includes(type))) throw located("a bag splat needs a bag or node", document, entry.at);
+          if (entry.kind === "splat" && [...this.typeOf(entry.value, ctx)].some(type => !["unknown", "bag", "node"].includes(type))) {
+            throw located("a bag splat needs a bag or node", document, entry.at);
           }
         }
       }
@@ -41096,6 +41176,8 @@
         if (!rule.instance) compoundUses(rule, document, this.evaluator);
       }
       this.defaultKeyReads(rules);
+      /** @type {{rule: any, document: string, shared: any}[]} */
+      const builds = [];
       for (const { rule, document } of rules) {
         if (rule.instance) continue;
         const statementKinds = new Map();
@@ -41137,11 +41219,9 @@
             if (later) deferred.push({ node: later, ctx: shared, document });
             this.walk(item.guard, shared, document, deferred);
           }
-          if (item.term) {
-            this.walk(item.term, shared, document, deferred);
-            this.provenance(item.term, document);
-          }
+          if (item.term) this.walk(item.term, shared, document, deferred);
         }
+        builds.push({ rule, document, shared });
       }
       // The final version of the stage defaults constructs each rule node, so
       // it is a function. An earlier version that it reads through its own
@@ -41157,11 +41237,13 @@
         // The defaults apply to a node, which is their argument and their item.
         const node = [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }];
         const names = value.lambda ? new Map([[value.lambda, node]]) : new Map();
-        this.provenance(body, version.document, undefined, { self: { name: "DEFAULTS", index }, document: version.document, names, items: [node] });
         const own = (body?.bag ?? []).find((/** @type {any} */ entry) => entry.kind === "bare" && entry.key.startsWith("_") ||
           entry.kind === "write" && entry.keys.some((/** @type {string} */ key) => key.startsWith("_")));
         if (own) throw located(`a constructor cannot write the engine key ${own.key ?? own.keys.find((/** @type {string} */ key) => key.startsWith("_"))}`, version.document, own.at);
       }
+      // The nodes of each rule, after the checks of the stage defaults, which
+      // construct them.
+      for (const { rule, document, shared } of builds) this.memberships(rule, document, shared);
       this.instances(rules, deferred);
       this.classifiers(rules);
       this.outputs();
@@ -41255,7 +41337,7 @@
           if (!term) continue;
           const actual = substitute(term);
           this.walk(actual, ctx, document, deferred);
-          this.provenance(actual, document, call.at);
+          this.installations(checker => checker.evaluator.bagOfValue(checker.evaluator.evaluate(actual, checker.envOf(ctx))), splatSources(actual.bag ?? []), new Map(), document, call.at);
         }
         // The nodes of the instance meet the string requirement with the
         // arguments in place.
@@ -41874,7 +41956,6 @@
      * @param {any} document
      */
     termChecks(term, document) {
-      this.provenance(term, document);
       for (const entry of term.bag) if (entry.guard) neighborGuard(entry.guard, document);
       for (const entry of term.bag) {
         const keys = entry.kind === "write" ? entry.keys : entry.kind === "bare" ? [entry.key] : [];
@@ -41946,26 +42027,156 @@
     }
 
     /**
-     * Refuses a constructor that stores an engine membership from permission
-     * alone. A stored engine membership needs evidence from a node. Neither
-     * $INPUTS nor a constant that names an engine key gives it, also through
-     * an alias, a version, a function, a selection, a copy or a splat. A mask
-     * can still name an engine key for the selection of a node. The static
-     * evaluator tells whether each value can hold such a membership.
-     * @param {any} term a bag constructor
-     * @param {any} document
-     * @param {any} [at] the place to report instead of the entry
-     * @param {import("./static.js").Env} [env] the environment of the term
+     * The engine memberships that a node can hold without evidence
+     * (docs/engine.md, "Static evaluation"): a possible winning entry of an
+     * engine key after all the layers of the constructor. A literal name, a
+     * permission set and closed data give no evidence. An input token and a
+     * node give it, and a copy, a splat, a key view and a selection keep the
+     * evidence of their source. The first such entry, or the remainder of the
+     * bag where a permission set can stand there.
+     * @param {import("./static.js").StaticBag} bag the bag after all the layers
+     * @returns {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean} | null}
      */
-    provenance(term, document, at, env = { self: null }) {
-      for (const entry of term?.bag ?? []) {
-        const source = entry.kind === "copy" ? entry.source : entry.kind === "splat" ? entry.value : undefined;
-        if (source === undefined) continue;
-        const level = permissionOf(this.evaluator.evaluate(source, env));
-        if (level === HELD) throw located("a permission set such as $INPUTS cannot supply stored engine memberships", document, at ?? entry.at);
-        if (level === UNTOLD) throw refused("the format 50 loader cannot yet tell whether this value holds an engine membership that no node gives", document, at ?? entry.at);
+    withoutEvidence(bag) {
+      for (const [key, known] of bag.keys) {
+        if (!key.startsWith("_")) continue;
+        const state = known.states.find(each => each.kind === "bare" && each.unevidenced);
+        if (state) return { key, state, untold: false };
+      }
+      if (!bag.open || bag.names && !bag.names("_Script_Latin")) return null;
+      if (bag.permission === HELD) return { key: null, state: null, untold: false };
+      if (bag.permission === UNTOLD) return { key: null, state: null, untold: true };
+      return null;
+    }
+
+    /**
+     * Checks the installations of a constructor: the node of a rule
+     * alternative, a braced item or an insertion. An installation whose source
+     * reads $INPUTS, a gate, or in a later stage a payload of an input token,
+     * waits for the invocation, where the stage checks it again.
+     * @param {(checker: StageCheck) => import("./static.js").StaticBag} build the bag after all the layers, which the checker of the load or of an invocation builds
+     * @param {any[]} sources the written sources of the constructor, for the phase of the remainder
+     * @param {Map<string, Set<string>>} captureRules the rules that each capture binds
+     * @param {string | undefined} document
+     * @param {any} at the place of the constructor
+     */
+    installations(build, sources, captureRules, document, at) {
+      const found = this.withoutEvidence(build(this));
+      if (!found) return;
+      const entry = found.state?.entry;
+      const from = entry ? [entry.value ?? entry.source] : sources;
+      if (from.some(source => source && this.stagedSource(source, captureRules))) {
+        this.stagedInstallations.push({ build, document, at });
+        return;
+      }
+      throw this.installationError(found, document, at);
+    }
+
+    /**
+     * @param {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean}} found
+     * @param {string | undefined} document
+     * @param {any} at
+     */
+    installationError(found, document, at) {
+      if (found.untold) return refused("the format 50 loader cannot yet tell whether this value holds an engine membership that no node gives", document, at);
+      const place = found.state?.entry?.at ?? at;
+      return located("a permission set such as $INPUTS cannot supply stored engine memberships", document, place);
+    }
+
+    /**
+     * Whether a written source of a constructor reads $INPUTS, a gate, or in a
+     * later stage a payload of an input token.
+     * @param {any} node
+     * @param {Map<string, Set<string>>} captureRules
+     */
+    stagedSource(node, captureRules) {
+      if (this.evaluator.readsStaged(node)) return true;
+      if (this.payloadWriters(node, captureRules).some(writer => this.evaluator.readsStaged(writer))) return true;
+      if (this.firstStage) return false;
+      /** @type {any[]} */
+      const pending = [node];
+      while (pending.length) {
+        const item = pending.pop();
+        if (!item || typeof item !== "object") continue;
+        if (item.property !== undefined && item.receiver?.capture !== undefined) {
+          const rules = captureRules.get(item.receiver.capture);
+          if (!rules || [...rules].some(rule => rule === TOKEN_CAPTURE || rule === "\u0000open")) return true;
+        }
+        for (const [key, value] of Object.entries(item)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+      }
+      return false;
+    }
+
+    /**
+     * The written payloads that a property of a captured node can read: the
+     * value of each write of its key in the terms of the rules that the
+     * capture binds.
+     * @param {any} node
+     * @param {Map<string, Set<string>>} captureRules
+     * @returns {any[]}
+     */
+    payloadWriters(node, captureRules) {
+      /** @type {any[]} */
+      const writers = [];
+      /** @type {any[]} */
+      const pending = [node];
+      while (pending.length) {
+        const item = pending.pop();
+        if (!item || typeof item !== "object") continue;
+        if (item.property !== undefined && item.receiver?.capture !== undefined) {
+          for (const rule of captureRules.get(item.receiver.capture) ?? []) {
+            if (!/^[a-z]/.test(rule) || !this.definitions.ordinary.has(rule)) continue;
+            for (const { rule: record, alternative } of this.definitions.entries(rule)) {
+              for (const term of [record.term, alternative.term]) {
+                for (const entry of term?.bag ?? []) if (entry.kind === "write" && entry.keys.includes(item.property)) writers.push(entry.value);
+              }
+            }
+          }
+        }
+        for (const [key, value] of Object.entries(item)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+      }
+      return writers;
+    }
+
+    /**
+     * The installations that wait for the invocation, which the stage checks
+     * with the permissions and gates of each invocation, before recognition.
+     * @returns {GencmuError[]}
+     */
+    installationFailures() {
+      /** @type {GencmuError[]} */
+      const failures = [];
+      for (const { build, document, at } of this.stagedInstallations) {
+        const found = this.withoutEvidence(build(this));
+        if (found) failures.push(this.installationError(found, document, at));
+      }
+      return failures;
+    }
+
+    /**
+     * Checks the installations of the nodes of a rule: each alternative, with
+     * its defaults, its primary or sole symbol and its terms, and each braced
+     * item or insertion of its emission.
+     * @param {any} rule
+     * @param {string} document
+     * @param {any} shared the context of the statement
+     */
+    memberships(rule, document, shared) {
+      const defaults = this.evaluator.follow("DEFAULTS", null);
+      for (const alternative of rule.alternatives ?? []) {
+        const captureRules = new Map();
+        captureRuleSets(alternative.expr, captureRules);
+        const terms = [rule.term, alternative.term].filter(Boolean);
+        const sources = [...terms.flatMap(term => splatSources(term.bag)), defaults?.value];
+        this.installations(checker => checker.nodeBag(rule, alternative), sources, captureRules, document, alternative.term?.at ?? rule.at);
+      }
+      for (const item of rule.emit?.items ?? []) {
+        if (!item.term) continue;
+        this.installations(checker => checker.evaluator.bagOfValue(checker.evaluator.evaluate(item.term, checker.envOf(shared))), splatSources(item.term.bag),
+          shared.captureRules ?? new Map(), document, item.at);
       }
     }
+
 
     // The cycles of constant versions, which the static evaluator finds
     // before it follows any name.
@@ -42546,7 +42757,7 @@
    */
   function toRuleBag(bag) {
     /** @type {RuleBag} */
-    const out = { keys: new Map(), open: bag.open };
+    const out = { keys: new Map(), open: bag.open, held: new Map() };
     for (const [key, known] of bag.keys) {
       /** @type {Set<string>} */
       const states = new Set();
@@ -42554,11 +42765,32 @@
       for (const state of known.states) {
         if (state.kind === "bare") states.add("bare");
         else if (state.kind === "unknown" || !state.payload) states.add("unknown");
-        else for (const kind of kinds(state.payload())) states.add(kind);
+        else {
+          const payload = state.payload();
+          for (const kind of kinds(payload)) states.add(kind);
+          // A payload bag keeps whether it can hold an engine membership
+          // without evidence, which a splat of the payload installs.
+          for (const possibility of payload) {
+            const level = possibility.kind === "bag" ? evidenceLevel(possibility.bag) : NONE;
+            if (level > (out.held.get(key) ?? NONE)) out.held.set(key, level);
+          }
+        }
       }
       out.keys.set(key, states);
     }
     return out;
+  }
+
+  /**
+   * Whether a bag can hold an engine membership without evidence: HELD where
+   * a listed engine key lacks it or the remainder can, UNTOLD where the
+   * loader cannot tell, else NONE.
+   * @param {import("./static.js").StaticBag} bag
+   * @returns {import("./static.js").Permission}
+   */
+  function evidenceLevel(bag) {
+    for (const [key, known] of bag.keys) if (key.startsWith("_") && known.states.some(state => state.unevidenced)) return HELD;
+    return bag.open ? bag.permission : NONE;
   }
 
   /**
@@ -42576,7 +42808,10 @@
         if (type === "absent") continue;
         if (type === "bare") states.push({ kind: "bare", document: undefined, at: undefined });
         else if (type === "unknown") states.push({ kind: "unknown", document: undefined, at: undefined });
-        else states.push({ kind: "valued", payload: () => [typePossibility(type)], document: undefined, at: undefined });
+        else {
+          const level = bag.held.get(key) ?? NONE;
+          states.push({ kind: "valued", payload: () => [type === "bag" && level !== NONE ? { kind: "bag", bag: openBag(level) } : typePossibility(type)], document: undefined, at: undefined });
+        }
       }
       out.keys.set(key, { states, absent: types.has("absent") });
     }
@@ -42660,6 +42895,15 @@
       Boolean(node.splice) || node.call !== undefined;
   }
 
+
+  /**
+   * The sources of the splats and copies of the entries of a bag.
+   * @param {any[]} bag
+   * @returns {any[]}
+   */
+  function splatSources(bag) {
+    return bag.filter(entry => entry.kind === "splat" || entry.kind === "copy").map(entry => entry.value ?? entry.source);
+  }
 
   /**
    * Whether an entry of a bag can write the key value.
@@ -42910,7 +43154,7 @@
     "tokens-after-first", "starts-input", "ends-input", "followed-by", "preceded-by", "source-text", "decomposed-source-text"]);
 
   /**
-   * @typedef {{keys: Map<string, Set<string>>, open: boolean}} RuleBag
+   * @typedef {{keys: Map<string, Set<string>>, open: boolean, held: Map<string, import("./static.js").Permission>}} RuleBag
    * The type of a bag: for each key, its possible states and payload types.
    */
 
@@ -44177,6 +44421,7 @@
         if (checker.stagedDelimiters.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).delimiterFailures());
         if (certificate.waits) made.specializedChecks.push(evaluator => checker.specialized(evaluator).certificates(written, readers, valueReads).failures);
         if (checker.stagedTables.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).tableFailures());
+        if (checker.stagedInstallations.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).installationFailures());
         // The index of each table checks its references against the
         // vocabulary of its receiver: the names that a possible supplier of
         // the receiver gives. A constant receiver has one vocabulary for its

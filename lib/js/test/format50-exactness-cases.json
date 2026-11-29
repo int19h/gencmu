@@ -829,7 +829,8 @@
   },
   "input": "1a",
   "outcome": {
-   "load": "p.md:6:43: a permission set such as $INPUTS cannot supply stored engine memberships"
+   "error": "grammar",
+   "message": "p.md:6:43: a permission set such as $INPUTS cannot supply stored engin"
   }
  },
  {
@@ -869,7 +870,8 @@
   },
   "input": "1a",
   "outcome": {
-   "load": "p.md:7:43: a permission set such as $INPUTS cannot supply stored engine memberships"
+   "error": "grammar",
+   "message": "p.md:7:43: a permission set such as $INPUTS cannot supply stored engin"
   }
  },
  {

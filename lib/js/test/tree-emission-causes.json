@@ -15,7 +15,6 @@
   "origin-filter-on-rule/control/8": "origin test applies only to a terminal",
   "false-guard-after-splat/malformed": "this operand does not have a truth value",
   "previous-function/malformed": "\\$F calls itself, a cycle of constants",
-  "unsupplied-engine-key/malformed": "a permission set such as \\$INPUTS cannot supply stored engine memberships",
   "disabled-referenced-class/malformed": "UNKNOWN has no supplier in any version of the classifier",
   "seeded-reference-cycle/malformed": "a classifier list of \\$LEX requires string elements",
   "unseeded-reference-cycle/malformed": "an effective classifier entry cannot be bare",
