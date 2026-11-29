@@ -58,6 +58,8 @@ export declare class Stage50 {
     featureDeclarations: any[] | undefined;
     /** @type {any[] | undefined} the errors of bridging, which a parse reports */
     loweringErrors: any[] | undefined;
+    /** @type {((name: string) => import("./evaluate.js").Vocabulary) | undefined} the suppliers of each classifier, from the static evaluator */
+    vocabulary: ((name: string) => import("./evaluate.js").Vocabulary) | undefined;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
     probe: any;
     instanceNames: {
@@ -125,13 +127,13 @@ export declare class Stage50 {
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
      * @param {any} unicode
-     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, pendingErrors?: boolean}} options
+     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
      */
     run(tokens: Token50[], sourceText: string[], unicode: any, options: {
         features: Set<string>;
         inputKeys: Set<string>;
         elisionOnly?: boolean;
-        pendingErrors?: boolean;
+        stageErrors?: number;
     }): any;
     /**
      * The check of elision-only (engine §7), run by the format 49 checker on
@@ -158,26 +160,13 @@ export declare class Stage50 {
     /**
      * The messages of the chosen tree (engine §12.1): each %error, and each
      * %warning whose code is on and not suppressed, in preorder. Erased
-     * subtrees evaluate no message.
+     * subtrees evaluate no message. Where a message fails, the found list
+     * keeps the reports before it.
      * @param {any} root
      * @param {any} data
+     * @param {any[]} [found] the list that receives the reports
      */
-    diagnostics(root: any, data: any): {
-        kind: string;
-        node: any;
-        ancestry: {
-            node: any;
-            up: any;
-        };
-        diagnostic: {
-            stage: string;
-            code: any;
-            rule: any;
-            span: any[];
-            source: any[];
-            message: any;
-        };
-    }[];
+    diagnostics(root: any, data: any, found?: any[]): any[];
     /**
      * Competitor rejection evidence (engine §12.1, as in format 49): an error
      * whose rule is itself one ranked option gets the expected terminals of
@@ -312,3 +301,23 @@ export declare class Stage50 {
      */
     token(node: any, place: any, data: any, mask: any, insertedBy?: any): Token50;
 }
+/**
+ * The reports of one reading in preorder (engine §12.1): each live rule
+ * node supplies its own reports, and each live input leaf the reports
+ * that its token carries. Erased subtrees supply nothing.
+ * @param {any} root
+ * @param {any[]} input the input tokens of the stage
+ * @param {{kind: string, node: any, diagnostic: any}[]} own
+ * @returns {{kind: string, diagnostic: {own: boolean, record: any}}[]}
+ */
+export declare function readingCollection(root: any, input: any[], own: {
+    kind: string;
+    node: any;
+    diagnostic: any;
+}[]): {
+    kind: string;
+    diagnostic: {
+        own: boolean;
+        record: any;
+    };
+}[];

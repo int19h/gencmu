@@ -22,8 +22,9 @@ export declare function readBootstrap50(text: string, unicode: any): Map<string,
  * @param {any} dom
  * @param {any} path
  * @param {any} unicode
+ * @param {boolean} [stitched] whether the DOM serves a pipeline (validate.js, DocumentValidation)
  */
-export declare function validateStoredDom(dom: any, path: any, unicode: any): void;
+export declare function validateStoredDom(dom: any, path: any, unicode: any, stitched?: boolean): void;
 export declare class Loader50 {
     read: (path: string) => string | undefined;
     namesOverride: (path: string) => boolean;
@@ -60,9 +61,10 @@ export declare class Loader50 {
      * @param {string} markdown
      * @param {string} path
      * @param {string[]} [inherited] the names resources of the including documents
+     * @param {boolean} [stitched] whether the document is read for a pipeline (validate.js, DocumentValidation)
      * @returns {{hash: string, names?: any, dom: any}}
      */
-    readDocument(markdown: string, path: string, inherited?: string[]): {
+    readDocument(markdown: string, path: string, inherited?: string[], stitched?: boolean): {
         hash: string;
         names?: any;
         dom: any;
@@ -75,16 +77,19 @@ export declare class Loader50 {
      */
     namesResource(file: any): string;
     /**
-     * The DOM of a document, read from its source.
+     * The DOM of a document, read from its source. A pipeline reads its
+     * documents stitched (validate.js, DocumentValidation).
      * @param {any} path
      * @param {any} inherited
+     * @param {boolean} [stitched]
      */
-    documentDom(path: any, inherited: any): any;
+    documentDom(path: any, inherited: any, stitched?: boolean): any;
     /**
      * @param {any} path
      * @param {any} inherited
+     * @param {boolean} stitched
      */
-    findDom(path: any, inherited: any): any;
+    findDom(path: any, inherited: any, stitched: boolean): any;
     /**
      * Whether the names dependency of a cache entry matches the names
      * resources that the document selects now (docs/output.md, "Preparsed

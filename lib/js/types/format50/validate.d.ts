@@ -1,6 +1,7 @@
 export type DocumentValidation = {
     document?: string;
     unicode?: import("../unicode.js").UnicodeTable;
+    stitched?: boolean;
 };
 /**
  * @param {any} node
@@ -85,6 +86,27 @@ export declare function validateBag50(entries: any, fail: any): void;
  */
 export declare function validateDefinitionNames50(rule: any, slots: any, fail: any): void;
 /**
+ * Runs a check with the emptiness of the final values of the constants of
+ * a stage, which the stage computes.
+ * @template T
+ * @param {(node: any) => boolean} emptiness
+ * @param {() => T} check
+ * @returns {T}
+ */
+export declare function withConstantEmptiness50<T>(emptiness: (node: any) => boolean, check: () => T): T;
+/**
+ * Whether a set operation needs none of its operands, because an operand
+ * makes it empty: an operand of an intersection, or the left operand of a
+ * difference. Simplification then removes the reads of the other operands
+ * (docs/engine.md §3.6). The result is "empty" for a known empty operand.
+ * It is "deferred" where the answer needs the value of a constant, which
+ * waits until the stage knows that value (docs/engine.md, "Errors"). It is
+ * null otherwise.
+ * @param {any} node
+ * @returns {"empty" | "deferred" | null}
+ */
+export declare function emptyOperation50(node: any): "empty" | "deferred" | null;
+/**
  * @param {any} rule
  * @param {any} alternative
  * @param {any} slots
@@ -110,6 +132,13 @@ export declare function validateDefinitionConditions50(rule: any, slots: any, fa
  */
 export declare function validateDefinitionNullability50(productions: any, nullable: any, fail: any): void;
 /**
+ * The receiver kinds of a method, by the table of the closed check, or
+ * undefined for a method that the table does not hold.
+ * @param {string} name
+ * @returns {any[] | undefined}
+ */
+export declare function methodReceivers(name: string): any[] | undefined;
+/**
  * @param {any} root
  * @param {any} fail
  * @param {any} [options]
@@ -129,6 +158,13 @@ export declare function validateDeclarationShape50(category: any, declaration: a
  */
 export declare function validateDocumentShape50(dom: any, configuration?: DocumentValidation): void;
 /**
+ * Whether a declaration is a %features directive, whose checks wait until
+ * stitching shows that it survives.
+ * @param {string} category
+ * @param {any} declaration
+ */
+export declare function featureDirective(category: string, declaration: any): boolean;
+/**
  * @param {DocumentValidation} [configuration]
  * @param {any} dom
  */
@@ -138,6 +174,15 @@ export declare function validateDocumentDefinitions50(dom: any, configuration?: 
  * @param {any} dom
  */
 export declare function validateDocumentDepth50(dom: any, configuration?: DocumentValidation): void;
+/**
+ * The checks of the conditions of a %features declaration that survives
+ * stitching: no named capture, and the closed operand types
+ * (docs/engine.md §13: only surviving stage definitions undergo validation).
+ * @param {any} declaration the DOM 50 directive
+ * @param {string} document
+ * @param {any} unicode
+ */
+export declare function validateFeatureDeclaration50(declaration: any, document: string, unicode: any): void;
 /**
  * @param {DocumentValidation} [configuration]
  * @param {any} dom

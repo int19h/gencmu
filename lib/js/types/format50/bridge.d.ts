@@ -1,4 +1,5 @@
 import { GencmuError } from "../errors.js";
+import { StaticEvaluator } from "./static.js";
 /**
  * The capture name that marks a primary without a written label. The
  * bridge adds underscores until no capture of the rule has the name.
@@ -38,8 +39,8 @@ export declare class Bridge {
     path: any;
     origins: any;
     stageHidden: HiddenKeys | undefined;
-    /** @type {any[]} */
-    classifiers: any[];
+    /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
+    classifierReads: Map<string, any>;
     /** @type {HiddenKeys} the hidden keys that recognizer tests read */
     hidden: HiddenKeys;
     /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
@@ -61,8 +62,6 @@ export declare class Bridge {
     }[];
     /** @type {Map<string, Set<string>>} */
     tagSources: Map<string, Set<string>>;
-    /** @type {Map<string, string[]>} */
-    templateParams: Map<string, string[]>;
     /** @type {{template: string, actuals: string[][]}[]} */
     templateCalls: {
         template: string;
@@ -109,6 +108,7 @@ export declare class Bridge {
     defining: string | null;
     /** @type {Map<string, string>} the symbol of each capture of the rule in hand */
     captureSymbols: Map<string, string>;
+    loweringClosed: boolean | undefined;
     currentRule: any;
     atMostOne: Set<any> | undefined;
     structural: Set<any> | undefined;
@@ -144,7 +144,11 @@ export declare class Bridge {
             at: any;
             origin50: string;
         }[];
-        classifiers: any[];
+        classifiers: {
+            name: string;
+            entries: never[];
+            at: any;
+        }[];
         implications: never[];
         untranslated: Map<string, GencmuError>;
         deferred: GencmuError[];
@@ -154,7 +158,6 @@ export declare class Bridge {
             rule: string;
         }[];
         tagSources: Map<string, Set<string>>;
-        templateParams: Map<string, string[]>;
         templateCalls: {
             template: string;
             actuals: string[][];
@@ -181,6 +184,8 @@ export declare class Bridge {
         }[];
         instances50: any[];
     };
+    /** The static evaluator of the constants of this document. */
+    get evaluator(): StaticEvaluator;
     /** @param {string} name @param {any} at */
     noteFold(name: string, at: any): void;
     lowerDocument(): {
@@ -194,7 +199,11 @@ export declare class Bridge {
             at: any;
             origin50: string;
         }[];
-        classifiers: any[];
+        classifiers: {
+            name: string;
+            entries: never[];
+            at: any;
+        }[];
         implications: never[];
         untranslated: Map<string, GencmuError>;
         deferred: GencmuError[];
@@ -204,7 +213,6 @@ export declare class Bridge {
             rule: string;
         }[];
         tagSources: Map<string, Set<string>>;
-        templateParams: Map<string, string[]>;
         templateCalls: {
             template: string;
             actuals: string[][];
@@ -232,15 +240,56 @@ export declare class Bridge {
         instances50: any[];
     };
     /** @param {any} value */
-    isClassifier(value: any): any;
-    /** @param {any} constant */
-    classifier(constant: any): {
-        name: string;
-        entries: any[];
-        at: any;
-    };
-    /** @param {any} value */
     data(value: any): any;
+    /**
+     * The lowered form of a closed part, which the recognizer evaluates only
+     * where the stage cannot evaluate the part early. Its lowering leaves no
+     * record in the document, since the recognizer reads the form only then.
+     * A form whose lowering records anything but constant reads is dropped.
+     * The reads go with the form, and the loader drops a form that reads a
+     * constant with a placeholder (loader.js).
+     * @param {any} node
+     * @returns {{lowered: any, reads: string[]}}
+     */
+    closedFallback(node: any): {
+        lowered: any;
+        reads: string[];
+    };
+    /**
+     * A snapshot of the records of the document, for a lowering whose form
+     * the recognizer does not read, or reads only in part (restoreRecords).
+     */
+    snapshot(): {
+        sizes: any[];
+        constantReads: number;
+        nested: [Map<any, any>, Map<any, any>][];
+    };
+    /**
+     * The size of each record that lowering adds to, other than the constant
+     * reads: each grows only.
+     */
+    records(): any[];
+    /**
+     * Copies of the records whose values are collections.
+     * @returns {[Map<any, any>, Map<any, any>][]}
+     */
+    nestedRecords(): [Map<any, any>, Map<any, any>][];
+    /**
+     * Takes back what a lowering added to the records since a snapshot. The
+     * records grow in insertion order. With readsOnly, only the records of
+     * reads in recognition go: of constants, values, payloads and keys. A
+     * lowered form that the recognizer keeps for its own checks keeps the
+     * other records, such as the classifiers that it names.
+     * @param {{sizes: number[], constantReads: number, nested: [Map<any, any>, Map<any, any>][]}} snapshot
+     * @param {{readsOnly?: boolean}} [options]
+     */
+    restoreRecords(snapshot: {
+        sizes: number[];
+        constantReads: number;
+        nested: [Map<any, any>, Map<any, any>][];
+    }, options?: {
+        readsOnly?: boolean;
+    }): void;
     /**
      * A recognizer read of a constant, which fails where the constant has a
      * placeholder only.
@@ -264,11 +313,18 @@ export declare class Bridge {
      */
     placeholder(value: any, depth?: number): any;
     /**
-     * The kind of value that the form of an expression gives, or "string".
+     * The kind of value that the form of an expression gives, or "string". A
+     * constant gives the kind of the form of the version that its use
+     * selects, which the static evaluator of the document follows.
      * @param {any} value
+     * @param {number} [depth]
+     * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the value
      * @returns {"keys" | "strings" | "pattern" | "string"}
      */
-    formKind(value: any, depth?: number): "keys" | "strings" | "pattern" | "string";
+    formKind(value: any, depth?: number, self?: {
+        name: string;
+        index: number;
+    } | null): "keys" | "strings" | "pattern" | "string";
     /**
      * The recognizer's value of a constant. A constant that the definition
      * refers to is a dependency, and not a read.
@@ -360,13 +416,21 @@ export declare class Bridge {
      */
     splatTags(value: any, at: any, hidden: (key: string) => boolean): any;
     /**
-     * The keys of a mask that the document fixes: a bag of bare keys, or a
-     * constant whose versions in this document are such bags. Null for any
-     * other mask.
+     * The keys of a mask that the document fixes, as the static evaluator of
+     * the document gives them: a key set whose keys stand on every route,
+     * through constants by the version that each use selects. A cycle gives
+     * no keys. The fold reads the versions of this document, so the loader
+     * fails on it where another document of the stage has a version and the
+     * fold gives hidden groups (noteFold). Null for any other mask.
      * @param {any} mask
+     * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the mask
+     * @param {string[]} [folded] the constants that the fold reads, for the caller
      * @returns {string[] | null}
      */
-    closedKeys(mask: any): string[] | null;
+    closedKeys(mask: any, self?: {
+        name: string;
+        index: number;
+    } | null, folded?: string[]): string[] | null;
     /**
      * Whether an entry writes, copies, splats or deletes a key that the tag
      * term holds.
@@ -721,12 +785,13 @@ export declare class Bridge {
     expression(node: any): any;
 }
 /**
- * Whether a recognizer key is one that the bridge adds.
+ * Whether a recognizer key is a private fact that the bridge adds, which no
+ * public name can spell (methods.js, PRIVATE_TAG).
  * @param {any} key
  */
 export declare function isHiddenKey(key: any): boolean;
-/** The hidden recognizer key of every written token. */
-export declare const WRITTEN = "Written_token";
+/** The private fact of every written token. */
+export declare const WRITTEN = "native50:written";
 /**
  * The place of each late structural comparison among the carriers of its
  * rule. The stage reads the lowered condition at that place, so that the
@@ -750,6 +815,13 @@ export declare function presentTag(key: any): string;
  * @param {any} name
  */
 export declare function classifierName(name: any): string;
+/**
+ * The constant that a recognizer classifier reads: the inverse of
+ * classifierName. A constant name starts with a capital, so the two names
+ * map one to one.
+ * @param {string} name
+ */
+export declare function classifierConstant(name: string): string;
 /**
  * The key of an alternative in the origin table: its document, the
  * position of its definition and its index there.

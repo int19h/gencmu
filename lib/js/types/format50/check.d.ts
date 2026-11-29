@@ -1,22 +1,100 @@
+import { Definitions } from "./definitions.js";
+import { StaticEvaluator } from "./static.js";
+/**
+ * The forms that the stage cannot yet run after the choice of a parse, in
+ * the emission lists of a stage (lateForms). The check runs after the stage
+ * builds its grammar, so that the recognizer's own errors come first.
+ * @param {{rule: any, document: string}[]} rules
+ * @param {StaticEvaluator} evaluator the static evaluator of the stage
+ */
+export declare function lateEmissionForms(rules: {
+    rule: any;
+    document: string;
+}[], evaluator: StaticEvaluator): void;
+/**
+ * The reads of private ranked captures, which bind only where their option
+ * wins (docs/notation.md, "Ranked choices"). A late expression can read a
+ * private binding where its option wins (docs/engine.md §2.1). So a read
+ * fails only on a route where the capture is absent. Each check runs after
+ * the stage builds its grammar, so that the recognizer's own errors come
+ * first.
+ *
+ * - A term of the rule or of an alternative, and an item of an emission
+ *   list, serve the routes of every option. Each cannot read a capture
+ *   that some option leaves absent, outside a guard of its presence. An
+ *   item of the capture itself stands only where the capture is present.
+ * - A condition applies where one option of each ranked choice declares
+ *   all the private captures whose values it reads. A presence test of a
+ *   capture simplifies to false where its option loses, so it reads no
+ *   value (docs/engine.md §2.1, "Simplify each condition for capture
+ *   presence in every virtual option expansion").
+ * @param {{rule: any, document: string}[]} rules
+ */
+export declare function rankedPrivateReads(rules: {
+    rule: any;
+    document: string;
+}[]): void;
+/**
+ * Each target of a neighbor test in an emission list is reachable, as the
+ * recognizer requires of the targets that it reads (docs/engine.md,
+ * "Definition checks"). A rule target must be reachable through body
+ * references from text or from a query body, and a terminal target must
+ * occur in such a body. The recognizer gives those sets, and the stage
+ * reads the emission lists, which the recognizer does not.
+ * @param {{rule: any, document: string}[]} rules
+ * @param {any} grammar the recognizer's grammar of the stage
+ */
+export declare function emissionNeighborTargets(rules: {
+    rule: any;
+    document: string;
+}[], grammar: any): void;
 export declare class StageCheck {
     /** @type {Map<string, any[]>} */
     constants: Map<string, any[]>;
+    /** @type {Definitions} */
+    definitions: Definitions;
+    /** @type {StaticEvaluator} the one reader of constant names, which every check of the stage reads */
+    evaluator: StaticEvaluator;
     /** @type {Map<string, RuleBag>} the bag type of each rule of the stage */
     bags: Map<string, RuleBag>;
     /**
      * @param {Map<string, {record: any, document: string}[]>} constants
+     * @param {Definitions} [definitions] the definitions of the stage as they run
      */
     constructor(constants: Map<string, {
         record: any;
         document: string;
-    }[]>);
+    }[]>, definitions?: Definitions);
+    /** The written value of the final version of the stage defaults, if any. */
+    defaultsValue(): any;
     /**
-     * @param {any} name
-     * @param {any} [version]
+     * The environment of the static evaluator for a context of the checks:
+     * the version of a constant that holds the expression, the binders of the
+     * functions around it, its implicit item, and the captures of its rule as
+     * nodes whose bags are the bag types of the rules that they bind.
+     * @param {any} ctx
+     * @returns {import("./static.js").Env}
      */
-    constantValue(name: any, version?: any): any;
+    envOf(ctx: any): import("./static.js").Env;
     /**
-     * The possible types of an expression, as a set of names.
+     * The value of a capture of a rule: a list of nodes, or one node whose bag
+     * is the bag type of the rules that it binds.
+     * @param {string} name
+     * @param {any} ctx
+     * @returns {import("./static.js").Value | undefined}
+     */
+    captureValue(name: string, ctx: any): import("./static.js").Value | undefined;
+    /**
+     * The kinds of the value of an expression that the static evaluator gives.
+     * @param {any} node
+     * @param {any} ctx
+     * @returns {Set<string>}
+     */
+    valueKinds(node: any, ctx: any): Set<string>;
+    /**
+     * The possible types of an expression, as a set of names. An expression
+     * that reads a name of a constant or a function has the kinds that the
+     * static evaluator gives it.
      * @param {any} node
      * @param {any} ctx
      * @returns {any}
@@ -26,63 +104,40 @@ export declare class StageCheck {
      * @param {any} node
      * @param {any} ctx
      */
-    propertyType(node: any, ctx: any): Set<any>;
+    propertyType(node: any, ctx: any): Set<string>;
     /**
      * The bag type of each rule of the stage (engine §10): for each key, the
      * states "absent" and "bare" that it can have, and the types of its
      * payloads. In an open bag, a key that is not listed can have any payload.
-     * The sources apply in order: the defaults, the primary or the sole
-     * symbol, the statement term and the alternative term. The type is a
-     * union over the alternatives of every written definition, so it
-     * over-approximates. A template, an instance binding, a call and a
-     * terminal give an open bag.
+     * The static evaluator builds the bag of each alternative that runs as
+     * the stage builds a node (stage.js, ruleBag): the defaults, the primary
+     * or the sole symbol, the statement term and the alternative term, each
+     * with the record that wrote it. The type is a union over these
+     * alternatives. A template, an instance binding, a call and a terminal
+     * give an open bag.
      * @param {{rule: any}[]} rules
      */
     ruleBags(rules: {
         rule: any;
     }[]): Map<string, RuleBag>;
     /**
-     * The bag type of one alternative of a rule.
-     * @param {any} rule
+     * The static bag of a node of one alternative, in the order in which the
+     * stage builds it (stage.js, ruleBag): the defaults applied to the node,
+     * the primary or the sole symbol, then the statement term and the
+     * alternative term. An erased rule has empty strings.
+     * @param {any} rule the record that wrote the alternative
      * @param {any} alternative
-     * @param {any[] | null} defaultEntries
-     * @returns {RuleBag}
+     * @returns {import("./static.js").StaticBag}
      */
-    alternativeBag(rule: any, alternative: any, defaultEntries: any[] | null): RuleBag;
+    nodeBag(rule: any, alternative: any): import("./static.js").StaticBag;
     /**
-     * The bag type of a symbol of a body.
-     * @param {any} symbol
-     * @returns {RuleBag}
+     * The static bag of a node that one of several symbols gives: the bag
+     * type of a rule, or the strings of a token or a call, whose other keys
+     * come from outside this stage or from the template.
+     * @param {any[]} symbols
+     * @returns {import("./static.js").StaticBag}
      */
-    symbolBag(symbol: any): RuleBag;
-    /**
-     * Applies a later source to a bag type: each key that the source can
-     * hold replaces the earlier states, and an absent state keeps them.
-     * @param {RuleBag} bag
-     * @param {RuleBag} source
-     */
-    overlay(bag: RuleBag, source: RuleBag): void;
-    /**
-     * Applies one entry of a constructor to a bag type, in written order. A
-     * guard or a gate keeps the earlier states beside the new ones.
-     * @param {RuleBag} bag
-     * @param {any} entry
-     * @param {any} ctx
-     */
-    applyEntry(bag: RuleBag, entry: any, ctx: any): void;
-    /**
-     * The union of bag types, for a node that one of several symbols gives.
-     * @param {RuleBag[]} sources
-     * @returns {RuleBag}
-     */
-    unionBag(sources: RuleBag[]): RuleBag;
-    /**
-     * The bag type of an expression that a copy or a splat reads.
-     * @param {any} node
-     * @param {any} ctx
-     * @returns {RuleBag}
-     */
-    valueBag(node: any, ctx: any): RuleBag;
+    symbolsBag(symbols: any[]): import("./static.js").StaticBag;
     /**
      * Checks an expression in a truth position.
      * @returns {any | null} the expression, where the answer depends on the features
@@ -134,14 +189,14 @@ export declare class StageCheck {
      * The possible states of each key that the stage's tokens can carry
      * (docs/notation.md, "Stage interfaces"): "absent", "bare" or "valued", for each key that a term of
      * the stage writes, and the input states of each key that a copy of an
-     * input bag passes on. The states are a union over all writers, so they
-     * over-approximate the interface.
-     * @param {{rule: any}[]} rules
+     * input bag passes on. The terms are those of the definitions that run,
+     * the instances with their arguments included, and of the final stage
+     * defaults. A splat gives the effective entries of its value by the
+     * version that the use selects. The states are a union over these
+     * writers, so they over-approximate the interface.
      * @param {Map<string, Set<string>> | null} input the states of the input keys
      */
-    outputStates(rules: {
-        rule: any;
-    }[], input: Map<string, Set<string>> | null): Map<any, any>;
+    outputStates(input: Map<string, Set<string>> | null): Map<any, any>;
     /**
      * A read of the payload of an input token needs a payload on each route
      * (engine §10). .has(k) removes absence and .has-value(k) also removes the
@@ -196,53 +251,212 @@ export declare class StageCheck {
      * @param {any} term
      * @param {any} document
      */
-    nodeBag(term: any, document: any): void;
+    termChecks(term: any, document: any): void;
+    /**
+     * The string requirement of a node (docs/notation.md, "Emission"): the
+     * effective value and image of each node that an alternative builds,
+     * after its defaults, its primary or sole symbol and its terms, are
+     * strings. A braced item applies it to its projection or insertion. The
+     * check fails where every route gives the key another kind, at the entry
+     * that gives it. A route that the loader cannot tell, or that can give a
+     * string, leaves the requirement to the stage.
+     * @param {any} rule a written record
+     * @param {string} document
+     */
+    nodeStrings(rule: any, document: string): void;
+    /**
+     * Fails where every state of the value or the image of a node bag is of
+     * another kind than a string.
+     * @param {import("./static.js").StaticBag} bag
+     * @param {any[]} terms the terms that build the bag, whose entries name the fault
+     * @param {string} document
+     */
+    stringKeys(bag: import("./static.js").StaticBag, terms: any[], document: string): void;
     /**
      * Refuses a constructor that stores an engine membership from permission
      * alone. A stored engine membership needs evidence from a node. Neither
      * $INPUTS nor a constant that names an engine key gives it, also through
      * an alias, a version, a function, a selection, a copy or a splat. A mask
-     * can still name an engine key for the selection of a node.
+     * can still name an engine key for the selection of a node. The static
+     * evaluator tells whether each value can hold such a membership.
      * @param {any} term a bag constructor
      * @param {any} document
      * @param {any} [at] the place to report instead of the entry
+     * @param {import("./static.js").Env} [env] the environment of the term
      */
-    provenance(term: any, document: any, at?: any): void;
-    /**
-     * Whether a value can carry an engine membership that no node gives: the
-     * permission set $INPUTS, or a value that names an engine key. A value is
-     * safe in two ways only. A node gives its keys, as a capture, the item of
-     * a predicate, and the key sets and selections of these. Or the value
-     * provably holds no engine key: strings, numbers, and bags, lists and key
-     * sets whose written keys are ordinary. Every other form counts as
-     * permission, so a new form is refused until it is proven safe.
-     * @param {any} node
-     * @param {Set<any>} [active] the constant versions being followed
-     * @returns {boolean}
-     */
-    fromPermission(node: any, active?: Set<any>): boolean;
+    provenance(term: any, document: any, at?: any, env?: import("./static.js").Env): void;
     constantGraph(): void;
     /** @param {any} rules */
     classifiers(rules: any): void;
+    /**
+     * Checks the table that a computed receiver of .classify gives, where the
+     * static evaluator knows it as a closed bag. A table that a node, an item
+     * or a parameter gives is not closed, so the check leaves it to the
+     * index that the stage builds (docs/engine.md, "Classification").
+     * @param {any} node
+     * @param {VersionSite | null} self
+     * @param {string | undefined} document
+     */
+    computedTable(node: any, self: VersionSite | null, document: string | undefined): void;
+    /**
+     * Checks the effective table of one version of a classifier.
+     * @param {VersionSite} site
+     */
+    classifierTable(site: VersionSite): void;
+    /**
+     * Checks the effective entries of a classifier table, and its references
+     * against the names that its supply holds.
+     * @param {import("./static.js").Value} value
+     * @param {string} label how a message names the table
+     * @param {{names: Set<string>, open: boolean}} supply
+     * @param {string | undefined} versionDocument
+     * @param {any} versionAt
+     * @param {boolean} versions whether the supply covers the versions of a constant
+     */
+    tableEntries(value: import("./static.js").Value, label: string, supply: {
+        names: Set<string>;
+        open: boolean;
+    }, versionDocument: string | undefined, versionAt: any, versions: boolean): void;
+    /**
+     * Whether a splat of a statement can give the key value, as the static
+     * evaluator gives its source: an entry for value with some state, or keys
+     * that the source does not list and that can hold values. A key set gives
+     * its keys bare presence, which the string requirement checks. A tag
+     * argument of an instance adds its own key, which is a tag.
+     * @param {any} node
+     * @param {string | undefined} document
+     */
+    splatMayWriteValue(node: any, document: string | undefined): boolean;
+    /**
+     * The classes that some version of a classifier can supply, before gates
+     * and deletions, as the static evaluator gives them: the keys of writes,
+     * bare entries and copies, also through constants, calls and splats, and
+     * through each set operation by its operator. The supply is open where a
+     * part of a version is computed.
+     * @param {string} name
+     * @returns {{names: Set<string>, open: boolean}}
+     */
+    classNames(name: string): {
+        names: Set<string>;
+        open: boolean;
+    };
+    /**
+     * The checks of a %features condition that need the constants of the
+     * stage: the types that a constant gives an operand.
+     * @param {any} condition
+     * @param {string} document
+     */
+    featureCondition(condition: any, document: string): void;
+    /**
+     * The scope checks of the rules whose simplification needs the value of a
+     * constant: an intersection or a difference with a constant operand. A
+     * document alone defers them (validate.js, emptyOperation50). The stage
+     * runs them again with the final values, so that an empty constant
+     * removes the reads of the other operands (docs/engine.md §3.6). A value
+     * that the loader cannot know, such as one with gates, counts as not
+     * empty. If the check then fails, the loader refuses the form precisely.
+     * @param {{rule: any, document: string}[]} rules
+     */
+    constantScopes(rules: {
+        rule: any;
+        document: string;
+    }[]): void;
+    /**
+     * Whether simplification with the final values of the constants empties
+     * a set operation, so that it reads none of its operands
+     * (validate.js, emptyOperation50). A value that the loader cannot know
+     * counts as not empty.
+     * @param {any} node
+     */
+    emptied(node: any): boolean;
+    /**
+     * The keys of a key set that the loader knows without the input or the
+     * features, as the static evaluator gives them: a bag that holds each of
+     * its keys on every route and no other key. Null for any other value.
+     * @param {any} node
+     * @param {{name: string, index: number} | null} self the constant version that holds the node
+     * @returns {Set<string> | null}
+     */
+    knownKeys(node: any, self: {
+        name: string;
+        index: number;
+    } | null): Set<string> | null;
+    /**
+     * The resolved depth of each pattern of the stage: in each version of a
+     * constant, and in each clause of a rule (docs/engine.md, "Depth limits"). Each
+     * pattern expression adds one level before its pattern, adjacent unions
+     * and intersections flatten, and a bound constant gives its pattern
+     * without another level. A redefinition reads the version before it.
+     * @param {{rule: any, document: string}[]} rules
+     */
+    patternDepths(rules: {
+        rule: any;
+        document: string;
+    }[]): void;
+    /**
+     * The place of the first reference past the depth limit in a pattern
+     * term, undefined for a fault with no reference, or null for none.
+     * @param {any} term
+     * @param {{name: string, index: number} | null} self the constant version that holds the term
+     * @returns {any}
+     */
+    resolvedDepthProblem(term: any, self: {
+        name: string;
+        index: number;
+    } | null): any;
     outputs(): void;
 }
 export type RuleBag = {
     keys: Map<string, Set<string>>;
     open: boolean;
 };
+export type VersionSite = import("./versions.js").VersionSite;
 /**
- * The covers of one emission list read disjoint input, in input order
- * (docs/notation.md, "Emission"): the loader checks this for the items
- * with no guard and no gate. On each alternative, it rejects two covers
- * that can consume the same input and a pair of consuming covers that
- * stand in the reverse order of their parts in the body. A whole-node item
- * covers every part. Possible consumption ignores tests and conditions,
- * and a forward covers what the part can hand on. The error stands at the
- * second item of the first conflicting pair, in written order. It runs
- * after stitching and after the check of nullable error productions.
+ * Each constant that a clause of a stage reads has a definition in the
+ * stage, as the loader rejects unknown names (docs/notation.md, "Constants"). The
+ * recognizer checks the clauses that it reads, when the stage builds its
+ * grammar. This check runs after that, and it also covers the clauses that
+ * only the stage evaluates, such as the items of an emission list. The
+ * first unknown read of a rule, in written order, fails.
  * @param {{rule: any, document: string}[]} rules
+ * @param {Map<string, any>} constants the versions of each constant of the stage
+ * @param {string} stage the name of the stage
  */
-export declare function emissionCovers(rules: {
+export declare function undefinedConstants(rules: {
     rule: any;
     document: string;
+}[], constants: Map<string, any>, stage: string): void;
+/**
+ * Each argument for a parameter that stands in an expression is a marked
+ * expression, a string, a constant or a parameter. A tag, a rule, a body
+ * or a call has no form as an expression (docs/engine.md, "Arguments and
+ * substitution"). A parameter that a template passes on to such a
+ * parameter stands in an expression too. The calls are those of the rules,
+ * the constants and the directives of a stage, patterns included.
+ * @param {{rule: any, document: string}[]} rules
+ * @param {{record: any, document: string}[]} constants
+ * @param {{directive: any, document: string}[]} directives
+ */
+export declare function expressionArguments(rules: {
+    rule: any;
+    document: string;
+}[], constants: {
+    record: any;
+    document: string;
+}[], directives: {
+    directive: any;
+    document: string;
 }[]): void;
+/**
+ * The covers of each emission list stand in the input order of their parts,
+ * and no two overlap (docs/engine.md, "Emission overlap"). The check reads
+ * the definitions that run: each rule and each instance, with the actual
+ * arguments of its call in place, and each alternative with the emission
+ * of the record that wrote it. A part can consume input by the least fixed
+ * point over these definitions. Its selection is a cover where it can hand
+ * on a token that consumes input. A pair fails only where both covers have
+ * such a producer. Where the check cannot tell a producer, it refuses the
+ * form precisely.
+ * @param {Definitions} definitions
+ */
+export declare function emissionCovers(definitions: Definitions): void;

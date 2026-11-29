@@ -576,7 +576,7 @@ export type SuffixState = {
  * @param {Chart} chart
  * @returns {{position: number, expected: Expectation[], boundary?:any}}
  */
-export declare function rejectionOf(chart: Chart): {
+export declare function rejectionOf(chart: Chart, render?: typeof writtenSymbol): {
     position: number;
     expected: Expectation[];
     boundary?: any;
@@ -588,9 +588,10 @@ export declare function rejectionOf(chart: Chart): {
  * @param {Chart} chart
  * @param {number} position
  * @param {Production[]} [skipped]
+ * @param {(symbol: any) => string} [render] the written form of a terminal
  * @returns {Expectation[]}
  */
-export declare function expectedAt(chart: Chart, position: number, skipped?: Production[]): Expectation[];
+export declare function expectedAt(chart: Chart, position: number, skipped?: Production[], render?: (symbol: any) => string): Expectation[];
 /** Lookahead omissions that passed their entry conditions, as virtual entries.
  * @param {Chart} chart @param {number} position
  * @param {{name?:string,accept?:(production:Production)=>boolean,cache?:Map<Production,boolean>,candidates?:Iterable<string|Production>}} [selection]

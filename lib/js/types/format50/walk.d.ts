@@ -13,6 +13,7 @@ export declare class DomBuilder {
     document: any;
     unicode: any;
     strings: any;
+    stitched: boolean;
     domFault: (node: any, description: any) => never;
     /** @type {WeakMap<object, any> | undefined} the default of each elided head */
     defaults: WeakMap<object, any> | undefined;
@@ -25,8 +26,9 @@ export declare class DomBuilder {
      * @param {any} document
      * @param {any} unicode
      * @param {any} strings
+     * @param {boolean} [stitched] whether the document is read for a pipeline (validate.js, DocumentValidation)
      */
-    constructor(tokens: any, position: any, document: any, unicode: any, strings: any);
+    constructor(tokens: any, position: any, document: any, unicode: any, strings: any, stitched?: boolean);
     /** @param {any} node */
     token(node: any): any;
     /** @param {any} node */

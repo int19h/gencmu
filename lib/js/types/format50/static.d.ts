@@ -1,0 +1,397 @@
+import { GencmuError } from "../errors.js";
+export { versionIndex, versionKey } from "./versions.js";
+export type VersionSite = import("./versions.js").VersionSite;
+export type Place = {
+    document: string | undefined;
+    at: any;
+};
+export type KeyState = {
+    kind: "valued" | "bare" | "unknown";
+    payload?: () => Value;
+    document: string | undefined;
+    at: any;
+    via?: Place;
+    entry?: any;
+};
+export type StaticKey = {
+    states: KeyState[];
+    absent: boolean;
+};
+export type StaticBag = {
+    keys: Map<string, StaticKey>;
+    open: boolean;
+    suppliers: Set<string>;
+    suppliersOpen: boolean;
+    permission: Permission;
+    bare: boolean;
+};
+export type Permission = 0 | 1 | 2;
+export type Possibility = {
+    kind: "string";
+    value?: string;
+} | {
+    kind: "number";
+    value?: number;
+} | {
+    kind: "truth";
+    value?: boolean;
+} | {
+    kind: "list";
+    items: Value[] | null;
+    element: Value;
+} | {
+    kind: "bag";
+    bag: StaticBag;
+} | {
+    kind: "function";
+    param: string;
+    body: any;
+    env: Env;
+    site: VersionSite | null;
+} | {
+    kind: "pattern";
+    meaning: any;
+} | {
+    kind: "node";
+    bag: () => StaticBag;
+} | {
+    kind: "span";
+} | {
+    kind: "forest";
+} | {
+    kind: "unknown";
+    reason: string;
+};
+export type Value = Possibility[];
+export type Env = {
+    self: VersionSite | null;
+    document?: string;
+    names?: Map<string, Value>;
+    items?: Value[];
+    captures?: (name: string) => Value | undefined;
+    node?: Value;
+    via?: Place;
+};
+/**
+ * @typedef {import("./versions.js").VersionSite} VersionSite
+ * @typedef {{document: string | undefined, at: any}} Place a written place
+ * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any}} KeyState
+ *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it, and
+ *   the entry of the bag being built that gives it
+ * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
+ * @typedef {{keys: Map<string, StaticKey>, open: boolean, suppliers: Set<string>, suppliersOpen: boolean, permission: Permission, bare: boolean}} StaticBag
+ *   a bag: its keys, whether keys that it does not list can stand in it, the keys that it can supply before gates and
+ *   deletions, whether it can hold an engine membership that no node gives, and whether a key that it does not list
+ *   is bare where it stands, as in a key set
+ * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
+ * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number} | {kind: "truth", value?: boolean}
+ *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
+ *   | {kind: "function", param: string, body: any, env: Env, site: VersionSite | null}
+ *   | {kind: "pattern", meaning: any} | {kind: "node", bag: () => StaticBag} | {kind: "span"} | {kind: "forest"}
+ *   | {kind: "unknown", reason: string}} Possibility
+ * @typedef {Possibility[]} Value the possible values of an expression
+ * @typedef {{self: VersionSite | null, document?: string, names?: Map<string, Value>, items?: Value[],
+ *   captures?: (name: string) => Value | undefined, node?: Value, via?: Place}} Env
+ */
+/** @param {string} reason @returns {Value} */
+export declare const unknown: (reason: string) => Value;
+export declare const NONE = 0, UNTOLD = 1, HELD = 2;
+/** @param {Possibility} possibility */
+export declare const deferred: (possibility: Possibility) => boolean;
+/** @returns {StaticBag} */
+export declare function emptyBag(): StaticBag;
+/** @param {Permission} [permission] @param {boolean} [bare] whether the bag is a key set @returns {StaticBag} */
+export declare function openBag(permission?: Permission, bare?: boolean): StaticBag;
+/**
+ * The kinds of the possibilities of a value, as the checks name them.
+ * @param {Value} value
+ * @returns {Set<string>}
+ */
+export declare function kinds(value: Value): Set<string>;
+/**
+ * The truth of a value as the runtime converts it (evaluate.js, toTruth):
+ * true, false, or undefined where it cannot tell.
+ * @param {Value} value
+ * @returns {boolean | undefined}
+ */
+export declare function truthValue(value: Value): boolean | undefined;
+/**
+ * The keys that a bag holds on every route, where the loader knows them
+ * all: no open part and no key that a route can leave out. Null otherwise.
+ * @param {StaticBag} bag
+ * @returns {string[] | null}
+ */
+export declare function definiteKeys(bag: StaticBag): string[] | null;
+export declare const SPAN_VALUED: Set<string>;
+export declare const TRUTH_METHODS: Set<string>;
+export declare const BAG_METHODS: Set<string>;
+export declare const STRING_METHODS: Set<string>;
+export declare class StaticEvaluator {
+    constants: Map<string, {
+        record: any;
+        document: string;
+    }[]>;
+    /** @type {Map<string, Value>} the value of each version */
+    values: Map<string, Value>;
+    /** @type {Set<string>} the versions being evaluated */
+    active: Set<string>;
+    /** @type {Set<string> | null} the names that the current trace follows */
+    trace: Set<string> | null;
+    steps: number;
+    /** @type {Set<string>} the versions on or before a cycle, which no evaluation follows */
+    cyclic: Set<string>;
+    /** @type {GencmuError | null} the first cycle in written order */
+    cycleError: GencmuError | null;
+    /**
+     * @param {Map<string, {record: any, document: string}[]>} constants the versions of each constant, in stage or document order
+     */
+    constructor(constants: Map<string, {
+        record: any;
+        document: string;
+    }[]>);
+    /**
+     * The cycles of the versioned dependency graph (docs/notation.md,
+     * "Constants"). Each version refers to the version that each of its uses
+     * selects, function bodies included. A self-reference in the first
+     * version has no version before it.
+     * @returns {{cyclic: Set<string>, error: GencmuError | null}}
+     */
+    cycles(): {
+        cyclic: Set<string>;
+        error: GencmuError | null;
+    };
+    /**
+     * The version that a use of a name selects, with its value and its
+     * document. Undefined where the name has no such version. The current
+     * trace records the name.
+     * @param {string} name
+     * @param {VersionSite | null | undefined} self
+     * @returns {{value: any, site: VersionSite, document: string, cyclic: boolean} | undefined}
+     */
+    follow(name: string, self: VersionSite | null | undefined): {
+        value: any;
+        site: VersionSite;
+        document: string;
+        cyclic: boolean;
+    } | undefined;
+    /**
+     * Runs an evaluation and gives the names that it followed too.
+     * @template T
+     * @param {() => T} run
+     * @returns {{value: T, names: Set<string>}}
+     */
+    traced<T>(run: () => T): {
+        value: T;
+        names: Set<string>;
+    };
+    /**
+     * The value of a version of a constant. A function constant gives its
+     * function, closed over the version.
+     * @param {VersionSite} site
+     * @param {any} value the written value of the version
+     * @param {string} document
+     * @returns {Value}
+     */
+    versionValue(site: VersionSite, value: any, document: string): Value;
+    /**
+     * The value of a use of a constant.
+     * @param {string} name
+     * @param {Env} env
+     * @param {any} node the use, for the place of what it gives
+     * @returns {Value}
+     */
+    constant(name: string, env: Env, node: any): Value;
+    /**
+     * Applies a function value to an argument, as the runtime does
+     * (evaluate.js, applyFunction): the binder names the argument, and it is
+     * the implicit item of the body.
+     * @param {Value} fn
+     * @param {Value} argument
+     * @returns {Value}
+     */
+    applyFunction(fn: Value, argument: Value): Value;
+    /**
+     * Evaluates an expression record in an environment.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    evaluate(node: any, env: Env): Value;
+    /**
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    capture(node: any, env: Env): Value;
+    /**
+     * A list, with its gates and guards: a list whose length a gate or a
+     * guard decides has no known items.
+     * @param {any[]} items
+     * @param {Env} env
+     * @returns {Possibility}
+     */
+    list(items: any[], env: Env): Possibility;
+    /**
+     * A comparison or a sum, known where its operands are.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    comparison(node: any, env: Env): Value;
+    /**
+     * A union or an intersection of key sets (evaluate.js, setOperation).
+     * The result holds bare keys. A key stands in an intersection only where
+     * it can stand in every operand. The suppliers follow the operator.
+     * @param {"union" | "intersection"} operation
+     * @param {any[]} operands
+     * @param {Env} env
+     * @returns {Value}
+     */
+    keySetOperation(operation: "union" | "intersection", operands: any[], env: Env): Value;
+    /**
+     * A difference: of lists where the left operand is a list, else of key
+     * sets (evaluate.js, difference). The right operand removes keys and
+     * supplies none.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    difference(node: any, env: Env): Value;
+    /**
+     * The bag that a value gives a splat, a copy or a set operation: a bag, or
+     * the bag of a node. Several possibilities give their union, and any other
+     * value gives an open bag.
+     * @param {Value} value
+     * @returns {StaticBag}
+     */
+    bagOfValue(value: Value): StaticBag;
+    /**
+     * A property of a value (evaluate.js, property): false for an absent key,
+     * true for a bare one, else its payload.
+     * @param {Value} receiver
+     * @param {string} key
+     * @returns {Value}
+     */
+    property(receiver: Value, key: string): Value;
+    /**
+     * A method on a value, as the runtime runs it where the loader knows the
+     * receiver, and by its signature elsewhere.
+     * @param {Value} receiver
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    method(receiver: Value, node: any, env: Env): Value;
+    /**
+     * A method on a bag (evaluate.js, bagMethod).
+     * @param {StaticBag} bag
+     * @param {any} node
+     * @param {Env} env
+     * @param {boolean} ofNode whether the bag is that of a node, whose keys a node gives
+     * @returns {Value}
+     */
+    bagMethod(bag: StaticBag, node: any, env: Env, ofNode: boolean): Value;
+    /**
+     * The static reading of a bag constructor, in written order: writes,
+     * bare entries, copies, splats and deletions. A gate makes an entry
+     * conditional, and so does a guard whose truth the loader cannot tell. A
+     * guard that is false drops its entry. The bag also records the keys that
+     * it can supply before gates and deletions, and whether it can hold an
+     * engine membership that no node gives (docs/notation.md, "Rule bags").
+     * @param {any[]} entries
+     * @param {Env} env
+     * @param {StaticBag} [start] the bag that the entries apply to
+     * @returns {StaticBag}
+     */
+    bag(entries: any[], env: Env, start?: StaticBag): StaticBag;
+    /**
+     * The meaning of an expression or a pattern: each constant, pattern
+     * constant and call of a function replaced by its value, by the version
+     * that each use selects, and each call with its binder bound to the
+     * argument as the call resolves it. A parameter, and a name with no value
+     * here, give UNRESOLVED in their place. A cycle gives UNRESOLVED too,
+     * as the cycle check refuses it.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {any}
+     */
+    meaning(node: any, env: Env): any;
+    /**
+     * The body of a call of a function constant, with its binder bound to the
+     * argument as it stands at the call, resolved there. Null where the name
+     * gives no function, or where a walk is inside that version already.
+     * @param {any} call the node that applies the function
+     * @param {Env} env
+     * @param {boolean} [resolveArgument] whether the argument takes its meaning at the call
+     * @returns {{body: any, site: VersionSite, document: string, key: string, fn: any} | null}
+     */
+    calledBody(call: any, env: Env, resolveArgument?: boolean): {
+        body: any;
+        site: VersionSite;
+        document: string;
+        key: string;
+        fn: any;
+    } | null;
+    /**
+     * Visits an expression and every definition that it reaches through the
+     * names that it uses, each with the version that holds it. A version is
+     * visited once.
+     * @param {any} root
+     * @param {VersionSite | null} self
+     * @param {(node: any, self: VersionSite | null) => boolean | void} visit returns true to stop the walk
+     * @returns {boolean} whether a visit stopped the walk
+     */
+    reach(root: any, self: VersionSite | null, visit: (node: any, self: VersionSite | null) => boolean | void): boolean;
+}
+/** The meaning of an operand that a parameter supplies, unknown until an instance binds it. */
+export declare const UNRESOLVED: Readonly<{
+    unresolved: true;
+}>;
+/**
+ * Whether a meaning holds UNRESOLVED anywhere.
+ * @param {any} node
+ * @returns {boolean}
+ */
+export declare function readsUnresolved(node: any): boolean;
+/**
+ * A function body with its binder replaced by the argument of a call. An
+ * inner function that binds the same name hides it.
+ * @param {any} node
+ * @param {string} name
+ * @param {any} argument
+ * @returns {any}
+ */
+export declare function bindCapture(node: any, name: string, argument: any): any;
+/**
+ * The value that a key of a bag gives a property read.
+ * @param {StaticBag} bag
+ * @param {string} key
+ * @returns {Value}
+ */
+export declare function readKey(bag: StaticBag, key: string): Value;
+/**
+ * Applies a splat of a source bag in written order: each key that the
+ * source holds replaces the earlier states, and a key that the source can
+ * leave out keeps them too.
+ * @param {StaticBag} bag
+ * @param {StaticBag} source
+ * @param {boolean} conditional
+ */
+export declare function overlay(bag: StaticBag, source: StaticBag, conditional: boolean): void;
+/**
+ * Whether a value can hold an engine membership that no node gives, as the
+ * highest level of its possibilities. A bag gives its own level. A value
+ * that the loader cannot tell is UNTOLD. A parameter stands for an
+ * argument, which the check of each instance judges. An undefined name and
+ * a cycle each fail the load at their own site.
+ * @param {Value} value
+ * @returns {Permission}
+ */
+export declare function permissionOf(value: Value): Permission;
+/**
+ * The place that a diagnostic gives a state: the use of a constant that
+ * leads to it, or else the place that writes it.
+ * @param {KeyState} state
+ * @returns {Place}
+ */
+export declare function placeOf(state: KeyState): Place;

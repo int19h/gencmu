@@ -62,6 +62,15 @@ export type StageData = {
      * runs a query after the choice of a parse
      */
     lateQuery?: (kind: string, node: any, scope: any) => any;
+    /**
+     * the classes that some version of a classifier can supply
+     */
+    vocabulary?: (name: string) => Vocabulary;
+};
+export type Vocabulary = {
+    name: string;
+    names: Set<string>;
+    open: boolean;
 };
 /**
  * What an expression can read of its stage.
@@ -72,6 +81,11 @@ export type StageData = {
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
+ * @property {(name: string) => Vocabulary} [vocabulary] the classes that some version of a classifier can supply
+ */
+/**
+ * @typedef {{name: string, names: Set<string>, open: boolean}} Vocabulary the classes that the versions of a classifier can
+ *   supply, as the static evaluator gives them, where the loader does not refuse the table
  */
 /**
  * @param {any} description
@@ -79,6 +93,16 @@ export type StageData = {
  * @param {any} document
  */
 export declare function evaluationError(description: any, at: any, document: any): GencmuError;
+/**
+ * A refusal of the late path: a form that it cannot run after the choice
+ * of a parse. The error carries its reason, which a test of the engine
+ * reads (oracle.js), and which no result shows.
+ * @param {string} description
+ * @param {any} at
+ * @param {any} document
+ * @param {"late-form" | "late-restoration"} [reason]
+ */
+export declare function lateRefusal(description: string, at: any, document: any, reason?: "late-form" | "late-restoration"): GencmuError;
 /**
  * Whether an expression is a set of patterns with at least one operator,
  * such as `#A ∖ ∅` or `#⁅ a b ⁆ ∪ $P` (docs/notation.md, "Pattern forms and binding"). An operand can be a
@@ -255,8 +279,41 @@ export declare class Evaluator {
  * string or list holds it, and the keys whose key set names a class found.
  * @param {Bag} lexicon
  * @param {string} spelling
+ * @param {Vocabulary} [vocabulary] the suppliers of the table's versions, which each reference names
  */
-export declare function classify(lexicon: Bag, spelling: string): Bag;
+export declare function classify(lexicon: Bag, spelling: string, vocabulary?: Vocabulary): Bag;
+/**
+ * The index of an effective classifier table. The evaluator and the
+ * recognizer both read it, so they give each string the same classes.
+ * @param {Bag} lexicon
+ * @param {Vocabulary} [vocabulary] the suppliers of the table's versions, which each reference names
+ */
+export declare function classIndex(lexicon: Bag, vocabulary?: Vocabulary): ClassIndex;
+/**
+ * The inverse index of a table (engine §2, "Classification"): each string
+ * leads to the classes that hold it directly, and each class leads to the
+ * classes whose key sets name it. A lookup follows these reverse edges once
+ * from its seeds, and the index keeps its answer.
+ */
+export declare class ClassIndex {
+    /** @type {Map<string, string[]>} */
+    direct: Map<string, string[]>;
+    /** @type {Map<string, string[]>} */
+    referrers: Map<string, string[]>;
+    /** @type {Map<string, string[]>} */
+    answers: Map<string, string[]>;
+    /**
+     * @param {Bag} lexicon
+     * @param {Vocabulary} [vocabulary] the suppliers of the table's versions, which each reference names (engine §2, "Classification")
+     */
+    constructor(lexicon: Bag, vocabulary?: Vocabulary);
+    /**
+     * The classes that hold a string, in code point order.
+     * @param {string} spelling
+     * @returns {string[]}
+     */
+    classes(spelling: string): string[];
+}
 /** @param {any} value */
 export declare function isPayload(value: any): boolean;
 /**
@@ -287,6 +344,10 @@ export declare class Occurrence {
     /** @type {any} */ item: any;
     /** @type {any} the chosen reading that holds a rule node */ reading: any;
     /** @type {Map<string, any> | undefined} */ captures: Map<string, any> | undefined;
+    /** @type {{bindings: any[], options: any[]} | undefined} the candidate of the recognizer (stage.js) */ recognized: {
+        bindings: any[];
+        options: any[];
+    } | undefined;
     /** @type {Occurrence | null | undefined} */ primary: Occurrence | null | undefined;
     /** @type {() => Bag} */ makeBag: () => Bag;
     computing: boolean;
