@@ -642,7 +642,9 @@ Each check takes its phase from its written dependencies, before any simplificat
 
 Each invocation has its own static answers. The stage keeps them by the input interface and the feature gates. A constant that waits gets its exact value in the recognizer of each invocation. Where that value has no literal form, a recognizer read of it gets a precise refusal at the invocation.
 
-An ordinary key of a first-stage token is absent or bare. Its read has the type truth at load, for literal text and for every valid batch of caller tokens.
+An ordinary key of a first-stage token is absent or bare. Its read has the type truth at load, for literal text and for every valid batch of caller tokens. In a later stage, a key can be on every node that the stage before publishes, on every route. Then it is never absent, and its read needs no presence test.
+
+A stored number gets the least interval of its possible writers, from no value up to a fixed point. A recursive step that still grows the interval widens it to all naturals. A store that can pass 255 fails at its writer. A number that the stage before publishes keeps its interval in the next stage.
 
 The output mask and the stage defaults have their roles in their final versions. Publication reads the final mask, and each member that it gives must be bare. The final defaults must be a function of a node. An earlier version gets only the ordinary checks of its expressions.
 

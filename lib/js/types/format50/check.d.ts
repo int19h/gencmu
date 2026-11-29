@@ -61,6 +61,8 @@ export declare class StageCheck {
     bags: Map<string, RuleBag>;
     /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
     firstStage: boolean;
+    /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
+    inputRanges: Map<string, import("./static.js").Range>;
     /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
     stagedDelimiters: {
         argument: any;
@@ -261,10 +263,22 @@ export declare class StageCheck {
      * the instances with their arguments included, and of the final stage
      * defaults. A splat gives the effective entries of its value by the
      * version that the use selects. The states are a union over these
-     * writers, so they over-approximate the interface.
+     * writers, so they over-approximate the interface. A key that every node
+     * that the stage can publish holds on every route is never absent
+     * (docs/engine.md, "Static evaluation").
      * @param {Map<string, Set<string>> | null} input the states of the input keys
      */
     outputStates(input: Map<string, Set<string>> | null): Map<any, any>;
+    /**
+     * Whether every node that the stage can publish holds a key, valued or
+     * bare, on every route: the node of each alternative of a rule with a bare
+     * %emit, after all its layers, and each braced item and insertion, by an
+     * unconditional write of its term. A template, a gate and a guard make
+     * the answer false.
+     * @param {string} key
+     * @returns {boolean}
+     */
+    publishedCertain(key: string): boolean;
     /**
      * A read of the payload of an input token needs a payload on each route
      * (engine §10). .has(k) removes absence and .has-value(k) also removes the
@@ -320,6 +334,23 @@ export declare class StageCheck {
      * @param {any} document
      */
     termChecks(term: any, document: any): void;
+    /**
+     * The interval of each key that holds only numbers in the bags of the
+     * stage, which the next stage reads as the interval of that payload.
+     * @returns {Map<string, import("./static.js").Range>}
+     */
+    outputRanges(): Map<string, import("./static.js").Range>;
+    /**
+     * A stored number must stay within 0 through 255 on every route
+     * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
+     * comes from its possible writers, recursive steps included. A key whose
+     * interval passes 255, or grows without a bound, fails at its writer.
+     * @param {{rule: any, document: string}[]} rules
+     */
+    storedNumbers(rules: {
+        rule: any;
+        document: string;
+    }[]): void;
     /**
      * The string requirement of a node (docs/notation.md, "Emission"): the
      * effective value and image of each node that an alternative builds,
@@ -574,6 +605,7 @@ export type RuleBag = {
     keys: Map<string, Set<string>>;
     open: boolean;
     held: Map<string, import("./static.js").Permission>;
+    ranges: Map<string, import("./static.js").Range>;
 };
 export type VersionSite = import("./versions.js").VersionSite;
 /**

@@ -26,6 +26,7 @@ export type StaticBag = {
     permission: Permission;
     bare: boolean;
     foreign?: boolean;
+    numberRanges?: Map<string, Range>;
     names: ((name: string) => boolean) | null;
 };
 export type Permission = 0 | 1 | 2;
@@ -35,6 +36,7 @@ export type Possibility = {
 } | {
     kind: "number";
     value?: number;
+    range?: Range | null;
 } | {
     kind: "truth";
     value?: boolean;
@@ -84,15 +86,16 @@ export type Env = {
  *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it,
  *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
- * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
+ * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
  *   names: ((name: string) => boolean) | null}} StaticBag
  *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
  *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
- *   nested entries hold no evidence, and whether a key that it does not list
+ *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
+ *   does not list, and whether a key that it does not list
  *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
  *   not every name can stand there
  * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
- * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number} | {kind: "truth", value?: boolean}
+ * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number, range?: Range | null} | {kind: "truth", value?: boolean}
  *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
  *   | {kind: "function", param: string, body: any, env: Env, site: VersionSite | null}
  *   | {kind: "pattern", meaning: any} | {kind: "node", bag: () => StaticBag} | {kind: "span"} | {kind: "forest"}
@@ -149,6 +152,21 @@ export declare const SPAN_VALUED: Set<string>;
 export declare const TRUTH_METHODS: Set<string>;
 export declare const BAG_METHODS: Set<string>;
 export declare const STRING_METHODS: Set<string>;
+export type Range = [number, number];
+/**
+ * The inclusive interval of a natural number (docs/notation.md, "Numbers").
+ * @typedef {[number, number]} Range
+ */
+/**
+ * The interval that a value gives a number: the least interval that holds
+ * each of its numbers. A known number gives its own value, and a number
+ * of no known interval gives all naturals. Null where the value holds no
+ * number yet, as a payload before the fixed point of the rule bags
+ * reaches it.
+ * @param {Value} value
+ * @returns {Range | null}
+ */
+export declare function rangeOf(value: Value): Range | null;
 export type SupplyEnv = {
     document?: string;
     names: Map<string, {

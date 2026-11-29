@@ -29952,15 +29952,16 @@
    *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it,
    *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
    * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
-   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
+   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
    *   names: ((name: string) => boolean) | null}} StaticBag
    *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
    *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
-   *   nested entries hold no evidence, and whether a key that it does not list
+   *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
+   *   does not list, and whether a key that it does not list
    *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
    *   not every name can stand there
    * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
-   * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number} | {kind: "truth", value?: boolean}
+   * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number, range?: Range | null} | {kind: "truth", value?: boolean}
    *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
    *   | {kind: "function", param: string, body: any, env: Env, site: VersionSite | null}
    *   | {kind: "pattern", meaning: any} | {kind: "node", bag: () => StaticBag} | {kind: "span"} | {kind: "forest"}
@@ -30184,6 +30185,33 @@
       const children = Object.entries(node).filter(([key, value]) => key !== "at" && value && typeof value === "object").map(([, value]) => value);
       for (let index = children.length - 1; index >= 0; index--) pending.push(children[index]);
     }
+  }
+
+  /**
+   * The inclusive interval of a natural number (docs/notation.md, "Numbers").
+   * @typedef {[number, number]} Range
+   */
+
+  /**
+   * The interval that a value gives a number: the least interval that holds
+   * each of its numbers. A known number gives its own value, and a number
+   * of no known interval gives all naturals. Null where the value holds no
+   * number yet, as a payload before the fixed point of the rule bags
+   * reaches it.
+   * @param {Value} value
+   * @returns {Range | null}
+   */
+  function rangeOf(value) {
+    /** @type {Range | null} */
+    let range = null;
+    for (const possibility of value) {
+      /** @type {Range | null} */
+      const own = possibility.kind !== "number" ? (possibility.kind === "unknown" ? [0, Infinity] : null)
+        : typeof possibility.value === "number" ? [possibility.value, possibility.value]
+        : possibility.range === null ? null : possibility.range ?? [0, Infinity];
+      if (own) range = range ? [Math.min(range[0], own[0]), Math.max(range[1], own[1])] : own;
+    }
+    return range;
   }
 
   /**
@@ -31107,11 +31135,14 @@
      * @returns {Value}
      */
     comparison(node, env) {
-      if (node.op !== "≅" && node.op !== "≇") {
-        this.evaluate(node.left, env);
-        this.evaluate(node.right, env);
-      }
-      return node.op === "+" ? [{ kind: "number" }] : truthOf(undefined);
+      if (node.op === "≅" || node.op === "≇") return truthOf(undefined);
+      const left = this.evaluate(node.left, env);
+      const right = this.evaluate(node.right, env);
+      if (node.op !== "+") return truthOf(undefined);
+      // A sum adds the endpoints of the intervals of its operands
+      // (docs/notation.md, "Numbers").
+      const a = rangeOf(left), b = rangeOf(right);
+      return [{ kind: "number", range: a && b ? [a[0] + b[0], a[1] + b[1]] : null }];
     }
 
     /**
@@ -31298,6 +31329,13 @@
         // those that nodes give.
         if ((possibility.kind === "span" || possibility.kind === "forest") && BAG_METHODS.has(name)) {
           results.push([{ kind: "bag", bag: openBag(NONE, KEY_SET_METHODS.has(name), viewNames(name)) }]);
+          continue;
+        }
+        // A cap maps each endpoint of the interval to its minimum with the cap.
+        if (possibility.kind === "number" && name === "at-most") {
+          const cap = Number(node.args?.[0]?.integer);
+          const range = rangeOf([possibility]);
+          results.push([{ kind: "number", range: range && Number.isFinite(cap) ? [Math.min(range[0], cap), Math.min(range[1], cap)] : range }]);
           continue;
         }
         if (possibility.kind === "string" && name === "ngrams") {
@@ -31644,6 +31682,10 @@
     const results = [];
     if (!known) {
       if (!bag.open || bag.names && !bag.names(key)) return truthOf(false);
+      // A number that the stage before publishes keeps the interval of its
+      // writers there (docs/notation.md, "Numbers").
+      const range = bag.numberRanges?.get(key);
+      if (range) return [{ kind: "number", range }];
       return unknown(bag.foreign ? "foreign" : "open");
     }
     if (known.absent || !known.states.length) results.push(truthOf(false));
@@ -40832,6 +40874,8 @@
       this.bags = new Map();
       /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
       this.firstStage = false;
+      /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
+      this.inputRanges = new Map();
       /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
       this.stagedDelimiters = [];
       /** @type {{receiver: any, env: {self: VersionSite | null, document: string | undefined}, label: {name: string, scope: string}}[]} the classifier tables that wait for the invocation */
@@ -41058,8 +41102,8 @@
     ruleBags(rules) {
       /** @type {Map<string, RuleBag>} */
       const bags = new Map();
-      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false, held: new Map() });
-      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true, held: new Map() });
+      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false, held: new Map(), ranges: new Map() });
+      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true, held: new Map(), ranges: new Map() });
       this.bags = bags;
       // The types only grow, so the loop ends. A bound keeps a cycle of
       // copies from running long, and then every bag is open.
@@ -41068,6 +41112,8 @@
         for (const name of this.definitions.ordinary.keys()) {
           const bag = bags.get(name);
           if (!bag) continue;
+          /** @type {Map<string, import("./static.js").Range>} the intervals of the stored numbers in this pass */
+          const ranges = new Map();
           for (const { rule, alternative } of this.definitions.entries(name)) {
             const next = toRuleBag(this.nodeBag(rule, alternative));
             // A key that this alternative lists takes an unknown state only
@@ -41082,6 +41128,10 @@
               bag.held.set(key, level);
               changed = true;
             }
+            for (const [key, range] of next.ranges) {
+              const known = ranges.get(key);
+              ranges.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
+            }
             for (const key of new Set([...bag.keys.keys(), ...next.keys.keys()])) {
               const states = next.keys.get(key) ?? new Set(next.open ? ["unknown"] : ["absent"]);
               if (!bag.keys.has(key)) bag.keys.set(key, new Set(before && !states.has("absent") ? ["unknown"] : []));
@@ -41091,6 +41141,15 @@
                 changed = true;
               }
             }
+          }
+          for (const [key, range] of ranges) {
+            const known = bag.ranges.get(key);
+            if (known && range[0] >= known[0] && range[1] <= known[1]) continue;
+            // An interval that still grows after the chains of rules can
+            // settle reads a cycle of rules, so it widens to all naturals.
+            bag.ranges.set(key, !known ? range : round < WIDEN_ROUND ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])]
+              : [range[0] < known[0] ? 0 : known[0], range[1] > known[1] ? Infinity : known[1]]);
+            changed = true;
           }
         }
         if (!changed) break;
@@ -41154,8 +41213,12 @@
         }
         const token = symbol.ref === TOKEN_CAPTURE && this.firstStage ? openBag(NONE, true) : openBag();
         for (const key of ["value", "image"]) token.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
-        // Nested evidence ends at the stage boundary (docs/engine.md, "Static evaluation").
-        if (!this.firstStage) token.foreign = true;
+        // Nested evidence ends at the stage boundary (docs/engine.md, "Static
+        // evaluation"). A number of the stage before keeps its interval.
+        if (!this.firstStage) {
+          token.foreign = true;
+          token.numberRanges = this.inputRanges;
+        }
         return token;
       });
       if (bags.length === 1) return bags[0];
@@ -41350,6 +41413,7 @@
         }
       }
       this.ruleBags(rules);
+      this.storedNumbers(rules);
       for (const { rule, document } of rules) {
         if (!rule.instance) compoundUses(rule, document, this.evaluator);
       }
@@ -41850,7 +41914,9 @@
      * the instances with their arguments included, and of the final stage
      * defaults. A splat gives the effective entries of its value by the
      * version that the use selects. The states are a union over these
-     * writers, so they over-approximate the interface.
+     * writers, so they over-approximate the interface. A key that every node
+     * that the stage can publish holds on every route is never absent
+     * (docs/engine.md, "Static evaluation").
      * @param {Map<string, Set<string>> | null} input the states of the input keys
      */
     outputStates(input) {
@@ -41896,7 +41962,42 @@
         }
       };
       for (const { term, self } of terms) if (term?.bag) entries(term.bag, self);
+      for (const [key, known] of states) if (known.has("absent") && this.publishedCertain(key)) known.delete("absent");
       return states;
+    }
+
+    /**
+     * Whether every node that the stage can publish holds a key, valued or
+     * bare, on every route: the node of each alternative of a rule with a bare
+     * %emit, after all its layers, and each braced item and insertion, by an
+     * unconditional write of its term. A template, a gate and a guard make
+     * the answer false.
+     * @param {string} key
+     * @returns {boolean}
+     */
+    publishedCertain(key) {
+      let published = false;
+      for (const { records } of this.definitions.definitions()) {
+        for (const { rule } of records) {
+          if (!rule.emit) continue;
+          if (rule.params || rule.instance) return false;
+          const items = rule.emit.items ?? [];
+          if (!items.length) {
+            for (const alternative of rule.alternatives ?? []) {
+              published = true;
+              const known = this.nodeBag(rule, alternative).keys.get(key);
+              if (!known || known.absent || !known.states.length) return false;
+            }
+            continue;
+          }
+          for (const item of items) {
+            published = true;
+            if (item.gates?.length || item.guard || !item.term) return false;
+            if (!item.term.bag.some((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key) && !entry.guard && !entry.gates.length)) return false;
+          }
+        }
+      }
+      return published;
     }
 
     /**
@@ -42139,6 +42240,47 @@
         const keys = entry.kind === "write" ? entry.keys : entry.kind === "bare" ? [entry.key] : [];
         for (const key of keys) {
           if (key.startsWith("_")) throw located(`a constructor cannot write the engine key ${key}`, document, entry.at);
+        }
+      }
+    }
+
+    /**
+     * The interval of each key that holds only numbers in the bags of the
+     * stage, which the next stage reads as the interval of that payload.
+     * @returns {Map<string, import("./static.js").Range>}
+     */
+    outputRanges() {
+      /** @type {Map<string, import("./static.js").Range>} */
+      const out = new Map();
+      const mixed = new Set();
+      for (const bag of this.bags.values()) {
+        for (const [key, types] of bag.keys) if ([...types].some(type => type !== "number" && type !== "absent")) mixed.add(key);
+        for (const [key, range] of bag.ranges ?? []) {
+          const known = out.get(key);
+          out.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
+        }
+      }
+      for (const key of mixed) out.delete(key);
+      return out;
+    }
+
+    /**
+     * A stored number must stay within 0 through 255 on every route
+     * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
+     * comes from its possible writers, recursive steps included. A key whose
+     * interval passes 255, or grows without a bound, fails at its writer.
+     * @param {{rule: any, document: string}[]} rules
+     */
+    storedNumbers(rules) {
+      for (const { rule, document } of rules) {
+        const range = this.bags.get(rule.name)?.ranges;
+        if (!range) continue;
+        for (const [key, [low, high]] of range) {
+          if (low >= 0 && high <= 255) continue;
+          const writer = [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)]
+            .flatMap(term => term?.bag ?? []).find((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key));
+          throw located(high === Infinity ? `the stored number ${key} can grow without a bound` : `the stored number ${key} can pass 255`,
+            document, writer?.at ?? rule.at);
         }
       }
     }
@@ -42936,7 +43078,7 @@
    */
   function toRuleBag(bag) {
     /** @type {RuleBag} */
-    const out = { keys: new Map(), open: bag.open, held: new Map() };
+    const out = { keys: new Map(), open: bag.open, held: new Map(), ranges: new Map() };
     for (const [key, known] of bag.keys) {
       /** @type {Set<string>} */
       const states = new Set();
@@ -42953,12 +43095,21 @@
             const level = possibility.kind === "bag" ? evidenceLevel(possibility.bag) : NONE;
             if (level > (out.held.get(key) ?? NONE)) out.held.set(key, level);
           }
+          // A stored number keeps the least interval of its writers.
+          const range = payload.some(possibility => possibility.kind === "number") ? rangeOf(payload.filter(possibility => possibility.kind === "number")) : null;
+          if (range) {
+            const known = out.ranges.get(key);
+            out.ranges.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
+          }
         }
       }
       out.keys.set(key, states);
     }
     return out;
   }
+
+  /** The pass of the fixed point of the rule bags after which a growing interval widens. */
+  const WIDEN_ROUND = 16;
 
   /**
    * Whether a bag can hold an engine membership without evidence: HELD where
@@ -42989,7 +43140,9 @@
         else if (type === "unknown") states.push({ kind: "unknown", document: undefined, at: undefined });
         else {
           const level = bag.held.get(key) ?? NONE;
-          states.push({ kind: "valued", payload: () => [type === "bag" && level !== NONE ? { kind: "bag", bag: openBag(level) } : typePossibility(type)], document: undefined, at: undefined });
+          // A stored number has the interval of its writers, or no value yet.
+          const number = type === "number" ? { kind: /** @type {const} */ ("number"), range: bag.ranges?.get(key) ?? null } : null;
+          states.push({ kind: "valued", payload: () => [number ?? (type === "bag" && level !== NONE ? { kind: "bag", bag: openBag(level) } : typePossibility(type))], document: undefined, at: undefined });
         }
       }
       out.keys.set(key, { states, absent: types.has("absent") });
@@ -43333,7 +43486,7 @@
     "tokens-after-first", "starts-input", "ends-input", "followed-by", "preceded-by", "source-text", "decomposed-source-text"]);
 
   /**
-   * @typedef {{keys: Map<string, Set<string>>, open: boolean, held: Map<string, import("./static.js").Permission>}} RuleBag
+   * @typedef {{keys: Map<string, Set<string>>, open: boolean, held: Map<string, import("./static.js").Permission>, ranges: Map<string, import("./static.js").Range>}} RuleBag
    * The type of a bag: for each key, its possible states and payload types.
    */
 
@@ -44379,6 +44532,8 @@
       let inputStates = null;
       /** @type {((name: string) => boolean) | null} the names that the final mask of the stage before can hold */
       let previousMask = null;
+      /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
+      let previousRanges = new Map();
       const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
       const stages = spliced.stages.map(({ stage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
@@ -44416,6 +44571,7 @@
         const definitions = new Definitions(written, stageConstants, stageDirectives.map(({ directive }) => directive));
         const checker = new StageCheck(stageConstants, definitions);
         checker.firstStage = inputStates === null;
+        checker.inputRanges = previousRanges;
         // A name of $INPUTS: a caller key or a supported engine membership in
         // the first stage, and a key of the final mask of the stage before
         // in a later one.
@@ -44566,6 +44722,7 @@
         definitions.nameInstances(made.probe?.instances, origins);
         inputStates = checker.outputStates(previousStates);
         previousMask = maskNames(definitions.evaluator, stageConstants.get("OUTPUTS"));
+        previousRanges = checker.outputRanges();
         // A proof that waits for nothing fails at load, and one that reads
         // $INPUTS or a gate gets its verdict before recognition
         // (docs/engine.md, "Static evaluation").
