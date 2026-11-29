@@ -539,7 +539,8 @@ export declare class StaticEvaluator {
      */
     list(items: any[], env: Env): Possibility;
     /**
-     * A comparison or a sum, known where its operands are.
+     * The type of a comparison or a sum. Closed operands take the runtime
+     * operators (exact), so this path gives the type alone.
      * @param {any} node
      * @param {Env} env
      * @returns {Value}

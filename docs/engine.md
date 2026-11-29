@@ -458,7 +458,7 @@ The lexical grammar performs no name lookup. Its string tokens retain their esca
 
 ### Engine-tag provenance
 
-A stored engine membership needs evidence from an input token or a derived observation with that membership. The loader traces this evidence through aliases, constants, functions, copies, selection, splats and inheritance. An equal key set can carry different evidence.
+A stored engine membership needs evidence from an input token or a derived observation with that membership. The loader gives each supported engine name on each route one of three states: absent, bare with evidence, or bare without evidence. It checks each entry that can win on a node after all the layers of its constructor, as "Static evaluation" in §2 says. An equal key set can carry different evidence.
 
 A grammar can name a supported engine key in a mask and can delete it. These operations create no stored membership. For example, `$x.select({_Script_Latin})` retains the membership only if it exists on `$x`. A splat of `$INPUTS` into `$OUTPUTS` grants permissions without adding those memberships to a token.
 
@@ -558,7 +558,7 @@ The loader reports duplicate definitions and missing predecessor versions at the
 
 ### Classification
 
-Check each closed receiver of `.classify` after resolving its version and gates. Check references against the possible names over versions of this table. Reject an unknown target. Mentioning a name only in a reference or deletion does not declare it. A known target removed by a gate or deletion contributes nothing.
+Check each closed receiver of `.classify` after resolving its version and gates. Check references against the vocabulary of the receiver: the names that a possible supplier of the receiver expression gives ("Static evaluation"). Reject an unknown target. Mentioning a name only in a reference or deletion does not declare it. A known target removed by a gate or deletion contributes nothing.
 
 Each effective class entry needs a string, list of strings or key set of references. An unconditional bare class entry fails loading. A gated bare entry fails only in a specialization that retains it. Only an explicit classification lookup follows class references. Giving a token `UI` outside the lexicon adds no `Indicator` key.
 
@@ -568,7 +568,7 @@ Build an inverse index from each exact string to its directly matching keys. For
 
 A seeded cycle yields each reachable key once. Return bare keys regardless of the case of their names. A class such as `BAI` can hold a list of spellings. Duplicate spellings or paths cannot produce duplicate result keys.
 
-Build once per effective table, including gate outcomes. Index construction takes expected linear work in spelling bytes, membership entries, classes and reference edges with collision-safe hashing. For an uncached lookup, count hashing the string, visiting seeded classes and scanning their reachable edges. Charge ordering the result separately during serialization. Cache a result under the exact table and spelling.
+Build once per effective table and vocabulary, including gate outcomes. Index construction takes expected linear work in spelling bytes, membership entries, classes and reference edges with collision-safe hashing. For an uncached lookup, count hashing the string, visiting seeded classes and scanning their reachable edges. Charge ordering the result separately during serialization. Cache a result under the exact table and spelling.
 
 Do not scan every lexicon row for every token. Materializing every transitive answer can require quadratic space. A memory bound can evict cached answers without changing them.
 
@@ -627,6 +627,32 @@ The loading paths use the following positions. The table names the entry points 
 | Bound values | `checkValueUses`, `checkRangeUses`, `resolvePatterns` | `check_value_uses`, `check_range_uses`, `with_values` | `checkValueUses`, resolver walks | `check_value_uses`, `check_scalar_uses`, substitution | The declaration's ordered part records survive resolution and pattern evaluation. |
 | Final substitution | `resolveConstants` | `_Constants.resolve`, `_resolve_tests` | Resolver walks after `resolveConstants` | Substitution helpers after `check_rule` | Existing source ownership survives replacement by a bound value. This path creates no later inspection slot. |
 | Deferred ranked-definition problems | `emissionUsers`, pending templates | `deferred_emissions`, `template_deferred` | Deferred emission and template lists | Deferred ordinary and template lists | The original source key, within the separate ordinary or template phase. |
+
+### Static evaluation
+
+The loader answers a question about a grammar before any input arrives where the written grammar fixes the answer. This section states what such a static answer guarantees and when each check runs.
+
+The loader stitches each stage first. It splices the includes, edits and replacements, and then it evaluates every constant in the stitched stage. A self-use of a constant reads the version before it. Every other use reads the final version. A document cache holds only the written records of a document, so a redefinition in a later document reaches every read.
+
+Closed data reads only constants and literals. The loader gives it the exact value that the runtime operators give, with no input. A read of `$INPUTS` or of a feature gate waits for the invocation. An evaluation that fails gives no value at load, and its failure waits for the demand that reaches it.
+
+Each check of an operation takes every combination of the possible types of its operands. One type that fits does not hide another. For example, a key that holds a string on one route and a list on another fails a comparison with a string. A closed test of a conditional selects the type of its branch. A test that fails joins the types of both branches.
+
+Each check takes its phase from its written dependencies, before any simplification. A check that reads no input and no gate fails at load. A check that reads `$INPUTS`, a gate of its stage or a payload that the stage before published waits for the invocation. The stage decides it before recognition. A fault that every invocation shares keeps this phase too. A key of a bag takes the phase of the writer that wins it. So a later write that always wins does not wait.
+
+Each invocation has its own static answers. The stage keeps them by the input interface and the feature gates. A constant that waits gets its exact value in the recognizer of each invocation. Where that value has no literal form, a recognizer read of it gets a precise refusal at the invocation.
+
+An ordinary key of a first-stage token is absent or bare. Its read has the type truth at load, for literal text and for every valid batch of caller tokens.
+
+The output mask and the stage defaults have their roles in their final versions. Publication reads the final mask, and each member that it gives must be bare. The final defaults must be a function of a node. An earlier version gets only the ordinary checks of its expressions.
+
+A reference of a classifier needs a possible supplier of its receiver. The supplier query is an upper bound before gates, guards and deletions. It follows every version of a constant and the result bodies of a call. It also follows the writers of a property, both branches of a conditional, splats, copies, selections, key views, set operations and list unions. In the first stage, `$INPUTS` supplies a legal caller key or a supported engine membership. In a later stage it supplies a key of the final mask of the stage before. A name inside a reference payload supplies nothing. The loader checks the effective entries of a closed receiver against that vocabulary, each in the phase of the writer that wins it. A table that a parse occurrence gives gets a precise refusal.
+
+Each engine membership on a node needs evidence. An input token and a node give evidence. A literal name, a permission set and closed data give none. A copy, a splat, a key view and a selection keep the evidence of their source. A union and an intersection have evidence where an operand that holds the key has it. A difference keeps the evidence of its left side. At the stage boundary, the entries inside a published payload lose their evidence. The top-level memberships of a token keep it.
+
+A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. A computed split, a call and a query are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
+
+The test suite runs an oracle beside the engine. In a run of the oracle, each concrete engine entry carries an evidence bit by the rules above. The oracle fails the run where a node receives an engine membership without evidence.
 
 ### 2.1 Ranked choice validation
 
@@ -1247,7 +1273,7 @@ A partial or complete chart item carries the observations that reachable early r
 
 A possible reader does not force an observation. A port can retain a deferred value or failure with its location. Looking up a chart key never reports a dormant failure. Only the active reader that reaches it reports it. Cold and warm caches must agree.
 
-Evaluate a condition at its first ready step. A bound node is true even at zero width. A shared term or condition sees false for a presence test of a capture declared only on another alternative. A span uses only its original input window for truth. A bag truth test demands presence alone. A forest truth test demands eligibility alone. [Expression truth rules](notation.md#expressions) list all conversions.
+Evaluate a condition at its first ready step. A clause that reads neither a capture nor the current rule runs at prediction. A clause that reads the current rule waits for its observation. Clauses that become ready together run in written order. Within a clause, the reached operands run from left to right. A bound node is true even at zero width. A shared term or condition sees false for a presence test of a capture declared only on another alternative. A span uses only its original input window for truth. A bag truth test demands presence alone. A forest truth test demands eligibility alone. [Expression truth rules](notation.md#expressions) list all conversions.
 
 Keep bindings from the same proof together. Two advances with pairs (A,B) and (B,A) cannot supply a witness for (A,A). Assign public occurrence IDs during materialization of a selected or displayed reading.
 

@@ -30065,16 +30065,6 @@
     return new Set(value.map(possibility => possibility.kind));
   }
 
-  /**
-   * The one known value of a value, or undefined.
-   * @param {Value} value
-   * @param {string} kind
-   */
-  function known(value, kind) {
-    if (value.length !== 1 || value[0].kind !== kind) return undefined;
-    return /** @type {any} */ (value[0]).value;
-  }
-
   /** @param {Value[]} values @returns {Value} */
   function merge(values) {
     /** @type {Value} */
@@ -30547,8 +30537,8 @@
       }
       if (node.op !== undefined) return this.comparison(node, env);
       if (node.concat) {
-        const parts = node.concat.map((/** @type {any} */ part) => known(this.evaluate(part, env), "string"));
-        return [parts.every((/** @type {any} */ part) => typeof part === "string") ? { kind: "string", value: parts.join("") } : { kind: "string" }];
+        for (const part of node.concat) this.evaluate(part, env);
+        return [{ kind: "string" }];
       }
       if (node.pattern !== undefined || (node.union || node.intersection || node.difference) && patternSetForm(node)) {
         return [{ kind: "pattern", meaning: this.meaning(node, env) }];
@@ -31110,36 +31100,18 @@
     }
 
     /**
-     * A comparison or a sum, known where its operands are.
+     * The type of a comparison or a sum. Closed operands take the runtime
+     * operators (exact), so this path gives the type alone.
      * @param {any} node
      * @param {Env} env
      * @returns {Value}
      */
     comparison(node, env) {
-      if (node.op === "≅" || node.op === "≇") return truthOf(undefined);
-      const left = this.evaluate(node.left, env);
-      const right = this.evaluate(node.right, env);
-      if (node.op === "+") {
-        const a = known(left, "number"), b = known(right, "number");
-        return [typeof a === "number" && typeof b === "number" ? { kind: "number", value: a + b } : { kind: "number" }];
+      if (node.op !== "≅" && node.op !== "≇") {
+        this.evaluate(node.left, env);
+        this.evaluate(node.right, env);
       }
-      const scalar = (/** @type {Value} */ value) => value.length === 1 && "value" in value[0] && value[0].value !== undefined ? value[0].value : undefined;
-      const a = scalar(left), b = scalar(right);
-      if (node.op === "=" || node.op === "≠") {
-        if (a === undefined || b === undefined) return truthOf(undefined);
-        return truthOf(node.op === "=" ? a === b : a !== b);
-      }
-      if (node.op === "∈" || node.op === "∉") {
-        const list = right.length === 1 && right[0].kind === "list" ? right[0].items : null;
-        const values = list?.map(item => scalar(item));
-        if (a === undefined || !values || values.some(value => value === undefined)) return truthOf(undefined);
-        const member = values.includes(a);
-        return truthOf(node.op === "∈" ? member : !member);
-      }
-      if (["<", "≤", ">", "≥"].includes(node.op) && typeof a === "number" && typeof b === "number") {
-        return truthOf(node.op === "<" ? a < b : node.op === "≤" ? a <= b : node.op === ">" ? a > b : a >= b);
-      }
-      return truthOf(undefined);
+      return node.op === "+" ? [{ kind: "number" }] : truthOf(undefined);
     }
 
     /**
@@ -31206,16 +31178,7 @@
       const [leftNode, rightNode] = node.difference;
       const left = this.evaluate(leftNode, env);
       const right = this.evaluate(rightNode, env);
-      if (left.length === 1 && left[0].kind === "list") {
-        const list = left[0];
-        const exclusions = right.length === 1 && right[0].kind === "list" ? right[0].items : [right];
-        const scalar = (/** @type {Value} */ value) => value.length === 1 && "value" in value[0] ? value[0].value : undefined;
-        if (list.items && exclusions && list.items.every(item => scalar(item) !== undefined) && exclusions.every(item => scalar(item) !== undefined)) {
-          const removed = new Set(exclusions.map(scalar));
-          return [{ kind: "list", items: list.items.filter(item => !removed.has(scalar(item))), element: list.element }];
-        }
-        return [{ kind: "list", items: null, element: list.element }];
-      }
+      if (left.length === 1 && left[0].kind === "list") return [{ kind: "list", items: null, element: left[0].element }];
       const a = this.bagOfValue(left), b = this.bagOfValue(right);
       const bag = emptyBag();
       bag.permission = a.permission;
@@ -31309,11 +31272,8 @@
         }
         if (possibility.kind === "list") {
           if (name === "present") results.push(truthOf(possibility.items ? possibility.items.length > 0 : undefined));
-          else if (name === "join") {
-            const separator = node.args?.length ? known(this.evaluate(node.args[0], env), "string") : "";
-            const parts = possibility.items?.map(item => known(item, "string"));
-            results.push([typeof separator === "string" && parts?.every(part => typeof part === "string") ? { kind: "string", value: parts.join(separator) } : { kind: "string" }]);
-          } else if (name === "union") {
+          else if (name === "join") results.push([{ kind: "string" }]);
+          else if (name === "union") {
             const parts = possibility.items ?? [possibility.element];
             const bags = parts.map(part => this.bagOfValue(part));
             const bag = emptyBag();
@@ -31331,11 +31291,7 @@
           continue;
         }
         if (possibility.kind === "string" && name === "split") {
-          const delimiter = known(this.evaluate(node.args[0], env), "string");
-          if (typeof possibility.value === "string" && typeof delimiter === "string" && delimiter !== "") {
-            const pieces = possibility.value.split(delimiter).filter(piece => piece !== "");
-            results.push([{ kind: "list", items: pieces.map(piece => [{ kind: "string", value: piece }]), element: [{ kind: "string" }] }]);
-          } else results.push([{ kind: "list", items: null, element: [{ kind: "string" }] }]);
+          results.push([{ kind: "list", items: null, element: [{ kind: "string" }] }]);
           continue;
         }
         // A span and a forest come from nodes and the input, so their keys are

@@ -676,7 +676,7 @@ A source string starts with a double quote. A dollar sign introduces a capture, 
 
 | Binding, strongest first | Form |
 | --- | --- |
-| Atom, group, conditional | `(condition ? a \| b)` requires parentheses. It evaluates only the selected branch. |
+| Atom, group, conditional | `(condition ? a \| b)` requires parentheses. It evaluates only the selected branch. Both branches need compatible types. A closed test that gives a truth value at load selects the type of its branch, and a closed guard selects its path. |
 | Property, method, map, flatten | `' . ! ↓` apply from left to right. |
 | Concatenation and addition | `++ +` group from the left. |
 | Intersection | `∩` groups from the left. |
@@ -724,7 +724,7 @@ A map evaluates each reached item in order. A list predicate can stop at the fir
 
 `.join()` concatenates strings. `.join(separator)` puts the separator between successive items. An empty list gives the empty string. `.union` combines a list of key sets and gives `{}` for an empty list.
 
-`.split(delimiter)` reads left to right and keeps the nonempty pieces between exact, nonoverlapping matches. An empty delimiter is an error. A literal or constant empty delimiter fails during loading. Evaluation fails if a computed delimiter is empty.
+`.split(delimiter)` reads left to right and keeps the nonempty pieces between exact, nonoverlapping matches. An empty delimiter is an error. A literal or constant empty delimiter fails during loading. Evaluation fails if a computed delimiter is empty. The written form of the delimiter decides its use, after template substitution and before any fold. A string literal or a constant reference, grouped or not, is a literal or constant use. A parameter, the implicit item, a property, a call and an operation are computed uses. A constant that reads `$INPUTS` or a gate gets its check at the invocation.
 
 `.ngrams(width)` lists adjacent runs of Unicode scalars in start order, with overlaps and duplicates. The width is a positive decimal literal with no leading zero. A width greater than the input length in Unicode scalars gives an empty list. The width has no machine-size limit. For example, `"a".ngrams(18446744073709551616)` gives `[]`.
 
@@ -933,7 +933,7 @@ This forms stage fragment uses a `cmavo-shape` whose value is certified as the i
 
 `$LEXICON.classify("ui")` gives `{UI, Indicator}`. The lookup starts with each class that directly contains the string. It adds the classes that refer to those matches until no new key appears. A reference cycle with no direct match contributes nothing. Each matching class appears once, even when repeated spellings or multiple reference paths reach it. Two unconditional direct writes to one key in a constructor are a load error.
 
-Each effective table entry needs a value. An empty list declares a class with no direct strings. The empty string counts as a string member. An unknown reference is a load error. A known name that a gate or deletion removes contributes nothing. A reference or deletion alone cannot declare that name.
+Each effective table entry needs a value. An empty list declares a class with no direct strings. The empty string counts as a string member. A reference needs a possible supplier of the table, over every version that the receiver reads, through aliases, calls, properties, splats and list unions. An unknown reference is a load error. A known name that a gate or deletion removes contributes nothing. A reference or deletion alone cannot declare that name.
 
 A layer can use `%redefine-const $LEXICON {*$LEXICON, PAIhU: "pai'u", A: $LEXICON'A ∖ "ji"}`, where `PAIhU` and `pai'u` are made up. Outside a lookup, a producer supplies each key that its consumers require.
 
@@ -1313,13 +1313,13 @@ Use `%const $OUTPUTS $INPUTS` for a stage that passes on the input permissions. 
 
 The loader infers the input states of the next stage from the possible emitted bags. A key can be absent, bare or valued on different routes. A permission alone adds no supplier. The stitched listing shows the permitted names and inferred types. A producer that supplies class keys outside a lookup supplies each key that later readers require.
 
-An empty `$OUTPUTS` publishes tokens with the two strings alone. A valued entry in that mask is a type error. If `$OUTPUTS` is absent, the stage must be last and finishes with its tree. The loader inspects any `%emit` items in that stage and adds an audit note. The engine does not evaluate those items.
+An empty `$OUTPUTS` publishes tokens with the two strings alone. Publication reads the final version of `$OUTPUTS`, so the loader checks the members that this version gives. A valued member fails at the writer that wins it. An earlier version gets only the ordinary checks of its expressions. The same holds for `$DEFAULTS`: its final version must be a function of a node. If `$OUTPUTS` is absent, the stage must be last and finishes with its tree. The loader inspects any `%emit` items in that stage and adds an audit note. The engine does not evaluate those items.
 
 A read of a ready key can serve recognition. A read of verbatim text or a binding available only after choice is late. A late dependency in recognition fails before parsing. See [engine recognition](engine.md#4-recognition) for proofs, cycles and error order.
 
 ### Errors before recognition
 
-The loader examines all written forms for syntax and scope errors, including skipped entries. It inspects closed types before specialization. It inspects types that depend on features or input in each affected stage.
+The loader examines all written forms for syntax and scope errors, including skipped entries. It inspects closed types before specialization. It inspects types that depend on features or input in each affected stage. A check that reads no input and no gate fails at load. One that reads them fails before recognition in each invocation that the fault reaches (engine "Static evaluation").
 
 A value read must have a value on every route that reaches it. A key with only a permission cannot supply one. An emitted occurrence needs both string keys after any copies, overrides or deletions.
 
