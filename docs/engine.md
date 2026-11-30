@@ -656,11 +656,11 @@ A reference of a classifier needs a possible supplier of its receiver. The suppl
 
 Each engine membership on a node needs evidence. An input token and a node give evidence. A literal name, a permission set and closed data give none. A copy, a splat, a key view and a selection keep the evidence of their source. A union and an intersection have evidence where an operand that holds the key has it. A difference keeps the evidence of its left side. At the stage boundary, the entries inside a published payload lose their evidence. The top-level memberships of a token keep it.
 
-A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. A computed split, a call and a query are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
+A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. The fold names each safe form, and every other form stays. A computed split, a call, a query and a constant reference are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
 
 A proof can pass a work limit of the loader: the steps of the static evaluation of a stage, the passes of its rule bags or the template instances that it discovers. Then the loader gives a precise refusal that names the proof, its count and the limit. A limit never gives a grammar error, and the count never depends on time.
 
-The test suite runs an oracle beside the engine. In a run of the oracle, each concrete engine entry carries an evidence bit by the rules above. The oracle fails the run where a node receives an engine membership without evidence.
+The test suite runs an oracle beside the engine. In a run of the oracle, each concrete engine entry carries an evidence bit by the rules above. The oracle fails the run where a node receives an engine membership without evidence. It also checks the signature of each comparison that the run evaluates, on the concrete types of its operands. The engine reports each phase that it enters and leaves, so a test reads the phase that fails from the run itself.
 
 ### 2.1 Ranked choice validation
 

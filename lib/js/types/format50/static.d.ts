@@ -125,19 +125,6 @@ export type Obligation = {
  */
 /** @param {string} reason @returns {Value} */
 export declare const unknown: (reason: string) => Value;
-/** The comparisons whose operands need one type, a list or key sets. */
-export declare const COMPARED: Set<string>;
-/**
- * The fault of a comparison or a sum on the possible types of its operands
- * (docs/engine.md, "Static evaluation"): each combination of the known
- * types must fit the signature. One type that fits and another that does
- * not is a fault. An unknown type takes no part.
- * @param {string} op
- * @param {Set<string>} left
- * @param {Set<string>} right
- * @returns {string | undefined}
- */
-export declare function comparisonFault(op: string, left: Set<string>, right: Set<string>): string | undefined;
 /** The answer of a static question that waits for the invocation of the stage. */
 export declare const WAITS: "waits";
 /**
@@ -378,6 +365,15 @@ export declare class StaticEvaluator {
      */
     applyFunction(fn: Value, argument: Value): Value;
     /**
+     * Counts one step of the static evaluation of the stage, which the
+     * evaluation and the supplier query share. A proof past the limit is a
+     * precise refusal that names the count and the limit (docs/engine.md,
+     * "Static evaluation").
+     * @param {any} node
+     * @param {string | undefined} document
+     */
+    step(node: any, document: string | undefined): void;
+    /**
      * Evaluates an expression record in an environment.
      * @param {any} node
      * @param {Env} env
@@ -536,10 +532,10 @@ export declare class StaticEvaluator {
      * @param {any} node
      * @param {SupplyEnv} env
      * @param {string} name
-     * @param {Set<any>} [active] the expressions under way, which a cycle reads as no supplier
+     * @param {Set<string>} [active] the queries under way, each an expression with its bindings, which a cycle reads as no supplier
      * @returns {boolean}
      */
-    supplies(node: any, env: SupplyEnv, name: string, active?: Set<any>): boolean;
+    supplies(node: any, env: SupplyEnv, name: string, active?: Set<string>): boolean;
     /**
      * @param {any} node
      * @param {SupplyEnv} env
@@ -557,6 +553,22 @@ export declare class StaticEvaluator {
      * @returns {{node: any, env: SupplyEnv}[]}
      */
     callBodies(node: any, env: SupplyEnv): {
+        node: any;
+        env: SupplyEnv;
+    }[];
+    /**
+     * The bodies of a function expression for one actual: an inline function,
+     * or each callable version of a function constant and of the aliases
+     * that it follows. The actual is bound to the parameter and as the item.
+     * @param {any} fn
+     * @param {SupplyEnv} env
+     * @param {{node: any, env: SupplyEnv} | undefined} actual
+     * @returns {{node: any, env: SupplyEnv}[]}
+     */
+    functionBodies(fn: any, env: SupplyEnv, actual: {
+        node: any;
+        env: SupplyEnv;
+    } | undefined): {
         node: any;
         env: SupplyEnv;
     }[];
@@ -1047,8 +1059,9 @@ export declare function readKey(bag: StaticBag, key: string): Value;
  * @param {StaticBag} bag
  * @param {StaticBag} source
  * @param {boolean} conditional
+ * @param {any} [entry] the splat that applies the source, which the states of its remainder name
  */
-export declare function overlay(bag: StaticBag, source: StaticBag, conditional: boolean): void;
+export declare function overlay(bag: StaticBag, source: StaticBag, conditional: boolean, entry?: any): void;
 /**
  * The place that a diagnostic gives a state: the use of a constant that
  * leads to it, or else the place that writes it.

@@ -67,6 +67,10 @@ export type StageData = {
      * constant name or its closed expression
      */
     vocabulary?: (receiver: any, scope?: any) => Vocabulary | undefined;
+    /**
+     * the name of the stage, which a report of the oracle names
+     */
+    stageName?: string;
 };
 export type Vocabulary = {
     scope: string;
@@ -83,6 +87,7 @@ export type Vocabulary = {
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
  * @property {(receiver: any, scope?: any) => Vocabulary | undefined} [vocabulary] the vocabulary of a receiver of .classify, by its
  *   constant name or its closed expression
+ * @property {string} [stageName] the name of the stage, which a report of the oracle names
  */
 /**
  * @typedef {{scope: string, has: (name: string) => boolean}} Vocabulary the names that a possible supplier of a receiver of
@@ -217,6 +222,15 @@ export declare class Evaluator {
      */
     string(node: any, scope: any): any;
     /**
+     * Reports to the oracle a comparison whose concrete operands do not fit
+     * its signature (signatures.js).
+     * @param {any} node
+     * @param {any} scope
+     * @param {any} left
+     * @param {any} right
+     */
+    signature(node: any, scope: any, left: any, right: any): void;
+    /**
      * @param {any} node
      * @param {any} scope
      * @returns {any}
@@ -331,6 +345,12 @@ export declare function isPayload(value: any): boolean;
  * @returns {any}
  */
 export declare function equal(left: any, right: any): any;
+/**
+ * The kind of a concrete value, as the static evaluator names the kinds.
+ * @param {any} value
+ * @returns {string}
+ */
+export declare function runtimeKind(value: any): string;
 /** @param {any} value */
 export declare function describe(value: any): "a bag" | "a function" | "a list" | "a node" | "a number" | "a span" | "a string" | "a truth value" | "a value";
 /**

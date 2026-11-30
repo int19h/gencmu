@@ -289,7 +289,7 @@ export declare class WorkBudget extends Error {
  * @param {number} [steps]
  */
 export declare function countWork(work: WorkCounts, kind: WorkKind, steps?: number): void;
-/** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, skipInstallations50: boolean, limits50: {steps?: number, passes?: number, instances?: number} | null}} */
+/** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null, skipInstallations50: boolean, limits50: {steps?: number, passes?: number, instances?: number} | null}} */
 export declare const hooks: {
     diagnosticMessage: ((node: import("./types.js").DerivationRule, recipe: import("./types.js").Recipe) => void) | null;
     boundaryAdmission: ((splits: any[], chart: any) => void) | null;
@@ -308,6 +308,7 @@ export declare const hooks: {
     memoHit: ((key: string, alignedActive: number) => void) | null;
     alignedQuery: ((change: number) => void) | null;
     oracle50: ((check: any) => void) | null;
+    phase50: ((event: PhaseEvent) => void) | null;
     skipInstallations50: boolean;
     limits50: {
         steps?: number;
@@ -323,3 +324,26 @@ export declare const hooks: {
  * @returns {boolean}
  */
 export declare function fault(name: string, site?: string): boolean;
+export type PhaseEvent = {
+    phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication";
+    stage: string | null;
+    edge: "enter" | "exit";
+    failed?: boolean;
+};
+/**
+ * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean}} PhaseEvent
+ *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed
+ */
+/**
+ * Runs one phase of the format 50 engine, and reports its entry and its
+ * exit to hooks.phase50. The exit says whether the phase failed, by an
+ * exception or by a failure that the run returns (docs/engine.md, "Failure
+ * order").
+ * @template T
+ * @param {PhaseEvent["phase"]} phase
+ * @param {string | null} stage
+ * @param {() => T} run
+ * @param {(value: T) => boolean} [failed] whether a returned value is a failure
+ * @returns {T}
+ */
+export declare function inPhase<T>(phase: PhaseEvent["phase"], stage: string | null, run: () => T, failed?: (value: T) => boolean): T;

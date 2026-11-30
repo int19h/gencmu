@@ -683,7 +683,7 @@
   },
   "input": "x",
   "outcome": {
-   "load": "p.md:5:30: stage main: a ranking step requires a pattern"
+   "load": "p.md:5:30: stage main: a ranking step requires an exact local node pattern"
   }
  },
  {

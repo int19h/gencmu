@@ -85,13 +85,6 @@ export declare class StageCheck {
         feature: string;
         negated: boolean;
     }[]): Proof;
-    /**
-     * The last entry of a bag that can write value and whose gates hold, or
-     * WAITS where a gate that waits can make another entry win.
-     * @param {any[]} bag
-     * @returns {any}
-     */
-    lastValueWriter(bag: any[]): any;
     /** The written value of the final version of the stage defaults, if any. */
     defaultsValue(): any;
     /**
@@ -367,8 +360,20 @@ export declare class StageCheck {
      * Whether the stage defaults give each node the join of the values of
      * its input tokens, as `value: $n.span.tokens!'value.join()`.
      */
-    defaultsJoinInput(): "waits" | boolean;
-    defaultsJoinChildren(): "waits" | boolean;
+    defaultsJoinInput(): Proof;
+    /**
+     * Whether the stage defaults give each node the join of the values of
+     * its children, as `value: $n.children!'value.join()`.
+     */
+    defaultsJoinChildren(): Proof;
+    /**
+     * Whether every possible winner of value in the final stage defaults is a
+     * join of one form, by the transfer of the static evaluator, or WAITS
+     * where a winner depends on the invocation.
+     * @param {(join: any, node: string) => boolean} form whether the receiver of a .join() is the form, for the parameter of the defaults
+     * @returns {Proof}
+     */
+    defaultsJoin(form: (join: any, node: string) => boolean): Proof;
     /**
      * @param {any} term
      * @param {any} rule
@@ -535,16 +540,6 @@ export declare class StageCheck {
         scope: string;
     }, supplied: (name: string) => boolean, versionDocument: string | undefined, versionAt: any): void;
     /**
-     * Whether a splat of a statement can give the key value, as the static
-     * evaluator gives its source: an entry for value with some state, or keys
-     * that the source does not list and that can hold values. A key set gives
-     * its keys bare presence, which the string requirement checks. A tag
-     * argument of an instance adds its own key, which is a tag.
-     * @param {any} node
-     * @param {string | undefined} document
-     */
-    splatMayWriteValue(node: any, document: string | undefined): "waits" | boolean;
-    /**
      * The checks of the stage over the static evaluator of one invocation,
      * which give the proofs that wait for it.
      * @param {StaticEvaluator} evaluator
@@ -626,6 +621,12 @@ export type Constructor = {
     at: any;
     publishes: boolean;
     build: (checker: StageCheck) => import("./static.js").StaticBag;
+};
+export type ValueWinners = {
+    entries: any[];
+    outside: boolean;
+    staged: boolean;
+    lost: boolean;
 };
 export type Proof = boolean | typeof WAITS;
 export type RuleBag = {

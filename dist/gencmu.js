@@ -367,7 +367,7 @@
     if (most !== undefined && counted > most) throw new WorkBudget(`${counted} ${kind}, past the budget of ${most}`);
   }
 
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, skipInstallations50: boolean, limits50: {steps?: number, passes?: number, instances?: number} | null}} */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null, skipInstallations50: boolean, limits50: {steps?: number, passes?: number, instances?: number} | null}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -380,6 +380,9 @@
     // A function that takes the check of each chosen tree of a format 50
     // stage, from format50/oracle.js, or null.
     oracle50: null,
+    // A function that takes each phase that the format 50 engine enters and
+    // leaves (inPhase), or null.
+    phase50: null,
     // Whether the format 50 loader skips its check of engine memberships, so
     // that a fixture of the oracle runs an installation for the oracle to judge.
     skipInstallations50: false,
@@ -401,6 +404,37 @@
     const key = site === "" ? name : `${name}@${site}`;
     hits.set(key, (hits.get(key) || 0) + 1);
     return true;
+  }
+
+  /**
+   * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean}} PhaseEvent
+   *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed
+   */
+
+  /**
+   * Runs one phase of the format 50 engine, and reports its entry and its
+   * exit to hooks.phase50. The exit says whether the phase failed, by an
+   * exception or by a failure that the run returns (docs/engine.md, "Failure
+   * order").
+   * @template T
+   * @param {PhaseEvent["phase"]} phase
+   * @param {string | null} stage
+   * @param {() => T} run
+   * @param {(value: T) => boolean} [failed] whether a returned value is a failure
+   * @returns {T}
+   */
+  function inPhase(phase, stage, run, failed = () => false) {
+    const watch = hooks.phase50;
+    if (!watch) return run();
+    watch({ phase, stage, edge: "enter" });
+    let outcome = true;
+    try {
+      const value = run();
+      outcome = failed(value);
+      return value;
+    } finally {
+      watch({ phase, stage, edge: "exit", failed: outcome });
+    }
   }
 
   // ---- clause-walk.js
@@ -16036,8 +16070,8 @@
         }
         case "split": {
           const value = evaluate(context, receiver, scope);
-          if (value === HALT) return pause(found => splitBy(context, asString(found), args[0], scope));
-          return splitBy(context, asString(value), args[0], scope);
+          if (value === HALT) return pause(found => splitBy(context, asString(found), args[0], scope, term));
+          return splitBy(context, asString(value), args[0], scope, term);
         }
         case NATIVE_PAYLOAD: {
           // The tag of a payload value of format 50, computed from the string.
@@ -16225,21 +16259,32 @@
    * @param {string} string
    * @param {Argument} term the delimiter
    * @param {Scope} scope
+   * @param {any} split the split, whose written site a format 50 bridge keeps
    * @returns {TermValue | Halt}
    */
-  function splitBy(context, string, term, scope) {
+  function splitBy(context, string, term, scope, split) {
     const value = evaluate(context, term, scope);
-    if (value === HALT) return pause((/** @type {TermValue} */ found) => splitOf(string, asString(found)));
-    return splitOf(string, asString(value));
+    if (value === HALT) return pause((/** @type {TermValue} */ found) => splitOf(string, asString(found), split));
+    return splitOf(string, asString(value), split);
   }
 
   /**
    * @param {string} string
    * @param {string} delimiter
+   * @param {any} split the split, whose written site a format 50 bridge keeps
    * @returns {TermValue}
    */
-  function splitOf(string, delimiter) {
-    if (delimiter === "") throw new GencmuError("grammar", "split has an empty delimiter");
+  function splitOf(string, delimiter, split) {
+    if (delimiter === "") {
+      // A split of format 50 names its written site (docs/engine.md,
+      // "Static evaluation").
+      const site = split?.site50;
+      if (site?.at) {
+        throw new GencmuError("grammar", `${site.document}:${site.at[0]}:${site.at[1]}: split has an empty delimiter`,
+          { document: site.document, line: site.at[0], column: site.at[1] });
+      }
+      throw new GencmuError("grammar", "split has an empty delimiter");
+    }
     return { set: splitString(string, delimiter) };
   }
 
@@ -26108,11 +26153,88 @@
     return false;
   }
 
+  // ---- format50/signatures.js
+
+
+  // Method arities from Engine §10, including short map selectors.
+  const zero = [
+    "span", "children", "present", "without-elision", "tokens", "flags", "classes",
+    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
+    "preceding-tokens", "starts-input", "ends-input", "source-text",
+    "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
+  ];
+  const unary = [
+    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
+    "classify", "all", "split", "ngrams", "at-most",
+  ];
+
+  /**
+   * The arity of each of these methods.
+   * @param {string[]} names
+   * @param {number} min
+   * @param {number} max
+   * @returns {[string, {min: number, max: number}][]}
+   */
+  const arity = (names, min, max) => names.map(name => [name, { min, max }]);
+
+  const methods50 = new Map([
+    ...arity(zero, 0, 0),
+    ...arity(unary, 1, 1),
+    ...arity(["any", "join"], 0, 1),
+    ...arity(["followed-by", "preceded-by"], 1, Infinity),
+  ]);
+
+  /**
+   * @param {any} name
+   * @param {any} unicode
+   */
+  function validProperty50(name, unicode) {
+    return typeof name === "string" && (/^(?!.*--)[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
+      (name !== "_Elided" && (unicode ? unicode.canonicalTag(name) === name :
+        Object.hasOwn(PROPERTY_CATALOG.tags, name))));
+  }
+
+  // The signatures of the comparisons, which the runtime does not enforce on
+  // its own: the static evaluator checks them on the possible types of the
+  // operands, and a run of the oracle on the concrete operands of each
+  // demanded use (docs/engine.md, "Static evaluation").
+
+  /** The comparisons whose operands need one type, a list or key sets. */
+  const COMPARED = new Set(["=", "≠", "∈", "∉", "⊆", "⊈"]);
+
+  /**
+   * The fault of a comparison or a sum on the possible types of its operands
+   * (docs/engine.md, "Static evaluation"): each combination of the known
+   * types must fit the signature. One type that fits and another that does
+   * not is a fault. An unknown type takes no part.
+   * @param {string} op
+   * @param {Set<string>} left
+   * @param {Set<string>} right
+   * @returns {string | undefined}
+   */
+  function comparisonFault(op, left, right) {
+    /** @param {Set<string>} types */
+    const known = types => [...types].filter(type => type !== "unknown").map(type => type === "span" ? "string" : type);
+    const [a, b] = [known(left), known(right)];
+    if (op === "=" || op === "≠") {
+      const comparable = new Set(["string", "number", "truth", "bag"]);
+      if (a.some(x => b.some(y => x !== y || !comparable.has(x)))) return `${op} requires comparable operands of one type`;
+    }
+    if (op === "∈" || op === "∉") {
+      if (b.some(type => type !== "list")) return `${op} requires a list on its right`;
+      if (a.some(type => type !== "string" && type !== "number")) return `${op} requires compatible operands`;
+    }
+    if ((op === "⊆" || op === "⊈") && [...a, ...b].some(type => type !== "bag")) return `${op} requires key sets`;
+    if (["<", "≤", ">", "≥", "+"].includes(op) && [...a, ...b].some(type => type !== "number")) return `${op} requires number operands`;
+    return undefined;
+  }
+
   // ---- format50/evaluate.js
   // Evaluates format 50 expressions on a chosen tree (engine §10). The
   // recognizer evaluates the conditions that recognition needs. This module
   // evaluates what runs after the choice: bag terms, the defaults function,
   // emission terms and messages.
+
 
 
 
@@ -26178,6 +26300,7 @@
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
    * @property {(receiver: any, scope?: any) => Vocabulary | undefined} [vocabulary] the vocabulary of a receiver of .classify, by its
    *   constant name or its closed expression
+   * @property {string} [stageName] the name of the stage, which a report of the oracle names
    */
 
   /**
@@ -26543,6 +26666,22 @@
     }
 
     /**
+     * Reports to the oracle a comparison whose concrete operands do not fit
+     * its signature (signatures.js).
+     * @param {any} node
+     * @param {any} scope
+     * @param {any} left
+     * @param {any} right
+     */
+    signature(node, scope, left, right) {
+      const fault = comparisonFault(node.op, new Set([runtimeKind(left)]), new Set([runtimeKind(right)]));
+      if (!fault) return;
+      hooks.oracle50?.({ checked: 1, refused: [], undecided: [], evaluated: [], higher: { checked: 0, refused: 0, undecided: 0 },
+        disagreements: [{ stage: this.stage.stageName ?? "the", kind: "signature", rule: scope?.node?.rule ?? "a comparison", document: scope?.document, at: node.at,
+          detail: `${fault}, and its operands are ${describe(left)} and ${describe(right)}` }] });
+    }
+
+    /**
      * @param {any} node
      * @param {any} scope
      * @returns {any}
@@ -26563,6 +26702,9 @@
       const left = this.evaluate(node.left, scope);
       /** @type {any} */
       const right = this.evaluate(node.right, scope);
+      // A run of the oracle checks the signature of the comparison on its
+      // concrete operands, where the runtime gives an answer for any types.
+      if (hooks.oracle50 && (COMPARED.has(node.op) || ORDERED.has(node.op))) this.signature(node, scope, left, right);
       switch (node.op) {
         case "=": return equal(left, right);
         case "≠": return !equal(left, right);
@@ -27029,6 +27171,26 @@
       return a.length === b.length && a.every((key, index) => key === b[index]);
     }
     return left === right;
+  }
+
+  /** The comparisons and the sum, whose operands need numbers. */
+  const ORDERED = new Set(["<", "≤", ">", "≥", "+"]);
+
+  /**
+   * The kind of a concrete value, as the static evaluator names the kinds.
+   * @param {any} value
+   * @returns {string}
+   */
+  function runtimeKind(value) {
+    if (typeof value === "string") return "string";
+    if (typeof value === "number") return "number";
+    if (typeof value === "boolean") return "truth";
+    if (value instanceof Fn) return "function";
+    if (value instanceof Span) return "span";
+    if (value instanceof Bag) return "bag";
+    if (value instanceof Occurrence) return "node";
+    if (Array.isArray(value)) return "list";
+    return "unknown";
   }
 
   /** @param {any} value */
@@ -27688,47 +27850,6 @@
 
   /** @internal */
   const recordKinds50 = Object.keys(recordTable50);
-
-  // ---- format50/signatures.js
-
-
-  // Method arities from Engine §10, including short map selectors.
-  const zero = [
-    "span", "children", "present", "without-elision", "tokens", "flags", "classes",
-    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
-    "preceding-tokens", "starts-input", "ends-input", "source-text",
-    "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
-  ];
-  const unary = [
-    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
-    "classify", "all", "split", "ngrams", "at-most",
-  ];
-
-  /**
-   * The arity of each of these methods.
-   * @param {string[]} names
-   * @param {number} min
-   * @param {number} max
-   * @returns {[string, {min: number, max: number}][]}
-   */
-  const arity = (names, min, max) => names.map(name => [name, { min, max }]);
-
-  const methods50 = new Map([
-    ...arity(zero, 0, 0),
-    ...arity(unary, 1, 1),
-    ...arity(["any", "join"], 0, 1),
-    ...arity(["followed-by", "preceded-by"], 1, Infinity),
-  ]);
-
-  /**
-   * @param {any} name
-   * @param {any} unicode
-   */
-  function validProperty50(name, unicode) {
-    return typeof name === "string" && (/^(?!.*--)[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
-      (name !== "_Elided" && (unicode ? unicode.canonicalTag(name) === name :
-        Object.hasOwn(PROPERTY_CATALOG.tags, name))));
-  }
 
   // ---- format50/validate.js
 
@@ -29952,6 +30073,7 @@
 
 
 
+
   /**
    * @typedef {import("./versions.js").VersionSite} VersionSite
    * @typedef {{document: string | undefined, at: any}} Place a written place
@@ -29988,36 +30110,6 @@
 
   /** @param {string} reason @returns {Value} */
   const unknown = reason => [{ kind: "unknown", reason }];
-
-  /** The comparisons whose operands need one type, a list or key sets. */
-  const COMPARED = new Set(["=", "≠", "∈", "∉", "⊆", "⊈"]);
-
-  /**
-   * The fault of a comparison or a sum on the possible types of its operands
-   * (docs/engine.md, "Static evaluation"): each combination of the known
-   * types must fit the signature. One type that fits and another that does
-   * not is a fault. An unknown type takes no part.
-   * @param {string} op
-   * @param {Set<string>} left
-   * @param {Set<string>} right
-   * @returns {string | undefined}
-   */
-  function comparisonFault(op, left, right) {
-    /** @param {Set<string>} types */
-    const known = types => [...types].filter(type => type !== "unknown").map(type => type === "span" ? "string" : type);
-    const [a, b] = [known(left), known(right)];
-    if (op === "=" || op === "≠") {
-      const comparable = new Set(["string", "number", "truth", "bag"]);
-      if (a.some(x => b.some(y => x !== y || !comparable.has(x)))) return `${op} requires comparable operands of one type`;
-    }
-    if (op === "∈" || op === "∉") {
-      if (b.some(type => type !== "list")) return `${op} requires a list on its right`;
-      if (a.some(type => type !== "string" && type !== "number")) return `${op} requires compatible operands`;
-    }
-    if ((op === "⊆" || op === "⊈") && [...a, ...b].some(type => type !== "bag")) return `${op} requires key sets`;
-    if (["<", "≤", ">", "≥", "+"].includes(op) && [...a, ...b].some(type => type !== "number")) return `${op} requires number operands`;
-    return undefined;
-  }
 
   /** The kinds of a value that no truth position converts, with their names. */
   const NO_TRUTH = new Map([["string", "A string"], ["number", "A number"], ["pattern", "A pattern"], ["function", "A function"]]);
@@ -30666,17 +30758,29 @@
     }
 
     /**
+     * Counts one step of the static evaluation of the stage, which the
+     * evaluation and the supplier query share. A proof past the limit is a
+     * precise refusal that names the count and the limit (docs/engine.md,
+     * "Static evaluation").
+     * @param {any} node
+     * @param {string | undefined} document
+     */
+    step(node, document) {
+      const bound = hooks.limits50?.steps ?? STEP_BOUND;
+      if (++this.steps > bound) {
+        throw refusal(new GencmuError("grammar", `the format 50 loader stops the static evaluation of the stage at step ${this.steps}, past its limit of ${bound} steps`,
+          { document, ...(node?.at ? { line: node.at[0], column: node.at[1] } : {}) }));
+      }
+    }
+
+    /**
      * Evaluates an expression record in an environment.
      * @param {any} node
      * @param {Env} env
      * @returns {Value}
      */
     evaluate(node, env) {
-      const bound = hooks.limits50?.steps ?? STEP_BOUND;
-      if (++this.steps > bound) {
-        throw refusal(new GencmuError("grammar", `the format 50 loader stops the static evaluation of the stage at step ${this.steps}, past its limit of ${bound} steps`,
-          { document: env.document, ...(node?.at ? { line: node.at[0], column: node.at[1] } : {}) }));
-      }
+      this.step(node, env.document);
       const frame = { staged: false };
       this.frames.push(frame);
       try {
@@ -31092,16 +31196,19 @@
      * @param {any} node
      * @param {SupplyEnv} env
      * @param {string} name
-     * @param {Set<any>} [active] the expressions under way, which a cycle reads as no supplier
+     * @param {Set<string>} [active] the queries under way, each an expression with its bindings, which a cycle reads as no supplier
      * @returns {boolean}
      */
     supplies(node, env, name, active = new Set()) {
-      if (!node || typeof node !== "object" || active.has(node)) return false;
-      active.add(node);
+      if (!node || typeof node !== "object") return false;
+      const key = supplyKey(node, env);
+      if (active.has(key)) return false;
+      this.step(node, env.document);
+      active.add(key);
       try {
         return this.suppliesForm(node, env, name, active);
       } finally {
-        active.delete(node);
+        active.delete(key);
       }
     }
 
@@ -31155,9 +31262,31 @@
      * @returns {{node: any, env: SupplyEnv}[]}
      */
     callBodies(node, env) {
-      const actual = node.arg ? { node: node.arg, env } : undefined;
+      return this.functionBodies({ const: node.apply }, env, node.arg ? bindingOf(node.arg, env) : undefined);
+    }
+
+    /**
+     * The bodies of a function expression for one actual: an inline function,
+     * or each callable version of a function constant and of the aliases
+     * that it follows. The actual is bound to the parameter and as the item.
+     * @param {any} fn
+     * @param {SupplyEnv} env
+     * @param {{node: any, env: SupplyEnv} | undefined} actual
+     * @returns {{node: any, env: SupplyEnv}[]}
+     */
+    functionBodies(fn, env, actual) {
       /** @type {{node: any, env: SupplyEnv}[]} */
       const bodies = [];
+      /** @param {any} value @param {SupplyEnv} at */
+      const body = (value, at) => {
+        const names = new Map(at.names);
+        if (actual) names.set(value.lambda, actual);
+        bodies.push({ node: value.body, env: { document: at.document, names, item: actual } });
+      };
+      if (fn?.lambda !== undefined) {
+        body(fn, env);
+        return bodies;
+      }
       const seen = new Set();
       /** @param {string} name */
       const visit = name => {
@@ -31165,11 +31294,11 @@
         seen.add(name);
         for (const version of this.constants.get(name) ?? []) {
           const value = version.record.value;
-          if (value.lambda !== undefined) bodies.push({ node: value.body, env: { document: version.document, names: new Map(actual ? [[value.lambda, actual]] : []), item: actual } });
+          if (value.lambda !== undefined) body(value, { document: version.document, names: new Map() });
           else if (value.const !== undefined) visit(value.const);
         }
       };
-      visit(node.apply);
+      if (typeof fn?.const === "string") visit(fn.const);
       return bodies;
     }
 
@@ -31184,12 +31313,15 @@
      * @returns {{node: any, env: SupplyEnv}[]}
      */
     payloadSources(node, key, env, seen = new Set()) {
-      if (!node || typeof node !== "object" || seen.has(node)) return [];
-      seen.add(node);
+      if (!node || typeof node !== "object") return [];
+      const visit = supplyKey(node, env);
+      if (seen.has(visit)) return [];
+      this.step(node, env.document);
+      seen.add(visit);
       /** @param {any} child @param {SupplyEnv} [at] */
       const again = (child, at = env) => this.payloadSources(child, key, at, seen);
       if (Array.isArray(node.bag)) {
-        return node.bag.flatMap((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key) ? [{ node: entry.value, env }]
+        return node.bag.flatMap((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key) ? [bindingOf(entry.value, env)]
           : entry.kind === "splat" ? again(entry.value)
           : entry.kind === "copy" && entry.key === key ? again(entry.source) : []);
       }
@@ -31222,12 +31354,15 @@
      * @returns {{node: any, env: SupplyEnv}[]}
      */
     listElements(node, env, seen = new Set()) {
-      if (!node || typeof node !== "object" || seen.has(node)) return [];
-      seen.add(node);
+      if (!node || typeof node !== "object") return [];
+      const visit = supplyKey(node, env);
+      if (seen.has(visit)) return [];
+      this.step(node, env.document);
+      seen.add(visit);
       /** @param {any} child @param {SupplyEnv} [at] */
       const again = (child, at = env) => this.listElements(child, at, seen);
       if (Array.isArray(node.list)) {
-        return node.list.flatMap((/** @type {any} */ item) => item.kind === "splat" ? again(item.value) : [{ node: item.value, env }]);
+        return node.list.flatMap((/** @type {any} */ item) => item.kind === "splat" ? again(item.value) : [bindingOf(item.value, env)]);
       }
       if (node.const !== undefined) {
         return (this.constants.get(node.const) ?? []).flatMap(version => again(version.record.value, { document: version.document, names: new Map() }));
@@ -31240,8 +31375,19 @@
       if (node.apply !== undefined) return this.callBodies(node, env).flatMap(body => again(body.node, body.env));
       if (node.if !== undefined && node.then !== undefined) return [...again(node.then), ...again(node.else)];
       if (node.property !== undefined) return this.payloadSources(node.receiver, node.property, env).flatMap(source => again(source.node, source.env));
-      // A map gives the body of its function for each element of its list.
-      if (node.map !== undefined) return this.listElements(node.map, env, seen).map(element => ({ node: node.by, env: { ...env, item: element } }));
+      // A map gives, for each element of its list, the payload that its
+      // property reads, its method on the element, or the body of its
+      // function with the element bound (docs/notation.md, "Expressions").
+      if (node.map !== undefined) {
+        const by = node.by;
+        return this.listElements(node.map, env, seen).flatMap(element => {
+          if (by.property !== undefined && by.receiver === undefined) return this.payloadSources(element.node, by.property, element.env);
+          if (by.method !== undefined && by.receiver === undefined) return [bindingOf(onItem(by), { ...env, item: element })];
+          return this.functionBodies(by, env, element);
+        });
+      }
+      // A flattened list gives the elements of each of its lists.
+      if (node.flatten !== undefined) return again(node.flatten).flatMap(inner => this.listElements(inner.node, inner.env, seen));
       if (node.difference) return again(node.difference[0]);
       return [];
     }
@@ -32173,7 +32319,7 @@
             for (const known of marked.keys.values()) known.states = mark(known.states);
             if (marked.open) marked.stagedRemainder = true;
           }
-          overlay(bag, marked, conditional);
+          overlay(bag, marked, conditional, entry);
         }
       }
     }
@@ -32275,6 +32421,66 @@
       }
       return false;
     }
+  }
+
+  /** @type {WeakMap<object, number>} the number of each expression and binding that a supplier query names */
+  const SUPPLY_IDS = new WeakMap();
+  let suppliedIds = 0;
+
+  /** @param {object} object @returns {number} */
+  function supplyId(object) {
+    let id = SUPPLY_IDS.get(object);
+    if (id === undefined) SUPPLY_IDS.set(object, id = ++suppliedIds);
+    return id;
+  }
+
+  /**
+   * The key of a supplier query: its expression and the binding of each name
+   * and of the item, so that a body under another actual is another query.
+   * @param {any} node
+   * @param {SupplyEnv} env
+   * @returns {string}
+   */
+  function supplyKey(node, env) {
+    const names = [...env.names].map(([name, bound]) => `${name}=${supplyId(bound)}`).sort().join(",");
+    return `${supplyId(node)}|${names}|${env.item ? supplyId(env.item) : ""}`;
+  }
+
+  /** @type {WeakMap<object, Map<string, {node: any, env: SupplyEnv}>>} one binding for each expression with its bindings */
+  const SUPPLY_BINDINGS = new WeakMap();
+
+  /**
+   * The binding of an expression in its environment. A name or an item that
+   * the environment binds is that binding, so that a recursion through the
+   * same actual reaches the same query.
+   * @param {any} node
+   * @param {SupplyEnv} env
+   * @returns {{node: any, env: SupplyEnv}}
+   */
+  function bindingOf(node, env) {
+    if (typeof node?.capture === "string" && env.names.has(node.capture)) return /** @type {{node: any, env: SupplyEnv}} */ (env.names.get(node.capture));
+    if (node?.item && env.item) return env.item;
+    if (!node || typeof node !== "object") return { node, env };
+    let known = SUPPLY_BINDINGS.get(node);
+    if (!known) SUPPLY_BINDINGS.set(node, known = new Map());
+    const key = supplyKey(node, env);
+    let bound = known.get(key);
+    if (!bound) known.set(key, bound = { node, env });
+    return bound;
+  }
+
+  /** @type {WeakMap<object, any>} the method of a map applied to its item */
+  const ON_ITEM = new WeakMap();
+
+  /**
+   * A method of a map, with the item as its receiver.
+   * @param {any} by
+   * @returns {any}
+   */
+  function onItem(by) {
+    let node = ON_ITEM.get(by);
+    if (!node) ON_ITEM.set(by, node = { ...by, receiver: { item: true } });
+    return node;
   }
 
   /** The meaning of an operand that a parameter supplies, unknown until an instance binds it. */
@@ -32782,8 +32988,9 @@
    * @param {StaticBag} bag
    * @param {StaticBag} source
    * @param {boolean} conditional
+   * @param {any} [entry] the splat that applies the source, which the states of its remainder name
    */
-  function overlay(bag, source, conditional) {
+  function overlay(bag, source, conditional, entry = undefined) {
     bag.permission = higher(bag.permission, source.permission);
     for (const [key, known] of source.keys) {
       if (!known.states.length) {
@@ -32806,7 +33013,9 @@
       for (const [key, known] of bag.keys) {
         if (source.keys.has(key) || source.names && !source.names(key)) continue;
         const lacking = key.startsWith("_") && source.permission === HELD;
-        known.states.push(source.bare && !source.untold ? { kind: "bare", document: undefined, at: undefined, ...(lacking ? { unevidenced: true } : {}) } : { kind: "unknown", document: undefined, at: undefined });
+        const marks = { ...(entry ? { entry } : {}), ...(source.stagedRemainder ? { staged: true } : {}) };
+        known.states.push(source.bare && !source.untold ? { kind: "bare", document: undefined, at: undefined, ...marks, ...(lacking ? { unevidenced: true } : {}) }
+          : { kind: "unknown", document: undefined, at: undefined, ...marks });
       }
       // The keys that the bag does not list come from its own remainder,
       // where it was open, or from that of the source.
@@ -32917,6 +33126,10 @@
       this.stage = stage ?? documentStage(dom, path);
       /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
       this.classifierReads = new Map();
+      /** @type {Map<string, Set<any>>} the written records that read each of those constants */
+      this.classifierReaders = new Map();
+      /** @type {any} the written record that the bridge lowers */
+      this.reader = null;
       /** @type {HiddenKeys} the hidden keys that recognizer tests read */
       this.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
@@ -33042,15 +33255,15 @@
       // sets, though their recognizer forms differ.
       const kinds = new Map();
       for (const constant of this.dom.constants) {
-        const data = this.definitionData(constant);
+        const data = this.reading(constant, () => this.definitionData(constant));
         if (data === OPAQUE) this.opaque.add(constant.name);
-        const kind = this.formKind(constant.value, 0, this.stage.siteOf(constant));
+        const kind = this.formKind(constant.value, this.stage.siteOf(constant));
         kinds.set(constant.name, kinds.has(constant.name) && kinds.get(constant.name) !== kind ? "mixed" : kind);
       }
       for (const constant of this.dom.constants) {
         if (constant.name === "INPUTS") throw new GencmuError("grammar", "a grammar cannot define $INPUTS", { document: this.path, line: constant.at[0], column: constant.at[1] });
         if (kinds.get(constant.name) === "mixed") this.opaque.add(constant.name);
-        const data = kinds.get(constant.name) === "mixed" ? OPAQUE : this.definitionData(constant);
+        const data = kinds.get(constant.name) === "mixed" ? OPAQUE : this.reading(constant, () => this.definitionData(constant));
         // A version that waits for the invocation names its site, so that the
         // stage can give it its exact value.
         const origin50 = this.origin({ constant, ...(data === STAGED ? { staged: this.stage.siteOf(constant) } : {}) });
@@ -33066,13 +33279,17 @@
       }
       return {
         format: 49,
-        rules: this.dom.rules.map((/** @type {any} */ rule) => this.rule(rule)),
-        directives: this.dom.directives.map((/** @type {any} */ directive) => this.directive(directive)),
+        rules: this.dom.rules.map((/** @type {any} */ rule) => this.reading(rule, () => this.rule(rule))),
+        directives: this.dom.directives.map((/** @type {any} */ directive) => this.reading(directive, () => this.directive(directive))),
         constants,
         // The recognizer reads each classifier through the index of its
         // effective table, which the stage builds for each parse
         // (stage.js, classifiersFor). The declaration only names it.
-        classifiers: [...this.classifierReads].map(([name, at]) => ({ name: classifierName(name), entries: [], at })),
+        // Each declaration names the records that read it, so that a stage
+        // declares only the classifiers that its own records read. The name
+        // is not enumerable, so the readers of format 49 do not see it.
+        classifiers: [...this.classifierReads].map(([name, at]) => Object.defineProperty({ name: classifierName(name), entries: [], at }, "readers50",
+          { value: this.classifierReaders.get(name) ?? new Set() })),
         implications: [],
         untranslated: this.untranslated,
         deferred: this.deferred,
@@ -33259,8 +33476,8 @@
      * @param {any} value
      * @returns {any}
      */
-    placeholder(value, depth = 0) {
-      const kind = this.formKind(value, depth);
+    placeholder(value) {
+      const kind = this.formKind(value);
       if (kind === "keys") return { tag: WRITTEN };
       if (kind === "strings") return setOf([{ string: "" }]);
       if (kind === "pattern") return { pattern: { wildcard: true } };
@@ -33268,42 +33485,24 @@
     }
 
     /**
-     * The kind of value that the form of an expression gives, or "string". A
-     * constant gives the kind of the form of the version that its use
-     * selects, which the static evaluator of the document follows.
+     * The kind of value of an expression, as the static evaluator gives it
+     * (docs/engine.md, "Static evaluation"): a key set, a list, a pattern or
+     * a string. A value that can be a pattern set, as the empty set, is a
+     * pattern. A value of several other kinds is mixed, which the recognizer
+     * cannot hold, and a value whose kind the loader cannot tell is a string.
+     * A constant gives the kind of the version that its use selects. A proof
+     * past the step limit is a precise refusal.
      * @param {any} value
-     * @param {number} [depth]
      * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the value
-     * @returns {"keys" | "strings" | "pattern" | "string"}
+     * @returns {"keys" | "strings" | "pattern" | "string" | "mixed"}
      */
-    formKind(value, depth = 0, self = null) {
-      if (!value || typeof value !== "object" || depth > 32) return "string";
-      if (value.bag) return "keys";
-      if (value.list) return "strings";
-      if (value.pattern !== undefined || value.emptySet) return "pattern";
-      if (["keys", "flags", "classes", "select"].includes(value.method)) return "keys";
-      const parts = value.union ?? value.intersection ?? value.difference;
-      if (parts) {
-        for (const part of parts) {
-          const kind = this.formKind(part, depth + 1, self);
-          if (kind !== "string" || part.const === undefined) return kind;
-        }
-        return "string";
-      }
-      // The engine gives $INPUTS, a key set, to the stage.
-      if (value.const === "INPUTS") return "keys";
-      if (value.const !== undefined) {
-        const found = this.evaluator.follow(value.const, self);
-        return found && !found.cyclic ? this.formKind(found.value, depth + 1, found.site) : "string";
-      }
-      // Closed data gives the kind of its exact value.
-      if (isClosedData(value)) {
-        const exact = this.evaluator.exact(value, { self, document: this.path });
-        if (exact?.length === 1) {
-          const kind = exact[0].kind;
-          return kind === "bag" ? "keys" : kind === "list" ? "strings" : "string";
-        }
-      }
+    formKind(value, self = null) {
+      const kinds = new Set(this.evaluator.evaluate(value, { self, document: this.path }).map(possibility => possibility.kind));
+      kinds.delete("unknown");
+      if (kinds.has("pattern")) return "pattern";
+      if (kinds.size > 1) return "mixed";
+      if (kinds.has("bag")) return "keys";
+      if (kinds.has("list")) return "strings";
       return "string";
     }
 
@@ -33469,6 +33668,24 @@
       } catch (error) {
         if (this.inTagTerm !== null) Object.defineProperty(error, "tagTerms", { value: new Set([this.inTagTerm]), enumerable: false, configurable: true });
         this.constantReads.set(name, /** @type {GencmuError} */ (error));
+      }
+    }
+
+    /**
+     * Lowers a written record with that record as the reader of what it
+     * reads.
+     * @template T
+     * @param {any} record
+     * @param {() => T} run
+     * @returns {T}
+     */
+    reading(record, run) {
+      const before = this.reader;
+      this.reader = record;
+      try {
+        return run();
+      } finally {
+        this.reader = before;
       }
     }
 
@@ -34116,6 +34333,8 @@
       if (node.method === "classify" && node.receiver.const !== undefined) {
         const at50 = node.at ?? at ?? [1, 1];
         if (!this.classifierReads.has(node.receiver.const)) this.classifierReads.set(node.receiver.const, [at50[0], at50[1]]);
+        if (!this.classifierReaders.has(node.receiver.const)) this.classifierReaders.set(node.receiver.const, new Set());
+        if (this.reader) /** @type {Set<any>} */ (this.classifierReaders.get(node.receiver.const)).add(this.reader);
         return { method: "classify", receiver: this.string(node.args[0]), args: [{ classifier: classifierName(node.receiver.const) }] };
       }
       // A filtered forest is a forest too (docs/notation.md, "Conditions").
@@ -34912,7 +35131,10 @@
         });
         return parts.length === 1 ? parts[0] : { union: parts };
       }
-      if (node.method === "split") return { method: "split", receiver: this.string(node.receiver), args: [this.string(node.args[0])] };
+      // The recognizer names the written split where its delimiter is empty.
+      if (node.method === "split") {
+        return { method: "split", receiver: this.string(node.receiver), args: [this.string(node.args[0])], ...(node.at ? { site50: { document: this.path, at: node.at } } : {}) };
+      }
       if (node.method === "ngrams") return { method: "ngrams", receiver: this.string(node.receiver), args: [{ integer: node.args[0].integer }] };
       // A difference of two lists keeps the strings of the first that the
       // second lacks, and a set of strings needs only that.
@@ -36190,15 +36412,36 @@
   function foldSafe(node) {
     if (!node || typeof node !== "object") return true;
     if (Array.isArray(node)) return node.every(foldSafe);
-    if (node.apply !== undefined || node.call !== undefined || node.closed50 !== undefined) return false;
+    if (node.op !== undefined) return SAFE_OPERATORS.has(node.op) && foldSafe(node.left) && foldSafe(node.right);
     if (node.method !== undefined) {
       if (node.method === "split") {
         const delimiter = node.args?.[0];
         if (typeof delimiter?.string !== "string" || delimiter.string === "") return false;
       } else if (!SAFE_METHODS.has(node.method)) return false;
+      return foldSafe(node.receiver) && foldSafe(node.args ?? []);
     }
-    return Object.entries(node).every(([key, value]) => key === "at" || !value || typeof value !== "object" || foldSafe(value));
+    // Each other record is safe only by a form that the list names, with
+    // the members that hold its operands. A constant reference, a call and
+    // a record of an unknown form need a proof that the fold does not have.
+    const form = [...SAFE_FORMS.keys()].find(key => key in node);
+    if (form === undefined) return false;
+    return /** @type {string[]} */ (SAFE_FORMS.get(form)).every(member => foldSafe(node[member]));
   }
+
+  /** The comparisons of the recognizer, which take typed operands and cannot fail. */
+  const SAFE_OPERATORS = new Set(["=", "≠", "∈", "∉", "⊆", "⊈", "<", "≤", ">", "≥"]);
+
+  /**
+   * The forms of recognizer records whose evaluation cannot fail and has no
+   * effect, by the member that names each form, with the members that hold
+   * their operands.
+   * @type {Map<string, string[]>}
+   */
+  const SAFE_FORMS = new Map([
+    ["constant", []], ["string", []], ["integer", []], ["tag", []], ["emptySet", []], ["set", []], ["capture", []],
+    ["all", ["all"]], ["any", ["any"]], ["not", ["not"]], ["if", ["if", "then", "else"]], ["nonempty", ["nonempty"]],
+    ["union", ["union"]], ["intersection", ["intersection"]], ["difference", ["difference"]], ["concat", ["concat"]],
+  ]);
 
   /**
    * A conjunction or a disjunction with its constant parts folded in their
@@ -38295,19 +38538,32 @@
       const report = { name: this.name, verdict: null, witness: null, root: null, output: null, error: null, errors: [], warnings: [] };
       /** @type {any} */
       let data;
-      let lowered, context, chart, roots;
+      /** @type {any} */
+      let lowered;
+      /** @type {any} */
+      let context;
+      let chart, roots;
       const recognizerTokens = tokens.map(token => token.recognizerToken());
       try {
         data = this.stageData(tokens, sourceText, { ...options, unicode });
-        const special = this.specialize(data);
-        if (special.failure) throw special.failure;
-        data.mask = special.mask;
-        report.outputInterface = special.interface;
-        data.grammar = this.grammarFor(data, special);
-        lowered = classifiersFor(data.grammar.lower(options.features), data);
-        lowered.failures50 = data.grammar.failures50 ?? new Map();
+        // The phases of the stage before recognition: the static answers of
+        // the invocation, then the recognizer grammar (docs/engine.md,
+        // "Failure order").
+        lowered = inPhase("lowering", this.name, () => {
+          const special = inPhase("specialization", this.name, () => {
+            const special = this.specialize(data);
+            if (special.failure) throw special.failure;
+            return special;
+          });
+          data.mask = special.mask;
+          report.outputInterface = special.interface;
+          data.grammar = this.grammarFor(data, special);
+          const lowered = classifiersFor(data.grammar.lower(options.features), data);
+          lowered.failures50 = data.grammar.failures50 ?? new Map();
+          return lowered;
+        });
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
-        chart = recognize(context, "text", 0, recognizerTokens.length);
+        chart = inPhase("recognition", this.name, () => recognize(context, "text", 0, recognizerTokens.length));
         roots = rootItems(chart, "text");
         data.context = context;
         data.chart = chart;
@@ -38367,7 +38623,7 @@
       const evaluated = [];
       let own;
       try {
-        own = this.diagnostics(root, data, evaluated);
+        own = inPhase("messages", this.name, () => this.diagnostics(root, data, evaluated));
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
         // A message failure keeps the reports before it (engine §12.1).
@@ -38378,7 +38634,7 @@
       report.own = own;
       if (this.publishes) {
         try {
-          report.output = this.publish(root, data);
+          report.output = inPhase("publication", this.name, () => this.publish(root, data));
           this.assignDiagnostics(report, root, data);
           report.outputKeys = data.outputKeys;
         } catch (error) {
@@ -38700,7 +38956,7 @@
       /** @type {any} */
       const data = {
         tokens, sourceText, unicode: options.unicode, features: options.features, constants: this.constants, inputKeys: options.inputKeys,
-        inputInterface: options.inputInterface ?? null,
+        inputInterface: options.inputInterface ?? null, stageName: this.name,
         vocabulary: this.vocabulary,
         /**
          * @param {any} token
@@ -39489,11 +39745,8 @@
     const classifiers = new Map();
     for (const name of lowered.classifiers.keys()) {
       const constant = classifierConstant(name);
-      // The bridge lowers the whole document of a run, also the sections of
-      // other stages, so the grammar can name a classifier of another stage.
-      // A record of this stage reads only a constant that the stage defines,
-      // or the loader rejects it, so no rule here reads such a table.
-      if (!data.constants.has(constant)) continue;
+      // The stage declares only the classifiers that its own records read
+      // (loader.js, lowerStage).
       const lexicon = data.evaluator.constantReference(constant, null, { items: [], names: new Map() });
       if (!(lexicon instanceof Bag)) throw new GencmuError("grammar", `$${constant} is not a bag, so it cannot classify`);
       classifiers.set(name, new ClassTable(classIndex(lexicon, data.vocabulary?.(constant))));
@@ -41948,28 +42201,6 @@
       return this.evaluator.gatesHold(gates);
     }
 
-    /**
-     * The last entry of a bag that can write value and whose gates hold, or
-     * WAITS where a gate that waits can make another entry win.
-     * @param {any[]} bag
-     * @returns {any}
-     */
-    lastValueWriter(bag) {
-      let writer = null;
-      let waiting = false;
-      for (const entry of bag) {
-        if (!writesValue(entry)) continue;
-        const holds = entry.gates?.length ? this.gatesHold(entry.gates) : true;
-        if (holds === false) continue;
-        if (holds === WAITS) waiting = true;
-        else {
-          writer = entry;
-          waiting = false;
-        }
-      }
-      return waiting ? WAITS : writer;
-    }
-
     /** The written value of the final version of the stage defaults, if any. */
     defaultsValue() {
       return this.evaluator.follow("DEFAULTS", null)?.value;
@@ -42782,48 +43013,42 @@
       const isInputJoin = value => value?.method === "join" && !value.args.length && value.receiver?.map?.method === "tokens" &&
         value.receiver.by?.property === "value" && value.receiver.map.receiver?.method === "span" &&
         value.receiver.map.receiver.receiver?.capture === "";
+      /** @type {Map<any, ValueWinners>} the winners of value in the node of each alternative, which the passes share */
+      const winners = new Map();
       /**
+       * The proof of an alternative from the possible winners of its value.
        * @param {any} rule
        * @param {any} alternative
        * @param {string} [document]
        * @returns {Proof}
        */
       const alternativePasses = (rule, alternative, document) => {
-        const terms = [rule.term, alternative.term].filter(Boolean);
-        let writer = null;
-        // A splat whose value entry waits for the invocation can write the
-        // value after the last writer that the load knows.
-        let waiting = false;
-        for (const term of terms) for (const entry of term.bag) {
-          // An entry whose gates are off writes nothing. One whose gates wait
-          // can write, so the proof waits unless a later writer wins.
-          const gated = entry.gates?.length ? this.gatesHold(entry.gates) : true;
-          if (gated === false) continue;
-          const splat = entry.kind === "splat" ? this.splatMayWriteValue(entry.value, document) : false;
-          const writes = entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
-            splat === true || entry.kind === "copy" && entry.key === "value";
-          if (splat === WAITS || writes && gated === WAITS) waiting = true;
-          else if (writes) {
-            writer = entry;
-            waiting = false;
-          }
-        }
+        void document;
         // An erased rule has the empty string as its value, which is not the
         // join of a consuming window, whatever its terms write.
         if (rule.erased) return false;
+        const terms = [rule.term, alternative.term].filter(Boolean);
+        // The possible winners of value, by the transfer of the static
+        // evaluator: a gate or a guard that fails drops its entry, and one
+        // that the load cannot decide keeps the writers before it.
+        if (!winners.has(alternative)) winners.set(alternative, valueWinners(this.nodeBag(rule, alternative), terms));
+        const won = /** @type {ValueWinners} */ (winners.get(alternative));
         // A writer that waits can win, so the proof waits.
-        return waiting ? WAITS : writerProof(writer, terms.length > 0, alternative);
+        if (won.staged) return WAITS;
+        if (won.lost || won.entries.some(entry => !(entry.kind === "write" && isInputJoin(entry.value)))) return false;
+        if (!won.outside) return won.entries.length > 0;
+        // A value from the defaults or the symbol of the body needs the
+        // proof of the body.
+        return bodyProof(terms.length > 0, alternative);
       };
       /**
-       * The proof of an alternative from its last writer of value that the
-       * load knows, or from its body where it has none.
-       * @param {any} writer
+       * The proof of the value that an alternative takes from its body: its
+       * primary or sole symbol, or the stage defaults.
        * @param {boolean} termed whether the rule or the alternative has a term
        * @param {any} alternative
        * @returns {Proof}
        */
-      const writerProof = (writer, termed, alternative) => {
-        if (writer) return writer.kind === "write" && !writer.guard && isInputJoin(writer.value);
+      const bodyProof = (termed, alternative) => {
         // A compound binding of the body is no sole symbol, and a primary
         // inside it is the primary of the rule.
         let body = alternative.expr;
@@ -42998,25 +43223,35 @@
      * its input tokens, as `value: $n.span.tokens!'value.join()`.
      */
     defaultsJoinInput() {
-      const value = this.defaultsValue();
-      if (!value || value.lambda === undefined || !value.body?.bag) return false;
-      const writer = this.lastValueWriter(value.body.bag);
-      if (writer === WAITS) return WAITS;
-      const join = writer?.value;
-      return writer?.kind === "write" && !writer.guard && join?.method === "join" && !join.args.length &&
-        join.receiver?.map?.method === "tokens" && join.receiver.by?.property === "value" &&
-        join.receiver.map.receiver?.method === "span" && join.receiver.map.receiver.receiver?.capture === value.lambda;
+      return this.defaultsJoin((join, node) => join.receiver?.map?.method === "tokens" && join.receiver.by?.property === "value" &&
+        join.receiver.map.receiver?.method === "span" && join.receiver.map.receiver.receiver?.capture === node);
     }
 
+    /**
+     * Whether the stage defaults give each node the join of the values of
+     * its children, as `value: $n.children!'value.join()`.
+     */
     defaultsJoinChildren() {
+      return this.defaultsJoin((join, node) => join.receiver?.map?.method === "children" && join.receiver.map.receiver?.capture === node &&
+        join.receiver.by?.property === "value");
+    }
+
+    /**
+     * Whether every possible winner of value in the final stage defaults is a
+     * join of one form, by the transfer of the static evaluator, or WAITS
+     * where a winner depends on the invocation.
+     * @param {(join: any, node: string) => boolean} form whether the receiver of a .join() is the form, for the parameter of the defaults
+     * @returns {Proof}
+     */
+    defaultsJoin(form) {
       const value = this.defaultsValue();
       if (!value || value.lambda === undefined || !value.body?.bag) return false;
-      const writer = this.lastValueWriter(value.body.bag);
-      if (writer === WAITS) return WAITS;
-      const join = writer?.value;
-      return writer?.kind === "write" && !writer.guard && join?.method === "join" && !join.args.length &&
-        join.receiver?.map?.method === "children" && join.receiver.map.receiver?.capture === value.lambda &&
-        join.receiver.by?.property === "value";
+      const node = [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }];
+      const bag = this.evaluator.bagOfValue(this.evaluator.applyFunction(this.evaluator.evaluate({ const: "DEFAULTS" }, { self: null }), node));
+      const won = valueWinners(bag, [value.body]);
+      if (won.staged) return WAITS;
+      if (won.lost || won.outside || !won.entries.length) return false;
+      return won.entries.every(entry => entry.kind === "write" && entry.value?.method === "join" && !entry.value.args.length && form(entry.value, value.lambda));
     }
 
     // A shared statement term reads a capture of some alternatives only
@@ -43482,28 +43717,6 @@
     }
 
     /**
-     * Whether a splat of a statement can give the key value, as the static
-     * evaluator gives its source: an entry for value with some state, or keys
-     * that the source does not list and that can hold values. A key set gives
-     * its keys bare presence, which the string requirement checks. A tag
-     * argument of an instance adds its own key, which is a tag.
-     * @param {any} node
-     * @param {string | undefined} document
-     */
-    splatMayWriteValue(node, document) {
-      if (typeof node.ref === "string" && /^[A-Z_]/.test(node.ref)) return false;
-      // Closed data has the exact writer of value that wins, by the runtime
-      // operators. That writer waits where it reads $INPUTS or a gate.
-      if (isClosedData(node)) {
-        const won = this.evaluator.exactWinner(node, { self: null, document }, "value");
-        if (won === WAITS) return WAITS;
-        if (won !== undefined) return won !== null;
-      }
-      const bag = this.evaluator.bagOfValue(this.evaluator.evaluate(node, { self: null, document }));
-      return !!bag.keys.get("value")?.states.length || bag.open && !bag.bare;
-    }
-
-    /**
      * The checks of the stage over the static evaluator of one invocation,
      * which give the proofs that wait for it.
      * @param {StaticEvaluator} evaluator
@@ -43825,6 +44038,48 @@
     return { shared: { captures: statementKinds, captureRules: statementRules, document }, mixed };
   }
 
+  /**
+   * @typedef {{entries: any[], outside: boolean, staged: boolean, lost: boolean}} ValueWinners
+   *   the possible winners of value in a bag: the entries of its terms that can win, whether a winner comes from
+   *   outside the terms, as from the defaults or a symbol, whether a winner depends on the invocation, and whether
+   *   value can be lost, as to a deletion or to an entry that the loader cannot tell
+   */
+
+  /**
+   * The possible winners of the value of a bag (docs/engine.md, "Proof for a
+   * rule value"), from the states that the static evaluator gives the key:
+   * each state names the entry that writes it, and the transfer of entries
+   * drops an entry whose gate or guard fails.
+   * @param {import("./static.js").StaticBag} bag
+   * @param {any[]} terms the terms whose entries can win
+   * @returns {ValueWinners}
+   */
+  function valueWinners(bag, terms) {
+    const own = new Set(terms.flatMap(term => term.bag));
+    const known = bag.keys.get("value");
+    /** @type {ValueWinners} */
+    const out = { entries: [], outside: false, staged: false, lost: false };
+    if (!known) {
+      // A key that the bag does not list is absent from a closed bag. In an
+      // open bag it comes from the remainder of the defaults or a symbol,
+      // or from a splat of the terms, which the loader cannot tell.
+      if (bag.open && ![...own].some(entry => entry.kind === "splat")) out.outside = true;
+      else out.lost = true;
+      return out;
+    }
+    for (const state of known.states) {
+      if (state.staged) out.staged = true;
+      if (state.entry && own.has(state.entry)) {
+        if (state.kind === "unknown") out.lost = true;
+        else if (!out.entries.includes(state.entry)) out.entries.push(state.entry);
+      } else out.outside = true;
+    }
+    // A deletion in the terms that can win leaves no value.
+    if ((known.absent || !known.states.length) && [...own].some(entry => entry.kind === "delete" && (entry.key === "value" || entry.keys?.includes("value")))) out.lost = true;
+    if (!known.states.length) out.lost = true;
+    return out;
+  }
+
   /** The bag of a capture that binds an input token: a literal, a range, a wildcard or a tag test. */
   const TOKEN_CAPTURE = "\u0000token";
 
@@ -43973,15 +44228,6 @@
       Boolean(node.splice) || node.call !== undefined;
   }
 
-
-  /**
-   * Whether an entry of a bag can write the key value.
-   * @param {any} entry
-   */
-  function writesValue(entry) {
-    return entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
-      entry.kind === "copy" && entry.key === "value" || entry.kind === "splat";
-  }
 
   /**
    * Whether a value takes its keys from a node: a capture, $, the item of a
@@ -44879,6 +45125,7 @@
 
 
 
+
   /** The bundle of notation 50 in the package. */
   const BUNDLE_50 = Object.freeze({
     format: 50,
@@ -45158,7 +45405,7 @@
      * @param {string} path
      */
     pipeline(path) {
-      return this.build(path, (/** @type {any} */ document, /** @type {any} */ inherited) => this.documentDom(document, inherited, true));
+      return inPhase("load", null, () => this.build(path, (/** @type {any} */ document, /** @type {any} */ inherited) => this.documentDom(document, inherited, true)));
     }
 
     /**
@@ -45503,10 +45750,16 @@
     const documents = stage.documents.map((/** @type {any} */ run) => {
       /** @type {any[]} */
       const classifiers = [];
-      // The classifiers that a document reads stand in its first run.
+      // The classifiers that the records of the stage in a document read
+      // stand in its first run. A record of another stage in the same
+      // document reads its own (docs/engine.md §2, "Classification").
       if (!declared.has(run.path)) {
         declared.add(run.path);
-        for (const classifier of bridged.get(run.path)?.classifiers ?? []) classifiers.push(classifier);
+        const own = new Set(stage.documents.filter((/** @type {any} */ other) => other.path === run.path)
+          .flatMap((/** @type {any} */ other) => [...other.dom.rules, ...other.dom.constants, ...other.dom.directives]));
+        for (const classifier of bridged.get(run.path)?.classifiers ?? []) {
+          if ([...classifier.readers50 ?? []].some(reader => own.has(reader))) classifiers.push(classifier);
+        }
       }
       return { path: run.path, dom: { format: 49, rules: run.dom.rules.map((/** @type {any} */ rule) => lowered.get(rule)),
         directives: run.dom.directives.map((/** @type {any} */ directive) => lowered.get(directive)),

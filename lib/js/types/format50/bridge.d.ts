@@ -53,6 +53,10 @@ export declare class Bridge {
     stage: StageContext;
     /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
     classifierReads: Map<string, any>;
+    /** @type {Map<string, Set<any>>} the written records that read each of those constants */
+    classifierReaders: Map<string, Set<any>>;
+    /** @type {any} the written record that the bridge lowers */
+    reader: any;
     /** @type {HiddenKeys} the hidden keys that recognizer tests read */
     hidden: HiddenKeys;
     /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
@@ -325,20 +329,23 @@ export declare class Bridge {
      * @param {any} value
      * @returns {any}
      */
-    placeholder(value: any, depth?: number): any;
+    placeholder(value: any): any;
     /**
-     * The kind of value that the form of an expression gives, or "string". A
-     * constant gives the kind of the form of the version that its use
-     * selects, which the static evaluator of the document follows.
+     * The kind of value of an expression, as the static evaluator gives it
+     * (docs/engine.md, "Static evaluation"): a key set, a list, a pattern or
+     * a string. A value that can be a pattern set, as the empty set, is a
+     * pattern. A value of several other kinds is mixed, which the recognizer
+     * cannot hold, and a value whose kind the loader cannot tell is a string.
+     * A constant gives the kind of the version that its use selects. A proof
+     * past the step limit is a precise refusal.
      * @param {any} value
-     * @param {number} [depth]
      * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the value
-     * @returns {"keys" | "strings" | "pattern" | "string"}
+     * @returns {"keys" | "strings" | "pattern" | "string" | "mixed"}
      */
-    formKind(value: any, depth?: number, self?: {
+    formKind(value: any, self?: {
         name: string;
         index: number;
-    } | null): "keys" | "strings" | "pattern" | "string";
+    } | null): "keys" | "strings" | "pattern" | "string" | "mixed";
     /**
      * The recognizer's value of a constant. A constant that the definition
      * refers to is a dependency, and not a read.
@@ -374,6 +381,15 @@ export declare class Bridge {
      * @param {any} at
      */
     noteConstantRead(name: string, at: any): void;
+    /**
+     * Lowers a written record with that record as the reader of what it
+     * reads.
+     * @template T
+     * @param {any} record
+     * @param {() => T} run
+     * @returns {T}
+     */
+    reading<T>(record: any, run: () => T): T;
     /** @param {any} directive */
     directive(directive: any): any;
     /** @param {any} rule */
