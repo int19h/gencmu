@@ -59,16 +59,14 @@ export declare class StageCheck {
     evaluator: StaticEvaluator;
     /** @type {Map<string, RuleBag>} the bag type of each rule of the stage */
     bags: Map<string, RuleBag>;
-    /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
-    firstStage: boolean;
+    /** @type {import("./static.js").StaticBag | null} the interface of the stage before, or null in the first stage, whose input tokens have their two strings and other keys only bare */
+    inputShape: import("./static.js").StaticBag | null;
     /** @type {((checker: StageCheck) => void)[]} the roots whose checks wait for the invocation */
     waitingRoots: ((checker: StageCheck) => void)[];
     /** whether the rule bags are settling, when a rule with no node yet supplies none */
     settling: boolean;
     /** whether the alternative under way binds a capture or a primary to rules with no node yet */
     waiting: boolean;
-    /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
-    inputRanges: Map<string, import("./static.js").Range>;
     /**
      * @param {Map<string, {record: any, document: string}[]>} constants
      * @param {Definitions} [definitions] the definitions of the stage as they run
@@ -114,21 +112,30 @@ export declare class StageCheck {
      */
     captureValue(name: string, ctx: any): import("./static.js").Value | undefined;
     /**
-     * The bag type of each rule of the stage (engine §10): for each key, the
-     * states "absent" and "bare" that it can have, and the types of its
-     * payloads. In an open bag, a key that is not listed can have any payload.
-     * The static evaluator builds the bag of each alternative that runs as
-     * the stage builds a node (stage.js, ruleBag): the defaults, the primary
-     * or the sole symbol, the statement term and the alternative term, each
-     * with the record that wrote it. The type is a union over these
-     * alternatives. A template, an instance binding, a call and a terminal
-     * give an open bag.
-     * @param {{rule: any, document?: string}[]} rules
+     * The shape of each rule and each instance of the stage (engine §10): for
+     * each key, the states that it can have and the shape of its payloads, at
+     * any depth of its lists and bags (valueShape). In an open bag, a key
+     * that is not listed can have any payload. The static evaluator builds
+     * the bag of each alternative that runs as the stage builds a node
+     * (stage.js, ruleBag): the defaults, the primary or the sole symbol, the
+     * statement term and the alternative term, each with the record that
+     * wrote it. An instance has the alternatives of its template with its
+     * arguments in place. The shape is the join over these alternatives. A
+     * template that no call names, a call inside a body and a terminal give
+     * an open bag.
+     * @param {{rule: any, document?: string}[]} rules the records of the stage, whose first names the place of a refusal
      */
     ruleBags(rules: {
         rule: any;
         document?: string;
     }[]): Map<string, RuleBag>;
+    /**
+     * The rule shape that a name in a body reads: that of the ordinary rule,
+     * or that of the instance that a binding names.
+     * @param {string} name
+     * @returns {RuleBag | undefined}
+     */
+    shapeOf(name: string): RuleBag | undefined;
     /**
      * The static bag of a node of one alternative, in the order in which the
      * stage builds it (stage.js, ruleBag): the defaults applied to the node,
@@ -214,6 +221,111 @@ export declare class StageCheck {
      */
     instances(rules: any): void;
     /**
+     * The bag of a token of the stage input (docs/engine.md, "Static
+     * evaluation"): its two strings, and in the first stage other keys that
+     * are absent or bare. A later stage reads the interface of the stage
+     * before, and an invocation the interface of its own invocation of that
+     * stage. The payloads of a token that the loader cannot tell hold no
+     * evidence.
+     * @returns {import("./static.js").StaticBag}
+     */
+    tokenBag(): import("./static.js").StaticBag;
+    /**
+     * The final version of the output mask (docs/notation.md, "Stage
+     * interfaces"): its value in the static evaluator, with its version and
+     * site, or null where the stage has no mask. The check of the mask, the
+     * names of the next stage and the interface of the stage read it here.
+     * @returns {{version: {record: any, document: string}, site: VersionSite, value: import("./static.js").Value} | null}
+     */
+    maskValue(): {
+        version: {
+            record: any;
+            document: string;
+        };
+        site: VersionSite;
+        value: import("./static.js").Value;
+    } | null;
+    /**
+     * The names that the final mask can hold, without the two strings: the
+     * possible permissions of the next stage (docs/engine.md, "Static
+     * evaluation"). A stage without a mask hands on nothing.
+     * @returns {(name: string) => boolean}
+     */
+    maskNames(): (name: string) => boolean;
+    /**
+     * The constructors of a record (docs/notation.md, "Emission"): the node of
+     * each alternative, and each braced item and insertion of its emission
+     * list. Each has the gates and the guard that it needs, its terms, its
+     * place, whether it publishes a token, and a builder of its bag, which
+     * the checker of the load or of an invocation runs. The checks of
+     * strings, stored numbers, evidence and the stage interface read them.
+     * @param {any} rule
+     * @param {string} document
+     * @returns {Constructor[]}
+     */
+    constructorsOf(rule: any, document: string): Constructor[];
+    /**
+     * The bag of a braced item or an insertion (docs/notation.md,
+     * "Emission"): a projection starts with the two strings of its part,
+     * where present, and an insertion with none.
+     * @param {any} item
+     * @param {any} ctx the context of the statement
+     * @param {any} rule the record of the emission
+     * @returns {import("./static.js").StaticBag}
+     */
+    itemBag(item: any, ctx: any, rule: any): import("./static.js").StaticBag;
+    /**
+     * The bag of the part of a braced item: the node of the record for $, or
+     * the node that its capture binds.
+     * @param {any} item
+     * @param {any} ctx
+     * @param {any} rule
+     * @returns {import("./static.js").StaticBag}
+     */
+    partBag(item: any, ctx: any, rule: any): import("./static.js").StaticBag;
+    /**
+     * Whether a constructor runs (docs/engine.md, "Static evaluation"): false
+     * where a gate or a guard that reads no input excludes it, and otherwise
+     * whether that depends on the invocation. A guard is a truth of the
+     * statement.
+     * @param {Constructor} made
+     * @returns {false | {staged: boolean}}
+     */
+    constructorRuns(made: Constructor): false | {
+        staged: boolean;
+    };
+    /**
+     * The definitions whose nodes a derivation of text can hold: those that
+     * text names, and those that they name in turn. Each instance counts,
+     * since the loader does not follow the arguments of a call.
+     * @returns {Set<string>}
+     */
+    usedDefinitions(): Set<string>;
+    /**
+     * The interface of the stage (docs/engine.md, §10): the join of the shapes
+     * of the tokens that it can publish, after its final mask. A token comes
+     * from bare emission of a node, from a braced item or from an insertion,
+     * of a rule that a derivation of text can hold. A rule that no derivation
+     * holds, and a rule that does not emit, supply no token. A token under a
+     * gate or a guard that waits stands only where the invocation decides.
+     * The entries inside a payload lose their evidence at the boundary. Null
+     * where the stage has no mask. The rule shapes must be settled.
+     * @returns {import("./static.js").StaticBag | null}
+     */
+    tokenInterface(): import("./static.js").StaticBag | null;
+    /**
+     * The interface of the stage in an invocation: the rule shapes again with
+     * the exact gates, permissions and input interface, then the tokens. An
+     * interface that depends on nothing of the invocation stays.
+     * @param {{rule: any, document: string}[]} rules
+     * @param {import("./static.js").StaticBag | null} possible the interface at load
+     * @returns {import("./static.js").StaticBag | null}
+     */
+    invocationInterface(rules: {
+        rule: any;
+        document: string;
+    }[], possible: import("./static.js").StaticBag | null): import("./static.js").StaticBag | null;
+    /**
      * The value certificate (docs/engine.md, "Proof for a rule value"): the rules whose value provably
      * equals the join of their input values. Returns each value test or
      * recognition read of a rule value that has no certificate, and whether
@@ -228,49 +340,6 @@ export declare class StageCheck {
         failures: GencmuError[];
         waits: boolean;
     };
-    /**
-     * A read of a payload needs a payload on each route that reaches it. A
-     * route of a rule without the key, or with the key bare, needs a test of
-     * .has-value(k) on the same capture before the read (engine §10).
-     * @param {any} rules
-     */
-    payloadRefinement(rules: any): any[];
-    /**
-     * The possible states of each key that the stage's tokens can carry
-     * (docs/notation.md, "Stage interfaces"): "absent", "bare" or "valued", for each key that a term of
-     * the stage writes, and the input states of each key that a copy of an
-     * input bag passes on. The terms are those of the definitions that run,
-     * the instances with their arguments included, and of the final stage
-     * defaults. A splat gives the effective entries of its value by the
-     * version that the use selects. The states are a union over these
-     * writers, so they over-approximate the interface. A key that every node
-     * that the stage can publish holds on every route is never absent
-     * (docs/engine.md, "Static evaluation").
-     * @param {Map<string, Set<string>> | null} input the states of the input keys
-     */
-    outputStates(input: Map<string, Set<string>> | null): Map<any, any>;
-    /**
-     * Whether every node that the stage can publish holds a key, valued or
-     * bare, on every route: the node of each alternative of a rule with a bare
-     * %emit, after all its layers, and each braced item and insertion, by an
-     * unconditional write of its term. A template, a gate and a guard make
-     * the answer false.
-     * @param {string} key
-     * @returns {boolean}
-     */
-    publishedCertain(key: string): boolean;
-    /**
-     * A read of the payload of an input token needs a payload on each route
-     * (engine §10). .has(k) removes absence and .has-value(k) also removes the
-     * bare state. A guard refines its entry, and an antecedent its
-     * consequent.
-     * @param {{rule: any, document: string}[]} rules
-     * @param {Map<string, Set<string>>} input the states of the input keys
-     */
-    inputRefinement(rules: {
-        rule: any;
-        document: string;
-    }[], input: Map<string, Set<string>>): any[];
     /**
      * Refuses a condition that reads a key, other than value and image, that
      * the stage defaults can write. Recognition reads the tags of a node from
@@ -315,12 +384,6 @@ export declare class StageCheck {
      */
     termChecks(term: any, document: any): void;
     /**
-     * The interval of each key that holds only numbers in the bags of the
-     * stage, which the next stage reads as the interval of that payload.
-     * @returns {Map<string, import("./static.js").Range>}
-     */
-    outputRanges(): Map<string, import("./static.js").Range>;
-    /**
      * A stored number must stay within 0 through 255 on every route
      * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
      * comes from its possible writers, recursive steps included. A key whose
@@ -351,8 +414,10 @@ export declare class StageCheck {
      * @param {import("./static.js").StaticBag} bag
      * @param {any[]} terms the terms that build the bag, whose entries name the fault
      * @param {string} document
+     * @param {string | null} [token] the rule whose token the bag is, which needs both strings on every route
+     * @param {any} [at] the place of the constructor
      */
-    stringKeys(bag: import("./static.js").StaticBag, terms: any[], document: string): void;
+    stringKeys(bag: import("./static.js").StaticBag, terms: any[], document: string, token?: string | null, at?: any): void;
     /**
      * The engine memberships that a node can hold without evidence
      * (docs/engine.md, "Static evaluation"): a possible winning entry of an
@@ -374,13 +439,12 @@ export declare class StageCheck {
      * alternative, a braced item or an insertion. An installation whose source
      * reads $INPUTS, a gate, or in a later stage a payload of an input token,
      * waits for the invocation, where the stage checks it again.
-     * @param {(checker: StageCheck) => import("./static.js").StaticBag} build the bag after all the layers, which the checker of the load or of an invocation builds
-     * @param {any[]} sources the written sources of the constructor, for the phase of the remainder
-     * @param {Map<string, Set<string>>} captureRules the rules that each capture binds
+     * @param {(checker: StageCheck) => import("./static.js").StaticBag | null} build the bag after all the layers, which the checker of the load or of an invocation builds, or null where the constructor does not run there
      * @param {string | undefined} document
      * @param {any} at the place of the constructor
+     * @param {boolean} [staged] whether the constructor runs only where the invocation decides, as under a gate
      */
-    installations(build: (checker: StageCheck) => import("./static.js").StaticBag, sources: any[], captureRules: Map<string, Set<string>>, document: string | undefined, at: any): void;
+    installations(build: (checker: StageCheck) => import("./static.js").StaticBag | null, document: string | undefined, at: any, staged?: boolean): void;
     /**
      * @param {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean}} found
      * @param {string | undefined} document
@@ -397,9 +461,8 @@ export declare class StageCheck {
      * item or insertion of its emission.
      * @param {any} rule
      * @param {string} document
-     * @param {any} shared the context of the statement
      */
-    memberships(rule: any, document: string, shared: any): void;
+    memberships(rule: any, document: string): void;
     constantGraph(): void;
     /**
      * Checks one receiver of .classify, where the static evaluator reaches it
@@ -554,14 +617,21 @@ export declare class StageCheck {
     } | null): any;
     outputs(): void;
 }
+export type Constructor = {
+    kind: "node" | "projection" | "insertion";
+    gates: any[];
+    guard: any;
+    ctx: any;
+    terms: any[];
+    at: any;
+    publishes: boolean;
+    build: (checker: StageCheck) => import("./static.js").StaticBag;
+};
 export type Proof = boolean | typeof WAITS;
 export type RuleBag = {
-    keys: Map<string, Set<string>>;
-    open: boolean;
-    held: Map<string, import("./static.js").Permission>;
-    ranges: Map<string, import("./static.js").Range>;
+    shape: import("./static.js").StaticBag;
     reached: boolean;
-    staged: Set<string>;
+    signature: string;
 };
 export type VersionSite = import("./versions.js").VersionSite;
 /**

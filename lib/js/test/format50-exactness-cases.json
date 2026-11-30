@@ -729,7 +729,7 @@
  {
   "name": "emission-order-with-nullable-first-b",
   "sources": {
-   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5 \u2192 { value: \"\", image: \"\" }\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
   },
   "input": "b",
   "outcome": {
@@ -739,7 +739,7 @@
  {
   "name": "emission-order-with-nullable-first-ab",
   "sources": {
-   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5 \u2192 { value: \"\", image: \"\" }\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
   },
   "input": "ab",
   "outcome": {

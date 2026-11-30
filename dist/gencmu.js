@@ -29961,14 +29961,14 @@
    *   the entry of the bag being built that gives it, for an engine membership whether it lacks evidence, and whether
    *   the state depends on the invocation, as under a gate or a guard that reads $INPUTS
    * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
-   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
-   *   names: ((name: string) => boolean) | null, untold?: boolean, stagedRemainder?: boolean}} StaticBag
+   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
+   *   names: ((name: string) => boolean) | null, untold?: boolean, stagedRemainder?: boolean, staged?: boolean}} StaticBag
    *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
    *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
-   *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
-   *   does not list, and whether a key that it does not list
+   *   nested entries hold no evidence, whether a key that it does not list
    *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
-   *   not every name can stand there
+   *   not every name can stand there, whether those keys depend on the invocation, and for the shape of a
+   *   token whether it stands only where the invocation decides, as under a gate
    * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
    * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number, range?: Range | null} | {kind: "truth", value?: boolean}
    *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
@@ -30115,8 +30115,13 @@
   const NONE = 0, UNTOLD = 1, HELD = 2;
   /** @param {Permission} a @param {Permission} b @returns {Permission} */
   const higher = (a, b) => a > b ? a : b;
-  /** @param {Possibility} possibility @returns {Permission} */
-  const untold = possibility => possibility.kind !== "unknown" || deferred(possibility) ? NONE : possibility.reason === "foreign" ? HELD : UNTOLD;
+  /**
+   * The permission of one possibility. An unknown that another check decides,
+   * and the empty value of a list with no element yet, give none.
+   * @param {Possibility} possibility
+   * @returns {Permission}
+   */
+  const untold = possibility => possibility.kind !== "unknown" || deferred(possibility) || possibility.reason === "empty" ? NONE : possibility.reason === "foreign" ? HELD : UNTOLD;
 
   // The reasons of an unknown that another check decides: a parameter stands
   // for an argument, which the check of each instance judges, an undefined
@@ -30452,7 +30457,7 @@
       this.constants = constants;
       /** @type {(name: string) => boolean} whether a name can stand in the permission set $INPUTS of the stage, in some invocation */
       this.inputNames = name => name !== "value" && name !== "image";
-      /** @type {{features: Set<string>, inputs: () => Bag} | undefined} the permissions and gates of one invocation, where the evaluator has them */
+      /** @type {{features: Set<string>, inputs: () => Bag, interface?: StaticBag | null} | undefined} the permissions, gates and input interface of one invocation, where the evaluator has them */
       this.specialization = undefined;
       /** @type {Map<string, Value>} the value of each version */
       this.values = new Map();
@@ -30824,7 +30829,7 @@
         // A test in scope can prove the key of a capture present or valued.
         const capture = node.receiver?.capture;
         const fact = typeof capture === "string" && capture !== "" && !env.names?.has(capture) ? env.refined?.get(`${capture}|${node.property}`) : undefined;
-        return this.property(receiver, node.property, fact);
+        return this.property(receiver, node.property, fact, this.faults ? { node, env } : undefined);
       }
       if (node.method !== undefined) {
         const receiver = node.receiver ? this.evaluate(node.receiver, env) : this.dispatch({ item: true }, env);
@@ -30907,7 +30912,7 @@
      * The static evaluator of one invocation of the stage: the same stitched
      * constants, with the exact permissions and gates of the invocation, so
      * that no answer waits.
-     * @param {{features: Set<string>, inputs: () => Bag}} specialization
+     * @param {{features: Set<string>, inputs: () => Bag, interface?: StaticBag | null}} specialization
      * @returns {StaticEvaluator}
      */
     specialized(specialization) {
@@ -31767,9 +31772,10 @@
      * @param {Value} receiver
      * @param {string} key
      * @param {"present" | "valued"} [fact] what a test in scope proves about the key
+     * @param {{node: any, env: Env}} [site] the read in check mode, whose presence check runs here
      * @returns {Value}
      */
-    property(receiver, key, fact) {
+    property(receiver, key, fact, site) {
       /** @type {Value[]} */
       const results = [];
       for (const possibility of receiver) {
@@ -31784,13 +31790,38 @@
           results.push(deferred(possibility) ? [possibility] : unknown("no bag"));
           continue;
         }
-        // A state that depends on the invocation, and a payload that the
-        // stage before published, read the invocation.
+        // A state that depends on the invocation reads the invocation, and so
+        // does a remainder that depends on it.
         const known = bag.keys.get(key);
-        if (known ? known.states.some(state => state.staged) : bag.open && (bag.foreign || bag.stagedRemainder)) this.noteStaged();
-        results.push(readKey(refinedKey(bag, key, fact), key));
+        if (known ? known.states.some(state => state.staged) : bag.open && bag.stagedRemainder) this.noteStaged();
+        const refined = refinedKey(bag, key, fact);
+        if (site && possibility.kind === "node") this.presence(refined, key, fact, site.node, site.env);
+        results.push(readKey(refined, key));
       }
       return merge(results);
+    }
+
+    /**
+     * The presence check of a read of a node's key (docs/engine.md, §10): a
+     * read that needs a payload excludes absence and bare presence. A key
+     * that some route gives a payload fails at the read that a test in scope
+     * leaves with a route where it is absent or bare. A key with no valued
+     * route is a flag, whose read is a truth. A state that the loader cannot
+     * tell takes no part.
+     * @param {StaticBag} bag the bag after the facts of the tests in scope
+     * @param {string} key
+     * @param {"present" | "valued" | undefined} fact
+     * @param {any} node the property read
+     * @param {Env} env
+     */
+    presence(bag, key, fact, node, env) {
+      const known = bag.keys.get(key);
+      if (!known || !known.states.some(state => state.kind === "valued") || known.states.some(state => state.kind === "unknown")) return;
+      const bare = known.states.some(state => state.kind === "bare");
+      if (!bare && !known.absent) return;
+      const read = `'${key} on ${receiverName(node.receiver)}`;
+      this.obligation(fact === "present" && bare ? `the presence test leaves a bare route to the read of ${read}`
+        : known.absent ? `the read of ${read} can reach an absent payload` : `the read of ${read} can reach a bare key`, node, env);
     }
 
     /**
@@ -31971,17 +32002,28 @@
       if (name === "select") {
         const mask = this.bagOfValue(this.evaluate(node.args[0], env));
         const out = emptyBag();
-        out.open = bag.open && (mask.open || mask.keys.size > 0);
+        out.open = bag.open && mask.open;
         out.permission = ofNode ? NONE : bag.permission;
         out.bare = bag.bare;
         out.untold = bag.untold;
         out.stagedRemainder = bag.stagedRemainder;
-        out.names = mask.open ? bag.names : (/** @type {string} */ key) => mask.keys.has(key) && (!bag.names || bag.names(key));
+        out.names = bag.names;
         for (const [key, known] of bag.keys) {
           const allowed = mask.keys.get(key);
           if (!known.states.length || (!allowed?.states.length && !mask.open)) continue;
           const certain = !!allowed && allowed.states.length > 0 && !allowed.absent;
           out.keys.set(key, { states: known.states, absent: known.absent || !certain });
+        }
+        // A key that a closed mask lists and the receiver leaves to its
+        // remainder takes the state of that remainder, key by key, so that
+        // its evidence stays its own.
+        if (bag.open && !mask.open) {
+          const source = { ...bag, permission: out.permission };
+          for (const [key, allowed] of mask.keys) {
+            if (bag.keys.has(key) || !allowed.states.length) continue;
+            const known = remainderKey(source, key);
+            if (known.states.length) out.keys.set(key, { states: known.states, absent: true });
+          }
         }
         return [{ kind: "bag", bag: out }];
       }
@@ -32334,6 +32376,320 @@
   }
 
   /**
+   * The shape of a value that a bag stores or a stage publishes (docs/engine.md,
+   * "Static evaluation"): one possibility for each kind. A string and a truth
+   * keep their kind alone, so that a fixed point over shapes ends. A number
+   * keeps its interval, which stops at 256, past the largest stored number. A
+   * list keeps the shape of its elements, and a bag the shape of each key.
+   * @param {Value} value
+   * @param {number} depth the nesting of bags and lists around the value
+   * @param {ShapeHooks} hooks
+   * @returns {Value}
+   */
+  function valueShape(value, depth, hooks) {
+    /** @type {Map<string, Possibility[]>} */
+    const byKind = new Map();
+    for (const possibility of value) {
+      if (!byKind.has(possibility.kind)) byKind.set(possibility.kind, []);
+      /** @type {Possibility[]} */ (byKind.get(possibility.kind)).push(possibility);
+    }
+    /** @type {Value} */
+    const out = [];
+    for (const kind of [...byKind.keys()].sort()) {
+      const all = /** @type {Possibility[]} */ (byKind.get(kind));
+      if (kind === "string") out.push({ kind: "string" });
+      else if (kind === "truth") out.push({ kind: "truth" });
+      else if (kind === "number") {
+        const range = rangeOf(all);
+        out.push({ kind: "number", range: range ? [Math.min(range[0], 256), range[1] === Infinity ? Infinity : Math.min(range[1], 256)] : null });
+      } else if (kind === "list") {
+        if (depth >= SHAPE_DEPTH) hooks.deep(depth);
+        const elements = all.flatMap(possibility => {
+          const list = /** @type {any} */ (possibility);
+          return list.items ? [...list.items, list.element] : [list.element];
+        });
+        out.push({ kind: "list", items: null, element: valueShape(merge(elements), depth + 1, hooks) });
+      } else if (kind === "bag") {
+        if (depth >= SHAPE_DEPTH) hooks.deep(depth);
+        const bags = all.map(possibility => bagShape(/** @type {any} */ (possibility).bag, depth + 1, hooks));
+        out.push({ kind: "bag", bag: bags.reduce((left, right) => joinShapes(left, right)) });
+      } else if (kind === "pattern") out.push({ kind: "pattern", meaning: null });
+      else if (kind === "node") out.push({ kind: "node", bag: () => openBag() });
+      else if (kind === "span" || kind === "forest") out.push(/** @type {Possibility} */ ({ kind }));
+      else out.push({ kind: "unknown", reason: kind === "unknown" ? /** @type {any} */ (all[0]).reason : kind });
+    }
+    return out.length ? out : unknown("empty");
+  }
+
+  /**
+   * The shape of a bag: each key with one state of each kind, the payload of
+   * its valued state a shape, and its marks of evidence and of a read of the
+   * invocation. The places of its first writers stay for the messages.
+   * @param {StaticBag} bag
+   * @param {number} depth
+   * @param {ShapeHooks} hooks
+   * @returns {StaticBag}
+   */
+  function bagShape(bag, depth, hooks) {
+    const out = { ...bag, keys: new Map() };
+    for (const [key, known] of bag.keys) out.keys.set(key, { states: stateShapes(known.states, depth, hooks), absent: known.absent });
+    return out;
+  }
+
+  /**
+   * The states of a key, one of each kind: a bare state with evidence, one
+   * without, an unknown state, and one valued state whose payload joins the
+   * payloads of all its writers. A state of a kind reads the invocation
+   * where one of its writers does, so the join of shapes only grows.
+   * @param {KeyState[]} states
+   * @param {number} depth
+   * @param {ShapeHooks} hooks
+   * @returns {KeyState[]}
+   */
+  function stateShapes(states, depth, hooks) {
+    /** @type {KeyState[]} */
+    const out = [];
+    /** @type {Value[]} */
+    const payloads = [];
+    /** @type {KeyState | null} */
+    let valued = null;
+    let valuedStaged = false;
+    for (const state of states) {
+      if (state.kind === "valued" && state.payload) {
+        valued ??= state;
+        const read = hooks.force(state.payload);
+        valuedStaged ||= !!state.staged || read.staged;
+        payloads.push(read.value);
+        continue;
+      }
+      const same = out.find(other => other.kind === state.kind && !!other.unevidenced === !!state.unevidenced);
+      if (!same) out.push({ ...state });
+      else if (state.staged) same.staged = true;
+    }
+    if (valued) {
+      const shape = valueShape(merge(payloads), depth, hooks);
+      out.push({ kind: "valued", payload: () => shape, document: valued.document, at: valued.at, via: valued.via, entry: valued.entry, ...(valuedStaged ? { staged: true } : {}) });
+    }
+    return out;
+  }
+
+  /**
+   * The join of two shapes: each key with the states that either gives it.
+   * A key that one side does not list is absent there, or unknown where that
+   * side is open.
+   * @param {StaticBag} left
+   * @param {StaticBag} right
+   * @returns {StaticBag}
+   */
+  function joinShapes(left, right) {
+    const out = emptyBag();
+    out.open = left.open || right.open;
+    out.permission = higher(left.permission, right.permission);
+    out.bare = (!left.open || left.bare) && (!right.open || right.bare);
+    out.untold = !!left.untold || !!right.untold;
+    out.stagedRemainder = !!left.stagedRemainder || !!right.stagedRemainder;
+    out.foreign = !!left.foreign || !!right.foreign;
+    out.staged = !!left.staged && !!right.staged;
+    const classes = [left, right].filter(side => side.open).map(side => side.names);
+    out.names = classes.some(names => !names) ? null : classes.length ? (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key)) : null;
+    for (const key of new Set([...left.keys.keys(), ...right.keys.keys()])) {
+      const sides = [left, right].map(side => side.keys.get(key) ?? remainderKey(side, key));
+      let states = stateShapes([...sides[0].states, ...sides[1].states], 0, PLAIN_SHAPES);
+      // Where a side that stands only by the invocation leaves the key out,
+      // whether the key can be absent depends on the invocation too.
+      if ([left, right].some((side, index) => side.staged && (sides[index].absent || !sides[index].states.length))) states = states.map(state => ({ ...state, staged: true }));
+      out.keys.set(key, { states, absent: sides.some(side => side.absent || !side.states.length) });
+    }
+    return out;
+  }
+
+  /**
+   * The states that the remainder of a bag gives a key that it does not
+   * list, as a read of the key finds them (readKey).
+   * @param {StaticBag} bag
+   * @param {string} key
+   * @returns {StaticKey}
+   */
+  function remainderKey(bag, key) {
+    if (!bag.open || bag.names && !bag.names(key)) return { states: [], absent: true };
+    const marks = { ...(bag.stagedRemainder ? { staged: true } : {}) };
+    if (bag.bare && !bag.untold && !bag.foreign) {
+      return { states: [{ kind: "bare", document: undefined, at: undefined, ...marks, ...(key.startsWith("_") && bag.permission === HELD ? { unevidenced: true } : {}) }], absent: true };
+    }
+    return { states: [{ kind: "unknown", document: undefined, at: undefined, ...marks }], absent: false };
+  }
+
+  /**
+   * The shape of a token that stands only where the invocation decides, as
+   * under a gate: each of its states depends on the invocation, and so does
+   * its remainder.
+   * @param {StaticBag} shape
+   * @returns {StaticBag}
+   */
+  function stagedShape(shape) {
+    const keys = new Map([...shape.keys].map(([key, known]) => [key, { states: known.states.map(state => ({ ...state, staged: true })), absent: known.absent }]));
+    return { ...shape, keys, staged: true, stagedRemainder: shape.open };
+  }
+
+  /**
+   * A token shape after an output mask (docs/notation.md, "Stage
+   * interfaces"): its two strings, and each key that the mask can hold. A
+   * key that the mask can lack can be absent, and a key whose membership in
+   * the mask depends on the invocation takes that mark.
+   * @param {StaticBag} shape
+   * @param {StaticBag} mask the shape of the final mask
+   * @returns {StaticBag}
+   */
+  function maskedShape(shape, mask) {
+    const out = { ...shape, keys: new Map(), open: shape.open && mask.open, stagedRemainder: shape.open && mask.open && (!!shape.stagedRemainder || !!mask.stagedRemainder) };
+    if (out.open) {
+      const own = shape.names;
+      const allowed = mask.names;
+      out.names = own && allowed ? (/** @type {string} */ key) => own(key) && allowed(key) : own ?? allowed;
+    }
+    for (const key of new Set([...shape.keys.keys(), ...mask.keys.keys()])) {
+      const known = shape.keys.get(key) ?? remainderKey(shape, key);
+      if (key === "value" || key === "image") {
+        if (shape.keys.has(key) || shape.open) out.keys.set(key, known);
+        continue;
+      }
+      const member = mask.keys.get(key) ?? remainderKey(mask, key);
+      if (!member.states.length || !known.states.length) continue;
+      const staged = member.states.some(state => state.staged);
+      out.keys.set(key, { states: staged ? known.states.map(state => ({ ...state, staged: true })) : known.states, absent: known.absent || member.absent });
+    }
+    return out;
+  }
+
+  /**
+   * A token shape after the stage boundary (docs/engine.md, "Static
+   * evaluation"): the entries inside a published payload lose their
+   * evidence, and the top-level memberships of the token keep it.
+   * @param {StaticBag} shape
+   * @returns {StaticBag}
+   */
+  function shapeAtBoundary(shape) {
+    /** @param {Value} value @returns {Value} */
+    const ofValue = value => value.map(possibility => {
+      if (possibility.kind === "list") return { ...possibility, element: ofValue(possibility.element) };
+      if (possibility.kind !== "bag") return possibility;
+      const bag = possibility.bag;
+      const keys = new Map([...bag.keys].map(([key, known]) => [key, {
+        states: known.states.map(state => state.kind === "valued" && state.payload ? { ...state, payload: lazily(state.payload) } : key.startsWith("_") ? { ...state, unevidenced: true } : state),
+        absent: known.absent,
+      }]));
+      return { kind: "bag", bag: { ...bag, keys, permission: bag.open ? HELD : bag.permission } };
+    });
+    /** @param {() => Value} payload */
+    const lazily = payload => {
+      /** @type {Value | null} */
+      let done = null;
+      return () => done ??= ofValue(payload());
+    };
+    const keys = new Map([...shape.keys].map(([key, known]) => [key, {
+      states: known.states.map(state => state.kind === "valued" && state.payload ? { ...state, payload: lazily(state.payload) } : state),
+      absent: known.absent,
+    }]));
+    return { ...shape, keys };
+  }
+
+  /**
+   * How a message names the receiver of a read: its capture or constant, or
+   * the receiver alone.
+   * @param {any} receiver
+   * @returns {string}
+   */
+  function receiverName(receiver) {
+    if (typeof receiver?.capture === "string") return `$${receiver.capture}`;
+    if (typeof receiver?.const === "string") return `$${receiver.const}`;
+    return "its receiver";
+  }
+
+  /**
+   * A copy of a shape that a reader can build on without changing it.
+   * @param {StaticBag} shape
+   * @returns {StaticBag}
+   */
+  function cloneShape(shape) {
+    return { ...shape, keys: new Map([...shape.keys].map(([key, known]) => [key, { states: [...known.states], absent: known.absent }])) };
+  }
+
+  /**
+   * A text that two equal shapes share, for the fixed point: the kinds,
+   * marks and intervals, without the places.
+   * @param {StaticBag} shape
+   * @returns {string}
+   */
+  function shapeSignature(shape) {
+    /** @param {Value} value @returns {string} */
+    const ofValue = value => value.map(possibility => {
+      const any = /** @type {any} */ (possibility);
+      if (any.kind === "number") return `n${any.range ? any.range.join("-") : ""}`;
+      if (any.kind === "list") return `l(${ofValue(any.element)})`;
+      if (any.kind === "bag") return `b(${shapeSignature(any.bag)})`;
+      return any.kind === "unknown" ? `?${any.reason}` : any.kind;
+    }).join("|");
+    const head = `${shape.open ? "o" : ""}${shape.bare ? "b" : ""}${shape.untold ? "t" : ""}${shape.stagedRemainder ? "s" : ""}${shape.foreign ? "f" : ""}${shape.staged ? "g" : ""}${shape.permission}${shape.names ? "n" : ""}`;
+    const keys = [...shape.keys].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, known]) => {
+      const states = known.states.map(state => `${state.kind}${state.staged ? "s" : ""}${state.unevidenced ? "u" : ""}${state.kind === "valued" && state.payload ? `(${ofValue(state.payload())})` : ""}`).sort().join(",");
+      return `${key}${known.absent ? "?" : ""}[${states}]`;
+    });
+    return `${head}{${keys.join(";")}}`;
+  }
+
+  /**
+   * The first stored number of a bag that can pass 255, at any depth of its
+   * lists and bags (docs/notation.md, "Numbers"): its key, its highest
+   * value, the state that writes it and whether a state on its path depends
+   * on the invocation. Null where every number fits.
+   * @param {StaticBag} bag
+   * @returns {{key: string, high: number, state: KeyState, staged: boolean} | null}
+   */
+  function numberFault(bag) {
+    for (const [key, known] of bag.keys) {
+      for (const state of known.states) {
+        if (state.kind !== "valued" || !state.payload) continue;
+        const found = valueNumberFault(state.payload(), key, state);
+        if (found) return { ...found, staged: found.staged || !!state.staged };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param {Value} value
+   * @param {string} key
+   * @param {KeyState} state
+   * @returns {{key: string, high: number, state: KeyState, staged: boolean} | null}
+   */
+  function valueNumberFault(value, key, state) {
+    for (const possibility of value) {
+      if (possibility.kind === "number") {
+        const range = rangeOf([possibility]);
+        if (range && range[1] > 255) return { key, high: range[1], state, staged: false };
+      } else if (possibility.kind === "list") {
+        const found = valueNumberFault(possibility.element, key, state);
+        if (found) return found;
+      } else if (possibility.kind === "bag") {
+        const found = numberFault(possibility.bag);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  /** The deepest nesting of stored bags and lists that a shape keeps. */
+  const SHAPE_DEPTH = 8;
+
+  /**
+   * @typedef {{deep: (depth: number) => void, force: (payload: () => Value) => {value: Value, staged: boolean}}} ShapeHooks
+   *   what a shape does where the nesting passes its bound, and how it reads a payload and notes whether that reads the invocation
+   */
+
+  /** @type {ShapeHooks} the hooks of a join of shapes, whose payloads are shapes already */
+  const PLAIN_SHAPES = { deep: () => {}, force: payload => ({ value: payload(), staged: false }) };
+
+  /**
    * A bag whose key holds what a test in scope proves: present, so not
    * absent, or valued, so neither absent nor bare.
    * @param {StaticBag} bag
@@ -32363,10 +32719,6 @@
     const results = [];
     if (!known) {
       if (!bag.open || bag.names && !bag.names(key)) return truthOf(false);
-      // A number that the stage before publishes keeps the interval of its
-      // writers there (docs/notation.md, "Numbers").
-      const range = bag.numberRanges?.get(key);
-      if (range) return [{ kind: "number", range }];
       // A key that a key set, or a first-stage token, does not list is absent
       // or bare, so its read is a truth.
       if (bag.bare && !bag.untold && !bag.foreign) return truthOf(undefined);
@@ -37511,6 +37863,7 @@
 
 
 
+
   /**
    * The ranker of a chart, configured as the format 49 stage configures it.
    * @param {any} chart
@@ -37688,8 +38041,10 @@
       this.staticEvaluator = undefined;
       /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
       this.specializedChecks = [];
-      /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null}>} the answers of each interface and gate vector */
+      /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null, interface: import("./static.js").StaticBag | null}>} the answers of each interface and gate vector */
       this.specializations = new Map();
+      /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
+      this.interfaceOf = null;
       /** @type {((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined} the vocabulary of each receiver of .classify */
       this.vocabulary = undefined;
       // Bridged records share subtrees, so each object is visited once.
@@ -37857,11 +38212,12 @@
      * @param {any} data
      */
     specialize(data) {
-      const key = JSON.stringify([[...data.inputKeys].sort(compareCodePoints), [...data.features].sort(compareCodePoints)]);
+      const key = JSON.stringify([[...data.inputKeys].sort(compareCodePoints), [...data.features].sort(compareCodePoints),
+        data.inputInterface ? shapeSignature(data.inputInterface) : null]);
       let special = this.specializations.get(key);
       if (!special) {
         const inputs = keySet(data.inputKeys);
-        const evaluator = this.staticEvaluator?.specialized({ features: new Set(data.features), inputs: () => inputs });
+        const evaluator = this.staticEvaluator?.specialized({ features: new Set(data.features), inputs: () => inputs, interface: data.inputInterface ?? null });
         /** @type {GencmuError | null} */
         let failure = null;
         for (const check of evaluator ? this.specializedChecks : []) {
@@ -37870,7 +38226,11 @@
         }
         // The keys of the effective mask, which the checks of the stage
         // validated at load or here, before recognition.
-        special = { evaluator, failure, mask: failure || !this.publishes ? null : this.maskKeys(/** @type {any} */ (evaluator)) };
+        // The interface that the tokens of this invocation give the next
+        // stage (docs/engine.md, §10).
+        const done = failure || !this.publishes || !evaluator;
+        special = { evaluator, failure, mask: done ? null : this.maskKeys(/** @type {any} */ (evaluator)),
+          interface: done || !this.interfaceOf ? null : this.interfaceOf(/** @type {any} */ (evaluator)) };
         this.specializations.set(key, special);
       }
       return special;
@@ -37928,7 +38288,7 @@
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
      * @param {any} unicode
-     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {{features: Set<string>, inputKeys: Set<string>, inputInterface?: import("./static.js").StaticBag | null, elisionOnly?: boolean, stageErrors?: number}} options
      */
     run(tokens, sourceText, unicode, options) {
       /** @type {any} */
@@ -37942,6 +38302,7 @@
         const special = this.specialize(data);
         if (special.failure) throw special.failure;
         data.mask = special.mask;
+        report.outputInterface = special.interface;
         data.grammar = this.grammarFor(data, special);
         lowered = classifiersFor(data.grammar.lower(options.features), data);
         lowered.failures50 = data.grammar.failures50 ?? new Map();
@@ -38339,6 +38700,7 @@
       /** @type {any} */
       const data = {
         tokens, sourceText, unicode: options.unicode, features: options.features, constants: this.constants, inputKeys: options.inputKeys,
+        inputInterface: options.inputInterface ?? null,
         vocabulary: this.vocabulary,
         /**
          * @param {any} token
@@ -41565,8 +41927,8 @@
       this.evaluator = definitions.evaluator;
       /** @type {Map<string, RuleBag>} the bag type of each rule of the stage */
       this.bags = new Map();
-      /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
-      this.firstStage = false;
+      /** @type {import("./static.js").StaticBag | null} the interface of the stage before, or null in the first stage, whose input tokens have their two strings and other keys only bare */
+      this.inputShape = null;
       /** @type {((checker: StageCheck) => void)[]} the roots whose checks wait for the invocation */
       this.waitingRoots = [];
       this.evaluator.classifierCheck = (receiver, value, env, node) => this.classifierAt(receiver, value, env, node);
@@ -41574,8 +41936,6 @@
       this.settling = false;
       /** whether the alternative under way binds a capture or a primary to rules with no node yet */
       this.waiting = false;
-      /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
-      this.inputRanges = new Map();
     }
 
     /**
@@ -41650,27 +42010,30 @@
       const node = { kind: /** @type {const} */ ("node"), bag: () => rules ? this.symbolsBag([...rules].map((/** @type {string} */ ref) => ({ ref }))) : openBag() };
       // While the rule bags settle, a list of nodes of rules that have no
       // node yet has no element yet.
-      if (kind === "list") return [{ kind: "list", items: null, element: rules && this.settling && [...rules].every(ref => this.bags.get(ref)?.reached === false) ? [] : [node] }];
+      if (kind === "list") return [{ kind: "list", items: null, element: rules && this.settling && [...rules].every(ref => this.shapeOf(ref)?.reached === false) ? [] : [node] }];
       return [node];
     }
 
     /**
-     * The bag type of each rule of the stage (engine §10): for each key, the
-     * states "absent" and "bare" that it can have, and the types of its
-     * payloads. In an open bag, a key that is not listed can have any payload.
-     * The static evaluator builds the bag of each alternative that runs as
-     * the stage builds a node (stage.js, ruleBag): the defaults, the primary
-     * or the sole symbol, the statement term and the alternative term, each
-     * with the record that wrote it. The type is a union over these
-     * alternatives. A template, an instance binding, a call and a terminal
-     * give an open bag.
-     * @param {{rule: any, document?: string}[]} rules
+     * The shape of each rule and each instance of the stage (engine §10): for
+     * each key, the states that it can have and the shape of its payloads, at
+     * any depth of its lists and bags (valueShape). In an open bag, a key
+     * that is not listed can have any payload. The static evaluator builds
+     * the bag of each alternative that runs as the stage builds a node
+     * (stage.js, ruleBag): the defaults, the primary or the sole symbol, the
+     * statement term and the alternative term, each with the record that
+     * wrote it. An instance has the alternatives of its template with its
+     * arguments in place. The shape is the join over these alternatives. A
+     * template that no call names, a call inside a body and a terminal give
+     * an open bag.
+     * @param {{rule: any, document?: string}[]} rules the records of the stage, whose first names the place of a refusal
      */
     ruleBags(rules) {
       /** @type {Map<string, RuleBag>} */
       const bags = new Map();
-      for (const { rule } of rules) if (!rule.params && !rule.instance && !bags.has(rule.name)) bags.set(rule.name, { keys: new Map(), open: false, held: new Map(), ranges: new Map(), reached: false, staged: new Set() });
-      for (const { rule } of rules) if (rule.params || rule.instance) bags.set(rule.name, { keys: new Map(), open: true, held: new Map(), ranges: new Map(), reached: true, staged: new Set() });
+      // Each ordinary rule and each instance, with its arguments in place.
+      const ids = [...this.definitions.ordinary.keys(), ...this.definitions.instances()];
+      for (const id of ids) bags.set(id, { shape: emptyBag(), reached: false, signature: "" });
       this.bags = bags;
       // Each pass is the union over the nodes that the passes before it
       // reach, so a state comes only from a node that exists. A rule has no
@@ -41683,55 +42046,32 @@
       const limit = hooks.limits50?.passes ?? PASS_LIMIT;
       for (let round = 0; ; round++) {
         let changed = false;
-        for (const name of this.definitions.ordinary.keys()) {
-          const bag = bags.get(name);
+        for (const id of ids) {
+          const bag = bags.get(id);
           if (!bag) continue;
-          /** @type {Map<string, import("./static.js").Range>} the intervals of the stored numbers in this pass */
-          const ranges = new Map();
-          for (const { rule, alternative } of this.definitions.entries(name)) {
+          const name = this.definitions.shownName(id);
+          for (const { rule, alternative, document } of this.definitions.entries(id)) {
+            // An alternative whose gates fail builds no node. One whose gates
+            // wait builds a node whose states wait too.
+            const gates = this.gatesHold(alternative.gates);
+            if (gates === false) continue;
             this.waiting = false;
-            const next = toRuleBag(this.nodeBag(rule, alternative), this.evaluator);
+            // A nesting of stored bags that passes the bound of a shape is a
+            // precise refusal, with its count and its limit.
+            const built = bagShape(this.nodeBag(rule, alternative), 0, {
+              deep: depth => {
+                throw refused(`the format 50 loader stops the shape of the rule ${name} at a nesting of ${depth + 1} stored bags or lists, past its limit of ${depth}`, document, rule.at);
+              },
+              force: payload => this.evaluator.tracked(payload),
+            });
             if (this.waiting) continue;
-            if (!bag.reached) {
-              bag.reached = true;
-              changed = true;
-            }
-            // A key that this alternative lists takes an unknown state only
-            // from an open alternative before it.
-            const before = bag.open;
-            if (next.open && !bag.open) {
-              bag.open = true;
-              changed = true;
-            }
-            for (const [key, level] of next.held) {
-              if (level <= (bag.held.get(key) ?? NONE)) continue;
-              bag.held.set(key, level);
-              changed = true;
-            }
-            for (const key of next.staged) {
-              if (bag.staged.has(key)) continue;
-              bag.staged.add(key);
-              changed = true;
-            }
-            for (const [key, range] of next.ranges) {
-              const known = ranges.get(key);
-              const stopped = /** @type {import("./static.js").Range} */ ([Math.min(range[0], 256), range[1] === Infinity ? Infinity : Math.min(range[1], 256)]);
-              ranges.set(key, known ? [Math.min(known[0], stopped[0]), Math.max(known[1], stopped[1])] : stopped);
-            }
-            for (const key of new Set([...bag.keys.keys(), ...next.keys.keys()])) {
-              const states = next.keys.get(key) ?? new Set(next.open ? ["unknown"] : ["absent"]);
-              if (!bag.keys.has(key)) bag.keys.set(key, new Set(before && !states.has("absent") ? ["unknown"] : []));
-              const known = /** @type {Set<string>} */ (bag.keys.get(key));
-              for (const state of states) if (!known.has(state)) {
-                known.add(state);
-                changed = true;
-              }
-            }
-          }
-          for (const [key, range] of ranges) {
-            const known = bag.ranges.get(key);
-            if (known && range[0] >= known[0] && range[1] <= known[1]) continue;
-            bag.ranges.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
+            const next = gates === WAITS ? stagedShape(built) : built;
+            const shape = bag.reached ? joinShapes(bag.shape, next) : next;
+            bag.reached = true;
+            const signature = shapeSignature(shape);
+            if (signature === bag.signature) continue;
+            bag.shape = shape;
+            bag.signature = signature;
             changed = true;
           }
         }
@@ -41744,6 +42084,16 @@
       }
       this.settling = false;
       return bags;
+    }
+
+    /**
+     * The rule shape that a name in a body reads: that of the ordinary rule,
+     * or that of the instance that a binding names.
+     * @param {string} name
+     * @returns {RuleBag | undefined}
+     */
+    shapeOf(name) {
+      return this.bags.get(this.definitions.idOfName(name) ?? name);
     }
 
     /**
@@ -41761,12 +42111,11 @@
       const ctx = { captures: captureKinds(alternative.expr), captureRules };
       const env = this.envOf(ctx);
       const node = [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }];
-      // Defaults that the loader cannot read can give any key.
+      // A stage without defaults starts each node empty. Defaults that the
+      // loader cannot read give an open bag (bagOfValue).
       const defaults = this.evaluator.follow("DEFAULTS", null) ? this.evaluator.evaluate({ const: "DEFAULTS" }, { self: null }) : null;
       const bag = emptyBag();
-      if (!defaults || rule.erased) {
-        if (!defaults) bag.open = true;
-      } else overlay(bag, this.evaluator.bagOfValue(this.evaluator.applyFunction(defaults, node)), false);
+      if (defaults && !rule.erased) overlay(bag, this.evaluator.bagOfValue(this.evaluator.applyFunction(defaults, node)), false);
       if (rule.erased) {
         for (const key of ["value", "image"]) bag.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string", value: "" }], document: undefined, at: undefined }], absent: false });
       }
@@ -41794,7 +42143,7 @@
       // While the rule bags settle, a rule with no node yet supplies none. A
       // node of such rules alone does not exist yet, so its alternative waits
       // for a later pass.
-      const live = this.settling ? symbols.filter(symbol => !(typeof symbol.ref === "string" && this.bags.get(symbol.ref)?.reached === false)) : symbols;
+      const live = this.settling ? symbols.filter(symbol => !(typeof symbol.ref === "string" && this.shapeOf(symbol.ref)?.reached === false)) : symbols;
       if (!live.length) {
         this.waiting = true;
         return emptyBag();
@@ -41802,25 +42151,15 @@
       symbols = live;
       const bags = symbols.map(symbol => {
         if (typeof symbol.ref === "string" && /^[a-z]/.test(symbol.ref)) {
-          const bag = this.bags.get(symbol.ref);
-          return bag ? fromRuleBag(bag) : openBag();
+          const bag = this.shapeOf(symbol.ref);
+          return bag ? cloneShape(bag.shape) : openBag();
         }
-        const token = symbol.ref === TOKEN_CAPTURE && this.firstStage ? openBag(NONE, true) : openBag();
-        for (const key of ["value", "image"]) token.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
-        // Nested evidence ends at the stage boundary (docs/engine.md, "Static
-        // evaluation"). A number of the stage before keeps its interval.
-        if (!this.firstStage) {
-          token.foreign = true;
-          token.numberRanges = this.inputRanges;
-        }
-        return token;
+        if (symbol.ref === TOKEN_CAPTURE || isTokenForm(symbol)) return this.tokenBag();
+        // A call has its two strings, and other keys from its template.
+        return withStrings(openBag());
       });
-      if (bags.length === 1) return bags[0];
-      const out = emptyBag();
-      for (const bag of bags) overlay(out, bag, true);
-      // A key that one symbol does not hold can be absent.
-      for (const [key, known] of out.keys) if (bags.some(bag => !bag.keys.has(key) && !bag.open)) known.absent = true;
-      return out;
+      // The node holds the bag of one of the symbols: their join.
+      return bags.reduce((left, right) => joinShapes(left, right));
     }
 
     /**
@@ -41963,26 +42302,16 @@
         if (!rule.instance) compoundUses(rule, document, this.evaluator);
       }
       this.defaultKeyReads(rules);
-      /** @type {{rule: any, document: string, shared: any}[]} */
+      /** @type {{rule: any, document: string}[]} */
       const builds = [];
       for (const { rule, document } of rules) {
         if (rule.instance) continue;
-        const statementKinds = new Map();
-        const statementRules = new Map();
-        /** @type {Set<string>} */
-        const mixed = new Set();
-        for (const alternative of rule.alternatives) {
-          for (const [name, kind] of captureKinds(alternative.expr)) {
-            if (statementKinds.has(name) && statementKinds.get(name) !== kind) mixed.add(name);
-            statementKinds.set(name, statementKinds.has(name) && statementKinds.get(name) === "one" || kind === "one" ? "one" : "list");
-          }
-          captureRuleSets(alternative.expr, statementRules);
-        }
+        const { shared, mixed } = statementContext(rule, document);
+        const statementKinds = shared.captures;
         // A read in a shared clause must fit every alternative. Where one
         // alternative binds a name as one node and another as a list, only
         // its presence fits both.
         if (mixed.size) for (const clause of [...rule.conditions, ...(rule.term ? [rule.term] : [])]) mixedReads(clause, mixed, document);
-        const shared = { captures: statementKinds, captureRules: statementRules, document };
         for (const condition of rule.conditions) {
           this.walk(condition, shared, document);
           this.checkTruth(condition, shared);
@@ -42015,7 +42344,7 @@
             this.checkValue(item.term, shared);
           }
         }
-        builds.push({ rule, document, shared });
+        builds.push({ rule, document });
       }
       // The final version of the stage defaults constructs each rule node, so
       // it is a function. An earlier version that it reads through its own
@@ -42037,7 +42366,7 @@
       }
       // The nodes of each rule, after the checks of the stage defaults, which
       // construct them.
-      for (const { rule, document, shared } of builds) this.memberships(rule, document, shared);
+      for (const { rule, document } of builds) this.memberships(rule, document);
       this.instances(rules);
       this.outputs();
     }
@@ -42131,12 +42460,245 @@
           const actual = substitute(term);
           this.walk(actual, ctx, document);
           this.checkValue(actual, ctx);
-          this.installations(checker => checker.evaluator.bagOfValue(checker.evaluator.evaluate(actual, checker.envOf(ctx))), splatSources(actual.bag ?? []), new Map(), document, call.at);
+          this.installations(checker => checker.evaluator.bagOfValue(checker.evaluator.evaluate(actual, checker.envOf(ctx))), document, call.at);
         }
         // The nodes of the instance meet the string requirement with the
         // arguments in place.
         this.nodeStrings(substitute(template), document);
       }
+    }
+
+    /**
+     * The bag of a token of the stage input (docs/engine.md, "Static
+     * evaluation"): its two strings, and in the first stage other keys that
+     * are absent or bare. A later stage reads the interface of the stage
+     * before, and an invocation the interface of its own invocation of that
+     * stage. The payloads of a token that the loader cannot tell hold no
+     * evidence.
+     * @returns {import("./static.js").StaticBag}
+     */
+    tokenBag() {
+      const input = this.evaluator.specialization?.interface ?? this.inputShape;
+      if (!input) return withStrings(openBag(NONE, true));
+      const token = withStrings(cloneShape(input));
+      token.foreign = true;
+      return token;
+    }
+
+    /**
+     * The final version of the output mask (docs/notation.md, "Stage
+     * interfaces"): its value in the static evaluator, with its version and
+     * site, or null where the stage has no mask. The check of the mask, the
+     * names of the next stage and the interface of the stage read it here.
+     * @returns {{version: {record: any, document: string}, site: VersionSite, value: import("./static.js").Value} | null}
+     */
+    maskValue() {
+      const versions = this.constants.get("OUTPUTS") ?? [];
+      if (!versions.length) return null;
+      const index = versions.length - 1;
+      const version = versions[index];
+      const site = { name: "OUTPUTS", index };
+      return { version, site, value: this.evaluator.versionValue(site, version.record.value, version.document) };
+    }
+
+    /**
+     * The names that the final mask can hold, without the two strings: the
+     * possible permissions of the next stage (docs/engine.md, "Static
+     * evaluation"). A stage without a mask hands on nothing.
+     * @returns {(name: string) => boolean}
+     */
+    maskNames() {
+      const mask = this.maskValue();
+      if (!mask) return () => false;
+      const bag = this.evaluator.bagOfValue(mask.value);
+      return name => {
+        if (name === "value" || name === "image") return false;
+        const known = bag.keys.get(name);
+        if (known) return known.states.length > 0;
+        return bag.open && (!bag.names || bag.names(name));
+      };
+    }
+
+    /**
+     * The constructors of a record (docs/notation.md, "Emission"): the node of
+     * each alternative, and each braced item and insertion of its emission
+     * list. Each has the gates and the guard that it needs, its terms, its
+     * place, whether it publishes a token, and a builder of its bag, which
+     * the checker of the load or of an invocation runs. The checks of
+     * strings, stored numbers, evidence and the stage interface read them.
+     * @param {any} rule
+     * @param {string} document
+     * @returns {Constructor[]}
+     */
+    constructorsOf(rule, document) {
+      const publishes = this.constants.has("OUTPUTS") && !!rule.emit;
+      const items = rule.emit?.items ?? [];
+      /** @type {Constructor[]} */
+      const out = [];
+      for (const alternative of rule.alternatives ?? []) {
+        out.push({ kind: "node", gates: alternative.gates ?? [], guard: null, ctx: null, terms: [rule.term, alternative.term].filter(Boolean),
+          at: alternative.term?.at ?? rule.at, publishes: publishes && !items.length, build: checker => checker.nodeBag(rule, alternative) });
+      }
+      if (!items.some((/** @type {any} */ item) => item.term?.bag)) return out;
+      const { shared } = statementContext(rule, document);
+      for (const item of items) {
+        if (!item.term?.bag) continue;
+        out.push({ kind: item.insert ? "insertion" : "projection", gates: item.gates ?? [], guard: item.guard ?? null, ctx: shared, terms: [item.term],
+          at: item.at, publishes, build: checker => checker.itemBag(item, shared, rule) });
+      }
+      return out;
+    }
+
+    /**
+     * The bag of a braced item or an insertion (docs/notation.md,
+     * "Emission"): a projection starts with the two strings of its part,
+     * where present, and an insertion with none.
+     * @param {any} item
+     * @param {any} ctx the context of the statement
+     * @param {any} rule the record of the emission
+     * @returns {import("./static.js").StaticBag}
+     */
+    itemBag(item, ctx, rule) {
+      const start = emptyBag();
+      if (!item.insert) {
+        const part = this.partBag(item, ctx, rule);
+        for (const key of ["value", "image"]) {
+          const known = part.keys.get(key) ?? (part.open ? { states: [{ kind: /** @type {const} */ ("unknown"), document: undefined, at: undefined }], absent: false } : null);
+          if (known) start.keys.set(key, { states: [...known.states], absent: known.absent });
+        }
+      }
+      return this.evaluator.bag(item.term.bag, this.envOf(ctx), start);
+    }
+
+    /**
+     * The bag of the part of a braced item: the node of the record for $, or
+     * the node that its capture binds.
+     * @param {any} item
+     * @param {any} ctx
+     * @param {any} rule
+     * @returns {import("./static.js").StaticBag}
+     */
+    partBag(item, ctx, rule) {
+      if (item.capture === "") {
+        const plain = { deep: () => {}, force: (/** @type {() => import("./static.js").Value} */ payload) => this.evaluator.tracked(payload) };
+        /** @type {import("./static.js").StaticBag | null} */
+        let joined = null;
+        for (const alternative of rule.alternatives ?? []) {
+          const one = bagShape(this.nodeBag(rule, alternative), 0, plain);
+          joined = joined ? joinShapes(joined, one) : one;
+        }
+        return joined ?? openBag();
+      }
+      const value = this.captureValue(item.capture, ctx) ?? [];
+      const node = value.find(possibility => possibility.kind === "node");
+      return node && node.kind === "node" ? node.bag() : openBag();
+    }
+
+    /**
+     * Whether a constructor runs (docs/engine.md, "Static evaluation"): false
+     * where a gate or a guard that reads no input excludes it, and otherwise
+     * whether that depends on the invocation. A guard is a truth of the
+     * statement.
+     * @param {Constructor} made
+     * @returns {false | {staged: boolean}}
+     */
+    constructorRuns(made) {
+      const gates = this.gatesHold(made.gates);
+      if (gates === false) return false;
+      let staged = gates === WAITS;
+      if (made.guard) {
+        const guard = made.guard;
+        const read = this.evaluator.isolated(() => truthValue(this.evaluator.evaluate(guard, this.envOf(made.ctx))));
+        if (read.staged) staged = true;
+        else if (read.value === false) return false;
+      }
+      return { staged };
+    }
+
+    /**
+     * The definitions whose nodes a derivation of text can hold: those that
+     * text names, and those that they name in turn. Each instance counts,
+     * since the loader does not follow the arguments of a call.
+     * @returns {Set<string>}
+     */
+    usedDefinitions() {
+      const used = new Set();
+      const start = this.definitions.idOfName("text");
+      const pending = [...start === undefined ? [] : [start], ...this.definitions.instances()];
+      while (pending.length) {
+        const id = /** @type {string} */ (pending.pop());
+        if (used.has(id)) continue;
+        used.add(id);
+        for (const { alternative } of this.definitions.entries(id)) {
+          for (const name of bodyRuleNames(alternative.expr)) {
+            const next = this.definitions.idOfName(name);
+            if (next !== undefined && !used.has(next)) pending.push(next);
+          }
+        }
+      }
+      return used;
+    }
+
+    /**
+     * The interface of the stage (docs/engine.md, §10): the join of the shapes
+     * of the tokens that it can publish, after its final mask. A token comes
+     * from bare emission of a node, from a braced item or from an insertion,
+     * of a rule that a derivation of text can hold. A rule that no derivation
+     * holds, and a rule that does not emit, supply no token. A token under a
+     * gate or a guard that waits stands only where the invocation decides.
+     * The entries inside a payload lose their evidence at the boundary. Null
+     * where the stage has no mask. The rule shapes must be settled.
+     * @returns {import("./static.js").StaticBag | null}
+     */
+    tokenInterface() {
+      const mask = this.maskValue();
+      if (!mask) return null;
+      const maskBag = this.evaluator.bagOfValue(mask.value);
+      /** @type {import("./static.js").StaticBag | null} */
+      let joined = null;
+      /** @param {import("./static.js").StaticBag} shape */
+      const add = shape => {
+        const one = maskedShape(shape, maskBag);
+        joined = joined ? joinShapes(joined, one) : one;
+      };
+      const shapes = { deep: () => {}, force: (/** @type {() => import("./static.js").Value} */ payload) => this.evaluator.tracked(payload) };
+      for (const id of this.usedDefinitions()) {
+        if (this.bags.get(id)?.reached === false) continue;
+        // An instance has the open bag of its template.
+        const instance = this.definitions.calls.has(id);
+        /** @type {Map<any, string>} */
+        const records = new Map();
+        for (const { rule, document } of this.definitions.entries(id)) if (!records.has(rule)) records.set(rule, document);
+        for (const [rule, document] of records) {
+          if (!rule.emit) continue;
+          const made = this.constructorsOf(rule, document);
+          // The nodes of the record that can stand, and whether that waits.
+          const runs = made.filter(each => each.kind === "node").map(each => this.constructorRuns(each));
+          if (runs.every(run => run === false)) continue;
+          const nodesWait = runs.every(run => run === false || run.staged);
+          for (const [index, each] of made.entries()) {
+            const run = each.kind === "node" ? runs[index] : this.constructorRuns(each);
+            if (!run || !each.publishes) continue;
+            const shape = instance ? withStrings(openBag()) : bagShape(each.build(this), 0, shapes);
+            add(run.staged || each.kind !== "node" && nodesWait ? stagedShape(shape) : shape);
+          }
+        }
+      }
+      return shapeAtBoundary(joined ?? withStrings(emptyBag()));
+    }
+
+    /**
+     * The interface of the stage in an invocation: the rule shapes again with
+     * the exact gates, permissions and input interface, then the tokens. An
+     * interface that depends on nothing of the invocation stays.
+     * @param {{rule: any, document: string}[]} rules
+     * @param {import("./static.js").StaticBag | null} possible the interface at load
+     * @returns {import("./static.js").StaticBag | null}
+     */
+    invocationInterface(rules, possible) {
+      if (!possible || !dependsOnInvocation(possible)) return possible;
+      this.ruleBags(rules);
+      return this.tokenInterface();
     }
 
     /**
@@ -42372,278 +42934,6 @@
     }
 
     /**
-     * A read of a payload needs a payload on each route that reaches it. A
-     * route of a rule without the key, or with the key bare, needs a test of
-     * .has-value(k) on the same capture before the read (engine §10).
-     * @param {any} rules
-     */
-    payloadRefinement(rules) {
-      // The routes of each rule are the alternatives that run, each with the
-      // terms of the record that wrote it. A name bound to an instance has the
-      // alternatives of that instance.
-      const states = new Map();
-      for (const name of [...this.definitions.ordinary.keys(), ...this.definitions.bindings.keys()]) {
-        const own = { alternatives: 0, keys: new Map() };
-        states.set(name, own);
-        for (const { rule, alternative } of this.definitions.entries(name)) {
-          own.alternatives++;
-          const terms = [rule.term, alternative.term].filter(Boolean);
-          const keys = new Set(terms.flatMap(term => term.bag.flatMap((/** @type {any} */ entry) => entry.keys ?? (entry.key ? [entry.key] : []))));
-          for (const key of keys) {
-            let writer = null;
-            for (const term of terms) for (const entry of term.bag) {
-              if (entry.kind === "write" && entry.keys.includes(key) || entry.key === key || entry.kind === "splat") writer = entry;
-            }
-            const state = writer === null ? "absent" : writer.kind === "write" ? (writer.guard || writer.gates.length ? "maybe" : "valued") :
-              writer.kind === "splat" || writer.kind === "copy" ? "unknown" : "absent";
-            own.keys.set(key, [...(own.keys.get(key) ?? []), state]);
-          }
-        }
-      }
-      /** @type {any[]} */
-      const failures = [];
-      /**
-       * @param {any} capture
-       * @param {any} key
-       */
-      const mark = (capture, key) => `${capture}|${key}`;
-      /**
-       * @param {any} node
-       * @param {any} out
-       */
-      const tested = (node, out) => {
-        if (node?.method === "has-value" && node.receiver?.capture !== undefined) out.add(mark(node.receiver.capture, node.args[0].key));
-        if (node?.all) for (const item of node.all) tested(item, out);
-        return out;
-      };
-      for (const { rule, document } of rules) {
-        const symbols = new Map();
-        for (const alternative of rule.alternatives ?? []) collectRuleCaptures(alternative.expr, symbols);
-        /**
-         * @param {any} node
-         * @param {any} refined
-         */
-        const walk = (node, refined) => {
-          if (!node || typeof node !== "object") return;
-          if (Array.isArray(node)) return node.forEach(item => walk(item, refined));
-          if (node.if !== undefined && node.else === undefined) {
-            walk(node.if, refined);
-            walk(node.then, new Set([...refined, ...tested(node.if, new Set())]));
-            return;
-          }
-          if (node.all) {
-            let current = new Set(refined);
-            for (const item of node.all) {
-              walk(item, current);
-              current = new Set([...current, ...tested(item, new Set())]);
-            }
-            return;
-          }
-          if (node.property !== undefined && node.property !== "value" && node.property !== "image" && node.receiver?.capture) {
-            const target = symbols.get(node.receiver.capture);
-            const routes = target !== undefined ? states.get(target) : undefined;
-            if (routes && !refined.has(mark(node.receiver.capture, node.property))) {
-              const found = routes.keys.get(node.property) ?? [];
-              const valuedSomewhere = found.some((/** @type {any} */ state) => state === "valued" || state === "maybe");
-              const missing = found.length < routes.alternatives || found.some((/** @type {any} */ state) => state !== "valued");
-              if (valuedSomewhere && missing && !found.includes("unknown")) {
-                failures.push(located(`the read of '${node.property} on $${node.receiver.capture} can reach an absent payload`, document, node.at));
-              }
-            }
-          }
-          for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") walk(value, refined);
-        };
-        walk(rule.conditions, new Set());
-      }
-      return failures;
-    }
-
-    /**
-     * The possible states of each key that the stage's tokens can carry
-     * (docs/notation.md, "Stage interfaces"): "absent", "bare" or "valued", for each key that a term of
-     * the stage writes, and the input states of each key that a copy of an
-     * input bag passes on. The terms are those of the definitions that run,
-     * the instances with their arguments included, and of the final stage
-     * defaults. A splat gives the effective entries of its value by the
-     * version that the use selects. The states are a union over these
-     * writers, so they over-approximate the interface. A key that every node
-     * that the stage can publish holds on every route is never absent
-     * (docs/engine.md, "Static evaluation").
-     * @param {Map<string, Set<string>> | null} input the states of the input keys
-     */
-    outputStates(input) {
-      const states = new Map();
-      /**
-       * @param {any} key
-       * @param {any} state
-       */
-      const add = (key, state) => {
-        if (!states.has(key)) states.set(key, new Set(["absent"]));
-        states.get(key).add(state);
-      };
-      for (const [key, values] of input ?? []) for (const value of values) add(key, value);
-      /** @type {{term: any, self: VersionSite | null}[]} */
-      const terms = [];
-      for (const { records } of this.definitions.definitions()) {
-        for (const { rule } of records) {
-          terms.push({ term: rule.term, self: null });
-          for (const alternative of rule.alternatives ?? []) terms.push({ term: alternative.term, self: null });
-          for (const item of rule.emit?.items ?? []) terms.push({ term: item.term, self: null });
-        }
-      }
-      const defaults = this.evaluator.follow("DEFAULTS", null);
-      if (defaults?.value?.body?.bag) terms.push({ term: defaults.value.body, self: defaults.site });
-      // A node gives keys that its own terms and the input already give, and
-      // a copy passes on the states of the input key.
-      /** @param {any} bag @param {VersionSite | null} self */
-      const entries = (bag, self) => {
-        for (const entry of bag) {
-          if (entry.kind === "bare") add(entry.key, "bare");
-          if (entry.kind === "write") for (const key of entry.keys) add(key, "valued");
-          if (entry.kind === "copy") for (const value of input?.get(entry.key) ?? ["valued"]) add(entry.key, value);
-          if (entry.kind === "splat") {
-            const source = this.evaluator.bagOfValue(this.evaluator.evaluate(entry.value, { self }));
-            for (const [key, known] of source.keys) {
-              for (const state of known.states) {
-                if (state.kind === "bare") add(key, "bare");
-                else if (state.kind === "valued") add(key, "valued");
-                else for (const value of input?.get(key) ?? ["valued"]) add(key, value);
-              }
-            }
-          }
-        }
-      };
-      for (const { term, self } of terms) if (term?.bag) entries(term.bag, self);
-      for (const [key, known] of states) if (known.has("absent") && this.publishedCertain(key)) known.delete("absent");
-      return states;
-    }
-
-    /**
-     * Whether every node that the stage can publish holds a key, valued or
-     * bare, on every route: the node of each alternative of a rule with a bare
-     * %emit, after all its layers, and each braced item and insertion, by an
-     * unconditional write of its term. A template, a gate and a guard make
-     * the answer false.
-     * @param {string} key
-     * @returns {boolean}
-     */
-    publishedCertain(key) {
-      let published = false;
-      for (const { records } of this.definitions.definitions()) {
-        for (const { rule } of records) {
-          if (!rule.emit) continue;
-          if (rule.params || rule.instance) return false;
-          const items = rule.emit.items ?? [];
-          if (!items.length) {
-            for (const alternative of rule.alternatives ?? []) {
-              published = true;
-              const known = this.nodeBag(rule, alternative).keys.get(key);
-              if (!known || known.absent || !known.states.length) return false;
-            }
-            continue;
-          }
-          for (const item of items) {
-            published = true;
-            if (item.gates?.length || item.guard || !item.term) return false;
-            if (!item.term.bag.some((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key) && !entry.guard && !entry.gates.length)) return false;
-          }
-        }
-      }
-      return published;
-    }
-
-    /**
-     * A read of the payload of an input token needs a payload on each route
-     * (engine §10). .has(k) removes absence and .has-value(k) also removes the
-     * bare state. A guard refines its entry, and an antecedent its
-     * consequent.
-     * @param {{rule: any, document: string}[]} rules
-     * @param {Map<string, Set<string>>} input the states of the input keys
-     */
-    inputRefinement(rules, input) {
-      /** @type {any[]} */
-      const failures = [];
-      /**
-       * @param {any} node
-       * @param {any} out
-       */
-      const tests = (node, out) => {
-        if ((node?.method === "has-value" || node?.method === "has") && node.receiver?.capture !== undefined) {
-          const key = `${node.receiver.capture}|${node.args[0].key}`;
-          if (node.method === "has-value" || out.get(key) !== "value") out.set(key, node.method === "has-value" ? "value" : "present");
-        }
-        if (node?.all) for (const item of node.all) tests(item, out);
-        return out;
-      };
-      /**
-       * @param {any} refined
-       * @param {any} more
-       */
-      const merge = (refined, more) => {
-        const result = new Map(refined);
-        for (const [key, kind] of more) if (kind === "value" || result.get(key) !== "value") result.set(key, kind);
-        return result;
-      };
-      for (const { rule, document } of rules) {
-        const terminals = new Set();
-        /** @param {any} node */
-        const find = node => {
-          if (!node || typeof node !== "object") return;
-          if (node.capture !== undefined && node.expr) {
-            let base = node.expr;
-            while (base.test !== undefined || base.primary) base = base.expr ?? base.primary;
-            if (base.wildcard || base.ref !== undefined && /^[A-Z_]/.test(base.ref)) terminals.add(node.capture);
-          }
-          for (const value of Object.values(node)) if (value && typeof value === "object") find(value);
-        };
-        for (const alternative of rule.alternatives ?? []) find(alternative.expr);
-        if (!terminals.size) continue;
-        /**
-         * @param {any} node
-         * @param {any} refined
-         */
-        const walk = (node, refined) => {
-          if (!node || typeof node !== "object") return;
-          if (Array.isArray(node)) return node.forEach(item => walk(item, refined));
-          if (node.if !== undefined && node.else === undefined) {
-            walk(node.if, refined);
-            walk(node.then, merge(refined, tests(node.if, new Map())));
-            return;
-          }
-          if (Array.isArray(node.all)) {
-            let current = refined;
-            for (const item of node.all) {
-              walk(item, current);
-              current = merge(current, tests(item, new Map()));
-            }
-            return;
-          }
-          if (Array.isArray(node.bag)) {
-            for (const entry of node.bag) {
-              if (entry.guard) walk(entry.guard, refined);
-              walk(entry.value ?? entry.source, entry.guard ? merge(refined, tests(entry.guard, new Map())) : refined);
-            }
-            return;
-          }
-          const read = node.property !== undefined && node.property !== "value" && node.property !== "image" &&
-            node.receiver?.capture !== undefined && terminals.has(node.receiver.capture);
-          if (read && input.has(node.property)) {
-            const states = /** @type {Set<string>} */ (input.get(node.property));
-            const kind = refined.get(`${node.receiver.capture}|${node.property}`);
-            if (states.has("valued") && (kind === undefined && (states.has("absent") || states.has("bare")) || kind === "present" && states.has("bare"))) {
-              failures.push(located(kind === "present"
-                ? `the presence test leaves a bare route to the read of '${node.property} on $${node.receiver.capture}`
-                : `the read of '${node.property} on $${node.receiver.capture} can reach an absent or bare key`, document, node.at));
-            }
-          }
-          for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") walk(value, refined);
-        };
-        walk([rule.conditions, rule.term, (rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term), (rule.emit?.items ?? []).map((/** @type {any} */ item) => item.term)], new Map());
-      }
-      return failures;
-    }
-
-    /**
      * Refuses a condition that reads a key, other than value and image, that
      * the stage defaults can write. Recognition reads the tags of a node from
      * its primary, its sole symbol and its terms, not from the defaults. The
@@ -42797,26 +43087,6 @@
     }
 
     /**
-     * The interval of each key that holds only numbers in the bags of the
-     * stage, which the next stage reads as the interval of that payload.
-     * @returns {Map<string, import("./static.js").Range>}
-     */
-    outputRanges() {
-      /** @type {Map<string, import("./static.js").Range>} */
-      const out = new Map();
-      const mixed = new Set();
-      for (const bag of this.bags.values()) {
-        for (const [key, types] of bag.keys) if ([...types].some(type => type !== "number" && type !== "absent")) mixed.add(key);
-        for (const [key, range] of bag.ranges ?? []) {
-          const known = out.get(key);
-          out.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
-        }
-      }
-      for (const key of mixed) out.delete(key);
-      return out;
-    }
-
-    /**
      * A stored number must stay within 0 through 255 on every route
      * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
      * comes from its possible writers, recursive steps included. A key whose
@@ -42825,21 +43095,25 @@
      */
     storedNumbers(rules) {
       let waits = false;
-      for (const { rule, document } of rules) {
-        const range = this.bags.get(rule.name)?.ranges;
-        if (!range) continue;
-        for (const [key, [low, high]] of range) {
-          if (low >= 0 && high <= 255) continue;
-          // A writer under a gate, or one that reads the invocation, gets
-          // this check before recognition, with the exact gates.
-          if (this.bags.get(rule.name)?.staged.has(key)) {
-            waits = true;
-            continue;
+      for (const { id, records } of this.definitions.definitions()) {
+        if (this.definitions.calls.has(id)) continue;
+        for (const { rule, document } of records) {
+          for (const made of this.constructorsOf(rule, document)) {
+            const run = this.constructorRuns(made);
+            if (!run) continue;
+            const found = numberFault(made.build(this));
+            if (!found) continue;
+            // A constructor under a gate, and a writer that reads the
+            // invocation, get this check before recognition, with the exact
+            // gates.
+            if (run.staged || found.staged) {
+              waits = true;
+              continue;
+            }
+            const { key, high, state } = found;
+            throw located(high === Infinity ? `the stored number ${key} can grow without a bound` : `the stored number ${key} can pass 255`,
+              state.document ?? document, state.entry?.at ?? state.at ?? made.at);
           }
-          const writer = [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)]
-            .flatMap(term => term?.bag ?? []).find((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key));
-          throw located(high === Infinity ? `the stored number ${key} can grow without a bound` : `the stored number ${key} can pass 255`,
-            document, writer?.at ?? rule.at);
         }
       }
       if (waits) this.waitingRoots.push(checker => {
@@ -42860,26 +43134,20 @@
      * @param {string} document
      */
     nodeStrings(rule, document) {
-      for (const alternative of rule.alternatives ?? []) {
-        const terms = [rule.term, alternative.term].filter(Boolean);
-        if (!terms.length) continue;
-        this.stringKeys(this.nodeBag(rule, alternative), terms, document);
-      }
-      for (const item of rule.emit?.items ?? []) {
-        if (!item.term?.bag) continue;
-        const captureRules = new Map();
-        for (const alternative of rule.alternatives ?? []) captureRuleSets(alternative.expr, captureRules);
-        /** @type {Map<string, string>} */
-        const captures = new Map();
-        for (const alternative of rule.alternatives ?? []) for (const [name, kind] of captureKinds(alternative.expr)) captures.set(name, kind);
-        const env = this.envOf({ captures, captureRules, document });
-        // A projection starts with the strings of its part, and an insertion
-        // with none.
-        const start = emptyBag();
-        if (!item.insert) {
-          for (const key of ["value", "image"]) start.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
-        }
-        this.stringKeys(this.evaluator.bag(item.term.bag, env, start), [item.term], document);
+      for (const made of this.constructorsOf(rule, document)) {
+        // A node with no term of its own has the strings of its symbol.
+        if (made.kind === "node" && !made.terms.length) continue;
+        const run = this.constructorRuns(made);
+        if (!run) continue;
+        // A token has both strings on every route (docs/notation.md,
+        // "Stage interfaces").
+        const token = made.publishes ? this.definitions.shownName(rule.name) : null;
+        /** @param {StageCheck} checker */
+        const check = checker => checker.stringKeys(made.build(checker), made.terms, document, token, made.at);
+        if (!run.staged) check(this);
+        else this.waitingRoots.push(checker => {
+          if (checker.constructorRuns(made)) check(checker);
+        });
       }
     }
 
@@ -42891,11 +43159,17 @@
      * @param {import("./static.js").StaticBag} bag
      * @param {any[]} terms the terms that build the bag, whose entries name the fault
      * @param {string} document
+     * @param {string | null} [token] the rule whose token the bag is, which needs both strings on every route
+     * @param {any} [at] the place of the constructor
      */
-    stringKeys(bag, terms, document) {
+    stringKeys(bag, terms, document, token = null, at = undefined) {
       const own = new Set(terms.flatMap(term => term.bag));
       for (const key of ["value", "image"]) {
         const known = bag.keys.get(key);
+        if (token !== null && (known ? known.absent || !known.states.length : !bag.open)) {
+          const deletion = [...own].find(entry => entry.kind === "delete" && (entry.key === key || entry.keys?.includes(key)));
+          throw located(`the token of ${token} can have no ${key}`, document, deletion?.at ?? at);
+        }
         if (!known?.states.length) continue;
         const state = known.states.find(candidate => {
           if (candidate.kind === "bare") return true;
@@ -42937,25 +43211,25 @@
      * alternative, a braced item or an insertion. An installation whose source
      * reads $INPUTS, a gate, or in a later stage a payload of an input token,
      * waits for the invocation, where the stage checks it again.
-     * @param {(checker: StageCheck) => import("./static.js").StaticBag} build the bag after all the layers, which the checker of the load or of an invocation builds
-     * @param {any[]} sources the written sources of the constructor, for the phase of the remainder
-     * @param {Map<string, Set<string>>} captureRules the rules that each capture binds
+     * @param {(checker: StageCheck) => import("./static.js").StaticBag | null} build the bag after all the layers, which the checker of the load or of an invocation builds, or null where the constructor does not run there
      * @param {string | undefined} document
      * @param {any} at the place of the constructor
+     * @param {boolean} [staged] whether the constructor runs only where the invocation decides, as under a gate
      */
-    installations(build, sources, captureRules, document, at) {
-      void sources, captureRules;
+    installations(build, document, at, staged = false) {
       if (hooks.skipInstallations50) return;
       const built = this.evaluator.tracked(() => build(this));
-      const found = this.withoutEvidence(built.value);
+      const found = built.value && this.withoutEvidence(built.value);
       if (!found) return;
       // The phase of the installation is that of its winning state: a state
       // under a gate, under a guard that reads the invocation or from a
       // source that reads it waits for the invocation. So does a remainder
-      // that a read of the invocation gives (docs/engine.md, "Static evaluation").
-      if (found.state ? found.state.staged : built.staged || built.value.stagedRemainder) {
+      // that a read of the invocation gives, and a constructor under a gate
+      // that waits (docs/engine.md, "Static evaluation").
+      if (staged || (found.state ? found.state.staged : built.staged || built.value?.stagedRemainder)) {
         this.waitingRoots.push(checker => {
-          const again = checker.withoutEvidence(build(checker));
+          const bag = build(checker);
+          const again = bag && checker.withoutEvidence(bag);
           if (again) throw checker.installationError(again, document, at);
         });
         return;
@@ -42980,21 +43254,12 @@
      * item or insertion of its emission.
      * @param {any} rule
      * @param {string} document
-     * @param {any} shared the context of the statement
      */
-    memberships(rule, document, shared) {
-      const defaults = this.evaluator.follow("DEFAULTS", null);
-      for (const alternative of rule.alternatives ?? []) {
-        const captureRules = new Map();
-        captureRuleSets(alternative.expr, captureRules);
-        const terms = [rule.term, alternative.term].filter(Boolean);
-        const sources = [...terms.flatMap(term => splatSources(term.bag)), defaults?.value];
-        this.installations(checker => checker.nodeBag(rule, alternative), sources, captureRules, document, alternative.term?.at ?? rule.at);
-      }
-      for (const item of rule.emit?.items ?? []) {
-        if (!item.term) continue;
-        this.installations(checker => checker.evaluator.bagOfValue(checker.evaluator.evaluate(item.term, checker.envOf(shared))), splatSources(item.term.bag),
-          shared.captureRules ?? new Map(), document, item.at);
+    memberships(rule, document) {
+      for (const made of this.constructorsOf(rule, document)) {
+        const run = this.constructorRuns(made);
+        if (!run) continue;
+        this.installations(checker => checker.constructorRuns(made) ? made.build(checker) : null, document, made.at, run.staged);
       }
     }
 
@@ -43433,13 +43698,10 @@
     // evaluator cannot tell whether a member is valued, the loader refuses
     // the form precisely.
     outputs() {
-      const versions = this.constants.get("OUTPUTS") ?? [];
-      if (!versions.length) return;
-      const index = versions.length - 1;
-      const version = versions[index];
-      const site = { name: "OUTPUTS", index };
+      const mask = this.maskValue();
+      if (!mask) return;
+      const { version, site, value } = mask;
       const written = version.record.value;
-      const value = this.evaluator.versionValue(site, written, version.document);
       const notKeySet = () => located("$OUTPUTS must be a key set", version.document, version.record.at);
       if (isClosedData(written)) {
         // The keys that the symbolic value lists come first, in their order.
@@ -43488,6 +43750,79 @@
       if (!readsOrCalls(versions[at].record.value, "DEFAULTS")) return false;
     }
     return true;
+  }
+
+  /**
+   * @typedef {{kind: "node" | "projection" | "insertion", gates: any[], guard: any, ctx: any, terms: any[], at: any, publishes: boolean,
+   *   build: (checker: StageCheck) => import("./static.js").StaticBag}} Constructor
+   *   a constructor of a record: a node, a braced item or an insertion, with its gates and guard, the context of its guard,
+   *   its terms, its place, whether it publishes a token, and the builder of its bag
+   */
+
+  /**
+   * A bag with the two strings of a node or a token.
+   * @param {import("./static.js").StaticBag} bag
+   * @returns {import("./static.js").StaticBag}
+   */
+  function withStrings(bag) {
+    for (const key of ["value", "image"]) bag.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
+    return bag;
+  }
+
+  /**
+   * Whether an interface depends on the invocation: a state or a remainder
+   * that reads it.
+   * @param {import("./static.js").StaticBag} shape
+   * @returns {boolean}
+   */
+  function dependsOnInvocation(shape) {
+    if (shape.open && shape.stagedRemainder) return true;
+    for (const known of shape.keys.values()) if (known.states.some(state => state.staged)) return true;
+    return false;
+  }
+
+  /**
+   * The rule names that an expression of a body names, in its symbols and in
+   * the arguments of its calls.
+   * @param {any} node
+   * @param {Set<string>} [into]
+   * @returns {Set<string>}
+   */
+  function bodyRuleNames(node, into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) bodyRuleNames(item, into);
+      return into;
+    }
+    if (typeof node.ref === "string" && /^[a-z]/.test(node.ref)) into.add(node.ref);
+    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") bodyRuleNames(value, into);
+    return into;
+  }
+
+  /**
+   * The context of a statement: each capture that an alternative binds, as
+   * one node where some alternative binds it so, and the rules that it
+   * binds, with the names that alternatives bind both as one node and as a
+   * list.
+   * @param {any} rule
+   * @param {string} document
+   * @returns {{shared: {captures: Map<string, string>, captureRules: Map<string, Set<string>>, document: string}, mixed: Set<string>}}
+   */
+  function statementContext(rule, document) {
+    /** @type {Map<string, string>} */
+    const statementKinds = new Map();
+    /** @type {Map<string, Set<string>>} */
+    const statementRules = new Map();
+    /** @type {Set<string>} */
+    const mixed = new Set();
+    for (const alternative of rule.alternatives ?? []) {
+      for (const [name, kind] of captureKinds(alternative.expr)) {
+        if (statementKinds.has(name) && statementKinds.get(name) !== kind) mixed.add(name);
+        statementKinds.set(name, statementKinds.has(name) && statementKinds.get(name) === "one" || kind === "one" ? "one" : "list");
+      }
+      captureRuleSets(alternative.expr, statementRules);
+    }
+    return { shared: { captures: statementKinds, captureRules: statementRules, document }, mixed };
   }
 
   /** The bag of a capture that binds an input token: a literal, a range, a wildcard or a tag test. */
@@ -43558,92 +43893,8 @@
     return { kind: "unknown", reason: type };
   }
 
-  /**
-   * The bag type of a static bag: for each key, its states and the kinds of
-   * its payloads.
-   * @param {import("./static.js").StaticBag} bag
-   * @param {StaticEvaluator} [evaluator] the evaluator that notes which payloads read the invocation
-   * @returns {RuleBag}
-   */
-  function toRuleBag(bag, evaluator) {
-    /** @type {RuleBag} */
-    const out = { keys: new Map(), open: bag.open, held: new Map(), ranges: new Map(), reached: true, staged: new Set() };
-    for (const [key, known] of bag.keys) {
-      /** @type {Set<string>} */
-      const states = new Set();
-      if (known.absent || !known.states.length) states.add("absent");
-      for (const state of known.states) {
-        if (state.staged) out.staged.add(key);
-        if (state.kind === "bare") states.add("bare");
-        else if (state.kind === "unknown" || !state.payload) states.add("unknown");
-        else {
-          // A state that depends on the invocation, or whose payload reads it,
-          // keeps that in the rule bag.
-          const read = evaluator ? evaluator.tracked(() => /** @type {() => import("./static.js").Value} */ (state.payload)()) : { value: state.payload(), staged: false };
-          const payload = read.value;
-          if (read.staged || state.staged) out.staged.add(key);
-          for (const kind of kinds(payload)) states.add(kind);
-          // A payload bag keeps whether it can hold an engine membership
-          // without evidence, which a splat of the payload installs.
-          for (const possibility of payload) {
-            const level = possibility.kind === "bag" ? evidenceLevel(possibility.bag) : NONE;
-            if (level > (out.held.get(key) ?? NONE)) out.held.set(key, level);
-          }
-          // A stored number keeps the least interval of its writers.
-          const range = payload.some(possibility => possibility.kind === "number") ? rangeOf(payload.filter(possibility => possibility.kind === "number")) : null;
-          if (range) {
-            const known = out.ranges.get(key);
-            out.ranges.set(key, known ? [Math.min(known[0], range[0]), Math.max(known[1], range[1])] : range);
-          }
-        }
-      }
-      out.keys.set(key, states);
-    }
-    return out;
-  }
-
   /** The most passes of the fixed point of the rule bags of a stage. */
   const PASS_LIMIT = 4096;
-
-  /**
-   * Whether a bag can hold an engine membership without evidence: HELD where
-   * a listed engine key lacks it or the remainder can, UNTOLD where the
-   * loader cannot tell, else NONE.
-   * @param {import("./static.js").StaticBag} bag
-   * @returns {import("./static.js").Permission}
-   */
-  function evidenceLevel(bag) {
-    for (const [key, known] of bag.keys) if (key.startsWith("_") && known.states.some(state => state.unevidenced)) return HELD;
-    return bag.open ? bag.permission : NONE;
-  }
-
-  /**
-   * The static bag that a bag type stands for.
-   * @param {RuleBag} bag
-   * @returns {import("./static.js").StaticBag}
-   */
-  function fromRuleBag(bag) {
-    const out = emptyBag();
-    out.open = bag.open;
-    for (const [key, types] of bag.keys) {
-      /** @type {import("./static.js").KeyState[]} */
-      const states = [];
-      for (const type of types) {
-        if (type === "absent") continue;
-        if (type === "bare") states.push({ kind: "bare", document: undefined, at: undefined });
-        else if (type === "unknown") states.push({ kind: "unknown", document: undefined, at: undefined });
-        else {
-          const level = bag.held.get(key) ?? NONE;
-          // A stored number has the interval of its writers, or no value yet.
-          const number = type === "number" ? { kind: /** @type {const} */ ("number"), range: bag.ranges?.get(key) ?? null } : null;
-          states.push({ kind: "valued", payload: () => [number ?? (type === "bag" && level !== NONE ? { kind: "bag", bag: openBag(level) } : typePossibility(type))], document: undefined, at: undefined });
-        }
-      }
-      // A key that depends on the invocation keeps that in each state.
-      out.keys.set(key, { states: bag.staged?.has(key) ? states.map(state => ({ ...state, staged: true })) : states, absent: types.has("absent") });
-    }
-    return out;
-  }
 
   /**
    * Whether an expression reads a name of a constant or a function.
@@ -43724,30 +43975,12 @@
 
 
   /**
-   * The sources of the splats and copies of the entries of a bag.
-   * @param {any[]} bag
-   * @returns {any[]}
-   */
-  function splatSources(bag) {
-    return bag.filter(entry => entry.kind === "splat" || entry.kind === "copy").map(entry => entry.value ?? entry.source);
-  }
-
-  /**
    * Whether an entry of a bag can write the key value.
    * @param {any} entry
    */
   function writesValue(entry) {
     return entry.kind === "write" && entry.keys.includes("value") || entry.kind === "delete" && entry.key === "value" ||
       entry.kind === "copy" && entry.key === "value" || entry.kind === "splat";
-  }
-
-  /**
-   * Whether a payload is a bag, a key set or a list, which can hold keys.
-   * @param {any} value
-   */
-  function bagLike(value) {
-    return Boolean(value && typeof value === "object" && (value.bag || value.const !== undefined || value.union || value.list ||
-      value.tag !== undefined || value.intersection || value.difference || value.apply !== undefined));
   }
 
   /**
@@ -43967,7 +44200,8 @@
     "tokens-after-first", "starts-input", "ends-input", "followed-by", "preceded-by", "source-text", "decomposed-source-text"]);
 
   /**
-   * @typedef {{keys: Map<string, Set<string>>, open: boolean, held: Map<string, import("./static.js").Permission>, ranges: Map<string, import("./static.js").Range>, reached: boolean, staged: Set<string>}} RuleBag
+   * @typedef {{shape: import("./static.js").StaticBag, reached: boolean, signature: string}} RuleBag
+   *   the shape of the nodes of a rule, whether a node of it exists yet in the fixed point, and the text of its shape
    * The type of a bag: for each key, its possible states and payload types.
    */
 
@@ -44034,25 +44268,6 @@
   const COMPOUND_PREFIX = "\u0000compound:";
   /** @param {string} rule @param {string} capture */
   const compoundKey = (rule, capture) => `${COMPOUND_PREFIX}${rule}:${capture}`;
-
-  /**
-   * The rule that each capture binds. A compound binding stands for its
-   * termless rule, where the owner is known.
-   * @param {any} node
-   * @param {any} symbols
-   * @param {string} [owner]
-   */
-  function collectRuleCaptures(node, symbols, owner) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) return node.forEach(item => collectRuleCaptures(item, symbols, owner));
-    if (owner !== undefined && isCompoundCapture50(node)) symbols.set(node.capture, compoundKey(owner, node.capture));
-    else if (node.capture !== undefined && node.expr) {
-      let base = node.expr;
-      while (base.test !== undefined || base.primary) base = base.expr ?? base.primary;
-      if (base.ref !== undefined && /^[a-z]/.test(base.ref)) symbols.set(node.capture, base.ref);
-    }
-    for (const value of Object.values(node)) if (value && typeof value === "object") collectRuleCaptures(value, symbols, owner);
-  }
 
   // The methods that read the bag of a node, not its place.
   const BAG_READS = new Set(["keys", "flags", "classes", "select", "has", "has-value"]);
@@ -44549,17 +44764,6 @@
     return null;
   }
 
-  /**
-   * @param {any} node
-   * @param {any} visit
-   */
-  function collectConstants(node, visit) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) return node.forEach(item => collectConstants(item, visit));
-    if (node.const !== undefined) visit(node.const);
-    if (node.apply !== undefined) visit(node.apply);
-    for (const value of Object.values(node)) if (value && typeof value === "object") collectConstants(value, visit);
-  }
 
   // ---- format50/render.js
   // The bracket and tree renderings of a format 50 tree (docs/output.md,
@@ -44978,13 +45182,10 @@
         for (const record of [...dom.rules, ...dom.constants, ...dom.directives]) owners.set(record, dom);
         return { format: dom.format, rules: dom.rules, directives: dom.directives, constants: dom.constants, classifiers: [], implications: [] };
       });
-      // The inferred states of the keys that each stage hands on.
-      /** @type {Map<string, Set<string>> | null} */
-      let inputStates = null;
+      /** @type {import("./static.js").StaticBag | null} the interface of the stage before, which its tokens give the next stage */
+      let previousInterface = null;
       /** @type {((name: string) => boolean) | null} the names that the final mask of the stage before can hold */
       let previousMask = null;
-      /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
-      let previousRanges = new Map();
       const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
       const stages = spliced.stages.map(({ stage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
@@ -45021,15 +45222,13 @@
         // reads: the stitched rules, the instances and the constant versions.
         const definitions = new Definitions(written, stageConstants, stageDirectives.map(({ directive }) => directive));
         const checker = new StageCheck(stageConstants, definitions);
-        checker.firstStage = inputStates === null;
-        checker.inputRanges = previousRanges;
+        checker.inputShape = previousInterface;
         // A name of $INPUTS: a caller key or a supported engine membership in
         // the first stage, and a key of the final mask of the stage before
         // in a later one.
         definitions.evaluator.inputNames = previousMask ?? (name => name !== "value" && name !== "image" && isTag(name, this.unicode));
         checker.check(written);
-        const interfaceFailures = inputStates ? checker.inputRefinement(written, inputStates) : [];
-        const previousStates = inputStates;
+        const inputInterface = previousInterface;
         // A rule is a key reader where a test reads its keys, or where its keys
         // flow into the keys of a key reader.
         const readers = new Set(documents.flatMap(document => [...document.keyReaders]));
@@ -45095,7 +45294,6 @@
             `the keys of ${reader}, because the stage defaults can give it ${key}, which its tags in recognition do not hold`,
             { document: owner?.document, ...(at ? { line: at[0], column: at[1] } : {}) }));
         }
-        const earlyFailures = [...checker.payloadRefinement(written), ...interfaceFailures];
         for (const document of documents) if (document.deferred.length) throw document.deferred[0];
         for (const document of documents) {
           for (const [rule, error] of document.untranslated) if (readers.has(rule)) throw error;
@@ -45121,7 +45319,7 @@
         // its strings, and an earlier stage can hand on a key with a value.
         for (const document of documents) {
           for (const read of document.domainReads) {
-            if (!previousStates?.get(read.key)?.has("valued")) continue;
+            if (!inputInterface?.keys.get(read.key)?.states.some(state => state.kind !== "bare")) continue;
             const at = Array.isArray(read.at) ? { line: read.at[0], column: read.at[1] } : {};
             throw refusal(new GencmuError("grammar", `${read.document}${at.line ? `:${at.line}:${at.column}` : ""}: the format 50 recognizer cannot yet ` +
               `order or combine the payload ${read.key}, which the stage input can carry with values that the writes of the stage do not list`,
@@ -45171,14 +45369,17 @@
         // The recognizer has expanded the templates now and refused an
         // unbounded instantiation, so the checks below read every instance.
         definitions.nameInstances(made.probe?.instances, origins);
-        inputStates = checker.outputStates(previousStates);
-        previousMask = maskNames(definitions.evaluator, stageConstants.get("OUTPUTS"));
-        previousRanges = checker.outputRanges();
+        // The interface that the tokens of the stage give the next stage, at
+        // load and in each invocation (docs/engine.md, §10).
+        const possible = checker.tokenInterface();
+        previousInterface = possible;
+        previousMask = checker.maskNames();
+        made.interfaceOf = evaluator => checker.specialized(evaluator).invocationInterface(written, possible);
         // A proof that waits for nothing fails at load, and one that reads
         // $INPUTS or a gate gets its verdict before recognition
         // (docs/engine.md, "Static evaluation").
         const certificate = checker.certificates(written, readers, valueReads);
-        const loadFailures = [...earlyFailures, ...certificate.failures];
+        const loadFailures = certificate.failures;
         // The reads of constants that only the stage evaluates, and the forms
         // of its emission lists that it cannot yet run.
         undefinedConstants(written, constants, stage.name);
@@ -45249,25 +45450,6 @@
       checkFeatures(stages, spliced.features);
       return new Pipeline50(path, stages, this, spliced.features);
     }
-  }
-
-  /**
-   * The names that the final version of a mask can hold, by its per-key shape,
-   * without the two strings. A stage without a mask hands on nothing.
-   * @param {StaticEvaluator} evaluator
-   * @param {{record: any, document: string}[] | undefined} versions
-   * @returns {(name: string) => boolean}
-   */
-  function maskNames(evaluator, versions) {
-    if (!versions?.length) return () => false;
-    const index = versions.length - 1;
-    const bag = evaluator.bagOfValue(evaluator.versionValue({ name: "OUTPUTS", index }, versions[index].record.value, versions[index].document));
-    return name => {
-      if (name === "value" || name === "image") return false;
-      const known = bag.keys.get(name);
-      if (known) return known.states.length > 0;
-      return bag.open && (!bag.names || bag.names(name));
-    };
   }
 
   /**
@@ -45388,6 +45570,8 @@
       // supplied tokens (engine §2).
       let inputKeys = new Set([...originKeys(unicode),
         ...origin.flatMap(token => token.props.keys().filter(key => key !== "value" && key !== "image"))]);
+      /** @type {import("./static.js").StaticBag | null} the interface that the invocation of the stage before gives */
+      let inputInterface = null;
       for (let index = 0; index <= last; index++) {
         const stage = this.stages[index];
         const conflict = stage.declareFeatures(tokens, sourceText, features, off, inputKeys);
@@ -45397,7 +45581,7 @@
         /** @type {number} */
         const stageErrors = stages.reduce((/** @type {number} */ total, /** @type {any} */ earlier) => total + (earlier.errors?.length ?? 0), 0);
         /** @type {any} */
-        const report = conflict ?? stage.run(tokens, sourceText, unicode, { features, inputKeys, elisionOnly, stageErrors });
+        const report = conflict ?? stage.run(tokens, sourceText, unicode, { features, inputKeys, inputInterface, elisionOnly, stageErrors });
         report.input = tokens;
         report.inputIndex = index - 1;
         stages.push(report);
@@ -45410,6 +45594,7 @@
         }
         tokens = report.output;
         inputKeys = new Set([...report.outputKeys].filter(key => key !== "value" && key !== "image"));
+        inputInterface = report.outputInterface ?? null;
       }
       // The reports that reach the reporting stage: those that its input
       // tokens carry through its live leaves, its own, and those that earlier

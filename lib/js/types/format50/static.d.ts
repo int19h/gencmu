@@ -27,10 +27,10 @@ export type StaticBag = {
     permission: Permission;
     bare: boolean;
     foreign?: boolean;
-    numberRanges?: Map<string, Range>;
     names: ((name: string) => boolean) | null;
     untold?: boolean;
     stagedRemainder?: boolean;
+    staged?: boolean;
 };
 export type Permission = 0 | 1 | 2;
 export type Possibility = {
@@ -99,14 +99,14 @@ export type Obligation = {
  *   the entry of the bag being built that gives it, for an engine membership whether it lacks evidence, and whether
  *   the state depends on the invocation, as under a gate or a guard that reads $INPUTS
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
- * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
- *   names: ((name: string) => boolean) | null, untold?: boolean, stagedRemainder?: boolean}} StaticBag
+ * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
+ *   names: ((name: string) => boolean) | null, untold?: boolean, stagedRemainder?: boolean, staged?: boolean}} StaticBag
  *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
  *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
- *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
- *   does not list, and whether a key that it does not list
+ *   nested entries hold no evidence, whether a key that it does not list
  *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
- *   not every name can stand there
+ *   not every name can stand there, whether those keys depend on the invocation, and for the shape of a
+ *   token whether it stands only where the invocation decides, as under a gate
  * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
  * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number, range?: Range | null} | {kind: "truth", value?: boolean}
  *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
@@ -276,10 +276,11 @@ export declare class StaticEvaluator {
     }[]>;
     /** @type {(name: string) => boolean} whether a name can stand in the permission set $INPUTS of the stage, in some invocation */
     inputNames: (name: string) => boolean;
-    /** @type {{features: Set<string>, inputs: () => Bag} | undefined} the permissions and gates of one invocation, where the evaluator has them */
+    /** @type {{features: Set<string>, inputs: () => Bag, interface?: StaticBag | null} | undefined} the permissions, gates and input interface of one invocation, where the evaluator has them */
     specialization: {
         features: Set<string>;
         inputs: () => Bag;
+        interface?: StaticBag | null;
     } | undefined;
     /** @type {Map<string, Value>} the value of each version */
     values: Map<string, Value>;
@@ -428,12 +429,13 @@ export declare class StaticEvaluator {
      * The static evaluator of one invocation of the stage: the same stitched
      * constants, with the exact permissions and gates of the invocation, so
      * that no answer waits.
-     * @param {{features: Set<string>, inputs: () => Bag}} specialization
+     * @param {{features: Set<string>, inputs: () => Bag, interface?: StaticBag | null}} specialization
      * @returns {StaticEvaluator}
      */
     specialized(specialization: {
         features: Set<string>;
         inputs: () => Bag;
+        interface?: StaticBag | null;
     }): StaticEvaluator;
     /**
      * The value of $INPUTS: the exact permission set of an invocation, or at
@@ -807,9 +809,27 @@ export declare class StaticEvaluator {
      * @param {Value} receiver
      * @param {string} key
      * @param {"present" | "valued"} [fact] what a test in scope proves about the key
+     * @param {{node: any, env: Env}} [site] the read in check mode, whose presence check runs here
      * @returns {Value}
      */
-    property(receiver: Value, key: string, fact?: "present" | "valued"): Value;
+    property(receiver: Value, key: string, fact?: "present" | "valued", site?: {
+        node: any;
+        env: Env;
+    }): Value;
+    /**
+     * The presence check of a read of a node's key (docs/engine.md, §10): a
+     * read that needs a payload excludes absence and bare presence. A key
+     * that some route gives a payload fails at the read that a test in scope
+     * leaves with a route where it is absent or bare. A key with no valued
+     * route is a flag, whose read is a truth. A state that the loader cannot
+     * tell takes no part.
+     * @param {StaticBag} bag the bag after the facts of the tests in scope
+     * @param {string} key
+     * @param {"present" | "valued" | undefined} fact
+     * @param {any} node the property read
+     * @param {Env} env
+     */
+    presence(bag: StaticBag, key: string, fact: "present" | "valued" | undefined, node: any, env: Env): void;
     /**
      * A method on a value, as the runtime runs it where the loader knows the
      * receiver, and by its signature elsewhere.
@@ -922,6 +942,97 @@ export declare function readsUnresolved(node: any): boolean;
  * @returns {any}
  */
 export declare function bindCapture(node: any, name: string, argument: any): any;
+/**
+ * The shape of a value that a bag stores or a stage publishes (docs/engine.md,
+ * "Static evaluation"): one possibility for each kind. A string and a truth
+ * keep their kind alone, so that a fixed point over shapes ends. A number
+ * keeps its interval, which stops at 256, past the largest stored number. A
+ * list keeps the shape of its elements, and a bag the shape of each key.
+ * @param {Value} value
+ * @param {number} depth the nesting of bags and lists around the value
+ * @param {ShapeHooks} hooks
+ * @returns {Value}
+ */
+export declare function valueShape(value: Value, depth: number, hooks: ShapeHooks): Value;
+/**
+ * The shape of a bag: each key with one state of each kind, the payload of
+ * its valued state a shape, and its marks of evidence and of a read of the
+ * invocation. The places of its first writers stay for the messages.
+ * @param {StaticBag} bag
+ * @param {number} depth
+ * @param {ShapeHooks} hooks
+ * @returns {StaticBag}
+ */
+export declare function bagShape(bag: StaticBag, depth: number, hooks: ShapeHooks): StaticBag;
+/**
+ * The join of two shapes: each key with the states that either gives it.
+ * A key that one side does not list is absent there, or unknown where that
+ * side is open.
+ * @param {StaticBag} left
+ * @param {StaticBag} right
+ * @returns {StaticBag}
+ */
+export declare function joinShapes(left: StaticBag, right: StaticBag): StaticBag;
+/**
+ * The shape of a token that stands only where the invocation decides, as
+ * under a gate: each of its states depends on the invocation, and so does
+ * its remainder.
+ * @param {StaticBag} shape
+ * @returns {StaticBag}
+ */
+export declare function stagedShape(shape: StaticBag): StaticBag;
+/**
+ * A token shape after an output mask (docs/notation.md, "Stage
+ * interfaces"): its two strings, and each key that the mask can hold. A
+ * key that the mask can lack can be absent, and a key whose membership in
+ * the mask depends on the invocation takes that mark.
+ * @param {StaticBag} shape
+ * @param {StaticBag} mask the shape of the final mask
+ * @returns {StaticBag}
+ */
+export declare function maskedShape(shape: StaticBag, mask: StaticBag): StaticBag;
+/**
+ * A token shape after the stage boundary (docs/engine.md, "Static
+ * evaluation"): the entries inside a published payload lose their
+ * evidence, and the top-level memberships of the token keep it.
+ * @param {StaticBag} shape
+ * @returns {StaticBag}
+ */
+export declare function shapeAtBoundary(shape: StaticBag): StaticBag;
+/**
+ * A copy of a shape that a reader can build on without changing it.
+ * @param {StaticBag} shape
+ * @returns {StaticBag}
+ */
+export declare function cloneShape(shape: StaticBag): StaticBag;
+/**
+ * A text that two equal shapes share, for the fixed point: the kinds,
+ * marks and intervals, without the places.
+ * @param {StaticBag} shape
+ * @returns {string}
+ */
+export declare function shapeSignature(shape: StaticBag): string;
+/**
+ * The first stored number of a bag that can pass 255, at any depth of its
+ * lists and bags (docs/notation.md, "Numbers"): its key, its highest
+ * value, the state that writes it and whether a state on its path depends
+ * on the invocation. Null where every number fits.
+ * @param {StaticBag} bag
+ * @returns {{key: string, high: number, state: KeyState, staged: boolean} | null}
+ */
+export declare function numberFault(bag: StaticBag): {
+    key: string;
+    high: number;
+    state: KeyState;
+    staged: boolean;
+} | null;
+export type ShapeHooks = {
+    deep: (depth: number) => void;
+    force: (payload: () => Value) => {
+        value: Value;
+        staged: boolean;
+    };
+};
 /**
  * The value that a key of a bag gives a property read.
  * @param {StaticBag} bag

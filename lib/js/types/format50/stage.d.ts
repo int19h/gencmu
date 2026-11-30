@@ -67,12 +67,15 @@ export declare class Stage50 {
     staticEvaluator: import("./static.js").StaticEvaluator | undefined;
     /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
     specializedChecks: ((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[];
-    /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null}>} the answers of each interface and gate vector */
+    /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null, interface: import("./static.js").StaticBag | null}>} the answers of each interface and gate vector */
     specializations: Map<string, {
         evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
         mask: Set<string> | null;
+        interface: import("./static.js").StaticBag | null;
     }>;
+    /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
+    interfaceOf: ((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null;
     /** @type {((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined} the vocabulary of each receiver of .classify */
     vocabulary: ((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
@@ -145,6 +148,7 @@ export declare class Stage50 {
         evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
         mask: Set<string> | null;
+        interface: import("./static.js").StaticBag | null;
     };
     /**
      * The recognizer grammar, with each closed condition replaced by its
@@ -161,11 +165,12 @@ export declare class Stage50 {
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
      * @param {any} unicode
-     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {{features: Set<string>, inputKeys: Set<string>, inputInterface?: import("./static.js").StaticBag | null, elisionOnly?: boolean, stageErrors?: number}} options
      */
     run(tokens: Token50[], sourceText: string[], unicode: any, options: {
         features: Set<string>;
         inputKeys: Set<string>;
+        inputInterface?: import("./static.js").StaticBag | null;
         elisionOnly?: boolean;
         stageErrors?: number;
     }): any;
