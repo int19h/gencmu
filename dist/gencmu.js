@@ -29960,7 +29960,7 @@
    *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
    * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
    * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
-   *   names: ((name: string) => boolean) | null}} StaticBag
+   *   names: ((name: string) => boolean) | null, untold?: boolean}} StaticBag
    *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
    *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
    *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
@@ -30033,6 +30033,19 @@
   const deferred = possibility => possibility.kind === "unknown" && DEFERRED.has(possibility.reason);
   /** @param {boolean | undefined} value @returns {Value} */
   const truthOf = value => [value === undefined ? { kind: "truth" } : { kind: "truth", value }];
+
+  /**
+   * Whether the keys that a bag does not list come from a value that the
+   * loader cannot tell: an open bag that is no key set, or a key set made
+   * from one. A key set keeps bare entries, but which keys it holds there
+   * depends on that value, so a splat or a copy of such a key gives it an
+   * unknown state, which takes no part in a check.
+   * @param {StaticBag} bag
+   * @returns {boolean}
+   */
+  function untoldKeys(bag) {
+    return bag.open && (!bag.bare || !!bag.untold);
+  }
 
   /** @returns {StaticBag} */
   function emptyBag() {
@@ -31174,7 +31187,11 @@
       for (const part of parts) level = operation === "union" ? higher(level, part.permission) : level < part.permission ? level : part.permission;
       bag.permission = level;
       bag.open = operation === "union" ? parts.some(part => part.open) : parts.every(part => part.open);
+      // A set operation gives a key set. Its unlisted keys come from the
+      // open operands, so the loader cannot tell them where it cannot tell
+      // those of an open operand.
       bag.bare = true;
+      bag.untold = parts.some(untoldKeys);
       // An unlisted key of a union stands in the class of some open operand,
       // and of an intersection in the class of every operand.
       const classes = parts.filter(part => part.open).map(part => part.names);
@@ -31226,7 +31243,9 @@
       const bag = emptyBag();
       bag.permission = a.permission;
       bag.open = a.open;
+      // The unlisted keys come from the left operand alone.
       bag.bare = true;
+      bag.untold = untoldKeys(a);
       bag.names = a.names;
       for (const [key, known] of a.keys) {
         if (!known.states.length) continue;
@@ -31322,8 +31341,11 @@
             const bag = emptyBag();
             bag.open = !possibility.items || bags.some(part => part.open);
             bag.bare = true;
+            bag.untold = bags.some(untoldKeys);
             const classes = bags.filter(part => part.open).map(part => part.names);
-            bag.names = !possibility.items || classes.some(names => !names) ? null : (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key));
+            // Each element of the list has the element type, so the union
+            // keeps the name class of its open elements.
+            bag.names = classes.some(names => !names) ? null : (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key));
             for (const part of bags) bag.permission = higher(bag.permission, part.permission);
             for (const key of new Set(bags.flatMap(part => [...part.keys.keys()]))) {
               const written = bags.flatMap(part => part.keys.get(key)?.states ?? []);
@@ -31386,6 +31408,7 @@
         out.open = bag.open;
         out.permission = ofNode ? NONE : bag.permission;
         out.bare = true;
+        out.untold = untoldKeys(bag);
         out.names = bag.names ? (/** @type {string} */ key) => keep(key) && /** @type {any} */ (bag.names)(key) : keep;
         for (const [key, known] of bag.keys) {
           if (!known.states.length || !keep(key)) continue;
@@ -31402,6 +31425,7 @@
         out.open = bag.open && (mask.open || mask.keys.size > 0);
         out.permission = ofNode ? NONE : bag.permission;
         out.bare = bag.bare;
+        out.untold = bag.untold;
         out.names = mask.open ? bag.names : (/** @type {string} */ key) => mask.keys.has(key) && (!bag.names || bag.names(key));
         for (const [key, known] of bag.keys) {
           const allowed = mask.keys.get(key);
@@ -31467,7 +31491,7 @@
           // An unlisted key of an open key set is bare where it stands, and a
           // permission set gives it no evidence.
           /** @type {KeyState} */
-          const remainder = source.bare && (!source.names || source.names(entry.key))
+          const remainder = source.bare && !source.untold && (!source.names || source.names(entry.key))
             ? { kind: "bare", document, at, via, entry, ...(entry.key.startsWith("_") && source.permission === HELD ? { unevidenced: true } : {}) }
             : { kind: "unknown", document, at, via, entry };
           const copied = known ? (source.open ? [...states, remainder] : states) : source.open ? [remainder] : [];
@@ -31782,13 +31806,14 @@
       for (const [key, known] of bag.keys) {
         if (source.keys.has(key) || source.names && !source.names(key)) continue;
         const lacking = key.startsWith("_") && source.permission === HELD;
-        known.states.push(source.bare ? { kind: "bare", document: undefined, at: undefined, ...(lacking ? { unevidenced: true } : {}) } : { kind: "unknown", document: undefined, at: undefined });
+        known.states.push(source.bare && !source.untold ? { kind: "bare", document: undefined, at: undefined, ...(lacking ? { unevidenced: true } : {}) } : { kind: "unknown", document: undefined, at: undefined });
       }
       // The keys that the bag does not list come from its own remainder,
       // where it was open, or from that of the source.
       const before = bag.names;
       const after = source.names;
       bag.names = !after || bag.open && !before ? null : bag.open && before ? (/** @type {string} */ key) => before(key) || after(key) : after;
+      bag.untold = bag.open && !!bag.untold || !!source.untold;
       bag.bare = (bag.open ? bag.bare : true) && source.bare;
       bag.open = true;
     }
@@ -33814,7 +33839,9 @@
        */
       const replace = value => {
         if (Array.isArray(value)) return value.map(replace);
-        if (!value || typeof value !== "object") return value;
+        // The simplifier tests its shared constants by identity, so a copy
+        // keeps each one as it is.
+        if (!value || typeof value !== "object" || isDomConstant(value)) return value;
         if (value.forestRoot) return forest;
         const copy = Object.fromEntries(Object.entries(value).map(/** @returns {any} */ ([key, item]) => [key, replace(item)]));
         // A copy keeps the row of the read that it copies.
@@ -37058,7 +37085,9 @@
        * @returns {any}
        */
       const replace = node => {
-        if (!node || typeof node !== "object") return node;
+        // The simplifier tests its shared constants by identity, so a copy
+        // keeps each one as it is.
+        if (!node || typeof node !== "object" || isDomConstant(node)) return node;
         if (copies.has(node)) return copies.get(node);
         /** @type {any} */
         const copy = Array.isArray(node) ? node.map(replace)
@@ -37102,7 +37131,7 @@
        */
       const foldTerm = node => {
         if (Array.isArray(node)) return node.map(foldTerm);
-        if (!node || typeof node !== "object" || node === DOM_TRUE || node === DOM_FALSE) return node;
+        if (!node || typeof node !== "object" || isDomConstant(node)) return node;
         if (node.if !== undefined && node.then !== undefined) {
           const test = fold(node.if);
           if (test === DOM_TRUE) return foldTerm(node.then);
@@ -38444,6 +38473,11 @@
     const classifiers = new Map();
     for (const name of lowered.classifiers.keys()) {
       const constant = classifierConstant(name);
+      // The bridge lowers the whole document of a run, also the sections of
+      // other stages, so the grammar can name a classifier of another stage.
+      // A record of this stage reads only a constant that the stage defines,
+      // or the loader rejects it, so no rule here reads such a table.
+      if (!data.constants.has(constant)) continue;
       const lexicon = data.evaluator.constantReference(constant, null, { items: [], names: new Map() });
       if (!(lexicon instanceof Bag)) throw new GencmuError("grammar", `$${constant} is not a bag, so it cannot classify`);
       classifiers.set(name, new ClassTable(classIndex(lexicon, data.vocabulary?.(constant))));

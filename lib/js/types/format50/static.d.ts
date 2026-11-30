@@ -28,6 +28,7 @@ export type StaticBag = {
     foreign?: boolean;
     numberRanges?: Map<string, Range>;
     names: ((name: string) => boolean) | null;
+    untold?: boolean;
 };
 export type Permission = 0 | 1 | 2;
 export type Possibility = {
@@ -87,7 +88,7 @@ export type Env = {
  *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
  * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
- *   names: ((name: string) => boolean) | null}} StaticBag
+ *   names: ((name: string) => boolean) | null, untold?: boolean}} StaticBag
  *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
  *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
  *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
