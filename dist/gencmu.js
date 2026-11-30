@@ -42565,6 +42565,13 @@
           this.termChecks(alternative.term, document);
         }
         this.nodeStrings(rule, document);
+        // An expression actual of a template call gets the checks of its
+        // operations, wherever the call stands: in a body, in a query of a
+        // condition, a term or an item.
+        for (const actual of expressionActuals([rule.alternatives, rule.conditions, rule.term, rule.emit?.items, rule.args])) {
+          this.walk(actual, shared, document);
+          this.checkValue(actual, shared);
+        }
         for (const item of rule.emit?.items ?? []) {
           if (item.guard) {
             this.walk(item.guard, shared, document);
@@ -43980,6 +43987,25 @@
   function withStrings(bag) {
     for (const key of ["value", "image"]) bag.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
     return bag;
+  }
+
+  /**
+   * The expression actuals of the template calls in a record, at any depth.
+   * @param {any} node
+   * @param {any[]} [into]
+   * @returns {any[]}
+   */
+  function expressionActuals(node, into = []) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) expressionActuals(item, into);
+      return into;
+    }
+    if (typeof node.call === "string" && Array.isArray(node.args)) {
+      for (const arg of node.args) if (arg?.expression) into.push(arg.expression);
+    }
+    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") expressionActuals(value, into);
+    return into;
   }
 
   /**
