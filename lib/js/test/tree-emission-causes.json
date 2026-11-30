@@ -177,6 +177,7 @@
   "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided",
   "kihei-layer/malformed": "\\$OUTPUTS cannot give the key KIhEI a value",
   "recursive-certificate/malformed": "the value test on seq has no proof that the value equals the join of its input",
+  "presence-and-payload/control/0": "the presence test leaves a bare route to the read of 'optional on \\$x",
   "presence-and-payload/malformed": "the presence test leaves a bare route to the read of 'k on \\$x",
   "eberban-letter-spelling/malformed": "the value test on a has no proof that the value equals the join of its input",
   "property-read-position/malformed": "the read of 'note on \\$x can reach an absent payload",

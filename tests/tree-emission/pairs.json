@@ -1746,7 +1746,7 @@
   },
   {
     "id": "presence-and-payload",
-    "description": "Presence and payload tests distinguish absent, bare, zero, and empty collections across stages.",
+    "description": "Presence and payload tests distinguish absent, bare, zero, and empty collections across stages. A caller token can bring a published key bare, so a route that does not write optional deletes it.",
     "manuals": [
       {
         "file": "docs/notation.md",
@@ -1767,6 +1767,10 @@
       {
         "file": "docs/output.md",
         "heading": "A parse result"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Initial interface and callers"
       }
     ],
     "valid": {
@@ -1776,9 +1780,9 @@
         "%const $OUTPUTS {k, optional, xs, data}",
         "%rule text word | text word",
         "%rule word",
-        "  | ^\"a\" → {k, xs: [], data: {}}",
+        "  | ^\"a\" → {k, xs: [], data: {}, ¬optional}",
         "  | ^\"b\" → {k: 0, optional: \"\", xs: [\"\"]}",
-        "  | ^\"c\" → {}",
+        "  | ^\"c\" → {¬optional}",
         "%emit",
         "%stage second",
         "%ambiguity-resolution greedy",
@@ -1853,7 +1857,39 @@
         "phase": "load",
         "cause": "The presence test leaves a bare route to the payload read."
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage first",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {k, optional, xs, data}",
+          "%rule text word | text word",
+          "%rule word",
+          "  | ^\"a\" → {k, xs: [], data: {}}",
+          "  | ^\"b\" → {k: 0, optional: \"\", xs: [\"\"]}",
+          "  | ^\"c\" → {}",
+          "%emit",
+          "%stage second",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {presence, payload, n, optional-copy, nonempty, list-present, list-payload, string-payload, bag-payload}",
+          "%rule text mark | text mark",
+          "%rule mark ^$x:_ → {$x.has(k)? presence, $x.has-value(k)? payload, $x.has-value(k)? n: $x'k, $x.has(optional)? optional-copy: $x'optional, ($x.has-value(xs) ∧ $x'xs)? nonempty, $x.has(xs)? list-present,",
+          "    $x.has-value(xs)? list-payload, $x.has-value(optional)? string-payload, $x.has-value(data)? bag-payload}",
+          "%emit"
+        ],
+        "input": "abc",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A caller token can bring optional bare on the routes a and c, so the presence test leaves a bare route to the payload read of optional.",
+          "at": {
+            "line": 14,
+            "column": 129
+          }
+        }
+      }
+    ]
   },
   {
     "id": "empty-term",
