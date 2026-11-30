@@ -15,6 +15,7 @@ export type KeyState = {
     via?: Place;
     entry?: any;
     unevidenced?: boolean;
+    staged?: boolean;
 };
 export type StaticKey = {
     states: KeyState[];
@@ -29,6 +30,7 @@ export type StaticBag = {
     numberRanges?: Map<string, Range>;
     names: ((name: string) => boolean) | null;
     untold?: boolean;
+    stagedRemainder?: boolean;
 };
 export type Permission = 0 | 1 | 2;
 export type Possibility = {
@@ -78,17 +80,27 @@ export type Env = {
     captures?: (name: string) => Value | undefined;
     node?: Value;
     via?: Place;
+    refined?: Map<string, "present" | "valued">;
+};
+export type Obligation = {
+    message: string;
+    document: string | undefined;
+    at: any;
+    waits: boolean;
+    refusal?: boolean;
+    error?: GencmuError;
 };
 /**
  * @typedef {import("./versions.js").VersionSite} VersionSite
  * @typedef {{document: string | undefined, at: any}} Place a written place
  * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any,
- *   unevidenced?: boolean}} KeyState
+ *   unevidenced?: boolean, staged?: boolean}} KeyState
  *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it,
- *   the entry of the bag being built that gives it, and for an engine membership whether it lacks evidence
+ *   the entry of the bag being built that gives it, for an engine membership whether it lacks evidence, and whether
+ *   the state depends on the invocation, as under a gate or a guard that reads $INPUTS
  * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
  * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean, numberRanges?: Map<string, Range>,
- *   names: ((name: string) => boolean) | null, untold?: boolean}} StaticBag
+ *   names: ((name: string) => boolean) | null, untold?: boolean, stagedRemainder?: boolean}} StaticBag
  *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
  *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
  *   nested entries hold no evidence, the interval of each number that the stage before publishes under a key that it
@@ -103,10 +115,29 @@ export type Env = {
  *   | {kind: "unknown", reason: string, error?: GencmuError}} Possibility
  * @typedef {Possibility[]} Value the possible values of an expression
  * @typedef {{self: VersionSite | null, document?: string, names?: Map<string, Value>, items?: Value[],
- *   captures?: (name: string) => Value | undefined, node?: Value, via?: Place}} Env
+ *   captures?: (name: string) => Value | undefined, node?: Value, via?: Place, refined?: Map<string, "present" | "valued">}} Env
+ *   the environment of an evaluation: the version that holds it, its document, the bound names and implicit items,
+ *   the captures and the node of a rule, the use of a constant that leads to it, and the keys of captures that a
+ *   test in scope proves present or valued
+ * @typedef {{message: string, document: string | undefined, at: any, waits: boolean, refusal?: boolean, error?: GencmuError}} Obligation
+ *   a fault that a check of an operation finds: its message and place, and whether it depends on the invocation,
+ *   so that the stage decides it before recognition
  */
 /** @param {string} reason @returns {Value} */
 export declare const unknown: (reason: string) => Value;
+/** The comparisons whose operands need one type, a list or key sets. */
+export declare const COMPARED: Set<string>;
+/**
+ * The fault of a comparison or a sum on the possible types of its operands
+ * (docs/engine.md, "Static evaluation"): each combination of the known
+ * types must fit the signature. One type that fits and another that does
+ * not is a fault. An unknown type takes no part.
+ * @param {string} op
+ * @param {Set<string>} left
+ * @param {Set<string>} right
+ * @returns {string | undefined}
+ */
+export declare function comparisonFault(op: string, left: Set<string>, right: Set<string>): string | undefined;
 /** The answer of a static question that waits for the invocation of the stage. */
 export declare const WAITS: "waits";
 /**
@@ -252,6 +283,8 @@ export declare class StaticEvaluator {
     } | undefined;
     /** @type {Map<string, Value>} the value of each version */
     values: Map<string, Value>;
+    /** @type {Set<string>} the versions whose value reads the invocation */
+    stagedVersions: Set<string>;
     /** @type {Set<string>} the versions being evaluated */
     active: Set<string>;
     steps: number;
@@ -259,6 +292,28 @@ export declare class StaticEvaluator {
     closed: ClosedEvaluator | null;
     /** @type {any} the expression whose exact value waits, which the symbolic path evaluates */
     noExact: any;
+    /** @type {{staged: boolean}[]} the evaluations under way, each with whether it reads the invocation */
+    frames: {
+        staged: boolean;
+    }[];
+    /** @type {Obligation[] | null} the faults of the checks under way, in check mode */
+    faults: Obligation[] | null;
+    /** @type {number} the enclosing gates and guards that depend on the invocation */
+    stagedContext: number;
+    /** @type {WeakSet<Value>} the values that depend on the invocation, bound to a name or an item */
+    stagedValues: WeakSet<Value>;
+    /** @type {WeakMap<Value, {node: any, env: Env}>} the written actual of each bound value */
+    sources: WeakMap<Value, {
+        node: any;
+        env: Env;
+    }>;
+    /** @type {Map<any, Map<string, {value?: Value, staged?: boolean}>>} the exact outcome of each closed form, in check mode */
+    exactCache: Map<any, Map<string, {
+        value?: Value;
+        staged?: boolean;
+    }>>;
+    /** @type {((receiver: any, value: Value, env: Env, node: any) => void) | null} the check of a classifier receiver, which the stage check gives */
+    classifierCheck: ((receiver: any, value: Value, env: Env, node: any) => void) | null;
     /** @type {Set<string>} the versions on or before a cycle, which no evaluation follows */
     cyclic: Set<string>;
     /** @type {GencmuError | null} the first cycle in written order */
@@ -329,6 +384,24 @@ export declare class StaticEvaluator {
      */
     evaluate(node: any, env: Env): Value;
     /**
+     * The exact outcome of a closed form, kept by the version that holds it
+     * in check mode, where each closed part of an expression asks for it.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {{value?: Value, staged?: boolean}}
+     */
+    cachedExact(node: any, env: Env): {
+        value?: Value;
+        staged?: boolean;
+    };
+    /**
+     * Evaluates an expression record, in the frame of its evaluation.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    dispatch(node: any, env: Env): Value;
+    /**
      * The exact value of closed data, by the runtime operators. Null where
      * the value waits for the invocation, where its evaluation fails, and
      * where the runtime refuses the form. The symbolic path then gives its
@@ -363,6 +436,95 @@ export declare class StaticEvaluator {
         inputs: () => Bag;
     }): StaticEvaluator;
     /**
+     * The value of $INPUTS: the exact permission set of an invocation, or at
+     * load the permission set of the stage, which reads the invocation.
+     * @returns {Value}
+     */
+    inputs(): Value;
+    /** Notes that the evaluation under way reads the invocation. */
+    noteStaged(): void;
+    /**
+     * Runs an evaluation in a frame of its own: its value, and whether it
+     * read the invocation on its path, through the version that each use
+     * selects, the field that it demands, the actual of each call and the
+     * gates and guards around it. The enclosing evaluation reads what it
+     * reads.
+     * @template T
+     * @param {() => T} run
+     * @returns {{value: T, staged: boolean}}
+     */
+    tracked<T>(run: () => T): {
+        value: T;
+        staged: boolean;
+    };
+    /**
+     * Runs an evaluation in a frame of its own, as tracked does, but its
+     * reads of the invocation stay with it: the caller marks what depends on
+     * them, such as the states that an entry writes.
+     * @template T
+     * @param {() => T} run
+     * @returns {{value: T, staged: boolean}}
+     */
+    isolated<T>(run: () => T): {
+        value: T;
+        staged: boolean;
+    };
+    /**
+     * Whether the gates of an entry hold: their exact answer in an
+     * invocation, or WAITS at load.
+     * @param {{feature: string, negated: boolean}[] | undefined} gates
+     * @returns {boolean | typeof WAITS}
+     */
+    gatesHold(gates: {
+        feature: string;
+        negated: boolean;
+    }[] | undefined): boolean | typeof WAITS;
+    /**
+     * Runs an evaluation inside an entry whose gate or guard reads the
+     * invocation, where it does.
+     * @template T
+     * @param {boolean} staged
+     * @param {() => T} run
+     * @returns {T}
+     */
+    inContext<T>(staged: boolean, run: () => T): T;
+    /**
+     * Records the fault of a check of an operation, in check mode, with its
+     * place and whether it depends on the invocation: the operands that the
+     * check read so far, or a gate or guard around it.
+     * @param {string} message
+     * @param {any} node the operation, for its place
+     * @param {Env} env
+     * @param {boolean} [refused] whether the fault is a precise refusal
+     */
+    obligation(message: string, node: any, env: Env, refused?: boolean): void;
+    /**
+     * Records a check that the load cannot decide, since it needs the exact
+     * value of an operand that reads the invocation, in check mode. The
+     * stage decides it before recognition. Its message is empty.
+     * @param {any} node
+     * @param {Env} env
+     */
+    pending(node: any, env: Env): void;
+    /**
+     * The faults of the checks of every operation that an evaluation reaches
+     * (docs/engine.md, "Static evaluation"). A call checks its body with its
+     * actual, and a gated or guarded entry its value. A version that the
+     * evaluation reads has the checks of its own definition.
+     * @param {() => void} run
+     * @returns {Obligation[]}
+     */
+    obligations(run: () => void): Obligation[];
+    /**
+     * Checks a truth position: each possible kind of the operand must convert
+     * to truth.
+     * @param {Value} value
+     * @param {any} node
+     * @param {Env} env
+     * @param {"truth" | "guard"} [what]
+     */
+    truthPosition(value: Value, node: any, env: Env, what?: "truth" | "guard"): void;
+    /**
      * Whether an expression can supply the key of a name: a possible supplier
      * of a classifier (docs/notation.md, "Classifiers"). The answer is an
      * upper bound before gates, guards, deletions and specialization, and the
@@ -384,14 +546,6 @@ export declare class StaticEvaluator {
      * @returns {boolean}
      */
     suppliesForm(node: any, env: SupplyEnv, name: string, active: Set<any>): boolean;
-    /**
-     * Whether an expression reads $INPUTS or a gate, through the constants
-     * and the functions that it names: a written dependency on the
-     * invocation (docs/engine.md, "Static evaluation").
-     * @param {any} node
-     * @returns {boolean}
-     */
-    readsStaged(node: any): boolean;
     /**
      * The bodies of a call: the result body of each callable version of the
      * function, with the actual bound to the parameter and as the item. A
@@ -548,6 +702,44 @@ export declare class StaticEvaluator {
      * @param {Env} env
      * @returns {Value}
      */
+    /**
+     * The value of an actual or an item: an evaluation that keeps, in the
+     * value, whether it read the invocation, so that a read of its name in a
+     * function body reads the invocation too.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    bound(node: any, env: Env): Value;
+    /**
+     * The written expression that a receiver stands for, with the
+     * environment that holds it: the receiver itself, or for a name that a
+     * call binds, the actual of that call, through each call around it. Null
+     * for a parameter with no actual, whose checks run at each call.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {{node: any, env: Env} | null}
+     */
+    resolveActual(node: any, env: Env): {
+        node: any;
+        env: Env;
+    } | null;
+    /**
+     * Records an error that a check of an operation finds, in check mode,
+     * with whether it depends on the invocation.
+     * @param {GencmuError} error
+     * @param {Env} env
+     * @param {boolean} [staged] whether its operand reads the invocation
+     * @param {boolean} [framed] whether the reads of the evaluation under way count, or only the given ones and the gates and guards around
+     */
+    failure(error: GencmuError, env: Env, staged?: boolean, framed?: boolean): void;
+    /**
+     * The value of a capture: a bound name, a capture of the rule, or the
+     * node of the rule for `$`.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
     capture(node: any, env: Env): Value;
     /**
      * A list, with its gates and guards: a list whose length a gate or a
@@ -574,11 +766,28 @@ export declare class StaticEvaluator {
      * @param {Env} env
      * @returns {Value}
      */
-    keySetOperation(operation: "union" | "intersection", operands: any[], env: Env): Value;
+    keySetOperation(operation: "union" | "intersection", operands: any[], env: Env, site?: null): Value;
     /**
      * A difference: of lists where the left operand is a list, else of key
      * sets (evaluate.js, difference). The right operand removes keys and
      * supplies none.
+     * @param {any} node
+     * @param {Env} env
+     * @returns {Value}
+     */
+    /**
+     * Checks the kinds of the operands of a set operation: key sets and
+     * lists do not unite, and no scalar is an operand, but a list difference
+     * removes items.
+     * @param {"union" | "intersection" | "difference"} operation
+     * @param {Value[]} values
+     * @param {Env} env
+     * @param {any} node the operation, for the place
+     */
+    setOperationFault(operation: "union" | "intersection" | "difference", values: Value[], env: Env, node: any): void;
+    /**
+     * A difference: of lists where the left operand is a list, else of key
+     * sets. The right operand removes keys and supplies none.
      * @param {any} node
      * @param {Env} env
      * @returns {Value}
@@ -597,9 +806,10 @@ export declare class StaticEvaluator {
      * true for a bare one, else its payload.
      * @param {Value} receiver
      * @param {string} key
+     * @param {"present" | "valued"} [fact] what a test in scope proves about the key
      * @returns {Value}
      */
-    property(receiver: Value, key: string): Value;
+    property(receiver: Value, key: string, fact?: "present" | "valued"): Value;
     /**
      * A method on a value, as the runtime runs it where the loader knows the
      * receiver, and by its signature elsewhere.
@@ -609,6 +819,19 @@ export declare class StaticEvaluator {
      * @returns {Value}
      */
     method(receiver: Value, node: any, env: Env): Value;
+    /**
+     * The checks of a method in check mode (docs/engine.md, "Method
+     * signatures"): each possible kind of its receiver and of its first
+     * argument must fit the signature. A split delimiter that the text writes
+     * as a string or a constant must not be empty, and one that reads the
+     * invocation waits for it. A predicate gets the checks of its body on an
+     * element of its receiver. A classifier receiver gets the checks of its
+     * table.
+     * @param {Value} receiver
+     * @param {any} node
+     * @param {Env} env
+     */
+    methodChecks(receiver: Value, node: any, env: Env): void;
     /**
      * A method on a bag (evaluate.js, bagMethod).
      * @param {StaticBag} bag
@@ -631,6 +854,16 @@ export declare class StaticEvaluator {
      * @returns {StaticBag}
      */
     bag(entries: any[], env: Env, start?: StaticBag): StaticBag;
+    /**
+     * One entry of a bag constructor, in written order.
+     * @param {StaticBag} bag
+     * @param {any} entry
+     * @param {Env} env
+     * @param {boolean | undefined} guard
+     * @param {boolean} conditional
+     * @param {boolean} staged whether the entry depends on the invocation
+     */
+    entry(bag: StaticBag, entry: any, env: Env, guard: boolean | undefined, conditional: boolean, staged: boolean): void;
     /**
      * The meaning of an expression or a pattern: each constant, pattern
      * constant and call of a function replaced by its value, by the version

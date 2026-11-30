@@ -61,36 +61,14 @@ export declare class StageCheck {
     bags: Map<string, RuleBag>;
     /** whether the stage is the first, whose input tokens have their two strings and other keys only bare */
     firstStage: boolean;
+    /** @type {((checker: StageCheck) => void)[]} the roots whose checks wait for the invocation */
+    waitingRoots: ((checker: StageCheck) => void)[];
     /** whether the rule bags are settling, when a rule with no node yet supplies none */
     settling: boolean;
     /** whether the alternative under way binds a capture or a primary to rules with no node yet */
     waiting: boolean;
     /** @type {Map<string, import("./static.js").Range>} the interval of each number that the stage before publishes */
     inputRanges: Map<string, import("./static.js").Range>;
-    /** @type {{argument: any, env: import("./static.js").Env, at: any}[]} the named split delimiters that wait for the invocation */
-    stagedDelimiters: {
-        argument: any;
-        env: import("./static.js").Env;
-        at: any;
-    }[];
-    /** @type {{receiver: any, env: {self: VersionSite | null, document: string | undefined}, label: {name: string, scope: string}}[]} the classifier tables that wait for the invocation */
-    stagedTables: {
-        receiver: any;
-        env: {
-            self: VersionSite | null;
-            document: string | undefined;
-        };
-        label: {
-            name: string;
-            scope: string;
-        };
-    }[];
-    /** @type {{build: (checker: StageCheck) => import("./static.js").StaticBag, document: string | undefined, at: any}[]} the installations that wait for the invocation */
-    stagedInstallations: {
-        build: (checker: StageCheck) => import("./static.js").StaticBag;
-        document: string | undefined;
-        at: any;
-    }[];
     /**
      * @param {Map<string, {record: any, document: string}[]>} constants
      * @param {Definitions} [definitions] the definitions of the stage as they run
@@ -116,12 +94,6 @@ export declare class StageCheck {
      * @returns {any}
      */
     lastValueWriter(bag: any[]): any;
-    /**
-     * The named split delimiters that wait for the invocation, which fail
-     * where the invocation gives them the empty string.
-     * @returns {GencmuError[]}
-     */
-    delimiterFailures(): GencmuError[];
     /** The written value of the final version of the stage defaults, if any. */
     defaultsValue(): any;
     /**
@@ -141,27 +113,6 @@ export declare class StageCheck {
      * @returns {import("./static.js").Value | undefined}
      */
     captureValue(name: string, ctx: any): import("./static.js").Value | undefined;
-    /**
-     * The kinds of the value of an expression that the static evaluator gives.
-     * @param {any} node
-     * @param {any} ctx
-     * @returns {Set<string>}
-     */
-    valueKinds(node: any, ctx: any): Set<string>;
-    /**
-     * The possible types of an expression, as a set of names. An expression
-     * that reads a name of a constant or a function has the kinds that the
-     * static evaluator gives it.
-     * @param {any} node
-     * @param {any} ctx
-     * @returns {any}
-     */
-    typeOf(node: any, ctx: any): any;
-    /**
-     * @param {any} node
-     * @param {any} ctx
-     */
-    propertyType(node: any, ctx: any): Set<string>;
     /**
      * The bag type of each rule of the stage (engine §10): for each key, the
      * states "absent" and "bare" that it can have, and the types of its
@@ -197,23 +148,49 @@ export declare class StageCheck {
      */
     symbolsBag(symbols: any[]): import("./static.js").StaticBag;
     /**
-     * Checks an expression in a truth position.
-     * @returns {any | null} the expression, where the answer depends on the features
-     * @param {any} node
-     * @param {any} ctx
-     * @param {any} document
+     * Runs the checks of every operation that an evaluation reaches, in the
+     * static evaluator (docs/engine.md, "Static evaluation"). A fault that
+     * reads no input and no gate fails at load. A fault that reads the
+     * invocation, and a check that only the invocation decides, wait: the
+     * stage runs the checks of this root again before recognition.
+     * @param {(checker: StageCheck) => void} run the evaluation of the root, in the checker that runs it
      */
-    truth(node: any, ctx: any, document: any, what?: string): any | null;
+    checkRoot(run: (checker: StageCheck) => void): void;
     /**
-     * Walks an expression: checks each truth position in it, and each method
-     * receiver that the types decide.
+     * The error of a fault of a check.
+     * @param {import("./static.js").Obligation} fault
+     * @returns {GencmuError}
+     */
+    faultError(fault: import("./static.js").Obligation): GencmuError;
+    /**
+     * The failures of the roots whose checks wait, in an invocation, where
+     * the evaluator has the exact gates and permissions.
+     * @param {((checker: StageCheck) => void)[]} [roots] the roots of the load
+     * @returns {GencmuError[]}
+     */
+    rootFailures(roots?: ((checker: StageCheck) => void)[]): GencmuError[];
+    /**
+     * The checks of a condition, a guard or a feature condition: the
+     * operations of its expression, and its truth.
+     * @param {any} node
+     * @param {any} ctx
+     * @param {"truth" | "guard"} [what]
+     */
+    checkTruth(node: any, ctx: any, what?: "truth" | "guard"): void;
+    /**
+     * The checks of an expression in the environment of a rule.
+     * @param {any} node
+     * @param {any} ctx
+     */
+    checkValue(node: any, ctx: any): void;
+    /**
+     * Walks an expression for its written restrictions.
      * @param {any} node
      * @param {any} ctx
      * @param {any} document
-     * @param {any} deferred
      * @returns {any}
      */
-    walk(node: any, ctx: any, document: any, deferred: any, truthPosition?: boolean): any;
+    walk(node: any, ctx: any, document: any): any;
     /**
      * Checks a stage. Returns the truth positions that depend on the features.
      * @param {{rule: any, document: string}[]} rules the written rules of the stage
@@ -221,7 +198,7 @@ export declare class StageCheck {
     check(rules: {
         rule: any;
         document: string;
-    }[]): any[];
+    }[]): void;
     /**
      * The final version of the stage defaults is a function, which the stage
      * applies to each rule node. A value that waits for the invocation gets
@@ -234,10 +211,8 @@ export declare class StageCheck {
     }[]): void;
     /**
      * @param {any} rules
-     * @param {any} deferred
-     * @returns {any}
      */
-    instances(rules: any, deferred: any): any;
+    instances(rules: any): void;
     /**
      * The value certificate (docs/engine.md, "Proof for a rule value"): the rules whose value provably
      * equals the join of their input values. Returns each value test or
@@ -417,28 +392,6 @@ export declare class StageCheck {
         untold: boolean;
     }, document: string | undefined, at: any): GencmuError;
     /**
-     * Whether a written source of a constructor reads $INPUTS, a gate, or in a
-     * later stage a payload of an input token.
-     * @param {any} node
-     * @param {Map<string, Set<string>>} captureRules
-     */
-    stagedSource(node: any, captureRules: Map<string, Set<string>>): boolean;
-    /**
-     * The written payloads that a property of a captured node can read: the
-     * value of each write of its key in the terms of the rules that the
-     * capture binds.
-     * @param {any} node
-     * @param {Map<string, Set<string>>} captureRules
-     * @returns {any[]}
-     */
-    payloadWriters(node: any, captureRules: Map<string, Set<string>>): any[];
-    /**
-     * The installations that wait for the invocation, which the stage checks
-     * with the permissions and gates of each invocation, before recognition.
-     * @returns {GencmuError[]}
-     */
-    installationFailures(): GencmuError[];
-    /**
      * Checks the installations of the nodes of a rule: each alternative, with
      * its defaults, its primary or sole symbol and its terms, and each braced
      * item or insertion of its emission.
@@ -448,19 +401,21 @@ export declare class StageCheck {
      */
     memberships(rule: any, document: string, shared: any): void;
     constantGraph(): void;
-    /** @param {any} rules */
-    classifiers(rules: any): void;
     /**
-     * Checks one receiver of .classify.
-     * @param {{receiver: any, self: VersionSite | null, document: string | undefined, bound: string[], at: any}} use
+     * Checks one receiver of .classify, where the static evaluator reaches it
+     * (docs/engine.md, "Classification"). A receiver that a call binds is
+     * its actual, with the environment of the call, so each call gets the
+     * check of its own table. A parameter with no actual gets it at each
+     * call. A receiver that a parse occurrence gives is refused. A closed
+     * table gets the check of its exact entries, class by class, in the phase
+     * of the writer that wins each class. One that reads $INPUTS or a gate
+     * waits for the invocation.
+     * @param {any} receiver the written receiver
+     * @param {import("./static.js").Value} value
+     * @param {import("./static.js").Env} env
+     * @param {any} node the method
      */
-    classifierUse({ receiver, self, document, bound, at }: {
-        receiver: any;
-        self: VersionSite | null;
-        document: string | undefined;
-        bound: string[];
-        at: any;
-    }): void;
+    classifierAt(receiver: any, value: import("./static.js").Value, env: import("./static.js").Env, node: any): void;
     /**
      * Whether a possible supplier of a receiver gives a name.
      * @param {any} receiver
@@ -503,12 +458,6 @@ export declare class StageCheck {
         name: string;
         scope: string;
     }, table: Bag, key: string): GencmuError | null;
-    /**
-     * The tables that wait for the invocation, which the stage checks with the
-     * permissions and gates of each invocation, before recognition.
-     * @returns {GencmuError[]}
-     */
-    tableFailures(): GencmuError[];
     /**
      * Checks the effective entries of a classifier table that the symbolic
      * value gives, and its references against the vocabulary of its receiver.
@@ -612,6 +561,7 @@ export type RuleBag = {
     held: Map<string, import("./static.js").Permission>;
     ranges: Map<string, import("./static.js").Range>;
     reached: boolean;
+    staged: Set<string>;
 };
 export type VersionSite = import("./versions.js").VersionSite;
 /**

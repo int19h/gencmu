@@ -67,10 +67,11 @@ export declare class Stage50 {
     staticEvaluator: import("./static.js").StaticEvaluator | undefined;
     /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
     specializedChecks: ((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[];
-    /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null}>} the answers of each interface and gate vector */
+    /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null}>} the answers of each interface and gate vector */
     specializations: Map<string, {
         evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
+        mask: Set<string> | null;
     }>;
     /** @type {((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined} the vocabulary of each receiver of .classify */
     vocabulary: ((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined;
@@ -143,6 +144,7 @@ export declare class Stage50 {
     specialize(data: any): {
         evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
+        mask: Set<string> | null;
     };
     /**
      * The recognizer grammar, with each closed condition replaced by its
@@ -322,8 +324,15 @@ export declare class Stage50 {
     } & {
         node: any;
     })[];
-    /** @param {any} data */
-    outputMask(data: any): Set<string>;
+    /**
+     * The keys of the effective output mask of an invocation: the members of
+     * the final version of $OUTPUTS, by the runtime operators with the exact
+     * gates and permissions, and the two strings. The checks of the stage
+     * validate the mask (check.js, outputs).
+     * @param {import("./static.js").StaticEvaluator} evaluator the static evaluator of the invocation
+     * @returns {Set<string>}
+     */
+    maskKeys(evaluator: import("./static.js").StaticEvaluator): Set<string>;
     /**
      * @param {any} node
      * @param {any} place
