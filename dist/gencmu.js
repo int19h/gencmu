@@ -7146,7 +7146,11 @@
         }
       } else if (kind === "condition") {
         if (!hasOneForm(value, [["method", "receiver", "args"], ["op", "left", "right"], ["not"], ["any"], ["all"], ["captured"], ["if", "then"], ["nonempty"]])) return "a malformed condition";
-        if ("method" in value) { if (!QUERY_METHODS.has(value.method)) return "a malformed query"; push("term", value, depth, { query: true }); }
+        if ("method" in value) {
+          // A condition of the bridge stands where a document of it holds it.
+          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL))) return "a malformed query";
+          push("term", value, depth, { query: true });
+        }
         else if ("nonempty" in value) push("term", value.nonempty, depth + 1, {});
         else if (value.op) {
           if (!DOM_COMPARATORS.has(value.op) || ["≅", "≇"].includes(value.op) && !(typeof value.left?.capture === "string" && Object.keys(value.left).length === 1)) return "a malformed comparison";
@@ -11816,6 +11820,9 @@
      * @returns {TermValue}
      */
     evaluateClosed(path, term, item, lookup = (name) => /** @type {StageConstant} */ (this.constants.get(name)).value, expected = undefined) {
+      // A constant of format 50 whose value failed for the invocation raises
+      // that failure where the build reads it (withConstantFailures).
+      if ("const" in term && constantFailures?.has(term.const)) throw constantFailures.get(term.const);
       const checkDepth = () => {
         const problem = patternDepthProblem(term,lookup);
         if (problem) throw this.documentError(path,problem.at ?? item,"a resolved pattern is nested more than 256 deep");
@@ -12105,9 +12112,13 @@
             const value = this.evaluateClosed(path, requirement.value, [at.line ?? 0, at.column ?? 0]);
             for (const name of /** @type {{set: TagSet}} */ (value).set) (requirement.negated ? negative : positive).add(name);
           }
+          // A requirement of the format 50 bridge that refuses makes the test
+          // refuse where it runs (earley.js, symbolTestHolds).
+          const refused = [...positive, ...negative].find(name => name.startsWith("native50:refuse:"));
           const names = [...new Set([...positive, ...negative])].sort(compareCodePoints);
           const written = "<" + names.flatMap(name => [...(positive.has(name) ? [name] : []), ...(negative.has(name) ? ["¬" + name] : [])]).join(" ") + ">";
           found = { op: "tags", positive, negative, written };
+          if (refused !== undefined) /** @type {any} */ (found).refuse50 = refused;
         } else {
           const value = /** @type {{string: string}} */ (this.evaluateClosed(path, /** @type {Term} */ (test.value), [at.line ?? 0, at.column ?? 0]));
           found = { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
@@ -13413,6 +13424,28 @@
       for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
     }
     return found;
+  }
+
+  /** @type {Map<string, Error> | null} the failures of the format 50 constants of the grammar being built */
+  let constantFailures = null;
+
+  /**
+   * Builds a grammar of the format 50 bridge with the failure of each
+   * constant whose value failed for the invocation: a build that reads such
+   * a constant raises the failure there.
+   * @template T
+   * @param {Map<string, Error>} failures
+   * @param {() => T} build
+   * @returns {T}
+   */
+  function withConstantFailures(failures, build) {
+    const outer = constantFailures;
+    constantFailures = failures.size ? failures : null;
+    try {
+      return build();
+    } finally {
+      constantFailures = outer;
+    }
   }
 
   // ---- earley.js
@@ -15425,6 +15458,10 @@
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
     if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
+    // A test whose requirement has no form in recognition refuses here.
+    for (let part = /** @type {any} */ (test); part; part = part.inner) {
+      if (part.refuse50 !== undefined) checkRefusals(context, tagSet([part.refuse50]));
+    }
     if (child === null) {
       const synthetic = context.synthetic !== null && context.synthetic[from];
       if (synthetic && fault("F11", "test")) return true;
@@ -16334,6 +16371,10 @@
     // A constant holds its final value once the stage is stitched (engine §2).
     if ("const" in term) {
       if (!term.value) throw new GencmuError("grammar", `the constant $${term.const} has no value`);
+      // A format 50 constant whose value failed for the invocation raises the
+      // failure where a read reaches it.
+      const failure = /** @type {any} */ (context.lowered).constantFailures50?.get(term.const);
+      if (failure) throw failure;
       return term.value;
     }
     if ("if" in term) {
@@ -31083,6 +31124,3918 @@
     return false;
   }
 
+  // ---- format50/bridge.js
+  // The format 50 loader recognizes a stage with the format 49 recognizer.
+  // This module lowers one DOM 50 document to the records that the recognizer
+  // reads. Recognition sees the visible keys of a bag as tags, the certified
+  // rule values as strings, and the conditions as format 49 conditions. Bags,
+  // emission and results stay in the format 50 modules.
+
+
+
+
+
+
+
+
+
+
+  // A condition that never holds, in a form that the recognizer reads in a
+  // written document.
+  const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
+
+  /**
+   * The capture name that marks a primary without a written label. The
+   * bridge adds underscores until no capture of the rule has the name.
+   */
+  const PRIMARY_CAPTURE = "primary_";
+
+  const SYMBOL_KEYS = ["ref", "call", "param", "literal", "range", "wildcard", "splice", "test"];
+  const SPAN_READS = new Set([
+    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens",
+    "starts-input", "ends-input", "source-text", "decomposed-source-text",
+    "without-elision", "without-elision-except", "followed-by", "preceded-by", "parse", "error-free",
+  ]);
+
+  /**
+   * A visible key: a capitalized key or an engine key.
+   * @param {any} key
+   */
+  function isVisibleKey(key) {
+    return /^[A-Z_]/.test(key);
+  }
+
+  /**
+   * The format 49 records of one DOM 50 document, for recognition.
+   * @param {any} dom a valid DOM 50
+   * @param {string} path the document
+   * @returns {any} a DOM 49 with the extra members `format50` and `origins`
+   * @param {any} origins
+   * @param {HiddenKeys} [hidden] the hidden keys of the stages of the document,
+   * where they are not those of the document alone
+   * @param {StageContext} [stage] the stitched stage that the document is lowered in
+   */
+  function bridgeDocument(dom, path, origins, hidden, stage) {
+    return new Bridge(dom, path, origins, hidden, stage).document();
+  }
+
+  /**
+   * @typedef {{constants: Map<string, {record: any, document: string}[]>, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null}} StageContext
+   * The stitched stage that a document is lowered in: the versions of each
+   * constant in stitched order, the version of each constant record, how the
+   * final stage defaults write value (loader.js, defaultsForm), and the keys
+   * other than value and image that they write.
+   */
+
+  /** The names of the reads of values and of the suppliers of statuses, unique in a run. */
+  let valueNames = 0;
+
+  /**
+   * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>, instances?: Set<string>}} HiddenKeys
+   * The keys that are not visible and that recognizer tests read, with the
+   * finite set of values of each key that has one. `roots` gives, for `value`
+   * and `image`, the rules at the root of a forest whose predicate reads that
+   * key of the root.
+   */
+
+  class Bridge {
+    /**
+     * @param {any} dom
+     * @param {any} path
+     * @param {any} origins
+     * @param {HiddenKeys} [stageHidden]
+     * @param {StageContext} [stage] the stitched stage, which every fold reads
+     */
+    constructor(dom, path, origins, stageHidden, stage) {
+      this.dom = dom;
+      this.path = path;
+      this.origins = origins;
+      this.stageHidden = stageHidden;
+      /** @type {StageContext} */
+      this.stage = stage ?? documentStage(dom, path);
+      /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
+      this.classifierReads = new Map();
+      /** @type {Map<string, Set<any>>} the written records that read each of those constants */
+      this.classifierReaders = new Map();
+      /** @type {any} the written record that the bridge lowers */
+      this.reader = null;
+      /** @type {HiddenKeys} the hidden keys that recognizer tests read */
+      this.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
+      /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
+      this.forestRootRule = undefined;
+      /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
+      this.rootValueReads = undefined;
+      /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
+      this.failures50 = new Map();
+      /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
+      this.dormant = false;
+      /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
+      this.bodies = undefined;
+      /** @type {Set<string>} the compound labels of the rule being lowered */
+      this.compounds = new Set();
+      /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
+      this.untranslated = new Map();
+      /** @type {GencmuError[]} the conditions that the recognizer cannot test */
+      this.deferred = [];
+      /** @type {Set<string>} the rules whose keys a recognizer test reads */
+      this.keyReaders = new Set();
+      /** @type {{capture: string, rule: string}[]} the compound bindings whose keys a recognizer test reads */
+      this.compoundKeyReads = [];
+      // The rules whose keys flow into the keys of each rule, through its
+      // primary or its sole symbol.
+      /** @type {Map<string, Set<string>>} */
+      this.tagSources = new Map();
+      // The parameters of each template of this document, and the names that
+      // the actuals of each call bind, by template. A key read through a
+      // parameter of a template reads the rules of its actuals.
+      /** @type {{template: string, actuals: string[][]}[]} */
+      this.templateCalls = [];
+      /** @type {Map<string, Set<string>>} */
+      this.captureRules = new Map();
+      /** @type {any[]} the instance bindings of the document, with their format 50 calls */
+      this.instances50 = [];
+      /** @type {Set<string>} the constants that the recognizer gets a placeholder for */
+      this.opaque = new Set();
+      // The first recognizer read of each constant. A read fails at load where
+      // any document of the stage gives the constant only a placeholder.
+      /** @type {Map<string, GencmuError>} */
+      this.constantReads = new Map();
+      // The keys with no finite domain that some write cannot give a value tag
+      // in recognition, and the first read of each such key. The loader fails
+      // on a read of a key that a write of the stage cannot tag.
+      /** @type {Set<string>} */
+      this.untaggedPayloads = new Set();
+      /** @type {Map<string, GencmuError>} */
+      this.nativeReads = new Map();
+      // The reads that enumerate the values of a payload key. The loader
+      // refuses each where the stage input can carry the key with a payload.
+      /** @type {{key: string, at: any}[]} */
+      this.domainReads = [];
+      // The reads of the value of a node that recognition makes, with the
+      // symbols that the receiver can bind. Each needs the certificate of
+      // every such symbol (observations.js, "certified-value"). A read inside
+      // a tag term counts where a recognizer test reads that rule's keys.
+      /** @type {{targets: any[], shown: string, at: any, term: string | null, template?: string}[]} */
+      this.valueReads = [];
+      /** @type {{rule: string, copy: any, choice: any, sole: string | null, wrap: boolean, symbols: string[]}[]} the value status of each alternative, which the loader gives the rules that an early read reaches */
+      this.valueStatuses = [];
+      /** @type {Map<string, {shown: string, document: string, at: any}>} each early or stored read of a value, by its name */
+      this.reads50 = new Map();
+      /** @type {Map<string, string>} each supplier of a value status, by its name */
+      this.suppliers50 = new Map();
+      /** @type {string | undefined} the template being lowered */
+      this.currentTemplate = undefined;
+      /** @type {WeakSet<object>} the reads handed to the recognizer that have a row of the table */
+      this.observed = new WeakSet();
+      /** @type {Map<string, any[]>} the symbols that each capture of the rule in hand binds */
+      this.captureTargets = new Map();
+      /** @type {string | null} the rule whose tag term is being lowered */
+      this.inTagTerm = null;
+      // The constants that the definition of each constant refers to. A read
+      // of a constant reads them too.
+      /** @type {Map<string, Set<string>>} */
+      this.constantDeps = new Map();
+      /** @type {string | null} */
+      this.defining = null;
+      /** @type {import("./versions.js").VersionSite | null} the version of the constant being lowered */
+      this.definingSite = null;
+      /** @type {Map<string, string>} the symbol of each capture of the rule in hand */
+      this.captureSymbols = new Map();
+    }
+
+    // The written calls by their site, for the names of their instances.
+    /** @param {any} call */
+    registerCall(call) {
+      this.noteCall(call);
+      if (call.at) this.origins.set(`call:${this.path}#${call.at[0]}:${call.at[1]}`, call);
+    }
+
+    // Each bridged record names its format 50 record, so that the stage can
+    // find it after stitching copies the record.
+    /** @param {any} record */
+    origin(record) {
+      const id = `${this.path}#${this.origins.size}`;
+      this.origins.set(id, { ...record, document: this.path });
+      return id;
+    }
+
+    /**
+     * @param {any} description
+     * @param {any} at
+     * @returns {never}
+     */
+    fail(description, at) {
+      throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${description}`,
+        { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) }));
+    }
+
+    document() {
+      return this.lowerDocument();
+    }
+
+    /** The versions of each constant of the stitched stage. */
+    get constants() {
+      return this.stage.constants;
+    }
+
+    /**
+     * The written form of the value of a constant, by the version that a
+     * read in this document selects (formOf).
+     * @param {string} name
+     */
+    constantForm(name) {
+      return formOf({ const: name }, this.stage.constants, this.definingSite);
+    }
+
+    /** The environment of a fold: the version of the constant being lowered. */
+    foldEnv() {
+      return { self: this.definingSite, document: this.path };
+    }
+
+    lowerDocument() {
+      this.hidden = this.stageHidden ?? hiddenKeys([this.dom]);
+      const constants = [];
+      // The recognizer reads each constant through a placeholder of the kind
+      // that the written form of its value gives: a key set, a list of
+      // strings or a string. Specialization gives each version its value,
+      // which the runtime evaluator computes (stage.js, grammarFor). A
+      // pattern stays written, since the recognizer compiles it. A value of
+      // another form, or a value that does not fit its form, fails where a
+      // recognizer read reaches it.
+      for (const constant of this.dom.constants) {
+        if (constant.name === "INPUTS") throw new GencmuError("grammar", "a grammar cannot define $INPUTS", { document: this.path, line: constant.at[0], column: constant.at[1] });
+        const site = this.stage.siteOf(constant);
+        const form = formOf(constant.value, this.stage.constants, site);
+        if (form === "pattern") {
+          const value = this.reading(constant, () => this.patternConstant(constant));
+          constants.push({ name: constant.name, op: constant.op, value, at: constant.at, origin50: this.origin({ constant }) });
+          continue;
+        }
+        const origin50 = this.origin({ constant, staged: site, form });
+        constants.push({ name: constant.name, op: constant.op, value: placeholderOf(form), at: constant.at, origin50 });
+      }
+      return {
+        format: 49,
+        rules: this.dom.rules.map((/** @type {any} */ rule) => this.reading(rule, () => this.rule(rule))),
+        directives: this.dom.directives.map((/** @type {any} */ directive) => this.reading(directive, () => this.directive(directive))),
+        constants,
+        // The recognizer reads each classifier through the index of its
+        // effective table, which the stage builds for each parse
+        // (stage.js, classifiersFor). The declaration only names it.
+        // Each declaration names the records that read it, so that a stage
+        // declares only the classifiers that its own records read. The name
+        // is not enumerable, so the readers of format 49 do not see it.
+        classifiers: [...this.classifierReads].map(([name, at]) => Object.defineProperty({ name: classifierName(name), entries: [], at }, "readers50",
+          { value: this.classifierReaders.get(name) ?? new Set() })),
+        implications: [],
+        untranslated: this.untranslated,
+        deferred: this.deferred,
+        keyReaders: this.keyReaders,
+        compoundKeyReads: this.compoundKeyReads,
+        tagSources: this.tagSources,
+        templateCalls: this.templateCalls,
+        opaque: this.opaque,
+        constantDeps: this.constantDeps,
+        definedConstants: new Set(this.dom.constants.map((/** @type {any} */ constant) => constant.name)),
+        constantReads: this.constantReads,
+        untaggedPayloads: this.untaggedPayloads,
+        nativeReads: this.nativeReads,
+        domainReads: this.domainReads.map(read => ({ ...read, document: this.path })),
+        valueReads: this.valueReads.map(read => ({ ...read, document: this.path })),
+        valueStatuses: this.valueStatuses,
+        failures50: this.failures50,
+        domains: this.hidden.domains,
+        reads50: this.reads50,
+        suppliers50: this.suppliers50,
+        instances50: this.instances50,
+      };
+    }
+
+    /**
+     * The recognizer's value of a pattern constant: its written pattern, a set
+     * of patterns, or a reference to another constant.
+     * @param {any} constant
+     * @returns {any}
+     */
+    patternConstant(constant) {
+      const value = constant.value;
+      this.defining = constant.name;
+      this.definingSite = this.stage.siteOf(constant);
+      try {
+        if (value.pattern !== undefined) return { pattern: this.pattern(value.pattern) };
+        if (isPatternSet(value)) {
+          const pattern = patternSet(value);
+          this.notePatternReaders(pattern);
+          if (pattern !== EMPTY_PATTERN) return { pattern };
+        }
+        if (value.const !== undefined) {
+          this.noteConstantRead(value.const, value.at);
+          return { const: value.const, ...(value.at ? { at: value.at } : {}) };
+        }
+        // A set of patterns that matches nothing.
+        return { pattern: { wildcard: true, empty: true } };
+      } finally {
+        this.defining = null;
+        this.definingSite = null;
+      }
+    }
+
+    /**
+     * The lowered form of a closed part, which the recognizer evaluates only  /**
+     * The lowered form of a closed part, which the recognizer evaluates only
+     * where the stage cannot evaluate the part early. Its lowering leaves no
+     * record in the document, since the recognizer reads the form only then.
+     * A form whose lowering records anything but constant reads is dropped.
+     * The reads go with the form, and the loader drops a form that reads a
+     * constant with a placeholder (loader.js).
+     * @param {any} node
+     * @returns {{lowered: any, reads: string[]}}
+     */
+    closedFallback(node) {
+      const before = this.snapshot();
+      const reads = this.constantReads;
+      this.constantReads = new Map();
+      let lowered = null;
+      this.loweringClosed = true;
+      try {
+        lowered = this.truth(node);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+      } finally {
+        this.loweringClosed = false;
+      }
+      const fallbackReads = [...this.constantReads.keys()];
+      this.constantReads = reads;
+      if (JSON.stringify(this.records()) !== JSON.stringify(before.sizes)) {
+        this.restoreRecords(before);
+        return { lowered: null, reads: [] };
+      }
+      return { lowered, reads: fallbackReads };
+    }
+
+    /**
+     * A snapshot of the records of the document, for a lowering whose form
+     * the recognizer does not read, or reads only in part (restoreRecords).
+     */
+    snapshot() {
+      return { sizes: this.records(), constantReads: this.constantReads.size, nested: this.nestedRecords() };
+    }
+
+    /**
+     * The size of each record that lowering adds to, other than the constant
+     * reads: each grows only.
+     */
+    records() {
+      const nested = (/** @type {Map<any, any>} */ map) => [...map.values()].reduce((total, value) => total + (value?.size ?? value?.length ?? 1), map.size);
+      return [this.classifierReads.size, this.untranslated.size, this.deferred.length, this.keyReaders.size, this.compoundKeyReads.length,
+        nested(this.tagSources), this.templateCalls.length, nested(this.captureRules), this.untaggedPayloads.size,
+        this.nativeReads.size, this.domainReads.length, this.valueReads.length, this.hidden.demanded.size, nested(this.hidden.domains), nested(this.hidden.roots)];
+    }
+
+    /**
+     * Copies of the records whose values are collections.
+     * @returns {[Map<any, any>, Map<any, any>][]}
+     */
+    nestedRecords() {
+      const copy = (/** @type {any} */ value) => value instanceof Set ? new Set(value) : Array.isArray(value) ? [...value] : value;
+      return [this.tagSources, this.captureRules, this.hidden.domains, this.hidden.roots]
+        .map(map => [map, new Map([...map].map(([key, value]) => [key, copy(value)]))]);
+    }
+
+    /**
+     * Takes back what a lowering added to the records since a snapshot. The
+     * records grow in insertion order. With readsOnly, only the records of
+     * reads in recognition go: of constants, values, payloads and keys. A
+     * lowered form that the recognizer keeps for its own checks keeps the
+     * other records, such as the classifiers that it names.
+     * @param {{sizes: number[], constantReads: number, nested: [Map<any, any>, Map<any, any>][]}} snapshot
+     * @param {{readsOnly?: boolean}} [options]
+     */
+    restoreRecords(snapshot, options = {}) {
+      const [classifierReads, untranslated, deferred, keyReaders, compoundKeyReads, , templateCalls, , untaggedPayloads,
+        nativeReads, domainReads, valueReads, demanded] = snapshot.sizes;
+      const keep = (/** @type {Map<any, any> | Set<any>} */ collection, /** @type {number} */ size) => {
+        for (const key of [...collection.keys()].slice(size)) collection.delete(key);
+      };
+      keep(this.constantReads, snapshot.constantReads);
+      keep(this.nativeReads, nativeReads);
+      keep(this.untaggedPayloads, untaggedPayloads);
+      keep(this.keyReaders, keyReaders);
+      this.compoundKeyReads.length = compoundKeyReads;
+      this.domainReads.length = domainReads;
+      this.valueReads.length = valueReads;
+      if (options.readsOnly) return;
+      keep(this.classifierReads, classifierReads);
+      keep(this.untranslated, untranslated);
+      this.deferred.length = deferred;
+      this.templateCalls.length = templateCalls;
+      keep(this.hidden.demanded, demanded);
+      for (const [map, copy] of snapshot.nested) {
+        map.clear();
+        for (const [key, value] of copy) map.set(key, value);
+      }
+    }
+
+    /**
+     * A recognizer read of a constant in a position of one form: a string, a
+     * list of strings, a key set or a pattern. A constant whose written form
+     * is another one cannot stand there in recognition, and the read refuses
+     * where the recognizer reaches it.
+     * @param {any} node
+     * @param {string} [form]
+     */
+    constantRead(node, form = "string") {
+      this.noteConstantRead(node.const, node.at);
+      const found = node.const === "INPUTS" ? "keys" : this.constantForm(node.const);
+      if (found !== form && !(form === "pattern" && found === "string")) this.fail(`read the constant $${node.const}, whose written form is not ${FORM_NAMES[form]}, in this place`, node.at);
+      return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+    }
+
+    /**
+     * The recognizer's string of a concatenation or a constant reference,
+     * with its constants as references, or null.
+     * @param {any} value
+     */
+    stringData(value) {
+      if (!Array.isArray(value.concat) && value.const === undefined) return null;
+      // The engine gives $INPUTS to the stage, and the recognizer has no
+      // constant of that name.
+      if (mentionsConstant(value, "INPUTS")) return null;
+      try {
+        return this.string(value);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return null;
+      }
+    }
+
+    /**
+     * The recognizer's term for a key set of visible keys or a list of
+     * strings, with its constants as references, or null. A splat of a
+     * constant and a set operation keep their operands.
+     * @param {any} value
+     * @param {"keys" | "strings"} kind
+     * @returns {any}
+     */
+    setTerm(value, kind) {
+      if (!value || typeof value !== "object") return null;
+      if (value.const !== undefined) {
+        // The engine gives $INPUTS to the stage, and the recognizer has no
+        // constant of that name.
+        if (value.const === "INPUTS") return null;
+        if (this.constantForm(value.const) !== kind) return null;
+        return this.constantRead(value, kind);
+      }
+      /** @type {any[]} */
+      const parts = [];
+      if (kind === "keys" && value.bag) {
+        for (const entry of value.bag) {
+          if (entry.gates.length || entry.guard) return null;
+          if (entry.kind === "bare" && isVisibleKey(entry.key)) parts.push({ tag: entry.key });
+          else if (entry.kind === "splat") {
+            const inner = this.setTerm(entry.value, kind);
+            if (!inner) return null;
+            parts.push(inner);
+          } else return null;
+        }
+        return parts.length === 0 ? { emptySet: true } : parts.length === 1 ? parts[0] : { union: parts };
+      }
+      if (kind === "keys" && (value.union || value.intersection || value.difference)) {
+        const op = value.union ? "union" : value.intersection ? "intersection" : "difference";
+        for (const operand of value[op]) {
+          const inner = this.setTerm(operand, kind);
+          if (!inner) return null;
+          parts.push(inner);
+        }
+        return { [op]: parts };
+      }
+      if (kind === "strings" && Array.isArray(value.list)) {
+        for (const item of value.list) {
+          if (item.gates?.length || item.guard) return null;
+          if (item.kind === "splat") {
+            const inner = this.setTerm(item.value, kind);
+            if (!inner) return null;
+            parts.push(inner);
+            continue;
+          }
+          // An item that names a constant keeps its reference, as a string
+          // operand of the union, so that it reads the final version.
+          if (item.value?.string === undefined && mentionsConstant(item.value)) {
+            const term = this.stringData(item.value);
+            if (!term) return null;
+            parts.push(term);
+            continue;
+          }
+          const text = item.value?.string ?? literalString(item.value);
+          if (typeof text !== "string") return null;
+          parts.push({ string: text });
+        }
+        return parts.length === 1 && parts[0].const !== undefined ? parts[0] : setOf(parts);
+      }
+      return null;
+    }
+
+    /**
+     * Notes a fault that the loader reports once it has read the stage.
+     * @param {string} description
+     * @param {any} at
+     */
+    deferFault(description, at) {
+      try {
+        this.fail(description, at);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        this.deferred.push(error);
+      }
+    }
+
+    /**
+     * Notes a read of the run-time value tag of a payload.
+     * @param {string} key
+     * @param {any} at
+     */
+    noteNativeRead(key, at) {
+      if (this.nativeReads.has(key)) return;
+      try {
+        this.fail(`compare the payload ${key}, whose values are not known`, at);
+      } catch (error) {
+        this.nativeReads.set(key, /** @type {GencmuError} */ (error));
+      }
+    }
+
+    /**
+     * Notes a recognizer read of a constant. Every form that hands a constant
+     * to the recognizer notes it: a string, a key set, a requirement, a
+     * pattern and a template argument.
+     * @param {string} name
+     * @param {any} at
+     */
+    noteConstantRead(name, at) {
+      if (this.defining !== null) {
+        if (!this.constantDeps.has(this.defining)) this.constantDeps.set(this.defining, new Set());
+        this.constantDeps.get(this.defining)?.add(name);
+        return;
+      }
+      // The engine gives $INPUTS to the stage, and the recognizer has no
+      // constant of that name.
+      if (name === "INPUTS") this.fail("read $INPUTS, which the engine gives to the stage after recognition", at);
+      // The loader fails on the read once it knows every placeholder of the
+      // stage, so a read before a later version of this document counts too.
+      // A read in the tag term of a rule counts only where a recognizer test
+      // reads the keys of that rule, as an untranslated term does. The error
+      // names those rules, and a read outside a tag term names none.
+      const existing = this.constantReads.get(name);
+      const rules = /** @type {any} */ (existing)?.tagTerms;
+      if (existing && (!rules || this.inTagTerm === null)) {
+        if (rules) Object.defineProperty(existing, "tagTerms", { value: undefined, enumerable: false, configurable: true });
+        return;
+      }
+      if (existing) {
+        rules.add(this.inTagTerm);
+        return;
+      }
+      try {
+        this.fail(`read the constant $${name}, whose value it cannot hold`, at);
+      } catch (error) {
+        if (this.inTagTerm !== null) Object.defineProperty(error, "tagTerms", { value: new Set([this.inTagTerm]), enumerable: false, configurable: true });
+        this.constantReads.set(name, /** @type {GencmuError} */ (error));
+      }
+    }
+
+    /**
+     * Lowers a written record with that record as the reader of what it
+     * reads.
+     * @template T
+     * @param {any} record
+     * @param {() => T} run
+     * @returns {T}
+     */
+    reading(record, run) {
+      const before = this.reader;
+      this.reader = record;
+      try {
+        return run();
+      } finally {
+        this.reader = before;
+      }
+    }
+
+    /** @param {any} directive */
+    directive(directive) {
+      const copy = { ...directive };
+      // The pipeline evaluates the conditions of %features itself, so the
+      // recognizer gets the directive with no conditions. The extra member is
+      // not enumerable, so the readers of format 49, which walk every member
+      // of a record, do not see its format 50 records.
+      if (directive.conditions) {
+        copy.conditions = [];
+        Object.defineProperty(copy, "conditions50", { value: directive.conditions, enumerable: false });
+      }
+      if (directive.steps) copy.steps = directive.steps.map((/** @type {any} */ step) => step.pattern ? { ...step, pattern: this.pattern(step.pattern) } : step);
+      return copy;
+    }
+
+    /** @param {any} rule */
+    rule(rule) {
+      if (rule.instance) {
+        this.registerCall(rule.instance);
+        // The recognizer names an instance binding by the binding's place.
+        if (rule.at) this.origins.set(`call:${this.path}#${rule.at[0]}:${rule.at[1]}`, rule.instance);
+        this.addTagSource(rule.name, rule.instance.call);
+        // The stage checks read the format 50 actuals, which stay beside the
+        // document that the recognizer reads.
+        this.instances50.push({ name: rule.name, op: rule.op, at: rule.at, instance: rule.instance, conditions: [] });
+        return { ...rule, instance: { ...rule.instance, args: rule.instance.args.map((/** @type {any} */ arg) => this.argument(arg)) } };
+      }
+      /** @type {any} */
+      const copy = { name: rule.name, op: rule.op };
+      if (rule.params) copy.params = rule.params;
+      this.captureSymbols = new Map();
+      this.currentRule = rule.name;
+      this.currentTemplate = rule.params ? rule.name : undefined;
+      if (rule.args) copy.args = rule.args.map((/** @type {any} */ arg) => this.argument(arg));
+      // The captures that bind at most one node on every route of the rule.
+      this.atMostOne = new Set();
+      const counts = new Map();
+      // A compound label (docs/notation.md, "Captures") binds one node for each visit. Its
+      // operand lowers in place, so the label is transparent to recognition,
+      // and the recognizer gives its window and tags.
+      const bodies = new Map(rule.alternatives.map((/** @type {any} */ alternative) => [alternative, alternative.expr]));
+      this.bodies = bodies;
+      this.compounds = compoundLabels(rule.alternatives.map((/** @type {any} */ alternative) => alternative.expr));
+      // The compound bindings that a structural comparison reads need the
+      // structure of each position of their operand.
+      this.structural = this.compounds.size ? structurallyCompared(rule) : new Set();
+      for (const alternative of rule.alternatives) {
+        for (const [name, count] of maxBindings(bodies.get(alternative))) counts.set(name, Math.max(counts.get(name) ?? 0, count));
+      }
+      for (const [name, count] of counts) if (count <= 1) this.atMostOne.add(name);
+      // The fewest and the most nodes that each alternative binds to a name.
+      this.bindings = rule.alternatives.map((/** @type {any} */ alternative) => ({ min: minBindings(bodies.get(alternative)), max: maxBindings(bodies.get(alternative)) }));
+      this.repeated = new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name));
+      for (const alternative of rule.alternatives) collectCaptureSymbols(bodies.get(alternative), this.captureSymbols);
+      this.captureRules = new Map();
+      for (const alternative of rule.alternatives) collectCaptureRules(bodies.get(alternative), this.captureRules);
+      this.captureTargets = new Map();
+      for (const alternative of rule.alternatives) collectCaptureTargets(bodies.get(alternative), this.captureTargets, rule.name);
+      // The tags of each alternative read the capture sets of this rule.
+      copy.alternatives = rule.alternatives.map((/** @type {any} */ alternative) => this.alternative(alternative, rule));
+      // A forest predicate reads the value or image of a root of this rule
+      // through a hidden tag, which only a write in the terms of each
+      // alternative gives. The stage defaults and the symbols give no tag.
+      // An alternative that does not write the key last in its term gives the
+      // fact of an unread payload, so a predicate that reads the key of such a
+      // root refuses there.
+      for (const [key, rules] of this.hidden.roots) {
+        if (!rules.has(rule.name)) continue;
+        rule.alternatives.forEach((/** @type {any} */ alternative, /** @type {number} */ index) => {
+          if (writesLast([...rule.term?.bag ?? [], ...alternative.term?.bag ?? []], key)) return;
+          const name = `${this.path}!${this.failures50.size}`;
+          this.failures50.set(name, refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet read the ${key} of a root of a forest, which an alternative of ${rule.name} does not write in its term`,
+            { document: this.path, ...(alternative.term?.at ?? rule.at ? { line: (alternative.term?.at ?? rule.at)[0], column: (alternative.term?.at ?? rule.at)[1] } : {}) })));
+          const fact = { tag: unreadPayloadFact(hex(key), name) };
+          const lowered = copy.alternatives[index];
+          lowered.tags = lowered.tags === undefined ? fact : { union: [lowered.tags, fact] };
+        });
+      }
+      try {
+        this.dormant = true;
+        try {
+          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauses(node));
+        } finally {
+          this.dormant = false;
+        }
+        // A condition that is always false removes the production, and one
+        // that is always true adds nothing.
+        if (copy.conditions.includes(DOM_FALSE)) copy.conditions = [DOM_FALSE];
+        else copy.conditions = copy.conditions.filter((/** @type {any} */ condition) => condition !== DOM_TRUE);
+        // The recognizer evaluates the tags of an emission item only when it
+        // emits, which the format 50 stage does itself. So one item carries
+        // the late comparisons to lowering, and recognition never runs them.
+        const queries = rule.erased ? [] : this.queryCarriers(rule);
+        const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
+        if (carriers.length || queries.length) {
+          // One item carries everything, since items of one node cannot
+          // overlap. A comparison carrier ends in a hidden tag, so that
+          // lowering does not fold it away. It reads its captures only where
+          // they are present, since a route can lack one.
+          const tags = carriers.map(({ condition, captures }) => {
+            /** @type {any} */
+            let tag = { if: condition, then: { tag: WRITTEN } };
+            for (const name of captures) if (name !== undefined && name !== "") tag = { if: { captured: name }, then: tag };
+            return tag;
+          });
+          // A query is a term, which lowering keeps even with an empty value.
+          for (const query of queries) tags.push({ if: query, then: { emptySet: true } });
+          copy.emit = { items: [{ capture: "", tags: tags.length === 1 ? tags[0] : { union: tags } }] };
+        }
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        // The stage checks report their own errors before this one.
+        this.deferred.push(error);
+        copy.conditions = [];
+      }
+      // A message runs after the choice of a parse, where the stage
+      // evaluates it (engine §12.1). The recognizer gets its lowered form,
+      // so that the checks of what a message can read run on it, such as
+      // ranked-choice-export. A message that has no lowered form gets a
+      // fixed text, because the recognizer needs only to know that the rule
+      // reports.
+      if (rule.error) copy.error = this.lateMessage(rule.error);
+      if (rule.warning) copy.warning = this.lateMessage(rule.warning);
+      if (rule.suppressWarnings) copy.suppressWarnings = rule.suppressWarnings;
+      if (rule.erased) copy.erased = true;
+      copy.at = rule.at;
+      // Every read that recognition makes has a row of the table of
+      // observations. A read with none fails here, so refusal is the default.
+      try {
+        // The lowered bodies hold the filters and value tests of the symbols,
+        // which read no capture, so a capture read there has no row either.
+        this.assertObserved([copy.conditions, copy.tags, (copy.alternatives ?? []).map((/** @type {any} */ alternative) => [alternative.tags, alternative.expr])]);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        this.deferred.push(error);
+      }
+      return copy;
+    }
+
+    /**
+     * Marks a read handed to the recognizer with its row of the table of
+     * observations, or refuses it.
+     * @template T
+     * @param {string} id
+     * @param {string} kind the kind of the receiver
+     * @param {T} emitted
+     * @param {any} [at]
+     * @returns {T}
+     */
+    observe(id, kind, emitted, at) {
+      if (!observationRow(id, kind)) {
+        const row = OBSERVATIONS.get(id);
+        return this.fail(`read ${row ? row.form.charAt(0).toLowerCase() + row.form.slice(1) : "this form"} on ${KIND_NAMES[kind] ?? kind}`, at);
+      }
+      if (emitted && typeof emitted === "object") this.observed.add(/** @type {object} */ (emitted));
+      return emitted;
+    }
+
+    /**
+     * Fails on a read of a capture in a recognizer record that has no row of
+     * the table of observations: a presence test, a method on a capture, and
+     * a structural comparison of a capture.
+     * @param {any} node
+     */
+    assertObserved(node) {
+      /** @type {any[]} */
+      const stack = [node];
+      while (stack.length) {
+        const item = stack.pop();
+        if (!item || typeof item !== "object") continue;
+        if (Array.isArray(item)) {
+          for (const each of item) stack.push(each);
+          continue;
+        }
+        const read = typeof item.captured === "string" || item.method !== undefined && typeof item.receiver?.capture === "string" ||
+          (item.op === "≅" || item.op === "≇") && typeof item.left?.capture === "string";
+        if (read && !this.observed.has(item)) {
+          return this.fail(`read ${describeRead(item)}, which has no row in the table of recognition observations`, item.at);
+        }
+        for (const [key, value] of Object.entries(item)) if (key !== "at" && value && typeof value === "object") stack.push(value);
+      }
+    }
+
+    /**
+     * @param {any} alternative
+     * @param {any} rule
+     */
+    alternative(alternative, rule) {
+      const used = new Map();
+      /** @param {any} each */
+      const bodyOf = each => this.bodies?.get(each) ?? each.expr;
+      for (const each of rule.alternatives) collectCaptureSymbols(bodyOf(each), used);
+      const written = bodyOf(alternative);
+      let synthetic = PRIMARY_CAPTURE;
+      while ([...used.keys()].includes(synthetic)) synthetic += "_";
+      /** @type {{name: any, synthetic: string, found?: boolean, used?: Set<string>}} */
+      const primary = { name: null, synthetic, used: new Set(used.keys()) };
+      const expr = this.body(written, primary);
+      const record = { rule, alternative, ...(primary.name !== null ? { primary: primary.name, primarySynthetic: primary.name === synthetic } : {}) };
+      // The recognizer validates instance definitions strictly, so the
+      // alternatives of a template name no origin. The stage finds them by
+      // the statement that writes them and the index of the alternative in
+      // it, since a template can have several statements.
+      /** @type {any} */
+      let copy;
+      if (rule.params) {
+        this.origins.set(`template:${alternativeKey(this.path, rule.at, rule.alternatives.indexOf(alternative))}`, { ...record, document: this.path });
+        copy = { gates: alternative.gates, expr };
+      } else {
+        this.origins.set(alternativeKey(this.path, rule.at, rule.alternatives.indexOf(alternative)), { ...record, document: this.path });
+        copy = { gates: alternative.gates, expr };
+      }
+      // The keys of a primary or a sole symbol become the keys of this rule.
+      const sources = primary.name !== null ? primaryNames(written)
+        : !rule.term && !alternative.term && isSingleSymbol(written) ? symbolNames(written) : new Set();
+      for (const source of sources) this.addTagSource(rule.name, source);
+      // The value status of the alternative, which the loader gives it where
+      // an early read reaches the rule. A sole symbol gives its value, as the
+      // stage gives it (stage.js, ruleBag), and the status reads it through a
+      // capture.
+      const index = rule.alternatives.indexOf(alternative);
+      const supplier = this.valueSupplier(`${rule.name}: alternative ${index + 1} writes or keeps a value that is not the join of its input`);
+      const single = primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
+      const sole = single ? (written.capture !== undefined && !isCompoundCapture50(written) ? written.capture : uniqueCapture("sole_", used)) : null;
+      const plain = single && !rule.erased && plainBody(written);
+      const choice = this.valueChoice(rule, alternative, primary.name, plain ? sole : null, supplier);
+      const joins = JSON.stringify(choice).includes('"children"');
+      this.valueStatuses.push({ rule: rule.name, copy: null, choice, sole, wrap: single && sole !== written.capture,
+        symbols: joins ? bodySymbols(written, rule.params ? rule.name : undefined)
+          : [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])].filter(isRuleName).map(name => this.qualified(name)) });
+      const statusEntry = this.valueStatuses.at(-1);
+      let tags;
+      // A term that reads a private ranked capture has no keys for an early
+      // reader, which needs one expression from every option. A late read is
+      // legal (engine §4). So it fails only where a recognizer test reads the
+      // keys of the rule.
+      const privateNames = rankedOnlyNames(written);
+      const privateRead = [rule.term, alternative.term].filter(Boolean)
+        .flatMap((/** @type {any} */ term) => termCaptures(term)).find((/** @type {any} */ read) => privateNames.has(read.capture));
+      if (privateRead) {
+        const at = privateRead.at ?? alternative.term?.at ?? rule.at;
+        const error = new GencmuError("grammar", `${this.path}: ranked-choice-export: A tag term cannot read a private ranked capture.`,
+          { document: this.path, code: "ranked-choice-export", ...(at ? { line: at[0], column: at[1] } : {}) });
+        this.untranslated.set(rule.name, error);
+        // A reader of the keys of the node raises the error (methods.js, refuseFact).
+        copy.tags = { tag: this.refuseTag(error) };
+        /** @type {any} */ (statusEntry).copy = copy;
+        return copy;
+      }
+      const before = this.snapshot();
+      try {
+        tags = this.alternativeTags({ ...alternative, expr: written }, rule, primary.name);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        // The keys of this bag cannot become a tag term. That is a problem
+        // only where a recognizer test reads the keys of the rule. The part of
+        // the term that was lowered leaves no record.
+        this.restoreRecords(before);
+        this.untranslated.set(rule.name, error);
+        tags = { tag: this.refuseTag(error) };
+      }
+      if (tags !== undefined) copy.tags = tags;
+      // The tags of a node do not hold the keys that the stage defaults give
+      // it, so a reader of its keys refuses where it reads them.
+      const keys = this.stage.defaultsKeys;
+      if (keys && !rule.erased) {
+        const error = refusal(new GencmuError("grammar", `${this.path}: the format 50 recognizer cannot yet read the keys of ${rule.name}, ` +
+          `because the stage defaults can give it ${keys}, which its tags in recognition do not hold`,
+          { document: this.path, ...(rule.at ? { line: rule.at[0], column: rule.at[1] } : {}) }));
+        const refuse = { tag: this.refuseTag(error) };
+        if (copy.tags === undefined && sole !== null) {
+          if (single && sole !== written.capture) copy.expr = { capture: sole, expr: copy.expr };
+          /** @type {any} */ (statusEntry).wrap = false;
+          copy.tags = { union: [refuse, { method: "tags", receiver: { capture: sole }, args: [] }] };
+        } else copy.tags = copy.tags === undefined ? refuse : { union: [refuse, copy.tags] };
+      }
+      /** @type {any} */ (statusEntry).copy = copy;
+      return copy;
+    }
+
+    // The visible keys of the bag of an alternative, as a tag term. The
+    // sources apply in their order: the primary or the sole symbol, the
+    // statement term, then the alternative term. A plain sole symbol keeps
+    // the singleton inheritance of the recognizer, which gives the same keys.
+    /**
+     * @param {any} alternative
+     * @param {any} rule
+     * @param {any} primary
+     */
+    alternativeTags(alternative, rule, primary) {
+      return this.writtenTags(alternative, rule, primary);
+    }
+
+    /**
+     * @param {any} alternative
+     * @param {any} rule
+     * @param {any} primary
+     */
+    writtenTags(alternative, rule, primary) {
+      const terms = [rule.term, alternative.term].filter(Boolean);
+      let tags = null;
+      if (primary !== null) tags = this.observe("tag-term", this.receiverKind({ capture: primary }), { method: "tags", receiver: { capture: primary }, args: [] });
+      else if (!terms.length) return isSingleSymbol(alternative.expr) ? undefined : { emptySet: true };
+      const outer = this.inTagTerm;
+      this.inTagTerm = rule.name;
+      try {
+        for (const term of terms) tags = this.bagTags(term, tags);
+      } finally {
+        this.inTagTerm = outer;
+      }
+      return tags ?? { emptySet: true };
+    }
+
+    /**
+     * @param {any} term
+     * @param {any} tags
+     */
+    bagTags(term, tags) {
+      /**
+       * @param {any} left
+       * @param {any} right
+       */
+      const union = (left, right) => left === null ? right : right === null ? left : { union: [left, right] };
+      // The hidden tags of a key form one group by its name (methods.js,
+      // NATIVE_KEYS). Each entry reads the earlier tags once: a write and a
+      // copy splat the new group over them, and a deletion drops the group.
+      /** @param {any} source */
+      const splat = source => tags === null ? source : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "splat" }, source] };
+      for (const entry of this.inlined(term.bag)) {
+        /** @param {any} key */
+        const hidden = key => !isVisibleKey(key) && (this.hidden.demanded.has(key) || !!this.hidden.roots.get(key)?.has(this.currentRule));
+        if (entry.gates.length && this.entryReadsKeys(entry, hidden)) this.fail("gate an entry of a bag", entry.at);
+        // The guard is lowered only for an entry that changes the tags. A
+        // guard that the bridge decides adds no test, as the recognizer has
+        // no constant truth.
+        /** @param {any} part */
+        const guarded = part => entry.guard ? guardedPart(this.truth(entry.guard), part, { emptySet: true }) : part;
+        switch (entry.kind) {
+          case "bare":
+            if (isVisibleKey(entry.key)) tags = union(tags, guarded({ tag: entry.key }));
+            else if (hidden(entry.key)) tags = splat(guarded({ tag: presentTag(entry.key) }));
+            break;
+          case "write": {
+            const visible = entry.keys.filter(isVisibleKey).map((/** @type {string} */ key) => ({ tag: key }));
+            if (visible.length) tags = union(tags, guarded(visible.length === 1 ? visible[0] : { union: visible }));
+            for (const key of entry.keys) if (!isVisibleKey(key) && hidden(key)) tags = splat(guarded(this.hiddenWrite(key, entry.value, entry.guard)));
+            break;
+          }
+          case "copy": {
+            if (!isVisibleKey(entry.key) && !hidden(entry.key)) break;
+            const source = this.tagsOf(entry.source, entry.at);
+            // A copy from a source without the key writes nothing, so the
+            // earlier tags of the key stay.
+            if (isVisibleKey(entry.key)) tags = union(tags, guarded({ intersection: [source, { tag: entry.key }] }));
+            else tags = splat(guarded({ method: NATIVE_KEYS, receiver: source, args: [{ string: "take" }, { string: hex(entry.key) }] }));
+            break;
+          }
+          case "splat":
+            tags = splat(guarded(this.splatTags(entry.value, entry.at, hidden)));
+            break;
+          case "delete":
+            if (tags === null) break;
+            if (isVisibleKey(entry.key)) tags = { difference: [tags, guarded({ tag: entry.key })] };
+            else if (hidden(entry.key)) {
+              tags = !entry.guard ? { method: NATIVE_KEYS, receiver: tags, args: [{ string: "drop" }, { string: hex(entry.key) }] }
+                : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "dropif" }, guarded({ tag: presentTag(entry.key) }), { string: hex(entry.key) }] };
+            }
+            break;
+          default:
+            this.fail(`read the entry ${entry.kind}`, entry.at);
+        }
+      }
+      return tags;
+    }
+
+    /**
+     * The tags that a splat gives a bag, hidden key groups included. A nested
+     * bag goes through the same steps as the bag around it. A selection of a
+     * node by a mask takes each hidden group that the mask names, and the
+     * visible tags of the mask. Every other value gives its tags.
+     * @param {any} value
+     * @param {any} at
+     * @param {(key: string) => boolean} hidden
+     * @returns {any}
+     */
+    splatTags(value, at, hidden) {
+      if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
+      if (value?.method === "select") {
+        const receiver = this.tagsOf(value.receiver, at);
+        const keys = this.closedKeys(value.args[0], this.definingSite);
+        const visible = { intersection: [receiver, this.tagsOf(value.args[0], at)] };
+        if (keys === null) {
+          // A mask whose keys are not closed can name a hidden key that a
+          // recognizer test reads.
+          if ([...this.hidden.demanded].length) return this.fail("splat a selection by a mask whose keys are not closed, where a test reads a hidden key", at);
+          return visible;
+        }
+        const groups = keys.filter(key => !isVisibleKey(key) && hidden(key));
+        if (!groups.length) return visible;
+        const taken = { method: NATIVE_KEYS, receiver, args: [{ string: "take" }, ...groups.map(key => ({ string: hex(key) }))] };
+        return { union: [visible, taken] };
+      }
+      return this.tagsOf(value, at);
+    }
+
+    /**
+     * The keys of a mask that the stitched stage fixes, as its static
+     * evaluator gives them: a key set whose keys stand on every route, through
+     * constants by the version that each use selects. A cycle gives no keys.
+     * Null for any other mask.
+     * @param {any} mask
+     * @param {{name: string, index: number} | null} [self] the version of a constant that holds the mask
+     * @returns {string[] | null}
+     */
+    closedKeys(mask, self = null) {
+      void self;
+      return literalKeys(mask, false);
+    }
+
+    /**
+     * Whether an entry writes, copies, splats or deletes a key that the tag
+     * term holds.
+     * @param {any} entry
+     * @param {(key: string) => boolean} hidden
+     */
+    entryReadsKeys(entry, hidden) {
+      const keys = entry.kind === "write" ? entry.keys : entry.kind === "splat" ? null : [entry.key];
+      return keys === null || keys.some((/** @type {string} */ key) => isVisibleKey(key) || hidden(key));
+    }
+
+    /**
+     * The recognizer lowers only the queries that its conditions and terms
+     * name. A query that only a bag term or an emission term reads after the
+     * choice of a parse rides to lowering on an emission item too.
+     * @param {any} rule
+     */
+    queryCarriers(rule) {
+      /** @type {any[]} */
+      const queries = [];
+      /** @param {any} node */
+      const visit = node => {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) return node.forEach(visit);
+        if (node.method === "parse" || node.method === "error-free") {
+          queries.push(node);
+          return;
+        }
+        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+      };
+      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => item.term)]);
+      const carriers = [];
+      for (const query of queries) {
+        let base = query;
+        while (base.receiver) base = base.receiver;
+        if (base.capture === undefined) continue;
+        try {
+          carriers.push(this.expression(query));
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+        }
+      }
+      return carriers;
+    }
+
+    /**
+     * The late structural comparisons of a rule with a pattern on the right.
+     * The recognizer compiles only the patterns that its records name, so
+     * each such comparison rides to lowering on an emission item that the
+     * format 50 stage never runs (engine §4).
+     * @param {any} rule
+     */
+    comparisonCarriers(rule) {
+      /** @type {any[]} */
+      const comparisons = [];
+      /** @param {any} node */
+      const visit = node => {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) return node.forEach(visit);
+        if ((node.op === "≅" || node.op === "≇") && node.left?.capture !== undefined &&
+          (node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right))) {
+          comparisons.push(node);
+          return;
+        }
+        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+      };
+      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
+        rule.emit?.items.map((/** @type {any} */ item) => [item.term, item.guard])]);
+      const carriers = [];
+      for (const comparison of comparisons) {
+        try {
+          const condition = this.truth(comparison);
+          // A comparison that is constant needs no pattern.
+          if (condition === DOM_TRUE || condition === DOM_FALSE) continue;
+          CARRIED.set(comparison, carriers.length);
+          carriers.push({ condition, captures: [comparison.left.capture] });
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+        }
+      }
+      return carriers;
+    }
+
+    // The entries of a bag with each splat of a bag function of this
+    // document, applied to a capture, replaced by the function's entries.
+    /**
+     * @param {any} entries
+     * @returns {any}
+     */
+    inlined(entries) {
+      const result = [];
+      for (const entry of entries) {
+        const body = entry.kind === "splat" ? inlineFunction(entry.value, this.stage.constants, true, this.definingSite) : null;
+        if (!body) {
+          result.push(entry);
+          continue;
+        }
+        if (entry.gates.length || entry.guard) this.fail("guard a splat of a function", entry.at);
+        for (const inner of this.inlined(body.bag)) result.push(inner);
+      }
+      return result;
+    }
+
+    // The hidden tags that a write of an expression gives a key.
+    /**
+     * @param {any} key
+     * @param {any} value
+     * @param {any} guard
+     */
+    hiddenWrite(key, value, guard) {
+      /** @type {any[]} */
+      const parts = [{ tag: presentTag(key) }, { tag: payloadTag(key) }];
+      // Recognition reads only the presence of this key, so no value tag. A
+      // forest predicate reads the value of a root through its value tag.
+      if (this.hidden.valued && !this.hidden.valued.has(key) && !this.hidden.roots.get(key)?.has(this.currentRule)) return { union: parts };
+      const domain = this.hidden.domains.get(key);
+      if (!domain) {
+        // A string with no finite domain gets the tag of its value at run time.
+        // A value that the recognizer cannot compute gives the fact of an
+        // unread payload, and a reader of the payload refuses there.
+        const before = this.snapshot();
+        try {
+          parts.push(nativePayload(key, this.string(value)));
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          this.restoreRecords(before);
+          this.untaggedPayloads.add(key);
+          const name = `${this.path}!${this.failures50.size}`;
+          this.failures50.set(name, error);
+          parts.push({ tag: unreadPayloadFact(hex(key), name) });
+        }
+        return { union: parts };
+      }
+      for (const candidate of domain) {
+        const test = this.valueTest(value, candidate, guard);
+        if (test === false) continue;
+        parts.push(test === true ? { tag: payloadTag(key, candidate) } : { if: test, then: { tag: payloadTag(key, candidate) } });
+      }
+      return { union: parts };
+    }
+
+    /**
+     * A recognizer condition that holds where an expression has one value:
+     * true, false, or a condition record.
+     * @param {any} node
+     * @param {any} value
+     * @param {any} [guard]
+     * @returns {any}
+     */
+    valueTest(node, value, guard) {
+      const literal = literalPayload(node);
+      if (literal !== undefined) return literal === value;
+      if (node.property !== undefined && node.receiver?.capture !== undefined) {
+        if (node.property === "value" || node.property === "image") {
+          if (typeof value !== "string") return false;
+          return { op: "=", left: this.string(node), right: { string: value } };
+        }
+        if (!this.hidden.domains.get(node.property)?.some(item => item === value)) return false;
+        return { op: "⊆", left: { tag: payloadTag(node.property, value) }, right: this.capturedTags(node.receiver.capture) };
+      }
+      if (node.if !== undefined && node.else !== undefined) {
+        const test = this.truth(node.if);
+        if (test === DOM_TRUE) return this.valueTest(node.then, value);
+        if (test === DOM_FALSE) return this.valueTest(node.else, value);
+        /** @type {any} */
+        const sides = [[test, this.valueTest(node.then, value)], [{ not: test }, this.valueTest(node.else, value)]]
+          .filter(([, branch]) => branch !== false).map(([condition, branch]) => branch === true ? condition : { all: [condition, branch] });
+        return sides.length === 0 ? false : sides.length === 1 ? sides[0] : { any: sides };
+      }
+      const sum = node.op === "+" ? [node.left, node.right] : null;
+      const cap = node.method === "at-most" ? Number(node.args[0].integer) : null;
+      if (sum || cap !== null) {
+        const operands = sum ?? [node.receiver];
+        const domains = operands.map(operand => valuesOf(operand, this.hidden.domains));
+        if (domains.some(domain => domain === null)) return this.fail("compute this number", node.at);
+        /** @type {any[]} */
+        const options = [];
+        /**
+         * @param {any} index
+         * @param {any} chosen
+         */
+        const combine = (index, chosen) => {
+          if (index === operands.length) {
+            const total = sum ? chosen[0] + chosen[1] : Math.min(chosen[0], /** @type {number} */ (cap));
+            if (total === value) options.push(chosen);
+            return;
+          }
+          for (const item of domains[index]) combine(index + 1, [...chosen, item]);
+        };
+        combine(0, []);
+        const tests = options.map(chosen => {
+          const parts = chosen.map((/** @type {any} */ item, /** @type {any} */ index) => this.valueTest(operands[index], item)).filter((/** @type {any} */ part) => part !== true);
+          if (parts.includes(false)) return false;
+          return parts.length === 0 ? true : parts.length === 1 ? parts[0] : { all: parts };
+        }).filter(test => test !== false);
+        if (tests.includes(true)) return true;
+        return tests.length === 0 ? false : tests.length === 1 ? tests[0] : { any: tests };
+      }
+      void guard;
+      return this.fail("compute this payload in recognition", node.at);
+    }
+
+    // The visible keys of a bag, a node, a span or a forest, as a tag term.
+    /**
+     * @param {any} node
+     * @param {any} [at]
+     * @returns {any}
+     */
+    tagsOf(node, at) {
+      const inlined = this.inline(node);
+      if (inlined) return this.tagsOf(inlined, at);
+      if (node.capture !== undefined) return this.capturedTags(node.capture);
+      if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
+      if (node.const !== undefined) {
+        // The engine gives $INPUTS to the stage after recognition.
+        if (node.const === "INPUTS") return this.fail("read $INPUTS, which the engine gives to the stage after recognition", node.at ?? at);
+        // A constant with no definition keeps its reference, which the
+        // binding rule reports.
+        if (!this.stage.constants.has(node.const)) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+        // Specialization gives the key set its visible keys (stage.js,
+        // grammarFor).
+        return this.constantRead(node, "keys");
+      }
+      if (node.bag?.every((/** @type {any} */ entry) => (entry.kind === "bare" || entry.kind === "splat") && !entry.gates.length && !entry.guard)) {
+        const parts = node.bag.map((/** @type {any} */ entry) => entry.kind === "bare" ? (isVisibleKey(entry.key) ? { tag: entry.key } : null) : this.tagsOf(entry.value, entry.at))
+          .filter(Boolean);
+        return parts.length === 0 ? { emptySet: true } : parts.length === 1 ? parts[0] : { union: parts };
+      }
+      if (node.intersection) return { intersection: node.intersection.map((/** @type {any} */ item) => this.tagsOf(item, at)) };
+      if (node.union) return { union: node.union.map((/** @type {any} */ item) => this.tagsOf(item, at)) };
+      if (node.difference) return { difference: node.difference.map((/** @type {any} */ item) => this.tagsOf(item, at)) };
+      // .keys holds the keys that are not visible too, which the tags of a
+      // node hold only where recognition reads them (observations.js, "key-set").
+      if (node.method === "keys") return this.fail("read .keys of a node, which holds keys that the recognizer does not tag", node.at ?? at);
+      if (node.method === "flags" || node.method === "classes") {
+        const receiver = node.receiver;
+        const method = node.method === "classes" ? "classes" : "tags";
+        // The tags of a node, a span or a forest in recognition hold hidden
+        // keys beside the visible ones, which a key set of it leaves out.
+        /** @param {any} term */
+        const keys = term => method === "tags" ? visibleOf(term) : term;
+        // A list of optional or repeated nodes has the union of their keys.
+        if (receiver?.method === "union" && receiver.receiver?.map?.capture !== undefined &&
+            receiver.receiver.by?.method === node.method) {
+          const capture = receiver.receiver.map.capture;
+          return { if: this.observe("presence", "list", { captured: capture }), then: keys(method === "tags" ? this.capturedTags(capture) : this.nodeKeys(method, capture)) };
+        }
+        if (receiver?.capture !== undefined) return keys(method === "tags" ? this.capturedTags(receiver.capture) : this.nodeKeys(method, receiver.capture));
+        if (receiver?.method === "parse" || receiver?.method === "error-free") return keys(this.forestTags(receiver, method));
+        // The keys of a span are those of its input tokens.
+        if (receiver?.method !== undefined) return keys(this.observe("key-set", "span", { method, receiver: this.expression(receiver), args: [] }));
+        return this.fail("read the keys of this expression", node.at ?? at);
+      }
+      // A list of optional or repeated nodes has the union of their keys.
+      if (node.method === "union" && node.receiver?.map?.capture !== undefined && node.receiver.by?.method === "keys") {
+        return this.fail("read .keys of a node, which holds keys that the recognizer does not tag", node.at ?? at);
+      }
+      if (node.method === "union" && node.receiver?.map?.capture !== undefined && ["flags", "classes"].includes(node.receiver.by?.method)) {
+        const capture = node.receiver.map.capture;
+        const method = node.receiver.by.method === "classes" ? "classes" : "tags";
+        const term = method === "tags" ? visibleOf(this.capturedTags(capture)) : this.nodeKeys(method, capture);
+        return { if: this.observe("presence", "list", { captured: capture }), then: term };
+      }
+      if (node.method === "select") {
+        return { intersection: [this.tagsOf(node.receiver, at), this.tagsOf(node.args[0], at)] };
+      }
+      if (node.method === "classify" && node.receiver.const !== undefined) {
+        const at50 = node.at ?? at ?? [1, 1];
+        if (!this.classifierReads.has(node.receiver.const)) this.classifierReads.set(node.receiver.const, [at50[0], at50[1]]);
+        if (!this.classifierReaders.has(node.receiver.const)) this.classifierReaders.set(node.receiver.const, new Set());
+        if (this.reader) /** @type {Set<any>} */ (this.classifierReaders.get(node.receiver.const)).add(this.reader);
+        return { method: "classify", receiver: this.string(node.args[0]), args: [{ classifier: classifierName(node.receiver.const) }] };
+      }
+      // A filtered forest is a forest too (docs/notation.md, "Conditions").
+      if (node.method === "parse" || node.method === "error-free") return this.forestTags(node);
+      return this.fail("read the keys of this expression", node.at ?? at);
+    }
+
+    /**
+     * The recognizer's form of a message, or a fixed text where the message
+     * has none. A message is late, so its lowering adds no recognition
+     * obligation: no certificate, no domain, no key read.
+     * @param {any} node
+     */
+    lateMessage(node) {
+      // The stage evaluates the message, so its lowering leaves no record of
+      // a read in recognition, such as a read of a constant or of a value.
+      const before = this.snapshot();
+      try {
+        return this.message(node);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return { concat: [{ string: LATE_MESSAGE }] };
+      } finally {
+        this.restoreRecords(before, { readsOnly: true });
+      }
+    }
+
+    // A message is a concatenation for the recognizer, also of one part.
+    /** @param {any} node */
+    message(node) {
+      const string = this.string(node);
+      return string.concat ? string : { concat: [string] };
+    }
+
+    // Each template argument form, by its record kind. A form that the
+    // recognizer reads as written passes as it is. An expression argument
+    // becomes the recognizer's term for it. Any other form fails.
+    /** @param {any} arg */
+    argument(arg) {
+      // The recognizer's argument records carry no position. The format 50
+      // records keep it for the stage checks.
+      const { at, ...rest } = arg;
+      const kind = recordKind50(arg, "argument");
+      switch (kind) {
+        case "expressionArgument": {
+          if (arg.expression.const !== undefined) this.noteConstantRead(arg.expression.const, arg.expression.at ?? at);
+          const term = argumentTerm(arg.expression) ?? foldedArgument(arg.expression);
+          if (term === null) this.fail("pass this expression to a template", at);
+          return term;
+        }
+        case "literalArgument": return this.stringOperand(rest.literal);
+        case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
+        case "bodyArgument": return { body: this.body(rest.body, { name: null }) };
+        // A call keeps its own position, which the recognizer needs where the
+        // call stands in a body after substitution.
+        case "call":
+          this.noteCall(rest);
+          return { ...rest, args: rest.args.map((/** @type {any} */ item) => this.argument(item)), ...(at ? { at } : {}) };
+        case "targetsArgument": return { targets: rest.targets.map((/** @type {any} */ target) => this.target(target)) };
+        case "requirementsArgument": return { requirements: rest.requirements.map((/** @type {any} */ item) => this.requirementItem(item)) };
+        case "bodyTags": case "bodyTest": case "spliceArgument": return this.body(rest, { name: null });
+        // A rule, a tag, a wildcard and a parameter hold only names.
+        case "ruleArgument": case "tagArgument": case "wildcardArgument": case "parameter": return rest;
+        default: return this.fail(`pass ${kind === undefined ? "this argument" : `the argument form ${kind}`} to a template`, at);
+      }
+    }
+
+    // A target of a neighbor test: a rule, a terminal, a parameter or a call.
+    /** @param {any} target */
+    target(target) {
+      const kind = recordKind50(target, "target");
+      switch (kind) {
+        case "ruleTarget": case "terminalTarget": case "parameter": return { ...target };
+        case "call": return { ...target, args: target.args.map((/** @type {any} */ item) => this.argument(item)) };
+        default: return this.fail(`read ${kind === undefined ? "this target" : `the target form ${kind}`}`, target.at);
+      }
+    }
+
+    // A requirement of a filter. A test of _Elided on a terminal is a test of
+    // the hidden key that every written token carries, with the opposite
+    // sign. A template instance then passes the same check as a written test.
+    /** @param {any} item */
+    requirementItem(item) {
+      if (item.value.tag === "_Elided") return { negated: !item.negated, value: { tag: WRITTEN } };
+      // A requirement that recognition cannot read refuses where the test
+      // runs: the test holds the private fact of the refusal (earley.js,
+      // symbolTestHolds).
+      try {
+        return { negated: item.negated, value: this.requirement(item.value) };
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return { negated: item.negated, value: { tag: this.refuseTag(error) } };
+      }
+    }
+
+    // A body record of format 50 is a body record of format 49, with a mark
+    // for the primary and positions on tests.
+    /**
+     * @param {any} node
+     * @param {any} primary
+     * @returns {any}
+     */
+    body(node, primary) {
+      if (node === null || typeof node !== "object") return node;
+      if (Array.isArray(node)) return node.map(/** @returns {any} */ item => this.body(item, primary));
+      const kind = recordKind50(node, "body");
+      switch (kind) {
+        case "primary": {
+          const inner = node.primary;
+          primary.found = true;
+          if (inner.capture !== undefined) {
+            primary.name = inner.capture;
+            return this.body(inner, primary);
+          }
+          primary.name = primary.synthetic ?? PRIMARY_CAPTURE;
+          return { capture: primary.name, expr: this.body(inner, primary) };
+        }
+        case "bodyTags": case "bodyTest": {
+          /** @type {string | undefined} the read of a value test on a rule */
+          let read;
+          if (node.test === "tags") {
+            let base = node.expr;
+            while (base.capture !== undefined || base.test !== undefined) base = base.expr;
+            for (const name of symbolNames(base)) this.readKeysOf(name);
+          } else {
+            // A value test on a rule compares the join of the input values.
+            let base = node.expr;
+            while (base.capture !== undefined && !isCompoundCapture50(base) || base.test !== undefined || base.primary) base = base.expr ?? base.primary;
+            const target = valueTarget(base, this.currentRule);
+            if (target) this.valueReads.push({ targets: [target], shown: `the value test on ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
+            if (target) read = this.valueRead(`the value test on ${shownTarget(target)}`, node.at);
+          }
+          /** @type {any} */
+          const copy = { test: node.test };
+          if (read !== undefined) VALUE_TEST_READS.set(copy, read);
+          if (node.requirements) copy.requirements = node.requirements.map((/** @type {any} */ item) => this.requirementItem(item));
+          if (node.value) copy.value = this.stringOperand(node.value);
+          copy.expr = this.body(node.expr, primary);
+          return copy;
+        }
+        case "literal": return { literal: this.stringOperand(node.literal) };
+        case "range": return { range: node.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
+        case "elidable": {
+          // The recognizer spells the omitted-only head [+T<_Elided>] as a test
+          // that the head lacks the hidden key of written tokens.
+          const rewritten = omittedOnlyHead(node.optional);
+          /** @type {any} */
+          const copy = { ...node, optional: this.body(rewritten, primary) };
+          if (node.default) copy.default = this.stringOperand(node.default);
+          return copy;
+        }
+        case "call":
+          this.registerCall(node);
+          return { ...node, args: node.args.map((/** @type {any} */ arg) => this.argument(arg)) };
+        // A compound label (engine §3.5) lowers to the internal form of the
+        // recognizer: its operand, then a capture of the empty expression,
+        // which binds the name on each visit. Its tags are those of its
+        // primary, or of the selected symbol of an unranked choice of plain
+        // symbols, as for a termless rule.
+        case "captureSymbol":
+          if (isCompoundCapture50(node)) return this.compoundCapture(node, primary);
+        // falls through
+        // The composite forms hold only bodies, and the other leaves hold
+        // only names, so each keeps its form.
+        case "sequence": case "choice": case "ranked": case "subset": case "optional": case "chain": case "repeat":
+        case "reference": case "wildcard": case "empty": case "remainder": case "splice": case "parameter": {
+          /** @type {Record<string, any>} */
+          const copy = {};
+          for (const [key, value] of Object.entries(node)) copy[key] = this.body(value, primary);
+          return copy;
+        }
+        default: return this.fail(`read ${kind === undefined ? "this body" : `the body form ${kind}`}`, node.at);
+      }
+    }
+
+    /**
+     * The internal form of a compound capture.
+     * @param {any} node
+     * @param {{name: any, synthetic: string, found?: boolean, used?: Set<string>}} primary
+     * @returns {any}
+     */
+    compoundCapture(node, primary) {
+      const outer = primary.found;
+      primary.found = false;
+      const choice = node.expr.choice;
+      /** @type {string | undefined} */
+      let sole;
+      if (Array.isArray(choice) && choice.every((/** @type {any} */ route) => isSingleSymbol(route))) {
+        sole = `${node.capture}_sole_`;
+        while (primary.used?.has(sole)) sole += "_";
+        primary.used?.add(sole);
+      }
+      const operand = sole === undefined ? this.body(node.expr, primary) :
+        { choice: choice.map((/** @type {any} */ route) => {
+          const lowered = this.body(route, primary);
+          return lowered.capture !== undefined ? lowered : { capture: sole, expr: lowered };
+        }) };
+      const inside = !!primary.found;
+      primary.found = outer || inside;
+      /** @type {any} */
+      let tags;
+      if (inside && primary.name !== null) tags = this.observe("tag-term", "rule", { method: "tags", receiver: { capture: primary.name }, args: [] });
+      else if (sole !== undefined) {
+        const names = [...new Set(operand.choice.map((/** @type {any} */ route) => route.capture))];
+        const parts = names.map(name => ({ if: this.observe("presence", "rule", { captured: name }), then: this.observe("tag-term", "rule", { method: "tags", receiver: { capture: name }, args: [] }) }));
+        tags = parts.length === 1 ? parts[0] : { union: parts };
+      }
+      return { seq: [operand, { capture: node.capture, expr: { empty: true } }],
+        compound50: { name: node.capture, ...(tags ? { tags } : {}), ...(this.structural?.has(node.capture) ? { structural: true } : {}) } };
+    }
+
+    /** @param {any} value */
+    requirement(value) {
+      if (value.tag !== undefined || value.param !== undefined) return { ...value };
+      if (value.const !== undefined) return this.constantRead(value, "keys");
+      return this.fail("read this requirement", value.at);
+    }
+
+    /** @param {any} node */
+    stringOperand(node) {
+      if (node.string !== undefined) return { string: node.string };
+      if (node.const !== undefined) return this.constantRead(node);
+      if (node.param !== undefined) return { ...node };
+      return this.fail("read this string operand", node.at);
+    }
+
+    /** @param {any} node */
+    pattern(node) {
+      this.notePatternReaders(node);
+      // A test record of DOM 50 keeps its position, which the pattern checks
+      // of the recognizer do not admit on a test (docs/output.md, "Source positions and nesting").
+      return this.patternCalls(withoutTestPositions(node));
+    }
+
+    /**
+     * A pattern with the arguments of each call atom in the recognizer's
+     * form, as a call in a body has them.
+     * @param {any} node
+     * @returns {any}
+     */
+    patternCalls(node) {
+      if (Array.isArray(node)) return node.map(item => this.patternCalls(item));
+      if (!node || typeof node !== "object") return node;
+      const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "args" ? value : this.patternCalls(value)]));
+      if (typeof node.call === "string" && Array.isArray(node.args)) {
+        this.noteCall(node);
+        copy.args = node.args.map((/** @type {any} */ arg) => this.argument(arg));
+      }
+      return copy;
+    }
+
+    /**
+     * A tag test of a rule atom in a tree pattern reads the keys of that rule,
+     * as a body filter does. A rule term that cannot be translated then fails
+     * at load, and is not dropped.
+     * @param {any} pattern
+     */
+    notePatternReaders(pattern) {
+      /** @type {any[]} */
+      const stack = [pattern];
+      while (stack.length) {
+        const node = stack.pop();
+        if (!node || typeof node !== "object") continue;
+        if (Array.isArray(node)) {
+          for (const item of node) stack.push(item);
+          continue;
+        }
+        if (node.test === "tags") {
+          let base = node.expr;
+          while (base && (base.test !== undefined || base.capture !== undefined)) base = base.expr;
+          if (typeof base?.name === "string") this.readKeysOf(base.name);
+          else if (typeof base?.call === "string") this.readKeysOf(base.call);
+          else if (typeof base?.param === "string") this.readKeysOf("@" + base.param);
+        } else if (node.test === "=" || node.test === "≠") {
+          // A value test of a rule atom compares the join of the input values.
+          let base = node.expr;
+          while (base && (base.test !== undefined || base.capture !== undefined)) base = base.expr;
+          const target = typeof base?.name === "string" ? { ref: base.name } : valueTarget(base, this.currentRule);
+          if (target) this.valueReads.push({ targets: [target], shown: `the value test of the pattern atom ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
+        }
+        if (typeof node.call === "string" && Array.isArray(node.args)) this.noteCall(node);
+        if (typeof node.constant === "string") this.noteConstantRead(node.constant, node.at);
+        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
+      }
+    }
+
+    /**
+     * The recognizer clauses of one written clause. A conjunction stays one
+     * clause. A universal predicate on a capture inside
+     * a repetition becomes the predicate on the capture: the recognizer
+     * checks a clause that names such a capture on each of its items, and an
+     * empty list has none, as `.all` requires (docs/notation.md, "Conditions").
+     * @param {any} node
+     * @returns {any[]}
+     */
+    clauses(node) {
+      // A conjunction stays one condition. A shared condition applies where
+      // the alternative declares every capture of the whole condition, and a
+      // ranked check reads the whole condition (engine §3.6).
+      if (Array.isArray(node.all)) {
+        const parts = node.all.flatMap((/** @type {any} */ item) => this.clauses(item));
+        // A constant part folds into the conjunction.
+        if (parts.includes(DOM_FALSE)) return [DOM_FALSE];
+        const kept = parts.filter((/** @type {any} */ part) => part !== DOM_TRUE);
+        return kept.length === 0 ? [DOM_TRUE] : kept.length === 1 ? kept : [{ all: kept }];
+      }
+      if (isItemPredicate(node, this)) return [this.truth(itemAsCapture(node.args[0], node.receiver.capture))];
+      // A guard outside the braces holds for each item: G ⟹ ∀x P(x) is
+      // ∀x (G ⟹ P(x)), which an item condition of the braces tests.
+      if (node.if !== undefined && node.else === undefined && isItemPredicate(node.then, this) && !capturesOfNode(node.if).has(node.then.receiver.capture)) {
+        const test = this.truth(node.if);
+        if (test === DOM_FALSE) return [DOM_TRUE];
+        const item = this.truth(itemAsCapture(node.then.args[0], node.then.receiver.capture));
+        return [test === DOM_TRUE ? item : { if: test, then: item }];
+      }
+      return [this.truth(node)];
+    }
+
+    // A function constant of this document applied to a capture, with the
+    // capture in place of its parameter, or null.
+    /** @param {any} node */
+    inline(node) {
+      return node?.apply !== undefined ? inlineFunction(node, this.stage.constants, false, this.definingSite) : null;
+    }
+
+    // A condition: an expression in a truth position. In a clause of a rule,
+    // a part that the bridge cannot lower, or whose written form is wrong,
+    // fails where the recognizer reaches it, and not at load (docs/engine.md,
+    // "Reached errors"). The smallest truth position around the fault fails,
+    // so a short circuit still skips it.
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    truth(node) {
+      if (!this.dormant) return this.truthOf(node);
+      try {
+        return this.truthOf(node);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return this.failing(error, node);
+      }
+    }
+
+    /**
+     * The private fact of a node whose keys have no tag form here: a reader
+     * of its tags raises the error (methods.js, refuseFact).
+     * @param {GencmuError} error
+     */
+    refuseTag(error) {
+      const name = `${this.path}!${this.failures50.size}`;
+      this.failures50.set(name, error);
+      return refuseFact(name);
+    }
+
+    /**
+     * A condition that raises a failure where the recognizer reaches it. It
+     * reads the free captures of its written part, so it becomes ready where
+     * the part would, and a shared clause applies where the part would.
+     * @param {GencmuError} error
+     * @param {any} node the written part
+     * @returns {any}
+     */
+    failing(error, node) {
+      const name = `${this.path}!${this.failures50.size}`;
+      this.failures50.set(name, error);
+      const reads = [...freeCaptures(node)].map(capture => {
+        const term = { method: "tags", receiver: { capture }, args: [] };
+        this.observed.add(term);
+        return term;
+      });
+      return { method: NATIVE_FAILS, receiver: reads.length === 0 ? { emptySet: true } : reads.length === 1 ? reads[0] : { union: reads }, args: [{ string: name }] };
+    }
+
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    truthOf(node) {
+      const inlined = this.inline(node);
+      if (inlined) return this.truth(inlined);
+      // A closed expression reads only constants and literals. The stage
+      // evaluates it for its features and input, before recognition. Its
+      // lowered form stands beside it: where the early evaluation fails, the
+      // recognizer evaluates the part itself, only where the condition
+      // reaches it, as a short circuit asks (docs/engine.md §10).
+      if (isClosed(node) && !this.loweringClosed) {
+        this.hasClosed = true;
+        return { closed50: this.origin({ closed: node, ...this.closedFallback(node) }) };
+      }
+      // A span is true where its input window holds a token.
+      if (isSpan(node)) {
+        let base = node;
+        while (base.receiver) base = base.receiver;
+        return this.observe("span", this.receiverKind(base), { method: "parse", receiver: this.expression(node), args: [{ body: { seq: [{ wildcard: true }, { remainder: true }] } }] }, node.at);
+      }
+      // A compound binding that each alternative binds once is present on
+      // each visit, also around a ranked choice (docs/notation.md, "Ranked choices").
+      if (node.capture !== undefined && this.compounds.has(node.capture) &&
+          this.bindings?.every((/** @type {any} */ counts) => counts.min.get(node.capture) >= 1)) return DOM_TRUE;
+      // The occurrence itself is present wherever a condition reads it.
+      if (node.capture !== undefined) return node.capture === "" ? DOM_TRUE : this.observe("presence", this.receiverKind(node), { captured: node.capture }, node.at);
+      // .present says what the bare name says, on a node and on a list
+      // (docs/notation.md, "Captures"). The item of a predicate is bound.
+      if (isPresence(node)) return node.receiver.item ? DOM_TRUE : this.truth(node.receiver);
+      // A predicate of presence holds of each item of a list.
+      if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
+          isPresence(node.args[0].body, node.args[0].lambda)) {
+        return node.method === "all" ? DOM_TRUE : this.observe("presence", "list", { captured: node.receiver.capture }, node.at);
+      }
+      // A constant part folds into its connective, since the recognizer reads
+      // a constant only as a whole condition.
+      if (node.not) {
+        const inner = this.truth(node.not);
+        return inner === DOM_TRUE ? DOM_FALSE : inner === DOM_FALSE ? DOM_TRUE : { not: inner };
+      }
+      if (node.all || node.any) return orderedFold(node.all ? "all" : "any", (node.all ?? node.any).map((/** @type {any} */ item) => this.truth(item)));
+      if (node.if !== undefined && node.else === undefined) return orderedImplication(this.truth(node.if), () => this.truth(node.then));
+      if (node.method === "classify" && node.receiver.const !== undefined) {
+        return { op: "≠", left: this.tagsOf(node), right: { emptySet: true } };
+      }
+      if (node.method === "parse" || node.method === "error-free" || node.method === "starts-input" || node.method === "ends-input" ||
+          node.method === "followed-by" || node.method === "preceded-by") return this.expression(node);
+      // A predicate on a capture that binds at most one node: .all(P) holds
+      // where the capture is absent or P holds of it, .any(P) where it is
+      // present and P holds of it.
+      if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
+          (this.atMostOne?.has(node.receiver.capture))) {
+        /** @type {any} */
+        const test = this.truth(itemAsCapture(node.args[0], node.receiver.capture));
+        const bound = this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
+        if (test === DOM_TRUE) return node.method === "all" ? DOM_TRUE : bound;
+        if (test === DOM_FALSE) return node.method === "all" ? { not: bound } : DOM_FALSE;
+        return node.method === "all" ? { if: bound, then: test } : { all: [bound, test] };
+      }
+      // A presence or payload test of a key that is not visible, and a
+      // comparison of a payload, read the hidden tags of the key.
+      // A token of the stage input carries the hidden key of each payload, so
+      // .has-value of a visible key reads it too.
+      if (node.method === "has-value" && node.args[0]?.key !== undefined && isVisibleKey(node.args[0].key) && node.receiver?.capture !== undefined) {
+        const symbol = this.captureSymbols.get(node.receiver.capture);
+        if (typeof symbol === "string" && !/^[a-z]/.test(symbol)) {
+          return { op: "⊆", left: { tag: payloadTag(node.args[0].key) }, right: this.receiverTags(node.receiver) };
+        }
+      }
+      if ((node.method === "has" || node.method === "has-value") && node.args[0]?.key !== undefined && !isVisibleKey(node.args[0].key)) {
+        const tag = node.method === "has" ? presentTag(node.args[0].key) : payloadTag(node.args[0].key);
+        return { op: "⊆", left: { tag }, right: this.receiverTags(node.receiver) };
+      }
+      const payload = this.payloadComparison(node);
+      if (payload) return payload;
+      // A predicate on a forest tests the keys of its roots, where each
+      // disjunct of the predicate tests one key of the root.
+      if ((node.method === "any" || node.method === "all") && (node.receiver?.method === "parse" || node.receiver?.method === "error-free")) {
+        const forest = this.forestPredicate(node);
+        if (forest) return forest;
+      }
+      // A predicate on each n-gram of a string reads the set of n-grams. A
+      // list of n-grams and its set give the same answer to .all and .any.
+      if ((node.method === "all" || node.method === "any") && node.receiver?.method === "ngrams") {
+        const grams = { method: "ngrams", receiver: this.string(node.receiver.receiver), args: [{ integer: node.receiver.args[0].integer }] };
+        const test = ngramPredicate(node.args[0]);
+        if (test) {
+          const set = test.op === "∈" ? this.strings(test.right) : setOf([this.string(test.right)]);
+          const inside = test.op === "∈" || test.op === "=";
+          if (node.method === "all") return { op: inside ? "⊆" : "=", left: inside ? grams : { intersection: [grams, set] }, right: inside ? set : { emptySet: true } };
+          return { op: "≠", left: inside ? { intersection: [grams, set] } : { difference: [grams, set] }, right: { emptySet: true } };
+        }
+      }
+      // A forest has a root with a visible key where the union of the keys
+      // of its roots has that key.
+      if (node.method === "any" && (node.receiver?.method === "parse" || node.receiver?.method === "error-free") &&
+          node.args[0]?.lambda === "" && node.args[0].body?.property !== undefined && node.args[0].body.receiver?.item &&
+          isVisibleKey(node.args[0].body.property)) {
+        return { op: "⊆", left: { tag: node.args[0].body.property }, right: this.forestTags(node.receiver) };
+      }
+      // An overlap of two key sets is a nonempty intersection.
+      if (node.method === "overlaps") {
+        return { op: "≠", left: { intersection: [this.keySet(node.receiver), this.keySet(node.args[0])] }, right: { emptySet: true } };
+      }
+      if (node.op !== undefined) return this.comparison(node);
+      // A read of a visible key with no value is a flag test. So is .has(k).
+      const flag = node.property !== undefined && node.receiver ? node.property :
+        node.method === "has" && node.args[0]?.key !== undefined ? node.args[0].key : undefined;
+      if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && this.forestRoot &&
+          (node.receiver?.item || node.receiver?.capture === this.forestRoot)) {
+        return { op: "⊆", left: { tag: flag }, right: { forestRoot: true } };
+      }
+      if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && node.receiver?.capture !== undefined) {
+        const symbol = this.captureSymbols.get(node.receiver.capture);
+        // A leaf that a terminal reads has the key of that terminal, also
+        // where it is omitted.
+        if (symbol === flag) return this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
+        return { op: "⊆", left: { tag: flag }, right: this.capturedTags(node.receiver.capture) };
+      }
+      // A list of strings is true where it is not empty, as in ¬(A ∖ B) or
+      // ¬$s.ngrams(1).
+      if (isStringList(node)) {
+        return { op: "≠", left: this.strings(node), right: { emptySet: true } };
+      }
+      // A key set is true where it is not empty (engine §10).
+      if (isKeySetRecord(node) && node.method !== "classify") {
+        return { op: "≠", left: this.tagsOf(node, node.at), right: { emptySet: true } };
+      }
+      // A key read on a key set, as in $x.flags'K, tests that set.
+      if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && node.receiver && isKeySetRecord(node.receiver)) {
+        return { op: "⊆", left: { tag: flag }, right: this.tagsOf(node.receiver, node.at) };
+      }
+      return this.fail("test this expression", node.at);
+    }
+
+    /**
+     * The key set of a captured node by .classes, as a tag term.
+     * @param {string} method
+     * @param {string} capture
+     */
+    nodeKeys(method, capture) {
+      return this.observe("key-set", this.receiverKind({ capture }), { method, receiver: { capture }, args: [] });
+    }
+
+    /**
+     * Notes a recognition read of the value of a node, with the symbols that
+     * its receiver can bind.
+     * @param {any} receiver
+     * @param {any} at
+     */
+    noteValueRead(receiver, at) {
+      const kind = this.receiverKind(receiver);
+      if (kind === "token" || kind === "span") return;
+      if (kind === "omitted") return this.fail(`read the value of ${this.shownReceiver(receiver)}, which can be an omitted leaf with a default`, at);
+      const targets = receiver.capture === "" ? [{ ref: this.currentRule }] : this.captureTargets.get(receiver.capture) ?? [];
+      if (!targets.length) return this.fail(`read the value of ${this.shownReceiver(receiver)}`, at);
+      this.valueReads.push({ targets, shown: `the read of the value of ${this.shownReceiver(receiver)} in recognition`, at, term: this.inTagTerm, template: this.currentTemplate });
+    }
+
+    /**
+     * Names a read of a value, which its diagnostic names.
+     * @param {string} shown
+     * @param {any} at
+     * @returns {string}
+     */
+    valueRead(shown, at) {
+      const name = `r${++valueNames}`;
+      this.reads50.set(name, { shown, document: this.path, at });
+      return name;
+    }
+
+    /**
+     * Names a supplier of a value status.
+     * @param {string} text
+     * @returns {string}
+     */
+    valueSupplier(text) {
+      const name = `s${++valueNames}`;
+      this.suppliers50.set(name, text);
+      return name;
+    }
+
+    /**
+     * The value status of an alternative (methods.js, NATIVE_VALUE_STATUS):
+     * the term of the effective writer of value, from the last entry of its
+     * terms back, then its primary or its sole symbol, then the stage
+     * defaults. An erased rule has the empty string. A writer that the
+     * recognizer cannot compute gives no status, and a read of it refuses
+     * where it runs.
+     * @param {any} rule
+     * @param {any} alternative
+     * @param {string | null} primary the capture of the primary
+     * @param {string | null} sole the capture of the sole symbol
+     * @param {string} supplier
+     * @returns {any}
+     */
+    valueChoice(rule, alternative, primary, sole, supplier) {
+      /** @param {string} mode @param {any} [operand] */
+      const status = (mode, operand = { emptySet: true }) => ({ method: NATIVE_VALUE_STATUS, receiver: { emptySet: true }, args: [{ string: mode }, operand, { string: supplier }] });
+      if (rule.erased) return status("erased");
+      const bottom = () => {
+        if (primary !== null) return status("inherit", { capture: primary });
+        if (sole !== null) return status("inherit", { capture: sole });
+        // The writers of the defaults from the last back. A gated writer
+        // gives way to the one below it where its gate is off.
+        const layers = this.stage.defaults ?? [{ gates: [], form: "other" }];
+        /** @param {string} form */
+        const ofForm = form => status(form === "other" ? "none" : form);
+        /** @type {any} */
+        let below = ofForm(/** @type {any} */ (layers.at(-1)).form);
+        for (let index = layers.length - 2; index >= 0; index--) {
+          const gate = this.truth({ gates50: layers[index].gates });
+          below = { union: [{ if: gate, then: ofForm(layers[index].form) }, { if: { not: gate }, then: below }] };
+        }
+        return below;
+      };
+      const outer = this.inTagTerm;
+      this.inTagTerm = rule.name;
+      try {
+        const entries = [rule.term, alternative.term].filter(Boolean).flatMap((/** @type {any} */ term) => this.inlined(term.bag));
+        return this.valueLayers(entries, entries.length - 1, bottom, status) ?? status("none");
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return status("none");
+      } finally {
+        this.inTagTerm = outer;
+      }
+    }
+
+    /**
+     * The value status of the entries of a bag up to an index, from the last
+     * back: the status of the effective writer of value, guarded where its
+     * entry has a guard, or the status of the layer below.
+     * @param {any[]} entries
+     * @param {number} index
+     * @param {() => any} bottom the status of the layer below
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    valueLayers(entries, index, bottom, status) {
+      for (let at = index; at >= 0; at--) {
+        const entry = entries[at];
+        const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
+        if (!writes) continue;
+        let own;
+        if (entry.kind === "bare" || entry.kind === "delete") own = status("none");
+        else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
+        else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? status("inherit", { capture: entry.source.capture }) : status("none");
+        else own = this.splatStatus(entry.value, status);
+        if (own === undefined) continue;
+        if (!entry.guard && !entry.gates.length) return own;
+        // A gate holds where the invocation turns its features on, and a
+        // guard holds on the node.
+        const before = this.snapshot();
+        let test;
+        try {
+          const gate = entry.gates.length ? this.truth({ gates50: entry.gates }) : null;
+          const guard = entry.guard ? this.truth(entry.guard) : null;
+          test = gate && guard ? { all: [gate, guard] } : gate ?? guard;
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          this.restoreRecords(before);
+          return status("none");
+        }
+        const rest = this.valueLayers(entries, at - 1, bottom, status) ?? status("none");
+        return { union: [{ if: test, then: own }, { if: { not: test }, then: rest }] };
+      }
+      return bottom();
+    }
+
+    /**
+     * The status of a written value: the input join of the node is equal,
+     * and a string that the recognizer computes is compared at completion.
+     * @param {any} value
+     * @param {(mode: string, operand?: any) => any} status
+     */
+    storedStatus(value, status) {
+      if (isOwnInputJoin(value)) return status("equal");
+      const before = this.snapshot();
+      try {
+        const term = this.string(value);
+        if (readsQuery(term)) {
+          this.restoreRecords(before);
+          return status("none");
+        }
+        return status("string", term);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        this.restoreRecords(before);
+        return status("none");
+      }
+    }
+
+    /**
+     * The status of a splat where it can give value, or undefined where it
+     * surely gives none: a bag whose entries write no value, or a selection
+     * by a written mask without value.
+     * @param {any} value
+     * @param {(mode: string, operand?: any) => any} status
+     */
+    splatStatus(value, status) {
+      if (value?.bag) {
+        const entries = this.inlined(value.bag);
+        return this.valueLayers(entries, entries.length - 1, () => undefined, status);
+      }
+      if (value?.capture !== undefined) return status("inherit", { capture: value.capture });
+      if (value?.method === "select" && value.receiver?.capture !== undefined && Array.isArray(value.args[0]?.bag) &&
+          value.args[0].bag.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
+        return value.args[0].bag.some((/** @type {any} */ entry) => entry.key === "value") ? status("inherit", { capture: value.receiver.capture }) : undefined;
+      }
+      return status("none");
+    }
+
+    /**
+     * The kind of a receiver of a read (observations.js).
+     * @param {any} receiver
+     * @returns {string}
+     */
+    receiverKind(receiver) {
+      if (receiver?.capture === undefined) return receiver?.item ? "item" : "span";
+      if (receiver.capture === "") return "self";
+      if (this.forestRoot !== undefined && this.forestRoot !== null && receiver.capture === this.forestRoot) return "root";
+      if (this.compounds.has(receiver.capture)) return "compound";
+      const targets = this.captureTargets.get(receiver.capture) ?? [];
+      if (targets.length && targets.every(target => target.leaf || target.ref !== undefined && /^[A-Z_]/.test(target.ref))) {
+        return targets.some(target => target.omittedDefault) ? "omitted" : "token";
+      }
+      return "rule";
+    }
+
+    /** @param {any} receiver */
+    shownReceiver(receiver) {
+      if (receiver?.capture === "") return `$, the node of ${this.currentRule}`;
+      if (receiver?.capture !== undefined) return `${this.compounds.has(receiver.capture) ? "the compound binding " : ""}$${receiver.capture}`;
+      return "this receiver";
+    }
+
+    // The tags of the receiver of a key read: a capture, the rule, or the
+    // root of a forest predicate.
+    /** @param {any} receiver */
+    receiverTags(receiver) {
+      if (receiver?.capture !== undefined && this.forestRoot && receiver.capture === this.forestRoot) return { forestRoot: true };
+      if (receiver?.item && this.forestRoot) return { forestRoot: true };
+      if (receiver?.capture !== undefined) return this.capturedTags(receiver.capture);
+      return this.fail("read the keys of this receiver", receiver?.at);
+    }
+
+    // The keys of the roots of a forest, as a tag term. The rules at the root
+    // of its query become key readers.
+    /** @param {any} forest @param {string} [method] */
+    forestTags(forest, method = "tags") {
+      let query = forest;
+      while (query && query.method !== "parse" && query.receiver) query = query.receiver;
+      if (method === "tags" && query?.method === "parse") {
+        const body = query.args[0]?.body;
+        const parts = (body?.seq ?? [body]).filter((/** @type {any} */ part) => part && !part.remainder);
+        if (parts.length === 1) for (const name of symbolNames(parts[0])) this.readKeysOf(name);
+      }
+      return this.observe("root-key", "root", { method, receiver: this.expression(forest), args: [] });
+    }
+
+    // A recognizer test reads the keys of the rule that a name gives. A
+    // parameter of the template being lowered stands for the actuals of its
+    // calls, which the loader reads through the marker @template:param.
+    /** @param {string} name */
+    readKeysOf(name) {
+      if (!isRuleName(name)) return;
+      this.keyReaders.add(this.qualified(name));
+    }
+
+    /** @param {string} name */
+    qualified(name) {
+      return name.startsWith("@") && !name.includes(":") ? `@${this.currentRule}:${name.slice(1)}` : name;
+    }
+
+    // The keys of a rule flow into the keys of another, through its primary,
+    // its sole symbol or its template.
+    /** @param {string} rule @param {string} source */
+    addTagSource(rule, source) {
+      if (!isRuleName(source)) return;
+      if (!this.tagSources.has(rule)) this.tagSources.set(rule, new Set());
+      this.tagSources.get(rule)?.add(this.qualified(source));
+    }
+
+    // A call of a template, with the names that each of its actuals binds.
+    /** @param {any} call */
+    noteCall(call) {
+      if (!Array.isArray(call.args)) return;
+      const actuals = call.args.map((/** @type {any} */ arg) => {
+        const kind = recordKind50(arg, "argument");
+        /** @type {Set<string>} */
+        let names = new Set();
+        if (kind === "ruleArgument") names.add(arg.rule);
+        else if (kind === "call") names.add(arg.call);
+        else if (kind === "parameter") names.add("@" + arg.param);
+        else if (kind === "bodyArgument") names = symbolNames(arg.body);
+        else if (kind === "bodyTags" || kind === "bodyTest" || kind === "spliceArgument") names = symbolNames(arg);
+        return [...names].filter(isRuleName).map(name => this.qualified(name));
+      });
+      this.templateCalls.push({ template: call.call, actuals });
+    }
+
+    // The binder of a forest predicate names a root of the forest, which the
+    // recognizer reads only through its keys. Any other read of it fails.
+    /** @param {string} capture */
+    notForestRoot(capture) {
+      if (this.forestRoot !== undefined && this.forestRoot !== null && capture === this.forestRoot) {
+        this.fail(`read a root of a forest through $${capture} here`, undefined);
+      }
+    }
+
+    // The keys of a captured node, as a tag term. The rules that the capture
+    // can bind become key readers, so a rule whose keys the bridge cannot
+    // translate fails at load, and is not read as empty.
+    /** @param {string} capture */
+    capturedTags(capture) {
+      this.notForestRoot(capture);
+      // The bag of a compound binding starts with the stage defaults, whose
+      // keys its tags do not hold.
+      if (this.compounds.has(capture)) {
+        this.compoundKeyReads.push({ capture, rule: this.currentRule });
+        if (this.stage.defaultsKeys) this.fail(`read the keys of the compound binding $${capture}, because the stage defaults can give it ${this.stage.defaultsKeys}, which its tags in recognition do not hold`, undefined);
+      }
+      const names = capture === "" ? [this.currentRule] : [...(this.captureRules.get(capture) ?? [])];
+      for (const name of names) this.readKeysOf(name);
+      const kind = this.receiverKind({ capture });
+      // The tags of a node feed a key read or a tag term, by the rows of keys.
+      return this.observe(kind === "token" || kind === "omitted" ? "token-key" : kind === "root" ? "root-key" : "rule-key", kind, { method: "tags", receiver: { capture }, args: [] });
+    }
+
+    // A comparison of a payload that is not visible with a literal or with
+    // another payload, through hidden tags. Null for any other comparison.
+    /** @param {any} node */
+    payloadComparison(node) {
+      if (!["=", "≠", "<", "≤", ">", "≥"].includes(node.op)) return null;
+      // A capture of a token of the stage input: its payloads stand on the
+      // token as hidden keys, whatever the case of the key.
+      /** @param {any} receiver */
+      const tokenCapture = receiver => {
+        const symbol = receiver?.capture !== undefined ? this.captureSymbols.get(receiver.capture) : undefined;
+        return typeof symbol === "string" && !/^[a-z]/.test(symbol);
+      };
+      // The value or image of a root of a forest, where its rule writes the
+      // hidden tag of that key.
+      /** @param {any} side */
+      const rootRead = side => (side?.property === "value" || side?.property === "image") && this.forestRoot !== undefined &&
+        this.forestRoot !== null && (side.receiver?.capture === this.forestRoot || side.receiver?.item) &&
+        this.forestRootRule !== undefined && !!this.hidden.roots.get(side.property)?.has(this.forestRootRule);
+      for (const side of [node.left, node.right]) {
+        if (rootRead(side) && this.hidden.instances?.has(/** @type {string} */ (this.forestRootRule))) {
+          this.fail(`read the ${side.property} of a root of a forest that the instance binding ${this.forestRootRule} gives`, node.at);
+        }
+      }
+      /** @param {any} side */
+      const read = side => rootRead(side) || side?.property !== undefined && side.property !== "value" && side.property !== "image" &&
+        (!isVisibleKey(side.property) && (side.receiver?.capture !== undefined || side.receiver?.item) || tokenCapture(side.receiver)) ? side : null;
+      const [left, right] = [read(node.left), read(node.right)];
+      if (!left && !right) return null;
+      // A read of the value of a root in recognition needs the certificate of
+      // its rule, as any recognition read of a rule value does (docs/engine.md,
+      // "Proof for a rule value").
+      for (const side of [left, right]) {
+        if (side && side.property === "value" && rootRead(side)) {
+          const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
+          this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm, template: this.currentTemplate });
+          this.rootValueReads?.push(this.valueRead(shown, node.at));
+        }
+      }
+      /**
+       * @param {any} a
+       * @param {any} b
+       */
+      const holds = (a, b) => /** @type {Record<string, boolean>} */ ({ "=": a === b, "≠": a !== b, "<": a < b, "≤": a <= b, ">": a > b, "≥": a >= b })[node.op];
+      /**
+       * @param {any} side
+       * @param {any} value
+       */
+      const tagTest = (side, value) => ({ op: "⊆", left: { tag: payloadTag(side.property, value) }, right: this.receiverTags(side.receiver) });
+      // A payload and a string: every writer of a string or number payload
+      // gives the tag of its value, so equality is one tag, and inequality a
+      // payload without that tag (observations.js, "payload-string").
+      if ((node.op === "=" || node.op === "≠") && !left !== !right) {
+        const side = left ?? right;
+        const other = literalPayload(left ? node.right : node.left);
+        const tags = this.receiverTags(side.receiver);
+        const valued = { op: "⊆", left: { tag: payloadTag(side.property) }, right: tags };
+        let test;
+        // A write of the stage that cannot tag its value makes the read fail.
+        this.noteNativeRead(side.property, side.at ?? node.at);
+        if (other !== undefined) test = tagTest(side, other);
+        else test = { op: "⊆", left: nativePayload(side.property, this.string(left ? node.right : node.left)), right: tags };
+        return node.op === "=" ? test : { all: [valued, { not: test }] };
+      }
+      // An order or a comparison of two payloads enumerates the values of the
+      // keys, which the writes of the stage give. The loader refuses the read
+      // where the stage input can carry the key (observations.js,
+      // "payload-domain").
+      /**
+       * @param {any} side
+       * @returns {any[]}
+       */
+      const domain = side => {
+        const values = this.hidden.domains.get(side.property);
+        if (!values) this.fail(`compare the payload ${side.property}, whose values are not known`, side.at);
+        this.domainReads.push({ key: side.property, at: side.at ?? node.at });
+        return values;
+      };
+      let tests;
+      if (left && right) {
+        tests = domain(left).flatMap(a => domain(right).filter(b => holds(a, b)).map(b => ({ all: [tagTest(left, a), tagTest(right, b)] })));
+      } else {
+        const side = left ?? right;
+        const other = literalPayload(left ? node.right : node.left);
+        if (other === undefined) return this.fail("compare a payload with this expression", node.at);
+        tests = domain(side).filter(value => left ? holds(value, other) : holds(other, value)).map(value => tagTest(side, value));
+      }
+      return tests.length === 0 ? NEVER : tests.length === 1 ? tests[0] : { any: tests };
+    }
+
+    // A predicate on a forest. Each disjunct of its normal form may test one
+    // key of the root, beside tests that do not read the root. Then a root
+    // passes the predicate exactly where the union of the root keys passes.
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    forestPredicate(node) {
+      const predicate = node.args[0];
+      if (!predicate || predicate.lambda === undefined) return null;
+      const forest = this.forestTags(node.receiver);
+      /** @type {any} */
+      const saved = this.forestRoot;
+      const savedRule = this.forestRootRule;
+      this.forestRoot = predicate.lambda || " item";
+      this.forestRootRule = forestRootRule(node.receiver);
+      const savedReads = this.rootValueReads;
+      /** @type {string[]} the reads of the value of a root, which check the roots first */
+      const reads = this.rootValueReads = [];
+      let body;
+      try {
+        body = this.truth(predicate.body);
+      } finally {
+        this.forestRoot = saved;
+        this.forestRootRule = savedRule;
+        this.rootValueReads = savedReads;
+      }
+      const disjuncts = normalForm(body);
+      if (disjuncts === null) return null;
+      for (const conjuncts of disjuncts) {
+        const root = conjuncts.filter((/** @type {any} */ atom) => mentionsRoot(atom));
+        // A presence test of a key beside a value test of that key on the
+        // root adds nothing. The key comes from the parts of a private fact,
+        // never from the spelling of a public tag.
+        /** @param {any} atom */
+        const factOf = atom => typeof atom.left?.tag === "string" ? privateFact(atom.left.tag) : null;
+        /** @param {any} atom */
+        const keyOf = atom => {
+          const fact = factOf(atom);
+          return fact && fact.kind !== "written" ? fact.key : undefined;
+        };
+        const values = root.filter((/** @type {any} */ atom) => { const fact = factOf(atom); return fact?.kind === "payload" && fact.value !== undefined; });
+        const kept = root.filter((/** @type {any} */ atom) => values.includes(atom) || keyOf(atom) === undefined ||
+          !values.some((/** @type {any} */ value) => keyOf(value) === keyOf(atom)));
+        // A root atom reads the union of the tags of the roots. That is
+        // exact only for a test that one tag is among them: some root holds
+        // the tag where the union holds it. Any other test of a root is not.
+        if (kept.length > 1 || kept.some((/** @type {any} */ atom) => !isRootMembership(atom))) return null;
+        for (let index = conjuncts.length - 1; index >= 0; index--) if (root.includes(conjuncts[index]) && !kept.includes(conjuncts[index])) conjuncts.splice(index, 1);
+      }
+      /**
+       * @param {any} value
+       * @returns {any}
+       */
+      const replace = value => {
+        if (Array.isArray(value)) return value.map(replace);
+        // The simplifier tests its shared constants by identity, so a copy
+        // keeps each one as it is.
+        if (!value || typeof value !== "object" || isDomConstant(value)) return value;
+        if (value.forestRoot) return forest;
+        const copy = Object.fromEntries(Object.entries(value).map(/** @returns {any} */ ([key, item]) => [key, replace(item)]));
+        // A copy keeps the row of the read that it copies.
+        if (this.observed.has(value)) this.observed.add(copy);
+        return copy;
+      };
+      // .any is false on an empty forest, so each disjunct needs a root.
+      const nonempty = this.truth(node.receiver);
+      const any = replace({ any: disjuncts.map((/** @type {any} */ conjuncts) => ({ all: [nonempty, ...conjuncts] })) });
+      if (node.method !== "any") return null;
+      const found = any.any.length === 1 ? any.any[0] : any;
+      // A read of the value of a root checks every root first.
+      return reads.length ? { all: [...reads.map(name => ({ method: NATIVE_VALUE_EQUAL, receiver: forest, args: [{ string: name }] })), found] } : found;
+    }
+
+    /** @param {any} node */
+    comparison(node) {
+      const op = node.op;
+      // A compound binding compared with a pattern that lists children is
+      // refused by the stage check, which reads the meaning of the pattern
+      // through constants (check.js, compoundUses).
+      // Structural comparisons keep the pattern records of the recognizer.
+      if ((op === "≅" || op === "≇") && node.left.capture !== undefined && (isPatternSet(node.right) || node.right.emptySet)) {
+        // A set of patterns becomes one pattern of the recognizer. A set
+        // that can match nothing makes the comparison a constant.
+        const set = patternSet(node.right);
+        if (set === EMPTY_PATTERN) return op === "≅" ? DOM_FALSE : DOM_TRUE;
+        const pattern = this.patternCalls(set);
+        this.notePatternReaders(pattern);
+        return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right: { pattern } }, node.at);
+      }
+      if ((op === "≅" || op === "≇") && (node.left.capture !== undefined || node.left.item)) {
+        const right = node.right.pattern !== undefined ? { pattern: this.pattern(node.right.pattern) } :
+          node.right.capture !== undefined ? { capture: node.right.capture } :
+          node.right.const !== undefined ? this.constantRead(node.right, "pattern") : null;
+        if (right && node.left.capture !== undefined) return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right }, node.at);
+      }
+      if (op === "∈" || op === "∉") {
+        return { op, left: this.string(node.left), right: this.strings(node.right) };
+      }
+      // A key set of a node reads its visible keys (tagsOf), so a test that
+      // needs the absence of other keys compares visible keys only.
+      if (op === "⊆" || op === "⊈") return { op, left: this.keySet(node.left), right: this.keySet(node.right) };
+      if ((op === "=" || op === "≠") && (isKeySetRecord(node.left) || isKeySetRecord(node.right))) {
+        return { op, left: this.keySet(node.left), right: this.keySet(node.right) };
+      }
+      if (op === "=" || op === "≠") return { op, left: this.string(node.left), right: this.string(node.right) };
+      return this.fail(`compare with ${op}`, node.at);
+    }
+
+    /** @param {any} node */
+    strings(node) {
+      if (node.list) {
+        // A list that names constants keeps their references, so that it reads
+        // their final versions.
+        const referenced = mentionsConstant(node) ? this.setTerm(node, "strings") : null;
+        if (referenced) return referenced;
+        const closed = literalStringList(node, this.stage.constants, this.definingSite);
+        if (closed?.length) return setOf(closed.map(text => ({ string: text })));
+        // A gate decides which items the list holds, after the choice of
+        // the features.
+        if (node.list.some((/** @type {any} */ item) => item.gates?.length)) return this.fail("read this list", node.at);
+        if (!node.list.some((/** @type {any} */ item) => item.kind === "splat" || item.guard)) return setOf(node.list.map((/** @type {any} */ item) => this.string(item.value)));
+        // A splat adds the strings of its list, and a guard keeps its item
+        // only where it holds.
+        const parts = node.list.map((/** @type {any} */ item) => {
+          const part = item.kind === "splat" ? this.strings(item.value) : setOf([this.string(item.value)]);
+          return item.guard ? guardedPart(this.truth(item.guard), part, setOf([])) : part;
+        });
+        return parts.length === 1 ? parts[0] : { union: parts };
+      }
+      // The recognizer names the written split where its delimiter is empty.
+      if (node.method === "split") {
+        return { method: "split", receiver: this.string(node.receiver), args: [this.string(node.args[0])], ...(node.at ? { site50: { document: this.path, at: node.at } } : {}) };
+      }
+      if (node.method === "ngrams") return { method: "ngrams", receiver: this.string(node.receiver), args: [{ integer: node.args[0].integer }] };
+      // A difference of two lists keeps the strings of the first that the
+      // second lacks, and a set of strings needs only that.
+      if (node.difference && node.difference.length === 2) return { difference: node.difference.map((/** @type {any} */ part) => this.strings(part)) };
+      if (node.const !== undefined) return this.constantRead(node, "strings");
+      if (node.param !== undefined) return { ...node };
+      return this.fail("read this list", node.at);
+    }
+
+    // A key set of visible keys, as a tag term.
+    /** @param {any} node */
+    keySet(node) {
+      return this.tagsOf(node, node.at);
+    }
+
+    // An expression with a string value.
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    string(node) {
+      const inlined = this.inline(node);
+      if (inlined) return this.string(inlined);
+      if (node.string !== undefined) return { string: node.string };
+      if (node.const !== undefined) return this.constantRead(node);
+      // A template parameter stands for its actual, which the recognizer
+      // substitutes in each instance (engine §2.3).
+      if (node.param !== undefined) return { ...node };
+      if (node.concat) return { concat: node.concat.map((/** @type {any} */ item) => this.string(item)) };
+      // A leaf bound under T="s" has the value s, written or omitted.
+      if (node.property === "value" && node.receiver?.capture !== undefined && typeof this.captureSymbols.get(`${node.receiver.capture}=`) === "string") {
+        return this.observe("token-value", "token", { string: this.captureSymbols.get(`${node.receiver.capture}=`) }, node.at);
+      }
+      if (node.property === "value" && node.receiver) {
+        if (node.receiver.capture !== undefined) this.notForestRoot(node.receiver.capture);
+        this.noteValueRead(node.receiver, node.at);
+        const kind = this.receiverKind(node.receiver);
+        if (kind === "token" || kind === "span") {
+          return this.observe(kind === "token" ? "token-value" : "input-join", kind, { method: "value", receiver: this.expression(node.receiver), args: [] }, node.at);
+        }
+        // A rule value is a stored value. A read in a tag term computes a
+        // stored value. An early read in a test compares it with the input
+        // join of its window (docs/engine.md, "Recognition reads of a rule
+        // value").
+        const name = this.valueRead(`the read of the value of ${this.shownReceiver(node.receiver)} in recognition`, node.at);
+        return this.observe("certified-value", kind, { method: this.inTagTerm !== null ? NATIVE_STORED_VALUE : NATIVE_EARLY_VALUE,
+          receiver: this.expression(node.receiver), args: [{ string: name }] }, node.at);
+      }
+      if (node.property === "image" && node.receiver) {
+        // Only a leaf has the image of its window in recognition
+        // (observations.js, "token-image"). No certificate covers an image.
+        const kind = this.receiverKind(node.receiver);
+        if (kind !== "token" && kind !== "omitted") return this.fail(`read the image of ${this.shownReceiver(node.receiver)}, which no certificate covers`, node.at);
+        return this.observe("token-image", kind, { method: "image", receiver: this.expression(node.receiver), args: [] }, node.at);
+      }
+      // The join of the input values or images of a span joins its original
+      // tokens. A synthetic token of a reconstruction adds nothing to it
+      // (engine §1).
+      if (node.method === "join" && !node.args.length && node.receiver.map &&
+          ["value", "image"].includes(node.receiver.by.property) && node.receiver.map.method === "tokens") {
+        return this.observe("input-join", this.receiverKind(node.receiver.map.receiver.receiver ?? node.receiver.map.receiver),
+          { method: NATIVE_JOIN, receiver: this.expression(node.receiver.map.receiver), args: [{ string: node.receiver.by.property }] }, node.at);
+      }
+      // .verbatim-text is late (notation, "Text of a span"), so recognition
+      // cannot compute it.
+      if (node.method === "source-text" || node.method === "decomposed-source-text") {
+        return this.expression(node);
+      }
+      return this.fail("compute this string", node.at);
+    }
+
+    // A node or a span.
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    expression(node) {
+      if (node.capture !== undefined) {
+        this.notForestRoot(node.capture);
+        return { capture: node.capture };
+      }
+      if (node.method === "span") return this.expression(node.receiver);
+      if (node.method !== undefined && SPAN_READS.has(node.method)) {
+        const args = node.args.map((/** @type {any} */ arg) => {
+          if (arg.body) return { body: this.body(arg.body, { name: null }) };
+          if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
+          return this.fail(`pass this argument to .${node.method}`, node.at);
+        });
+        return this.observe("span", this.receiverKind(node.receiver), { method: node.method, receiver: this.expression(node.receiver), args }, node.at);
+      }
+      return this.fail("read this expression", node.at);
+    }
+  }
+
+  // The head of an elidable optional with its positive _Elided requirement
+  // replaced by the negated requirement of the hidden key that every written
+  // token carries.
+  /**
+   * @param {any} head
+   * @returns {any}
+   */
+  function omittedOnlyHead(head) {
+    if (head.seq) {
+      /** @type {any} */
+      const first = omittedOnlyHead(head.seq[0]);
+      return first === head.seq[0] ? head : { ...head, seq: [first, ...head.seq.slice(1)] };
+    }
+    if (head.capture !== undefined && head.expr) {
+      /** @type {any} */
+      const inner = omittedOnlyHead(head.expr);
+      return inner === head.expr ? head : { ...head, expr: inner };
+    }
+    if (head.test !== "tags") return head;
+    const origin = head.requirements.findIndex((/** @type {any} */ item) => !item.negated && item.value.tag === "_Elided");
+    if (origin < 0) return head;
+    // Every written token carries the hidden key WRITTEN, and the omitted
+    // leaf does not. So only the omitted leaf passes the head, and a written
+    // token with an empty value stays written (engine §3.8).
+    const requirements = head.requirements.map((/** @type {any} */ item, /** @type {any} */ index) => index === origin ? { negated: true, value: { tag: WRITTEN } } : item);
+    return { ...head, requirements };
+  }
+
+  /**
+   * Whether a recognizer key is a private fact that the bridge adds, which no
+   * public name can spell (methods.js, PRIVATE_TAG).
+   * @param {any} key
+   */
+  function isHiddenKey(key) {
+    return isPrivateTag(key);
+  }
+
+  /** The private fact of every written token. */
+  const WRITTEN = WRITTEN_FACT;
+
+  /**
+   * The place of each late structural comparison among the carriers of its
+   * rule. The stage reads the lowered condition at that place, so that the
+   * comparison uses the pattern that the recognizer compiled.
+   * @type {WeakMap<object, number>}
+   */
+  const CARRIED = new WeakMap();
+
+  /**
+   * The hidden recognizer key for a payload of a key, or for one value.
+   * @param {any} key
+   * @param {any} [value]
+   */
+  function payloadTag(key, value) {
+    return payloadFact(hex(key), value === undefined ? undefined : hex(JSON.stringify(value)));
+  }
+
+  /**
+   * The hidden recognizer key for the presence of a key, bare or valued.
+   * @param {any} key
+   */
+  function presentTag(key) {
+    return presentFact(hex(key));
+  }
+
+  /** @param {any} text */
+  function hex(text) {
+    return [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /** @param {any} node */
+  function literalPayload(node) {
+    if (node?.string !== undefined) return node.string;
+    if (node?.integer !== undefined) return Number(node.integer);
+    return undefined;
+  }
+
+  const MAX_DOMAIN = 64;
+
+  /**
+   * The body of a function constant applied to an argument, with the argument
+   * in place of the parameter, or null. A function is pure, so the argument
+   * can stand in each place of the parameter (docs/notation.md, "Lists, functions and numbers"). Where bagsOnly
+   * holds, only a function whose body is a bag constructor qualifies. The
+   * read follows the written versions of the name to a function.
+   * @param {any} node
+   * @param {Map<string, {record: any, document: string}[]>} constants the versions of each constant of the stitched stage
+   * @param {boolean} [bagsOnly]
+   * @param {import("./versions.js").VersionSite | null} [self] the version of the constant that holds the call
+   * @returns {any}
+   */
+  function inlineFunction(node, constants, bagsOnly = true, self = null) {
+    if (node?.apply === undefined || !node.arg || typeof node.arg !== "object") return null;
+    const value = followConstant(node.apply, constants, self);
+    if (!value) return null;
+    if (value.lambda === undefined || bagsOnly && !value.body?.bag) return null;
+    // A function body keeps its defining environment. A use of its own
+    // name there selects the version before it, which the call site cannot
+    // select, so such a body stays a call.
+    if (callsOrReads(value.body, node.apply)) return null;
+    // An argument that names a binder of the body would change its meaning
+    // inside that binder.
+    const binders = new Set();
+    const names = new Set();
+    /** @param {any} item @param {Set<string>} into @param {string} key */
+    const collect = (item, into, key) => {
+      if (!item || typeof item !== "object") return;
+      if (Array.isArray(item)) return item.forEach(child => collect(child, into, key));
+      if (typeof item[key] === "string" && item[key] !== "") into.add(item[key]);
+      for (const [field, child] of Object.entries(item)) if (field !== "at") collect(child, into, key);
+    };
+    collect(value.body, binders, "lambda");
+    collect(node.arg, names, "capture");
+    for (const name of names) if (binders.has(name)) return null;
+    /**
+     * @param {any} item
+     * @returns {any}
+     */
+    const substitute = item => {
+      if (Array.isArray(item)) return item.map(substitute);
+      if (!item || typeof item !== "object") return item;
+      if (item.capture === value.lambda && !item.expr) return { ...node.arg };
+      if (item.lambda !== undefined && item.lambda === value.lambda) return item;
+      return Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, child]) => [key, substitute(child)]));
+    };
+    return substitute(value.body);
+  }
+
+  /**
+   * @internal The keys that are not visible and that a recognizer test of the
+   * documents reads, with the finite set of values that the documents can give
+   * each one. A key whose values are not known has no domain. A test reads the
+   * keys of a node that any document of its stage writes, so the loader passes
+   * the documents of the stage.
+   * @param {any[]} doms
+   * @param {Map<string, {record: any, document: string}[]>} [constants] the versions of each constant of the stitched stage, which a guard reads
+   * @returns {HiddenKeys}
+   */
+  function hiddenKeys(doms, constants = documentStage({ constants: doms.flatMap(dom => dom.constants ?? []) }, "").constants) {
+    const demanded = new Set();
+    // The keys whose values recognition reads. A key that only .has(k) and
+    // .has-value(k) read needs its presence and payload tags alone.
+    const valued = new Set();
+    /** @param {any} node */
+    const reads = node => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) return node.forEach(reads);
+      if (node.property !== undefined && !isVisibleKey(node.property) && node.property !== "value" && node.property !== "image") {
+        demanded.add(node.property);
+        valued.add(node.property);
+      }
+      if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined && !isVisibleKey(node.args[0].key)) demanded.add(node.args[0].key);
+      for (const value of Object.values(node)) if (value && typeof value === "object") reads(value);
+    };
+    /** @type {{entry: any}[]} */
+    const writes = [];
+    for (const dom of doms) {
+      for (const constant of dom.constants) {
+        // A function is inlined where a condition calls it, so a key that its
+        // body reads is read there.
+        reads(constant.value.lambda !== undefined ? constant.value.body : constant.value);
+        if (constant.value.lambda !== undefined && constant.value.body?.bag) {
+          for (const entry of constant.value.body.bag) {
+            reads(entry.guard);
+            writes.push({ entry });
+          }
+        }
+      }
+      for (const rule of dom.rules) {
+        reads(rule.conditions);
+        for (const term of [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)].filter(Boolean)) {
+          for (const entry of term.bag) {
+            reads(entry.guard);
+            writes.push({ entry });
+          }
+        }
+      }
+    }
+    const entries = writes.map(write => write.entry);
+    // The rules whose roots a forest predicate reads the value or image of.
+    /** @type {Map<string, Set<string>>} */
+    const roots = new Map();
+    /** @param {any} node */
+    const forests = node => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const item of node) forests(item);
+        return;
+      }
+      if ((node.method === "any" || node.method === "all") && node.args?.[0]?.lambda !== undefined) {
+        const rule = forestRootRule(node.receiver);
+        if (rule !== undefined) {
+          for (const key of rootKeysRead(node.args[0])) {
+            if (!roots.has(key)) roots.set(key, new Set());
+            roots.get(key)?.add(rule);
+          }
+        }
+      }
+      for (const value of Object.values(node)) if (value && typeof value === "object") forests(value);
+    };
+    for (const dom of doms) forests([dom.rules, dom.constants]);
+    // The instance bindings, whose tags hold no payload of a root key.
+    const instances = new Set(doms.flatMap(dom => (dom.rules ?? []).filter((/** @type {any} */ rule) => rule.instance).map((/** @type {any} */ rule) => rule.name)));
+    // The keys that the writer of a key whose value recognition reads reads
+    // are read too.
+    for (let size = -1; size !== demanded.size + valued.size;) {
+      size = demanded.size + valued.size;
+      for (const entry of entries) if (entry.kind === "write" && entry.keys.some((/** @type {any} */ key) => valued.has(key))) reads(entry.value);
+    }
+    /** @type {Map<string, any[]>} */
+    const domains = new Map([...demanded].map(key => [key, []]));
+    const unknown = new Set();
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const { entry } of writes) {
+        if (entry.kind !== "write") continue;
+        for (const key of entry.keys.filter((/** @type {any} */ item) => demanded.has(item) && !unknown.has(item))) {
+          let values = valuesOf(entry.value, domains, unknown);
+          const allowed = guardValues(entry.guard, entry.value, constants);
+          if (allowed) values = values === null ? allowed : values.filter((/** @type {any} */ value) => allowed.includes(value));
+          if (values === null) {
+            unknown.add(key);
+            domains.delete(key);
+            changed = true;
+            continue;
+          }
+          const domain = /** @type {any[]} */ (domains.get(key));
+          for (const value of values) if (!domain.includes(value)) {
+            domain.push(value);
+            changed = true;
+          }
+          if (domain.length > MAX_DOMAIN) {
+            unknown.add(key);
+            domains.delete(key);
+          }
+        }
+      }
+    }
+    for (const domain of domains.values()) domain.sort((a, b) => typeof a === typeof b ? (a < b ? -1 : a > b ? 1 : 0) : typeof a === "number" ? -1 : 1);
+    return { demanded, valued, domains, roots, instances };
+  }
+
+  /**
+   * Whether a node is `.present` of a capture or of the item of a predicate
+   * with the binder.
+   * @param {any} node
+   * @param {string} [binder]
+   */
+  function isPresence(node, binder) {
+    if (node?.method !== "present" || node.args?.length !== 0) return false;
+    const receiver = node.receiver;
+    return receiver?.item === true || typeof receiver?.capture === "string" &&
+      (binder === undefined || receiver.capture === binder);
+  }
+
+  /**
+   * The names of the compound labels of bodies.
+   * @param {any} node
+   * @param {Set<string>} [into]
+   */
+  function compoundLabels(node, into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) compoundLabels(item, into);
+      return into;
+    }
+    if (isCompoundCapture50(node)) into.add(node.capture);
+    for (const value of Object.values(node)) if (value && typeof value === "object") compoundLabels(value, into);
+    return into;
+  }
+
+  /**
+   * The rule at the root of the query of a forest, where the query has one
+   * target and that target is one rule. Otherwise undefined.
+   * @param {any} forest
+   * @returns {string | undefined}
+   */
+  function forestRootRule(forest) {
+    let query = forest;
+    while (query && query.method !== "parse" && query.receiver) query = query.receiver;
+    if (query?.method !== "parse") return undefined;
+    const body = query.args?.[0]?.body;
+    const parts = (body?.seq ?? [body]).filter((/** @type {any} */ part) => part && !part.remainder);
+    if (parts.length !== 1) return undefined;
+    let base = parts[0];
+    while (base?.test !== undefined) base = base.expr;
+    return typeof base?.ref === "string" && isRuleName(base.ref) ? base.ref : undefined;
+  }
+
+  /**
+   * The keys among value and image that a predicate reads of its item.
+   * @param {any} predicate
+   */
+  function rootKeysRead(predicate) {
+    /** @type {Set<string>} */
+    const keys = new Set();
+    /** @param {any} node */
+    const visit = node => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const item of node) visit(item);
+        return;
+      }
+      if ((node.property === "value" || node.property === "image") &&
+          (predicate.lambda ? node.receiver?.capture === predicate.lambda : node.receiver?.item)) keys.add(node.property);
+      for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+    };
+    visit(predicate.body);
+    return keys;
+  }
+
+  /**
+   * Whether the last entry of a bag that can change a key writes it with no
+   * guard and no gate. A splat can change any key.
+   * @param {any[]} entries
+   * @param {string} key
+   */
+  function writesLast(entries, key) {
+    let last;
+    for (const entry of entries) {
+      if (entry.kind === "splat" || (entry.kind === "write" ? entry.keys.includes(key) : entry.key === key)) last = entry;
+    }
+    return last?.kind === "write" && !last.guard && !last.gates?.length;
+  }
+
+  /**
+   * @internal The keys that are not visible and that a document reads or
+   * writes anywhere. Only these keys change how the bridge lowers it.
+   * @param {any} dom
+   */
+  function mentionedKeys(dom) {
+    /** @type {Set<string>} */
+    const keys = new Set();
+    /** @param {any} node */
+    const visit = node => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const item of node) visit(item);
+        return;
+      }
+      if (node.property !== undefined && !isVisibleKey(node.property)) keys.add(node.property);
+      if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined) keys.add(node.args[0].key);
+      if (node.kind === "write") for (const key of node.keys) keys.add(key);
+      if (["bare", "copy", "delete"].includes(node.kind) && typeof node.key === "string") keys.add(node.key);
+      for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+    };
+    visit([dom.rules, dom.constants]);
+    for (const key of [...keys]) if (isVisibleKey(key)) keys.delete(key);
+    return keys;
+  }
+
+  // The values that an expression can have, or null where they are not known.
+  /**
+   * @param {any} node
+   * @param {any} domains
+   * @returns {any}
+   */
+  function valuesOf(node, domains, unknown = new Set()) {
+    const literal = literalPayload(node);
+    if (literal !== undefined) return [literal];
+    if (node.property !== undefined && node.receiver?.capture !== undefined && !unknown.has(node.property)) {
+      return domains.get(node.property) ?? null;
+    }
+    if (node.if !== undefined && node.else !== undefined) {
+      /** @type {any} */
+      const sides = [valuesOf(node.then, domains, unknown), valuesOf(node.else, domains, unknown)];
+      return sides.includes(null) ? null : [...new Set(sides.flat())];
+    }
+    if (node.op === "+") {
+      /** @type {any} */
+      const [left, right] = [valuesOf(node.left, domains, unknown), valuesOf(node.right, domains, unknown)];
+      if (left === null || right === null) return null;
+      return [...new Set(left.flatMap((/** @type {any} */ a) => right.map((/** @type {any} */ b) => a + b)))];
+    }
+    if (node.method === "at-most") {
+      /** @type {any} */
+      const values = valuesOf(node.receiver, domains, unknown);
+      return values === null ? null : [...new Set(values.map((/** @type {any} */ value) => Math.min(value, Number(node.args[0].integer))))];
+    }
+    return null;
+  }
+
+  // The literal values that a guard allows its entry's value expression,
+  // as in `$y'value ∈ ["a", "b"]? key: $y'value`, or null.
+  /**
+   * @param {any} guard
+   * @param {any} value
+   * @param {Map<string, {record: any, document: string}[]>} constants the versions of each constant of the stitched stage
+   */
+  function guardValues(guard, value, constants) {
+    if (!guard) return null;
+    // A constant list of literals of the stage stands for its items.
+    /** @param {any} node */
+    const literals = node => literalStringList(node, constants, null)?.map(text => ({ value: { string: text } })) ?? null;
+    /**
+     * @param {any} a
+     * @param {any} b
+     */
+    const same = (a, b) => JSON.stringify(withoutPositions(a)) === JSON.stringify(withoutPositions(b));
+    const conjuncts = guard.all ?? [guard];
+    for (const conjunct of conjuncts) {
+      const items = conjunct.op === "∈" ? literals(conjunct.right) : null;
+      if (items && same(conjunct.left, value) && items.every((/** @type {any} */ item) => literalPayload(item.value) !== undefined)) {
+        return items.map((/** @type {any} */ item) => literalPayload(item.value));
+      }
+      if (conjunct.op === "=" && same(conjunct.left, value) && literalPayload(conjunct.right) !== undefined) return [literalPayload(conjunct.right)];
+    }
+    return null;
+  }
+
+  // The disjunctive normal form of a recognizer condition: a list of lists
+  // of atoms. Null where it grows beyond a small bound.
+  /** @param {any} node */
+  function normalForm(node) {
+    // A constant atom holds on every root or on none.
+    if (node === DOM_TRUE) return [[]];
+    if (node === DOM_FALSE) return [];
+    if (node.any) {
+      const parts = node.any.map(normalForm);
+      return parts.includes(null) ? null : parts.flat();
+    }
+    if (node.all) {
+      let product = [[]];
+      for (const part of node.all.map(normalForm)) {
+        if (part === null) return null;
+        product = product.flatMap(left => part.map((/** @type {any} */ right) => [...left, ...right]));
+        if (product.length > 64) return null;
+      }
+      return product;
+    }
+    return [[node]];
+  }
+
+  /**
+   * A part of a term under a lowered guard. A guard that the bridge decides
+   * gives the part or the empty value, so the recognizer gets no constant
+   * truth.
+   * @param {any} test
+   * @param {any} part
+   * @param {any} empty
+   */
+  function guardedPart(test, part, empty) {
+    if (test === DOM_TRUE) return part;
+    if (test === DOM_FALSE) return empty;
+    return { if: test, then: part };
+  }
+
+  /**
+   * Whether a lowered atom tests that one tag is among the tags of a root.
+   * @param {any} atom
+   */
+  function isRootMembership(atom) {
+    if (atom?.op !== "⊆" || atom.right?.forestRoot !== true) return false;
+    const left = atom.left;
+    // One tag: a written one, or the payload tag of a string, which the
+    // recognizer computes.
+    return typeof left?.tag === "string" && Object.keys(left).length === 1 || left?.method === NATIVE_PAYLOAD;
+  }
+
+  /**
+   * @param {any} node
+   * @returns {any}
+   */
+  function mentionsRoot(node) {
+    if (!node || typeof node !== "object") return false;
+    if (node.forestRoot) return true;
+    return Object.values(node).some(/** @returns {any} */ value => value && typeof value === "object" && mentionsRoot(value));
+  }
+
+  // The visible keys of a constant key set, or null for any other value. A
+  // key set can combine other key-set constants of the same document.
+
+  /**
+   * The name of a classifier for the recognizer, which needs a lowercase name.
+   * @param {any} name
+   */
+  function classifierName(name) {
+    return `classifier-${name}`;
+  }
+
+  /**
+   * The constant that a recognizer classifier reads: the inverse of
+   * classifierName. A constant name starts with a capital, so the two names
+   * map one to one.
+   * @param {string} name
+   */
+  function classifierConstant(name) {
+    return name.slice("classifier-".length);
+  }
+
+  // Whether a record is a key set by its form.
+  /** @param {any} node */
+  function isKeySetRecord(node) {
+    return !!node && (node.bag !== undefined || ["flags", "keys", "classes", "select", "classify", "union"].includes(node.method) ||
+      node.intersection !== undefined || node.union !== undefined);
+  }
+
+  // The test of an implicit predicate ' ∈ S, ' ∉ S, ' = s or ' ≠ s, or null.
+  /** @param {any} node */
+  function ngramPredicate(node) {
+    const body = node?.lambda === "" ? node.body : null;
+    if (!body || body.left?.item !== true) return null;
+    if (body.op === "∉") return { op: "∉", right: body.right };
+    if (["∈", "=", "≠"].includes(body.op)) return { op: body.op, right: body.right };
+    return null;
+  }
+
+
+  /**
+   * The key of an alternative in the origin table: its document, the
+   * position of its definition and its index there.
+   * @param {any} document
+   * @param {any} at
+   * @param {any} index
+   */
+  function alternativeKey(document, at, index) {
+    return `${document}#${at[0]}:${at[1]}#${index}`;
+  }
+
+  /**
+   * The format 50 expression of an argument as the recognizer stores it in
+   * an instance: the inverse of argumentTerm. Other arguments stay as they are.
+   * @param {any} arg
+   */
+  function argumentExpression(arg) {
+    /** @param {any} key */
+    const bare = key => ({ kind: "bare", key, gates: [] });
+    if (!arg || typeof arg !== "object") return arg;
+    if (arg.tag !== undefined && Object.keys(arg).length === 1) return { bag: [bare(arg.tag)] };
+    if (arg.emptySet) return { bag: [] };
+    if (arg.union?.every((/** @type {any} */ item) => item.tag !== undefined)) return { bag: arg.union.map((/** @type {any} */ item) => bare(item.tag)) };
+    return arg;
+  }
+
+  /**
+   * The recognizer's term for a closed argument that reads no constant: its
+   * value, computed now. Null for any other argument.
+   * @param {any} node
+   */
+  function foldedArgument(node) {
+    if (!isClosed(node) || JSON.stringify(node).includes('"const"') || JSON.stringify(node).includes('"apply"')) return null;
+    let value;
+    try {
+      value = new Evaluator({ tokens: [], sourceText: [], features: new Set(), constants: new Map(), leaf: () => null }).evaluate(node, { items: [], names: new Map() });
+    } catch (error) {
+      if (error instanceof GencmuError) return null;
+      throw error;
+    }
+    if (typeof value === "string") return { string: value };
+    if (typeof value === "number") return { integer: String(value) };
+    if (value instanceof Bag && value.keys().every(key => !value.hasValue(key))) {
+      const tags = value.keys().map(tag => ({ tag }));
+      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
+    }
+    return null;
+  }
+
+  // The recognizer's term for an expression argument of a template, or null.
+  /** @param {any} node */
+  function argumentTerm(node) {
+    if (node.string !== undefined) return { string: node.string };
+    if (node.integer !== undefined) return { integer: node.integer };
+    if (node.const !== undefined) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+    if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
+    if (node.bag?.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
+      const tags = node.bag.map((/** @type {any} */ entry) => ({ tag: entry.key }));
+      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
+    }
+    return null;
+  }
+
+  /**
+   * A pattern with the positions of its test records left out.
+   * @param {any} node
+   * @returns {any}
+   */
+  function withoutTestPositions(node) {
+    if (Array.isArray(node)) return node.map(withoutTestPositions);
+    if (!node || typeof node !== "object") return node;
+    // The recognizer's pattern check admits no position on a test or on a
+    // set operation, which DOM 50 gives one.
+    const isTest = node.test !== undefined && node.expr !== undefined;
+    const isSet = ["union", "intersection", "difference"].some(key => Array.isArray(node[key]));
+    return Object.fromEntries(Object.entries(node).filter(([key]) => !((isTest || isSet) && key === "at"))
+      .map(/** @returns {any} */ ([key, value]) => [key, withoutTestPositions(value)]));
+  }
+
+  /**
+   * @param {any} node
+   * @returns {any}
+   */
+  function withoutPositions(node) {
+    if (Array.isArray(node)) return node.map(withoutPositions);
+    if (!node || typeof node !== "object") return node;
+    return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "at").map(/** @returns {any} */ ([key, value]) => [key, withoutPositions(value)]));
+  }
+
+
+  // The strings or the class references of a classifier entry, or null.
+  /** @param {any} value */
+  const SPAN_RESULTS = new Set(["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens"]);
+
+  /** @param {any} node */
+  function isSpan(node) {
+    return node.method !== undefined && SPAN_RESULTS.has(node.method);
+  }
+
+  // Whether an expression reads no capture, no item, no parameter and no
+  // occurrence, outside the functions that it holds.
+  /**
+   * @param {any} node
+   * @returns {any}
+   */
+  function isClosed(node, bound = new Set()) {
+    if (node === null || typeof node !== "object") return true;
+    if (Array.isArray(node)) return node.every(item => isClosed(item, bound));
+    if (node.capture !== undefined) return node.capture !== "" && bound.has(node.capture);
+    if (node.item || node.param !== undefined || node.body !== undefined && node.lambda === undefined) return false;
+    if (node.lambda !== undefined) {
+      if (node.lambda === "") return false;
+      return isClosed(node.body, new Set([...bound, node.lambda]));
+    }
+    if (node.pattern !== undefined) return false;
+    return Object.entries(node).every(([key, value]) => key === "at" || isClosed(value, bound));
+  }
+
+  // The body of a predicate with its item replaced by a capture.
+  /**
+   * @param {any} predicate
+   * @param {any} name
+   * @returns {any}
+   */
+  function itemAsCapture(predicate, name) {
+    const capture = { capture: name };
+    /**
+     * @param {any} item
+     * @returns {any}
+     */
+    const replace = item => {
+      if (Array.isArray(item)) return item.map(replace);
+      if (!item || typeof item !== "object") return item;
+      if (item.item || predicate.lambda && item.capture === predicate.lambda && !item.expr) return capture;
+      if (item.lambda !== undefined) return item;
+      // A bare method or key of the item reads the capture.
+      if ((item.method !== undefined || item.property !== undefined) && !item.receiver) return { ...replaceInner(item), receiver: capture };
+      return replaceInner(item);
+    };
+    /** @param {any} item */
+    const replaceInner = item => Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, value]) => [key, replace(value)]));
+    return replace(predicate.body);
+  }
+
+  // The fewest nodes that every route binds to each capture of a body.
+  /**
+   * @param {any} node
+   * @returns {Map<string, number>}
+   */
+  function minBindings(node) {
+    /** @type {Map<string, number>} */
+    const result = new Map();
+    if (!node || typeof node !== "object") return result;
+    if (node.capture !== undefined && node.expr) {
+      const inner = minBindings(node.expr);
+      inner.set(node.capture, (inner.get(node.capture) ?? 0) + 1);
+      return inner;
+    }
+    if (node.primary) return minBindings(node.primary);
+    if (node.test !== undefined) return minBindings(node.expr);
+    if (node.seq || node.and) {
+      for (const part of node.seq ?? node.and) for (const [name, count] of minBindings(part)) result.set(name, (result.get(name) ?? 0) + count);
+      return result;
+    }
+    if (node.choice || node.ranked) {
+      const branches = (node.choice ?? node.ranked).map(minBindings);
+      for (const name of new Set(branches.flatMap((/** @type {Map<string, number>} */ branch) => [...branch.keys()]))) {
+        result.set(name, branches.reduce((/** @type {number} */ least, /** @type {Map<string, number>} */ branch) => Math.min(least, branch.get(name) ?? 0), Infinity));
+      }
+      return result;
+    }
+    // An optional or a repetition can bind nothing.
+    return result;
+  }
+
+  // The most nodes that one route binds to each capture of a body, with 2
+  // for any number above one.
+  /**
+   * @param {any} node
+   * @returns {any}
+   */
+  function maxBindings(node) {
+    const result = new Map();
+    /**
+     * @param {any} map
+     * @param {any} name
+     * @param {any} count
+     */
+    const add = (map, name, count) => map.set(name, Math.min(2, (map.get(name) ?? 0) + count));
+    if (!node || typeof node !== "object") return result;
+    if (node.capture !== undefined && node.expr) {
+      /** @type {any} */
+      const inner = maxBindings(node.expr);
+      add(inner, node.capture, 1);
+      return inner;
+    }
+    if (node.primary) return maxBindings(node.primary);
+    if (node.test !== undefined) return maxBindings(node.expr);
+    if (node.seq || node.and) {
+      for (const part of node.seq ?? node.and) for (const [name, count] of maxBindings(part)) add(result, name, count);
+      return result;
+    }
+    if (node.choice || node.ranked) {
+      for (const part of node.choice ?? node.ranked) for (const [name, count] of maxBindings(part)) result.set(name, Math.max(result.get(name) ?? 0, count));
+      return result;
+    }
+    if (node.optional) return maxBindings(node.optional);
+    if (node.repeat) {
+      for (const part of [node.repeat, node.separator]) for (const name of maxBindings(part).keys()) result.set(name, 2);
+      return result;
+    }
+    return result;
+  }
+
+  // The rule or terminal that each capture of a body names.
+  /**
+   * @param {any} node
+   * @param {any} symbols
+   */
+  function collectCaptureSymbols(node, symbols) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) collectCaptureSymbols(item, symbols);
+      return;
+    }
+    if (node.capture !== undefined && node.expr) {
+      let base = node.expr;
+      let equals;
+      while (base.test !== undefined || base.primary) {
+        if (base.test === "=" && base.value?.string !== undefined) equals = base.value.string;
+        base = base.expr ?? base.primary;
+      }
+      // A name with different symbols on different alternatives has none.
+      const found = base.ref !== undefined ? base.ref : null;
+      const first = !symbols.has(node.capture);
+      if (!first && symbols.get(node.capture) !== found) symbols.set(node.capture, null);
+      else symbols.set(node.capture, found);
+      // A leaf bound under T="s" has the value s only where every binding of
+      // the name has the same test. Any other binding leaves no fixed value.
+      const fixed = equals !== undefined && found !== null && /^[A-Z]/.test(found) ? equals : null;
+      const key = `${node.capture}=`;
+      if (first) symbols.set(key, fixed);
+      else if (symbols.get(key) !== fixed) symbols.set(key, null);
+    }
+    for (const value of Object.values(node)) if (value && typeof value === "object") collectCaptureSymbols(value, symbols);
+  }
+
+  // The run-time value tag of a payload whose values the document does not
+  // fix: the tag of payloadTag(key, value) for the string of the term.
+  /** @param {string} key @param {any} string */
+  function nativePayload(key, string) {
+    return { method: NATIVE_PAYLOAD, receiver: string, args: [{ string: payloadFact(hex(key), "") }] };
+  }
+
+  // A set of strings for the recognizer, whose unions take at least two
+  // operands. A set of one string repeats it, and a set of none is empty.
+  /** @param {any[]} items */
+  function setOf(items) {
+    if (!items.length) return { emptySet: true };
+    return { union: items.length === 1 ? [items[0], items[0]] : items };
+  }
+
+  // A form whose value is a list of strings: a list, a split or a list
+  // difference. A constant can hold a list too, and the recognizer checks its
+  // type.
+  /** @param {any} node @returns {boolean} */
+  function isStringList(node) {
+    return Array.isArray(node?.list) || node?.method === "split" || node?.method === "ngrams" ||
+      Array.isArray(node?.difference) && node.difference.every(isStringList);
+  }
+
+  // The capture reads of a term, each with the position of its entry.
+  /** @param {any} term @returns {{capture: string, at: any}[]} */
+  function termCaptures(term) {
+    /** @type {{capture: string, at: any}[]} */
+    const reads = [];
+    /** @type {[any, any][]} */
+    const pending = [[term, term?.at]];
+    while (pending.length) {
+      const [node, at] = /** @type {[any, any]} */ (pending.pop());
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) pending.push([item, at]);
+        continue;
+      }
+      if (typeof node.capture === "string" && node.capture !== "" && !node.expr) reads.push({ capture: node.capture, at });
+      const here = node.at ?? at;
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push([value, here]);
+    }
+    return reads;
+  }
+
+  // The note of each fold, by the array of constants that it reads. Only a
+  // document being lowered has one.
+  /** @type {WeakMap<any[], (name: string, at: any) => void>} */
+  const foldNotes = new WeakMap();
+
+
+  /**
+   * The stage of a document lowered alone, outside a pipeline: its own
+   * constants in their written order.
+   * @param {any} dom
+   * @param {string} path
+   * @returns {StageContext}
+   */
+  function documentStage(dom, path) {
+    /** @type {Map<string, {record: any, document: string}[]>} */
+    const versions = new Map();
+    /** @type {Map<any, import("./versions.js").VersionSite>} */
+    const sites = new Map();
+    for (const constant of dom.constants ?? []) {
+      if (!versions.has(constant.name)) versions.set(constant.name, []);
+      const list = /** @type {any[]} */ (versions.get(constant.name));
+      sites.set(constant, { name: constant.name, index: list.length });
+      list.push({ record: constant, document: path });
+    }
+    return { constants: versions, siteOf: record => sites.get(record) ?? null };
+  }
+
+
+
+  // Whether an expression names a constant, or the constant of that name.
+  /** @param {any} node @param {string} [name] @returns {boolean} */
+  function mentionsConstant(node, name) {
+    /** @type {any[]} */
+    const pending = [node];
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object") continue;
+      if (!Array.isArray(item) && typeof item.const === "string" && (name === undefined || item.const === name)) return true;
+      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
+    }
+    return false;
+  }
+
+  // The visible keys of a tag term of a node, a span or a forest: its tags
+  // without the private facts.
+  /** @param {any} term */
+  function visibleOf(term) {
+    return { method: NATIVE_VISIBLE, receiver: term, args: [{ string: PRIVATE_TAG }] };
+  }
+
+  /** @param {string} name */
+  function isRuleName(name) {
+    return !/^[A-Z_]/.test(name);
+  }
+
+  // The names that a single symbol, or each route of a choice of single
+  // symbols, reads: a rule, a template or a terminal.
+  /**
+   * @param {any} node
+   * @param {Set<string>} [into]
+   * @returns {Set<string>}
+   */
+  function symbolNames(node, into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (node.choice || node.ranked) {
+      for (const route of node.choice ?? node.ranked) symbolNames(route, into);
+      return into;
+    }
+    let base = node;
+    while (base && (base.capture !== undefined && base.expr || base.test !== undefined || base.primary)) base = base.expr ?? base.primary;
+    if (base?.ref !== undefined) into.add(base.ref);
+    else if (base?.call !== undefined) into.add(base.call);
+    else if (base?.param !== undefined) into.add("@" + base.param);
+    else if (base?.splice !== undefined) symbolNames(base.splice, into);
+    return into;
+  }
+
+  /**
+   * The names that a rule compares with a pattern or another node, on the
+   * left of the comparison.
+   * @param {any} rule
+   * @returns {Set<string>}
+   */
+  function structurallyCompared(rule) {
+    /** @type {Set<string>} */
+    const names = new Set();
+    // Every clause of the statement: its conditions, its messages, its
+    // emission, and the terms of the statement and of each alternative.
+    const stack = [rule.conditions, rule.error, rule.warning, rule.emit, rule.term,
+      ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if ((node.op === "≅" || node.op === "≇") && typeof node.left?.capture === "string") names.add(node.left.capture);
+      // A function can compare its argument, and its body can stand in
+      // another document. So each capture that an argument reads counts.
+      if (node.apply !== undefined) for (const name of capturesIn(node.arg ?? node.args)) names.add(name);
+      for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
+    }
+    return names;
+  }
+
+  /**
+   * The capture names that an expression reads.
+   * @param {any} node
+   * @returns {Set<string>}
+   */
+  function capturesIn(node) {
+    /** @type {Set<string>} */
+    const names = new Set();
+    const stack = [node];
+    while (stack.length) {
+      const current = stack.pop();
+      if (!current || typeof current !== "object") continue;
+      if (Array.isArray(current)) {
+        for (const item of current) stack.push(item);
+        continue;
+      }
+      if (typeof current.capture === "string" && current.capture !== "") names.add(current.capture);
+      for (const value of Object.values(current)) if (value && typeof value === "object") stack.push(value);
+    }
+    return names;
+  }
+
+  // The names that the primary symbols of a body read.
+  /** @param {any} node @param {Set<string>} [into] */
+  function primaryNames(node, into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) primaryNames(item, into);
+      return into;
+    }
+    if (node.primary) return symbolNames(node.primary, into);
+    for (const value of Object.values(node)) if (value && typeof value === "object") primaryNames(value, into);
+    return into;
+  }
+
+  // The names that each capture of a body can bind.
+  /** @param {any} node @param {Map<string, Set<string>>} rules */
+  function collectCaptureRules(node, rules) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) collectCaptureRules(item, rules);
+      return;
+    }
+    if (node.capture !== undefined && node.expr) {
+      if (!rules.has(node.capture)) rules.set(node.capture, new Set());
+      symbolNames(node.expr, rules.get(node.capture));
+      if (isCompoundCapture50(node)) primaryNames(node.expr, rules.get(node.capture));
+    }
+    for (const value of Object.values(node)) if (value && typeof value === "object") collectCaptureRules(value, rules);
+  }
+
+  /**
+   * Whether a clause is a universal predicate over a repeated capture, which an
+   * item condition of its braces tests.
+   * @param {any} node
+   * @param {any} bridge
+   */
+  function isItemPredicate(node, bridge) {
+    return node?.method === "all" && node.receiver?.capture && !bridge.atMostOne?.has(node.receiver.capture) &&
+      bridge.repeated?.has(node.receiver.capture) && node.args[0]?.lambda !== undefined;
+  }
+
+  /**
+   * The capture names of an expression.
+   * @param {any} node
+   * @param {Set<string>} [into]
+   * @returns {Set<string>}
+   */
+  function capturesOfNode(node, into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) capturesOfNode(item, into);
+      return into;
+    }
+    if (typeof node.capture === "string") into.add(node.capture);
+    for (const value of Object.values(node)) if (value && typeof value === "object") capturesOfNode(value, into);
+    return into;
+  }
+
+  // The text that the recognizer gets for a message, which the stage evaluates.
+  const LATE_MESSAGE = "a message that the stage evaluates";
+
+  /** @type {Record<string, string>} the receiver kinds of the table, as text */
+  const KIND_NAMES = {
+    token: "a leaf", omitted: "a leaf that can be omitted with a default", rule: "a rule node", compound: "a compound binding",
+    self: "$", list: "a list", root: "the root of a forest", span: "a span", item: "the item of a predicate",
+  };
+
+  /**
+   * A recognizer read, as text for a message.
+   * @param {any} item
+   */
+  function describeRead(item) {
+    if (typeof item.captured === "string") return `the presence of $${item.captured}`;
+    if (item.method !== undefined) return `.${item.method} of $${item.receiver.capture}`;
+    return `a structural comparison of $${item.left.capture}`;
+  }
+
+  /**
+   * The name of the termless rule that a compound binding stands for in the
+   * certificate of values.
+   * @param {string} rule
+   * @param {string} capture
+   */
+  function compoundRuleName(rule, capture) {
+    return `\u0000compound:${rule}:${capture}`;
+  }
+
+  /**
+   * The target of a value read on a body symbol: the symbol itself, or a
+   * compound binding as its termless rule, or null for a leaf.
+   * @param {any} base
+   * @param {string | undefined} rule
+   * @returns {any}
+   */
+  function valueTarget(base, rule) {
+    if (!base || typeof base !== "object") return null;
+    if (isCompoundCapture50(base)) return { ref: compoundRuleName(rule ?? "", base.capture) };
+    if (base.ref !== undefined) return /^[A-Z_]/.test(base.ref) ? null : { ref: base.ref };
+    if (base.call !== undefined || base.splice !== undefined || base.param !== undefined) return base;
+    return null;
+  }
+
+  /** @param {any} target */
+  function shownTarget(target) {
+    if (typeof target.ref === "string") return target.ref.startsWith("\u0000compound:") ? `the compound binding $${target.ref.split(":").at(-1)}` : target.ref;
+    if (target.call !== undefined) return `the call ${target.call}`;
+    if (target.param !== undefined) return `@${target.param}`;
+    return "the splice";
+  }
+
+  /**
+   * The symbols that each capture of a body can bind: each written symbol,
+   * and a compound binding as its termless rule. A leaf of an elidable head
+   * with a default that is not empty is marked.
+   * @param {any} node
+   * @param {Map<string, any[]>} targets
+   * @param {string} rule
+   * @param {boolean} [elidable]
+   */
+  function collectCaptureTargets(node, targets, rule, elidable = false) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) collectCaptureTargets(item, targets, rule, elidable);
+      return;
+    }
+    if (node.capture !== undefined && node.expr) {
+      if (!targets.has(node.capture)) targets.set(node.capture, []);
+      const list = /** @type {any[]} */ (targets.get(node.capture));
+      if (isCompoundCapture50(node)) list.push({ ref: compoundRuleName(rule, node.capture) });
+      else {
+        let base = node.expr;
+        while (base && (base.test !== undefined || base.primary)) base = base.expr ?? base.primary;
+        const choices = base?.choice ?? [base];
+        for (const choice of choices) {
+          let inner = choice;
+          while (inner && (inner.test !== undefined || inner.primary || inner.capture !== undefined && inner.expr)) inner = inner.expr ?? inner.primary;
+          if (inner?.ref !== undefined) list.push(elidable && /^[A-Z_]/.test(inner.ref) ? { ref: inner.ref, omittedDefault: true } : { ref: inner.ref });
+          else if (inner?.call !== undefined || inner?.splice !== undefined || inner?.param !== undefined) list.push(inner);
+          else if (inner?.literal !== undefined || inner?.range !== undefined || inner?.wildcard !== undefined) list.push({ leaf: true });
+          else list.push({ unknown: true });
+        }
+      }
+    }
+    const nested = node.elidable && node.default && !(node.default.string === "") ? true : node.elidable ? false : elidable;
+    for (const [key, value] of Object.entries(node)) if (value && typeof value === "object") collectCaptureTargets(value, targets, rule, key === "optional" ? nested : elidable);
+  }
+
+  /** @param {any} node */
+  function isSingleSymbol(node) {
+    if (node.capture !== undefined) return isSingleSymbol(node.expr);
+    if (node.choice) return node.choice.every(isSingleSymbol);
+    return SYMBOL_KEYS.some(key => Object.hasOwn(node, key)) && !node.optional && !node.repeat;
+  }
+
+
+  /** The placeholder of a constant whose value the recognizer cannot hold. */
+  const OPAQUE = Object.freeze({ string: "" });
+  /**
+   * The recognizer methods that cannot fail where their operands cannot. A
+   * split is safe only with a written delimiter that is not empty. Every
+   * other method and every call is unsafe to erase (docs/engine.md, "Static
+   * evaluation").
+   */
+  const SAFE_METHODS = new Set(["has", "has-value", "keys", "flags", "classes", "select", "join", "ngrams", "union", "length", "overlaps"]);
+
+  /**
+   * Whether the evaluation of a recognizer form cannot fail and has no
+   * effect, so that a fold can erase it.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function foldSafe(node) {
+    if (!node || typeof node !== "object") return true;
+    if (Array.isArray(node)) return node.every(foldSafe);
+    if (node.op !== undefined) return SAFE_OPERATORS.has(node.op) && foldSafe(node.left) && foldSafe(node.right);
+    if (node.method !== undefined) {
+      if (node.method === "split") {
+        const delimiter = node.args?.[0];
+        if (typeof delimiter?.string !== "string" || delimiter.string === "") return false;
+      } else if (!SAFE_METHODS.has(node.method)) return false;
+      return foldSafe(node.receiver) && foldSafe(node.args ?? []);
+    }
+    // Each other record is safe only by a form that the list names, with
+    // the members that hold its operands. A constant reference, a call and
+    // a record of an unknown form need a proof that the fold does not have.
+    const form = [...SAFE_FORMS.keys()].find(key => key in node);
+    if (form === undefined) return false;
+    return /** @type {string[]} */ (SAFE_FORMS.get(form)).every(member => foldSafe(node[member]));
+  }
+
+  /** The comparisons of the recognizer, which take typed operands and cannot fail. */
+  const SAFE_OPERATORS = new Set(["=", "≠", "∈", "∉", "⊆", "⊈", "<", "≤", ">", "≥"]);
+
+  /**
+   * The forms of recognizer records whose evaluation cannot fail and has no
+   * effect, by the member that names each form, with the members that hold
+   * their operands.
+   * @type {Map<string, string[]>}
+   */
+  const SAFE_FORMS = new Map([
+    ["constant", []], ["string", []], ["integer", []], ["tag", []], ["emptySet", []], ["set", []], ["capture", []],
+    ["all", ["all"]], ["any", ["any"]], ["not", ["not"]], ["if", ["if", "then", "else"]], ["nonempty", ["nonempty"]],
+    ["union", ["union"]], ["intersection", ["intersection"]], ["difference", ["difference"]], ["concat", ["concat"]],
+  ]);
+
+  /**
+   * A conjunction or a disjunction with its constant parts folded in their
+   * order (docs/engine.md, "Static evaluation"). The parts after a decisive
+   * part do not run, and a part that decides nothing goes. The parts before
+   * a decisive part run first, so they stay up to the last one that can
+   * fail, since an earlier part can stop the operation before it.
+   * @param {"all" | "any"} key
+   * @param {any[]} parts
+   * @param {any} [base] the other fields of the written form
+   * @returns {any}
+   */
+  function orderedFold(key, parts, base = {}) {
+    const [unit, zero] = key === "all" ? [DOM_TRUE, DOM_FALSE] : [DOM_FALSE, DOM_TRUE];
+    const decisive = parts.indexOf(zero);
+    const reached = (decisive < 0 ? parts : parts.slice(0, decisive)).filter(part => part !== unit);
+    if (decisive >= 0) {
+      let last = -1;
+      reached.forEach((part, index) => {
+        if (!foldSafe(part)) last = index;
+      });
+      return last < 0 ? zero : { ...base, [key]: [...reached.slice(0, last + 1), key === "all" ? REACHED_FALSE : REACHED_TRUE] };
+    }
+    return reached.length === 0 ? unit : reached.length === 1 ? reached[0] : { ...base, [key]: reached };
+  }
+
+  /**
+   * An implication with its constant parts folded: the antecedent runs first,
+   * so one that can fail stays before a consequent that holds.
+   * @param {any} test the folded antecedent
+   * @param {() => any} consequent the folded consequent, which runs only where the antecedent can hold
+   * @param {any} [base] the other fields of the written form
+   * @returns {any}
+   */
+  function orderedImplication(test, consequent, base = {}) {
+    if (test === DOM_FALSE) return DOM_TRUE;
+    const then = consequent();
+    if (test === DOM_TRUE) return then;
+    if (then === DOM_TRUE) return foldSafe(test) ? DOM_TRUE : { ...base, if: test, then: REACHED_TRUE };
+    return { ...base, if: test, then };
+  }
+
+  // The truth values that a fold keeps after a reached part that can fail.
+  // The recognizer folds a truth constant away together with the parts
+  // before it, so these are comparisons that hold or fail on their own.
+  const REACHED_TRUE = Object.freeze({ op: "=", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
+  const REACHED_FALSE = Object.freeze({ op: "≠", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
+
+  // The data of a constant that waits for the invocation: it reads $INPUTS
+  // or a gate (docs/engine.md, "Static evaluation").
+  const STAGED = Symbol("staged");
+
+  /**
+   * The placeholder of a constant version that waits for the invocation: the
+   * placeholder of its kind, with a string that is not empty.
+   * @param {any} placeholder
+   */
+  function stagedPlaceholder(placeholder) {
+    return placeholder.string === "" ? { string: "\uE000" } : placeholder;
+  }
+
+  /** The pattern set that matches nothing. */
+  const EMPTY_PATTERN = Object.freeze({ empty: true });
+
+  /**
+   * One pattern of the recognizer for a set of patterns, or EMPTY_PATTERN.
+   * A union and an intersection are flat in the recognizer, so a nested one
+   * of the same kind joins its parent.
+   * @param {any} node
+   * @returns {any}
+   */
+  function patternSet(node) {
+    if (node.pattern !== undefined) return withoutTestPositions(node.pattern);
+    // A constant inside a pattern of the recognizer is a constant atom, with
+    // its place for the error of an undefined constant.
+    if (node.const !== undefined) return { constant: node.const, ...(node.at ? { at: node.at } : {}) };
+    if (node.emptySet) return EMPTY_PATTERN;
+    if (node.difference) {
+      const [left, right] = node.difference.map(patternSet);
+      if (left === EMPTY_PATTERN || right === EMPTY_PATTERN) return left;
+      return { difference: [left, right] };
+    }
+    const kind = node.union ? "union" : "intersection";
+    const parts = [];
+    for (const item of node[kind].map(patternSet)) {
+      if (item === EMPTY_PATTERN) {
+        if (kind === "intersection") return EMPTY_PATTERN;
+        continue;
+      }
+      for (const part of item[kind] ?? [item]) parts.push(part);
+    }
+    if (!parts.length) return EMPTY_PATTERN;
+    return parts.length === 1 ? parts[0] : { [kind]: parts };
+  }
+
+  /**
+   * Whether a body is one plain symbol, which gives its bag to a node with no
+   * term (stage.js, isPlainSymbol).
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function plainBody(node) {
+    if (node.capture !== undefined && node.expr) return plainBody(node.expr);
+    if (node.choice) return node.choice.every(plainBody);
+    if (node.test !== undefined) return plainBody(node.expr);
+    return SYMBOL_KEYS.some(key => Object.hasOwn(node, key));
+  }
+
+  /**
+   * A capture name that no capture of the rule uses.
+   * @param {string} base
+   * @param {Map<string, any>} used
+   */
+  function uniqueCapture(base, used) {
+    let name = base;
+    while (used.has(name)) name += "_";
+    return name;
+  }
+
+  /**
+   * Whether an expression is the join of the input values of `$`.
+   * @param {any} value
+   */
+  function isOwnInputJoin(value) {
+    return value?.method === "join" && !value.args.length && value.receiver?.map?.method === "tokens" &&
+      value.receiver.by?.property === "value" && value.receiver.map.receiver?.method === "span" && value.receiver.map.receiver.receiver?.capture === "";
+  }
+
+  /**
+   * Whether a lowered term reads a query, which a status cannot wait for.
+   * @param {any} term
+   */
+  function readsQuery(term) {
+    const stack = [term];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if (["parse", "error-free", "followed-by", "preceded-by"].includes(node.method)) return true;
+      for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
+    }
+    return false;
+  }
+
+  /**
+   * The rules, templates and parameters that a body reads as symbols. A
+   * parameter of a template is named `@template:param`.
+   * @param {any} body
+   * @param {string} [template] the template whose parameters the body names
+   * @returns {string[]}
+   */
+  function bodySymbols(body, template) {
+    /** @type {Set<string>} */
+    const names = new Set();
+    const stack = [body];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if (typeof node.ref === "string" && !/^[A-Z_]/.test(node.ref)) names.add(node.ref);
+      if (typeof node.call === "string") names.add(node.call);
+      if (typeof node.param === "string" && template !== undefined) names.add(`@${template}:${node.param}`);
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
+    }
+    return [...names];
+  }
+
+  /**
+   * The captures that a written part reads and that no function of the part
+   * binds.
+   * @param {any} node
+   * @param {Set<string>} [bound]
+   * @param {Set<string>} [into]
+   * @returns {Set<string>}
+   */
+  function freeCaptures(node, bound = new Set(), into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) freeCaptures(item, bound, into);
+      return into;
+    }
+    if (typeof node.capture === "string" && !bound.has(node.capture)) into.add(node.capture);
+    const inner = node.lambda !== undefined && node.lambda !== "" ? new Set([...bound, node.lambda]) : bound;
+    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") freeCaptures(value, inner, into);
+    return into;
+  }
+
+  /** How a message names each written form of a constant. */
+  const FORM_NAMES = /** @type {Record<string, string>} */ ({ string: "a string", strings: "a list of strings", keys: "a key set", pattern: "a pattern" });
+
+  /**
+   * The placeholder of a constant version whose value specialization gives,
+   * of the kind of its written form. A string placeholder is not empty, since
+   * the recognizer checks a constant delimiter.
+   * @param {string} form
+   * @returns {any}
+   */
+  function placeholderOf(form) {
+    if (form === "keys") return { tag: WRITTEN };
+    if (form === "strings") return setOf([{ string: "" }]);
+    return { string: "" };
+  }
+
+  /**
+   * The value record of the version of a constant that a read selects, with
+   * each alias followed to its value: the version before a version for a
+   * read of its own name inside it, and the final version otherwise. Null
+   * for a missing or cyclic name.
+   * @param {string} name
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {{name: string, index: number} | null} [self] the version that holds the read
+   * @returns {any}
+   */
+  function followConstant(name, constants, self = null) {
+    const seen = new Set();
+    let site = self;
+    let current = name;
+    for (;;) {
+      const versions = constants.get(current);
+      if (!versions?.length) return null;
+      const index = site?.name === current ? site.index - 1 : versions.length - 1;
+      if (index < 0) return null;
+      const key = `${current}#${index}`;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      const value = versions[index].record.value;
+      if (value?.const === undefined) return value;
+      site = { name: current, index };
+      current = value.const;
+    }
+  }
+
+  /**
+   * The written form of a value: "string", "strings" for a list, "keys" for
+   * a key set, "pattern", or "other" for a form that the recognizer cannot
+   * hold, such as a function, a number or a conditional of two forms. A
+   * constant has the form of the version that the read selects. The form
+   * reads only the written expressions, never a value.
+   * @param {any} node
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {{name: string, index: number} | null} [self]
+   * @param {Set<string>} [seen]
+   * @returns {"string" | "strings" | "keys" | "pattern" | "other"}
+   */
+  function formOf(node, constants, self = null, seen = new Set()) {
+    if (!node || typeof node !== "object") return "other";
+    if (node.string !== undefined || Array.isArray(node.concat)) return "string";
+    if (node.pattern !== undefined || node.emptySet || isPatternSet(node)) return "pattern";
+    if (Array.isArray(node.list)) return "strings";
+    if (Array.isArray(node.bag) || node.inputs) return "keys";
+    const operands = node.union ?? node.intersection ?? node.difference;
+    if (Array.isArray(operands)) {
+      const first = formOf(operands[0], constants, self, seen);
+      if (node.difference && first === "strings") return "strings";
+      return operands.every((/** @type {any} */ operand) => formOf(operand, constants, self, seen) === first) ? first : "other";
+    }
+    if (["keys", "flags", "classes", "select", "classify"].includes(node.method)) return "keys";
+    if (node.method === "union" && node.receiver?.map === undefined) return "keys";
+    if (node.method === "split" || node.method === "ngrams") return "strings";
+    if (node.method === "join" || node.method === "source-text" || node.method === "decomposed-source-text") return "string";
+    if (node.if !== undefined && node.else !== undefined) {
+      const then = formOf(node.then, constants, self, seen);
+      return formOf(node.else, constants, self, seen) === then ? then : "other";
+    }
+    if (node.const !== undefined) {
+      if (node.const === "INPUTS") return "keys";
+      const versions = constants.get(node.const);
+      if (!versions?.length) return "other";
+      const index = self?.name === node.const ? /** @type {any} */ (self).index - 1 : versions.length - 1;
+      const key = `${node.const}#${index}`;
+      // A cycle is on the path of the read, not across sibling operands.
+      if (index < 0 || seen.has(key)) return "other";
+      return formOf(versions[index].record.value, constants, { name: node.const, index }, new Set([...seen, key]));
+    }
+    return "other";
+  }
+
+  /**
+   * The string of a written string, or of a concatenation of written
+   * strings, or undefined.
+   * @param {any} node
+   * @returns {string | undefined}
+   */
+  function literalString(node) {
+    if (!node || typeof node !== "object") return undefined;
+    if (typeof node.string === "string") return node.string;
+    if (!Array.isArray(node.concat)) return undefined;
+    const parts = node.concat.map(literalString);
+    return parts.every((/** @type {any} */ part) => typeof part === "string") ? parts.join("") : undefined;
+  }
+
+  /**
+   * The strings of a written list of written strings, with each list splat
+   * of such a list or of a constant whose version is one in place, or null.
+   * An item under a gate or a guard is no written item.
+   * @param {any} node
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {{name: string, index: number} | null} [self]
+   * @returns {string[] | null}
+   */
+  function literalStringList(node, constants, self = null) {
+    if (node?.const !== undefined) {
+      const value = followConstant(node.const, constants, self);
+      return value ? literalStringList(value, constants, null) : null;
+    }
+    if (!Array.isArray(node?.list)) return null;
+    /** @type {string[]} */
+    const strings = [];
+    for (const item of node.list) {
+      if (item.gates?.length || item.guard) return null;
+      if (item.kind === "splat") {
+        const inner = literalStringList(item.value, constants, self);
+        if (!inner) return null;
+        strings.push(...inner);
+        continue;
+      }
+      const text = literalString(item.value);
+      if (text === undefined) return null;
+      strings.push(text);
+    }
+    return strings;
+  }
+
+  /**
+   * The keys of a written key set: bare entries with no gate or guard, and
+   * splats of such sets, or null. With visibleOnly, a key that is not
+   * visible gives null too.
+   * @param {any} node
+   * @param {boolean} [visibleOnly]
+   * @returns {string[] | null}
+   */
+  function literalKeys(node, visibleOnly = true) {
+    if (!Array.isArray(node?.bag)) return null;
+    /** @type {string[]} */
+    const keys = [];
+    for (const entry of node.bag) {
+      if (entry.gates.length || entry.guard) return null;
+      if (entry.kind === "bare") {
+        if (visibleOnly && !isVisibleKey(entry.key)) return null;
+        keys.push(entry.key);
+      } else if (entry.kind === "splat") {
+        const inner = literalKeys(entry.value, visibleOnly);
+        if (!inner) return null;
+        keys.push(...inner);
+      } else return null;
+    }
+    return [...new Set(keys)];
+  }
+
+  /**
+   * Whether an expression reads a constant or calls a function of that name.
+   * @param {any} node
+   * @param {string} name
+   */
+  function callsOrReads(node, name) {
+    /** @type {any[]} */
+    const pending = [node];
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object") continue;
+      if (!Array.isArray(item) && (item.const === name || item.apply === name)) return true;
+      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
+    }
+    return false;
+  }
+
   // ---- format50/static.js
   // The static evaluator of format 50 expressions. It is the one place that
   // follows a name of a constant or a function for the loader, the bridge and
@@ -34073,3907 +38026,6 @@
     return state.via ?? { document: state.document, at: state.at };
   }
 
-  // ---- format50/bridge.js
-  // The format 50 loader recognizes a stage with the format 49 recognizer.
-  // This module lowers one DOM 50 document to the records that the recognizer
-  // reads. Recognition sees the visible keys of a bag as tags, the certified
-  // rule values as strings, and the conditions as format 49 conditions. Bags,
-  // emission and results stay in the format 50 modules.
-
-
-
-
-
-
-
-
-
-
-
-  // A condition that never holds, in a form that the recognizer reads in a
-  // written document.
-  const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
-
-  /**
-   * The capture name that marks a primary without a written label. The
-   * bridge adds underscores until no capture of the rule has the name.
-   */
-  const PRIMARY_CAPTURE = "primary_";
-
-  const SYMBOL_KEYS = ["ref", "call", "param", "literal", "range", "wildcard", "splice", "test"];
-  const SPAN_READS = new Set([
-    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens",
-    "starts-input", "ends-input", "source-text", "decomposed-source-text",
-    "without-elision", "without-elision-except", "followed-by", "preceded-by", "parse", "error-free",
-  ]);
-
-  /**
-   * A visible key: a capitalized key or an engine key.
-   * @param {any} key
-   */
-  function isVisibleKey(key) {
-    return /^[A-Z_]/.test(key);
-  }
-
-  /**
-   * The format 49 records of one DOM 50 document, for recognition.
-   * @param {any} dom a valid DOM 50
-   * @param {string} path the document
-   * @returns {any} a DOM 49 with the extra members `format50` and `origins`
-   * @param {any} origins
-   * @param {HiddenKeys} [hidden] the hidden keys of the stages of the document,
-   * where they are not those of the document alone
-   * @param {StageContext} [stage] the stitched stage that the document is lowered in
-   */
-  function bridgeDocument(dom, path, origins, hidden, stage) {
-    return new Bridge(dom, path, origins, hidden, stage).document();
-  }
-
-  /**
-   * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null}} StageContext
-   * The stitched stage that a document is lowered in (docs/engine.md, "Static evaluation"):
-   * its one static evaluator, the version of each constant record, and how
-   * the final stage defaults write value (loader.js, defaultsForm).
-   */
-
-  /** The names of the reads of values and of the suppliers of statuses, unique in a run. */
-  let valueNames = 0;
-
-  /**
-   * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>, instances?: Set<string>}} HiddenKeys
-   * The keys that are not visible and that recognizer tests read, with the
-   * finite set of values of each key that has one. `roots` gives, for `value`
-   * and `image`, the rules at the root of a forest whose predicate reads that
-   * key of the root.
-   */
-
-  class Bridge {
-    /**
-     * @param {any} dom
-     * @param {any} path
-     * @param {any} origins
-     * @param {HiddenKeys} [stageHidden]
-     * @param {StageContext} [stage] the stitched stage, which every fold reads
-     */
-    constructor(dom, path, origins, stageHidden, stage) {
-      this.dom = dom;
-      this.path = path;
-      this.origins = origins;
-      this.stageHidden = stageHidden;
-      /** @type {StageContext} */
-      this.stage = stage ?? documentStage(dom, path);
-      /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
-      this.classifierReads = new Map();
-      /** @type {Map<string, Set<any>>} the written records that read each of those constants */
-      this.classifierReaders = new Map();
-      /** @type {any} the written record that the bridge lowers */
-      this.reader = null;
-      /** @type {HiddenKeys} the hidden keys that recognizer tests read */
-      this.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
-      /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
-      this.forestRootRule = undefined;
-      /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
-      this.rootValueReads = undefined;
-      /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
-      this.failures50 = new Map();
-      /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
-      this.dormant = false;
-      /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
-      this.bodies = undefined;
-      /** @type {Set<string>} the compound labels of the rule being lowered */
-      this.compounds = new Set();
-      /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
-      this.untranslated = new Map();
-      /** @type {GencmuError[]} the conditions that the recognizer cannot test */
-      this.deferred = [];
-      /** @type {Set<string>} the rules whose keys a recognizer test reads */
-      this.keyReaders = new Set();
-      /** @type {{capture: string, rule: string}[]} the compound bindings whose keys a recognizer test reads */
-      this.compoundKeyReads = [];
-      // The rules whose keys flow into the keys of each rule, through its
-      // primary or its sole symbol.
-      /** @type {Map<string, Set<string>>} */
-      this.tagSources = new Map();
-      // The parameters of each template of this document, and the names that
-      // the actuals of each call bind, by template. A key read through a
-      // parameter of a template reads the rules of its actuals.
-      /** @type {{template: string, actuals: string[][]}[]} */
-      this.templateCalls = [];
-      /** @type {Map<string, Set<string>>} */
-      this.captureRules = new Map();
-      /** @type {any[]} the instance bindings of the document, with their format 50 calls */
-      this.instances50 = [];
-      /** @type {Set<string>} the constants that the recognizer gets a placeholder for */
-      this.opaque = new Set();
-      // The first recognizer read of each constant. A read fails at load where
-      // any document of the stage gives the constant only a placeholder.
-      /** @type {Map<string, GencmuError>} */
-      this.constantReads = new Map();
-      // The keys with no finite domain that some write cannot give a value tag
-      // in recognition, and the first read of each such key. The loader fails
-      // on a read of a key that a write of the stage cannot tag.
-      /** @type {Set<string>} */
-      this.untaggedPayloads = new Set();
-      /** @type {Map<string, GencmuError>} */
-      this.nativeReads = new Map();
-      // The reads that enumerate the values of a payload key. The loader
-      // refuses each where the stage input can carry the key with a payload.
-      /** @type {{key: string, at: any}[]} */
-      this.domainReads = [];
-      // The reads of the value of a node that recognition makes, with the
-      // symbols that the receiver can bind. Each needs the certificate of
-      // every such symbol (observations.js, "certified-value"). A read inside
-      // a tag term counts where a recognizer test reads that rule's keys.
-      /** @type {{targets: any[], shown: string, at: any, term: string | null, template?: string}[]} */
-      this.valueReads = [];
-      /** @type {{rule: string, copy: any, choice: any, sole: string | null, wrap: boolean, symbols: string[]}[]} the value status of each alternative, which the loader gives the rules that an early read reaches */
-      this.valueStatuses = [];
-      /** @type {Map<string, {shown: string, document: string, at: any}>} each early or stored read of a value, by its name */
-      this.reads50 = new Map();
-      /** @type {Map<string, string>} each supplier of a value status, by its name */
-      this.suppliers50 = new Map();
-      /** @type {string | undefined} the template being lowered */
-      this.currentTemplate = undefined;
-      /** @type {WeakSet<object>} the reads handed to the recognizer that have a row of the table */
-      this.observed = new WeakSet();
-      /** @type {Map<string, any[]>} the symbols that each capture of the rule in hand binds */
-      this.captureTargets = new Map();
-      /** @type {string | null} the rule whose tag term is being lowered */
-      this.inTagTerm = null;
-      // The constants that the definition of each constant refers to. A read
-      // of a constant reads them too.
-      /** @type {Map<string, Set<string>>} */
-      this.constantDeps = new Map();
-      /** @type {string | null} */
-      this.defining = null;
-      /** @type {import("./versions.js").VersionSite | null} the version of the constant being lowered */
-      this.definingSite = null;
-      /** @type {Map<string, string>} the symbol of each capture of the rule in hand */
-      this.captureSymbols = new Map();
-    }
-
-    // The written calls by their site, for the names of their instances.
-    /** @param {any} call */
-    registerCall(call) {
-      this.noteCall(call);
-      if (call.at) this.origins.set(`call:${this.path}#${call.at[0]}:${call.at[1]}`, call);
-    }
-
-    // Each bridged record names its format 50 record, so that the stage can
-    // find it after stitching copies the record.
-    /** @param {any} record */
-    origin(record) {
-      const id = `${this.path}#${this.origins.size}`;
-      this.origins.set(id, { ...record, document: this.path });
-      return id;
-    }
-
-    /**
-     * @param {any} description
-     * @param {any} at
-     * @returns {never}
-     */
-    fail(description, at) {
-      throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${description}`,
-        { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) }));
-    }
-
-    document() {
-      return this.lowerDocument();
-    }
-
-    /** The static evaluator of the stitched stage. */
-    get evaluator() {
-      return this.stage.evaluator;
-    }
-
-    /** The environment of a fold: the version of the constant being lowered. */
-    foldEnv() {
-      return { self: this.definingSite, document: this.path };
-    }
-
-    lowerDocument() {
-      this.hidden = this.stageHidden ?? hiddenKeys([this.dom]);
-      const constants = [];
-      // The stage reads each constant through its format 50 record. The
-      // recognizer gets a placeholder for each one, with its value where a
-      // condition or a filter reads it.
-      // Each version of a constant in this document gets a placeholder of
-      // one kind, so that the recognizer sees no change of type.
-      // The kind is the type that the form of the value gives: a key set, a
-      // list of strings, a pattern or a string. {B} and $E ∖ {B} are both key
-      // sets, though their recognizer forms differ.
-      const kinds = new Map();
-      for (const constant of this.dom.constants) {
-        const data = this.reading(constant, () => this.definitionData(constant));
-        if (data === OPAQUE) this.opaque.add(constant.name);
-        const kind = this.formKind(constant.value, this.stage.siteOf(constant));
-        kinds.set(constant.name, kinds.has(constant.name) && kinds.get(constant.name) !== kind ? "mixed" : kind);
-      }
-      for (const constant of this.dom.constants) {
-        if (constant.name === "INPUTS") throw new GencmuError("grammar", "a grammar cannot define $INPUTS", { document: this.path, line: constant.at[0], column: constant.at[1] });
-        if (kinds.get(constant.name) === "mixed") this.opaque.add(constant.name);
-        const data = kinds.get(constant.name) === "mixed" ? OPAQUE : this.reading(constant, () => this.definitionData(constant));
-        // A version that waits for the invocation names its site, so that the
-        // stage can give it its exact value.
-        const origin50 = this.origin({ constant, ...(data === STAGED ? { staged: this.stage.siteOf(constant) } : {}) });
-        // The loader refuses every recognizer read of a constant with a
-        // placeholder, so only the type of the placeholder matters. A
-        // redefinition names the version before it, which keeps its type. A
-        // definition takes the type of the form of its value. A version that
-        // waits gets the placeholder of its kind, with a string that is not
-        // empty, since the recognizer checks a constant delimiter at load. A
-        // redefinition that waits names the version before it too.
-        const value = data === STAGED ? (constant.op === "redefine" ? { const: constant.name, at: constant.at } : stagedPlaceholder(this.placeholder(constant.value))) : data !== OPAQUE ? data : constant.op === "redefine" ? { const: constant.name, at: constant.at } : this.placeholder(constant.value);
-        constants.push({ name: constant.name, op: constant.op, value, at: constant.at, origin50 });
-      }
-      return {
-        format: 49,
-        rules: this.dom.rules.map((/** @type {any} */ rule) => this.reading(rule, () => this.rule(rule))),
-        directives: this.dom.directives.map((/** @type {any} */ directive) => this.reading(directive, () => this.directive(directive))),
-        constants,
-        // The recognizer reads each classifier through the index of its
-        // effective table, which the stage builds for each parse
-        // (stage.js, classifiersFor). The declaration only names it.
-        // Each declaration names the records that read it, so that a stage
-        // declares only the classifiers that its own records read. The name
-        // is not enumerable, so the readers of format 49 do not see it.
-        classifiers: [...this.classifierReads].map(([name, at]) => Object.defineProperty({ name: classifierName(name), entries: [], at }, "readers50",
-          { value: this.classifierReaders.get(name) ?? new Set() })),
-        implications: [],
-        untranslated: this.untranslated,
-        deferred: this.deferred,
-        keyReaders: this.keyReaders,
-        compoundKeyReads: this.compoundKeyReads,
-        tagSources: this.tagSources,
-        templateCalls: this.templateCalls,
-        opaque: this.opaque,
-        constantDeps: this.constantDeps,
-        definedConstants: new Set(this.dom.constants.map((/** @type {any} */ constant) => constant.name)),
-        constantReads: this.constantReads,
-        untaggedPayloads: this.untaggedPayloads,
-        nativeReads: this.nativeReads,
-        domainReads: this.domainReads.map(read => ({ ...read, document: this.path })),
-        valueReads: this.valueReads.map(read => ({ ...read, document: this.path })),
-        valueStatuses: this.valueStatuses,
-        failures50: this.failures50,
-        domains: this.hidden.domains,
-        reads50: this.reads50,
-        suppliers50: this.suppliers50,
-        instances50: this.instances50,
-      };
-    }
-
-    /** @param {any} value */
-    data(value) {
-      if (value.string !== undefined) return { string: value.string };
-      // A pattern constant holds its pattern, with its constants as atoms.
-      if (value.pattern !== undefined) return { pattern: this.pattern(value.pattern) };
-      if (isPatternSet(value)) {
-        const pattern = patternSet(value);
-        this.notePatternReaders(pattern);
-        if (pattern !== EMPTY_PATTERN) return { pattern };
-      }
-      // A value built from other constants keeps its references, and the
-      // recognizer reads the final version of each in the stage. A later
-      // document can redefine any of them (notation, "Constants": every other
-      // reference selects the final stitched version). A constant cannot hold
-      // the bare empty set, whose kind is not given.
-      if (mentionsConstant(value)) {
-        const term = this.setTerm(value, "keys") ?? this.setTerm(value, "strings") ?? this.stringData(value);
-        if (term && !term.emptySet) return term;
-      }
-      // A closed concatenation folds to its string.
-      const folded = closedConcat(value, this.evaluator, this.foldEnv());
-      if (folded !== undefined) return { string: folded };
-      // A list of strings, with its splats in place (docs/notation.md, "Lists, functions and numbers").
-      const strings = closedStringList(value, this.evaluator, this.foldEnv());
-      if (strings?.length) return setOf(strings.map(text => ({ string: text })));
-      // A key set of visible keys holds its tags.
-      const keys = keySetKeys(value, this.evaluator, this.foldEnv());
-      if (keys?.length) return keys.length === 1 ? { tag: keys[0] } : { union: keys.map((/** @type {any} */ key) => ({ tag: key })) };
-      // A closed set with no item, such as {A} ∖ {A}, keeps its written form,
-      // which gives the recognizer its kind.
-      const empty = this.setTerm(value, "keys") ?? this.setTerm(value, "strings");
-      if (empty && !empty.emptySet) return empty;
-      // The recognizer reads only strings, lists of strings, patterns and key
-      // sets from a constant. Any other constant gets a placeholder, and a
-      // recognizer read of it fails at load.
-      return OPAQUE;
-    }
-
-    /**
-     * The lowered form of a closed part, which the recognizer evaluates only
-     * where the stage cannot evaluate the part early. Its lowering leaves no
-     * record in the document, since the recognizer reads the form only then.
-     * A form whose lowering records anything but constant reads is dropped.
-     * The reads go with the form, and the loader drops a form that reads a
-     * constant with a placeholder (loader.js).
-     * @param {any} node
-     * @returns {{lowered: any, reads: string[]}}
-     */
-    closedFallback(node) {
-      const before = this.snapshot();
-      const reads = this.constantReads;
-      this.constantReads = new Map();
-      let lowered = null;
-      this.loweringClosed = true;
-      try {
-        lowered = this.truth(node);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-      } finally {
-        this.loweringClosed = false;
-      }
-      const fallbackReads = [...this.constantReads.keys()];
-      this.constantReads = reads;
-      if (JSON.stringify(this.records()) !== JSON.stringify(before.sizes)) {
-        this.restoreRecords(before);
-        return { lowered: null, reads: [] };
-      }
-      return { lowered, reads: fallbackReads };
-    }
-
-    /**
-     * A snapshot of the records of the document, for a lowering whose form
-     * the recognizer does not read, or reads only in part (restoreRecords).
-     */
-    snapshot() {
-      return { sizes: this.records(), constantReads: this.constantReads.size, nested: this.nestedRecords() };
-    }
-
-    /**
-     * The size of each record that lowering adds to, other than the constant
-     * reads: each grows only.
-     */
-    records() {
-      const nested = (/** @type {Map<any, any>} */ map) => [...map.values()].reduce((total, value) => total + (value?.size ?? value?.length ?? 1), map.size);
-      return [this.classifierReads.size, this.untranslated.size, this.deferred.length, this.keyReaders.size, this.compoundKeyReads.length,
-        nested(this.tagSources), this.templateCalls.length, nested(this.captureRules), this.untaggedPayloads.size,
-        this.nativeReads.size, this.domainReads.length, this.valueReads.length, this.hidden.demanded.size, nested(this.hidden.domains), nested(this.hidden.roots)];
-    }
-
-    /**
-     * Copies of the records whose values are collections.
-     * @returns {[Map<any, any>, Map<any, any>][]}
-     */
-    nestedRecords() {
-      const copy = (/** @type {any} */ value) => value instanceof Set ? new Set(value) : Array.isArray(value) ? [...value] : value;
-      return [this.tagSources, this.captureRules, this.hidden.domains, this.hidden.roots]
-        .map(map => [map, new Map([...map].map(([key, value]) => [key, copy(value)]))]);
-    }
-
-    /**
-     * Takes back what a lowering added to the records since a snapshot. The
-     * records grow in insertion order. With readsOnly, only the records of
-     * reads in recognition go: of constants, values, payloads and keys. A
-     * lowered form that the recognizer keeps for its own checks keeps the
-     * other records, such as the classifiers that it names.
-     * @param {{sizes: number[], constantReads: number, nested: [Map<any, any>, Map<any, any>][]}} snapshot
-     * @param {{readsOnly?: boolean}} [options]
-     */
-    restoreRecords(snapshot, options = {}) {
-      const [classifierReads, untranslated, deferred, keyReaders, compoundKeyReads, , templateCalls, , untaggedPayloads,
-        nativeReads, domainReads, valueReads, demanded] = snapshot.sizes;
-      const keep = (/** @type {Map<any, any> | Set<any>} */ collection, /** @type {number} */ size) => {
-        for (const key of [...collection.keys()].slice(size)) collection.delete(key);
-      };
-      keep(this.constantReads, snapshot.constantReads);
-      keep(this.nativeReads, nativeReads);
-      keep(this.untaggedPayloads, untaggedPayloads);
-      keep(this.keyReaders, keyReaders);
-      this.compoundKeyReads.length = compoundKeyReads;
-      this.domainReads.length = domainReads;
-      this.valueReads.length = valueReads;
-      if (options.readsOnly) return;
-      keep(this.classifierReads, classifierReads);
-      keep(this.untranslated, untranslated);
-      this.deferred.length = deferred;
-      this.templateCalls.length = templateCalls;
-      keep(this.hidden.demanded, demanded);
-      for (const [map, copy] of snapshot.nested) {
-        map.clear();
-        for (const [key, value] of copy) map.set(key, value);
-      }
-    }
-
-    /**
-     * A recognizer read of a constant, which fails where the constant has a
-     * placeholder only.
-     * @param {any} node
-     */
-    constantRead(node) {
-      this.noteConstantRead(node.const, node.at);
-      return { const: node.const, ...(node.at ? { at: node.at } : {}) };
-    }
-
-    /**
-     * The recognizer's string of a concatenation or a constant reference,
-     * with its constants as references, or null.
-     * @param {any} value
-     */
-    stringData(value) {
-      if (!Array.isArray(value.concat) && value.const === undefined) return null;
-      // The engine gives $INPUTS to the stage, and the recognizer has no
-      // constant of that name.
-      if (mentionsConstant(value, "INPUTS")) return null;
-      try {
-        return this.string(value);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        return null;
-      }
-    }
-
-    /**
-     * A placeholder with the type of the form of a value: a key set, a list
-     * of strings, a pattern or a string. The recognizer never reads it.
-     * @param {any} value
-     * @returns {any}
-     */
-    placeholder(value) {
-      const kind = this.formKind(value);
-      if (kind === "keys") return { tag: WRITTEN };
-      if (kind === "strings") return setOf([{ string: "" }]);
-      if (kind === "pattern") return { pattern: { wildcard: true } };
-      return { string: "" };
-    }
-
-    /**
-     * The kind of value of an expression, as the static evaluator gives it
-     * (docs/engine.md, "Static evaluation"): a key set, a list, a pattern or
-     * a string. A value that can be a pattern set, as the empty set, is a
-     * pattern. A value of several other kinds is mixed, which the recognizer
-     * cannot hold, and a value whose kind the loader cannot tell is a string.
-     * A constant gives the kind of the version that its use selects. A proof
-     * past the step limit is a precise refusal.
-     * @param {any} value
-     * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the value
-     * @returns {"keys" | "strings" | "pattern" | "string" | "mixed"}
-     */
-    formKind(value, self = null) {
-      const kinds = new Set(this.evaluator.evaluate(value, { self, document: this.path }).map(possibility => possibility.kind));
-      kinds.delete("unknown");
-      if (kinds.has("pattern")) return "pattern";
-      if (kinds.size > 1) return "mixed";
-      if (kinds.has("bag")) return "keys";
-      if (kinds.has("list")) return "strings";
-      return "string";
-    }
-
-    /**
-     * The recognizer's value of a constant. A constant that the definition
-     * refers to is a dependency, and not a read.
-     * @param {any} constant
-     */
-    definitionData(constant) {
-      // A redefinition to the empty bag keeps the kind of the version before
-      // it, so the recognizer holds it as the empty key set.
-      if (constant.op === "redefine" && Array.isArray(constant.value.bag) && constant.value.bag.length === 0) return { emptySet: true };
-      this.defining = constant.name;
-      this.definingSite = this.stage.siteOf(constant);
-      try {
-        // Closed data has its exact stitched value, which the recognizer
-        // holds as a literal. Other data keeps its written form,
-        // with references to the final versions.
-        const value = constant.value;
-        if (value.pattern === undefined && !isPatternSet(value) && isClosedData(value)) {
-          const outcome = this.evaluator.exactOutcome(value, this.foldEnv());
-          // A value that reads $INPUTS or a gate waits for the invocation,
-          // which gives it its exact value (stage.js, grammarFor).
-          if (outcome.staged) return STAGED;
-          const exact = outcome.value ?? null;
-          // An empty set keeps its written form, which gives its kind.
-          if (exact && !isEmptyValue(exact)) return literalData(exact) ?? OPAQUE;
-        }
-        return this.data(value);
-      } finally {
-        this.defining = null;
-        this.definingSite = null;
-      }
-    }
-
-    /**
-     * The recognizer's term for a key set of visible keys or a list of
-     * strings, with its constants as references, or null. A splat of a
-     * constant and a set operation keep their operands.
-     * @param {any} value
-     * @param {"keys" | "strings"} kind
-     * @returns {any}
-     */
-    setTerm(value, kind) {
-      if (!value || typeof value !== "object") return null;
-      if (value.const !== undefined) {
-        // The engine gives $INPUTS to the stage, and the recognizer has no
-        // constant of that name.
-        if (value.const === "INPUTS") return null;
-        this.noteConstantRead(value.const, value.at);
-        return { const: value.const, ...(value.at ? { at: value.at } : {}) };
-      }
-      /** @type {any[]} */
-      const parts = [];
-      if (kind === "keys" && value.bag) {
-        for (const entry of value.bag) {
-          if (entry.gates.length || entry.guard) return null;
-          if (entry.kind === "bare" && isVisibleKey(entry.key)) parts.push({ tag: entry.key });
-          else if (entry.kind === "splat") {
-            const inner = this.setTerm(entry.value, kind);
-            if (!inner) return null;
-            parts.push(inner);
-          } else return null;
-        }
-        return parts.length === 0 ? { emptySet: true } : parts.length === 1 ? parts[0] : { union: parts };
-      }
-      if (kind === "keys" && (value.union || value.intersection || value.difference)) {
-        const op = value.union ? "union" : value.intersection ? "intersection" : "difference";
-        for (const operand of value[op]) {
-          const inner = this.setTerm(operand, kind);
-          if (!inner) return null;
-          parts.push(inner);
-        }
-        return { [op]: parts };
-      }
-      if (kind === "strings" && Array.isArray(value.list)) {
-        for (const item of value.list) {
-          if (item.gates?.length || item.guard) return null;
-          if (item.kind === "splat") {
-            const inner = this.setTerm(item.value, kind);
-            if (!inner) return null;
-            parts.push(inner);
-            continue;
-          }
-          // An item that names a constant keeps its reference, as a string
-          // operand of the union, so that it reads the final version.
-          if (item.value?.string === undefined && mentionsConstant(item.value)) {
-            const term = this.stringData(item.value);
-            if (!term) return null;
-            parts.push(term);
-            continue;
-          }
-          const text = item.value?.string ?? closedConcat(item.value, this.evaluator, this.foldEnv());
-          if (typeof text !== "string") return null;
-          parts.push({ string: text });
-        }
-        return parts.length === 1 && parts[0].const !== undefined ? parts[0] : setOf(parts);
-      }
-      return null;
-    }
-
-    /**
-     * Notes a fault that the loader reports once it has read the stage.
-     * @param {string} description
-     * @param {any} at
-     */
-    deferFault(description, at) {
-      try {
-        this.fail(description, at);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        this.deferred.push(error);
-      }
-    }
-
-    /**
-     * Notes a read of the run-time value tag of a payload.
-     * @param {string} key
-     * @param {any} at
-     */
-    noteNativeRead(key, at) {
-      if (this.nativeReads.has(key)) return;
-      try {
-        this.fail(`compare the payload ${key}, whose values are not known`, at);
-      } catch (error) {
-        this.nativeReads.set(key, /** @type {GencmuError} */ (error));
-      }
-    }
-
-    /**
-     * Notes a recognizer read of a constant. Every form that hands a constant
-     * to the recognizer notes it: a string, a key set, a requirement, a
-     * pattern and a template argument.
-     * @param {string} name
-     * @param {any} at
-     */
-    noteConstantRead(name, at) {
-      if (this.defining !== null) {
-        if (!this.constantDeps.has(this.defining)) this.constantDeps.set(this.defining, new Set());
-        this.constantDeps.get(this.defining)?.add(name);
-        return;
-      }
-      // The engine gives $INPUTS to the stage, and the recognizer has no
-      // constant of that name.
-      if (name === "INPUTS") this.fail("read $INPUTS, which the engine gives to the stage after recognition", at);
-      // The loader fails on the read once it knows every placeholder of the
-      // stage, so a read before a later version of this document counts too.
-      // A read in the tag term of a rule counts only where a recognizer test
-      // reads the keys of that rule, as an untranslated term does. The error
-      // names those rules, and a read outside a tag term names none.
-      const existing = this.constantReads.get(name);
-      const rules = /** @type {any} */ (existing)?.tagTerms;
-      if (existing && (!rules || this.inTagTerm === null)) {
-        if (rules) Object.defineProperty(existing, "tagTerms", { value: undefined, enumerable: false, configurable: true });
-        return;
-      }
-      if (existing) {
-        rules.add(this.inTagTerm);
-        return;
-      }
-      try {
-        this.fail(`read the constant $${name}, whose value it cannot hold`, at);
-      } catch (error) {
-        if (this.inTagTerm !== null) Object.defineProperty(error, "tagTerms", { value: new Set([this.inTagTerm]), enumerable: false, configurable: true });
-        this.constantReads.set(name, /** @type {GencmuError} */ (error));
-      }
-    }
-
-    /**
-     * Lowers a written record with that record as the reader of what it
-     * reads.
-     * @template T
-     * @param {any} record
-     * @param {() => T} run
-     * @returns {T}
-     */
-    reading(record, run) {
-      const before = this.reader;
-      this.reader = record;
-      try {
-        return run();
-      } finally {
-        this.reader = before;
-      }
-    }
-
-    /** @param {any} directive */
-    directive(directive) {
-      const copy = { ...directive };
-      // The pipeline evaluates the conditions of %features itself, so the
-      // recognizer gets the directive with no conditions. The extra member is
-      // not enumerable, so the readers of format 49, which walk every member
-      // of a record, do not see its format 50 records.
-      if (directive.conditions) {
-        copy.conditions = [];
-        Object.defineProperty(copy, "conditions50", { value: directive.conditions, enumerable: false });
-      }
-      if (directive.steps) copy.steps = directive.steps.map((/** @type {any} */ step) => step.pattern ? { ...step, pattern: this.pattern(step.pattern) } : step);
-      return copy;
-    }
-
-    /** @param {any} rule */
-    rule(rule) {
-      if (rule.instance) {
-        this.registerCall(rule.instance);
-        // The recognizer names an instance binding by the binding's place.
-        if (rule.at) this.origins.set(`call:${this.path}#${rule.at[0]}:${rule.at[1]}`, rule.instance);
-        this.addTagSource(rule.name, rule.instance.call);
-        // The stage checks read the format 50 actuals, which stay beside the
-        // document that the recognizer reads.
-        this.instances50.push({ name: rule.name, op: rule.op, at: rule.at, instance: rule.instance, conditions: [] });
-        return { ...rule, instance: { ...rule.instance, args: rule.instance.args.map((/** @type {any} */ arg) => this.argument(arg)) } };
-      }
-      /** @type {any} */
-      const copy = { name: rule.name, op: rule.op };
-      if (rule.params) copy.params = rule.params;
-      this.captureSymbols = new Map();
-      this.currentRule = rule.name;
-      this.currentTemplate = rule.params ? rule.name : undefined;
-      if (rule.args) copy.args = rule.args.map((/** @type {any} */ arg) => this.argument(arg));
-      // The captures that bind at most one node on every route of the rule.
-      this.atMostOne = new Set();
-      const counts = new Map();
-      // A compound label (docs/notation.md, "Captures") binds one node for each visit. Its
-      // operand lowers in place, so the label is transparent to recognition,
-      // and the recognizer gives its window and tags.
-      const bodies = new Map(rule.alternatives.map((/** @type {any} */ alternative) => [alternative, alternative.expr]));
-      this.bodies = bodies;
-      this.compounds = compoundLabels(rule.alternatives.map((/** @type {any} */ alternative) => alternative.expr));
-      // The compound bindings that a structural comparison reads need the
-      // structure of each position of their operand.
-      this.structural = this.compounds.size ? structurallyCompared(rule) : new Set();
-      for (const alternative of rule.alternatives) {
-        for (const [name, count] of maxBindings(bodies.get(alternative))) counts.set(name, Math.max(counts.get(name) ?? 0, count));
-      }
-      for (const [name, count] of counts) if (count <= 1) this.atMostOne.add(name);
-      // The fewest and the most nodes that each alternative binds to a name.
-      this.bindings = rule.alternatives.map((/** @type {any} */ alternative) => ({ min: minBindings(bodies.get(alternative)), max: maxBindings(bodies.get(alternative)) }));
-      this.repeated = new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name));
-      for (const alternative of rule.alternatives) collectCaptureSymbols(bodies.get(alternative), this.captureSymbols);
-      this.captureRules = new Map();
-      for (const alternative of rule.alternatives) collectCaptureRules(bodies.get(alternative), this.captureRules);
-      this.captureTargets = new Map();
-      for (const alternative of rule.alternatives) collectCaptureTargets(bodies.get(alternative), this.captureTargets, rule.name);
-      // The tags of each alternative read the capture sets of this rule.
-      copy.alternatives = rule.alternatives.map((/** @type {any} */ alternative) => this.alternative(alternative, rule));
-      // A forest predicate reads the value or image of a root of this rule
-      // through a hidden tag, which only a write in the terms of each
-      // alternative gives. The stage defaults and the symbols give no tag.
-      // An alternative that does not write the key last in its term gives the
-      // fact of an unread payload, so a predicate that reads the key of such a
-      // root refuses there.
-      for (const [key, rules] of this.hidden.roots) {
-        if (!rules.has(rule.name)) continue;
-        rule.alternatives.forEach((/** @type {any} */ alternative, /** @type {number} */ index) => {
-          if (writesLast([...rule.term?.bag ?? [], ...alternative.term?.bag ?? []], key)) return;
-          const name = `${this.path}!${this.failures50.size}`;
-          this.failures50.set(name, refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet read the ${key} of a root of a forest, which an alternative of ${rule.name} does not write in its term`,
-            { document: this.path, ...(alternative.term?.at ?? rule.at ? { line: (alternative.term?.at ?? rule.at)[0], column: (alternative.term?.at ?? rule.at)[1] } : {}) })));
-          const fact = { tag: unreadPayloadFact(hex(key), name) };
-          const lowered = copy.alternatives[index];
-          lowered.tags = lowered.tags === undefined ? fact : { union: [lowered.tags, fact] };
-        });
-      }
-      try {
-        this.dormant = true;
-        try {
-          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauses(node));
-        } finally {
-          this.dormant = false;
-        }
-        // A condition that is always false removes the production, and one
-        // that is always true adds nothing.
-        if (copy.conditions.includes(DOM_FALSE)) copy.conditions = [DOM_FALSE];
-        else copy.conditions = copy.conditions.filter((/** @type {any} */ condition) => condition !== DOM_TRUE);
-        // The recognizer evaluates the tags of an emission item only when it
-        // emits, which the format 50 stage does itself. So one item carries
-        // the late comparisons to lowering, and recognition never runs them.
-        const queries = rule.erased ? [] : this.queryCarriers(rule);
-        const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
-        if (carriers.length || queries.length) {
-          // One item carries everything, since items of one node cannot
-          // overlap. A comparison carrier ends in a hidden tag, so that
-          // lowering does not fold it away. It reads its captures only where
-          // they are present, since a route can lack one.
-          const tags = carriers.map(({ condition, captures }) => {
-            /** @type {any} */
-            let tag = { if: condition, then: { tag: WRITTEN } };
-            for (const name of captures) if (name !== undefined && name !== "") tag = { if: { captured: name }, then: tag };
-            return tag;
-          });
-          // A query is a term, which lowering keeps even with an empty value.
-          for (const query of queries) tags.push({ if: query, then: { emptySet: true } });
-          copy.emit = { items: [{ capture: "", tags: tags.length === 1 ? tags[0] : { union: tags } }] };
-        }
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        // The stage checks report their own errors before this one.
-        this.deferred.push(error);
-        copy.conditions = [];
-      }
-      // A message runs after the choice of a parse, where the stage
-      // evaluates it (engine §12.1). The recognizer gets its lowered form,
-      // so that the checks of what a message can read run on it, such as
-      // ranked-choice-export. A message that has no lowered form gets a
-      // fixed text, because the recognizer needs only to know that the rule
-      // reports.
-      if (rule.error) copy.error = this.lateMessage(rule.error);
-      if (rule.warning) copy.warning = this.lateMessage(rule.warning);
-      if (rule.suppressWarnings) copy.suppressWarnings = rule.suppressWarnings;
-      if (rule.erased) copy.erased = true;
-      copy.at = rule.at;
-      // Every read that recognition makes has a row of the table of
-      // observations. A read with none fails here, so refusal is the default.
-      try {
-        // The lowered bodies hold the filters and value tests of the symbols,
-        // which read no capture, so a capture read there has no row either.
-        this.assertObserved([copy.conditions, copy.tags, (copy.alternatives ?? []).map((/** @type {any} */ alternative) => [alternative.tags, alternative.expr])]);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        this.deferred.push(error);
-      }
-      return copy;
-    }
-
-    /**
-     * Marks a read handed to the recognizer with its row of the table of
-     * observations, or refuses it.
-     * @template T
-     * @param {string} id
-     * @param {string} kind the kind of the receiver
-     * @param {T} emitted
-     * @param {any} [at]
-     * @returns {T}
-     */
-    observe(id, kind, emitted, at) {
-      if (!observationRow(id, kind)) {
-        const row = OBSERVATIONS.get(id);
-        return this.fail(`read ${row ? row.form.charAt(0).toLowerCase() + row.form.slice(1) : "this form"} on ${KIND_NAMES[kind] ?? kind}`, at);
-      }
-      if (emitted && typeof emitted === "object") this.observed.add(/** @type {object} */ (emitted));
-      return emitted;
-    }
-
-    /**
-     * Fails on a read of a capture in a recognizer record that has no row of
-     * the table of observations: a presence test, a method on a capture, and
-     * a structural comparison of a capture.
-     * @param {any} node
-     */
-    assertObserved(node) {
-      /** @type {any[]} */
-      const stack = [node];
-      while (stack.length) {
-        const item = stack.pop();
-        if (!item || typeof item !== "object") continue;
-        if (Array.isArray(item)) {
-          for (const each of item) stack.push(each);
-          continue;
-        }
-        const read = typeof item.captured === "string" || item.method !== undefined && typeof item.receiver?.capture === "string" ||
-          (item.op === "≅" || item.op === "≇") && typeof item.left?.capture === "string";
-        if (read && !this.observed.has(item)) {
-          return this.fail(`read ${describeRead(item)}, which has no row in the table of recognition observations`, item.at);
-        }
-        for (const [key, value] of Object.entries(item)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-      }
-    }
-
-    /**
-     * @param {any} alternative
-     * @param {any} rule
-     */
-    alternative(alternative, rule) {
-      const used = new Map();
-      /** @param {any} each */
-      const bodyOf = each => this.bodies?.get(each) ?? each.expr;
-      for (const each of rule.alternatives) collectCaptureSymbols(bodyOf(each), used);
-      const written = bodyOf(alternative);
-      let synthetic = PRIMARY_CAPTURE;
-      while ([...used.keys()].includes(synthetic)) synthetic += "_";
-      /** @type {{name: any, synthetic: string, found?: boolean, used?: Set<string>}} */
-      const primary = { name: null, synthetic, used: new Set(used.keys()) };
-      const expr = this.body(written, primary);
-      const record = { rule, alternative, ...(primary.name !== null ? { primary: primary.name, primarySynthetic: primary.name === synthetic } : {}) };
-      // The recognizer validates instance definitions strictly, so the
-      // alternatives of a template name no origin. The stage finds them by
-      // the statement that writes them and the index of the alternative in
-      // it, since a template can have several statements.
-      /** @type {any} */
-      let copy;
-      if (rule.params) {
-        this.origins.set(`template:${alternativeKey(this.path, rule.at, rule.alternatives.indexOf(alternative))}`, { ...record, document: this.path });
-        copy = { gates: alternative.gates, expr };
-      } else {
-        this.origins.set(alternativeKey(this.path, rule.at, rule.alternatives.indexOf(alternative)), { ...record, document: this.path });
-        copy = { gates: alternative.gates, expr };
-      }
-      // The keys of a primary or a sole symbol become the keys of this rule.
-      const sources = primary.name !== null ? primaryNames(written)
-        : !rule.term && !alternative.term && isSingleSymbol(written) ? symbolNames(written) : new Set();
-      for (const source of sources) this.addTagSource(rule.name, source);
-      // The value status of the alternative, which the loader gives it where
-      // an early read reaches the rule. A sole symbol gives its value, as the
-      // stage gives it (stage.js, ruleBag), and the status reads it through a
-      // capture.
-      const index = rule.alternatives.indexOf(alternative);
-      const supplier = this.valueSupplier(`${rule.name}: alternative ${index + 1} writes or keeps a value that is not the join of its input`);
-      const single = primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
-      const sole = single ? (written.capture !== undefined && !isCompoundCapture50(written) ? written.capture : uniqueCapture("sole_", used)) : null;
-      const plain = single && !rule.erased && plainBody(written);
-      const choice = this.valueChoice(rule, alternative, primary.name, plain ? sole : null, supplier);
-      const joins = JSON.stringify(choice).includes('"children"');
-      this.valueStatuses.push({ rule: rule.name, copy: null, choice, sole, wrap: single && sole !== written.capture,
-        symbols: joins ? bodySymbols(written, rule.params ? rule.name : undefined)
-          : [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])].filter(isRuleName).map(name => this.qualified(name)) });
-      const statusEntry = this.valueStatuses.at(-1);
-      let tags;
-      // A term that reads a private ranked capture has no keys for an early
-      // reader, which needs one expression from every option. A late read is
-      // legal (engine §4). So it fails only where a recognizer test reads the
-      // keys of the rule.
-      const privateNames = rankedOnlyNames(written);
-      const privateRead = [rule.term, alternative.term].filter(Boolean)
-        .flatMap((/** @type {any} */ term) => termCaptures(term)).find((/** @type {any} */ read) => privateNames.has(read.capture));
-      if (privateRead) {
-        const at = privateRead.at ?? alternative.term?.at ?? rule.at;
-        const error = new GencmuError("grammar", `${this.path}: ranked-choice-export: A tag term cannot read a private ranked capture.`,
-          { document: this.path, code: "ranked-choice-export", ...(at ? { line: at[0], column: at[1] } : {}) });
-        this.untranslated.set(rule.name, error);
-        // A reader of the keys of the node raises the error (methods.js, refuseFact).
-        copy.tags = { tag: this.refuseTag(error) };
-        /** @type {any} */ (statusEntry).copy = copy;
-        return copy;
-      }
-      const before = this.snapshot();
-      try {
-        tags = this.alternativeTags({ ...alternative, expr: written }, rule, primary.name);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        // The keys of this bag cannot become a tag term. That is a problem
-        // only where a recognizer test reads the keys of the rule. The part of
-        // the term that was lowered leaves no record.
-        this.restoreRecords(before);
-        this.untranslated.set(rule.name, error);
-        tags = { tag: this.refuseTag(error) };
-      }
-      if (tags !== undefined) copy.tags = tags;
-      // The tags of a node do not hold the keys that the stage defaults give
-      // it, so a reader of its keys refuses where it reads them.
-      const keys = this.stage.defaultsKeys;
-      if (keys && !rule.erased) {
-        const error = refusal(new GencmuError("grammar", `${this.path}: the format 50 recognizer cannot yet read the keys of ${rule.name}, ` +
-          `because the stage defaults can give it ${keys}, which its tags in recognition do not hold`,
-          { document: this.path, ...(rule.at ? { line: rule.at[0], column: rule.at[1] } : {}) }));
-        const refuse = { tag: this.refuseTag(error) };
-        if (copy.tags === undefined && sole !== null) {
-          if (single && sole !== written.capture) copy.expr = { capture: sole, expr: copy.expr };
-          /** @type {any} */ (statusEntry).wrap = false;
-          copy.tags = { union: [refuse, { method: "tags", receiver: { capture: sole }, args: [] }] };
-        } else copy.tags = copy.tags === undefined ? refuse : { union: [refuse, copy.tags] };
-      }
-      /** @type {any} */ (statusEntry).copy = copy;
-      return copy;
-    }
-
-    // The visible keys of the bag of an alternative, as a tag term. The
-    // sources apply in their order: the primary or the sole symbol, the
-    // statement term, then the alternative term. A plain sole symbol keeps
-    // the singleton inheritance of the recognizer, which gives the same keys.
-    /**
-     * @param {any} alternative
-     * @param {any} rule
-     * @param {any} primary
-     */
-    alternativeTags(alternative, rule, primary) {
-      return this.writtenTags(alternative, rule, primary);
-    }
-
-    /**
-     * @param {any} alternative
-     * @param {any} rule
-     * @param {any} primary
-     */
-    writtenTags(alternative, rule, primary) {
-      const terms = [rule.term, alternative.term].filter(Boolean);
-      let tags = null;
-      if (primary !== null) tags = this.observe("tag-term", this.receiverKind({ capture: primary }), { method: "tags", receiver: { capture: primary }, args: [] });
-      else if (!terms.length) return isSingleSymbol(alternative.expr) ? undefined : { emptySet: true };
-      const outer = this.inTagTerm;
-      this.inTagTerm = rule.name;
-      try {
-        for (const term of terms) tags = this.bagTags(term, tags);
-      } finally {
-        this.inTagTerm = outer;
-      }
-      return tags ?? { emptySet: true };
-    }
-
-    /**
-     * @param {any} term
-     * @param {any} tags
-     */
-    bagTags(term, tags) {
-      /**
-       * @param {any} left
-       * @param {any} right
-       */
-      const union = (left, right) => left === null ? right : right === null ? left : { union: [left, right] };
-      // The hidden tags of a key form one group by its name (methods.js,
-      // NATIVE_KEYS). Each entry reads the earlier tags once: a write and a
-      // copy splat the new group over them, and a deletion drops the group.
-      /** @param {any} source */
-      const splat = source => tags === null ? source : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "splat" }, source] };
-      for (const entry of this.inlined(term.bag)) {
-        /** @param {any} key */
-        const hidden = key => !isVisibleKey(key) && (this.hidden.demanded.has(key) || !!this.hidden.roots.get(key)?.has(this.currentRule));
-        if (entry.gates.length && this.entryReadsKeys(entry, hidden)) this.fail("gate an entry of a bag", entry.at);
-        // The guard is lowered only for an entry that changes the tags. A
-        // guard that the bridge decides adds no test, as the recognizer has
-        // no constant truth.
-        /** @param {any} part */
-        const guarded = part => entry.guard ? guardedPart(this.truth(entry.guard), part, { emptySet: true }) : part;
-        switch (entry.kind) {
-          case "bare":
-            if (isVisibleKey(entry.key)) tags = union(tags, guarded({ tag: entry.key }));
-            else if (hidden(entry.key)) tags = splat(guarded({ tag: presentTag(entry.key) }));
-            break;
-          case "write": {
-            const visible = entry.keys.filter(isVisibleKey).map((/** @type {string} */ key) => ({ tag: key }));
-            if (visible.length) tags = union(tags, guarded(visible.length === 1 ? visible[0] : { union: visible }));
-            for (const key of entry.keys) if (!isVisibleKey(key) && hidden(key)) tags = splat(guarded(this.hiddenWrite(key, entry.value, entry.guard)));
-            break;
-          }
-          case "copy": {
-            if (!isVisibleKey(entry.key) && !hidden(entry.key)) break;
-            const source = this.tagsOf(entry.source, entry.at);
-            // A copy from a source without the key writes nothing, so the
-            // earlier tags of the key stay.
-            if (isVisibleKey(entry.key)) tags = union(tags, guarded({ intersection: [source, { tag: entry.key }] }));
-            else tags = splat(guarded({ method: NATIVE_KEYS, receiver: source, args: [{ string: "take" }, { string: hex(entry.key) }] }));
-            break;
-          }
-          case "splat":
-            tags = splat(guarded(this.splatTags(entry.value, entry.at, hidden)));
-            break;
-          case "delete":
-            if (tags === null) break;
-            if (isVisibleKey(entry.key)) tags = { difference: [tags, guarded({ tag: entry.key })] };
-            else if (hidden(entry.key)) {
-              tags = !entry.guard ? { method: NATIVE_KEYS, receiver: tags, args: [{ string: "drop" }, { string: hex(entry.key) }] }
-                : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "dropif" }, guarded({ tag: presentTag(entry.key) }), { string: hex(entry.key) }] };
-            }
-            break;
-          default:
-            this.fail(`read the entry ${entry.kind}`, entry.at);
-        }
-      }
-      return tags;
-    }
-
-    /**
-     * The tags that a splat gives a bag, hidden key groups included. A nested
-     * bag goes through the same steps as the bag around it. A selection of a
-     * node by a mask takes each hidden group that the mask names, and the
-     * visible tags of the mask. Every other value gives its tags.
-     * @param {any} value
-     * @param {any} at
-     * @param {(key: string) => boolean} hidden
-     * @returns {any}
-     */
-    splatTags(value, at, hidden) {
-      if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
-      if (value?.method === "select") {
-        const receiver = this.tagsOf(value.receiver, at);
-        const keys = this.closedKeys(value.args[0], this.definingSite);
-        const visible = { intersection: [receiver, this.tagsOf(value.args[0], at)] };
-        if (keys === null) {
-          // A mask whose keys are not closed can name a hidden key that a
-          // recognizer test reads.
-          if ([...this.hidden.demanded].length) return this.fail("splat a selection by a mask whose keys are not closed, where a test reads a hidden key", at);
-          return visible;
-        }
-        const groups = keys.filter(key => !isVisibleKey(key) && hidden(key));
-        if (!groups.length) return visible;
-        const taken = { method: NATIVE_KEYS, receiver, args: [{ string: "take" }, ...groups.map(key => ({ string: hex(key) }))] };
-        return { union: [visible, taken] };
-      }
-      return this.tagsOf(value, at);
-    }
-
-    /**
-     * The keys of a mask that the stitched stage fixes, as its static
-     * evaluator gives them: a key set whose keys stand on every route, through
-     * constants by the version that each use selects. A cycle gives no keys.
-     * Null for any other mask.
-     * @param {any} mask
-     * @param {{name: string, index: number} | null} [self] the version of a constant that holds the mask
-     * @returns {string[] | null}
-     */
-    closedKeys(mask, self = null) {
-      const value = this.evaluator.evaluate(mask, { self, document: this.path });
-      if (value.length !== 1 || value[0].kind !== "bag") return null;
-      return definiteKeys(value[0].bag);
-    }
-
-    /**
-     * Whether an entry writes, copies, splats or deletes a key that the tag
-     * term holds.
-     * @param {any} entry
-     * @param {(key: string) => boolean} hidden
-     */
-    entryReadsKeys(entry, hidden) {
-      const keys = entry.kind === "write" ? entry.keys : entry.kind === "splat" ? null : [entry.key];
-      return keys === null || keys.some((/** @type {string} */ key) => isVisibleKey(key) || hidden(key));
-    }
-
-    /**
-     * The recognizer lowers only the queries that its conditions and terms
-     * name. A query that only a bag term or an emission term reads after the
-     * choice of a parse rides to lowering on an emission item too.
-     * @param {any} rule
-     */
-    queryCarriers(rule) {
-      /** @type {any[]} */
-      const queries = [];
-      /** @param {any} node */
-      const visit = node => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if (node.method === "parse" || node.method === "error-free") {
-          queries.push(node);
-          return;
-        }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
-      };
-      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => item.term)]);
-      const carriers = [];
-      for (const query of queries) {
-        let base = query;
-        while (base.receiver) base = base.receiver;
-        if (base.capture === undefined) continue;
-        try {
-          carriers.push(this.expression(query));
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-        }
-      }
-      return carriers;
-    }
-
-    /**
-     * The late structural comparisons of a rule with a pattern on the right.
-     * The recognizer compiles only the patterns that its records name, so
-     * each such comparison rides to lowering on an emission item that the
-     * format 50 stage never runs (engine §4).
-     * @param {any} rule
-     */
-    comparisonCarriers(rule) {
-      /** @type {any[]} */
-      const comparisons = [];
-      /** @param {any} node */
-      const visit = node => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if ((node.op === "≅" || node.op === "≇") && node.left?.capture !== undefined &&
-          (node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right))) {
-          comparisons.push(node);
-          return;
-        }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
-      };
-      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
-        rule.emit?.items.map((/** @type {any} */ item) => [item.term, item.guard])]);
-      const carriers = [];
-      for (const comparison of comparisons) {
-        try {
-          const condition = this.truth(comparison);
-          // A comparison that is constant needs no pattern.
-          if (condition === DOM_TRUE || condition === DOM_FALSE) continue;
-          CARRIED.set(comparison, carriers.length);
-          carriers.push({ condition, captures: [comparison.left.capture] });
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-        }
-      }
-      return carriers;
-    }
-
-    // The entries of a bag with each splat of a bag function of this
-    // document, applied to a capture, replaced by the function's entries.
-    /**
-     * @param {any} entries
-     * @returns {any}
-     */
-    inlined(entries) {
-      const result = [];
-      for (const entry of entries) {
-        const body = entry.kind === "splat" ? inlineFunction(entry.value, this.evaluator, true, this.definingSite) : null;
-        if (!body) {
-          result.push(entry);
-          continue;
-        }
-        if (entry.gates.length || entry.guard) this.fail("guard a splat of a function", entry.at);
-        for (const inner of this.inlined(body.bag)) result.push(inner);
-      }
-      return result;
-    }
-
-    // The hidden tags that a write of an expression gives a key.
-    /**
-     * @param {any} key
-     * @param {any} value
-     * @param {any} guard
-     */
-    hiddenWrite(key, value, guard) {
-      /** @type {any[]} */
-      const parts = [{ tag: presentTag(key) }, { tag: payloadTag(key) }];
-      // Recognition reads only the presence of this key, so no value tag. A
-      // forest predicate reads the value of a root through its value tag.
-      if (this.hidden.valued && !this.hidden.valued.has(key) && !this.hidden.roots.get(key)?.has(this.currentRule)) return { union: parts };
-      const domain = this.hidden.domains.get(key);
-      if (!domain) {
-        // A string with no finite domain gets the tag of its value at run time.
-        // A value that the recognizer cannot compute gives the fact of an
-        // unread payload, and a reader of the payload refuses there.
-        const before = this.snapshot();
-        try {
-          parts.push(nativePayload(key, this.string(value)));
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-          this.restoreRecords(before);
-          this.untaggedPayloads.add(key);
-          const name = `${this.path}!${this.failures50.size}`;
-          this.failures50.set(name, error);
-          parts.push({ tag: unreadPayloadFact(hex(key), name) });
-        }
-        return { union: parts };
-      }
-      for (const candidate of domain) {
-        const test = this.valueTest(value, candidate, guard);
-        if (test === false) continue;
-        parts.push(test === true ? { tag: payloadTag(key, candidate) } : { if: test, then: { tag: payloadTag(key, candidate) } });
-      }
-      return { union: parts };
-    }
-
-    /**
-     * A recognizer condition that holds where an expression has one value:
-     * true, false, or a condition record.
-     * @param {any} node
-     * @param {any} value
-     * @param {any} [guard]
-     * @returns {any}
-     */
-    valueTest(node, value, guard) {
-      const literal = literalPayload(node);
-      if (literal !== undefined) return literal === value;
-      if (node.property !== undefined && node.receiver?.capture !== undefined) {
-        if (node.property === "value" || node.property === "image") {
-          if (typeof value !== "string") return false;
-          return { op: "=", left: this.string(node), right: { string: value } };
-        }
-        if (!this.hidden.domains.get(node.property)?.some(item => item === value)) return false;
-        return { op: "⊆", left: { tag: payloadTag(node.property, value) }, right: this.capturedTags(node.receiver.capture) };
-      }
-      if (node.if !== undefined && node.else !== undefined) {
-        const test = this.truth(node.if);
-        if (test === DOM_TRUE) return this.valueTest(node.then, value);
-        if (test === DOM_FALSE) return this.valueTest(node.else, value);
-        /** @type {any} */
-        const sides = [[test, this.valueTest(node.then, value)], [{ not: test }, this.valueTest(node.else, value)]]
-          .filter(([, branch]) => branch !== false).map(([condition, branch]) => branch === true ? condition : { all: [condition, branch] });
-        return sides.length === 0 ? false : sides.length === 1 ? sides[0] : { any: sides };
-      }
-      const sum = node.op === "+" ? [node.left, node.right] : null;
-      const cap = node.method === "at-most" ? Number(node.args[0].integer) : null;
-      if (sum || cap !== null) {
-        const operands = sum ?? [node.receiver];
-        const domains = operands.map(operand => valuesOf(operand, this.hidden.domains));
-        if (domains.some(domain => domain === null)) return this.fail("compute this number", node.at);
-        /** @type {any[]} */
-        const options = [];
-        /**
-         * @param {any} index
-         * @param {any} chosen
-         */
-        const combine = (index, chosen) => {
-          if (index === operands.length) {
-            const total = sum ? chosen[0] + chosen[1] : Math.min(chosen[0], /** @type {number} */ (cap));
-            if (total === value) options.push(chosen);
-            return;
-          }
-          for (const item of domains[index]) combine(index + 1, [...chosen, item]);
-        };
-        combine(0, []);
-        const tests = options.map(chosen => {
-          const parts = chosen.map((/** @type {any} */ item, /** @type {any} */ index) => this.valueTest(operands[index], item)).filter((/** @type {any} */ part) => part !== true);
-          if (parts.includes(false)) return false;
-          return parts.length === 0 ? true : parts.length === 1 ? parts[0] : { all: parts };
-        }).filter(test => test !== false);
-        if (tests.includes(true)) return true;
-        return tests.length === 0 ? false : tests.length === 1 ? tests[0] : { any: tests };
-      }
-      void guard;
-      return this.fail("compute this payload in recognition", node.at);
-    }
-
-    // The visible keys of a bag, a node, a span or a forest, as a tag term.
-    /**
-     * @param {any} node
-     * @param {any} [at]
-     * @returns {any}
-     */
-    tagsOf(node, at) {
-      const inlined = this.inline(node);
-      if (inlined) return this.tagsOf(inlined, at);
-      if (node.capture !== undefined) return this.capturedTags(node.capture);
-      if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
-      if (node.const !== undefined) {
-        // A constant with no definition keeps its reference, which the check
-        // of undefined constants reports.
-        if (node.const !== "INPUTS" && !this.evaluator.constants.has(node.const)) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
-        // The stitched stage gives the exact key set of the version that the
-        // use selects, and the recognizer holds its visible keys. The
-        // type check of the stage diagnoses a value of another kind.
-        const exact = node.const === "INPUTS" ? null : this.evaluator.exact(node, this.foldEnv());
-        const bag = exact?.length === 1 && exact[0].kind === "bag" ? exact[0].bag : null;
-        const keys = bag ? definiteKeys(bag) : null;
-        if (!bag || !keys || !keys.every(key => /** @type {any} */ (bag.keys.get(key)).states.every((/** @type {any} */ state) => state.kind === "bare"))) {
-          return this.fail("read the keys of the constant " + node.const, node.at ?? at);
-        }
-        const tags = keys.filter(isVisibleKey).map(key => ({ tag: key }));
-        return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-      }
-      if (node.bag?.every((/** @type {any} */ entry) => (entry.kind === "bare" || entry.kind === "splat") && !entry.gates.length && !entry.guard)) {
-        const parts = node.bag.map((/** @type {any} */ entry) => entry.kind === "bare" ? (isVisibleKey(entry.key) ? { tag: entry.key } : null) : this.tagsOf(entry.value, entry.at))
-          .filter(Boolean);
-        return parts.length === 0 ? { emptySet: true } : parts.length === 1 ? parts[0] : { union: parts };
-      }
-      if (node.intersection) return { intersection: node.intersection.map((/** @type {any} */ item) => this.tagsOf(item, at)) };
-      if (node.union) return { union: node.union.map((/** @type {any} */ item) => this.tagsOf(item, at)) };
-      if (node.difference) return { difference: node.difference.map((/** @type {any} */ item) => this.tagsOf(item, at)) };
-      // .keys holds the keys that are not visible too, which the tags of a
-      // node hold only where recognition reads them (observations.js, "key-set").
-      if (node.method === "keys") return this.fail("read .keys of a node, which holds keys that the recognizer does not tag", node.at ?? at);
-      if (node.method === "flags" || node.method === "classes") {
-        const receiver = node.receiver;
-        const method = node.method === "classes" ? "classes" : "tags";
-        // The tags of a node, a span or a forest in recognition hold hidden
-        // keys beside the visible ones, which a key set of it leaves out.
-        /** @param {any} term */
-        const keys = term => method === "tags" ? visibleOf(term) : term;
-        // A list of optional or repeated nodes has the union of their keys.
-        if (receiver?.method === "union" && receiver.receiver?.map?.capture !== undefined &&
-            receiver.receiver.by?.method === node.method) {
-          const capture = receiver.receiver.map.capture;
-          return { if: this.observe("presence", "list", { captured: capture }), then: keys(method === "tags" ? this.capturedTags(capture) : this.nodeKeys(method, capture)) };
-        }
-        if (receiver?.capture !== undefined) return keys(method === "tags" ? this.capturedTags(receiver.capture) : this.nodeKeys(method, receiver.capture));
-        if (receiver?.method === "parse" || receiver?.method === "error-free") return keys(this.forestTags(receiver, method));
-        // The keys of a span are those of its input tokens.
-        if (receiver?.method !== undefined) return keys(this.observe("key-set", "span", { method, receiver: this.expression(receiver), args: [] }));
-        return this.fail("read the keys of this expression", node.at ?? at);
-      }
-      // A list of optional or repeated nodes has the union of their keys.
-      if (node.method === "union" && node.receiver?.map?.capture !== undefined && node.receiver.by?.method === "keys") {
-        return this.fail("read .keys of a node, which holds keys that the recognizer does not tag", node.at ?? at);
-      }
-      if (node.method === "union" && node.receiver?.map?.capture !== undefined && ["flags", "classes"].includes(node.receiver.by?.method)) {
-        const capture = node.receiver.map.capture;
-        const method = node.receiver.by.method === "classes" ? "classes" : "tags";
-        const term = method === "tags" ? visibleOf(this.capturedTags(capture)) : this.nodeKeys(method, capture);
-        return { if: this.observe("presence", "list", { captured: capture }), then: term };
-      }
-      if (node.method === "select") {
-        return { intersection: [this.tagsOf(node.receiver, at), this.tagsOf(node.args[0], at)] };
-      }
-      if (node.method === "classify" && node.receiver.const !== undefined) {
-        const at50 = node.at ?? at ?? [1, 1];
-        if (!this.classifierReads.has(node.receiver.const)) this.classifierReads.set(node.receiver.const, [at50[0], at50[1]]);
-        if (!this.classifierReaders.has(node.receiver.const)) this.classifierReaders.set(node.receiver.const, new Set());
-        if (this.reader) /** @type {Set<any>} */ (this.classifierReaders.get(node.receiver.const)).add(this.reader);
-        return { method: "classify", receiver: this.string(node.args[0]), args: [{ classifier: classifierName(node.receiver.const) }] };
-      }
-      // A filtered forest is a forest too (docs/notation.md, "Conditions").
-      if (node.method === "parse" || node.method === "error-free") return this.forestTags(node);
-      return this.fail("read the keys of this expression", node.at ?? at);
-    }
-
-    /**
-     * The recognizer's form of a message, or a fixed text where the message
-     * has none. A message is late, so its lowering adds no recognition
-     * obligation: no certificate, no domain, no key read.
-     * @param {any} node
-     */
-    lateMessage(node) {
-      // The stage evaluates the message, so its lowering leaves no record of
-      // a read in recognition, such as a read of a constant or of a value.
-      const before = this.snapshot();
-      try {
-        return this.message(node);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        return { concat: [{ string: LATE_MESSAGE }] };
-      } finally {
-        this.restoreRecords(before, { readsOnly: true });
-      }
-    }
-
-    // A message is a concatenation for the recognizer, also of one part.
-    /** @param {any} node */
-    message(node) {
-      const string = this.string(node);
-      return string.concat ? string : { concat: [string] };
-    }
-
-    // Each template argument form, by its record kind. A form that the
-    // recognizer reads as written passes as it is. An expression argument
-    // becomes the recognizer's term for it. Any other form fails.
-    /** @param {any} arg */
-    argument(arg) {
-      // The recognizer's argument records carry no position. The format 50
-      // records keep it for the stage checks.
-      const { at, ...rest } = arg;
-      const kind = recordKind50(arg, "argument");
-      switch (kind) {
-        case "expressionArgument": {
-          if (arg.expression.const !== undefined) this.noteConstantRead(arg.expression.const, arg.expression.at ?? at);
-          const term = argumentTerm(arg.expression) ?? foldedArgument(arg.expression);
-          if (term === null) this.fail("pass this expression to a template", at);
-          return term;
-        }
-        case "literalArgument": return this.stringOperand(rest.literal);
-        case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
-        case "bodyArgument": return { body: this.body(rest.body, { name: null }) };
-        // A call keeps its own position, which the recognizer needs where the
-        // call stands in a body after substitution.
-        case "call":
-          this.noteCall(rest);
-          return { ...rest, args: rest.args.map((/** @type {any} */ item) => this.argument(item)), ...(at ? { at } : {}) };
-        case "targetsArgument": return { targets: rest.targets.map((/** @type {any} */ target) => this.target(target)) };
-        case "requirementsArgument": return { requirements: rest.requirements.map((/** @type {any} */ item) => this.requirementItem(item)) };
-        case "bodyTags": case "bodyTest": case "spliceArgument": return this.body(rest, { name: null });
-        // A rule, a tag, a wildcard and a parameter hold only names.
-        case "ruleArgument": case "tagArgument": case "wildcardArgument": case "parameter": return rest;
-        default: return this.fail(`pass ${kind === undefined ? "this argument" : `the argument form ${kind}`} to a template`, at);
-      }
-    }
-
-    // A target of a neighbor test: a rule, a terminal, a parameter or a call.
-    /** @param {any} target */
-    target(target) {
-      const kind = recordKind50(target, "target");
-      switch (kind) {
-        case "ruleTarget": case "terminalTarget": case "parameter": return { ...target };
-        case "call": return { ...target, args: target.args.map((/** @type {any} */ item) => this.argument(item)) };
-        default: return this.fail(`read ${kind === undefined ? "this target" : `the target form ${kind}`}`, target.at);
-      }
-    }
-
-    // A requirement of a filter. A test of _Elided on a terminal is a test of
-    // the hidden key that every written token carries, with the opposite
-    // sign. A template instance then passes the same check as a written test.
-    /** @param {any} item */
-    requirementItem(item) {
-      return item.value.tag === "_Elided"
-        ? { negated: !item.negated, value: { tag: WRITTEN } }
-        : { negated: item.negated, value: this.requirement(item.value) };
-    }
-
-    // A body record of format 50 is a body record of format 49, with a mark
-    // for the primary and positions on tests.
-    /**
-     * @param {any} node
-     * @param {any} primary
-     * @returns {any}
-     */
-    body(node, primary) {
-      if (node === null || typeof node !== "object") return node;
-      if (Array.isArray(node)) return node.map(/** @returns {any} */ item => this.body(item, primary));
-      const kind = recordKind50(node, "body");
-      switch (kind) {
-        case "primary": {
-          const inner = node.primary;
-          primary.found = true;
-          if (inner.capture !== undefined) {
-            primary.name = inner.capture;
-            return this.body(inner, primary);
-          }
-          primary.name = primary.synthetic ?? PRIMARY_CAPTURE;
-          return { capture: primary.name, expr: this.body(inner, primary) };
-        }
-        case "bodyTags": case "bodyTest": {
-          /** @type {string | undefined} the read of a value test on a rule */
-          let read;
-          if (node.test === "tags") {
-            let base = node.expr;
-            while (base.capture !== undefined || base.test !== undefined) base = base.expr;
-            for (const name of symbolNames(base)) this.readKeysOf(name);
-          } else {
-            // A value test on a rule compares the join of the input values.
-            let base = node.expr;
-            while (base.capture !== undefined && !isCompoundCapture50(base) || base.test !== undefined || base.primary) base = base.expr ?? base.primary;
-            const target = valueTarget(base, this.currentRule);
-            if (target) this.valueReads.push({ targets: [target], shown: `the value test on ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
-            if (target) read = this.valueRead(`the value test on ${shownTarget(target)}`, node.at);
-          }
-          /** @type {any} */
-          const copy = { test: node.test };
-          if (read !== undefined) VALUE_TEST_READS.set(copy, read);
-          if (node.requirements) copy.requirements = node.requirements.map((/** @type {any} */ item) => this.requirementItem(item));
-          if (node.value) copy.value = this.stringOperand(node.value);
-          copy.expr = this.body(node.expr, primary);
-          return copy;
-        }
-        case "literal": return { literal: this.stringOperand(node.literal) };
-        case "range": return { range: node.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
-        case "elidable": {
-          // The recognizer spells the omitted-only head [+T<_Elided>] as a test
-          // that the head lacks the hidden key of written tokens.
-          const rewritten = omittedOnlyHead(node.optional);
-          /** @type {any} */
-          const copy = { ...node, optional: this.body(rewritten, primary) };
-          if (node.default) copy.default = this.stringOperand(node.default);
-          return copy;
-        }
-        case "call":
-          this.registerCall(node);
-          return { ...node, args: node.args.map((/** @type {any} */ arg) => this.argument(arg)) };
-        // A compound label (engine §3.5) lowers to the internal form of the
-        // recognizer: its operand, then a capture of the empty expression,
-        // which binds the name on each visit. Its tags are those of its
-        // primary, or of the selected symbol of an unranked choice of plain
-        // symbols, as for a termless rule.
-        case "captureSymbol":
-          if (isCompoundCapture50(node)) return this.compoundCapture(node, primary);
-        // falls through
-        // The composite forms hold only bodies, and the other leaves hold
-        // only names, so each keeps its form.
-        case "sequence": case "choice": case "ranked": case "subset": case "optional": case "chain": case "repeat":
-        case "reference": case "wildcard": case "empty": case "remainder": case "splice": case "parameter": {
-          /** @type {Record<string, any>} */
-          const copy = {};
-          for (const [key, value] of Object.entries(node)) copy[key] = this.body(value, primary);
-          return copy;
-        }
-        default: return this.fail(`read ${kind === undefined ? "this body" : `the body form ${kind}`}`, node.at);
-      }
-    }
-
-    /**
-     * The internal form of a compound capture.
-     * @param {any} node
-     * @param {{name: any, synthetic: string, found?: boolean, used?: Set<string>}} primary
-     * @returns {any}
-     */
-    compoundCapture(node, primary) {
-      const outer = primary.found;
-      primary.found = false;
-      const choice = node.expr.choice;
-      /** @type {string | undefined} */
-      let sole;
-      if (Array.isArray(choice) && choice.every((/** @type {any} */ route) => isSingleSymbol(route))) {
-        sole = `${node.capture}_sole_`;
-        while (primary.used?.has(sole)) sole += "_";
-        primary.used?.add(sole);
-      }
-      const operand = sole === undefined ? this.body(node.expr, primary) :
-        { choice: choice.map((/** @type {any} */ route) => {
-          const lowered = this.body(route, primary);
-          return lowered.capture !== undefined ? lowered : { capture: sole, expr: lowered };
-        }) };
-      const inside = !!primary.found;
-      primary.found = outer || inside;
-      /** @type {any} */
-      let tags;
-      if (inside && primary.name !== null) tags = this.observe("tag-term", "rule", { method: "tags", receiver: { capture: primary.name }, args: [] });
-      else if (sole !== undefined) {
-        const names = [...new Set(operand.choice.map((/** @type {any} */ route) => route.capture))];
-        const parts = names.map(name => ({ if: this.observe("presence", "rule", { captured: name }), then: this.observe("tag-term", "rule", { method: "tags", receiver: { capture: name }, args: [] }) }));
-        tags = parts.length === 1 ? parts[0] : { union: parts };
-      }
-      return { seq: [operand, { capture: node.capture, expr: { empty: true } }],
-        compound50: { name: node.capture, ...(tags ? { tags } : {}), ...(this.structural?.has(node.capture) ? { structural: true } : {}) } };
-    }
-
-    /** @param {any} value */
-    requirement(value) {
-      if (value.tag !== undefined || value.param !== undefined) return { ...value };
-      if (value.const !== undefined) return this.constantRead(value);
-      return this.fail("read this requirement", value.at);
-    }
-
-    /** @param {any} node */
-    stringOperand(node) {
-      if (node.string !== undefined) return { string: node.string };
-      if (node.const !== undefined) return this.constantRead(node);
-      if (node.param !== undefined) return { ...node };
-      return this.fail("read this string operand", node.at);
-    }
-
-    /** @param {any} node */
-    pattern(node) {
-      this.notePatternReaders(node);
-      // A test record of DOM 50 keeps its position, which the pattern checks
-      // of the recognizer do not admit on a test (docs/output.md, "Source positions and nesting").
-      return this.patternCalls(withoutTestPositions(node));
-    }
-
-    /**
-     * A pattern with the arguments of each call atom in the recognizer's
-     * form, as a call in a body has them.
-     * @param {any} node
-     * @returns {any}
-     */
-    patternCalls(node) {
-      if (Array.isArray(node)) return node.map(item => this.patternCalls(item));
-      if (!node || typeof node !== "object") return node;
-      const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "args" ? value : this.patternCalls(value)]));
-      if (typeof node.call === "string" && Array.isArray(node.args)) {
-        this.noteCall(node);
-        copy.args = node.args.map((/** @type {any} */ arg) => this.argument(arg));
-      }
-      return copy;
-    }
-
-    /**
-     * A tag test of a rule atom in a tree pattern reads the keys of that rule,
-     * as a body filter does. A rule term that cannot be translated then fails
-     * at load, and is not dropped.
-     * @param {any} pattern
-     */
-    notePatternReaders(pattern) {
-      /** @type {any[]} */
-      const stack = [pattern];
-      while (stack.length) {
-        const node = stack.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) stack.push(item);
-          continue;
-        }
-        if (node.test === "tags") {
-          let base = node.expr;
-          while (base && (base.test !== undefined || base.capture !== undefined)) base = base.expr;
-          if (typeof base?.name === "string") this.readKeysOf(base.name);
-          else if (typeof base?.call === "string") this.readKeysOf(base.call);
-          else if (typeof base?.param === "string") this.readKeysOf("@" + base.param);
-        } else if (node.test === "=" || node.test === "≠") {
-          // A value test of a rule atom compares the join of the input values.
-          let base = node.expr;
-          while (base && (base.test !== undefined || base.capture !== undefined)) base = base.expr;
-          const target = typeof base?.name === "string" ? { ref: base.name } : valueTarget(base, this.currentRule);
-          if (target) this.valueReads.push({ targets: [target], shown: `the value test of the pattern atom ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
-        }
-        if (typeof node.call === "string" && Array.isArray(node.args)) this.noteCall(node);
-        if (typeof node.constant === "string") this.noteConstantRead(node.constant, node.at);
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-      }
-    }
-
-    /**
-     * The recognizer clauses of one written clause. A conjunction stays one
-     * clause. A universal predicate on a capture inside
-     * a repetition becomes the predicate on the capture: the recognizer
-     * checks a clause that names such a capture on each of its items, and an
-     * empty list has none, as `.all` requires (docs/notation.md, "Conditions").
-     * @param {any} node
-     * @returns {any[]}
-     */
-    clauses(node) {
-      // A conjunction stays one condition. A shared condition applies where
-      // the alternative declares every capture of the whole condition, and a
-      // ranked check reads the whole condition (engine §3.6).
-      if (Array.isArray(node.all)) {
-        const parts = node.all.flatMap((/** @type {any} */ item) => this.clauses(item));
-        // A constant part folds into the conjunction.
-        if (parts.includes(DOM_FALSE)) return [DOM_FALSE];
-        const kept = parts.filter((/** @type {any} */ part) => part !== DOM_TRUE);
-        return kept.length === 0 ? [DOM_TRUE] : kept.length === 1 ? kept : [{ all: kept }];
-      }
-      if (isItemPredicate(node, this)) return [this.truth(itemAsCapture(node.args[0], node.receiver.capture))];
-      // A guard outside the braces holds for each item: G ⟹ ∀x P(x) is
-      // ∀x (G ⟹ P(x)), which an item condition of the braces tests.
-      if (node.if !== undefined && node.else === undefined && isItemPredicate(node.then, this) && !capturesOfNode(node.if).has(node.then.receiver.capture)) {
-        const test = this.truth(node.if);
-        if (test === DOM_FALSE) return [DOM_TRUE];
-        const item = this.truth(itemAsCapture(node.then.args[0], node.then.receiver.capture));
-        return [test === DOM_TRUE ? item : { if: test, then: item }];
-      }
-      return [this.truth(node)];
-    }
-
-    // A function constant of this document applied to a capture, with the
-    // capture in place of its parameter, or null.
-    /** @param {any} node */
-    inline(node) {
-      return node?.apply !== undefined ? inlineFunction(node, this.evaluator, false, this.definingSite) : null;
-    }
-
-    // A condition: an expression in a truth position. In a clause of a rule,
-    // a part that the bridge cannot lower, or whose written form is wrong,
-    // fails where the recognizer reaches it, and not at load (docs/engine.md,
-    // "Reached errors"). The smallest truth position around the fault fails,
-    // so a short circuit still skips it.
-    /**
-     * @param {any} node
-     * @returns {any}
-     */
-    truth(node) {
-      if (!this.dormant) return this.truthOf(node);
-      try {
-        return this.truthOf(node);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        return this.failing(error, node);
-      }
-    }
-
-    /**
-     * The private fact of a node whose keys have no tag form here: a reader
-     * of its tags raises the error (methods.js, refuseFact).
-     * @param {GencmuError} error
-     */
-    refuseTag(error) {
-      const name = `${this.path}!${this.failures50.size}`;
-      this.failures50.set(name, error);
-      return refuseFact(name);
-    }
-
-    /**
-     * A condition that raises a failure where the recognizer reaches it. It
-     * reads the free captures of its written part, so it becomes ready where
-     * the part would, and a shared clause applies where the part would.
-     * @param {GencmuError} error
-     * @param {any} node the written part
-     * @returns {any}
-     */
-    failing(error, node) {
-      const name = `${this.path}!${this.failures50.size}`;
-      this.failures50.set(name, error);
-      const reads = [...freeCaptures(node)].map(capture => {
-        const term = { method: "tags", receiver: { capture }, args: [] };
-        this.observed.add(term);
-        return term;
-      });
-      return { method: NATIVE_FAILS, receiver: reads.length === 0 ? { emptySet: true } : reads.length === 1 ? reads[0] : { union: reads }, args: [{ string: name }] };
-    }
-
-    /**
-     * @param {any} node
-     * @returns {any}
-     */
-    truthOf(node) {
-      const inlined = this.inline(node);
-      if (inlined) return this.truth(inlined);
-      // A closed expression reads only constants and literals. The stage
-      // evaluates it for its features and input, before recognition. Its
-      // lowered form stands beside it: where the early evaluation fails, the
-      // recognizer evaluates the part itself, only where the condition
-      // reaches it, as a short circuit asks (docs/engine.md §10).
-      if (isClosed(node) && !this.loweringClosed) {
-        this.hasClosed = true;
-        return { closed50: this.origin({ closed: node, ...this.closedFallback(node) }) };
-      }
-      // A span is true where its input window holds a token.
-      if (isSpan(node)) {
-        let base = node;
-        while (base.receiver) base = base.receiver;
-        return this.observe("span", this.receiverKind(base), { method: "parse", receiver: this.expression(node), args: [{ body: { seq: [{ wildcard: true }, { remainder: true }] } }] }, node.at);
-      }
-      // A compound binding that each alternative binds once is present on
-      // each visit, also around a ranked choice (docs/notation.md, "Ranked choices").
-      if (node.capture !== undefined && this.compounds.has(node.capture) &&
-          this.bindings?.every((/** @type {any} */ counts) => counts.min.get(node.capture) >= 1)) return DOM_TRUE;
-      // The occurrence itself is present wherever a condition reads it.
-      if (node.capture !== undefined) return node.capture === "" ? DOM_TRUE : this.observe("presence", this.receiverKind(node), { captured: node.capture }, node.at);
-      // .present says what the bare name says, on a node and on a list
-      // (docs/notation.md, "Captures"). The item of a predicate is bound.
-      if (isPresence(node)) return node.receiver.item ? DOM_TRUE : this.truth(node.receiver);
-      // A predicate of presence holds of each item of a list.
-      if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
-          isPresence(node.args[0].body, node.args[0].lambda)) {
-        return node.method === "all" ? DOM_TRUE : this.observe("presence", "list", { captured: node.receiver.capture }, node.at);
-      }
-      // A constant part folds into its connective, since the recognizer reads
-      // a constant only as a whole condition.
-      if (node.not) {
-        const inner = this.truth(node.not);
-        return inner === DOM_TRUE ? DOM_FALSE : inner === DOM_FALSE ? DOM_TRUE : { not: inner };
-      }
-      if (node.all || node.any) return orderedFold(node.all ? "all" : "any", (node.all ?? node.any).map((/** @type {any} */ item) => this.truth(item)));
-      if (node.if !== undefined && node.else === undefined) return orderedImplication(this.truth(node.if), () => this.truth(node.then));
-      if (node.method === "classify" && node.receiver.const !== undefined) {
-        return { op: "≠", left: this.tagsOf(node), right: { emptySet: true } };
-      }
-      if (node.method === "parse" || node.method === "error-free" || node.method === "starts-input" || node.method === "ends-input" ||
-          node.method === "followed-by" || node.method === "preceded-by") return this.expression(node);
-      // A predicate on a capture that binds at most one node: .all(P) holds
-      // where the capture is absent or P holds of it, .any(P) where it is
-      // present and P holds of it.
-      if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
-          (this.atMostOne?.has(node.receiver.capture))) {
-        /** @type {any} */
-        const test = this.truth(itemAsCapture(node.args[0], node.receiver.capture));
-        const bound = this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
-        if (test === DOM_TRUE) return node.method === "all" ? DOM_TRUE : bound;
-        if (test === DOM_FALSE) return node.method === "all" ? { not: bound } : DOM_FALSE;
-        return node.method === "all" ? { if: bound, then: test } : { all: [bound, test] };
-      }
-      // A presence or payload test of a key that is not visible, and a
-      // comparison of a payload, read the hidden tags of the key.
-      // A token of the stage input carries the hidden key of each payload, so
-      // .has-value of a visible key reads it too.
-      if (node.method === "has-value" && node.args[0]?.key !== undefined && isVisibleKey(node.args[0].key) && node.receiver?.capture !== undefined) {
-        const symbol = this.captureSymbols.get(node.receiver.capture);
-        if (typeof symbol === "string" && !/^[a-z]/.test(symbol)) {
-          return { op: "⊆", left: { tag: payloadTag(node.args[0].key) }, right: this.receiverTags(node.receiver) };
-        }
-      }
-      if ((node.method === "has" || node.method === "has-value") && node.args[0]?.key !== undefined && !isVisibleKey(node.args[0].key)) {
-        const tag = node.method === "has" ? presentTag(node.args[0].key) : payloadTag(node.args[0].key);
-        return { op: "⊆", left: { tag }, right: this.receiverTags(node.receiver) };
-      }
-      const payload = this.payloadComparison(node);
-      if (payload) return payload;
-      // A predicate on a forest tests the keys of its roots, where each
-      // disjunct of the predicate tests one key of the root.
-      if ((node.method === "any" || node.method === "all") && (node.receiver?.method === "parse" || node.receiver?.method === "error-free")) {
-        const forest = this.forestPredicate(node);
-        if (forest) return forest;
-      }
-      // A predicate on each n-gram of a string reads the set of n-grams. A
-      // list of n-grams and its set give the same answer to .all and .any.
-      if ((node.method === "all" || node.method === "any") && node.receiver?.method === "ngrams") {
-        const grams = { method: "ngrams", receiver: this.string(node.receiver.receiver), args: [{ integer: node.receiver.args[0].integer }] };
-        const test = ngramPredicate(node.args[0]);
-        if (test) {
-          const set = test.op === "∈" ? this.strings(test.right) : setOf([this.string(test.right)]);
-          const inside = test.op === "∈" || test.op === "=";
-          if (node.method === "all") return { op: inside ? "⊆" : "=", left: inside ? grams : { intersection: [grams, set] }, right: inside ? set : { emptySet: true } };
-          return { op: "≠", left: inside ? { intersection: [grams, set] } : { difference: [grams, set] }, right: { emptySet: true } };
-        }
-      }
-      // A forest has a root with a visible key where the union of the keys
-      // of its roots has that key.
-      if (node.method === "any" && (node.receiver?.method === "parse" || node.receiver?.method === "error-free") &&
-          node.args[0]?.lambda === "" && node.args[0].body?.property !== undefined && node.args[0].body.receiver?.item &&
-          isVisibleKey(node.args[0].body.property)) {
-        return { op: "⊆", left: { tag: node.args[0].body.property }, right: this.forestTags(node.receiver) };
-      }
-      // An overlap of two key sets is a nonempty intersection.
-      if (node.method === "overlaps") {
-        return { op: "≠", left: { intersection: [this.keySet(node.receiver), this.keySet(node.args[0])] }, right: { emptySet: true } };
-      }
-      if (node.op !== undefined) return this.comparison(node);
-      // A read of a visible key with no value is a flag test. So is .has(k).
-      const flag = node.property !== undefined && node.receiver ? node.property :
-        node.method === "has" && node.args[0]?.key !== undefined ? node.args[0].key : undefined;
-      if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && this.forestRoot &&
-          (node.receiver?.item || node.receiver?.capture === this.forestRoot)) {
-        return { op: "⊆", left: { tag: flag }, right: { forestRoot: true } };
-      }
-      if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && node.receiver?.capture !== undefined) {
-        const symbol = this.captureSymbols.get(node.receiver.capture);
-        // A leaf that a terminal reads has the key of that terminal, also
-        // where it is omitted.
-        if (symbol === flag) return this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
-        return { op: "⊆", left: { tag: flag }, right: this.capturedTags(node.receiver.capture) };
-      }
-      // A list of strings is true where it is not empty, as in ¬(A ∖ B) or
-      // ¬$s.ngrams(1).
-      if (isStringList(node)) {
-        return { op: "≠", left: this.strings(node), right: { emptySet: true } };
-      }
-      // A key set is true where it is not empty (engine §10).
-      if (isKeySetRecord(node) && node.method !== "classify") {
-        return { op: "≠", left: this.tagsOf(node, node.at), right: { emptySet: true } };
-      }
-      // A key read on a key set, as in $x.flags'K, tests that set.
-      if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && node.receiver && isKeySetRecord(node.receiver)) {
-        return { op: "⊆", left: { tag: flag }, right: this.tagsOf(node.receiver, node.at) };
-      }
-      return this.fail("test this expression", node.at);
-    }
-
-    /**
-     * The key set of a captured node by .classes, as a tag term.
-     * @param {string} method
-     * @param {string} capture
-     */
-    nodeKeys(method, capture) {
-      return this.observe("key-set", this.receiverKind({ capture }), { method, receiver: { capture }, args: [] });
-    }
-
-    /**
-     * Notes a recognition read of the value of a node, with the symbols that
-     * its receiver can bind.
-     * @param {any} receiver
-     * @param {any} at
-     */
-    noteValueRead(receiver, at) {
-      const kind = this.receiverKind(receiver);
-      if (kind === "token" || kind === "span") return;
-      if (kind === "omitted") return this.fail(`read the value of ${this.shownReceiver(receiver)}, which can be an omitted leaf with a default`, at);
-      const targets = receiver.capture === "" ? [{ ref: this.currentRule }] : this.captureTargets.get(receiver.capture) ?? [];
-      if (!targets.length) return this.fail(`read the value of ${this.shownReceiver(receiver)}`, at);
-      this.valueReads.push({ targets, shown: `the read of the value of ${this.shownReceiver(receiver)} in recognition`, at, term: this.inTagTerm, template: this.currentTemplate });
-    }
-
-    /**
-     * Names a read of a value, which its diagnostic names.
-     * @param {string} shown
-     * @param {any} at
-     * @returns {string}
-     */
-    valueRead(shown, at) {
-      const name = `r${++valueNames}`;
-      this.reads50.set(name, { shown, document: this.path, at });
-      return name;
-    }
-
-    /**
-     * Names a supplier of a value status.
-     * @param {string} text
-     * @returns {string}
-     */
-    valueSupplier(text) {
-      const name = `s${++valueNames}`;
-      this.suppliers50.set(name, text);
-      return name;
-    }
-
-    /**
-     * The value status of an alternative (methods.js, NATIVE_VALUE_STATUS):
-     * the term of the effective writer of value, from the last entry of its
-     * terms back, then its primary or its sole symbol, then the stage
-     * defaults. An erased rule has the empty string. A writer that the
-     * recognizer cannot compute gives no status, and a read of it refuses
-     * where it runs.
-     * @param {any} rule
-     * @param {any} alternative
-     * @param {string | null} primary the capture of the primary
-     * @param {string | null} sole the capture of the sole symbol
-     * @param {string} supplier
-     * @returns {any}
-     */
-    valueChoice(rule, alternative, primary, sole, supplier) {
-      /** @param {string} mode @param {any} [operand] */
-      const status = (mode, operand = { emptySet: true }) => ({ method: NATIVE_VALUE_STATUS, receiver: { emptySet: true }, args: [{ string: mode }, operand, { string: supplier }] });
-      if (rule.erased) return status("erased");
-      const bottom = () => {
-        if (primary !== null) return status("inherit", { capture: primary });
-        if (sole !== null) return status("inherit", { capture: sole });
-        // The writers of the defaults from the last back. A gated writer
-        // gives way to the one below it where its gate is off.
-        const layers = this.stage.defaults ?? [{ gates: [], form: "other" }];
-        /** @param {string} form */
-        const ofForm = form => status(form === "other" ? "none" : form);
-        /** @type {any} */
-        let below = ofForm(/** @type {any} */ (layers.at(-1)).form);
-        for (let index = layers.length - 2; index >= 0; index--) {
-          const gate = this.truth({ gates50: layers[index].gates });
-          below = { union: [{ if: gate, then: ofForm(layers[index].form) }, { if: { not: gate }, then: below }] };
-        }
-        return below;
-      };
-      const outer = this.inTagTerm;
-      this.inTagTerm = rule.name;
-      try {
-        const entries = [rule.term, alternative.term].filter(Boolean).flatMap((/** @type {any} */ term) => this.inlined(term.bag));
-        return this.valueLayers(entries, entries.length - 1, bottom, status) ?? status("none");
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        return status("none");
-      } finally {
-        this.inTagTerm = outer;
-      }
-    }
-
-    /**
-     * The value status of the entries of a bag up to an index, from the last
-     * back: the status of the effective writer of value, guarded where its
-     * entry has a guard, or the status of the layer below.
-     * @param {any[]} entries
-     * @param {number} index
-     * @param {() => any} bottom the status of the layer below
-     * @param {(mode: string, operand?: any) => any} status
-     * @returns {any}
-     */
-    valueLayers(entries, index, bottom, status) {
-      for (let at = index; at >= 0; at--) {
-        const entry = entries[at];
-        const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
-        if (!writes) continue;
-        let own;
-        if (entry.kind === "bare" || entry.kind === "delete") own = status("none");
-        else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
-        else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? status("inherit", { capture: entry.source.capture }) : status("none");
-        else own = this.splatStatus(entry.value, status);
-        if (own === undefined) continue;
-        if (!entry.guard && !entry.gates.length) return own;
-        // A gate holds where the invocation turns its features on, and a
-        // guard holds on the node.
-        const before = this.snapshot();
-        let test;
-        try {
-          const gate = entry.gates.length ? this.truth({ gates50: entry.gates }) : null;
-          const guard = entry.guard ? this.truth(entry.guard) : null;
-          test = gate && guard ? { all: [gate, guard] } : gate ?? guard;
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-          this.restoreRecords(before);
-          return status("none");
-        }
-        const rest = this.valueLayers(entries, at - 1, bottom, status) ?? status("none");
-        return { union: [{ if: test, then: own }, { if: { not: test }, then: rest }] };
-      }
-      return bottom();
-    }
-
-    /**
-     * The status of a written value: the input join of the node is equal,
-     * and a string that the recognizer computes is compared at completion.
-     * @param {any} value
-     * @param {(mode: string, operand?: any) => any} status
-     */
-    storedStatus(value, status) {
-      if (isOwnInputJoin(value)) return status("equal");
-      const before = this.snapshot();
-      try {
-        const term = this.string(value);
-        if (readsQuery(term)) {
-          this.restoreRecords(before);
-          return status("none");
-        }
-        return status("string", term);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        this.restoreRecords(before);
-        return status("none");
-      }
-    }
-
-    /**
-     * The status of a splat where it can give value, or undefined where it
-     * surely gives none: a bag whose entries write no value, or a selection
-     * by a written mask without value.
-     * @param {any} value
-     * @param {(mode: string, operand?: any) => any} status
-     */
-    splatStatus(value, status) {
-      if (value?.bag) {
-        const entries = this.inlined(value.bag);
-        return this.valueLayers(entries, entries.length - 1, () => undefined, status);
-      }
-      if (value?.capture !== undefined) return status("inherit", { capture: value.capture });
-      if (value?.method === "select" && value.receiver?.capture !== undefined && Array.isArray(value.args[0]?.bag) &&
-          value.args[0].bag.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
-        return value.args[0].bag.some((/** @type {any} */ entry) => entry.key === "value") ? status("inherit", { capture: value.receiver.capture }) : undefined;
-      }
-      return status("none");
-    }
-
-    /**
-     * The kind of a receiver of a read (observations.js).
-     * @param {any} receiver
-     * @returns {string}
-     */
-    receiverKind(receiver) {
-      if (receiver?.capture === undefined) return receiver?.item ? "item" : "span";
-      if (receiver.capture === "") return "self";
-      if (this.forestRoot !== undefined && this.forestRoot !== null && receiver.capture === this.forestRoot) return "root";
-      if (this.compounds.has(receiver.capture)) return "compound";
-      const targets = this.captureTargets.get(receiver.capture) ?? [];
-      if (targets.length && targets.every(target => target.leaf || target.ref !== undefined && /^[A-Z_]/.test(target.ref))) {
-        return targets.some(target => target.omittedDefault) ? "omitted" : "token";
-      }
-      return "rule";
-    }
-
-    /** @param {any} receiver */
-    shownReceiver(receiver) {
-      if (receiver?.capture === "") return `$, the node of ${this.currentRule}`;
-      if (receiver?.capture !== undefined) return `${this.compounds.has(receiver.capture) ? "the compound binding " : ""}$${receiver.capture}`;
-      return "this receiver";
-    }
-
-    // The tags of the receiver of a key read: a capture, the rule, or the
-    // root of a forest predicate.
-    /** @param {any} receiver */
-    receiverTags(receiver) {
-      if (receiver?.capture !== undefined && this.forestRoot && receiver.capture === this.forestRoot) return { forestRoot: true };
-      if (receiver?.item && this.forestRoot) return { forestRoot: true };
-      if (receiver?.capture !== undefined) return this.capturedTags(receiver.capture);
-      return this.fail("read the keys of this receiver", receiver?.at);
-    }
-
-    // The keys of the roots of a forest, as a tag term. The rules at the root
-    // of its query become key readers.
-    /** @param {any} forest @param {string} [method] */
-    forestTags(forest, method = "tags") {
-      let query = forest;
-      while (query && query.method !== "parse" && query.receiver) query = query.receiver;
-      if (method === "tags" && query?.method === "parse") {
-        const body = query.args[0]?.body;
-        const parts = (body?.seq ?? [body]).filter((/** @type {any} */ part) => part && !part.remainder);
-        if (parts.length === 1) for (const name of symbolNames(parts[0])) this.readKeysOf(name);
-      }
-      return this.observe("root-key", "root", { method, receiver: this.expression(forest), args: [] });
-    }
-
-    // A recognizer test reads the keys of the rule that a name gives. A
-    // parameter of the template being lowered stands for the actuals of its
-    // calls, which the loader reads through the marker @template:param.
-    /** @param {string} name */
-    readKeysOf(name) {
-      if (!isRuleName(name)) return;
-      this.keyReaders.add(this.qualified(name));
-    }
-
-    /** @param {string} name */
-    qualified(name) {
-      return name.startsWith("@") && !name.includes(":") ? `@${this.currentRule}:${name.slice(1)}` : name;
-    }
-
-    // The keys of a rule flow into the keys of another, through its primary,
-    // its sole symbol or its template.
-    /** @param {string} rule @param {string} source */
-    addTagSource(rule, source) {
-      if (!isRuleName(source)) return;
-      if (!this.tagSources.has(rule)) this.tagSources.set(rule, new Set());
-      this.tagSources.get(rule)?.add(this.qualified(source));
-    }
-
-    // A call of a template, with the names that each of its actuals binds.
-    /** @param {any} call */
-    noteCall(call) {
-      if (!Array.isArray(call.args)) return;
-      const actuals = call.args.map((/** @type {any} */ arg) => {
-        const kind = recordKind50(arg, "argument");
-        /** @type {Set<string>} */
-        let names = new Set();
-        if (kind === "ruleArgument") names.add(arg.rule);
-        else if (kind === "call") names.add(arg.call);
-        else if (kind === "parameter") names.add("@" + arg.param);
-        else if (kind === "bodyArgument") names = symbolNames(arg.body);
-        else if (kind === "bodyTags" || kind === "bodyTest" || kind === "spliceArgument") names = symbolNames(arg);
-        return [...names].filter(isRuleName).map(name => this.qualified(name));
-      });
-      this.templateCalls.push({ template: call.call, actuals });
-    }
-
-    // The binder of a forest predicate names a root of the forest, which the
-    // recognizer reads only through its keys. Any other read of it fails.
-    /** @param {string} capture */
-    notForestRoot(capture) {
-      if (this.forestRoot !== undefined && this.forestRoot !== null && capture === this.forestRoot) {
-        this.fail(`read a root of a forest through $${capture} here`, undefined);
-      }
-    }
-
-    // The keys of a captured node, as a tag term. The rules that the capture
-    // can bind become key readers, so a rule whose keys the bridge cannot
-    // translate fails at load, and is not read as empty.
-    /** @param {string} capture */
-    capturedTags(capture) {
-      this.notForestRoot(capture);
-      // The bag of a compound binding starts with the stage defaults, whose
-      // keys its tags do not hold.
-      if (this.compounds.has(capture)) {
-        this.compoundKeyReads.push({ capture, rule: this.currentRule });
-        if (this.stage.defaultsKeys) this.fail(`read the keys of the compound binding $${capture}, because the stage defaults can give it ${this.stage.defaultsKeys}, which its tags in recognition do not hold`, undefined);
-      }
-      const names = capture === "" ? [this.currentRule] : [...(this.captureRules.get(capture) ?? [])];
-      for (const name of names) this.readKeysOf(name);
-      const kind = this.receiverKind({ capture });
-      // The tags of a node feed a key read or a tag term, by the rows of keys.
-      return this.observe(kind === "token" || kind === "omitted" ? "token-key" : kind === "root" ? "root-key" : "rule-key", kind, { method: "tags", receiver: { capture }, args: [] });
-    }
-
-    // A comparison of a payload that is not visible with a literal or with
-    // another payload, through hidden tags. Null for any other comparison.
-    /** @param {any} node */
-    payloadComparison(node) {
-      if (!["=", "≠", "<", "≤", ">", "≥"].includes(node.op)) return null;
-      // A capture of a token of the stage input: its payloads stand on the
-      // token as hidden keys, whatever the case of the key.
-      /** @param {any} receiver */
-      const tokenCapture = receiver => {
-        const symbol = receiver?.capture !== undefined ? this.captureSymbols.get(receiver.capture) : undefined;
-        return typeof symbol === "string" && !/^[a-z]/.test(symbol);
-      };
-      // The value or image of a root of a forest, where its rule writes the
-      // hidden tag of that key.
-      /** @param {any} side */
-      const rootRead = side => (side?.property === "value" || side?.property === "image") && this.forestRoot !== undefined &&
-        this.forestRoot !== null && (side.receiver?.capture === this.forestRoot || side.receiver?.item) &&
-        this.forestRootRule !== undefined && !!this.hidden.roots.get(side.property)?.has(this.forestRootRule);
-      for (const side of [node.left, node.right]) {
-        if (rootRead(side) && this.hidden.instances?.has(/** @type {string} */ (this.forestRootRule))) {
-          this.fail(`read the ${side.property} of a root of a forest that the instance binding ${this.forestRootRule} gives`, node.at);
-        }
-      }
-      /** @param {any} side */
-      const read = side => rootRead(side) || side?.property !== undefined && side.property !== "value" && side.property !== "image" &&
-        (!isVisibleKey(side.property) && (side.receiver?.capture !== undefined || side.receiver?.item) || tokenCapture(side.receiver)) ? side : null;
-      const [left, right] = [read(node.left), read(node.right)];
-      if (!left && !right) return null;
-      // A read of the value of a root in recognition needs the certificate of
-      // its rule, as any recognition read of a rule value does (docs/engine.md,
-      // "Proof for a rule value").
-      for (const side of [left, right]) {
-        if (side && side.property === "value" && rootRead(side)) {
-          const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
-          this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm, template: this.currentTemplate });
-          this.rootValueReads?.push(this.valueRead(shown, node.at));
-        }
-      }
-      /**
-       * @param {any} a
-       * @param {any} b
-       */
-      const holds = (a, b) => /** @type {Record<string, boolean>} */ ({ "=": a === b, "≠": a !== b, "<": a < b, "≤": a <= b, ">": a > b, "≥": a >= b })[node.op];
-      /**
-       * @param {any} side
-       * @param {any} value
-       */
-      const tagTest = (side, value) => ({ op: "⊆", left: { tag: payloadTag(side.property, value) }, right: this.receiverTags(side.receiver) });
-      // A payload and a string: every writer of a string or number payload
-      // gives the tag of its value, so equality is one tag, and inequality a
-      // payload without that tag (observations.js, "payload-string").
-      if ((node.op === "=" || node.op === "≠") && !left !== !right) {
-        const side = left ?? right;
-        const other = literalPayload(left ? node.right : node.left);
-        const tags = this.receiverTags(side.receiver);
-        const valued = { op: "⊆", left: { tag: payloadTag(side.property) }, right: tags };
-        let test;
-        // A write of the stage that cannot tag its value makes the read fail.
-        this.noteNativeRead(side.property, side.at ?? node.at);
-        if (other !== undefined) test = tagTest(side, other);
-        else test = { op: "⊆", left: nativePayload(side.property, this.string(left ? node.right : node.left)), right: tags };
-        return node.op === "=" ? test : { all: [valued, { not: test }] };
-      }
-      // An order or a comparison of two payloads enumerates the values of the
-      // keys, which the writes of the stage give. The loader refuses the read
-      // where the stage input can carry the key (observations.js,
-      // "payload-domain").
-      /**
-       * @param {any} side
-       * @returns {any[]}
-       */
-      const domain = side => {
-        const values = this.hidden.domains.get(side.property);
-        if (!values) this.fail(`compare the payload ${side.property}, whose values are not known`, side.at);
-        this.domainReads.push({ key: side.property, at: side.at ?? node.at });
-        return values;
-      };
-      let tests;
-      if (left && right) {
-        tests = domain(left).flatMap(a => domain(right).filter(b => holds(a, b)).map(b => ({ all: [tagTest(left, a), tagTest(right, b)] })));
-      } else {
-        const side = left ?? right;
-        const other = literalPayload(left ? node.right : node.left);
-        if (other === undefined) return this.fail("compare a payload with this expression", node.at);
-        tests = domain(side).filter(value => left ? holds(value, other) : holds(other, value)).map(value => tagTest(side, value));
-      }
-      return tests.length === 0 ? NEVER : tests.length === 1 ? tests[0] : { any: tests };
-    }
-
-    // A predicate on a forest. Each disjunct of its normal form may test one
-    // key of the root, beside tests that do not read the root. Then a root
-    // passes the predicate exactly where the union of the root keys passes.
-    /**
-     * @param {any} node
-     * @returns {any}
-     */
-    forestPredicate(node) {
-      const predicate = node.args[0];
-      if (!predicate || predicate.lambda === undefined) return null;
-      const forest = this.forestTags(node.receiver);
-      /** @type {any} */
-      const saved = this.forestRoot;
-      const savedRule = this.forestRootRule;
-      this.forestRoot = predicate.lambda || " item";
-      this.forestRootRule = forestRootRule(node.receiver);
-      const savedReads = this.rootValueReads;
-      /** @type {string[]} the reads of the value of a root, which check the roots first */
-      const reads = this.rootValueReads = [];
-      let body;
-      try {
-        body = this.truth(predicate.body);
-      } finally {
-        this.forestRoot = saved;
-        this.forestRootRule = savedRule;
-        this.rootValueReads = savedReads;
-      }
-      const disjuncts = normalForm(body);
-      if (disjuncts === null) return null;
-      for (const conjuncts of disjuncts) {
-        const root = conjuncts.filter((/** @type {any} */ atom) => mentionsRoot(atom));
-        // A presence test of a key beside a value test of that key on the
-        // root adds nothing. The key comes from the parts of a private fact,
-        // never from the spelling of a public tag.
-        /** @param {any} atom */
-        const factOf = atom => typeof atom.left?.tag === "string" ? privateFact(atom.left.tag) : null;
-        /** @param {any} atom */
-        const keyOf = atom => {
-          const fact = factOf(atom);
-          return fact && fact.kind !== "written" ? fact.key : undefined;
-        };
-        const values = root.filter((/** @type {any} */ atom) => { const fact = factOf(atom); return fact?.kind === "payload" && fact.value !== undefined; });
-        const kept = root.filter((/** @type {any} */ atom) => values.includes(atom) || keyOf(atom) === undefined ||
-          !values.some((/** @type {any} */ value) => keyOf(value) === keyOf(atom)));
-        // A root atom reads the union of the tags of the roots. That is
-        // exact only for a test that one tag is among them: some root holds
-        // the tag where the union holds it. Any other test of a root is not.
-        if (kept.length > 1 || kept.some((/** @type {any} */ atom) => !isRootMembership(atom))) return null;
-        for (let index = conjuncts.length - 1; index >= 0; index--) if (root.includes(conjuncts[index]) && !kept.includes(conjuncts[index])) conjuncts.splice(index, 1);
-      }
-      /**
-       * @param {any} value
-       * @returns {any}
-       */
-      const replace = value => {
-        if (Array.isArray(value)) return value.map(replace);
-        // The simplifier tests its shared constants by identity, so a copy
-        // keeps each one as it is.
-        if (!value || typeof value !== "object" || isDomConstant(value)) return value;
-        if (value.forestRoot) return forest;
-        const copy = Object.fromEntries(Object.entries(value).map(/** @returns {any} */ ([key, item]) => [key, replace(item)]));
-        // A copy keeps the row of the read that it copies.
-        if (this.observed.has(value)) this.observed.add(copy);
-        return copy;
-      };
-      // .any is false on an empty forest, so each disjunct needs a root.
-      const nonempty = this.truth(node.receiver);
-      const any = replace({ any: disjuncts.map((/** @type {any} */ conjuncts) => ({ all: [nonempty, ...conjuncts] })) });
-      if (node.method !== "any") return null;
-      const found = any.any.length === 1 ? any.any[0] : any;
-      // A read of the value of a root checks every root first.
-      return reads.length ? { all: [...reads.map(name => ({ method: NATIVE_VALUE_EQUAL, receiver: forest, args: [{ string: name }] })), found] } : found;
-    }
-
-    /** @param {any} node */
-    comparison(node) {
-      const op = node.op;
-      // A compound binding compared with a pattern that lists children is
-      // refused by the stage check, which reads the meaning of the pattern
-      // through constants (check.js, compoundUses).
-      // Structural comparisons keep the pattern records of the recognizer.
-      if ((op === "≅" || op === "≇") && node.left.capture !== undefined && (isPatternSet(node.right) || node.right.emptySet)) {
-        // A set of patterns becomes one pattern of the recognizer. A set
-        // that can match nothing makes the comparison a constant.
-        const set = patternSet(node.right);
-        if (set === EMPTY_PATTERN) return op === "≅" ? DOM_FALSE : DOM_TRUE;
-        const pattern = this.patternCalls(set);
-        this.notePatternReaders(pattern);
-        return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right: { pattern } }, node.at);
-      }
-      if ((op === "≅" || op === "≇") && (node.left.capture !== undefined || node.left.item)) {
-        const right = node.right.pattern !== undefined ? { pattern: this.pattern(node.right.pattern) } :
-          node.right.capture !== undefined ? { capture: node.right.capture } :
-          node.right.const !== undefined ? this.constantRead(node.right) : null;
-        if (right && node.left.capture !== undefined) return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right }, node.at);
-      }
-      if (op === "∈" || op === "∉") {
-        return { op, left: this.string(node.left), right: this.strings(node.right) };
-      }
-      // A key set of a node reads its visible keys (tagsOf), so a test that
-      // needs the absence of other keys compares visible keys only.
-      if (op === "⊆" || op === "⊈") return { op, left: this.keySet(node.left), right: this.keySet(node.right) };
-      if ((op === "=" || op === "≠") && (isKeySetRecord(node.left) || isKeySetRecord(node.right))) {
-        return { op, left: this.keySet(node.left), right: this.keySet(node.right) };
-      }
-      if (op === "=" || op === "≠") return { op, left: this.string(node.left), right: this.string(node.right) };
-      return this.fail(`compare with ${op}`, node.at);
-    }
-
-    /** @param {any} node */
-    strings(node) {
-      if (node.list) {
-        // A list that names constants keeps their references, so that it reads
-        // their final versions.
-        const referenced = mentionsConstant(node) ? this.setTerm(node, "strings") : null;
-        if (referenced) return referenced;
-        const closed = closedStringList(node, this.evaluator, this.foldEnv());
-        if (closed?.length) return setOf(closed.map(text => ({ string: text })));
-        // A gate decides which items the list holds, after the choice of
-        // the features.
-        if (node.list.some((/** @type {any} */ item) => item.gates?.length)) return this.fail("read this list", node.at);
-        if (!node.list.some((/** @type {any} */ item) => item.kind === "splat" || item.guard)) return setOf(node.list.map((/** @type {any} */ item) => this.string(item.value)));
-        // A splat adds the strings of its list, and a guard keeps its item
-        // only where it holds.
-        const parts = node.list.map((/** @type {any} */ item) => {
-          const part = item.kind === "splat" ? this.strings(item.value) : setOf([this.string(item.value)]);
-          return item.guard ? guardedPart(this.truth(item.guard), part, setOf([])) : part;
-        });
-        return parts.length === 1 ? parts[0] : { union: parts };
-      }
-      // The recognizer names the written split where its delimiter is empty.
-      if (node.method === "split") {
-        return { method: "split", receiver: this.string(node.receiver), args: [this.string(node.args[0])], ...(node.at ? { site50: { document: this.path, at: node.at } } : {}) };
-      }
-      if (node.method === "ngrams") return { method: "ngrams", receiver: this.string(node.receiver), args: [{ integer: node.args[0].integer }] };
-      // A difference of two lists keeps the strings of the first that the
-      // second lacks, and a set of strings needs only that.
-      if (node.difference && node.difference.length === 2) return { difference: node.difference.map((/** @type {any} */ part) => this.strings(part)) };
-      if (node.const !== undefined) return this.constantRead(node);
-      if (node.param !== undefined) return { ...node };
-      return this.fail("read this list", node.at);
-    }
-
-    // A key set of visible keys, as a tag term.
-    /** @param {any} node */
-    keySet(node) {
-      return this.tagsOf(node, node.at);
-    }
-
-    // An expression with a string value.
-    /**
-     * @param {any} node
-     * @returns {any}
-     */
-    string(node) {
-      const inlined = this.inline(node);
-      if (inlined) return this.string(inlined);
-      if (node.string !== undefined) return { string: node.string };
-      if (node.const !== undefined) return this.constantRead(node);
-      // A template parameter stands for its actual, which the recognizer
-      // substitutes in each instance (engine §2.3).
-      if (node.param !== undefined) return { ...node };
-      if (node.concat) return { concat: node.concat.map((/** @type {any} */ item) => this.string(item)) };
-      // A leaf bound under T="s" has the value s, written or omitted.
-      if (node.property === "value" && node.receiver?.capture !== undefined && typeof this.captureSymbols.get(`${node.receiver.capture}=`) === "string") {
-        return this.observe("token-value", "token", { string: this.captureSymbols.get(`${node.receiver.capture}=`) }, node.at);
-      }
-      if (node.property === "value" && node.receiver) {
-        if (node.receiver.capture !== undefined) this.notForestRoot(node.receiver.capture);
-        this.noteValueRead(node.receiver, node.at);
-        const kind = this.receiverKind(node.receiver);
-        if (kind === "token" || kind === "span") {
-          return this.observe(kind === "token" ? "token-value" : "input-join", kind, { method: "value", receiver: this.expression(node.receiver), args: [] }, node.at);
-        }
-        // A rule value is a stored value. A read in a tag term computes a
-        // stored value. An early read in a test compares it with the input
-        // join of its window (docs/engine.md, "Recognition reads of a rule
-        // value").
-        const name = this.valueRead(`the read of the value of ${this.shownReceiver(node.receiver)} in recognition`, node.at);
-        return this.observe("certified-value", kind, { method: this.inTagTerm !== null ? NATIVE_STORED_VALUE : NATIVE_EARLY_VALUE,
-          receiver: this.expression(node.receiver), args: [{ string: name }] }, node.at);
-      }
-      if (node.property === "image" && node.receiver) {
-        // Only a leaf has the image of its window in recognition
-        // (observations.js, "token-image"). No certificate covers an image.
-        const kind = this.receiverKind(node.receiver);
-        if (kind !== "token" && kind !== "omitted") return this.fail(`read the image of ${this.shownReceiver(node.receiver)}, which no certificate covers`, node.at);
-        return this.observe("token-image", kind, { method: "image", receiver: this.expression(node.receiver), args: [] }, node.at);
-      }
-      // The join of the input values or images of a span joins its original
-      // tokens. A synthetic token of a reconstruction adds nothing to it
-      // (engine §1).
-      if (node.method === "join" && !node.args.length && node.receiver.map &&
-          ["value", "image"].includes(node.receiver.by.property) && node.receiver.map.method === "tokens") {
-        return this.observe("input-join", this.receiverKind(node.receiver.map.receiver.receiver ?? node.receiver.map.receiver),
-          { method: NATIVE_JOIN, receiver: this.expression(node.receiver.map.receiver), args: [{ string: node.receiver.by.property }] }, node.at);
-      }
-      // .verbatim-text is late (notation, "Text of a span"), so recognition
-      // cannot compute it.
-      if (node.method === "source-text" || node.method === "decomposed-source-text") {
-        return this.expression(node);
-      }
-      return this.fail("compute this string", node.at);
-    }
-
-    // A node or a span.
-    /**
-     * @param {any} node
-     * @returns {any}
-     */
-    expression(node) {
-      if (node.capture !== undefined) {
-        this.notForestRoot(node.capture);
-        return { capture: node.capture };
-      }
-      if (node.method === "span") return this.expression(node.receiver);
-      if (node.method !== undefined && SPAN_READS.has(node.method)) {
-        const args = node.args.map((/** @type {any} */ arg) => {
-          if (arg.body) return { body: this.body(arg.body, { name: null }) };
-          if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
-          return this.fail(`pass this argument to .${node.method}`, node.at);
-        });
-        return this.observe("span", this.receiverKind(node.receiver), { method: node.method, receiver: this.expression(node.receiver), args }, node.at);
-      }
-      return this.fail("read this expression", node.at);
-    }
-  }
-
-  // The head of an elidable optional with its positive _Elided requirement
-  // replaced by the negated requirement of the hidden key that every written
-  // token carries.
-  /**
-   * @param {any} head
-   * @returns {any}
-   */
-  function omittedOnlyHead(head) {
-    if (head.seq) {
-      /** @type {any} */
-      const first = omittedOnlyHead(head.seq[0]);
-      return first === head.seq[0] ? head : { ...head, seq: [first, ...head.seq.slice(1)] };
-    }
-    if (head.capture !== undefined && head.expr) {
-      /** @type {any} */
-      const inner = omittedOnlyHead(head.expr);
-      return inner === head.expr ? head : { ...head, expr: inner };
-    }
-    if (head.test !== "tags") return head;
-    const origin = head.requirements.findIndex((/** @type {any} */ item) => !item.negated && item.value.tag === "_Elided");
-    if (origin < 0) return head;
-    // Every written token carries the hidden key WRITTEN, and the omitted
-    // leaf does not. So only the omitted leaf passes the head, and a written
-    // token with an empty value stays written (engine §3.8).
-    const requirements = head.requirements.map((/** @type {any} */ item, /** @type {any} */ index) => index === origin ? { negated: true, value: { tag: WRITTEN } } : item);
-    return { ...head, requirements };
-  }
-
-  /**
-   * Whether a recognizer key is a private fact that the bridge adds, which no
-   * public name can spell (methods.js, PRIVATE_TAG).
-   * @param {any} key
-   */
-  function isHiddenKey(key) {
-    return isPrivateTag(key);
-  }
-
-  /** The private fact of every written token. */
-  const WRITTEN = WRITTEN_FACT;
-
-  /**
-   * The place of each late structural comparison among the carriers of its
-   * rule. The stage reads the lowered condition at that place, so that the
-   * comparison uses the pattern that the recognizer compiled.
-   * @type {WeakMap<object, number>}
-   */
-  const CARRIED = new WeakMap();
-
-  /**
-   * The hidden recognizer key for a payload of a key, or for one value.
-   * @param {any} key
-   * @param {any} [value]
-   */
-  function payloadTag(key, value) {
-    return payloadFact(hex(key), value === undefined ? undefined : hex(JSON.stringify(value)));
-  }
-
-  /**
-   * The hidden recognizer key for the presence of a key, bare or valued.
-   * @param {any} key
-   */
-  function presentTag(key) {
-    return presentFact(hex(key));
-  }
-
-  /** @param {any} text */
-  function hex(text) {
-    return [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-  }
-
-  /** @param {any} node */
-  function literalPayload(node) {
-    if (node?.string !== undefined) return node.string;
-    if (node?.integer !== undefined) return Number(node.integer);
-    return undefined;
-  }
-
-  const MAX_DOMAIN = 64;
-
-  /**
-   * The body of a function constant applied to an argument, with the argument
-   * in place of the parameter, or null. A function is pure, so the argument
-   * can stand in each place of the parameter (docs/notation.md, "Lists, functions and numbers"). Where bagsOnly
-   * holds, only a function whose body is a bag constructor qualifies. The
-   * static evaluator of the document follows the name, and only a function
-   * with one version in the document folds.
-   * @param {any} node
-   * @param {StaticEvaluator} evaluator the static evaluator of the stitched stage
-   * @param {boolean} [bagsOnly]
-   * @param {import("./versions.js").VersionSite | null} [self] the version of the constant that holds the call
-   * @returns {any}
-   */
-  function inlineFunction(node, evaluator, bagsOnly = true, self = null) {
-    if (node?.apply === undefined || !node.arg || typeof node.arg !== "object") return null;
-    const found = evaluator.follow(node.apply, self);
-    if (!found || found.cyclic) return null;
-    const value = found.value;
-    if (value.lambda === undefined || bagsOnly && !value.body?.bag) return null;
-    // A function body keeps its defining environment. A use of its own
-    // name there selects the version before it, which the call site cannot
-    // select, so such a body stays a call.
-    if (readsOrCalls(value.body, node.apply)) return null;
-    // An argument that names a binder of the body would change its meaning
-    // inside that binder.
-    const binders = new Set();
-    const names = new Set();
-    /** @param {any} item @param {Set<string>} into @param {string} key */
-    const collect = (item, into, key) => {
-      if (!item || typeof item !== "object") return;
-      if (Array.isArray(item)) return item.forEach(child => collect(child, into, key));
-      if (typeof item[key] === "string" && item[key] !== "") into.add(item[key]);
-      for (const [field, child] of Object.entries(item)) if (field !== "at") collect(child, into, key);
-    };
-    collect(value.body, binders, "lambda");
-    collect(node.arg, names, "capture");
-    for (const name of names) if (binders.has(name)) return null;
-    /**
-     * @param {any} item
-     * @returns {any}
-     */
-    const substitute = item => {
-      if (Array.isArray(item)) return item.map(substitute);
-      if (!item || typeof item !== "object") return item;
-      if (item.capture === value.lambda && !item.expr) return { ...node.arg };
-      if (item.lambda !== undefined && item.lambda === value.lambda) return item;
-      return Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, child]) => [key, substitute(child)]));
-    };
-    return substitute(value.body);
-  }
-
-  /**
-   * @internal The keys that are not visible and that a recognizer test of the
-   * documents reads, with the finite set of values that the documents can give
-   * each one. A key whose values are not known has no domain. A test reads the
-   * keys of a node that any document of its stage writes, so the loader passes
-   * the documents of the stage.
-   * @param {any[]} doms
-   * @param {StaticEvaluator} [evaluator] the static evaluator of the stitched stage, which a guard reads
-   * @returns {HiddenKeys}
-   */
-  function hiddenKeys(doms, evaluator = documentStage({ constants: doms.flatMap(dom => dom.constants ?? []) }, "").evaluator) {
-    const demanded = new Set();
-    // The keys whose values recognition reads. A key that only .has(k) and
-    // .has-value(k) read needs its presence and payload tags alone.
-    const valued = new Set();
-    /** @param {any} node */
-    const reads = node => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(reads);
-      if (node.property !== undefined && !isVisibleKey(node.property) && node.property !== "value" && node.property !== "image") {
-        demanded.add(node.property);
-        valued.add(node.property);
-      }
-      if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined && !isVisibleKey(node.args[0].key)) demanded.add(node.args[0].key);
-      for (const value of Object.values(node)) if (value && typeof value === "object") reads(value);
-    };
-    /** @type {{entry: any}[]} */
-    const writes = [];
-    for (const dom of doms) {
-      for (const constant of dom.constants) {
-        // A function is inlined where a condition calls it, so a key that its
-        // body reads is read there.
-        reads(constant.value.lambda !== undefined ? constant.value.body : constant.value);
-        if (constant.value.lambda !== undefined && constant.value.body?.bag) {
-          for (const entry of constant.value.body.bag) {
-            reads(entry.guard);
-            writes.push({ entry });
-          }
-        }
-      }
-      for (const rule of dom.rules) {
-        reads(rule.conditions);
-        for (const term of [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)].filter(Boolean)) {
-          for (const entry of term.bag) {
-            reads(entry.guard);
-            writes.push({ entry });
-          }
-        }
-      }
-    }
-    const entries = writes.map(write => write.entry);
-    // The rules whose roots a forest predicate reads the value or image of.
-    /** @type {Map<string, Set<string>>} */
-    const roots = new Map();
-    /** @param {any} node */
-    const forests = node => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const item of node) forests(item);
-        return;
-      }
-      if ((node.method === "any" || node.method === "all") && node.args?.[0]?.lambda !== undefined) {
-        const rule = forestRootRule(node.receiver);
-        if (rule !== undefined) {
-          for (const key of rootKeysRead(node.args[0])) {
-            if (!roots.has(key)) roots.set(key, new Set());
-            roots.get(key)?.add(rule);
-          }
-        }
-      }
-      for (const value of Object.values(node)) if (value && typeof value === "object") forests(value);
-    };
-    for (const dom of doms) forests([dom.rules, dom.constants]);
-    // The instance bindings, whose tags hold no payload of a root key.
-    const instances = new Set(doms.flatMap(dom => (dom.rules ?? []).filter((/** @type {any} */ rule) => rule.instance).map((/** @type {any} */ rule) => rule.name)));
-    // The keys that the writer of a key whose value recognition reads reads
-    // are read too.
-    for (let size = -1; size !== demanded.size + valued.size;) {
-      size = demanded.size + valued.size;
-      for (const entry of entries) if (entry.kind === "write" && entry.keys.some((/** @type {any} */ key) => valued.has(key))) reads(entry.value);
-    }
-    /** @type {Map<string, any[]>} */
-    const domains = new Map([...demanded].map(key => [key, []]));
-    const unknown = new Set();
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const { entry } of writes) {
-        if (entry.kind !== "write") continue;
-        for (const key of entry.keys.filter((/** @type {any} */ item) => demanded.has(item) && !unknown.has(item))) {
-          let values = valuesOf(entry.value, domains, unknown);
-          const allowed = guardValues(entry.guard, entry.value, evaluator);
-          if (allowed) values = values === null ? allowed : values.filter((/** @type {any} */ value) => allowed.includes(value));
-          if (values === null) {
-            unknown.add(key);
-            domains.delete(key);
-            changed = true;
-            continue;
-          }
-          const domain = /** @type {any[]} */ (domains.get(key));
-          for (const value of values) if (!domain.includes(value)) {
-            domain.push(value);
-            changed = true;
-          }
-          if (domain.length > MAX_DOMAIN) {
-            unknown.add(key);
-            domains.delete(key);
-          }
-        }
-      }
-    }
-    for (const domain of domains.values()) domain.sort((a, b) => typeof a === typeof b ? (a < b ? -1 : a > b ? 1 : 0) : typeof a === "number" ? -1 : 1);
-    return { demanded, valued, domains, roots, instances };
-  }
-
-  /**
-   * Whether a node is `.present` of a capture or of the item of a predicate
-   * with the binder.
-   * @param {any} node
-   * @param {string} [binder]
-   */
-  function isPresence(node, binder) {
-    if (node?.method !== "present" || node.args?.length !== 0) return false;
-    const receiver = node.receiver;
-    return receiver?.item === true || typeof receiver?.capture === "string" &&
-      (binder === undefined || receiver.capture === binder);
-  }
-
-  /**
-   * The names of the compound labels of bodies.
-   * @param {any} node
-   * @param {Set<string>} [into]
-   */
-  function compoundLabels(node, into = new Set()) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) compoundLabels(item, into);
-      return into;
-    }
-    if (isCompoundCapture50(node)) into.add(node.capture);
-    for (const value of Object.values(node)) if (value && typeof value === "object") compoundLabels(value, into);
-    return into;
-  }
-
-  /**
-   * The rule at the root of the query of a forest, where the query has one
-   * target and that target is one rule. Otherwise undefined.
-   * @param {any} forest
-   * @returns {string | undefined}
-   */
-  function forestRootRule(forest) {
-    let query = forest;
-    while (query && query.method !== "parse" && query.receiver) query = query.receiver;
-    if (query?.method !== "parse") return undefined;
-    const body = query.args?.[0]?.body;
-    const parts = (body?.seq ?? [body]).filter((/** @type {any} */ part) => part && !part.remainder);
-    if (parts.length !== 1) return undefined;
-    let base = parts[0];
-    while (base?.test !== undefined) base = base.expr;
-    return typeof base?.ref === "string" && isRuleName(base.ref) ? base.ref : undefined;
-  }
-
-  /**
-   * The keys among value and image that a predicate reads of its item.
-   * @param {any} predicate
-   */
-  function rootKeysRead(predicate) {
-    /** @type {Set<string>} */
-    const keys = new Set();
-    /** @param {any} node */
-    const visit = node => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const item of node) visit(item);
-        return;
-      }
-      if ((node.property === "value" || node.property === "image") &&
-          (predicate.lambda ? node.receiver?.capture === predicate.lambda : node.receiver?.item)) keys.add(node.property);
-      for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
-    };
-    visit(predicate.body);
-    return keys;
-  }
-
-  /**
-   * Whether the last entry of a bag that can change a key writes it with no
-   * guard and no gate. A splat can change any key.
-   * @param {any[]} entries
-   * @param {string} key
-   */
-  function writesLast(entries, key) {
-    let last;
-    for (const entry of entries) {
-      if (entry.kind === "splat" || (entry.kind === "write" ? entry.keys.includes(key) : entry.key === key)) last = entry;
-    }
-    return last?.kind === "write" && !last.guard && !last.gates?.length;
-  }
-
-  /**
-   * @internal The keys that are not visible and that a document reads or
-   * writes anywhere. Only these keys change how the bridge lowers it.
-   * @param {any} dom
-   */
-  function mentionedKeys(dom) {
-    /** @type {Set<string>} */
-    const keys = new Set();
-    /** @param {any} node */
-    const visit = node => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const item of node) visit(item);
-        return;
-      }
-      if (node.property !== undefined && !isVisibleKey(node.property)) keys.add(node.property);
-      if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined) keys.add(node.args[0].key);
-      if (node.kind === "write") for (const key of node.keys) keys.add(key);
-      if (["bare", "copy", "delete"].includes(node.kind) && typeof node.key === "string") keys.add(node.key);
-      for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
-    };
-    visit([dom.rules, dom.constants]);
-    for (const key of [...keys]) if (isVisibleKey(key)) keys.delete(key);
-    return keys;
-  }
-
-  // The values that an expression can have, or null where they are not known.
-  /**
-   * @param {any} node
-   * @param {any} domains
-   * @returns {any}
-   */
-  function valuesOf(node, domains, unknown = new Set()) {
-    const literal = literalPayload(node);
-    if (literal !== undefined) return [literal];
-    if (node.property !== undefined && node.receiver?.capture !== undefined && !unknown.has(node.property)) {
-      return domains.get(node.property) ?? null;
-    }
-    if (node.if !== undefined && node.else !== undefined) {
-      /** @type {any} */
-      const sides = [valuesOf(node.then, domains, unknown), valuesOf(node.else, domains, unknown)];
-      return sides.includes(null) ? null : [...new Set(sides.flat())];
-    }
-    if (node.op === "+") {
-      /** @type {any} */
-      const [left, right] = [valuesOf(node.left, domains, unknown), valuesOf(node.right, domains, unknown)];
-      if (left === null || right === null) return null;
-      return [...new Set(left.flatMap((/** @type {any} */ a) => right.map((/** @type {any} */ b) => a + b)))];
-    }
-    if (node.method === "at-most") {
-      /** @type {any} */
-      const values = valuesOf(node.receiver, domains, unknown);
-      return values === null ? null : [...new Set(values.map((/** @type {any} */ value) => Math.min(value, Number(node.args[0].integer))))];
-    }
-    return null;
-  }
-
-  // The literal values that a guard allows its entry's value expression,
-  // as in `$y'value ∈ ["a", "b"]? key: $y'value`, or null.
-  /**
-   * @param {any} guard
-   * @param {any} value
-   * @param {StaticEvaluator} evaluator the static evaluator of the stitched stage
-   */
-  function guardValues(guard, value, evaluator) {
-    if (!guard) return null;
-    // A constant list of literals of the stage stands for its items.
-    /** @param {any} node */
-    const literals = node => closedStringList(node, evaluator, { self: null })?.map(text => ({ value: { string: text } })) ?? null;
-    /**
-     * @param {any} a
-     * @param {any} b
-     */
-    const same = (a, b) => JSON.stringify(withoutPositions(a)) === JSON.stringify(withoutPositions(b));
-    const conjuncts = guard.all ?? [guard];
-    for (const conjunct of conjuncts) {
-      const items = conjunct.op === "∈" ? literals(conjunct.right) : null;
-      if (items && same(conjunct.left, value) && items.every((/** @type {any} */ item) => literalPayload(item.value) !== undefined)) {
-        return items.map((/** @type {any} */ item) => literalPayload(item.value));
-      }
-      if (conjunct.op === "=" && same(conjunct.left, value) && literalPayload(conjunct.right) !== undefined) return [literalPayload(conjunct.right)];
-    }
-    return null;
-  }
-
-  // The disjunctive normal form of a recognizer condition: a list of lists
-  // of atoms. Null where it grows beyond a small bound.
-  /** @param {any} node */
-  function normalForm(node) {
-    // A constant atom holds on every root or on none.
-    if (node === DOM_TRUE) return [[]];
-    if (node === DOM_FALSE) return [];
-    if (node.any) {
-      const parts = node.any.map(normalForm);
-      return parts.includes(null) ? null : parts.flat();
-    }
-    if (node.all) {
-      let product = [[]];
-      for (const part of node.all.map(normalForm)) {
-        if (part === null) return null;
-        product = product.flatMap(left => part.map((/** @type {any} */ right) => [...left, ...right]));
-        if (product.length > 64) return null;
-      }
-      return product;
-    }
-    return [[node]];
-  }
-
-  /**
-   * A part of a term under a lowered guard. A guard that the bridge decides
-   * gives the part or the empty value, so the recognizer gets no constant
-   * truth.
-   * @param {any} test
-   * @param {any} part
-   * @param {any} empty
-   */
-  function guardedPart(test, part, empty) {
-    if (test === DOM_TRUE) return part;
-    if (test === DOM_FALSE) return empty;
-    return { if: test, then: part };
-  }
-
-  /**
-   * Whether a lowered atom tests that one tag is among the tags of a root.
-   * @param {any} atom
-   */
-  function isRootMembership(atom) {
-    if (atom?.op !== "⊆" || atom.right?.forestRoot !== true) return false;
-    const left = atom.left;
-    // One tag: a written one, or the payload tag of a string, which the
-    // recognizer computes.
-    return typeof left?.tag === "string" && Object.keys(left).length === 1 || left?.method === NATIVE_PAYLOAD;
-  }
-
-  /**
-   * @param {any} node
-   * @returns {any}
-   */
-  function mentionsRoot(node) {
-    if (!node || typeof node !== "object") return false;
-    if (node.forestRoot) return true;
-    return Object.values(node).some(/** @returns {any} */ value => value && typeof value === "object" && mentionsRoot(value));
-  }
-
-  // The visible keys of a constant key set, or null for any other value. A
-  // key set can combine other key-set constants of the same document.
-  /**
-   * The visible keys of a closed key set of the stitched stage, as its static
-   * evaluator gives them: each key bare and present on every route. Null for
-   * any other value.
-   * @param {any} value
-   * @param {StaticEvaluator} evaluator
-   * @param {import("./static.js").Env} env
-   * @returns {string[] | null}
-   */
-  function keySetKeys(value, evaluator, env) {
-    return foldValue(value, evaluator, env, possibilities => {
-      if (possibilities.length !== 1 || possibilities[0].kind !== "bag") return null;
-      const bag = possibilities[0].bag;
-      const keys = definiteKeys(bag);
-      if (!keys || !keys.every(key => isVisibleKey(key) && /** @type {any} */ (bag.keys.get(key)).states.every((/** @type {any} */ state) => state.kind === "bare"))) return null;
-      return keys;
-    }) ?? null;
-  }
-
-  /**
-   * The name of a classifier for the recognizer, which needs a lowercase name.
-   * @param {any} name
-   */
-  function classifierName(name) {
-    return `classifier-${name}`;
-  }
-
-  /**
-   * The constant that a recognizer classifier reads: the inverse of
-   * classifierName. A constant name starts with a capital, so the two names
-   * map one to one.
-   * @param {string} name
-   */
-  function classifierConstant(name) {
-    return name.slice("classifier-".length);
-  }
-
-  // Whether a record is a key set by its form.
-  /** @param {any} node */
-  function isKeySetRecord(node) {
-    return !!node && (node.bag !== undefined || ["flags", "keys", "classes", "select", "classify", "union"].includes(node.method) ||
-      node.intersection !== undefined || node.union !== undefined);
-  }
-
-  // The test of an implicit predicate ' ∈ S, ' ∉ S, ' = s or ' ≠ s, or null.
-  /** @param {any} node */
-  function ngramPredicate(node) {
-    const body = node?.lambda === "" ? node.body : null;
-    if (!body || body.left?.item !== true) return null;
-    if (body.op === "∉") return { op: "∉", right: body.right };
-    if (["∈", "=", "≠"].includes(body.op)) return { op: body.op, right: body.right };
-    return null;
-  }
-
-
-  /**
-   * The key of an alternative in the origin table: its document, the
-   * position of its definition and its index there.
-   * @param {any} document
-   * @param {any} at
-   * @param {any} index
-   */
-  function alternativeKey(document, at, index) {
-    return `${document}#${at[0]}:${at[1]}#${index}`;
-  }
-
-  /**
-   * The format 50 expression of an argument as the recognizer stores it in
-   * an instance: the inverse of argumentTerm. Other arguments stay as they are.
-   * @param {any} arg
-   */
-  function argumentExpression(arg) {
-    /** @param {any} key */
-    const bare = key => ({ kind: "bare", key, gates: [] });
-    if (!arg || typeof arg !== "object") return arg;
-    if (arg.tag !== undefined && Object.keys(arg).length === 1) return { bag: [bare(arg.tag)] };
-    if (arg.emptySet) return { bag: [] };
-    if (arg.union?.every((/** @type {any} */ item) => item.tag !== undefined)) return { bag: arg.union.map((/** @type {any} */ item) => bare(item.tag)) };
-    return arg;
-  }
-
-  /**
-   * The recognizer's term for a closed argument that reads no constant: its
-   * value, computed now. Null for any other argument.
-   * @param {any} node
-   */
-  function foldedArgument(node) {
-    if (!isClosed(node) || JSON.stringify(node).includes('"const"') || JSON.stringify(node).includes('"apply"')) return null;
-    let value;
-    try {
-      value = new Evaluator({ tokens: [], sourceText: [], features: new Set(), constants: new Map(), leaf: () => null }).evaluate(node, { items: [], names: new Map() });
-    } catch (error) {
-      if (error instanceof GencmuError) return null;
-      throw error;
-    }
-    if (typeof value === "string") return { string: value };
-    if (typeof value === "number") return { integer: String(value) };
-    if (value instanceof Bag && value.keys().every(key => !value.hasValue(key))) {
-      const tags = value.keys().map(tag => ({ tag }));
-      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-    }
-    return null;
-  }
-
-  // The recognizer's term for an expression argument of a template, or null.
-  /** @param {any} node */
-  function argumentTerm(node) {
-    if (node.string !== undefined) return { string: node.string };
-    if (node.integer !== undefined) return { integer: node.integer };
-    if (node.const !== undefined) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
-    if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
-    if (node.bag?.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
-      const tags = node.bag.map((/** @type {any} */ entry) => ({ tag: entry.key }));
-      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-    }
-    return null;
-  }
-
-  /**
-   * A pattern with the positions of its test records left out.
-   * @param {any} node
-   * @returns {any}
-   */
-  function withoutTestPositions(node) {
-    if (Array.isArray(node)) return node.map(withoutTestPositions);
-    if (!node || typeof node !== "object") return node;
-    // The recognizer's pattern check admits no position on a test or on a
-    // set operation, which DOM 50 gives one.
-    const isTest = node.test !== undefined && node.expr !== undefined;
-    const isSet = ["union", "intersection", "difference"].some(key => Array.isArray(node[key]));
-    return Object.fromEntries(Object.entries(node).filter(([key]) => !((isTest || isSet) && key === "at"))
-      .map(/** @returns {any} */ ([key, value]) => [key, withoutTestPositions(value)]));
-  }
-
-  /**
-   * @param {any} node
-   * @returns {any}
-   */
-  function withoutPositions(node) {
-    if (Array.isArray(node)) return node.map(withoutPositions);
-    if (!node || typeof node !== "object") return node;
-    return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "at").map(/** @returns {any} */ ([key, value]) => [key, withoutPositions(value)]));
-  }
-
-  /**
-   * The strings of a closed list of the stitched stage, as its static
-   * evaluator gives them. Null where a guard, a gate or another expression
-   * decides the items.
-   * @param {any} node
-   * @param {StaticEvaluator} evaluator
-   * @param {import("./static.js").Env} env
-   * @returns {string[] | null}
-   */
-  function closedStringList(node, evaluator, env) {
-    return foldValue(node, evaluator, env, possibilities => {
-      if (possibilities.length !== 1 || possibilities[0].kind !== "list" || !possibilities[0].items) return null;
-      const strings = possibilities[0].items.map(item => item.length === 1 && item[0].kind === "string" ? item[0].value : undefined);
-      return strings.every(text => typeof text === "string") ? /** @type {string[]} */ (strings) : null;
-    }) ?? null;
-  }
-
-  // The strings or the class references of a classifier entry, or null.
-  /** @param {any} value */
-  const SPAN_RESULTS = new Set(["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens"]);
-
-  /** @param {any} node */
-  function isSpan(node) {
-    return node.method !== undefined && SPAN_RESULTS.has(node.method);
-  }
-
-  // Whether an expression reads no capture, no item, no parameter and no
-  // occurrence, outside the functions that it holds.
-  /**
-   * @param {any} node
-   * @returns {any}
-   */
-  function isClosed(node, bound = new Set()) {
-    if (node === null || typeof node !== "object") return true;
-    if (Array.isArray(node)) return node.every(item => isClosed(item, bound));
-    if (node.capture !== undefined) return node.capture !== "" && bound.has(node.capture);
-    if (node.item || node.param !== undefined || node.body !== undefined && node.lambda === undefined) return false;
-    if (node.lambda !== undefined) {
-      if (node.lambda === "") return false;
-      return isClosed(node.body, new Set([...bound, node.lambda]));
-    }
-    if (node.pattern !== undefined) return false;
-    return Object.entries(node).every(([key, value]) => key === "at" || isClosed(value, bound));
-  }
-
-  // The body of a predicate with its item replaced by a capture.
-  /**
-   * @param {any} predicate
-   * @param {any} name
-   * @returns {any}
-   */
-  function itemAsCapture(predicate, name) {
-    const capture = { capture: name };
-    /**
-     * @param {any} item
-     * @returns {any}
-     */
-    const replace = item => {
-      if (Array.isArray(item)) return item.map(replace);
-      if (!item || typeof item !== "object") return item;
-      if (item.item || predicate.lambda && item.capture === predicate.lambda && !item.expr) return capture;
-      if (item.lambda !== undefined) return item;
-      // A bare method or key of the item reads the capture.
-      if ((item.method !== undefined || item.property !== undefined) && !item.receiver) return { ...replaceInner(item), receiver: capture };
-      return replaceInner(item);
-    };
-    /** @param {any} item */
-    const replaceInner = item => Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, value]) => [key, replace(value)]));
-    return replace(predicate.body);
-  }
-
-  // The fewest nodes that every route binds to each capture of a body.
-  /**
-   * @param {any} node
-   * @returns {Map<string, number>}
-   */
-  function minBindings(node) {
-    /** @type {Map<string, number>} */
-    const result = new Map();
-    if (!node || typeof node !== "object") return result;
-    if (node.capture !== undefined && node.expr) {
-      const inner = minBindings(node.expr);
-      inner.set(node.capture, (inner.get(node.capture) ?? 0) + 1);
-      return inner;
-    }
-    if (node.primary) return minBindings(node.primary);
-    if (node.test !== undefined) return minBindings(node.expr);
-    if (node.seq || node.and) {
-      for (const part of node.seq ?? node.and) for (const [name, count] of minBindings(part)) result.set(name, (result.get(name) ?? 0) + count);
-      return result;
-    }
-    if (node.choice || node.ranked) {
-      const branches = (node.choice ?? node.ranked).map(minBindings);
-      for (const name of new Set(branches.flatMap((/** @type {Map<string, number>} */ branch) => [...branch.keys()]))) {
-        result.set(name, branches.reduce((/** @type {number} */ least, /** @type {Map<string, number>} */ branch) => Math.min(least, branch.get(name) ?? 0), Infinity));
-      }
-      return result;
-    }
-    // An optional or a repetition can bind nothing.
-    return result;
-  }
-
-  // The most nodes that one route binds to each capture of a body, with 2
-  // for any number above one.
-  /**
-   * @param {any} node
-   * @returns {any}
-   */
-  function maxBindings(node) {
-    const result = new Map();
-    /**
-     * @param {any} map
-     * @param {any} name
-     * @param {any} count
-     */
-    const add = (map, name, count) => map.set(name, Math.min(2, (map.get(name) ?? 0) + count));
-    if (!node || typeof node !== "object") return result;
-    if (node.capture !== undefined && node.expr) {
-      /** @type {any} */
-      const inner = maxBindings(node.expr);
-      add(inner, node.capture, 1);
-      return inner;
-    }
-    if (node.primary) return maxBindings(node.primary);
-    if (node.test !== undefined) return maxBindings(node.expr);
-    if (node.seq || node.and) {
-      for (const part of node.seq ?? node.and) for (const [name, count] of maxBindings(part)) add(result, name, count);
-      return result;
-    }
-    if (node.choice || node.ranked) {
-      for (const part of node.choice ?? node.ranked) for (const [name, count] of maxBindings(part)) result.set(name, Math.max(result.get(name) ?? 0, count));
-      return result;
-    }
-    if (node.optional) return maxBindings(node.optional);
-    if (node.repeat) {
-      for (const part of [node.repeat, node.separator]) for (const name of maxBindings(part).keys()) result.set(name, 2);
-      return result;
-    }
-    return result;
-  }
-
-  // The rule or terminal that each capture of a body names.
-  /**
-   * @param {any} node
-   * @param {any} symbols
-   */
-  function collectCaptureSymbols(node, symbols) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      for (const item of node) collectCaptureSymbols(item, symbols);
-      return;
-    }
-    if (node.capture !== undefined && node.expr) {
-      let base = node.expr;
-      let equals;
-      while (base.test !== undefined || base.primary) {
-        if (base.test === "=" && base.value?.string !== undefined) equals = base.value.string;
-        base = base.expr ?? base.primary;
-      }
-      // A name with different symbols on different alternatives has none.
-      const found = base.ref !== undefined ? base.ref : null;
-      const first = !symbols.has(node.capture);
-      if (!first && symbols.get(node.capture) !== found) symbols.set(node.capture, null);
-      else symbols.set(node.capture, found);
-      // A leaf bound under T="s" has the value s only where every binding of
-      // the name has the same test. Any other binding leaves no fixed value.
-      const fixed = equals !== undefined && found !== null && /^[A-Z]/.test(found) ? equals : null;
-      const key = `${node.capture}=`;
-      if (first) symbols.set(key, fixed);
-      else if (symbols.get(key) !== fixed) symbols.set(key, null);
-    }
-    for (const value of Object.values(node)) if (value && typeof value === "object") collectCaptureSymbols(value, symbols);
-  }
-
-  // The run-time value tag of a payload whose values the document does not
-  // fix: the tag of payloadTag(key, value) for the string of the term.
-  /** @param {string} key @param {any} string */
-  function nativePayload(key, string) {
-    return { method: NATIVE_PAYLOAD, receiver: string, args: [{ string: payloadFact(hex(key), "") }] };
-  }
-
-  // A set of strings for the recognizer, whose unions take at least two
-  // operands. A set of one string repeats it, and a set of none is empty.
-  /** @param {any[]} items */
-  function setOf(items) {
-    if (!items.length) return { emptySet: true };
-    return { union: items.length === 1 ? [items[0], items[0]] : items };
-  }
-
-  // A form whose value is a list of strings: a list, a split or a list
-  // difference. A constant can hold a list too, and the recognizer checks its
-  // type.
-  /** @param {any} node @returns {boolean} */
-  function isStringList(node) {
-    return Array.isArray(node?.list) || node?.method === "split" || node?.method === "ngrams" ||
-      Array.isArray(node?.difference) && node.difference.every(isStringList);
-  }
-
-  // The capture reads of a term, each with the position of its entry.
-  /** @param {any} term @returns {{capture: string, at: any}[]} */
-  function termCaptures(term) {
-    /** @type {{capture: string, at: any}[]} */
-    const reads = [];
-    /** @type {[any, any][]} */
-    const pending = [[term, term?.at]];
-    while (pending.length) {
-      const [node, at] = /** @type {[any, any]} */ (pending.pop());
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push([item, at]);
-        continue;
-      }
-      if (typeof node.capture === "string" && node.capture !== "" && !node.expr) reads.push({ capture: node.capture, at });
-      const here = node.at ?? at;
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push([value, here]);
-    }
-    return reads;
-  }
-
-  // The note of each fold, by the array of constants that it reads. Only a
-  // document being lowered has one.
-  /** @type {WeakMap<any[], (name: string, at: any) => void>} */
-  const foldNotes = new WeakMap();
-
-  /**
-   * A closed value of the stitched stage, as its static evaluator gives it,
-   * read by a fold.
-   * @template T
-   * @param {any} node
-   * @param {StaticEvaluator} evaluator
-   * @param {import("./static.js").Env} env
-   * @param {(value: import("./static.js").Value) => T | null | undefined} read
-   * @returns {T | undefined}
-   */
-  function foldValue(node, evaluator, env, read) {
-    const result = read(evaluator.evaluate(node, env));
-    return result === null || result === undefined ? undefined : result;
-  }
-
-  /**
-   * The stage of a document lowered alone, outside a pipeline: its own
-   * constants in their written order.
-   * @param {any} dom
-   * @param {string} path
-   * @returns {StageContext}
-   */
-  function documentStage(dom, path) {
-    /** @type {Map<string, {record: any, document: string}[]>} */
-    const versions = new Map();
-    /** @type {Map<any, import("./versions.js").VersionSite>} */
-    const sites = new Map();
-    for (const constant of dom.constants ?? []) {
-      if (!versions.has(constant.name)) versions.set(constant.name, []);
-      const list = /** @type {any[]} */ (versions.get(constant.name));
-      sites.set(constant, { name: constant.name, index: list.length });
-      list.push({ record: constant, document: path });
-    }
-    return { evaluator: new StaticEvaluator(versions), siteOf: record => sites.get(record) ?? null };
-  }
-
-  /**
-   * Whether an exact value is the empty list or the empty bag.
-   * @param {import("./static.js").Value} value
-   */
-  function isEmptyValue(value) {
-    return value.length === 1 && (value[0].kind === "list" && value[0].items?.length === 0 || value[0].kind === "bag" && !value[0].bag.open && value[0].bag.keys.size === 0);
-  }
-
-  /**
-   * The recognizer's literal of an exact value: a string, a list of strings,
-   * or a key set of visible keys. Null for any other value.
-   * @param {import("./static.js").Value} value
-   * @returns {any}
-   */
-  function literalData(value) {
-    if (value.length !== 1) return null;
-    const [only] = value;
-    if (only.kind === "string" && typeof only.value === "string") return { string: only.value };
-    if (only.kind === "list" && only.items?.length) {
-      const strings = only.items.map(item => item.length === 1 && item[0].kind === "string" ? item[0].value : undefined);
-      return strings.every(text => typeof text === "string") ? setOf(strings.map(text => ({ string: text }))) : null;
-    }
-    if (only.kind === "bag" && !only.bag.open && only.bag.keys.size) {
-      const keys = [...only.bag.keys.keys()];
-      if (!keys.every(key => isVisibleKey(key) && /** @type {any} */ (only.bag.keys.get(key)).states.every((/** @type {any} */ state) => state.kind === "bare"))) return null;
-      return keys.length === 1 ? { tag: keys[0] } : { union: keys.map(key => ({ tag: key })) };
-    }
-    return null;
-  }
-
-  // Whether an expression names a constant, or the constant of that name.
-  /** @param {any} node @param {string} [name] @returns {boolean} */
-  function mentionsConstant(node, name) {
-    /** @type {any[]} */
-    const pending = [node];
-    while (pending.length) {
-      const item = pending.pop();
-      if (!item || typeof item !== "object") continue;
-      if (!Array.isArray(item) && typeof item.const === "string" && (name === undefined || item.const === name)) return true;
-      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
-    }
-    return false;
-  }
-
-  // The visible keys of a tag term of a node, a span or a forest: its tags
-  // without the private facts.
-  /** @param {any} term */
-  function visibleOf(term) {
-    return { method: NATIVE_VISIBLE, receiver: term, args: [{ string: PRIVATE_TAG }] };
-  }
-
-  /** @param {string} name */
-  function isRuleName(name) {
-    return !/^[A-Z_]/.test(name);
-  }
-
-  // The names that a single symbol, or each route of a choice of single
-  // symbols, reads: a rule, a template or a terminal.
-  /**
-   * @param {any} node
-   * @param {Set<string>} [into]
-   * @returns {Set<string>}
-   */
-  function symbolNames(node, into = new Set()) {
-    if (!node || typeof node !== "object") return into;
-    if (node.choice || node.ranked) {
-      for (const route of node.choice ?? node.ranked) symbolNames(route, into);
-      return into;
-    }
-    let base = node;
-    while (base && (base.capture !== undefined && base.expr || base.test !== undefined || base.primary)) base = base.expr ?? base.primary;
-    if (base?.ref !== undefined) into.add(base.ref);
-    else if (base?.call !== undefined) into.add(base.call);
-    else if (base?.param !== undefined) into.add("@" + base.param);
-    else if (base?.splice !== undefined) symbolNames(base.splice, into);
-    return into;
-  }
-
-  /**
-   * The names that a rule compares with a pattern or another node, on the
-   * left of the comparison.
-   * @param {any} rule
-   * @returns {Set<string>}
-   */
-  function structurallyCompared(rule) {
-    /** @type {Set<string>} */
-    const names = new Set();
-    // Every clause of the statement: its conditions, its messages, its
-    // emission, and the terms of the statement and of each alternative.
-    const stack = [rule.conditions, rule.error, rule.warning, rule.emit, rule.term,
-      ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)];
-    while (stack.length) {
-      const node = stack.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) stack.push(item);
-        continue;
-      }
-      if ((node.op === "≅" || node.op === "≇") && typeof node.left?.capture === "string") names.add(node.left.capture);
-      // A function can compare its argument, and its body can stand in
-      // another document. So each capture that an argument reads counts.
-      if (node.apply !== undefined) for (const name of capturesIn(node.arg ?? node.args)) names.add(name);
-      for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
-    }
-    return names;
-  }
-
-  /**
-   * The capture names that an expression reads.
-   * @param {any} node
-   * @returns {Set<string>}
-   */
-  function capturesIn(node) {
-    /** @type {Set<string>} */
-    const names = new Set();
-    const stack = [node];
-    while (stack.length) {
-      const current = stack.pop();
-      if (!current || typeof current !== "object") continue;
-      if (Array.isArray(current)) {
-        for (const item of current) stack.push(item);
-        continue;
-      }
-      if (typeof current.capture === "string" && current.capture !== "") names.add(current.capture);
-      for (const value of Object.values(current)) if (value && typeof value === "object") stack.push(value);
-    }
-    return names;
-  }
-
-  // The names that the primary symbols of a body read.
-  /** @param {any} node @param {Set<string>} [into] */
-  function primaryNames(node, into = new Set()) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) primaryNames(item, into);
-      return into;
-    }
-    if (node.primary) return symbolNames(node.primary, into);
-    for (const value of Object.values(node)) if (value && typeof value === "object") primaryNames(value, into);
-    return into;
-  }
-
-  // The names that each capture of a body can bind.
-  /** @param {any} node @param {Map<string, Set<string>>} rules */
-  function collectCaptureRules(node, rules) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      for (const item of node) collectCaptureRules(item, rules);
-      return;
-    }
-    if (node.capture !== undefined && node.expr) {
-      if (!rules.has(node.capture)) rules.set(node.capture, new Set());
-      symbolNames(node.expr, rules.get(node.capture));
-      if (isCompoundCapture50(node)) primaryNames(node.expr, rules.get(node.capture));
-    }
-    for (const value of Object.values(node)) if (value && typeof value === "object") collectCaptureRules(value, rules);
-  }
-
-  /**
-   * Whether a clause is a universal predicate over a repeated capture, which an
-   * item condition of its braces tests.
-   * @param {any} node
-   * @param {any} bridge
-   */
-  function isItemPredicate(node, bridge) {
-    return node?.method === "all" && node.receiver?.capture && !bridge.atMostOne?.has(node.receiver.capture) &&
-      bridge.repeated?.has(node.receiver.capture) && node.args[0]?.lambda !== undefined;
-  }
-
-  /**
-   * The capture names of an expression.
-   * @param {any} node
-   * @param {Set<string>} [into]
-   * @returns {Set<string>}
-   */
-  function capturesOfNode(node, into = new Set()) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) capturesOfNode(item, into);
-      return into;
-    }
-    if (typeof node.capture === "string") into.add(node.capture);
-    for (const value of Object.values(node)) if (value && typeof value === "object") capturesOfNode(value, into);
-    return into;
-  }
-
-  // The text that the recognizer gets for a message, which the stage evaluates.
-  const LATE_MESSAGE = "a message that the stage evaluates";
-
-  /** @type {Record<string, string>} the receiver kinds of the table, as text */
-  const KIND_NAMES = {
-    token: "a leaf", omitted: "a leaf that can be omitted with a default", rule: "a rule node", compound: "a compound binding",
-    self: "$", list: "a list", root: "the root of a forest", span: "a span", item: "the item of a predicate",
-  };
-
-  /**
-   * A recognizer read, as text for a message.
-   * @param {any} item
-   */
-  function describeRead(item) {
-    if (typeof item.captured === "string") return `the presence of $${item.captured}`;
-    if (item.method !== undefined) return `.${item.method} of $${item.receiver.capture}`;
-    return `a structural comparison of $${item.left.capture}`;
-  }
-
-  /**
-   * The name of the termless rule that a compound binding stands for in the
-   * certificate of values.
-   * @param {string} rule
-   * @param {string} capture
-   */
-  function compoundRuleName(rule, capture) {
-    return `\u0000compound:${rule}:${capture}`;
-  }
-
-  /**
-   * The target of a value read on a body symbol: the symbol itself, or a
-   * compound binding as its termless rule, or null for a leaf.
-   * @param {any} base
-   * @param {string | undefined} rule
-   * @returns {any}
-   */
-  function valueTarget(base, rule) {
-    if (!base || typeof base !== "object") return null;
-    if (isCompoundCapture50(base)) return { ref: compoundRuleName(rule ?? "", base.capture) };
-    if (base.ref !== undefined) return /^[A-Z_]/.test(base.ref) ? null : { ref: base.ref };
-    if (base.call !== undefined || base.splice !== undefined || base.param !== undefined) return base;
-    return null;
-  }
-
-  /** @param {any} target */
-  function shownTarget(target) {
-    if (typeof target.ref === "string") return target.ref.startsWith("\u0000compound:") ? `the compound binding $${target.ref.split(":").at(-1)}` : target.ref;
-    if (target.call !== undefined) return `the call ${target.call}`;
-    if (target.param !== undefined) return `@${target.param}`;
-    return "the splice";
-  }
-
-  /**
-   * The symbols that each capture of a body can bind: each written symbol,
-   * and a compound binding as its termless rule. A leaf of an elidable head
-   * with a default that is not empty is marked.
-   * @param {any} node
-   * @param {Map<string, any[]>} targets
-   * @param {string} rule
-   * @param {boolean} [elidable]
-   */
-  function collectCaptureTargets(node, targets, rule, elidable = false) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      for (const item of node) collectCaptureTargets(item, targets, rule, elidable);
-      return;
-    }
-    if (node.capture !== undefined && node.expr) {
-      if (!targets.has(node.capture)) targets.set(node.capture, []);
-      const list = /** @type {any[]} */ (targets.get(node.capture));
-      if (isCompoundCapture50(node)) list.push({ ref: compoundRuleName(rule, node.capture) });
-      else {
-        let base = node.expr;
-        while (base && (base.test !== undefined || base.primary)) base = base.expr ?? base.primary;
-        const choices = base?.choice ?? [base];
-        for (const choice of choices) {
-          let inner = choice;
-          while (inner && (inner.test !== undefined || inner.primary || inner.capture !== undefined && inner.expr)) inner = inner.expr ?? inner.primary;
-          if (inner?.ref !== undefined) list.push(elidable && /^[A-Z_]/.test(inner.ref) ? { ref: inner.ref, omittedDefault: true } : { ref: inner.ref });
-          else if (inner?.call !== undefined || inner?.splice !== undefined || inner?.param !== undefined) list.push(inner);
-          else if (inner?.literal !== undefined || inner?.range !== undefined || inner?.wildcard !== undefined) list.push({ leaf: true });
-          else list.push({ unknown: true });
-        }
-      }
-    }
-    const nested = node.elidable && node.default && !(node.default.string === "") ? true : node.elidable ? false : elidable;
-    for (const [key, value] of Object.entries(node)) if (value && typeof value === "object") collectCaptureTargets(value, targets, rule, key === "optional" ? nested : elidable);
-  }
-
-  /** @param {any} node */
-  function isSingleSymbol(node) {
-    if (node.capture !== undefined) return isSingleSymbol(node.expr);
-    if (node.choice) return node.choice.every(isSingleSymbol);
-    return SYMBOL_KEYS.some(key => Object.hasOwn(node, key)) && !node.optional && !node.repeat;
-  }
-
-  /**
-   * The string of a closed expression of the stitched stage, as its static
-   * evaluator gives it, or undefined.
-   * @param {any} node
-   * @param {StaticEvaluator} evaluator
-   * @param {import("./static.js").Env} env
-   * @returns {string | undefined}
-   */
-  function closedConcat(node, evaluator, env) {
-    if (!node || typeof node !== "object") return undefined;
-    if (node.string !== undefined) return node.string;
-    if (node.const === undefined && !Array.isArray(node.concat)) return undefined;
-    return foldValue(node, evaluator, env, possibilities =>
-      possibilities.length === 1 && possibilities[0].kind === "string" && typeof possibilities[0].value === "string" ? possibilities[0].value : undefined);
-  }
-
-  /** The placeholder of a constant whose value the recognizer cannot hold. */
-  const OPAQUE = Object.freeze({ string: "" });
-  /**
-   * The recognizer methods that cannot fail where their operands cannot. A
-   * split is safe only with a written delimiter that is not empty. Every
-   * other method and every call is unsafe to erase (docs/engine.md, "Static
-   * evaluation").
-   */
-  const SAFE_METHODS = new Set(["has", "has-value", "keys", "flags", "classes", "select", "join", "ngrams", "union", "length", "overlaps"]);
-
-  /**
-   * Whether the evaluation of a recognizer form cannot fail and has no
-   * effect, so that a fold can erase it.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function foldSafe(node) {
-    if (!node || typeof node !== "object") return true;
-    if (Array.isArray(node)) return node.every(foldSafe);
-    if (node.op !== undefined) return SAFE_OPERATORS.has(node.op) && foldSafe(node.left) && foldSafe(node.right);
-    if (node.method !== undefined) {
-      if (node.method === "split") {
-        const delimiter = node.args?.[0];
-        if (typeof delimiter?.string !== "string" || delimiter.string === "") return false;
-      } else if (!SAFE_METHODS.has(node.method)) return false;
-      return foldSafe(node.receiver) && foldSafe(node.args ?? []);
-    }
-    // Each other record is safe only by a form that the list names, with
-    // the members that hold its operands. A constant reference, a call and
-    // a record of an unknown form need a proof that the fold does not have.
-    const form = [...SAFE_FORMS.keys()].find(key => key in node);
-    if (form === undefined) return false;
-    return /** @type {string[]} */ (SAFE_FORMS.get(form)).every(member => foldSafe(node[member]));
-  }
-
-  /** The comparisons of the recognizer, which take typed operands and cannot fail. */
-  const SAFE_OPERATORS = new Set(["=", "≠", "∈", "∉", "⊆", "⊈", "<", "≤", ">", "≥"]);
-
-  /**
-   * The forms of recognizer records whose evaluation cannot fail and has no
-   * effect, by the member that names each form, with the members that hold
-   * their operands.
-   * @type {Map<string, string[]>}
-   */
-  const SAFE_FORMS = new Map([
-    ["constant", []], ["string", []], ["integer", []], ["tag", []], ["emptySet", []], ["set", []], ["capture", []],
-    ["all", ["all"]], ["any", ["any"]], ["not", ["not"]], ["if", ["if", "then", "else"]], ["nonempty", ["nonempty"]],
-    ["union", ["union"]], ["intersection", ["intersection"]], ["difference", ["difference"]], ["concat", ["concat"]],
-  ]);
-
-  /**
-   * A conjunction or a disjunction with its constant parts folded in their
-   * order (docs/engine.md, "Static evaluation"). The parts after a decisive
-   * part do not run, and a part that decides nothing goes. The parts before
-   * a decisive part run first, so they stay up to the last one that can
-   * fail, since an earlier part can stop the operation before it.
-   * @param {"all" | "any"} key
-   * @param {any[]} parts
-   * @param {any} [base] the other fields of the written form
-   * @returns {any}
-   */
-  function orderedFold(key, parts, base = {}) {
-    const [unit, zero] = key === "all" ? [DOM_TRUE, DOM_FALSE] : [DOM_FALSE, DOM_TRUE];
-    const decisive = parts.indexOf(zero);
-    const reached = (decisive < 0 ? parts : parts.slice(0, decisive)).filter(part => part !== unit);
-    if (decisive >= 0) {
-      let last = -1;
-      reached.forEach((part, index) => {
-        if (!foldSafe(part)) last = index;
-      });
-      return last < 0 ? zero : { ...base, [key]: [...reached.slice(0, last + 1), key === "all" ? REACHED_FALSE : REACHED_TRUE] };
-    }
-    return reached.length === 0 ? unit : reached.length === 1 ? reached[0] : { ...base, [key]: reached };
-  }
-
-  /**
-   * An implication with its constant parts folded: the antecedent runs first,
-   * so one that can fail stays before a consequent that holds.
-   * @param {any} test the folded antecedent
-   * @param {() => any} consequent the folded consequent, which runs only where the antecedent can hold
-   * @param {any} [base] the other fields of the written form
-   * @returns {any}
-   */
-  function orderedImplication(test, consequent, base = {}) {
-    if (test === DOM_FALSE) return DOM_TRUE;
-    const then = consequent();
-    if (test === DOM_TRUE) return then;
-    if (then === DOM_TRUE) return foldSafe(test) ? DOM_TRUE : { ...base, if: test, then: REACHED_TRUE };
-    return { ...base, if: test, then };
-  }
-
-  // The truth values that a fold keeps after a reached part that can fail.
-  // The recognizer folds a truth constant away together with the parts
-  // before it, so these are comparisons that hold or fail on their own.
-  const REACHED_TRUE = Object.freeze({ op: "=", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
-  const REACHED_FALSE = Object.freeze({ op: "≠", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
-
-  // The data of a constant that waits for the invocation: it reads $INPUTS
-  // or a gate (docs/engine.md, "Static evaluation").
-  const STAGED = Symbol("staged");
-
-  /**
-   * The placeholder of a constant version that waits for the invocation: the
-   * placeholder of its kind, with a string that is not empty.
-   * @param {any} placeholder
-   */
-  function stagedPlaceholder(placeholder) {
-    return placeholder.string === "" ? { string: "\uE000" } : placeholder;
-  }
-
-  /** The pattern set that matches nothing. */
-  const EMPTY_PATTERN = Object.freeze({ empty: true });
-
-  /**
-   * One pattern of the recognizer for a set of patterns, or EMPTY_PATTERN.
-   * A union and an intersection are flat in the recognizer, so a nested one
-   * of the same kind joins its parent.
-   * @param {any} node
-   * @returns {any}
-   */
-  function patternSet(node) {
-    if (node.pattern !== undefined) return withoutTestPositions(node.pattern);
-    // A constant inside a pattern of the recognizer is a constant atom, with
-    // its place for the error of an undefined constant.
-    if (node.const !== undefined) return { constant: node.const, ...(node.at ? { at: node.at } : {}) };
-    if (node.emptySet) return EMPTY_PATTERN;
-    if (node.difference) {
-      const [left, right] = node.difference.map(patternSet);
-      if (left === EMPTY_PATTERN || right === EMPTY_PATTERN) return left;
-      return { difference: [left, right] };
-    }
-    const kind = node.union ? "union" : "intersection";
-    const parts = [];
-    for (const item of node[kind].map(patternSet)) {
-      if (item === EMPTY_PATTERN) {
-        if (kind === "intersection") return EMPTY_PATTERN;
-        continue;
-      }
-      for (const part of item[kind] ?? [item]) parts.push(part);
-    }
-    if (!parts.length) return EMPTY_PATTERN;
-    return parts.length === 1 ? parts[0] : { [kind]: parts };
-  }
-
-  /**
-   * Whether a body is one plain symbol, which gives its bag to a node with no
-   * term (stage.js, isPlainSymbol).
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function plainBody(node) {
-    if (node.capture !== undefined && node.expr) return plainBody(node.expr);
-    if (node.choice) return node.choice.every(plainBody);
-    if (node.test !== undefined) return plainBody(node.expr);
-    return SYMBOL_KEYS.some(key => Object.hasOwn(node, key));
-  }
-
-  /**
-   * A capture name that no capture of the rule uses.
-   * @param {string} base
-   * @param {Map<string, any>} used
-   */
-  function uniqueCapture(base, used) {
-    let name = base;
-    while (used.has(name)) name += "_";
-    return name;
-  }
-
-  /**
-   * Whether an expression is the join of the input values of `$`.
-   * @param {any} value
-   */
-  function isOwnInputJoin(value) {
-    return value?.method === "join" && !value.args.length && value.receiver?.map?.method === "tokens" &&
-      value.receiver.by?.property === "value" && value.receiver.map.receiver?.method === "span" && value.receiver.map.receiver.receiver?.capture === "";
-  }
-
-  /**
-   * Whether a lowered term reads a query, which a status cannot wait for.
-   * @param {any} term
-   */
-  function readsQuery(term) {
-    const stack = [term];
-    while (stack.length) {
-      const node = stack.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) stack.push(item);
-        continue;
-      }
-      if (["parse", "error-free", "followed-by", "preceded-by"].includes(node.method)) return true;
-      for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
-    }
-    return false;
-  }
-
-  /**
-   * The rules, templates and parameters that a body reads as symbols. A
-   * parameter of a template is named `@template:param`.
-   * @param {any} body
-   * @param {string} [template] the template whose parameters the body names
-   * @returns {string[]}
-   */
-  function bodySymbols(body, template) {
-    /** @type {Set<string>} */
-    const names = new Set();
-    const stack = [body];
-    while (stack.length) {
-      const node = stack.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) stack.push(item);
-        continue;
-      }
-      if (typeof node.ref === "string" && !/^[A-Z_]/.test(node.ref)) names.add(node.ref);
-      if (typeof node.call === "string") names.add(node.call);
-      if (typeof node.param === "string" && template !== undefined) names.add(`@${template}:${node.param}`);
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-    }
-    return [...names];
-  }
-
-  /**
-   * The captures that a written part reads and that no function of the part
-   * binds.
-   * @param {any} node
-   * @param {Set<string>} [bound]
-   * @param {Set<string>} [into]
-   * @returns {Set<string>}
-   */
-  function freeCaptures(node, bound = new Set(), into = new Set()) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) freeCaptures(item, bound, into);
-      return into;
-    }
-    if (typeof node.capture === "string" && !bound.has(node.capture)) into.add(node.capture);
-    const inner = node.lambda !== undefined && node.lambda !== "" ? new Set([...bound, node.lambda]) : bound;
-    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") freeCaptures(value, inner, into);
-    return into;
-  }
-
   // ---- format50/oracle.js
   // A test mode of the format 50 stage. After the choice of a parse, it
   // checks the chosen tree against the written format 50 records, on the real
@@ -39545,6 +39597,7 @@
 
 
 
+
   /**
    * The ranker of a chart, configured as the format 49 stage configures it.
    * @param {any} chart
@@ -39960,19 +40013,10 @@
      * @param {{evaluator: import("./static.js").StaticEvaluator | undefined}} special the static answers of the invocation
      */
     grammarFor(data, special) {
-      // A constant version that waits has its exact value in this
-      // invocation. A recognizer read of it needs a literal of that value.
-      const literals = new Map();
-      for (const id of this.staged) {
-        const { constant, document, staged } = this.origins.get(id);
-        const exact = special.evaluator?.exact(constant.value, { self: staged, document }) ?? null;
-        // An empty value is the difference of the placeholder with itself,
-        // which keeps the kind of the placeholder.
-        const placeholder = this.placeholders.get(id);
-        const literal = exact && (literalData(exact) ?? (isEmptyValue(exact) ? { difference: [placeholder, placeholder] } : null));
-        if (literal) literals.set(id, literal);
-        else if (this.constantReads.has(constant.name)) throw this.constantReads.get(constant.name);
-      }
+      // Each constant version that the recognizer reads has its value in
+      // this invocation, which the runtime evaluator computes. The answers
+      // depend only on the features and the input keys of the invocation.
+      const { literals, failures: constantFailures, key: literalKey } = /** @type {any} */ (special).constants ??= this.constantLiterals(data);
       const values = new Map();
       /** @type {Map<string, GencmuError>} the failure of each closed part, and of each part of a clause that the bridge did not lower, which the recognizer raises where it reaches the part */
       const failures = new Map(this.failures50);
@@ -39989,14 +40033,55 @@
           values.set(id, lowered ?? { method: NATIVE_FAILS, receiver: { string: "" }, args: [{ string: id }] });
         }
       }
-      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") +
-        (literals.size ? JSON.stringify([...literals]) : "");
+      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey;
       if (!this.grammars.has(key)) {
-        const grammar = this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals));
+        // A build of the grammar that reads a constant whose value failed
+        // raises that failure (grammar.js, withConstantFailures).
+        const grammar = withConstantFailures(constantFailures, () => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals)));
         grammar.failures50 = failures;
+        grammar.constantFailures50 = constantFailures;
         this.grammars.set(key, grammar);
       }
       return this.grammars.get(key);
+    }
+
+    /**
+     * The value of each constant version that the recognizer reads through a
+     * placeholder, as a literal of the form of the placeholder, for this
+     * invocation. A value that fails, or that has no literal of its form,
+     * keeps the placeholder, and the failure of the final version of its name
+     * waits for a read of the constant (earley.js, the term of a constant).
+     * @param {any} data
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
+     */
+    constantLiterals(data) {
+      const literals = new Map();
+      /** @type {Map<string, GencmuError>} */
+      const failures = new Map();
+      for (const id of this.staged) {
+        const { constant, document, staged, form } = this.origins.get(id);
+        const placeholder = this.placeholders.get(id);
+        /** @type {any} */
+        let literal = null;
+        /** @type {GencmuError | null} */
+        let failure = null;
+        try {
+          const value = data.evaluator.constant(constant.name, staged.index, constant, { document });
+          literal = literalOf(value, form, placeholder);
+          if (!literal) {
+            failure = refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet hold the value of the constant $${constant.name} in recognition`,
+              { document, ...(constant.at ? { line: constant.at[0], column: constant.at[1] } : {}) }));
+          }
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          failure = error;
+        }
+        literals.set(id, literal ?? placeholder);
+        // A read in recognition reads the final version of the name.
+        if (failure) failures.set(constant.name, failure);
+        else failures.delete(constant.name);
+      }
+      return { literals, failures, key: literals.size ? JSON.stringify([...literals]) : "" };
     }
 
     /**
@@ -40212,7 +40297,7 @@
           if (lowered?.op === node.op && lowered.left?.capture === node.left.capture) condition = lowered;
         }
         if (condition === undefined) {
-          const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map());
+          const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
           bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
           condition = bridge.truth(node);
         }
@@ -40240,7 +40325,7 @@
        * @returns {any}
        */
       const rebase = item => item === base ? { capture: "" } : item.receiver ? { ...item, receiver: rebase(item.receiver) } : item;
-      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map());
+      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
@@ -41582,6 +41667,32 @@
   /** @param {string} text */
   function hexOfKey(text) {
     return [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /**
+   * The recognizer's literal of a value of a written form, or null: a
+   * string, a list of strings, or a key set of visible keys. An empty list
+   * or key set is the difference of the placeholder with itself, which keeps
+   * the kind of the placeholder.
+   * @param {any} value
+   * @param {string} form
+   * @param {any} placeholder
+   * @returns {any}
+   */
+  function literalOf(value, form, placeholder) {
+    const empty = { difference: [placeholder, placeholder] };
+    if (form === "string") return typeof value === "string" ? { string: value } : null;
+    if (form === "strings") {
+      if (!Array.isArray(value) || !value.every(item => typeof item === "string")) return null;
+      const strings = [...new Set(value)];
+      return strings.length === 0 ? empty : strings.length === 1 ? { string: strings[0] } : { union: strings.map(text => ({ string: text })) };
+    }
+    if (form === "keys") {
+      if (!(value instanceof Bag) || !isKeySet(value) || !value.keys().every(isVisibleKey)) return null;
+      const keys = value.keys();
+      return keys.length === 0 ? empty : keys.length === 1 ? { tag: keys[0] } : { union: keys.map(key => ({ tag: key })) };
+    }
+    return null;
   }
 
   // ---- format50/walk.js
@@ -47053,45 +47164,6 @@
         // defaults that write a key other than value and image, whatever form
         // reads them (observations.js, "rule-key").
         for (const document of documents) if (document.deferred.length) throw document.deferred[0];
-        // The recognizer reads the final version of a constant in the whole
-        // stage, so a placeholder in one document hides it from every read.
-        // A read of a constant reads each constant that its lowered value
-        // refers to.
-        const opaque = new Set(documents.flatMap(document => [...document.opaque]));
-        /** @type {Map<string, Set<string>>} */
-        const deps = new Map();
-        for (const document of documents) {
-          for (const [name, names] of document.constantDeps) deps.set(name, new Set([...(deps.get(name) ?? []), ...names]));
-        }
-        for (const document of documents) {
-          for (const [name, error] of document.constantReads) {
-            // A read in tag terms only counts where a test reads their keys.
-            const terms = /** @type {any} */ (error).tagTerms;
-            if (terms && ![...terms].some((/** @type {string} */ rule) => readers.has(rule))) continue;
-            const seen = new Set([name]);
-            const pending = [name];
-            while (pending.length) {
-              const next = /** @type {string} */ (pending.pop());
-              if (opaque.has(next)) throw error;
-              for (const dep of deps.get(next) ?? []) if (!seen.has(dep)) seen.add(dep), pending.push(dep);
-            }
-          }
-        }
-        // A fallback of a closed part that reads a constant with a placeholder
-        // cannot run in the recognizer, so the stage has none for that part.
-        for (const origin of origins.values()) {
-          if (!origin.closed || !origin.lowered || !origin.reads?.length) continue;
-          const seen = new Set(origin.reads);
-          const pending = [...origin.reads];
-          while (pending.length) {
-            const next = /** @type {string} */ (pending.pop());
-            if (opaque.has(next)) {
-              origin.lowered = null;
-              break;
-            }
-            for (const dep of deps.get(next) ?? []) if (!seen.has(dep)) seen.add(dep), pending.push(dep);
-          }
-        }
         const constants = new Map();
         for (const run of stage.documents) {
           for (const placeholder of run.dom.constants) {
@@ -47122,22 +47194,6 @@
         // stage did with its first grammar.
         emissionCovers(definitions);
         made.staticEvaluator = definitions.evaluator;
-        // A version that waits for the invocation has its literal only there.
-        // Where its value has none, the stage refuses a recognizer read of it
-        // there, also a read through another constant.
-        for (const document of documents) {
-          for (const [name, error] of document.constantReads) {
-            const terms = /** @type {any} */ (error).tagTerms;
-            if (terms && ![...terms].some((/** @type {string} */ rule) => readers.has(rule))) continue;
-            const seen = new Set([name]);
-            const pending = [name];
-            while (pending.length) {
-              const next = /** @type {string} */ (pending.pop());
-              if (!made.constantReads.has(next)) made.constantReads.set(next, error);
-              for (const dep of deps.get(next) ?? []) if (!seen.has(dep)) seen.add(dep), pending.push(dep);
-            }
-          }
-        }
         // The roots whose checks read the invocation get them again before
         // recognition, with the exact gates and permissions.
         if (checker.waitingRoots.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).rootFailures(checker.waitingRoots));
@@ -47189,8 +47245,7 @@
         versions.push({ record: constant, document: run.path });
       }
     }
-    const evaluator = new StaticEvaluator(constants);
-    const context = { evaluator, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
+    const context = { constants, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
     const origins = new Map();
     /** @type {Map<any, string>} the DOM 50 of each run, with its path */
     const sources = new Map();
@@ -47201,7 +47256,7 @@
     }
     // A recognizer test reads the hidden keys of a node that another document
     // of its stage can write.
-    const table = hiddenKeys([...sources.keys()], evaluator);
+    const table = hiddenKeys([...sources.keys()], constants);
     /** @type {Map<string, any>} */
     const bridged = new Map();
     /** @type {Map<any, any>} the lowered record of each written record */

@@ -329,3 +329,13 @@ export declare function termVariables(term: Term | Condition): string[];
  * @returns {string[]}
  */
 export declare function conditionVariables(condition: Condition): string[];
+/**
+ * Builds a grammar of the format 50 bridge with the failure of each
+ * constant whose value failed for the invocation: a build that reads such
+ * a constant raises the failure there.
+ * @template T
+ * @param {Map<string, Error>} failures
+ * @param {() => T} build
+ * @returns {T}
+ */
+export declare function withConstantFailures<T>(failures: Map<string, Error>, build: () => T): T;

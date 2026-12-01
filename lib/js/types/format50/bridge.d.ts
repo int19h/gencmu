@@ -1,5 +1,4 @@
 import { GencmuError } from "../errors.js";
-import { StaticEvaluator } from "./static.js";
 /**
  * The capture name that marks a primary without a written label. The
  * bridge adds underscores until no capture of the rule has the name.
@@ -23,7 +22,10 @@ export declare function isVisibleKey(key: any): boolean;
  */
 export declare function bridgeDocument(dom: any, path: string, origins: any, hidden?: HiddenKeys, stage?: StageContext): any;
 export type StageContext = {
-    evaluator: StaticEvaluator;
+    constants: Map<string, {
+        record: any;
+        document: string;
+    }[]>;
     siteOf: (record: any) => import("./versions.js").VersionSite | null;
     defaults?: {
         gates: any[];
@@ -240,8 +242,17 @@ export declare class Bridge {
         suppliers50: Map<string, string>;
         instances50: any[];
     };
-    /** The static evaluator of the stitched stage. */
-    get evaluator(): StaticEvaluator;
+    /** The versions of each constant of the stitched stage. */
+    get constants(): Map<string, {
+        record: any;
+        document: string;
+    }[]>;
+    /**
+     * The written form of the value of a constant, by the version that a
+     * read in this document selects (formOf).
+     * @param {string} name
+     */
+    constantForm(name: string): "keys" | "other" | "pattern" | "string" | "strings";
     /** The environment of a fold: the version of the constant being lowered. */
     foldEnv(): {
         self: import("./versions.js").VersionSite | null;
@@ -313,9 +324,15 @@ export declare class Bridge {
         suppliers50: Map<string, string>;
         instances50: any[];
     };
-    /** @param {any} value */
-    data(value: any): any;
     /**
+     * The recognizer's value of a pattern constant: its written pattern, a set
+     * of patterns, or a reference to another constant.
+     * @param {any} constant
+     * @returns {any}
+     */
+    patternConstant(constant: any): any;
+    /**
+     * The lowered form of a closed part, which the recognizer evaluates only  /**
      * The lowered form of a closed part, which the recognizer evaluates only
      * where the stage cannot evaluate the part early. Its lowering leaves no
      * record in the document, since the recognizer reads the form only then.
@@ -365,11 +382,14 @@ export declare class Bridge {
         readsOnly?: boolean;
     }): void;
     /**
-     * A recognizer read of a constant, which fails where the constant has a
-     * placeholder only.
+     * A recognizer read of a constant in a position of one form: a string, a
+     * list of strings, a key set or a pattern. A constant whose written form
+     * is another one cannot stand there in recognition, and the read refuses
+     * where the recognizer reaches it.
      * @param {any} node
+     * @param {string} [form]
      */
-    constantRead(node: any): {
+    constantRead(node: any, form?: string): {
         const: any;
         at?: any;
     };
@@ -379,35 +399,6 @@ export declare class Bridge {
      * @param {any} value
      */
     stringData(value: any): any;
-    /**
-     * A placeholder with the type of the form of a value: a key set, a list
-     * of strings, a pattern or a string. The recognizer never reads it.
-     * @param {any} value
-     * @returns {any}
-     */
-    placeholder(value: any): any;
-    /**
-     * The kind of value of an expression, as the static evaluator gives it
-     * (docs/engine.md, "Static evaluation"): a key set, a list, a pattern or
-     * a string. A value that can be a pattern set, as the empty set, is a
-     * pattern. A value of several other kinds is mixed, which the recognizer
-     * cannot hold, and a value whose kind the loader cannot tell is a string.
-     * A constant gives the kind of the version that its use selects. A proof
-     * past the step limit is a precise refusal.
-     * @param {any} value
-     * @param {{name: string, index: number} | null} [self] the version of a constant of this document that holds the value
-     * @returns {"keys" | "strings" | "pattern" | "string" | "mixed"}
-     */
-    formKind(value: any, self?: {
-        name: string;
-        index: number;
-    } | null): "keys" | "strings" | "pattern" | "string" | "mixed";
-    /**
-     * The recognizer's value of a constant. A constant that the definition
-     * refers to is a dependency, and not a read.
-     * @param {any} constant
-     */
-    definitionData(constant: any): any;
     /**
      * The recognizer's term for a key set of visible keys or a list of
      * strings, with its constants as references, or null. A splat of a
@@ -999,18 +990,6 @@ export declare function argumentExpression(arg: any): any;
  */
 export declare function isClosed(node: any, bound?: Set<any>): any;
 /**
- * Whether an exact value is the empty list or the empty bag.
- * @param {import("./static.js").Value} value
- */
-export declare function isEmptyValue(value: import("./static.js").Value): boolean;
-/**
- * The recognizer's literal of an exact value: a string, a list of strings,
- * or a key set of visible keys. Null for any other value.
- * @param {import("./static.js").Value} value
- * @returns {any}
- */
-export declare function literalData(value: import("./static.js").Value): any;
-/**
  * The name of the termless rule that a compound binding stands for in the
  * certificate of values.
  * @param {string} rule
@@ -1045,3 +1024,39 @@ export declare function orderedFold(key: "all" | "any", parts: any[], base?: any
  * @returns {any}
  */
 export declare function orderedImplication(test: any, consequent: () => any, base?: any): any;
+/**
+ * The value record of the version of a constant that a read selects, with
+ * each alias followed to its value: the version before a version for a
+ * read of its own name inside it, and the final version otherwise. Null
+ * for a missing or cyclic name.
+ * @param {string} name
+ * @param {Map<string, {record: any, document: string}[]>} constants
+ * @param {{name: string, index: number} | null} [self] the version that holds the read
+ * @returns {any}
+ */
+export declare function followConstant(name: string, constants: Map<string, {
+    record: any;
+    document: string;
+}[]>, self?: {
+    name: string;
+    index: number;
+} | null): any;
+/**
+ * The written form of a value: "string", "strings" for a list, "keys" for
+ * a key set, "pattern", or "other" for a form that the recognizer cannot
+ * hold, such as a function, a number or a conditional of two forms. A
+ * constant has the form of the version that the read selects. The form
+ * reads only the written expressions, never a value.
+ * @param {any} node
+ * @param {Map<string, {record: any, document: string}[]>} constants
+ * @param {{name: string, index: number} | null} [self]
+ * @param {Set<string>} [seen]
+ * @returns {"string" | "strings" | "keys" | "pattern" | "other"}
+ */
+export declare function formOf(node: any, constants: Map<string, {
+    record: any;
+    document: string;
+}[]>, self?: {
+    name: string;
+    index: number;
+} | null, seen?: Set<string>): "string" | "strings" | "keys" | "pattern" | "other";

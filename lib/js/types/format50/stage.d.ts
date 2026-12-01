@@ -184,6 +184,20 @@ export declare class Stage50 {
         evaluator: import("./static.js").StaticEvaluator | undefined;
     }): any;
     /**
+     * The value of each constant version that the recognizer reads through a
+     * placeholder, as a literal of the form of the placeholder, for this
+     * invocation. A value that fails, or that has no literal of its form,
+     * keeps the placeholder, and the failure of the final version of its name
+     * waits for a read of the constant (earley.js, the term of a constant).
+     * @param {any} data
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
+     */
+    constantLiterals(data: any): {
+        literals: Map<string, any>;
+        failures: Map<string, GencmuError>;
+        key: string;
+    };
+    /**
      * Runs the stage over its input tokens.
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
