@@ -91,8 +91,12 @@ export declare class Bridge {
     inlining: string[];
     /** @type {any} the place of the body in hand, for its nodes that have none */
     bodyAt: any;
+    /** @type {any} the place of the clause or entry in hand, for its nodes that have none */
+    ownerAt: any;
     /** @type {Set<string>} the captures of the rule in hand that bind inside flat braces */
     braceCaptures: Set<string>;
+    /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
+    itemScope: Set<string>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {GencmuError[]} the conditions that the recognizer cannot test */
@@ -739,6 +743,21 @@ export declare class Bridge {
      * @returns {any[]}
      */
     clauses(node: any): any[];
+    /**
+     * Lowers a part of a written record, whose place a node with no place of
+     * its own takes (checkTypes).
+     * @template T
+     * @param {any} at
+     * @param {() => T} run
+     * @returns {T}
+     */
+    owned<T>(at: any, run: () => T): T;
+    /**
+     * The lowered parts of a condition (clauses).
+     * @param {any} node
+     * @returns {any[]}
+     */
+    clauseParts(node: any): any[];
     /** @param {any} node */
     inline(node: any): any;
     /**
@@ -770,6 +789,27 @@ export declare class Bridge {
      * @returns {any}
      */
     failing(error: GencmuError, node: any): any;
+    /**
+     * The lowered parts of a condition, where the helper of flat braces can
+     * run each part that reads an item capture of those braces. A part that
+     * the helper cannot run, such as one that reads the items of two pairs of
+     * braces or a capture bound after the braces, refuses where the rule
+     * completes (dom.js, itemCaptureProblem).
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} node the written condition
+     * @param {any[]} parts its lowered parts
+     * @returns {any[]}
+     */
+    itemConditions(copy: any, node: any, parts: any[]): any[];
+    /**
+     * The truth of a predicate on each item of a captured list, where the
+     * capture stands for the item. Inside it, a part that waits for a
+     * reader waits for the item.
+     * @param {any} predicate
+     * @param {string} name
+     * @returns {any}
+     */
+    itemTruth(predicate: any, name: string): any;
     /**
      * @param {any} node
      * @returns {any}

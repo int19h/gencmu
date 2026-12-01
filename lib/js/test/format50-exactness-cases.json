@@ -587,7 +587,7 @@
   "input": "a",
   "outcome": {
    "error": "grammar",
-   "message": "p.md: the format 50 recognizer cannot yet read a root of a forest thro"
+   "message": "p.md:7:46: the format 50 recognizer cannot yet read a root of a forest"
   }
  },
  {

@@ -215,10 +215,40 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A number cannot serve as a guard."
+        "phase": "publication",
+        "cause": "A number cannot serve as a guard.",
+        "at": {
+          "line": 5,
+          "column": 28
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:28: this operand does not have a truth value"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {n}",
+          "%const $BASE {n: 0}",
+          "%rule text ^\"a\" → {*$BASE, 0? n: 1}",
+          "%emit"
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "previous-function",
@@ -352,8 +382,22 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
-        "cause": "A permission set cannot supply stored engine memberships."
+        "phase": "publication",
+        "cause": "A permission set cannot supply stored engine memberships.",
+        "at": {
+          "line": 4,
+          "column": 38
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:38: a permission set such as $INPUTS cannot supply stored engine memberships"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     }
   },
@@ -408,7 +452,7 @@
         "%stage main",
         "%ambiguity-resolution greedy",
         "%features extra",
-        "%const $LEX {extra? SEED: \"a\", DERIVED: {UNKNOWN}}",
+        "%const $LEX {extra? SEED: \"a\", DERIVED: {UNKNOWN}, BARE}",
         "%const $OUTPUTS {*$LEX.keys}",
         "%rule text ^$x:\"a\" → {*$LEX.classify($x'value)}",
         "%emit"
@@ -421,8 +465,22 @@
       },
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "UNKNOWN has no supplier in any version of the classifier."
+        "phase": "publication",
+        "cause": "An effective classifier entry cannot be bare.",
+        "at": {
+          "line": 4,
+          "column": 52
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:52: the class BARE of $LEX has no value: an effective classifier entry cannot be bare"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -455,6 +513,85 @@
               }
             }
           ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%features extra",
+          "%const $LEX {extra? SEED: \"a\", DERIVED: {UNKNOWN}}",
+          "%const $OUTPUTS {*$LEX.keys}",
+          "%rule text ^$x:\"a\" → {*$LEX.classify($x'value)}",
+          "%emit"
+        ],
+        "input": "a",
+        "options": {
+          "withoutFeatures": [
+            "extra"
+          ]
+        },
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "a",
+                "value": "a"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%features extra",
+          "%const $LEX {extra? SEED: \"a\", DERIVED: {UNKNOWN}}",
+          "%const $OUTPUTS {*$LEX.keys}",
+          "%rule text ^$x:\"a\" → {*$LEX.classify($x'value)}",
+          "%emit"
+        ],
+        "input": "a",
+        "options": {
+          "features": [
+            "extra"
+          ]
+        },
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "SEED": true,
+                "image": "a",
+                "value": "a"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%features extra",
+          "%const $LEX {extra? SEED: \"a\", DERIVED: {UNKNOWN}, BARE}",
+          "%const $OUTPUTS {*$LEX.keys}",
+          "%rule text ^$x:\"a\" → {*$LEX.classify($x'value)}",
+          "%emit"
+        ],
+        "input": "",
+        "options": {
+          "withoutFeatures": [
+            "extra"
+          ]
+        },
+        "expect": {
+          "outcome": "rejected"
         }
       }
     ]
@@ -510,10 +647,40 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A classifier list requires string elements."
+        "phase": "publication",
+        "cause": "A classifier list requires string elements.",
+        "at": {
+          "line": 3,
+          "column": 36
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:4:36: a classifier list of $LEX requires string elements"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $LEX {A: {B, SEED}, B: {A}, SEED: [0]}",
+          "%const $OUTPUTS {*$LEX.keys}",
+          "%rule text ^$x:_ → {*$LEX.classify($x'value)}",
+          "%emit"
+        ],
+        "input": "",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "unseeded-reference-cycle",
@@ -564,10 +731,40 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "An effective classifier entry cannot be bare."
+        "phase": "publication",
+        "cause": "An effective classifier entry cannot be bare.",
+        "at": {
+          "line": 3,
+          "column": 22
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:4:22: the class B of $LEX has no value: an effective classifier entry cannot be bare"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $LEX {A: {B}, B, SEED: \"a\"}",
+          "%const $OUTPUTS {*$LEX.keys}",
+          "%rule text ^$x:_ → {*$LEX.classify($x'value)}",
+          "%emit"
+        ],
+        "input": "",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "synthetic-bare-read",
@@ -1019,12 +1216,22 @@
       "input": "aaa",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The recursive supplier does not preserve the input join.",
         "at": {
           "line": 4,
           "column": 15
-        }
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:15: the value test on seq has no proof that the value equals the join of its input: seq: alternative 2 writes or keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -1039,6 +1246,19 @@
         "input": "aaa",
         "expect": {
           "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text seq=\"aaa\"",
+          "%rule seq \"a\" | seq \"a\" → {value: \"changed\"}"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected"
         }
       }
     ]
@@ -1534,8 +1754,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "An empty string does not convert to truth."
+        "phase": "recognition",
+        "cause": "An empty string does not convert to truth.",
+        "at": {
+          "line": 7,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:8:15: this operand does not have a truth value"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -1663,8 +1897,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "A pattern does not convert to truth."
+          "phase": "publication",
+          "cause": "A pattern does not convert to truth.",
+          "at": {
+            "line": 6,
+            "column": 36
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:36: this operand does not have a truth value"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -1701,8 +1949,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "A function does not convert to truth."
+          "phase": "publication",
+          "cause": "A function does not convert to truth.",
+          "at": {
+            "line": 7,
+            "column": 36
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:8:36: this operand does not have a truth value"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -1738,8 +2000,159 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "A span has no presence method."
+          "phase": "recognition",
+          "cause": "A span has no presence method.",
+          "at": {
+            "line": 7,
+            "column": 20
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:8:20: a method has the wrong receiver or arguments"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $NONEMPTY [\"\"]",
+          "%const $EMPTY []",
+          "%const $OUTPUTS {Seen, picked}",
+          "%rule text ^$x:A $z:zero [$m:B] → {$NONEMPTY? Seen, picked: ({Bare} ? \"yes\" | \"no\")}",
+          "%conditions $x'value,",
+          "  ($x ∧ ¬$m ∧ $z ∧ ¬$z.span),",
+          "  $x.span.parse(A) ∧ ¬$x.span.parse(B),",
+          "  $z.span.parse(zero) ∧ ¬$z.span.parse(A),",
+          "  $NONEMPTY.any($s ↦ {Bare}) ∧ ¬$NONEMPTY.any($s ↦ {}),",
+          "  $NONEMPTY.all($s ↦ [\"\"]) ∧ ¬$NONEMPTY.all($s ↦ []),",
+          "  $EMPTY.all($s ↦ {}) ∧ ¬$EMPTY.any($s ↦ {Bare}),",
+          "  ($EMPTY ∨ $NONEMPTY) ∧ ¬($EMPTY ∨ $EMPTY),",
+          "  ($EMPTY ⟹ $EMPTY) ∧ ¬($NONEMPTY ⟹ $EMPTY),",
+          "  {Bare} ≠ {Other}",
+          "%emit",
+          "%rule zero ε"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $NONEMPTY [\"\"]",
+          "%const $EMPTY []",
+          "%const $OUTPUTS {Seen, picked}",
+          "%rule text ^$x:A $z:zero [$m:B] → {#A? Seen, picked: ({Bare} ? \"yes\" | \"no\")}",
+          "%conditions $x.span,",
+          "  ($x ∧ ¬$m ∧ $z ∧ ¬$z.span),",
+          "  $x.span.parse(A) ∧ ¬$x.span.parse(B),",
+          "  $z.span.parse(zero) ∧ ¬$z.span.parse(A),",
+          "  $NONEMPTY.any($s ↦ {Bare}) ∧ ¬$NONEMPTY.any($s ↦ {}),",
+          "  $NONEMPTY.all($s ↦ [\"\"]) ∧ ¬$NONEMPTY.all($s ↦ []),",
+          "  $EMPTY.all($s ↦ {}) ∧ ¬$EMPTY.any($s ↦ {Bare}),",
+          "  ($EMPTY ∨ $NONEMPTY) ∧ ¬($EMPTY ∨ $EMPTY),",
+          "  ($EMPTY ⟹ $EMPTY) ∧ ¬($NONEMPTY ⟹ $EMPTY),",
+          "  {Bare} ≠ {Other}",
+          "%emit",
+          "%rule zero ε"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $NONEMPTY [\"\"]",
+          "%const $EMPTY []",
+          "%const $F $x ↦ \"x\"",
+          "%const $OUTPUTS {Seen, picked}",
+          "%rule text ^$x:A $z:zero [$m:B] → {$F? Seen, picked: ({Bare} ? \"yes\" | \"no\")}",
+          "%conditions $x.span,",
+          "  ($x ∧ ¬$m ∧ $z ∧ ¬$z.span),",
+          "  $x.span.parse(A) ∧ ¬$x.span.parse(B),",
+          "  $z.span.parse(zero) ∧ ¬$z.span.parse(A),",
+          "  $NONEMPTY.any($s ↦ {Bare}) ∧ ¬$NONEMPTY.any($s ↦ {}),",
+          "  $NONEMPTY.all($s ↦ [\"\"]) ∧ ¬$NONEMPTY.all($s ↦ []),",
+          "  $EMPTY.all($s ↦ {}) ∧ ¬$EMPTY.any($s ↦ {Bare}),",
+          "  ($EMPTY ∨ $NONEMPTY) ∧ ¬($EMPTY ∨ $EMPTY),",
+          "  ($EMPTY ⟹ $EMPTY) ∧ ¬($NONEMPTY ⟹ $EMPTY),",
+          "  {Bare} ≠ {Other}",
+          "%emit",
+          "%rule zero ε"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $NONEMPTY [\"\"]",
+          "%const $EMPTY []",
+          "%const $OUTPUTS {Seen, picked}",
+          "%rule text ^$x:A $z:zero [$m:B] → {$NONEMPTY? Seen, picked: ({Bare} ? \"yes\" | \"no\")}",
+          "%conditions $x.span.present,",
+          "  ($x ∧ ¬$m ∧ $z ∧ ¬$z.span),",
+          "  $x.span.parse(A) ∧ ¬$x.span.parse(B),",
+          "  $z.span.parse(zero) ∧ ¬$z.span.parse(A),",
+          "  $NONEMPTY.any($s ↦ {Bare}) ∧ ¬$NONEMPTY.any($s ↦ {}),",
+          "  $NONEMPTY.all($s ↦ [\"\"]) ∧ ¬$NONEMPTY.all($s ↦ []),",
+          "  $EMPTY.all($s ↦ {}) ∧ ¬$EMPTY.any($s ↦ {Bare}),",
+          "  ($EMPTY ∨ $NONEMPTY) ∧ ¬($EMPTY ∨ $EMPTY),",
+          "  ($EMPTY ⟹ $EMPTY) ∧ ¬($NONEMPTY ⟹ $EMPTY),",
+          "  {Bare} ≠ {Other}",
+          "%emit",
+          "%rule zero ε"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
         }
       }
     ]
@@ -1854,8 +2267,22 @@
       "input": "abc",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The presence test leaves a bare route to the payload read."
+        "phase": "publication",
+        "cause": "The presence test leaves a bare route to the payload read.",
+        "at": {
+          "line": 14,
+          "column": 84
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:15:84: a key needs a stored value"
+          },
+          {
+            "path": "/stages/1/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -1880,13 +2307,90 @@
         ],
         "input": "abc",
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A caller token can bring optional bare on the routes a and c, so the presence test leaves a bare route to the payload read of optional.",
-          "at": {
-            "line": 14,
-            "column": 129
-          }
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/1/output/0/props",
+              "equals": {
+                "bag-payload": true,
+                "image": "a",
+                "list-payload": true,
+                "list-present": true,
+                "presence": true,
+                "value": "a"
+              }
+            },
+            {
+              "path": "/stages/1/output/1/props",
+              "equals": {
+                "image": "b",
+                "list-payload": true,
+                "list-present": true,
+                "n": 0,
+                "nonempty": true,
+                "optional-copy": "",
+                "payload": true,
+                "presence": true,
+                "string-payload": true,
+                "value": "b"
+              }
+            },
+            {
+              "path": "/stages/1/output/2/props",
+              "equals": {
+                "image": "c",
+                "value": "c"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage first",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {k, optional, xs, data}",
+          "%rule text word | text word",
+          "%rule word",
+          "  | ^\"a\" → {k, xs: [], data: {}}",
+          "  | ^\"b\" → {k: 0, optional: \"\", xs: [\"\"]}",
+          "  | ^\"c\" → {}",
+          "%emit",
+          "%stage second",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {presence, payload, n, optional-copy, nonempty, list-present, list-payload, string-payload, bag-payload}",
+          "%rule text mark | text mark",
+          "%rule mark ^$x:_ → {$x.has(k)? presence, $x.has-value(k)? payload, $x.has(k)? n: $x'k, $x.has(optional)? optional-copy: $x'optional, ($x.has-value(xs) ∧ $x'xs)? nonempty, $x.has(xs)? list-present,",
+          "    $x.has-value(xs)? list-payload, $x.has-value(optional)? string-payload, $x.has-value(data)? bag-payload}",
+          "%emit"
+        ],
+        "input": "bc",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/1/output/0/props",
+              "equals": {
+                "image": "b",
+                "list-payload": true,
+                "list-present": true,
+                "n": 0,
+                "nonempty": true,
+                "optional-copy": "",
+                "payload": true,
+                "presence": true,
+                "string-payload": true,
+                "value": "b"
+              }
+            },
+            {
+              "path": "/stages/1/output/1/props",
+              "equals": {
+                "image": "c",
+                "value": "c"
+              }
+            }
+          ]
         }
       }
     ]
@@ -2121,8 +2625,22 @@
       "input": "b",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The shared statement entry reaches a route without its capture."
+        "phase": "publication",
+        "cause": "The shared statement entry reaches a route without its capture.",
+        "at": {
+          "line": 4,
+          "column": 46
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:46: $x is absent from this expansion"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -2254,6 +2772,31 @@
             }
           ]
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Missing, saved}",
+          "%rule text → {¬$x.present? Missing, saved: $x'value}",
+          "  | ^$x:\"a\"",
+          "  | ^\"b\"",
+          "%emit"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "a",
+                "saved": "a",
+                "value": "a"
+              }
+            }
+          ]
+        }
       }
     ]
   },
@@ -2350,10 +2893,36 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The normalized letter rule is not certified as an input join."
+        "phase": "recognition",
+        "cause": "The normalized letter rule is not certified as an input join.",
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "grammars50/eberban/refgram/pipeline.md:94:22: the value test on a has no proof that the value equals the join of its input: letter-of: alternative 1 writes or keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "pipeline": "eberban/refgram",
+        "input": "",
+        "options": {
+          "until": "letters"
+        },
+        "overlay": [
+          "%extend-stage letters",
+          "%redefine-rule text a=\"a\""
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "eberban-omitted-cai",
@@ -2558,8 +3127,18 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "An output permission must be a bare key."
+        "phase": "lowering",
+        "cause": "An output permission must be a bare key.",
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "grammars50/lojban/examples/kihei/pipeline.md:82:38: $OUTPUTS cannot give the key KIhEI a value"
+          },
+          {
+            "path": "/stages/1/output",
+            "absent": true
+          }
+        ]
       }
     }
   },
@@ -2620,8 +3199,22 @@
       },
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
-        "cause": "The enabled feature supplies a string to a truth position."
+        "phase": "recognition",
+        "cause": "The enabled feature supplies a string to a truth position.",
+        "at": {
+          "line": 6,
+          "column": 19
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:19: this operand does not have a truth value"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     }
   },
@@ -2678,8 +3271,22 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A splat of the classifier gives valued entries to the output mask."
+        "phase": "lowering",
+        "cause": "A splat of the classifier gives valued entries to the output mask.",
+        "at": {
+          "line": 3,
+          "column": 23
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:4:23: $OUTPUTS cannot give the key Indicator a value"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -2768,10 +3375,40 @@
       "input": "a",
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The splat supplies a list to the node's string key value."
+        "phase": "publication",
+        "cause": "The splat supplies a list to the node's string key value.",
+        "at": {
+          "line": 5,
+          "column": 23
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:23: the splat gives the node's string key value a value that is not a string"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $DATA {value: [\"a\", \"b\"]}",
+          "%const $OUTPUTS {data}",
+          "%rule text ^$x:\"a\" → {*$DATA}",
+          "%emit"
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "property-read-position",
@@ -2825,19 +3462,29 @@
         "  | \"a\" → {note: \"\"}",
         "  | \"b\" → {}"
       ],
-      "input": "a",
-      "expect": {
-        "outcome": "grammar",
-        "phase": "load",
-        "cause": "The second read can reach an absent payload.",
-        "at": {
-          "line": 5,
-          "column": 5
-        }
-      },
+      "input": "b",
       "domPaths": {
         "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[5,15]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,36]},\"right\":{\"string\":\"\"},\"at\":[5,42]},\"at\":[5,32]},{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[6,5]},\"right\":{\"string\":\"\"},\"at\":[6,11]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[8,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[7,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
         "cache": "hit"
+      },
+      "expect": {
+        "outcome": "grammar",
+        "phase": "recognition",
+        "cause": "The second read can reach an absent payload.",
+        "at": {
+          "line": 5,
+          "column": 11
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:11: = requires comparable operands of one type"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -2854,19 +3501,29 @@
           "  | \"a\" → {note: \"\"}",
           "  | \"b\" → {}"
         ],
-        "input": "a",
-        "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "The second read can reach an absent payload.",
-          "at": {
-            "line": 7,
-            "column": 5
-          }
-        },
+        "input": "b",
         "domPaths": {
           "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[5,15]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,36]},\"right\":{\"string\":\"\"},\"at\":[5,42]},\"at\":[5,32]},{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[8,5]},\"right\":{\"string\":\"\"},\"at\":[8,11]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[10,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[9,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
           "cache": "hit"
+        },
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The second read can reach an absent payload.",
+          "at": {
+            "line": 7,
+            "column": 11
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:8:11: = requires comparable operands of one type"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -2880,19 +3537,129 @@
           "  | \"a\" → {note: \"\"}",
           "  | \"b\" → {}"
         ],
-        "input": "a",
-        "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "The first read can reach an absent payload.",
-          "at": {
-            "line": 4,
-            "column": 15
-          }
-        },
+        "input": "b",
         "domPaths": {
           "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,15]},\"right\":{\"string\":\"\"},\"at\":[5,21]},{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[6,5]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[6,26]},\"right\":{\"string\":\"\"},\"at\":[6,32]},\"at\":[6,22]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[8,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[7,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
           "cache": "hit"
+        },
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The first read can reach an absent payload.",
+          "at": {
+            "line": 4,
+            "column": 21
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:21: = requires comparable operands of one type"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:item",
+          "%conditions $x'note = \"\",",
+          "",
+          "",
+          "  $x.has-value(note) ⟹ $x'note = \"\"",
+          "%rule item",
+          "  | \"a\" → {note: \"\"}",
+          "  | \"b\" → {}"
+        ],
+        "input": "b",
+        "domPaths": {
+          "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,15]},\"right\":{\"string\":\"\"},\"at\":[5,21]},{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[8,5]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[8,26]},\"right\":{\"string\":\"\"},\"at\":[8,32]},\"at\":[8,22]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[10,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[9,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
+          "cache": "hit"
+        },
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The first read can reach an absent payload.",
+          "at": {
+            "line": 4,
+            "column": 21
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:21: = requires comparable operands of one type"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:item",
+          "%conditions $x.has-value(note) ⟹ $x'note = \"\",",
+          "  $x'note = \"\"",
+          "%rule item",
+          "  | \"a\" → {note: \"\"}",
+          "  | \"b\" → {}"
+        ],
+        "input": "a",
+        "domPaths": {
+          "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[5,15]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,36]},\"right\":{\"string\":\"\"},\"at\":[5,42]},\"at\":[5,32]},{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[6,5]},\"right\":{\"string\":\"\"},\"at\":[6,11]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[8,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[7,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
+          "cache": "hit"
+        },
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:item",
+          "%conditions $x.has-value(note) ⟹ $x'note = \"\",",
+          "",
+          "",
+          "  $x'note = \"\"",
+          "%rule item",
+          "  | \"a\" → {note: \"\"}",
+          "  | \"b\" → {}"
+        ],
+        "input": "a",
+        "domPaths": {
+          "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[5,15]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,36]},\"right\":{\"string\":\"\"},\"at\":[5,42]},\"at\":[5,32]},{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[8,5]},\"right\":{\"string\":\"\"},\"at\":[8,11]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[10,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[9,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
+          "cache": "hit"
+        },
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:item",
+          "%conditions $x'note = \"\",",
+          "  $x.has-value(note) ⟹ $x'note = \"\"",
+          "%rule item",
+          "  | \"a\" → {note: \"\"}",
+          "  | \"b\" → {}"
+        ],
+        "input": "a",
+        "domPaths": {
+          "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,15]},\"right\":{\"string\":\"\"},\"at\":[5,21]},{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[6,5]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[6,26]},\"right\":{\"string\":\"\"},\"at\":[6,32]},\"at\":[6,22]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[8,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[7,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
+          "cache": "hit"
+        },
+        "expect": {
+          "outcome": "accept"
         }
       },
       {
@@ -2909,18 +3676,12 @@
           "  | \"b\" → {}"
         ],
         "input": "a",
-        "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "The first read can reach an absent payload.",
-          "at": {
-            "line": 4,
-            "column": 15
-          }
-        },
         "domPaths": {
           "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"item\"}}}],\"conditions\":[{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[5,15]},\"right\":{\"string\":\"\"},\"at\":[5,21]},{\"if\":{\"method\":\"has-value\",\"receiver\":{\"capture\":\"x\"},\"args\":[{\"key\":\"note\"}],\"at\":[8,5]},\"then\":{\"op\":\"=\",\"left\":{\"property\":\"note\",\"receiver\":{\"capture\":\"x\"},\"at\":[8,26]},\"right\":{\"string\":\"\"},\"at\":[8,32]},\"at\":[8,22]}],\"at\":[4,1]},{\"name\":\"item\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"note\"],\"value\":{\"string\":\"\"},\"gates\":[],\"at\":[10,12]}]}},{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"b\"}},\"term\":{\"bag\":[]}}],\"conditions\":[],\"at\":[9,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
           "cache": "hit"
+        },
+        "expect": {
+          "outcome": "accept"
         }
       }
     ]
@@ -3011,13 +3772,7 @@
         ],
         "input": "a",
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "The substituted operand of concatenation is a number.",
-          "at": {
-            "line": 4,
-            "column": 22
-          }
+          "outcome": "accept"
         },
         "domPaths": {
           "json": "{\"format\":50,\"rules\":[{\"name\":\"atom\",\"params\":[\"P\"],\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}},\"term\":{\"bag\":[{\"kind\":\"write\",\"keys\":[\"value\"],\"value\":{\"concat\":[{\"string\":\"a\"},{\"param\":\"P\",\"at\":[4,37]}],\"at\":[4,34]},\"gates\":[],\"at\":[4,23]}]}}],\"conditions\":[],\"at\":[4,1]},{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"call\":\"atom\",\"args\":[{\"expression\":{\"integer\":\"0\"},\"at\":[5,22]}],\"at\":[5,12]}}],\"conditions\":[],\"at\":[5,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"greedy\"}],\"at\":[3,1]}],\"constants\":[]}",
@@ -3071,6 +3826,34 @@
             "phase": "load",
             "cause": "The marked argument record lacks its required position."
           }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy\n%const $OUTPUTS {}",
+          "%rule atom(@P) \"a\" → {value: \"a\" ++ @P}",
+          "%rule text atom(=    0)\n  %emit"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "The substituted operand of concatenation is a number.",
+          "at": {
+            "line": 4,
+            "column": 34
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:34: an operand of concatenation is a number"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       }
     ]
@@ -4147,12 +4930,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
+          "phase": "recognition",
           "cause": "A body origin filter requires a terminal.",
           "at": {
-            "line": 3,
-            "column": 19
-          }
+            "line": 4,
+            "column": 20
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:20: the _Elided origin test applies only to a terminal, and the argument is a rule"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4174,12 +4967,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
+          "phase": "recognition",
           "cause": "A body origin filter requires a terminal.",
           "at": {
-            "line": 3,
-            "column": 19
-          }
+            "line": 4,
+            "column": 20
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:20: the _Elided origin test applies only to a terminal, and the argument is a rule"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4236,6 +5039,48 @@
         "input": "a",
         "expect": {
           "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text select(r)",
+          "%rule select(@P) @P<¬_Elided>",
+          "%rule r A"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text select(r)",
+          "%rule select(@P) @P<_Elided>",
+          "%rule r A"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
         }
       }
     ]
@@ -4321,13 +5166,39 @@
         ],
         "input": "a",
         "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%rule text \"a\" empty",
+          "%rule r $a:a $b:b %emit $b, $a",
+          "%rule a \"a\" %emit",
+          "%rule b \"b\" %emit",
+          "%rule empty ε %error \"empty\""
+        ],
+        "input": "a",
+        "expect": {
           "outcome": "grammar",
-          "phase": "load",
+          "phase": "recognition",
           "cause": "A nullable error production fails before static emission overlap.",
           "at": {
             "line": 8,
             "column": 1
-          }
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:1: an error production of empty can match no tokens"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       }
     ]
@@ -4519,8 +5390,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4555,8 +5440,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4591,8 +5490,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4627,8 +5540,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4663,8 +5590,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -4694,9 +5635,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -4743,8 +5691,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5021,6 +5983,232 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A B)",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A B) $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A B) $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A B) $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A B) $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:(A B)",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p a b",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:(A B) D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p a b d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -5175,8 +6363,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5205,8 +6407,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5235,8 +6451,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5265,8 +6495,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5295,8 +6539,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5326,9 +6584,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -5369,8 +6634,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5605,6 +6884,196 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A | B)",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A | B) $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A | B) $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A | B) $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A | B) $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:(A | B)",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p a",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:(A | B) D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p a d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -5795,8 +7264,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5831,8 +7314,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5867,8 +7364,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5903,8 +7414,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5939,8 +7464,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -5970,9 +7509,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -6019,8 +7565,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6297,6 +7857,232 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A & B)",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A & B) $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A & B) $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A & B) $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A & B) $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "a b",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:(A & B)",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p a b",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:(A & B) D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p a b d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -6451,8 +8237,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6481,8 +8281,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6511,8 +8325,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6541,8 +8369,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6571,8 +8413,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6602,9 +8458,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -6645,8 +8508,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -6881,6 +8758,196 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A ≻ B)",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A ≻ B) $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A ≻ B) $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A ≻ B) $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(A ≻ B) $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:(A ≻ B)",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p a",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:(A ≻ B) D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p a d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -7035,8 +9102,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7065,8 +9146,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7095,8 +9190,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7125,8 +9234,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7155,8 +9278,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7186,9 +9323,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -7229,8 +9373,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7465,6 +9623,196 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[A]",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[A] $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[A] $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[A] $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[A] $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:[A]",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p a",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:[A] D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p a d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -7655,8 +10003,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7691,8 +10053,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7727,8 +10103,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7763,8 +10153,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7799,8 +10203,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -7830,9 +10248,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -7879,8 +10304,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8157,6 +10596,226 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:{A}",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:{A} $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "a a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:{A} $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "a a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:{A} $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "a a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:{A} $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "a a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:{A}",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p a",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:{A} D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p a a d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -8311,8 +10970,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "The projection on a compound capture is a load error."
+          "phase": "publication",
+          "cause": "The projection on a compound capture is a load error.",
+          "at": {
+            "line": 6,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8341,8 +11014,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8371,8 +11058,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8401,8 +11102,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the left is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the left is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8431,8 +11146,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "Node equality with the compound binding on the right is a load error."
+          "phase": "recognition",
+          "cause": "Node equality with the compound binding on the right is a load error.",
+          "at": {
+            "line": 6,
+            "column": 18
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:18: node equality cannot compare the compound binding $x"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8462,9 +11191,16 @@
           }
         ],
         "expect": {
-          "outcome": "grammar",
-          "phase": "load",
-          "cause": "A slot that a route can bind as a compound binding cannot be projected."
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props",
+              "equals": {
+                "image": "x",
+                "value": "x"
+              }
+            }
+          ]
         }
       },
       {
@@ -8505,8 +11241,22 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
-          "cause": "An item of a list of compound bindings cannot take part in node equality."
+          "phase": "recognition",
+          "cause": "An item of a list of compound bindings cannot take part in node equality.",
+          "at": {
+            "line": 6,
+            "column": 23
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:7:23: node equality cannot compare an item that is a compound binding"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
         }
       },
       {
@@ -8741,6 +11491,196 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[+JI]",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "z",
+        "tokens": [
+          {
+            "text": "z",
+            "props": {
+              "Z": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[+JI] $y:Y",
+          "%conditions ¬($x ≅ $y) ∨ ($x ≅ $y)"
+        ],
+        "input": "ji",
+        "tokens": [
+          {
+            "text": "ji",
+            "props": {
+              "JI": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[+JI] $y:Y",
+          "%conditions ¬($y ≅ $x) ∨ ($y ≅ $x)"
+        ],
+        "input": "ji",
+        "tokens": [
+          {
+            "text": "ji",
+            "props": {
+              "JI": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[+JI] $y:Y",
+          "%conditions ¬($x ≇ $y) ∨ ($x ≇ $y)"
+        ],
+        "input": "ji",
+        "tokens": [
+          {
+            "text": "ji",
+            "props": {
+              "JI": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[+JI] $y:Y",
+          "%conditions ¬($y ≇ $x) ∨ ($y ≇ $x)"
+        ],
+        "input": "ji",
+        "tokens": [
+          {
+            "text": "ji",
+            "props": {
+              "JI": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text",
+          "  | P $x:[+JI]",
+          "  | Q $x:Z",
+          "%emit $x{image: value: \"x\"}"
+        ],
+        "input": "p ji",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "ji",
+            "props": {
+              "JI": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A slot that a route can bind as a compound binding cannot be projected.",
+          "at": {
+            "line": 8,
+            "column": 7
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:7: a braced item cannot take the compound binding $x as its part"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {P $x:[+JI] D} $y:Y",
+          "%conditions ¬$x.all(' ≅ $y) ∨ $x.all(' ≅ $y)"
+        ],
+        "input": "p ji d",
+        "tokens": [
+          {
+            "text": "p",
+            "props": {
+              "P": true
+            }
+          },
+          {
+            "text": "ji",
+            "props": {
+              "JI": true
+            }
+          },
+          {
+            "text": "d",
+            "props": {
+              "D": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -8932,8 +11872,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A span has no .present method."
+        "phase": "recognition",
+        "cause": "A span has no .present method.",
+        "at": {
+          "line": 6,
+          "column": 20
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:20: a method has the wrong receiver or arguments"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -8960,6 +11914,28 @@
               "A": true
             }
           },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text P $x:[A B] A Q",
+          "%conditions $x.span.present"
+        ],
+        "input": "q",
+        "tokens": [
           {
             "text": "q",
             "props": {
@@ -9043,8 +12019,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A list of nodes has no method .following-tokens."
+        "phase": "recognition",
+        "cause": "A list of nodes has no method .following-tokens.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: a method has the wrong receiver or arguments"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -9066,6 +12056,28 @@
               "P": true
             }
           },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text P [$x:A] Q",
+          "%conditions $x.following-tokens.parse(Q)"
+        ],
+        "input": "q",
+        "tokens": [
           {
             "text": "q",
             "props": {
@@ -9206,8 +12218,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "lowering",
-        "cause": "An item of flat braces must consume input."
+        "phase": "recognition",
+        "cause": "An item of flat braces must consume input.",
+        "at": {
+          "line": 5,
+          "column": 1
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:1: an item of braces in text can match no tokens"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -9764,8 +12790,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "Both declarations bind x on one route."
+        "phase": "recognition",
+        "cause": "Both declarations bind x on one route.",
+        "at": {
+          "line": 5,
+          "column": 1
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:1: a route binds a capture twice"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -9791,6 +12831,27 @@
             "text": "a",
             "props": {
               "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:{$x:A}"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
             }
           }
         ],
@@ -9894,8 +12955,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The receiver is a list."
+        "phase": "recognition",
+        "cause": "The receiver is a list.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: a method has the wrong receiver or arguments"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -9933,6 +13008,28 @@
             "text": "b",
             "props": {
               "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text {$x:(A B)}",
+          "%conditions $x.span"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
             }
           }
         ],
@@ -9979,8 +13076,22 @@
       "tokens": [],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A list cannot supply one part."
+        "phase": "publication",
+        "cause": "A list cannot supply one part.",
+        "at": {
+          "line": 6,
+          "column": 7
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:7: a braced output item needs a node"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -9995,6 +13106,28 @@
         ],
         "input": "",
         "tokens": [],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text [$x:(A B)]",
+          "%emit $x{}"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
         "expect": {
           "outcome": "rejected"
         }
@@ -10131,21 +13264,64 @@
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text [$x:A] $x:B"
       ],
-      "input": "a",
+      "input": "a b",
       "tokens": [
         {
           "text": "a",
           "props": {
             "A": true
           }
+        },
+        {
+          "text": "b",
+          "props": {
+            "B": true
+          }
         }
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "Both declarations can bind on one route."
+        "phase": "recognition",
+        "cause": "Both declarations can bind on one route.",
+        "at": {
+          "line": 5,
+          "column": 1
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:1: a route binds $x twice"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text [$x:A] $x:B"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "compound-default-only-bag",
@@ -10356,19 +13532,33 @@
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text $x:(^A | B)"
       ],
-      "input": "a",
+      "input": "b",
       "tokens": [
         {
-          "text": "a",
+          "text": "b",
           "props": {
-            "A": true
+            "B": true
           }
         }
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "One route lacks a primary."
+        "phase": "recognition",
+        "cause": "One route lacks a primary.",
+        "at": {
+          "line": 5,
+          "column": 1
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:1: each route must have one primary or every route must have none"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -10398,6 +13588,27 @@
         ],
         "expect": {
           "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(^A | B)"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "accept"
         }
       }
     ]
@@ -11362,10 +14573,49 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The group has no result ID."
+        "phase": "publication",
+        "cause": "The group has no result ID.",
+        "at": {
+          "line": 6,
+          "column": 7
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $g as its part"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $g:($s:*r A)",
+          "%emit $g{}",
+          "%rule r A B"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "compound-forwarding",
@@ -11448,10 +14698,52 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "Explicit strings cannot supply a part ID."
+        "phase": "publication",
+        "cause": "Explicit strings cannot supply a part ID.",
+        "at": {
+          "line": 6,
+          "column": 7
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $g as its part"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $g:(a b)",
+          "%emit $g{image: value: \"ab\"}",
+          "%rule a A",
+          "%emit",
+          "%rule b B",
+          "%emit"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "compound-value-certificate",
@@ -11528,7 +14820,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "A constant cannot certify a consuming span."
       }
     },
@@ -11640,8 +14932,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The changed spelling breaks the certificate."
+        "phase": "recognition",
+        "cause": "The changed spelling breaks the certificate.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: the read of the value of the compound binding $g in recognition has no proof that the value equals the join of its input: a: alternative 1 writes or keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     }
   },
@@ -11712,8 +15018,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The erased child contributes an empty string."
+        "phase": "recognition",
+        "cause": "The erased child contributes an empty string.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: the read of the value of the compound binding $g in recognition has no proof that the value equals the join of its input: a: alternative 1 writes or keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -11792,8 +15112,22 @@
       "tokens": [],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The omitted head contributes no original token."
+        "phase": "recognition",
+        "cause": "The omitted head contributes no original token.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: the read of the value of the compound binding $g in recognition has no proof that the value equals the join of its input: text: the compound binding $g keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     }
   },
@@ -11946,8 +15280,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The copied child covers only half the input."
+        "phase": "recognition",
+        "cause": "The copied child covers only half the input.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: the read of the value of the compound binding $g in recognition has no proof that the value equals the join of its input: text: the compound binding $g keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     }
   },
@@ -12012,8 +15360,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "No supplier gives the group a string."
+        "phase": "recognition",
+        "cause": "No supplier gives the group a string.",
+        "at": {
+          "line": 5,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:15: the read of the value of the compound binding $g in recognition has no proof that the value equals the join of its input: text: the compound binding $g keeps a value that is not the join of its input"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -12324,10 +15686,47 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The two declarations bind the same name on one route."
+        "phase": "recognition",
+        "cause": "The two declarations bind the same name on one route.",
+        "at": {
+          "line": 5,
+          "column": 1
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:6:1: a route binds a capture twice"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $o:($o:(A B) C)"
+        ],
+        "input": "c",
+        "tokens": [
+          {
+            "text": "c",
+            "props": {
+              "C": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "compound-one-operand",
@@ -12514,10 +15913,49 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "Its origin is a compound binding."
+        "phase": "publication",
+        "cause": "Its origin is a compound binding.",
+        "at": {
+          "line": 6,
+          "column": 7
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:7: a braced item cannot take the compound binding $x as its part"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:[*r]",
+          "%emit $x{}",
+          "%rule r A B"
+        ],
+        "input": "b",
+        "tokens": [
+          {
+            "text": "b",
+            "props": {
+              "B": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "compound-neighbor-empty-visit",
@@ -12582,8 +16020,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The list cannot supply the single bound receiver."
+        "phase": "recognition",
+        "cause": "The list cannot supply the single bound receiver.",
+        "at": {
+          "line": 6,
+          "column": 15
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:15: a method has the wrong receiver or arguments"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -12604,6 +16056,28 @@
               "P": true
             }
           },
+          {
+            "text": "q",
+            "props": {
+              "Q": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text P [$x:A] Q",
+          "%conditions $x.followed-by(Q)"
+        ],
+        "input": "q",
+        "tokens": [
           {
             "text": "q",
             "props": {
@@ -12670,7 +16144,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The value read inside $F lacks a certificate."
       }
     },
@@ -12755,7 +16229,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "Only the hi child supplies K."
       }
     },
@@ -12860,7 +16334,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The guard distinguishes the nested options."
       }
     },
@@ -12953,7 +16427,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The outer condition reads a private child."
       }
     },
@@ -13085,7 +16559,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The outer condition reads a private child."
       }
     },
@@ -13183,7 +16657,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The default depends on the private child."
       }
     }
@@ -13249,7 +16723,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The outer condition reads a private child."
       }
     },
@@ -13354,8 +16828,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "A group cannot supply an operand for equality between nodes."
+        "phase": "recognition",
+        "cause": "A group cannot supply an operand for equality between nodes.",
+        "at": {
+          "line": 6,
+          "column": 16
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:16: node equality cannot compare the compound binding $x"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -13457,6 +16945,30 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $x:(a | b) $y:a",
+          "%conditions $x ≅ $y",
+          "%rule a A",
+          "%rule b B"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -13521,8 +17033,22 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "Either compound origin fails node equality."
+        "phase": "recognition",
+        "cause": "Either compound origin fails node equality.",
+        "at": {
+          "line": 6,
+          "column": 16
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:16: node equality cannot compare the compound binding $g"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
     },
     "controls": [
@@ -13657,6 +17183,30 @@
         "expect": {
           "outcome": "rejected"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $g:(hi ≻ lo) $y:A",
+          "%conditions $g ≅ $y",
+          "%rule hi A",
+          "%rule lo B"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
       }
     ]
   },
@@ -13715,7 +17265,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The route through the ranked choice exposes its winner."
       }
     },
@@ -13766,7 +17316,7 @@
         ],
         "expect": {
           "outcome": "grammar",
-          "phase": "load",
+          "phase": "recognition",
           "cause": "The route through the ranked choice exposes its winner."
         }
       },
@@ -13887,7 +17437,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The elidable head does not hide that dependency."
       }
     },
@@ -14032,7 +17582,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The extra compound capture cannot expose the winner."
       }
     },
@@ -14144,7 +17694,7 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
+        "phase": "recognition",
         "cause": "The list and predicate carry the private observation."
       }
     },
@@ -14360,10 +17910,52 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The same consuming output has two unguarded covers."
+        "phase": "publication",
+        "cause": "The same consuming output has two unguarded covers.",
+        "at": {
+          "line": 6,
+          "column": 11
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:7:11: the emission of text lists its covers out of the input order of their parts"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
       }
-    }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $g:($u:a b)",
+          "%emit $g, $u",
+          "%rule a A",
+          "%emit",
+          "%rule b B",
+          "%emit"
+        ],
+        "input": "a",
+        "tokens": [
+          {
+            "text": "a",
+            "props": {
+              "A": true
+            }
+          }
+        ],
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   },
   {
     "id": "compound-omitted-origin-restoration",

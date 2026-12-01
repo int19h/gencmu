@@ -32039,8 +32039,13 @@
       this.inlining = [];
       /** @type {any} the place of the body in hand, for its nodes that have none */
       this.bodyAt = undefined;
+      /** @type {any} the place of the clause or entry in hand, for its nodes that have none */
+      this.ownerAt = undefined;
       /** @type {Set<string>} the captures of the rule in hand that bind inside flat braces */
       this.braceCaptures = new Set();
+      /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
+      this.itemScope = new Set();
+
       /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
       this.untranslated = new Map();
       /** @type {GencmuError[]} the conditions that the recognizer cannot test */
@@ -32133,6 +32138,7 @@
      * @returns {never}
      */
     fail(description, at) {
+      at ??= this.ownerAt;
       throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${description}`,
         { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) }));
     }
@@ -32680,7 +32686,7 @@
         this.dormant = true;
         this.typeFaults = this.clauseFaults(rule);
         try {
-          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauses(node));
+          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.itemConditions(copy, node, this.clauses(node)));
         } finally {
           this.dormant = false;
           this.typeFaults = new Map();
@@ -32981,7 +32987,7 @@
         // guard that the bridge decides adds no test, as the recognizer has
         // no constant truth.
         /** @param {any} part */
-        const guarded = part => entry.guard ? guardedPart(this.truth(entry.guard), part, { emptySet: true }) : part;
+        const guarded = part => entry.guard ? guardedPart(this.owned(entry.at, () => this.truth(entry.guard)), part, { emptySet: true }) : part;
         switch (entry.kind) {
           case "bare":
             if (isVisibleKey(entry.key)) tags = union(tags, guarded({ tag: entry.key }));
@@ -33507,7 +33513,7 @@
           let tested = node.expr;
           while (tested?.capture !== undefined && tested.expr) tested = tested.expr;
           if (node.test === "tags" && tested?.param !== undefined &&
-              node.requirements.some((/** @type {any} */ item) => !item.negated && item.value?.tag === "_Elided")) {
+              node.requirements.some((/** @type {any} */ item) => item.value?.tag === "_Elided")) {
             const name = `${this.path}!${this.failures50.size}`;
             this.failures50.set(name, new GencmuError("grammar", "the _Elided origin test applies only to a terminal, and the argument is a rule",
               { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }));
@@ -33732,7 +33738,10 @@
     checkTypes(node) {
       const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
       if (fault === undefined) return;
-      const site = { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) };
+      // A node with no place of its own stands at the place of the record
+      // around it, as a written diagnostic gives it (validate.js, withOwner50).
+      const at = node.at ?? this.ownerAt;
+      const site = { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) };
       if (fault.mixed) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${fault.description}`, site));
       throw new GencmuError("grammar", fault.description, site);
     }
@@ -33870,6 +33879,40 @@
      * @returns {any[]}
      */
     clauses(node) {
+      const outer = this.ownerAt;
+      if (node?.at) this.ownerAt = node.at;
+      try {
+        return this.clauseParts(node);
+      } finally {
+        this.ownerAt = outer;
+      }
+    }
+
+    /**
+     * Lowers a part of a written record, whose place a node with no place of
+     * its own takes (checkTypes).
+     * @template T
+     * @param {any} at
+     * @param {() => T} run
+     * @returns {T}
+     */
+    owned(at, run) {
+      if (!at) return run();
+      const outer = this.ownerAt;
+      this.ownerAt = at;
+      try {
+        return run();
+      } finally {
+        this.ownerAt = outer;
+      }
+    }
+
+    /**
+     * The lowered parts of a condition (clauses).
+     * @param {any} node
+     * @returns {any[]}
+     */
+    clauseParts(node) {
       // A type fault of the clause itself fails where the clause runs.
       try {
         this.checkTypes(node);
@@ -33887,7 +33930,7 @@
         const kept = parts.filter((/** @type {any} */ part) => part !== DOM_TRUE);
         return kept.length === 0 ? [DOM_TRUE] : kept.length === 1 ? kept : [{ all: kept }];
       }
-      if (isItemPredicate(node, this)) return [this.truth(itemAsCapture(node.args[0], node.receiver.capture))];
+      if (isItemPredicate(node, this)) return [this.itemTruth(node.args[0], node.receiver.capture)];
       // A guard outside the braces holds for each item: G ⟹ ∀x P(x) is
       // ∀x (G ⟹ P(x)), which an item condition of the braces tests.
       if (node.if !== undefined && node.else === undefined && isItemPredicate(node.then, this) && !capturesOfNode(node.if).has(node.then.receiver.capture)) {
@@ -33896,7 +33939,7 @@
         let item;
         try {
           this.checkTypes(node.then);
-          item = this.truth(itemAsCapture(node.then.args[0], node.then.receiver.capture));
+          item = this.itemTruth(node.then.args[0], node.then.receiver.capture);
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           item = this.failing(error, node.then);
@@ -33947,12 +33990,18 @@
      * @returns {any}
      */
     truth(node) {
-      if (!this.dormant) return this.truthOf(node);
+      const outer = this.ownerAt;
+      if (node?.at) this.ownerAt = node.at;
       try {
-        return this.truthOf(node);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        return this.failing(error, node);
+        if (!this.dormant) return this.truthOf(node);
+        try {
+          return this.truthOf(node);
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          return this.failing(error, node);
+        }
+      } finally {
+        this.ownerAt = outer;
       }
     }
 
@@ -33984,7 +34033,7 @@
       // the braces, which a part of the rule never reads, so the failure
       // waits for the rest of its captures, or for the rule itself.
       const free = [...freeCaptures(node)].filter(capture => capture === "" || this.captureTargets.has(capture) || this.compounds.has(capture));
-      const captures = free.filter(capture => !this.braceCaptures.has(capture));
+      const captures = free.filter(capture => !this.braceCaptures.has(capture) || this.itemScope.has(capture));
       if (!captures.length && free.length) captures.push("");
       /** @param {string[]} names */
       const fails = names => {
@@ -34006,7 +34055,63 @@
         return test;
       });
       const all = present.length === 1 ? present[0] : { all: present };
-      return { all: [{ any: [{ not: all }, fails(captures)] }, { any: [all, fails(captures.filter(capture => !this.listSlots.has(capture)))] }] };
+      // On the empty route, the failure waits for the other captures, or for
+      // the rule itself, and never runs before the list could stand.
+      const rest = captures.filter(capture => !this.listSlots.has(capture));
+      return { all: [{ any: [{ not: all }, fails(captures)] }, { any: [all, fails(rest.length ? rest : [""])] }] };
+    }
+
+    /**
+     * The lowered parts of a condition, where the helper of flat braces can
+     * run each part that reads an item capture of those braces. A part that
+     * the helper cannot run, such as one that reads the items of two pairs of
+     * braces or a capture bound after the braces, refuses where the rule
+     * completes (dom.js, itemCaptureProblem).
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} node the written condition
+     * @param {any[]} parts its lowered parts
+     * @returns {any[]}
+     */
+    itemConditions(copy, node, parts) {
+      if (!this.braceCaptures.size) return parts;
+      const rule = { ...copy, conditions: [] };
+      return parts.map(part => {
+        if (part === DOM_TRUE || part === DOM_FALSE) return part;
+        const problem = itemCaptureProblem(rule, () => false, [{ kind: "condition", clause: part, names: capturesMentioned(part) }]);
+        // A clause that no unit admits runs nowhere, which is no fault.
+        if (problem === null || / applies to no production$/.test(problem)) return part;
+        try {
+          // A node equality on a compound binding is a fault of the grammar,
+          // which comes before what recognition cannot do.
+          const equality = compoundEquality(node, this.compounds);
+          if (equality) {
+            const at = equality.at ?? node.at;
+            throw new GencmuError("grammar", `node equality cannot compare ${equality.shown}`, { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
+          }
+          return this.fail(`run this condition on the items of its braces, because ${problem.replace(/^a condition of \S+ /, "it ")}`, node.at);
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          return this.failing(error, node);
+        }
+      });
+    }
+
+    /**
+     * The truth of a predicate on each item of a captured list, where the
+     * capture stands for the item. Inside it, a part that waits for a
+     * reader waits for the item.
+     * @param {any} predicate
+     * @param {string} name
+     * @returns {any}
+     */
+    itemTruth(predicate, name) {
+      const outer = this.itemScope.has(name);
+      this.itemScope.add(name);
+      try {
+        return this.truth(itemAsCapture(predicate, name));
+      } finally {
+        if (!outer) this.itemScope.delete(name);
+      }
     }
 
     /**
@@ -34065,7 +34170,7 @@
       if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
           (this.atMostOne?.has(node.receiver.capture))) {
         /** @type {any} */
-        const test = this.truth(itemAsCapture(node.args[0], node.receiver.capture));
+        const test = this.itemTruth(node.args[0], node.receiver.capture);
         const bound = this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
         if (test === DOM_TRUE) return node.method === "all" ? DOM_TRUE : bound;
         if (test === DOM_FALSE) return node.method === "all" ? { not: bound } : DOM_FALSE;
@@ -34146,6 +34251,13 @@
       // A key read on a key set, as in $x.flags'K, tests that set.
       if (flag !== undefined && isVisibleKey(flag) && flag !== "_Elided" && node.receiver && isKeySetRecord(node.receiver)) {
         return { op: "⊆", left: { tag: flag }, right: this.tagsOf(node.receiver, node.at) };
+      }
+      // Node equality on a compound binding fails where the comparison runs,
+      // also inside a predicate that recognition cannot test.
+      const equality = compoundEquality(node, this.compounds);
+      if (equality) {
+        const at = equality.at ?? node.at ?? this.ownerAt;
+        throw new GencmuError("grammar", `node equality cannot compare ${equality.shown}`, { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
       }
       return this.fail("test this expression", node.at);
     }
@@ -35268,6 +35380,45 @@
     const receiver = node.receiver;
     return receiver?.item === true || typeof receiver?.capture === "string" &&
       (binder === undefined || receiver.capture === binder);
+  }
+
+  /**
+   * The first node equality in an expression that compares a compound
+   * binding: the binding itself, or the item of a predicate or a map over a
+   * list of such bindings. A pattern on the right can read a binding on the
+   * left. Undefined where there is none.
+   * @param {any} root
+   * @param {Set<string>} compounds the compound labels of the rule
+   * @returns {{shown: string, at: any} | undefined}
+   */
+  function compoundEquality(root, compounds) {
+    /** @type {[any, Set<string>][]} */
+    const pending = [[root, new Set()]];
+    while (pending.length) {
+      const [node, items] = /** @type {[any, Set<string>]} */ (pending.pop());
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const each of node) pending.push([each, items]);
+        continue;
+      }
+      if (node.op === "≅" || node.op === "≇") {
+        /** @param {any} side */
+        const shown = side => side?.item && items.has("") || typeof side?.capture === "string" && items.has(side.capture) ? "an item that is a compound binding" :
+          typeof side?.capture === "string" && !side.expr && compounds.has(side.capture) ? `the compound binding $${side.capture}` : undefined;
+        const pattern = isPatternSet(node.right) || node.right?.emptySet || node.right?.pattern !== undefined || node.right?.const !== undefined;
+        const found = (pattern ? undefined : shown(node.left)) ?? shown(node.right);
+        if (found) return { shown: found, at: node.at };
+      }
+      // A predicate or a map over compound bindings binds its item to one.
+      const over = node.method === "all" || node.method === "any" ? node.receiver : node.map;
+      const fn = node.method === "all" || node.method === "any" ? node.args?.[0] : node.by;
+      if (fn?.lambda !== undefined && typeof over?.capture === "string" && compounds.has(over.capture)) {
+        pending.push([over, items], [fn.body, new Set([...items, fn.lambda])]);
+        continue;
+      }
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push([value, items]);
+    }
+    return undefined;
   }
 
   /**

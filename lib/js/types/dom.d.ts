@@ -239,6 +239,26 @@ export declare function itemCaptures(expr: any): Map<string, {
  */
 export declare function bracesSequences(expr: any): unknown[][];
 /**
+ * Why the item captures of a definition cannot be read (engine §3.6, §9),
+ * or null. Only a condition reads an item capture. In each alternative
+ * whose item captures it reads, such a condition reads the item captures
+ * of one pair of braces, no `$`, and no capture that a production binds
+ * after those braces. A pattern comparison names no item capture. Like
+ * any condition, an item condition must apply to some production: here a
+ * production of its braces' helper, with the captures that the enclosing
+ * production binds before the braces.
+ * @param {any} rule
+ * @param {(clause: unknown) => boolean} waits whether a clause waits for
+ *   the value of a constant
+ * @param {Iterable<{kind: "a clause" | "condition" | "%emits", clause: any, names: string[]}>} [clauses]
+ * @returns {string | null}
+ */
+export declare function itemCaptureProblem(rule: any, waits: (clause: unknown) => boolean, clauses?: Iterable<{
+    kind: "a clause" | "condition" | "%emits";
+    clause: any;
+    names: string[];
+}>): string | null;
+/**
  * The captures of each production of an alternative, name to its place in
  * the order that the production reads them, with `$` at -1 (engine §3.5).
  * @param {any} alternative
