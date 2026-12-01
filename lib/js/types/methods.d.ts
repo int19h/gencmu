@@ -11,6 +11,12 @@ export declare const TARGET_METHODS: Set<string>;
  */
 export declare const NATIVE_FAILS = "native50:fails";
 /**
+ * The string of a constant version of format 50 that waits for the
+ * invocation, which the grammar holds until specialization gives the
+ * actual literal (bridge.js, stagedPlaceholder).
+ */
+export declare const STAGED_STRING50 = "\uE000";
+/**
  * The written place of a lowered condition or tag term of format 50, which
  * a fault that recognition finds in it names, such as the form of a
  * neighbour guard (grammar.js, addRuleProduction).

@@ -905,6 +905,13 @@
   const BODY_MARKS50 = new WeakMap();
 
   /**
+   * The string of a constant version of format 50 that waits for the
+   * invocation, which the grammar holds until specialization gives the
+   * actual literal (bridge.js, stagedPlaceholder).
+   */
+  const STAGED_STRING50 = "\uE000";
+
+  /**
    * The written place of a lowered condition or tag term of format 50, which
    * a fault that recognition finds in it names, such as the form of a
    * neighbour guard (grammar.js, addRuleProduction).
@@ -11351,6 +11358,7 @@
 
 
 
+
   /**
    * @import { Condition, ConstantTerm, DomAlternative, DomClassifier, DomEntry, DomConstant, DomImplication, DomRule, Emission, ErrorLocation, Expr, GrammarDom, Gate, LoweredGrammar, Production, Resolution, SymbolTest, TagSet, Term, TermValue, TestOp } from "./types.js"
    * @import { TermType } from "./dom.js"
@@ -12019,7 +12027,9 @@
           }, (value,atom) => {
             if (atom.range) {
               const strings = atom.range.map((/** @type {Term} */ end) => this.evaluateClosed(path,end,atom.at ?? item,lookup));
-              const problem = rangeProblem(strings);
+              // An endpoint whose constant waits for specialization is checked
+              // where specialization gives its literal (bridge.js).
+              const problem = strings.some((/** @type {any} */ end) => end.string === STAGED_STRING50) ? null : rangeProblem(strings);
               if (problem) {
                 const wide = strings.findIndex((/** @type {any} */ end)=>[...end.string].length !== 1);
                 throw this.faultError(path,wide >= 0 ? atom.range[wide] : atom.range,atom.at ?? item,problem);
@@ -12147,7 +12157,9 @@
     /** @param {any[]} ends @param {string} path @param {[number,number]} at */
     checkRangeUses(ends,path,at) {
       const values = ends.map(end => hasUnresolved(end) ? {} : this.evaluateClosed(path,end,at));
-      const problem = rangeProblem(values);
+      // An endpoint whose constant waits for specialization is checked where
+      // specialization gives its literal (bridge.js).
+      const problem = values.some((/** @type {any} */ end) => end.string === STAGED_STRING50) ? null : rangeProblem(values);
       if (problem) {
         const wide = values.findIndex((/** @type {any} */ end) => typeof end.string === "string" && [...end.string].length !== 1);
         throw this.faultError(path,wide >= 0 ? ends[wide] : ends,at,problem);
@@ -13549,7 +13561,17 @@
     expandSequence(items, where) {
       /** @type {SequenceItem[][]} */
       let sequences = [[]];
-      for (const item of items) sequences = extendAll(sequences, this.expand(item, where));
+      for (const item of items) {
+        sequences = extendAll(sequences, this.expand(item, where));
+        // A capturing optional doubles the routes of its body. A body of
+        // format 50 with more routes than the limit refuses where it lowers,
+        // so that its work stays finite (docs/engine.md, "Limits").
+        if (sequences.length > ROUTE_LIMIT50 && BODY_MARKS50.has(where.alternative.expr)) {
+          const at = where.alternative.at;
+          throw refusal(this.grammar.documentError(where.alternative.document, [at?.line ?? 0, at?.column ?? 0],
+            `the format 50 recognizer cannot yet expand a body into more than ${ROUTE_LIMIT50} routes`));
+        }
+      }
       return sequences;
     }
 
@@ -13738,6 +13760,9 @@
     }
     return result;
   }
+
+  /** The most routes that one body of format 50 expands into (expandSequence). */
+  const ROUTE_LIMIT50 = 1 << 15;
 
   /**
    * The product of sequences that the caller owns with others, made by
@@ -17294,6 +17319,9 @@
    */
   function holds(context, condition, scope) {
     if (hooks.work) countWork(hooks.work, "visits");
+    // A connective keeps a part that can fail before the constant that
+    // decides it (dom.js, canFail50), so a constant can stand inside one.
+    if ("constant" in condition) return /** @type {any} */ (condition).constant;
     if ("any" in condition) return anyFrom(context, condition.any, 0, scope);
     if ("all" in condition) return allFrom(context, condition.all, 0, scope);
     // The consequent is evaluated only where the antecedent holds (engine §10).
@@ -32164,6 +32192,28 @@
    * key of the root.
    */
 
+  /**
+   * Whether a lowered term names children, as a key or as a string. A term
+   * can share a part in several places, so the walk visits each part once.
+   * @param {any} root
+   * @returns {boolean}
+   */
+  function mentionsChildren(root) {
+    const seen = new Set();
+    const pending = [root];
+    while (pending.length) {
+      const node = pending.pop();
+      if (node === "children") return true;
+      if (!node || typeof node !== "object" || seen.has(node)) continue;
+      seen.add(node);
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "children") return true;
+        pending.push(value);
+      }
+    }
+    return false;
+  }
+
   /** The diagnostic of a part or suffix query on a restored span. */
   const RESTORED_QUERY50 = "suffix parse requires an ordinary span, not a restored span";
 
@@ -32573,6 +32623,9 @@
      * @param {string} [form]
      */
     constantRead(node, form = "string") {
+      // A constant with no definition keeps its reference, which the binding
+      // rule reports at load (loader.js, undefinedConstants).
+      if (node.const !== "INPUTS" && !this.stage.constants.get(node.const)?.length) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
       this.noteConstantRead(node.const, node.at);
       const found = node.const === "INPUTS" ? "keys" : this.constantForm(node.const);
       // A name whose versions refer to each other in a cycle has no value.
@@ -33049,7 +33102,7 @@
       const own = [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])];
       this.inherited = new Set();
       const choice = this.valueChoice(rule, alternative, primary.name, plain ? sole : null, supplier);
-      const joins = JSON.stringify(choice).includes('"children"');
+      const joins = mentionsChildren(choice);
       // A copy of the value of a capture reads the status of each symbol
       // that the capture can bind.
       const copied = [...this.inherited].flatMap(capture => this.captureTargets.get(capture) ?? [])
@@ -34729,6 +34782,11 @@
         const entry = entries[at];
         const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
         if (!writes) continue;
+        // The status of the layers below runs once, so that a run of guarded
+        // splats that give no value stays linear.
+        /** @type {any} */
+        let below;
+        const rest = () => below ??= this.valueLayers(entries, at - 1, bottom, status) ?? status("none");
         let own;
         // A deletion leaves the node without value, which no early read can
         // read as the join of its input.
@@ -34736,9 +34794,12 @@
         else if (entry.kind === "bare") own = status("none");
         else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
         else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? this.inheritStatus(entry.source.capture, status) : status("none");
-        else own = this.splatStatus(entry.value, status, () => this.valueLayers(entries, at - 1, bottom, status) ?? status("none"));
+        else own = this.splatStatus(entry.value, status, rest);
         if (own === undefined) continue;
         if (!entry.guard && !entry.gates.length) return own;
+        // A splat that gives no value leaves the status below, whatever its
+        // guard, so the status needs no test.
+        if (below !== undefined && own === below) return own;
         // A gate holds where the invocation turns its features on, and a
         // guard holds on the node.
         const before = this.snapshot();
@@ -34752,8 +34813,7 @@
           this.restoreRecords(before);
           return status("none");
         }
-        const rest = this.valueLayers(entries, at - 1, bottom, status) ?? status("none");
-        return { union: [{ if: test, then: own }, { if: { not: test }, then: rest }] };
+        return { union: [{ if: test, then: own }, { if: { not: test }, then: rest() }] };
       }
       return bottom();
     }
@@ -36538,7 +36598,9 @@
     if (!base || typeof base !== "object") return null;
     if (isCompoundCapture50(base)) return { ref: compoundRuleName(rule ?? "", base.capture) };
     if (base.ref !== undefined) return /^[A-Z_]/.test(base.ref) ? null : { ref: base.ref };
-    if (base.call !== undefined || base.splice !== undefined || base.param !== undefined) return base;
+    // A splice reads the value of the node of its rule or call.
+    if (base.splice !== undefined) return valueTarget(base.splice, rule);
+    if (base.call !== undefined || base.param !== undefined) return base;
     return null;
   }
 
@@ -36702,7 +36764,7 @@
    * @param {any} placeholder
    */
   function stagedPlaceholder(placeholder) {
-    return placeholder.string === "" ? { string: "\uE000" } : placeholder;
+    return placeholder.string === "" ? { string: STAGED_STRING50 } : placeholder;
   }
 
   /** The pattern set that matches nothing. */
@@ -42770,14 +42832,15 @@
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
+        // Each constant that a rule or a constant reads has a definition in
+        // the stage (the binding rule). A load rule decides before a deferred
+        // error of the bridge, which can be a refusal.
+        undefinedConstants(written, stageConstants, stage.name);
+        definedConstantReads(stageConstants);
         for (const document of documents) if (document.deferred.length) throw document.deferred[0];
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
-        // Each constant that a rule or a constant reads has a definition in
-        // the stage (the binding rule).
-        undefinedConstants(written, stageConstants, stage.name);
-        definedConstantReads(stageConstants);
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
           .filter(directive => directive.name === "features")
           .map(directive => ({ directive, document: run.path })));
