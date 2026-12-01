@@ -265,7 +265,7 @@ The [Magic Words proposal](https://mw.lojban.org/papri/Magic_Words) says that `y
 
 An empty zoi body uses empty concatenation.
 
-In a shared term, a bare capture presence test gives false on an alternative that lacks the declaration. A guard must establish that a read has a binding on every route where it runs. A name that no alternative declares is an error.
+In a shared term, a bare capture presence test gives false on an alternative that lacks the declaration. A reached read of a capture that the alternative lacks fails at the read. A name that no alternative declares is an error at load.
 
 Directives are keywords too, and can stand in any block.
 
@@ -317,7 +317,7 @@ The [pipeline guide](pipelines.md#phoneme-values-and-stress) owns the bundled st
 
 ## Bags, selection and presentation
 
-A working node's bag can feed both recognition and late expressions. The reader determines when each required observation is ready. A certificate proves that a rule value read during recognition equals the join of its original input values. Other early key reads preserve each distinction their consumers can observe.
+A working node's bag can feed both recognition and late expressions. The reader determines when each required observation is ready. Recognition compares a rule value that it reads with the join of its original input values. A mismatch fails at the read. Other early key reads preserve each distinction their consumers can observe.
 
 A grammar can give distinct input and derived observations. For instance, `$x.span.tokens!'value.join()` reads the original input spelling. `$x'value` reads the rule's effective value. A parent receives a child's computed value from its bag, independent of the child's output selection.
 
@@ -445,7 +445,7 @@ The notation sets no fixed limit on captures. A captured span before the dot for
 
 `.preceding-tokens` returns original tokens from the current context start to the receiver's start. `$x.preceding-tokens.last-token` names the token immediately before `$x` within that context. `.last-token` alone names the last token of its receiver. Nested queries cannot see before their own context start.
 
-`parse(… R)` recognizes suffixes over one fixed window. Every suffix candidate retains that window as its context. The query preserves ordinary query eligibility and errors. A restored suffix receiver causes a load error.
+`parse(… R)` recognizes suffixes over one fixed window. Every suffix candidate retains that window as its context. The query preserves ordinary query eligibility and errors. A restored suffix receiver is a grammar error where the query runs.
 
 Shareable suffix queries cost one recognition starting the target at every position, plus constant work per request. Sharing uses the target and window start. Complex targets can cost more than linear time. Targets that read a window end require separate recognition for each distinct end. Use a suffix query sparingly. Engine §4.4 defines sharing and window-end dependencies.
 
@@ -986,7 +986,7 @@ The product provides these diagnostics and debugging tools:
 
   Each note has `kind`. `never-omitted` also carries the permitted optional's fields. `inert-member` and `unnamed-member` also carry `rule`. `empty` comes first. Each member then supplies its `never-omitted` notes in optional order, followed by its `inert-member` note. The `unnamed-member` notes come last, in closure order.
 
-  The loader reports a grammar error if a condition applies to no alternative.
+  A condition that no alternative admits runs nowhere, and the audit notes it.
 
 Each stage's audit also exposes `templates` and `instances` lists. Templates follow declaration order. The instance list follows expanded rule order (engine §2.3), after omitting ordinary rules. A template entry contains `template`, `parameters`, `document`, `line`, `column`, and `notes`. Its notes identify `unused-parameter` with `parameter`, or `uncalled-template`.
 
@@ -1009,6 +1009,11 @@ The audit also reports these notes:
 - Each presence test of a key that no source in the stage can supply. The test gives false.
 - Each rule with `%emit` in a tree-only last stage. The loader inspects its clauses, and the engine skips them at runtime.
 - Each effective production that needs more than eight neighbor-guard variants. More than sixteen is a document error.
+- Each class name that a classifier table of the stage references, where no written entry of the stage supplies that key. The reference contributes no match.
+- Each declared neighbor target that no body reaches from `text` or from a query body. A test of that target gives false.
+- Each shared clause that no unit of its rule admits. Such a clause runs nowhere.
+
+None of these notes changes a parse, a ranking, a diagnostic or an output.
 
 ## CLI and playground
 

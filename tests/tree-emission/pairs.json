@@ -1181,7 +1181,7 @@
     "manuals": [
       {
         "file": "docs/engine.md",
-        "heading": "Proof for a rule value"
+        "heading": "Recognition reads of a rule value"
       },
       {
         "file": "docs/engine.md",
@@ -2814,7 +2814,7 @@
       },
       {
         "file": "docs/engine.md",
-        "heading": "Proof for a rule value"
+        "heading": "Recognition reads of a rule value"
       },
       {
         "file": "docs/engine.md",

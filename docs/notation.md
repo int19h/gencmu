@@ -163,7 +163,7 @@ A span is a half-open range between input token boundaries. A reference or termi
 
 A requirement mask names visible keys or permitted engine tests. An empty mask always passes. Scalar comparisons belong in expressions outside the filter.
 
-A value test accepts a string literal, string constant or parameter that resolves to a string. A rule test in a body or pattern requires a certificate. That proof establishes that its value equals the ordered join of its original input values. A recognition read of a rule's `'value` requires the same proof. The loader reports a failed proof at the read. See [engine value proofs](engine.md#proof-for-a-rule-value).
+A value test accepts a string literal, string constant or parameter that resolves to a string. A rule test in a body or pattern reads the stored value of the occurrence. It compares that value with the ordered join of the original input values of its tokens. A recognition read of a rule's `'value` makes the same comparison. Where the two differ, the read is a grammar error at its own place. See [engine value reads](engine.md#recognition-reads-of-a-rule-value).
 
 A test follows one rule reference, call, splice, terminal or symbol parameter. On a splice, the test follows the complete spliced call. A group, optional, repetition or `ε` cannot take a test. A capture wraps the tested symbol. For example, `$l:LA="la"` captures the token read by `LA="la"`. Spaces and comments can separate a symbol from its test.
 
@@ -171,7 +171,7 @@ A capture can bind a tested symbol. A filter or value test on the whole labeled 
 
 `_Elided` tests omitted origin. In a body it can appear on a terminal filter or on the head of an elidable optional. `[+T<_Elided>]` accepts omission only. A synthetic restoration candidate and an omitted leaf pass the positive test. A written token fails the test even when its value is empty.
 
-A body filter on a rule reference, call or splice cannot name `_Elided` with either sign. The loader reports the error at the opening angle bracket, even under a disabled gate. A parameter target needs a terminal after substitution. If the argument supplies an invalid target, the loader reports its written position and keeps the filter as context.
+A body filter on a rule reference, call or splice cannot name `_Elided` with either sign. The loader reports the error at the opening angle bracket, even under a disabled gate. A parameter target needs a terminal after substitution. Where the argument supplies a rule, the filter fails where recognition applies it.
 
 In a pattern, a positive origin requirement needs a leaf test, including the wildcard. A rule atom can use the negated requirement and always satisfies it. A positive origin test on a rule atom fails at the mark. Ordinary engine keys can still test a rule's bag.
 
@@ -233,7 +233,7 @@ A chain cannot be the entire target of a query. A named rule in a query can cont
 
 Write the flat list `{x / s}` in the body, or name the chain as a rule and write its name. A right chain whose separator starts with `[+T]` can count other readings than the flat list (see "Elided terminators"). Name that chain as a rule to keep its readings.
 
-An item of braces must read at least one token. An item that can match no tokens is an error of the grammar. gencmu finds it during the preparation of the grammar, as it finds a second alternative beside a chain. So `{[x]}` and `{ε}` are errors, and so is `{r}` where `r` can match no tokens for the features of the parse. The Lojban syntax grammars, for example, define `🆓` as `[{free}]`, so `{🆓}` is an error there.
+An item of braces must read at least one token. An item that completes without a token is an error of the grammar. gencmu reports it where recognition completes such an item. So `{[x]}` and `{ε}` fail where a parse reaches them, and so does `{r}` where `r` matches no tokens. The Lojban syntax grammars, for example, define `🆓` as `[{free}]`, so `{🆓}` is an error there.
 
 gencmu decides this from the rules alone, as the gates and stitching leave them. It ignores every test and condition. So a rule `r` whose only alternative is `ε` with a condition that never holds still makes `{r}` an error. An alternative that a gate drops does not count, and one that an `%extend-rule` adds does.
 
@@ -440,7 +440,7 @@ The clauses occur in the order listed under [Rules](#rules). An extension owns i
 
 A message is a string expression on the reporting occurrence. It can read the occurrence's finished bag, input, source and claim-free fields of legal captures. It cannot use publication, queries, verbatim claims or private ranked bindings, even through a function. A message cannot read an absent capture or a repeated item binding as one node.
 
-An error production must read at least one token. The loader rejects a nullable error production at its definition, even behind a gate or an impossible condition. Its conservative test ignores tests and conditions and treats gated alternatives as present (engine §3.6). Warning productions can be empty because warnings contribute no blame.
+An error production must read at least one token. One that completes without a token is a grammar error where recognition completes it. Warning productions can be empty because warnings contribute no blame.
 
 The [Eberban recovery convention](../grammars/eberban/refgram/syntax.md#diagnostic-recovery) uses these limits. An empty stage input supplies no token for its own omission error. A missing construct without a consumed opener therefore retains plain rejection. An omission under an elided opener belongs to an enclosing construct that reads a token. Each moved omission error has its own recovery rule and reads the opener token alone, rather than the opener production. Its span is that token.
 
@@ -626,7 +626,7 @@ A constant belongs to a stage. Its name begins with `$` and a capital. `%const` 
 
 An ordinary data constant uses closed operands. A function constant takes one explicit parameter and closes over constants. Call it as `$F(expression)`. A function can occupy a constant or argument slot. It cannot appear as a bag value, list item or return value.
 
-A lexical self-reference inside a redefinition selects the preceding version, including in a function call. Every other reference selects the final stitched version and can refer forward. The loader rejects unknown names and cycles. It infers each version independently. Each use must fit the version it reads.
+A lexical self-reference inside a redefinition selects the preceding version, including in a function call. Every other reference selects the final stitched version and can refer forward. The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters it. Each operation checks the actual value that it reads.
 
 A constant can use a gated entry or a closed classifier lookup. A stage feature decision cannot depend on a gate of that stage, even through a function.
 
@@ -676,7 +676,7 @@ A source string starts with a double quote. A dollar sign introduces a capture, 
 
 | Binding, strongest first | Form |
 | --- | --- |
-| Atom, group, conditional | `(condition ? a \| b)` requires parentheses. It evaluates only the selected branch. Both branches need compatible types. A closed test that gives a truth value at load selects the type of its branch, and a closed guard selects its path. |
+| Atom, group, conditional | `(condition ? a \| b)` requires parentheses. It evaluates only the selected branch. Its result has the type of the value of that branch. |
 | Property, method, map, flatten | `' . ! ↓` apply from left to right. |
 | Concatenation and addition | `++ +` group from the left. |
 | Intersection | `∩` groups from the left. |
@@ -687,11 +687,9 @@ A source string starts with a double quote. A dollar sign introduces a capture, 
 
 The surrounding form tells the reader which grammar to use. In a body, brackets enclose an optional and braces enclose a repetition. In an expression, they enclose a list and a bag. A comma ends an item at its own delimiter depth. The bar in a conditional belongs to that conditional. A bar inside a body, pattern or neighbor choice stays inside that operand.
 
-A test of a bare flag uses `$x'Flag`. If the receiver has no valued route for the key, the read gives true for presence and false for absence. When the key can carry a value, the read requires a value on every route that reaches it.
+A test of a bare flag uses `$x'Flag`. The selector gives false where the key is absent and true where it is bare. Where the key has a value, the selector gives that value. A string or a number has no truth value, so such a read fails in a truth position.
 
-Use `$x.has(k)` to test the presence of a key that can carry a value. Use `$x.has-value(k)` to test whether it has a value. Neither test evaluates the value. The first excludes absence on its true path. The second excludes both absence and bare presence on its true path. For example, `$x.has-value(note) ⟹ $x'note ≠ ""` can read a string from a key with all three states.
-
-A refinement narrows the possible states of one receiver and literal key. On the right of `∧` and `⟹`, the engine assumes that the left operand is true. On the right of `∨`, it assumes that the left operand is false. Negation exchanges the paths. A conditional refines each branch separately. A guard refines only the entry or item that it enables.
+Use `$x.has(k)` to test the presence of a key that can carry a value. Use `$x.has-value(k)` to test whether it has a value. Neither test evaluates the value. For example, `$x.has-value(note) ⟹ $x'note ≠ ""` reads the note only where it has a value.
 
 Five positions convert their operands to truth. They are a condition clause, a guard, a conditional test, a Boolean operand and the result of an `.all` or `.any` predicate.
 
@@ -724,7 +722,7 @@ A map evaluates each reached item in order. A list predicate can stop at the fir
 
 `.join()` concatenates strings. `.join(separator)` puts the separator between successive items. An empty list gives the empty string. `.union` combines a list of key sets and gives `{}` for an empty list.
 
-`.split(delimiter)` reads left to right and keeps the nonempty pieces between exact, nonoverlapping matches. An empty delimiter is an error. A literal or constant empty delimiter fails during loading. Evaluation fails if a computed delimiter is empty. The written form of the delimiter decides its use, after template substitution and before any fold. A string literal or a constant reference, grouped or not, is a literal or constant use. A parameter, the implicit item, a property, a call and an operation are computed uses. A constant that reads `$INPUTS` or a gate gets its check at the invocation.
+`.split(delimiter)` reads left to right and keeps the nonempty pieces between exact, nonoverlapping matches. A split with an empty delimiter is a grammar error at the split, where a parse reaches it. The same rule covers literal, named and computed delimiters.
 
 `.ngrams(width)` lists adjacent runs of Unicode scalars in start order, with overlaps and duplicates. The width is a positive decimal literal with no leading zero. A width greater than the input length in Unicode scalars gives an empty list. The width has no machine-size limit. For example, `"a".ngrams(18446744073709551616)` gives `[]`.
 
@@ -758,7 +756,7 @@ A spliced erased occurrence exports the seal without a named root. A structural 
 
 The erased definition's own clauses use its ordinary structure before export. Its own `$` retains that working view, including its splice mode. Captures inside the definition retain the ordinary views of the occurrences that they bind. An erased child supplies its own sealed view. A chain level or recursive occurrence of an erased definition is an erased child, so its parent level sees it sealed.
 
-An outside capture receives the exported view. Outside patterns can test the erased root's name, visible keys and child list. A value test on an erased rule must still satisfy the rule certificate. Every node test fails at its only child, the seal. Every downward walk stops there. A sibling gap can consume it.
+An outside capture receives the exported view. Outside patterns can test the erased root's name, visible keys and child list. A value test on an erased rule still compares its stored value with the join of its input. Every node test fails at its only child, the seal. Every downward walk stops there. A sibling gap can consume it.
 
 A node test first tests the candidate. If that test fails and the candidate has one structural child, the test follows that child. The search repeats this step. A branching node or seal stops it. A node test with a child list tests both parts at the same visited node.
 
@@ -933,7 +931,7 @@ This forms stage fragment uses a `cmavo-shape` whose value is certified as the i
 
 `$LEXICON.classify("ui")` gives `{UI, Indicator}`. The lookup starts with each class that directly contains the string. It adds the classes that refer to those matches until no new key appears. A reference cycle with no direct match contributes nothing. Each matching class appears once, even when repeated spellings or multiple reference paths reach it. Two unconditional direct writes to one key in a constructor are a load error.
 
-Each effective table entry needs a value. An empty list declares a class with no direct strings. The empty string counts as a string member. A reference needs a possible supplier of the table, over every version that the receiver reads, through aliases, calls, properties, splats and list unions. An unknown reference is a load error. A known name that a gate or deletion removes contributes nothing. A reference or deletion alone cannot declare that name.
+Each effective table entry needs a value. An empty list declares a class with no direct strings. The empty string counts as a string member. A reference to a name that the effective table lacks contributes no match and gives no error. A name that a gate or deletion removes contributes nothing. The audit notes a referenced name that no written entry of the stage supplies.
 
 A layer can use `%redefine-const $LEXICON {*$LEXICON, PAIhU: "pai'u", A: $LEXICON'A ∖ "ji"}`, where `PAIhU` and `pai'u` are made up. Outside a lookup, a producer supplies each key that its consumers require.
 
@@ -997,8 +995,8 @@ Both bindings named x cover the first token. The group in the first body has the
 | Observation | Label on the choice | Labels on the branches |
 | --- | --- | --- |
 | `$x ≅ #·a` | False. The group has no named root. | True. The captured rule is `a`. |
-| `$x ≅ $y` | Load error. A group cannot supply an operand for equality between nodes. | True for two A leaves with equal values under rule `a`. |
-| `%emit $x{}` | Load error. The group has no result ID. | One projection over the first `a`, if its bag supplies both strings. |
+| `$x ≅ $y` | Grammar error where the comparison runs. A compound binding cannot be an operand of equality between nodes. | True for two A leaves with equal values under rule `a`. |
+| `%emit $x{}` | Grammar error where the stage publishes the item. A braced item cannot take a compound binding as its part. | One projection over the first `a`, if its bag supplies both strings. |
 
 A pattern can examine the group's anonymous structural sequence. The example uses an exact root test because an ordinary node test can follow a sole child. The spelling `$x:(a)` has one symbol and no choice. It binds `a` directly and follows the right column.
 
@@ -1006,7 +1004,7 @@ A pattern can examine the group's anonymous structural sequence. The example use
 
 `%conditions` lists the truth tests that a reading must satisfy. When the required observations become ready, the parser evaluates the clause. Separate clauses let the parser evaluate their tests independently.
 
-For each alternative, the loader simplifies known guards and capture presence tests. A shared clause applies where that alternative declares every remaining capture it names. A clause that applies nowhere is an error. An optional or repetition declares its slot even where it binds an empty list.
+A shared clause runs on each alternative that admits it. To decide, replace each binding test of a capture that the alternative does not declare by false, and follow the consequences in written order. The alternative admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no alternative admits runs nowhere, and the audit notes it. An optional or repetition declares its slot even where it binds an empty list.
 
 ```text
 %rule digit-word
@@ -1017,7 +1015,7 @@ For each alternative, the loader simplifies known guards and capture presence te
 
 A condition can read the bag of a ready node or its input span. Span methods such as `.onward`, `.preceding-tokens` and `.following-tokens` operate within the evaluating window. The engine manual lists [the method signatures](engine.md#method-signatures).
 
-A completed compound binding can serve as the receiver of a span or neighbor method. Its empty route still owns its endpoint. In `$p:[{postfix}]`, `$p.following-tokens` starts after the last consumed postfix, or at entry if none matched. A recognition read of the group's value requires the same certificate as a rule value. [Proof for a rule value](engine.md#proof-for-a-rule-value) in the engine manual defines it.
+A completed compound binding can serve as the receiver of a span or neighbor method. Its empty route still owns its endpoint. In `$p:[{postfix}]`, `$p.following-tokens` starts after the last consumed postfix, or at entry if none matched. A recognition read of the group's value compares it with the join of its input, as for a rule value. [Recognition reads of a rule value](engine.md#recognition-reads-of-a-rule-value) in the engine manual defines it.
 
 For an input comparison, join the desired strings explicitly. For example, `$open.span.tokens!'value.join() = $close.span.tokens!'value.join()` compares the original token values of two captures.
 
@@ -1164,7 +1162,7 @@ For example, a target that reads `"a"` and requires `$.starts-input` does not ma
 
 `$x.preceding-tokens.last-token` reads the token immediately before `$x`. Inside a nested query, it cannot reach before that query's input start. On a restored receiver, `.preceding-tokens` projects to ordinary input and drops close alignment.
 
-A suffix query on a restored span is a load error, including after `.onward`, which preserves restoration. This applies to both restoration methods. [Engine §4.4](engine.md#44-backward-token-queries) defines the ordinary query and its sharing rules.
+A suffix query on a restored span is a grammar error where the query runs, including after `.onward`, which preserves restoration. This applies to both restoration methods. A query that the parse skips gives no error. [Engine §4.4](engine.md#44-backward-token-queries) defines the ordinary query and its sharing rules.
 
 With one target and window start, requests that read no window end share recognition. Its cost is one recognition starting the target at every position, plus constant work per request. That recognition includes any nested queries and can grow faster than linear for complex targets. A target that reads the window end requires separate recognition for each distinct end. Restored nested queries at any depth prevent this sharing. Use `parse(… C)` and `parse(… C …)` sparingly.
 
@@ -1244,7 +1242,7 @@ A leaf that reads a written token starts with that token's bag. An omitted leaf 
 
 A rule builds its bag from four sources in order. It uses the stage defaults, the primary or eligible sole symbol, the statement term, then the alternative term. Both terms use `→ {…}`. The statement term applies to every alternative in its definition. An extension owns its own term and clauses.
 
-The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. It also identifies the core for presentation. Each route of an alternative must have exactly one primary, or all routes must have none. A mark inside an optional, repetition, chain or ranked option is an error. A splice cannot carry the mark.
+The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. It also identifies the core for presentation. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
 
 If neither term is present, one plain mandatory symbol supplies its whole bag. A terminal, rule, string, range, wildcard, call, splice or substituted symbol parameter can qualify. A label, filter or value test can remain on that symbol. An unranked choice qualifies if each route has one plain symbol. Optionals, repetitions, chains and ranked groups do not qualify.
 
@@ -1262,11 +1260,11 @@ The enclosing rule's terms contribute nothing to the capture. An absent supplier
 
 A layer uses `%redefine-const` to replace this function. A call of `$DEFAULTS` inside the redefinition invokes the previous version. For example, `$n ↦ {*$DEFAULTS($n), ¬image}` deletes the default image.
 
-Inside a rule, bare `$` denotes the occurrence. A term can read its span and children. A read of its unfinished bag through any expression is a dependency cycle. Conditions and messages can read the finished bag. A splice capture reads the call's bag, span and working children. A structural pattern sees its children in the parent's sequence.
+Inside a rule, bare `$` denotes the occurrence. A term can read its span and children. A read of its unfinished bag through any expression fails where the term enters it. Conditions and messages can read the finished bag. A splice capture reads the call's bag, span and working children. A structural pattern sees its children in the parent's sequence.
 
 In a shared statement term, a presence test of a capture declared only on another alternative gives false. The engine evaluates the whole guard separately for each alternative. A guard must establish any binding needed by the entry on every path that reaches it.
 
-A presence test of a key with no supplier gives false. The audit notes it. A read that needs a value from that key is a load error.
+A presence test of a key with no supplier gives false. The audit notes it. A read that needs a value from that key fails where it runs.
 
 ## Emission
 
@@ -1275,7 +1273,7 @@ A rule with no `%emit` forwards the outputs of its children in order. A leaf or 
 | Listed item | Effect |
 | --- | --- |
 | `$x` | Forward the outputs of the part. For a capture list, forward the outputs of each binding in order. For a compound capture, forward the selected outputs of its children in order. |
-| `$x{…}` | Create one projection over a single result occurrence, at its span, source and text. A list or a compound capture as its part is a load error, even when its strings exist. A captured named splice remains an eligible part. |
+| `$x{…}` | Create one projection over a single result occurrence, at its span, source and text. A list or a compound binding as its part is a grammar error where the stage publishes the item. A captured named splice remains an eligible part. |
 | `${…}` | Create a projection over the emitting node. |
 | `ε{…}` | Insert one node at an empty place and record the inserting rule. |
 
@@ -1315,15 +1313,17 @@ The loader infers the input states of the next stage from the possible emitted b
 
 An empty `$OUTPUTS` publishes tokens with the two strings alone. Publication reads the final version of `$OUTPUTS`, so the loader checks the members that this version gives. A valued member fails at the writer that wins it. An earlier version gets only the ordinary checks of its expressions. The same holds for `$DEFAULTS`: its final version must be a function of a node. If `$OUTPUTS` is absent, the stage must be last and finishes with its tree. The loader inspects any `%emit` items in that stage and adds an audit note. The engine does not evaluate those items.
 
-A read of a ready key can serve recognition. A read of verbatim text or a binding available only after choice is late. A late dependency in recognition fails before parsing. See [engine recognition](engine.md#4-recognition) for proofs, cycles and error order.
+A read of a ready key can serve recognition. A read of verbatim text or a binding available only after choice is late. A late dependency fails where recognition reaches it. See [engine recognition](engine.md#4-recognition) for readiness, cycles and error order.
 
 ### Errors before recognition
 
-The loader examines all written forms for syntax and scope errors, including skipped entries. It inspects closed types before specialization. It inspects types that depend on features or input in each affected stage. A check that reads no input and no gate fails at load. One that reads them fails before recognition in each invocation that the fault reaches (engine "Static evaluation").
+Load errors have four grounds. The written form can break a production or a direct placement rule. A required binding can be missing or conflicting. Two unconditional direct entries can write the same key in one literal. A closed final output mask or defaults function can fail its role test. A stage that is not the last must declare its output mask. The loader examines all written forms, including skipped entries.
 
-A value read must have a value on every route that reaches it. A key with only a permission cannot supply one. An emitted occurrence needs both string keys after any copies, overrides or deletions.
+Specialization checks the configuration of each invocation before recognition: the feature decisions, the final output mask, the defaults function and the ranking patterns. Each other operation reports its grammar error only where the parse reaches the fault. This covers types, primaries and binders on a route, value reads, emission strings, stored numbers and engine memberships. A condition that evaluates to false rejects that reading.
 
-Before recognition, the loader rejects invalid primary placement, out-of-scope captures and cycles in constant versions. It rejects a compound capture as the part of a braced item. It also rejects uncertified rule value reads and live unsupported recursive dependencies. Unguarded output overlaps fail during stitching.
+A value read fails where it finds no value. A key with only a permission supplies none. An emitted occurrence needs both string keys after any copies, overrides or deletions, and publication checks them.
+
+A reference to an absent class contributes no match. A neighbor test with no qualifying neighbor gives false. A shared clause runs on the alternatives that admit it. The audit notes three forms, which do not change a parse. The first is a referenced class name that no written entry of the stage supplies. The second is a declared neighbor target that no body reaches. The third is a shared clause that no alternative admits.
 
 After choice, a reached expression can fail. Actual overlaps between selected output spans and incompatible verbatim claims also fail. The [engine failure order](engine.md#failure-order) gives the priority and the records that survive.
 

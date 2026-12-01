@@ -367,7 +367,7 @@
     if (most !== undefined && counted > most) throw new WorkBudget(`${counted} ${kind}, past the budget of ${most}`);
   }
 
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null, skipInstallations50: boolean, limits50: {steps?: number, passes?: number, instances?: number} | null}} */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -382,15 +382,7 @@
     oracle50: null,
     // A function that takes each phase that the format 50 engine enters and
     // leaves (inPhase), or null.
-    phase50: null,
-    // Whether the format 50 loader skips its check of engine memberships, so
-    // that a fixture of the oracle runs an installation for the oracle to judge.
-    skipInstallations50: false,
-    // The work limits of the format 50 loader that a test lowers, or null
-    // for the limits of the library: the steps of the static evaluator of a
-    // stage, the passes of the fixed point of its rule bags, and the template
-    // instances that its discovery reads.
-    limits50: null };
+    phase50: null };
 
   /**
    * Whether a fault is on, at one of its sites. A fault that is on counts the
@@ -17146,7 +17138,7 @@
   function splitOf(string, delimiter, split) {
     if (delimiter === "") {
       // A split of format 50 names its written site (docs/engine.md,
-      // "Static evaluation").
+      // "Load and specialization").
       const site = split?.site50;
       if (site?.at) {
         throw new GencmuError("grammar", `${site.document}:${site.at[0]}:${site.at[1]}: split has an empty delimiter`,
@@ -32101,8 +32093,8 @@
       /** @type {{key: string, at: any}[]} */
       this.domainReads = [];
       // The reads of the value of a node that recognition makes, with the
-      // symbols that the receiver can bind. Each needs the certificate of
-      // every such symbol (observations.js, "certified-value"). A read inside
+      // symbols that the receiver can bind. Each compares the stored value of
+      // every such symbol with the join of its input (observations.js, "certified-value"). A read inside
       // a tag term counts where a recognizer test reads that rule's keys.
       /** @type {{targets: any[], shown: string, at: any, term: string | null, template?: string}[]} */
       this.valueReads = [];
@@ -33393,7 +33385,7 @@
     /**
      * The recognizer's form of a message, or a fixed text where the message
      * has none. A message is late, so its lowering adds no recognition
-     * obligation: no certificate, no domain, no key read.
+     * obligation: no value comparison, no domain, no key read.
      * @param {any} node
      */
     lateMessage(node) {
@@ -34741,9 +34733,9 @@
           tokenCapture(side.receiver)) ? side : null;
       const [left, right] = [read(node.left), read(node.right)];
       if (!left && !right) return null;
-      // A read of the value of a root in recognition needs the certificate of
-      // its rule, as any recognition read of a rule value does (docs/engine.md,
-      // "Proof for a rule value").
+      // A read of the value of a root in recognition compares the stored
+      // value of its rule with the join of its input, as any recognition read of a rule value does (docs/engine.md,
+      // "Recognition reads of a rule value").
       for (const side of [left, right]) {
         if (side && side.property === "value" && rootRead(side)) {
           const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
@@ -35044,7 +35036,7 @@
       }
       if (node.property === "image" && node.receiver) {
         // Only a leaf has the image of its window in recognition
-        // (observations.js, "token-image"). No certificate covers an image.
+        // (observations.js, "token-image"). No comparison covers an image.
         const kind = this.receiverKind(node.receiver);
         if (kind !== "token" && kind !== "omitted") return this.fail(`read the image of ${this.shownReceiver(node.receiver)}, which no certificate covers`, node.at);
         return this.observe("token-image", kind, { method: "image", receiver: this.expression(node.receiver), args: [] }, node.at);
@@ -36257,7 +36249,7 @@
 
   /**
    * The name of the termless rule that a compound binding stands for in the
-   * certificate of values.
+   * value statuses.
    * @param {string} rule
    * @param {string} capture
    */
@@ -36385,7 +36377,7 @@
 
   /**
    * A conjunction or a disjunction with its constant parts folded in their
-   * order (docs/engine.md, "Static evaluation"). The parts after a decisive
+   * order (docs/engine.md, "Load and specialization"). The parts after a decisive
    * part do not run, and a part that decides nothing goes. The parts before
    * a decisive part run first, so they stay up to the last one that can
    * fail, since an earlier part can stop the operation before it.
@@ -36431,7 +36423,7 @@
   const REACHED_FALSE = Object.freeze({ op: "≠", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
 
   // The data of a constant that waits for the invocation: it reads $INPUTS
-  // or a gate (docs/engine.md, "Static evaluation").
+  // or a gate (docs/engine.md, "Load and specialization").
   const STAGED = Symbol("staged");
 
   /**
@@ -36952,7 +36944,7 @@
       for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
       checkOccurrence(node, context);
       // Each engine membership that the node receives needs evidence
-      // (docs/engine.md, "Static evaluation").
+      // (docs/engine.md, "Load and specialization").
       checkEvidence(node, context);
     }
     return result;
@@ -39414,7 +39406,7 @@
 
     /** @param {any} data */
     inputKeySet(data) {
-      // A permission gives no evidence (docs/engine.md, "Static evaluation").
+      // A permission gives no evidence (docs/engine.md, "Load and specialization").
       data.inputBag ??= evidencedKeySet(data.inputKeys, () => false);
       return data.inputBag;
     }
@@ -42385,7 +42377,7 @@
     build(path, domOf) {
       /** @type {Map<string, any>} the DOM 50 of each document */
       const doms = new Map();
-      // The written records are stitched before any semantic fold (docs/engine.md, "Static evaluation"): the stages take the records of DOM 50, and each
+      // The written records are stitched before any semantic fold (docs/engine.md, "Load and specialization"): the stages take the records of DOM 50, and each
       // document is lowered afterwards in each stage that it serves.
       /** @type {Map<any, any>} the DOM 50 that holds each written record */
       const owners = new Map();
@@ -42494,7 +42486,7 @@
   }
 
   /**
-   * Lowers each document of a stitched stage in that stage (docs/engine.md, "Static evaluation"): the stage
+   * Lowers each document of a stitched stage in that stage (docs/engine.md, "Load and specialization"): the stage
    * gives one static evaluator over its constants in stitched order, and the
    * bridge reads every constant through it. The stage then holds the lowered
    * records of its runs, in the same order.
@@ -42624,7 +42616,6 @@
       // supplied tokens (engine §2).
       let inputKeys = new Set([...originKeys(unicode),
         ...origin.flatMap(token => token.props.keys().filter(key => key !== "value" && key !== "image"))]);
-      /** @type {import("./static.js").StaticBag | null} the interface that the invocation of the stage before gives */
       for (let index = 0; index <= last; index++) {
         const stage = this.stages[index];
         const conflict = stage.declareFeatures(tokens, sourceText, features, off, inputKeys);

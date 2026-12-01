@@ -33,7 +33,7 @@ When a stage ties between two readings, the card shows where the two readings fi
 - The JSON view shows the display JSON projection by default, with hollow rules left out. Turn on Canonical to see the canonical JSON from [`docs/output.md`](output.md).
 - The Tokens view lists the tokens that a stage emitted. Its columns are `#`, `text`, `value`, `image`, `span`, `source`, `insertedBy`, `before`, and `after`. Error codes, warning codes, and tags show as chips on a line under each token.
 - The Trace view shows what one stage's Earley recognizer did at one position between its input tokens. It lists the completed, advanced, predicted, and dropped items there, and what the stage could read next.
-- The Audit view reports static checks on the pipeline's grammars for each stage. It lists unreachable rules, replaced or extended rules, stage changes, inert `%erased` clauses, and gated classifier entries. It also prints templates, instances, ranking steps, counted rules, boundary notes, diagnostic notes, elidable families, and erasures.
+- The Audit view reports static checks on the pipeline's grammars for each stage. It lists unreachable rules, replaced or extended rules, stage changes, inert `%erased` clauses, and gated classifier entries. It also notes class references with no written supplying entry, neighbor targets that no body reaches, and shared clauses that no alternative admits. It also prints templates, instances, ranking steps, counted rules, boundary notes, diagnostic notes, elidable families, and erasures.
 
 ## Grammar pane
 

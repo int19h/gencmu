@@ -458,7 +458,7 @@ The lexical grammar performs no name lookup. Its string tokens retain their esca
 
 ### Engine-tag provenance
 
-A stored engine membership needs evidence from an input token or a derived observation with that membership. The loader gives each supported engine name on each route one of three states: absent, bare with evidence, or bare without evidence. It checks each entry that can win on a node after all the layers of its constructor, as "Static evaluation" in §2 says. An equal key set can carry different evidence.
+A stored engine membership needs evidence from an input token or a derived observation with that membership. Each engine entry carries one bit of evidence. An installation of an entry without evidence on a node fails at the installing entry, where a parse reaches it ("Load and specialization" in §2). An equal key set can carry different evidence.
 
 A grammar can name a supported engine key in a mask and can delete it. These operations create no stored membership. For example, `$x.select({_Script_Latin})` retains the membership only if it exists on `$x`. A splat of `$INPUTS` into `$OUTPUTS` grants permissions without adding those memberships to a token.
 
@@ -538,13 +538,13 @@ The loader builds a directed graph of dependencies between versions. It rejects 
 
 The printed dependency path starts at the repeated version and ends by naming it again. It excludes any acyclic entry path. If any cycle name has multiple declarations, every path element includes its declaration location as `$NAME [DOCUMENT:LINE:COLUMN]`.
 
-The loader rejects unknown names and dependency cycles across all constant versions. A cycle error gives source positions and its dependency path. The loader infers each version independently and checks each use against the version it reads.
+The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Each operation checks the actual value that it reads.
 
 After the loader stitches the stage, it makes sure that each rule definition that holds a constant meets the requirements of this section. An undefined user constant is an error there. The types of the terms, conditions and tests that hold constants must agree (§9, §10).
 
 A predecessor remains an expression. Its other references use final definitions. For example, if the preceding `$A` refers to `$B`, `$B` still uses its final expression.
 
-This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects direct empty delimiters and invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
+This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
 
 Inspect delimiters, range endpoints and pattern values in written order. Include the statement term, each alternative with its body and term, the conditions, message, suppression and output items.
 
@@ -558,7 +558,7 @@ The loader reports duplicate definitions and missing predecessor versions at the
 
 ### Classification
 
-Check each closed receiver of `.classify` after resolving its version and gates. Check references against the vocabulary of the receiver: the names that a possible supplier of the receiver expression gives ("Static evaluation"). Reject an unknown target. Mentioning a name only in a reference or deletion does not declare it. A known target removed by a gate or deletion contributes nothing.
+At a reached classification, check each effective class entry of the actual table. Its payload must be a string, a list of strings or a key set of references. A bare entry is a grammar error there. A reference to a name that the effective table lacks contributes no match and gives no error. A known target removed by a gate or deletion contributes nothing. The audit notes a referenced name that no written entry of the stage supplies.
 
 Each effective class entry needs a string, list of strings or key set of references. An unconditional bare class entry fails loading. A gated bare entry fails only in a specialization that retains it. Only an explicit classification lookup follows class references. Giving a token `UI` outside the lexicon adds no `Indicator` key.
 
@@ -628,39 +628,25 @@ The loading paths use the following positions. The table names the entry points 
 | Final substitution | `resolveConstants` | `_Constants.resolve`, `_resolve_tests` | Resolver walks after `resolveConstants` | Substitution helpers after `check_rule` | Existing source ownership survives replacement by a bound value. This path creates no later inspection slot. |
 | Deferred ranked-definition problems | `emissionUsers`, pending templates | `deferred_emissions`, `template_deferred` | Deferred emission and template lists | Deferred ordinary and template lists | The original source key, within the separate ordinary or template phase. |
 
-### Static evaluation
+### Load and specialization
 
-The loader answers a question about a grammar before any input arrives where the written grammar fixes the answer. This section states what such a static answer guarantees and when each check runs.
+The loader rejects a grammar on four grounds only. The written form can break a production or a direct placement rule. A required binding can be missing or conflicting, such as an unknown name or a first definition that uses itself. Two unconditional direct entries can write the same key in one literal. A closed final output mask or defaults function can fail its role test.
 
-The loader stitches each stage first. It splices the includes, edits and replacements, and then it evaluates every constant in the stitched stage. A self-use of a constant reads the version before it. Every other use reads the final version. A document cache holds only the written records of a document, so a redefinition in a later document reaches every read.
+The loader stitches each stage first. It splices the includes, edits and replacements. A self-use of a constant reads the version before it. Every other use reads the final version. A document cache holds only the written records of a document, so a redefinition in a later document reaches every read.
 
-Closed data reads only constants and literals. The loader gives it the exact value that the runtime operators give, with no input. A read of `$INPUTS` or of a feature gate waits for the invocation. An evaluation that fails gives no value at load, and its failure waits for the demand that reaches it.
+A final output mask or defaults function that reads only literals and closed operations is closed. The loader evaluates it with the operators of the runtime. Any other final role waits for the invocation. An earlier version of a role takes only the role of its reached use.
 
-Each check of an operation takes every combination of the possible types of its operands. One type that fits does not hide another. For example, a key that holds a string on one route and a list on another fails a comparison with a string. A closed test of a conditional selects the type of its branch. A test that fails joins the types of both branches.
+Specialization runs once for each invocation of a stage, before recognition. It reads the actual input tokens and the permission set of the stage. It decides the features of the stage in declaration order. It evaluates the final output mask, which must be a key set with only bare members. It evaluates the final defaults, which must be a function of a node. It also checks the selected ranking patterns. A check of specialization reads only what the invocation demands.
 
-Each check takes its phase from its written dependencies, before any simplification. A check that reads no input and no gate fails at load. A check that reads `$INPUTS` or a gate of its stage waits for the invocation. So does a check that reads a part of the interface of the stage before that the invocation of that stage decides. The stage decides such a check before recognition. A read of an input token whose shape no invocation changes checks at load. A fault that every invocation shares keeps this phase too. A key of a bag takes the phase of the writer that wins it. So a later write that always wins does not wait.
-
-Each invocation has its own static answers. The stage keeps them by the input interface and the feature gates. A constant that waits gets its exact value in the recognizer of each invocation. Where that value has no literal form, a recognizer read of it gets a precise refusal at the invocation.
-
-An ordinary key of a first-stage token is absent or bare. Its read has the type truth at load, for literal text and for every valid batch of caller tokens. In a later stage, a key can be on every node that the stage before publishes, on every route. Then it is never absent, and its read needs no presence test.
-
-The interface of a stage is the join of the shapes of the tokens that it can publish, after its final mask. A token comes from a node of an emitting rule that a derivation of text can hold. Bare emission, a braced item and an insertion each give one. A rule that does not emit, and a rule that no derivation holds, supply no token. A token under a gate supplies its shape where the invocation enables that gate. Each published token has both strings on every route, so a constructor that can leave one out fails at load.
-
-The bag type of a rule is the union over its possible nodes. The loader builds it in passes, from no node up to a fixed point. Each pass reads only the nodes that the passes before it found. So a rule with no node yet supplies no key state, and an alternative that needs one of its nodes waits for a later pass.
-
-A stored number gets the least interval of its possible writers, in the same passes. An interval stops growing at 256, since every value above 255 fails alike. A store that can pass 255 fails at its writer. A number that the stage before publishes keeps its interval in the next stage.
-
-The output mask and the stage defaults have their roles in their final versions. Publication reads the final mask, and each member that it gives must be bare. The final defaults must be a function of a node. An earlier version gets only the ordinary checks of its expressions.
-
-A reference of a classifier needs a possible supplier of its receiver. The supplier query is an upper bound before gates, guards and deletions. It follows every version of a constant and the result bodies of a call. It also follows the writers of a property, both branches of a conditional, splats, copies, selections, key views, set operations and list unions. In the first stage, `$INPUTS` supplies a legal caller key or a supported engine membership. In a later stage it supplies a key of the final mask of the stage before. A name inside a reference payload supplies nothing. The loader checks the effective entries of a closed receiver against that vocabulary, each in the phase of the writer that wins it. A table that a parse occurrence gives gets a precise refusal.
+Each other operation checks its actual operands where a parse reaches it. A comparison, a concatenation, a membership test and a method check the types of their concrete operands. A read of a stored rule value compares it with the join of its input (§4). A store of a number above 255 fails at its writer. A fault that no parse reaches does not stop a parse. A constant evaluates where a consumer demands it.
 
 Each engine membership on a node needs evidence. An input token and a node give evidence. A literal name, a permission set and closed data give none. A copy, a splat, a key view and a selection keep the evidence of their source. A union and an intersection have evidence where an operand that holds the key has it. A difference keeps the evidence of its left side. At the stage boundary, the entries inside a published payload lose their evidence. The top-level memberships of a token keep it.
 
 A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. The fold names each safe form, and every other form stays. A computed split, a call, a query and a constant reference are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
 
-A proof can pass a work limit of the loader: the steps of the static evaluation of a stage, the passes of its rule bags or the template instances that it discovers. Then the loader gives a precise refusal that names the proof, its count and the limit. A limit never gives a grammar error, and the count never depends on time.
+A computation that cannot finish within the limit of the implementation gives a marked refusal at its reader. A limit never gives a grammar error, and the count never depends on time.
 
-The test suite runs an oracle beside the engine. In a run of the oracle, each concrete engine entry carries an evidence bit by the rules above. The oracle fails the run where a node receives an engine membership without evidence. It also checks the signature of each comparison that the run evaluates, on the concrete types of its operands. The engine reports each phase that it enters and leaves, so a test reads the phase that fails from the run itself.
+The test suite runs an oracle beside the engine. Each concrete engine entry carries an evidence bit by the rules above. The oracle fails the run where a node receives an engine membership without evidence. It also checks the signature of each comparison that the run evaluates, on the concrete types of its operands. The engine reports each phase that it enters and leaves, so a test reads the phase that fails from the run itself.
 
 ### 2.1 Ranked choice validation
 
@@ -1006,11 +992,11 @@ Production numbering, reference checks, rule traversal for diagnostics, and the 
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.
 
-Lowering builds the productions that recognition runs. Specialize constants, suppliers, shapes, masks and proofs before recognition. Use enabled features, the input interface, Unicode resources and constant versions for cache identity. Cache failures under the same conditions as successes.
+Lowering builds the productions that recognition runs. Specialize the feature decisions, the final roles and the ranking patterns before recognition. Use enabled features, the input interface, Unicode resources and constant versions for cache identity. Cache failures under the same conditions as successes.
 
 A lowering failure gives a `grammar` result with the affected stage. Its message gives the source document and position of the failed operation. An invalid early dependency reports the reader and the dependency path.
 
-An item of braces that can match no tokens (§3.3) follows the chain errors and precedes the cycle error of a comparison. Lowering decides nullability after it lowers all rules. It examines the surviving rules and their alternatives in order, and reports the first alternative that holds an empty item. The error names only the definition, so which empty item of that alternative it meets first is not observable.
+An item of braces that completes without a token (§3.3) is a grammar error where recognition completes it. The error names the definition.
 
 The cycle error of a comparison of two constituents (§9.3) comes last, after an empty brace item. So its walk can rely on the braces rule. Lowering visits the surviving comparisons in this order:
 
@@ -1098,7 +1084,7 @@ A capture `$x:s` labels a symbol `s`, which can be tested, or a compound operand
 
 Infer the type of a slot from the routes of its alternative. One binding on each route gives a node. A possibly absent slot gives a list of zero or one. A repetition gives a flat list in input order.
 
-A name cannot bind twice on one route. Mutually exclusive branches can fill the same slot. For example, `A ($x:B | $x:C)` is valid. `[$x:A] $x:B` and `$x:A & $x:B` can bind it twice and fail.
+A name cannot bind twice on one route. Mutually exclusive branches can fill the same slot. For example, `A ($x:B | $x:C)` is valid. `[$x:A] $x:B` and `$x:A & $x:B` fail where a parse takes a route that binds it twice.
 
 Keep bindings across helper expansion on the corresponding proof edges. This keeps the original input order and the bindings that each proof can use. Bare `$` denotes the enclosing occurrence.
 
@@ -1106,13 +1092,13 @@ A compound capture preserves the order and correlation of each visit's child adv
 
 ### 3.6 Clauses
 
-A shared condition applies to alternatives that declare all captures left after simplifying known guards and presence tests. Test both bare capture truth and `.present` against the same scope. A name declared only on another alternative gives false in those presence tests. An unknown name is an error.
+A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a truth position or its `.present`. Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
 
 One guaranteed binding yields one node. Optional and repeated bindings yield ordered lists. A condition can reduce the list when its required observations are ready. A direct universal test can prune at the first failing item. A direct existential test can settle at the first successful item.
 
 An existential failure can reject only after the list ends. Retain outer bindings and correlated frames.
 
-A statement term evaluates its whole guard separately for each alternative. Any entry operand that reads a capture needs its binding on every route that reaches the operand. The term of one alternative cannot name a capture from another alternative.
+A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The term of one alternative cannot name a capture that only another alternative declares.
 
 ### 3.7 Ordered bags and demand
 
@@ -1143,7 +1129,7 @@ For example, an explicit quote image hides the default child-image join. Deletin
 
 Its children and input span remain available. Conditions and messages can read the completed working bag.
 
-A primary must bind one mandatory child on every route with a primary. An alternative has either one primary on every route or none. Reject a primary inside a ranked option, optional, repetition or chain. Reject a primary before a splice. A plain mandatory symbol can supply the implicit bag even without a primary mark.
+A primary must bind one mandatory child on every route with a primary. An alternative has either one primary on every route or none. A route that breaks this rule fails where recognition completes it. Reject a primary inside a ranked option, optional, repetition or chain. Reject a primary before a splice. A plain mandatory symbol can supply the implicit bag even without a primary mark.
 
 An unranked inline choice requires one such symbol on each route to qualify. Neither the statement nor the alternative can have a term. A mandatory spliced call qualifies for bag copying. Optional, repeated, chained and ranked bodies do not qualify merely because they occupy one logical slot. The implicit copy never adds a presentation edge.
 
@@ -1302,31 +1288,15 @@ Early property readers request only the needed bag observation. A completed item
 
 A live dependency cycle on one occurrence is an error. Analyze recursion through calls whose other symbols can consume no input. A cyclic component can use unchanged copies, selection, proven input functions and proven finite domains. Expanding strings, lists or nested bags need such a proof. A bound on list item size alone does not bound length. Exclude statically hidden suppliers before analyzing dependencies.
 
-### Proof for a rule value
+### Recognition reads of a rule value
 
-A rule value test, a rule-pattern value test and any recognition dependency on a rule's `'value` require the following conservative certificate. It proves equality to the ordered join of the values in the input window. A port cannot admit another grammar by guessing that its alternatives never overlap. Check the effective suppliers after gates, template substitution, function expansion and removal of hidden writers. The certificate covers only `value` because frequent value tests can use the input join without another chart dimension.
+A rule value test, a rule-pattern value test and an early read of a rule's `'value` read the stored value on the proof. Recognition compares that value with the ordered join of the values of the original input tokens in its window. A match gives the stored value. A mismatch is a grammar error at the first read or test that reaches it. The error names the rule and the writer that supplies the value. A failure of the writer itself comes first. The comparison covers calls, captures, splices, compound bindings and query roots, and it applies in each reconstruction mode. The recognizer keeps the result of the comparison on each proof, so two proofs with different stored values stay apart.
 
-Each other key read during recognition remains an observation on the item, with its associated cost. A late-only read needs no certificate.
+A terminal reads its actual stored value, or the default of an omitted leaf. An explicit join of the token values of the window, `$.span.tokens!'value.join()`, equals the join of the input. A late read after the choice of a parse reads the stored value with no comparison.
 
-Start with every active rule in the candidate set. Treat each recursive rule call as certified while its target remains in the set. Remove any rule with an active alternative that fails the clauses below. Repeat until the set stops changing. This computes the greatest fixed point of a monotone test on a finite set.
+Each other key read during recognition remains an observation on the item, with its associated cost.
 
-A reverse dependency worklist can propagate removals. Unproductive cycles prove nothing about the existence of a parse. Soundness on every finite derivation follows by induction on its height.
-
-- A written input leaf supplies its stored value. A direct terminal test reads that value. A direct omission test reads the resolved default. An omitted leaf contributes no original input token. Within a child join it qualifies only with a provably empty default.
-- An explicit join of all token values in the input window passes. The expression is `$.span.tokens!'value.join()` or its expanded equivalent. An empty separator is required.
-- A certified child join requires one complete ordered partition of the input window on every route. Each contributing child must pass the leaf or rule test. Include separators, optional routes, the working splice call and every chain level. Flattening a splice for pattern matching cannot bypass its value writer. A grouping helper contributes precisely its visible sequence.
-- An unchanged primary, sole symbol or copy requires one certified child covering the whole input window. Other slots must contribute no original input tokens. A fixed empty contribution passes only with a provably empty input contribution. Use structural nullability for possible emptiness and absence of any consuming route for guaranteed emptiness.
-- Normalize aliases, parameter names, inlined functions and constant empty concatenations. All possible winning writers must meet one of these forms. Missing strings, changed spelling, reordering, duplication, skipped consuming children and nonempty separators fail. An unresolved guard requires a certificate for every possible resulting writer. Skipping a guard must also preserve errors. For this proof, accept folded gates, literal truth values and Boolean combinations of total input-token membership tests. Reject other unresolved guards on the winning path. Hidden guards require no test.
-
-A consuming erased child with value `""` fails. A primary between two consuming punctuation tokens fails even with an unchanged child value. A nonempty synthetic default also breaks a child-join proof. Analyze reconstruction modes separately. Do not allow a bare synthetic read with a nonempty default to masquerade as an original input leaf.
-
-Use the admissible read routes for that mode and head predicate. An explicit input join works independently of synthetic defaults. Direct reads of a bound terminal still observe its actual leaf value.
-
-Apply the certificate to every recognition read of a compound binding's `value`, including indirect reads. Use its effective writer after substitution, gates, function expansion, and shadowed writes. Include the captured body's dependencies in the fixed point. Each route of a child join must cover the original window exactly once, in order. Include separators, optional routes, named splice writers, and every contributing chain level. Run the proof for each restoration mode. Omissions with nonempty defaults and consuming erased children fail the child-join test. An explicit input-token join passes. Report an uncertified recognition read at its expression with its first failing supplier. Late-only reads use the actual bag.
-
-At each early use, report a load or lowering error at the first failing test or read. Show the rule and the first uncertified supplier in stitched order. For a certified rule, compare the joined input directly at the endpoints of its input window. No string payload enters a chart key for that comparison. This is an implementation of the grammar’s property test.
-
-It creates no second value. A digit rule mapping “0” to “ti” can publish that spelling. Its input join is “0”, so its rule expression fails this certificate. A terminal in the next stage can test its stored “ti”.
+It creates no second value. A digit rule mapping “0” to “ti” can publish that spelling. Its input join is “0”, so an early read of its value fails where a parse reaches it. A terminal in the next stage can test its stored “ti”.
 
 Other early properties require ready operands and a finite proof of termination. Track their actual demanded observations. A fixed-length slot identifies its span only with a known endpoint. It does not prove its computed bag unique. Ambiguity can still multiply bounded summaries and correlated captures.
 
@@ -1852,7 +1822,7 @@ The query selects no longest suffix. A grammar error that this computation reach
 
 A grammar error ends the stage. The shared recognition therefore serves no later request after that error.
 
-A suffix query requires a capture or ordinary span. A restored receiver causes a load error, including after `.onward`, which preserves restoration. This includes `.without-elision-except(F)` views.
+A suffix query requires a capture or ordinary span. A restored receiver is a grammar error where the query runs, including after `.onward`, which preserves restoration. This includes `.without-elision-except(F)` views.
 
 A span method that drops restoration can supply an ordinary receiver. For example, `$x.without-elision.preceding-tokens.parse(… R)` queries the raw prefix. It applies no suffix alignment constraint.
 
@@ -1894,7 +1864,7 @@ Helpers and spliced roots supply no node for grammar key steps. Empty ordinary r
 
 A constituent or written leaf uses its input span. An omitted terminator uses the empty span at its boundary. A node contributes once per step, regardless of how many operands match it. Matching nonempty chain levels and unary constituents each count. Equal spans count separately, including nested occurrences. Names, declaration order, and production numbers give no priority.
 
-`P` is an exact local predicate (§9.3). Each node test carries `exact`. A node matches by its name or terminal, visible keys or origin, and value. A rule value test requires the certificate of §4. That certificate proves equality to the ordered input join. A written leaf uses its token's value. An omitted leaf uses its resolved default.
+`P` is an exact local predicate (§9.3). Each node test carries `exact`. A node matches by its name or terminal, visible keys or origin, and value. A rule value test compares the stored value with the ordered input join, as §4 says. A written leaf uses its token's value. An omitted leaf uses its resolved default.
 
 The answer depends only on the node's own observations. A rule's visible keys come from its working bag (§3.7). A written leaf matches by the terminal that read it.
 
@@ -2247,7 +2217,7 @@ Project each occurrence's span onto original tokens before reading input methods
 
 A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. This binding participates in working children even though its span contributes no original input token.
 
-A terminal value test reads the leaf's value. A rule value test uses the certificate for the reconstruction mode. An explicit input join ignores synthetic tokens. A child join can include their defaults, so a nonempty synthetic default can defeat the certificate.
+A terminal value test reads the leaf's value. A rule value test compares the stored value with the input join of the reconstruction mode. An explicit input join ignores synthetic tokens. A child join can include their defaults, so a nonempty synthetic default can make the two differ.
 
 Patterns compare omission origin and terminal identity independently of the default. A value pattern can inspect that default. Structural equality of two omitted leaves compares their terminals regardless of the defaults. Use `_Elided` only as an origin test.
 
@@ -2969,7 +2939,7 @@ adjacent-item-opening = $left:ANY-TOKEN $right:pattern-item-opening
 
 ### 9.3 Conversion and validation
 
-Inspect syntax, names, scope, arity and closed types before recognition. Inspect inactive conditional branches and disabled entries for invalid shapes. Specialization resolves types that depend on the stage's features or input. The same constructors and validation apply to text, cached documents and caller-supplied DOMs.
+Inspect syntax, names, scope and arity at load. Inspect inactive conditional branches and disabled entries for invalid shapes. Each operation checks the types of its actual operands where a parse reaches it. The same constructors and validation apply to text, cached documents and caller-supplied DOMs.
 
 Each body or pattern test, property read and method call carries its written operator position. Error-owning operators do the same. A normalized operator array uses the first combining operator. Its operands retain their own positions. Template argument records carry the argument's written position. For a marked expression, use its first token after `=`.
 
@@ -2981,7 +2951,7 @@ A terminal, filter and pattern use the canonical name of each Unicode membership
 
 A rule or exact instance body requires one or more alternatives. A binding has no body or clauses. A chain occupies one whole alternative. Braced repetition items must consume on each route under §3.3. The reader preserves ordered subset pieces and their source order.
 
-Resolve closed constant expressions and pattern shapes, including retained actuals and replaced definitions. Empty delimiters and invalid ranges fail in their written order. Defer a type that requires substitution or an effective stage interface until that information is available.
+Resolve the written pattern shapes, including retained actuals and replaced definitions. Invalid ranges fail in their written order. A constant evaluates where a consumer demands it.
 
 #### Reading a notation tree
 
@@ -3122,11 +3092,11 @@ A repeated marker fails at the second marker. A chain marker in a separator fail
 
 After an alternative's body, inspect duplicate bindings before its term. Read the complete condition list, diagnostic, suppression and output items in written order. An emission item reports its own conversion or scope error before an overlap error. Evaluate no runtime guard during these checks. Whole-definition errors follow local part errors.
 
-Within a declaration, inspect structural shape before closedness and types. A closed empty delimiter fault follows shape inspection of every declaration. A closed constant faults at its first erroneous operand in source order. A known non-string concatenation operand can fail before substitution. These faults use the operand or operation position under the expression position rules.
+Within a declaration, inspect structural shape first. A fault of an operation uses the operand or operation position under the expression position rules, where a parse reaches it.
 
 Ordinary reader errors in any declaration precede the document depth limit. Report the first offending declaration for that limit. Parentheses add no independent limit. Supplied-DOM decoding uses the same constructor order and error sites.
 
-Read all stage documents in include order before stitching that stage. Ordinary reader errors precede stitching errors. Finish ordinary syntax, name, type, capture and clause checks before nullable error production analysis and static emission overlap. Specialization can report errors that require the invocation's features or input. The [failure order](#failure-order) governs evaluation after reading and stitching.
+Read all stage documents in include order before stitching that stage. Ordinary reader errors precede stitching errors. Finish ordinary syntax, name and capture checks before stitching ends. Specialization can report errors that require the invocation's features or input. The [failure order](#failure-order) governs evaluation after reading and stitching.
 
 #### Body and directive validation
 
@@ -3184,15 +3154,15 @@ A rule bag that reads its own unfinished key is cyclic, including through a call
 
 A stage must define `text` and one resolution policy. Only the last stage can omit `$OUTPUTS`. In that case, the loader inspects the `%emit` clauses and the audit notes each rule that has one. The engine skips those clauses at runtime.
 
-Erasure and emission cannot coexist on one definition. Each extension owns its clauses. The loader reports a condition that applies to no alternative.
+Erasure and emission cannot coexist on one definition. Each extension owns its clauses. A condition that no alternative admits runs nowhere, and the audit notes it.
 
-Use [Bags](notation.md#bags) and [Stage interfaces](notation.md#stage-interfaces) for the constructor restrictions. A supplier must support every reached value read and every emitted string. An unsupported value read, late recognition dependency or unbounded recursive observation fails at its source.
+Use [Bags](notation.md#bags) and [Stage interfaces](notation.md#stage-interfaces) for the constructor restrictions. A reached value read and an emitted string need a value where they run. A value read that finds none, a late recognition dependency or an unbounded recursive observation fails where a parse reaches it.
 
 #### Definition checks
 
 Inspect every retained definition, actual and template for errors that do not depend on a binding value. Include unused templates and replaced definitions. Unresolved symbols introduce no caller-visible captures. Defer argument-dependent checks until substitution and keep the argument's location. Run semantic checks that need the effective stage on the surviving declarations.
 
-Inspect all branches for references to a capture that the definition never binds, including presence tests. Inspect scope before pruning any absent output item. A condition must apply to at least one structural expansion under some feature assignment. A term or message that serves an expansion cannot read a missing capture after simplification. If several captures remain absent, name the first that the simplified clause reads in written order. Defer simplification that needs the value of a constant until that value is available.
+Inspect all branches for references to a capture that the definition never binds, including presence tests. Inspect scope before pruning any absent output item. A shared clause runs on the units that admit it (§3.6). A shared term or message that reads a missing capture fails at the read where a parse reaches it. The term of one alternative cannot read a capture that only another alternative declares. If several captures remain absent, name the first that the simplified clause reads in written order. Defer simplification that needs the value of a constant until that value is available.
 
 Find a witness by walking the written capture structure in expansion order. A query can require or forbid captures or require one capture before another. Retain the first matching expansion for each query. Compare failures in expansion order. Within an expansion, visit its rule term, alternative term, message and output items in that order.
 
@@ -3200,25 +3170,15 @@ Use written item order. An error that needs a value can wait. An error that know
 
 Branch only on presence tests that the clause actually reaches during simplification. Reuse the first compatible witness and its capture names. If a new guard conflicts, query for a replacement. Discard an assignment with no structural witness. Do not enumerate combinations of unrelated optional captures.
 
-Check each boundary atom in expanded rule order, then alternative order and written target order. Its target is a rule, exact instance, user tag terminal or a choice of these. A rule target must be reachable through body references from `text` or from a query body. A terminal target must occur in such a body. Include all structural alternatives regardless of gates or reachability on a particular input.
+Check each boundary atom in expanded rule order, then alternative order and written target order. Its target is a rule, exact instance, user tag terminal or a choice of these. A rule target must name a declared rule. A target that no body reaches from `text` or from a query body has no neighbor. Its test gives false, and the audit notes the target. Include all structural alternatives regardless of gates or reachability on a particular input.
 
 A condition item allows one boundary atom. If its receiver is a named capture, the item cannot also read another capture or `$`. Report the first violation at the atom, the invalid target or the second atom, as applicable. Rule terms and output guards follow their own restrictions in §3.7 and §11.1.
 
-After stitching and expansion, inspect each production with `%error`. If it can derive the empty sequence, reject it. Inspect all surviving productions, including unreachable and gated ones. Treat every gate as present. Neither tests nor conditions can establish that a production reads a token.
-
-Inspect expanded rules and then their written alternatives. Report a grammar error at the definition that supplies `%error`. A `%warning` production is exempt.
-
-Compute this nullability from the structural grammar, including helpers and spliced calls, until no mark changes. An empty expression and an optional are nullable. A terminal is not nullable. A sequence or ordered subset needs all operands nullable. A choice needs one nullable option. A call or reference uses its target's nullability.
-
-For a repetition, inspect the minimum count, item and required separator. A repeat that permits zero items is nullable. A repeat that requires an item needs a nullable item. The ordinary repetition checks still reject a nullable item where its progress rule requires consumption.
+A production with `%error` must read a token. One that completes without a token is a grammar error where recognition completes it, at the definition that supplies `%error`. A `%warning` production is exempt. An item of braces that completes without a token fails in the same way (§3.3).
 
 #### Emission overlap
 
-Run the static overlap analysis last in each stitched stage. Include unreachable surviving rules. Include gated alternatives and reads inside erased rules. Ignore body tests and conditions for possible consumption.
-
-Propagate possible consumption from terminals through their expressions and reachable rules until the marks stop changing. A route need not produce a finite successful derivation to count. A repeated or nested consuming cover and a reversed consuming pair fail within one production. Include forwarded selections that can consume under an unguarded writer. Compute their possible consumption by the same least fixed point. A selected ancestor suppresses descendant output, so the suppressed output creates no conflict.
-
-Visit rules in expanded order, then alternatives and written item pairs. Report the first conflict. Recheck the actual output after selection, including guards.
+Publication checks the covers of the selected output after the choice of a parse, through forwarding, guards, repeats, braces and insertions. Covers must have disjoint nonempty spans and nondecreasing input placement. The error names the second offending written output item, with the first as context. Empty spans can share an endpoint. A suppressed or dormant emission contributes no cover.
 
 #### Malformed DOMs
 
@@ -3265,7 +3225,7 @@ Lowering marks an edge where the child can cover the complete span of the parent
 - If one production of a rule, a choice or a helper is nullable, that rule, choice or helper is nullable.
 - Parentheses keep the nullability of their contents.
 - An optional and an elidable optional are nullable.
-- A repetition is not nullable, because the reader refuses braces whose item can match no tokens.
+- A repetition is not nullable, because an item that completes without a token fails.
 
 Each mark belongs to one production. Where every other symbol of the production is nullable, the edge to the child is marked. Helper productions are nodes of the computation. By the braces rule none of them is cyclic over one span, so the named rules on a cycle report it.
 
@@ -3305,7 +3265,7 @@ A payload operation must accept every remaining payload type on that path. A sta
 
 Process feature declarations in their written order before recognizing the stage. Here `$` denotes the input span. Reject a feature decision that depends transitively on a gate of this stage. This includes a function call into a gated table. A feature gate before an entry runs before its expression guard.
 
-A failed gate skips the guard and entry. Structural document checks cover inactive branches of conditional expressions and entries with disabled gates. Specialize constants, suppliers, types, proofs and masks for the enabled alternatives before recognition. Reject an ill-typed reachable read at its source. Unconditional closed errors belong to loading.
+A failed gate skips the guard and entry. Structural document checks cover inactive branches of conditional expressions and entries with disabled gates. Specialize the feature decisions and the final roles before recognition. An operation with an operand of the wrong type fails where a parse reaches it.
 
 Errors dependent on specialization belong to the affected stage. Preserve both the possible interface and the specialized interface. Neither depends on finding a particular output token.
 
@@ -3344,7 +3304,7 @@ A node's bag and span are separate observations. Truth conversion applies in a c
 | Forest | True if it has an eligible root. |
 | String, number, pattern or function | Type error. |
 
-Every reachable operand type must support conversion. Apply refinement before the read. On the true path of `.has(k)`, exclude absence. On the true path of `.has-value(k)`, exclude absence and bare presence. On its false path, exclude every valued state. Apply these refinements only to the same receiver and key.
+The actual operand must support conversion where the read runs. A string, a number, a pattern and a function have none.
 
 ### Method signatures
 
@@ -3415,7 +3375,7 @@ Resolve braces in the emitting rule’s scope. No anonymous node invokes `$DEFAU
 
 A bare field, including bare `image`, fails this requirement. Changing a token’s image never changes its text or source.
 
-For unguarded covers use the [structural consuming analysis](#emission-overlap). Examine surviving rules, including unreachable rules. Include gated alternatives and reads inside erased rules. Ignore body tests and conditions for possible consumption. Reject duplicate or nested consuming covers and reversed consuming slots in one production. Include forwarded selections that can consume under an unguarded writer.
+Publication checks the covers of the selected output ([Emission overlap](#emission-overlap)).
 
 Solve their possible consumption by least fixed point. Suppressed descendant emission alone creates no conflict. Order stitch errors by rule, alternative and written item pair. Recheck actual order and overlap on the selected output.
 
@@ -3515,8 +3475,8 @@ The member holds `token`, `source`, `line`, `column`, and `expected`, in that or
 
 | Point | Behavior |
 |---|---|
-| Document and stitch | Use written positions and template expansion order. Inspect syntax and types before specialization. Perform unconditional overlap analysis last in each stitched stage. |
-| Lowering | Resolve gates, suppliers, shape refinements, span proofs and live cycles. Report an invalid early dependency at its reader with the dependency path. |
+| Document and stitch | Use written positions and template expansion order. Apply the four load grounds of §2. |
+| Lowering | Decide the features and the final roles of the invocation, and check its ranking patterns. Report an invalid early dependency at its reader with the dependency path. |
 | Recognition | Run active conditions at their first ready step. Cache a dormant failure without reporting it. Preserve the established order of active condition and obligation trials. |
 | Messages | An evaluated message error gives `grammar`, the completed verdict and eligible diagnostic prefix. No failed-stage output or reconstruction follows. |
 | Tie | Evaluate messages and competitor evidence on the first and then second displayed reading. Use distinct occurrence memos. Run no current-stage emission, presentation expression or claim. |

@@ -630,7 +630,7 @@ export declare class Bridge {
     /**
      * The recognizer's form of a message, or a fixed text where the message
      * has none. A message is late, so its lowering adds no recognition
-     * obligation: no certificate, no domain, no key read.
+     * obligation: no value comparison, no domain, no key read.
      * @param {any} node
      */
     lateMessage(node: any): any;
@@ -1364,7 +1364,7 @@ export declare function argumentExpression(arg: any): any;
 export declare function isClosed(node: any, bound?: Set<any>): any;
 /**
  * The name of the termless rule that a compound binding stands for in the
- * certificate of values.
+ * value statuses.
  * @param {string} rule
  * @param {string} capture
  */
@@ -1378,7 +1378,7 @@ export declare function compoundRuleName(rule: string, capture: string): string;
 export declare function foldSafe(node: any): boolean;
 /**
  * A conjunction or a disjunction with its constant parts folded in their
- * order (docs/engine.md, "Static evaluation"). The parts after a decisive
+ * order (docs/engine.md, "Load and specialization"). The parts after a decisive
  * part do not run, and a part that decides nothing goes. The parts before
  * a decisive part run first, so they stay up to the last one that can
  * fail, since an earlier part can stop the operation before it.

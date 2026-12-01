@@ -726,6 +726,8 @@ If your rule appears here, connect it to an existing rule. If its name is wrong,
 
 The Audit tab reports the same problem for the pipeline selected in the playground. An audit can exit with `0` despite unreachable rules.
 
+The language accepts three forms that can be mistakes, and the audit notes them. The first is a class reference that no written entry of the stage supplies. The second is a neighbor target that no body reaches. The third is a shared clause that no alternative admits. These notes change no parse.
+
 ## Read further
 
 Read [Pipelines](notation.md#pipelines) for pipelines, stage order, `%include`, `%extend-stage`, and `%redefine-stage`.
