@@ -85,27 +85,6 @@ export declare function validateBag50(entries: any, fail: any): void;
  */
 export declare function validateDefinitionNames50(rule: any, slots: any, fail: any): void;
 /**
- * Runs a check with the emptiness of the final values of the constants of
- * a stage, which the stage computes.
- * @template T
- * @param {(node: any) => boolean} emptiness
- * @param {() => T} check
- * @returns {T}
- */
-export declare function withConstantEmptiness50<T>(emptiness: (node: any) => boolean, check: () => T): T;
-/**
- * Whether a set operation needs none of its operands, because an operand
- * makes it empty: an operand of an intersection, or the left operand of a
- * difference. Simplification then removes the reads of the other operands
- * (docs/engine.md §3.6). The result is "empty" for a known empty operand.
- * It is "deferred" where the answer needs the value of a constant, which
- * waits until the stage knows that value (docs/engine.md, "Errors"). It is
- * null otherwise.
- * @param {any} node
- * @returns {"empty" | "deferred" | null}
- */
-export declare function emptyOperation50(node: any): "empty" | "deferred" | null;
-/**
  * @param {any} rule
  * @param {any} alternative
  * @param {any} slots

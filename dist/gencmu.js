@@ -5862,7 +5862,9 @@
    * a name twice, or that breaks the primary rule, fails where recognition
    * completes it (docs/engine.md, "3.5 Captures" and "3.7 Ordered bags and
    * demand").
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any}}>}
+   * A lowered shared clause holds the units of the alternatives that admit
+   * it, where some alternative does not.
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -7392,6 +7394,36 @@
     return run(simplifying(node, has))[0];
   }
 
+  /** @type {WeakMap<object, boolean>} */
+  const failing50 = new WeakMap();
+
+  /**
+   * Whether a part of a condition holds a method of the format 50 bridge,
+   * which can fail where it runs. A part of format 49 cannot.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function canFail50(node) {
+    if (!node || typeof node !== "object") return false;
+    const known = failing50.get(node);
+    if (known !== undefined) return known;
+    /** @type {any[]} */
+    const pending = [node];
+    let found = false;
+    while (pending.length && !found) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object") continue;
+      if (Array.isArray(item)) {
+        pending.push(...item);
+        continue;
+      }
+      if (typeof item.method === "string" && item.method.startsWith("native50:")) found = true;
+      else for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
+    }
+    failing50.set(node, found);
+    return found;
+  }
+
   /**
    * The steps of simplify, run without the call stack.
    * @param {any} node
@@ -7423,7 +7455,9 @@
       let guard, unchanged = true;
       for (const item of /** @type {any[]} */ (node[key])) {
         const [part, next] = yield simplifying(item, has, fixed);
-        if (part === deciding) return [deciding, undefined];
+        // A part of format 50 can fail, and it runs before a later part that
+        // decides the connective, so the fold keeps it (engine §10).
+        if (part === deciding) return parts.some(canFail50) ? [{ [key]: [...parts, deciding] }, guard] : [deciding, undefined];
         if (part !== dropped) { parts.push(part); guard ??= next; }
         unchanged &&= part === item;
       }
@@ -7437,7 +7471,7 @@
       const [consequent, next] = yield simplifying(node.then, has, fixed);
       if (antecedent === DOM_TRUE) return [consequent, next];
       if (isTerm && isEmptySet(consequent)) return [DOM_EMPTY, undefined];
-      if (!isTerm && consequent === DOM_TRUE) return [DOM_TRUE, undefined];
+      if (!isTerm && consequent === DOM_TRUE) return canFail50(antecedent) ? [{ any: [antecedent, DOM_TRUE] }, guard] : [DOM_TRUE, undefined];
       if (!isTerm && consequent === DOM_FALSE) return [{not:antecedent}, guard];
       return [antecedent === node.if && consequent === node.then ? node : {if:antecedent, then:consequent}, guard ?? next];
     }
@@ -7865,6 +7899,9 @@
    */
   function simplifyFor(prepared, has, names) {
     const { join, parts, fixed, values, guards } = prepared;
+    // A connective of format 50 with a part that can fail folds in the order
+    // of evaluation, which keeps that part before a deciding one (simplify).
+    if ((join === "all" || join === "any") && parts.some(canFail50)) return simplify({ [join]: parts }, has);
     if (join === null) {
       if (fixed.length === 1) return values[0] !== undefined ? values[0] : simplify(parts[0], has);
       // A guarded clause alone is its value or vanishes.
@@ -11514,6 +11551,13 @@
         }
         this.boundaries = boundaryReachability(this);
         for (const {atom,alternative} of this.boundaries.atoms) for (const target of atom.args) {
+          // A rule target needs a declaration of the rule (docs/engine.md,
+          // "Neighbor tests").
+          if (bridgeBuild() && target.rule && !this.rules.has(target.rule)) {
+            const at = boundaryLocations.get(target)?.at ?? (alternative.at?.line !== undefined ? [alternative.at.line, alternative.at.column] : undefined);
+            throw new GencmuError("grammar",`${target.rule} is not a rule of stage ${this.stageName}`,
+              {document:alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
+          }
           // In format 50 an unreachable target has no neighbor, so its test is
           // false, and the audit notes it (docs/engine.md, "Neighbor tests").
           if (!bridgeBuild() && !(target.rule ? this.boundaries.all.rules.has(target.rule) : this.boundaries.all.terminals.has(target.terminal))) {
@@ -12167,7 +12211,7 @@
           if (!names && !clauseNeedsResolution([alternative.tags, alternative.value, alternative.image])) return alternative;
           let shared = resolved.get(clauses);
           if (!shared) {
-            shared = { ...clauses, tags: resolve(clauses.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), error:resolve(clauses.error,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), warning:resolve(clauses.warning,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), conditions: resolve(clauses.conditions, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), emit: resolve(clauses.emit, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), value:resolve(clauses.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(clauses.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]) };
+            shared = { ...clauses, tags: resolve(clauses.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), error:resolve(clauses.error,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), warning:resolve(clauses.warning,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), conditions: keepMarks50(clauses.conditions, resolve(clauses.conditions, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0])), emit: resolve(clauses.emit, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), value:resolve(clauses.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(clauses.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]) };
             resolved.set(clauses, shared);
           }
           return { ...alternative, value:resolve(alternative.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(alternative.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), tags: resolve(alternative.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), clauses: shared };
@@ -13014,7 +13058,7 @@
             // captures from the frame (engine §4).
             ...(this.itemNames.size ? {contextual: true} : {}),
             ...(items.length ? {itemAlternative: alternative, itemNames: items,
-              itemConditions: alternative.clauses.conditions.filter((condition) => capturesMentioned(condition).some((name) => items.includes(name)))} : {}),
+              itemConditions: admittedConditions(alternative.clauses.conditions, alternative).filter((condition) => capturesMentioned(condition).some((name) => items.includes(name)))} : {}),
           });
           if (part) this.partProductions.push({ production: added, part, rule, alternative });
         }
@@ -13106,6 +13150,9 @@
         }
         commonConditions = common;
       }
+      // A shared clause of format 50 runs on the alternatives that admit it
+      // (format50/bridge.js, clauseUnits).
+      commonConditions = admittedConditions(commonConditions, alternative);
       // An item condition attaches to the helper of its braces (engine §3.6).
       if (this.itemNames.size) commonConditions = commonConditions.filter((c) => !capturesMentioned(c).some((name) => this.itemNames.has(name)));
       for (const condition of partsFor(prepareConditions(commonConditions), has, names)) {
@@ -13465,6 +13512,43 @@
       }
       return { terminal: name, test, value };
     }
+  }
+
+  /**
+   * The resolved conditions of a statement, which keep the marks of the
+   * written ones, each by its place in the list (methods.js, BODY_MARKS50).
+   * @param {any[]} written
+   * @param {any[]} resolved
+   * @returns {any[]}
+   */
+  function keepMarks50(written, resolved) {
+    if (!Array.isArray(written) || !Array.isArray(resolved) || written.length !== resolved.length) return resolved;
+    written.forEach((condition, index) => {
+      const marks = condition && typeof condition === "object" ? BODY_MARKS50.get(condition) : undefined;
+      if (marks && resolved[index] && typeof resolved[index] === "object") BODY_MARKS50.set(resolved[index], marks);
+    });
+    return resolved;
+  }
+
+  /** @type {WeakMap<object, WeakMap<object, any[]>>} */
+  const admitted = new WeakMap();
+
+  /**
+   * The shared clauses of format 50 that an alternative admits, the same
+   * array for each production of the alternative. A clause with no mark of
+   * units runs on every alternative.
+   * @param {any[]} conditions
+   * @param {any} alternative
+   * @returns {any[]}
+   */
+  function admittedConditions(conditions, alternative) {
+    const unit = BODY_MARKS50.get(alternative.expr)?.routes?.unit;
+    if (!unit || !conditions.some(condition => BODY_MARKS50.get(condition)?.units)) return conditions;
+    let byUnit = admitted.get(conditions);
+    if (!byUnit) admitted.set(conditions, byUnit = new WeakMap());
+    let found = byUnit.get(unit);
+    if (!found) byUnit.set(unit, found = conditions.filter(condition => BODY_MARKS50.get(condition)?.units?.has(unit) ?? true));
+    return found;
   }
 
   /**
@@ -20315,7 +20399,6 @@
     }
   }
 
-  const deferredTruth = Symbol("specialized truth");
 
   class CapturePresence50 {
     /** @param {any} name */
@@ -20416,69 +20499,6 @@
   }
 
   /**
-   * The emptiness of the final value of a constant reference, where the
-   * stage supplies it (withConstantEmptiness50). A document alone does not
-   * know these values.
-   * @type {((node: any) => boolean) | null}
-   */
-  let constantEmptiness = null;
-
-  /**
-   * Runs a check with the emptiness of the final values of the constants of
-   * a stage, which the stage computes.
-   * @template T
-   * @param {(node: any) => boolean} emptiness
-   * @param {() => T} check
-   * @returns {T}
-   */
-  function withConstantEmptiness50(emptiness, check) {
-    const outer = constantEmptiness;
-    constantEmptiness = emptiness;
-    try {
-      return check();
-    } finally {
-      constantEmptiness = outer;
-    }
-  }
-
-  /**
-   * Whether a set operation needs none of its operands, because an operand
-   * makes it empty: an operand of an intersection, or the left operand of a
-   * difference. Simplification then removes the reads of the other operands
-   * (docs/engine.md §3.6). The result is "empty" for a known empty operand.
-   * It is "deferred" where the answer needs the value of a constant, which
-   * waits until the stage knows that value (docs/engine.md, "Errors"). It is
-   * null otherwise.
-   * @param {any} node
-   * @returns {"empty" | "deferred" | null}
-   */
-  function emptyOperation50(node) {
-    const operands = Array.isArray(node?.intersection) ? node.intersection : Array.isArray(node?.difference) ? [node.difference[0]] : null;
-    if (!operands) return null;
-    let deferred = false;
-    for (const operand of operands) {
-      const empty = emptyOperand50(operand);
-      if (empty === true) return "empty";
-      if (empty === undefined) deferred = true;
-    }
-    return deferred ? "deferred" : null;
-  }
-
-  /**
-   * Whether an operand is empty: true, false, or undefined where the value
-   * of a constant decides it and the stage has not supplied that value.
-   * @param {any} node
-   * @returns {boolean | undefined}
-   */
-  function emptyOperand50(node) {
-    if (node?.emptySet) return true;
-    if (Array.isArray(node?.bag) && node.bag.length === 0) return true;
-    if (node?.const !== undefined) return constantEmptiness ? constantEmptiness(node) : undefined;
-    const nested = emptyOperation50(node);
-    return nested === "empty" ? true : nested === "deferred" ? undefined : false;
-  }
-
-  /**
    * @param {any} root
    * @param {any} slots
    * @param {any} report
@@ -20517,7 +20537,7 @@
     }
     if (root.guard) {
       const guard = yield walk(root.guard, true);
-      if (guard === false || guard === deferredTruth) return;
+      if (guard === false) return;
     }
     if (forwarding) {
       if (slots.has(root.capture) || root.insert || root.capture === "") yield walk(root.term);
@@ -20525,7 +20545,6 @@
     }
     if (root.if) {
       const condition = yield walk(root.if, true);
-      if (condition === deferredTruth) return deferredTruth;
       if (condition === undefined) {
         const yes = yield walk(root.then, truth || !root.else);
         const no = root.else ? yield walk(root.else, truth) : true;
@@ -20543,14 +20562,13 @@
       let unknown = false;
       for (const part of root[result ? "any" : "all"]) {
         const value = yield walk(part, true);
-        if (value === result || value === deferredTruth) return value;
+        if (value === result) return value;
         unknown ||= value === undefined;
       }
       return unknown ? undefined : !result;
     }
-    // An empty operation reads no capture. One that needs the value of a
-    // constant reads none here, and the stage checks it again with that value.
-    if (emptyOperation50(root)) return truth ? deferredTruth : undefined;
+    // A set operation reads both operands, also where one is empty, and the
+    // decision reads no constant (docs/engine.md, "Shared clauses").
     for (const [key, child, childSlot] of operandFields50(root, slot)) {
       if (key !== "guard") yield walk(child, false, childSlot);
     }
@@ -20558,15 +20576,13 @@
     const literal = yield closedTruth50(root);
     if (typeof literal === "boolean") return literal;
     const pending = [[root, slot]];
-    let inputDependent = false;
     while (pending.length) {
       const [item, itemSlot] = /** @type {any[]} */ (pending.pop());
       if (!item || typeof item !== "object" || itemSlot === "argument[]") continue;
-      if (item.const || item.param || item.apply) return deferredTruth;
-      inputDependent ||= item.capture !== undefined || item.item === true;
+      if (item.const || item.param || item.apply) return undefined;
       for (const [, child, childSlot] of operandFields50(item, itemSlot)) pending.push([child, childSlot]);
     }
-    return inputDependent ? undefined : deferredTruth;
+    return undefined;
   }
 
   // The caller supplies the expansion in grammar order. A native caller can
@@ -32686,7 +32702,7 @@
         this.dormant = true;
         this.typeFaults = this.clauseFaults(rule);
         try {
-          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.itemConditions(copy, node, this.clauses(node)));
+          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauseUnits(copy, rule, node, this.itemConditions(copy, node, this.clauses(node))));
         } finally {
           this.dormant = false;
           this.typeFaults = new Map();
@@ -32916,7 +32932,7 @@
      * @returns {any}
      */
     markRoutes(copy, primary, written, alternative) {
-      BODY_MARKS50.set(copy.expr, { ...BODY_MARKS50.get(copy.expr), routes: { primary: primary.name !== null, site: this.bodySite(written) } });
+      BODY_MARKS50.set(copy.expr, { ...BODY_MARKS50.get(copy.expr), routes: { primary: primary.name !== null, site: this.bodySite(written), unit: {} } });
       return copy;
     }
 
@@ -34047,7 +34063,8 @@
       // A list can be empty on a route, where the slot still stands and the
       // part still runs (docs/notation.md, "Captures"). There the failure
       // waits for the other captures only.
-      const lists = captures.filter(capture => this.listSlots.has(capture));
+      // The item of a predicate on a list is one node.
+      const lists = captures.filter(capture => this.listSlots.has(capture) && !this.itemScope.has(capture));
       if (!lists.length) return fails(captures);
       const present = lists.map(capture => {
         const test = { captured: capture };
@@ -34057,8 +34074,34 @@
       const all = present.length === 1 ? present[0] : { all: present };
       // On the empty route, the failure waits for the other captures, or for
       // the rule itself, and never runs before the list could stand.
-      const rest = captures.filter(capture => !this.listSlots.has(capture));
+      const rest = captures.filter(capture => !lists.includes(capture));
       return { all: [{ any: [{ not: all }, fails(captures)] }, { any: [all, fails(rest.length ? rest : [""])] }] };
+    }
+
+    /**
+     * The lowered parts of a shared clause, marked with the alternatives that
+     * admit it (docs/engine.md, "Shared clauses"). An alternative admits the
+     * clause where it declares every capture that the written clause reads,
+     * after a binding test of a missing capture gives false. The decision
+     * reads no constant. A clause that no alternative admits runs nowhere.
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} rule the written rule
+     * @param {any} node the written clause
+     * @param {any[]} parts its lowered parts
+     * @returns {any[]}
+     */
+    clauseUnits(copy, rule, node, parts) {
+      if (rule.alternatives.length < 2) return parts;
+      const admits = rule.alternatives.map((/** @type {any} */ alternative) => conditionApplies50(node, captureSlots50(this.bodies?.get(alternative) ?? alternative.expr)));
+      if (admits.every(Boolean)) return parts;
+      if (!admits.some(Boolean)) return [];
+      const units = new Set(copy.alternatives.flatMap((/** @type {any} */ alternative, /** @type {number} */ index) =>
+        admits[index] ? [BODY_MARKS50.get(alternative.expr)?.routes?.unit] : []).filter(Boolean));
+      for (const part of parts) {
+        if (part === DOM_TRUE || part === DOM_FALSE || !part || typeof part !== "object") continue;
+        BODY_MARKS50.set(part, { ...BODY_MARKS50.get(part), units });
+      }
+      return parts;
     }
 
     /**
@@ -38652,8 +38695,18 @@
        * of an expanded template accept.
        * @param {any} conditions
        */
+      // A folded condition keeps the alternatives that admit the written one
+      // (methods.js, BODY_MARKS50). A condition that holds nowhere there gets
+      // its own copy of that form.
       const conditionsOf = conditions => Array.isArray(conditions)
-        ? replace(conditions).map(fold).filter((/** @type {any} */ condition) => condition !== DOM_TRUE)
+        ? replace(conditions).map((/** @type {any} */ condition, /** @type {number} */ index) => {
+          const folded = fold(condition);
+          const marks = conditions[index] && typeof conditions[index] === "object" ? BODY_MARKS50.get(conditions[index]) : undefined;
+          if (!marks || folded === DOM_TRUE) return folded;
+          const kept = folded === DOM_FALSE ? { ...HOLDS_NOWHERE } : folded;
+          BODY_MARKS50.set(kept, marks);
+          return kept;
+        }).filter((/** @type {any} */ condition) => condition !== DOM_TRUE)
           .map((/** @type {any} */ condition) => condition === DOM_FALSE ? HOLDS_NOWHERE : condition)
         : replace(conditions);
       return this.runs.map((/** @type {any} */ run) => ({ ...run, dom: { ...run.dom,

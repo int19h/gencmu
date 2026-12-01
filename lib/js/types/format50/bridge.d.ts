@@ -790,6 +790,19 @@ export declare class Bridge {
      */
     failing(error: GencmuError, node: any): any;
     /**
+     * The lowered parts of a shared clause, marked with the alternatives that
+     * admit it (docs/engine.md, "Shared clauses"). An alternative admits the
+     * clause where it declares every capture that the written clause reads,
+     * after a binding test of a missing capture gives false. The decision
+     * reads no constant. A clause that no alternative admits runs nowhere.
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} rule the written rule
+     * @param {any} node the written clause
+     * @param {any[]} parts its lowered parts
+     * @returns {any[]}
+     */
+    clauseUnits(copy: any, rule: any, node: any, parts: any[]): any[];
+    /**
      * The lowered parts of a condition, where the helper of flat braces can
      * run each part that reads an item capture of those braces. A part that
      * the helper cannot run, such as one that reads the items of two pairs of
