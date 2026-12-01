@@ -9967,10 +9967,10 @@
   "notation/emit-capture-twice.json": {
     "documents": {
       "notation.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule a $x:A %emit $x{*$x}, ε{X, image: value: \"\"}, $x{*$x}\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%include \"notation.md\"\n%rule text ε\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%const $OUTPUTS {}\n%include \"notation.md\"\n%rule text a\n```\n"
     },
     "entry": "pipeline.md",
-    "reason": "The two projected items cover the same consuming capture.",
+    "reason": "The two projected items cover the same consuming capture. Rule text reaches rule a, and the stage publishes its covers.",
     "expected": {
       "kind": "grammar",
       "document": "notation.md",
@@ -9979,15 +9979,23 @@
       "owner": "/rules/0/emit/items/2"
     },
     "section": "Engine §§9.3, 11.1",
-    "native": true
+    "native": true,
+    "tokens": [
+      {
+        "text": "a",
+        "tags": [
+          "A"
+        ]
+      }
+    ]
   },
   "notation/emit-order.json": {
     "documents": {
       "notation.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule a $x:A $y:B %emit $y{*$y}, $x{*$x}\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%include \"notation.md\"\n%rule text ε\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%const $OUTPUTS {}\n%include \"notation.md\"\n%rule text a\n```\n"
     },
     "entry": "pipeline.md",
-    "reason": "The projections still select the consuming children in reverse order.",
+    "reason": "The projections select the consuming children in reverse order. Rule text reaches rule a, and the stage publishes its covers.",
     "expected": {
       "kind": "grammar",
       "document": "notation.md",
@@ -9996,19 +10004,33 @@
       "owner": "/rules/0/emit/items/1"
     },
     "section": "Engine §§9.3, 11.1",
-    "native": true
+    "native": true,
+    "tokens": [
+      {
+        "text": "a",
+        "tags": [
+          "A"
+        ]
+      },
+      {
+        "text": "b",
+        "tags": [
+          "B"
+        ]
+      }
+    ]
   },
   "engine/capture-name-order-per-production.json": {
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
-      "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $a:A $b:B | $b:B $a:A\n%emit $a{*$a}, $b{*$b}\n```\n"
+      "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $OUTPUTS {}\n%rule text $a:A $b:B | $b:B $a:A\n%emit $b{*$b}, $a{*$a}\n```\n"
     },
     "entry": "pipeline.md",
-    "reason": "Both alternatives keep their capture order. The second reverses the two selected consuming children.",
+    "reason": "On tokens A then B the first alternative binds a before b. The emission lists b first, so the published covers reverse.",
     "expected": {
       "kind": "grammar",
       "document": "main.md",
-      "line": 4,
+      "line": 5,
       "column": 16,
       "owner": "/rules/0/emit/items/1"
     },

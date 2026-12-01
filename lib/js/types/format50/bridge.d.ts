@@ -652,6 +652,13 @@ export declare class Bridge {
         description: string;
     }>;
     /**
+     * The type of a constant that a read in a rule selects, where its written
+     * form fixes it: a string or a pattern. Undefined for any other form.
+     * @param {string} name
+     * @returns {string | undefined}
+     */
+    constantType(name: string): string | undefined;
+    /**
      * Raises the type fault of an operation that the typing walk knows, where
      * recognition reaches it (validate.js, typeFaults50).
      * @param {any} node
@@ -835,13 +842,25 @@ export declare class Bridge {
      */
     storedStatus(value: any, status: (mode: string, operand?: any) => any): any;
     /**
-     * The status of a splat where it can give value, or undefined where it
-     * surely gives none: a bag whose entries write no value, or a selection
-     * by a written mask without value.
+     * The status of a splat that can give value: that of the writer of value
+     * in a written bag, in the version of a constant that it reads, or in the
+     * branch of a conditional that its test selects. A splat that gives no
+     * value leaves the layer below.
      * @param {any} value
      * @param {(mode: string, operand?: any) => any} status
+     * @param {() => any} below the status of the layer below the splat
+     * @returns {any}
      */
-    splatStatus(value: any, status: (mode: string, operand?: any) => any): any;
+    splatStatus(value: any, status: (mode: string, operand?: any) => any, below: () => any): any;
+    /**
+     * Whether a written classifier table can have a class of a name: a bag
+     * that writes it, or a splat, a constant or another form that can.
+     * @param {any} table
+     * @param {string} name
+     * @param {Set<string>} [seen] the constants on the path
+     * @returns {boolean}
+     */
+    tableNames(table: any, name: string, seen?: Set<string>): boolean;
     /**
      * The kind of a receiver of a read (observations.js).
      * @param {any} receiver

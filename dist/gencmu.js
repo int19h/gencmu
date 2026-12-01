@@ -5732,7 +5732,7 @@
   /**
    * @internal The parts of a private fact, or null for any other tag.
    * @param {string} tag
-   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse", key: string} | null}
+   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse" | "rulefault", key: string} | null}
    */
   function privateFact(tag) {
     if (!isPrivateTag(tag)) return null;
@@ -5741,7 +5741,7 @@
     if (rest.length || !/^[0-9a-f]*$/.test(key ?? "x") || value !== undefined && !/^[0-9a-f]*$/.test(value)) return null;
     if (kind === "present" && value === undefined) return { kind, key };
     if (kind === "payload") return value === undefined ? { kind, key } : { kind, key, value };
-    if (kind === "refuse" && value === undefined) return { kind, key };
+    if ((kind === "refuse" || kind === "rulefault") && value === undefined) return { kind, key };
     return null;
   }
 
@@ -5765,6 +5765,16 @@
    */
   function refuseFact(name) {
     return `${PRIVATE_TAG}refuse:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  /**
+   * @internal The private fact that a negated requirement of a test carries
+   * where the test can only apply to a token: the test raises the failure
+   * that it names where it applies to a node of a rule. No node holds it.
+   * @param {string} name the name of the failure
+   */
+  function ruleFaultFact(name) {
+    return `${PRIVATE_TAG}rulefault:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
   }
 
   /**
@@ -8217,7 +8227,9 @@
           }
         }
       }
-      if (!applies) return `a condition of ${rule.name} applies to no production`;
+      // A format 50 clause that no unit admits runs nowhere (docs/engine.md,
+      // "Shared clauses"), which the audit notes.
+      if (!applies && !bridgeBuild()) return `a condition of ${rule.name} applies to no production`;
     }
     return null;
   }
@@ -8870,7 +8882,7 @@
       } else {
         found = alternatives.some((/** @type {unknown} */ _, /** @type {number} */ index) => applies(index));
       }
-      if (!found) yield {kind:"independent", problem:`a condition of ${rule.name} applies to no production`};
+      if (!found && !bridgeBuild()) yield {kind:"independent", problem:`a condition of ${rule.name} applies to no production`};
     }
     for (const { captures, alternative } of productions) {
       const has = (/** @type {string} */ name) => captures.has(name);
@@ -11991,7 +12003,8 @@
       }
       const checked = this.resolvePatterns(resolvedRule,path,rule.at);
       for(const term of [checked.tags,...(checked.alternatives??[]).map((/** @type {any} */ a)=>a.tags)]) {
-        if(term && readsOwnTags(term)) throw this.documentError(path,rule.at,"a constituent reads its own tags");
+        // A format 50 term fails where it reads its own bag (earley.js, constituent).
+        if(term && !bridgeBuild() && readsOwnTags(term)) throw this.documentError(path,rule.at,"a constituent reads its own tags");
       }
       // The template forms are asked with their constants resolved, as
       // the rule's conditions are (engine §3.6).
@@ -12158,6 +12171,10 @@
           const written = "<" + names.flatMap(name => [...(positive.has(name) ? [name] : []), ...(negative.has(name) ? ["¬" + name] : [])]).join(" ") + ">";
           found = { op: "tags", positive, negative, written };
           if (refused !== undefined) /** @type {any} */ (found).refuse50 = refused;
+          // A test that applies only to a token fails where it applies to a
+          // node of a rule (earley.js, symbolTestHolds).
+          const ruleFault = [...negative].find(name => name.startsWith("native50:rulefault:"));
+          if (ruleFault !== undefined) /** @type {any} */ (found).ruleFault50 = ruleFault;
         } else {
           const value = /** @type {{string: string}} */ (this.evaluateClosed(path, /** @type {Term} */ (test.value), [at.line ?? 0, at.column ?? 0]));
           found = { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
@@ -15564,9 +15581,11 @@
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
     if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
-    // A test whose requirement has no form in recognition refuses here.
+    // A test whose requirement has no form in recognition refuses here, and
+    // a test that applies only to a token fails on a node of a rule.
     for (let part = /** @type {any} */ (test); part; part = part.inner) {
       if (part.refuse50 !== undefined) checkRefusals(context, tagSet([part.refuse50]));
+      if (part.ruleFault50 !== undefined && child !== null) throw refusalOf(context, REFUSE_PREFIX + part.ruleFault50.slice("native50:rulefault:".length));
     }
     if (child === null) {
       const synthetic = context.synthetic !== null && context.synthetic[from];
@@ -15994,7 +16013,12 @@
      */
     constituent() {
       if (this.tagSet !== null) return this.tagSet;
-      // A tag term cannot read `$`'s own tags (engine §9).
+      // A tag term cannot read `$`'s own tags (engine §9). A format 50 term
+      // that reaches its own bag fails at that read (docs/engine.md, "Reached
+      // errors").
+      if (this.termDepth > 0 && /** @type {any} */ (this.context.lowered).failures50 !== undefined) {
+        throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
+      }
       const term = this.production.tags;
       if (!term) return (this.tagSet = tagSet());
       this.termDepth++;
@@ -16757,12 +16781,7 @@
    * @param {TagSet} tags
    */
   function checkRefusals(context, tags) {
-    for (const tag of tags) {
-      if (!tag.startsWith(REFUSE_PREFIX)) continue;
-      const name = textOfHex(tag.slice(REFUSE_PREFIX.length));
-      if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
-      throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "the keys of a node have no form in recognition");
-    }
+    for (const tag of tags) if (tag.startsWith(REFUSE_PREFIX)) throw refusalOf(context, tag);
   }
 
   /**
@@ -17675,13 +17694,18 @@
 
   /**
    * The value status of a tag set, or null where it holds none: the tags of
-   * a token, or of a rule whose value no early read reaches.
+   * a token, or of a rule whose value no early read reaches. The tags of a
+   * node whose tag term failed hold the fact of that failure in place of a
+   * status, and the failure is its status (methods.js, refuseFact).
    * @param {ParseContext} context
    * @param {TagSet} tags
    * @returns {ValueStatus | null}
    */
   function statusOfTags(context, tags) {
+    /** @type {Error | null} */
+    let refused = null;
     for (const tag of tags) {
+      if (refused === null && tag.startsWith(REFUSE_PREFIX)) refused = refusalOf(context, tag);
       if (!isStatusFact(tag)) continue;
       const [kind, first, second] = tag.slice(STATUS_FACT.length).split(":");
       if (kind === "equal") return { kind };
@@ -17689,7 +17713,19 @@
       if (kind === "none" || kind === "absent") return { kind, supplier: first };
       return { kind: "fails", error: statusFailures(context)[Number(first)] };
     }
-    return null;
+    return refused === null ? null : { kind: "fails", error: refused };
+  }
+
+  /**
+   * The failure that the fact of a node whose keys have no form names.
+   * @param {ParseContext} context
+   * @param {string} tag
+   * @returns {Error}
+   */
+  function refusalOf(context, tag) {
+    const name = textOfHex(tag.slice(REFUSE_PREFIX.length));
+    if (name.startsWith("#")) return statusFailures(context)[Number(name.slice(1))];
+    return /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "the keys of a node have no form in recognition");
   }
 
   /**
@@ -17963,7 +17999,12 @@
         .filter((/** @type {any} */ token, /** @type {number} */ offset) => !synthetic?.[where.start + offset]).map(token => token.value).join("") };
     }
     if (status === null) {
-      // A token gives its leaf value, written or restored.
+      // A token gives its leaf value, written or restored. A node of a rule
+      // with no value status gives no stored value to recognition.
+      const capture = term.receiver?.capture;
+      if (typeof capture !== "string" || capture === "" || !capturesToken(scope, capture)) {
+        throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}, whose node has no value status`));
+      }
       const where = observe(context, span, scope, "value");
       return { string: where.context.tokens.slice(where.start, where.end).map(token => token.value).join("") };
     }
@@ -17980,10 +18021,12 @@
    */
   function valueTestStatus(context, test, child) {
     const status = statusOfTags(context, context.interner.get(child.tagId));
-    if (status === null || status.kind === "equal") return;
+    if (status?.kind === "equal") return;
     const read = /** @type {any} */ (context.lowered).reads50?.get(/** @type {any} */ (test).read50) ?? { shown: "a value test" };
     const located = (/** @type {string} */ description) => new GencmuError("grammar", description,
       { ...(read.document ? { document: read.document } : {}), ...(read.at ? { line: read.at[0], column: read.at[1] } : {}) });
+    // A node of a rule with no value status gives no stored value.
+    if (status === null) throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}, whose node has no value status`));
     if (status.kind === "fails") throw status.error;
     if (status.kind === "none") throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}: ${supplierText(context, status.supplier)}`));
     throw located(`${read.shown} has no proof that the value equals the join of its input: ${supplierText(context, status.supplier)}`);
@@ -20678,48 +20721,6 @@
     return methodTypes.get(name)?.slice(1);
   }
 
-  // Resolve only literal, unconditionally edited classifier entries here.
-  /** @param {any} node */
-  function literalBagFields(node) {
-    if (!node?.bag) return;
-    const fields = new Map();
-    const names = new Set();
-    for (const entry of node.bag) {
-      if (entry.gates.length || entry.guard) return;
-      if (entry.kind === "delete") fields.delete(entry.key);
-      else if (entry.kind === "write" || entry.kind === "bare") {
-        for (const key of entry.keys ?? [entry.key]) {
-          fields.set(key, entry.value);
-          names.add(key);
-        }
-      } else return;
-    }
-    return { fields, names };
-  }
-
-  /**
-   * @param {any} node
-   * @param {any} receiver
-   * @param {any} type
-   * @param {any} fail
-   */
-  function validateLiteralClassifier(node, receiver, type, fail) {
-    const table = literalBagFields(receiver);
-    if (!table) return;
-    for (const field of table.fields.values()) {
-      const value = type(field);
-      const member = elementOf(value);
-      const strings = Array.isArray(value) && (openType(member) || member === "string");
-      if (!field || !(openType(value) || value === "keys" || value === "string" || strings)) {
-        fail(node, "a method has the wrong receiver or arguments");
-      }
-      const references = value === "keys" && literalBagFields(field);
-      if (references) for (const key of references.fields.keys()) {
-        if (!table.names.has(key)) fail(node, `a classifier references unknown class ${key}`);
-      }
-    }
-  }
-
   // The rules of the walk that the language no longer has: a conditional
   // evaluates only its selected branch (docs/engine.md, "Types").
   const LIFTED_TYPE_RULES = /^(a conditional requires compatible branch types|the binder \$\S+ of an empty list needs one element type)$/;
@@ -20729,7 +20730,7 @@
    * written operands and the capture slots of its alternative: each faulty
    * operation with the diagnostic that it gives where it runs.
    * @param {any} root
-   * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>}} options
+   * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>, constantType?: (name: string) => any}} options
    * @returns {Map<any, string>}
    */
   function typeFaults50(root, options) {
@@ -20780,7 +20781,7 @@
    */
   function validateClosedTypes(root, fail, { closed = false, slots = new Map(), truth = false, forwarding = false,
     message = false, nodeTerm = false, hiddenKeys = new Set(), hiddenStrings = new Set(), boundary, whole = "node",
-    slot = "expression", faults = undefined } = {}) {
+    slot = "expression", faults = undefined, constantType = undefined } = {}) {
     // The operation that reaches a value checks its type (docs/engine.md,
     // "Reached errors"), so a fault of a type does nothing at load. The walk
     // keeps the written checks. The bridge collects the faults whose types
@@ -20856,6 +20857,9 @@
       }
       if (node.item) remember(node, scope.get(""));
       if (node.string !== undefined) remember(node, "string");
+      // The bridge knows the type of a constant whose selected version is a
+      // written string or pattern.
+      if (typeof node.const === "string" && constantType) remember(node, constantType(node.const));
       if (node.integer !== undefined) remember(node, "number");
       if (node.lambda !== undefined) {
         if (type(node.body) === "function") typed(node.body, "a function cannot return a function");
@@ -20970,14 +20974,6 @@
         const argumentType = methodArguments.get(node.method);
         if (argumentType && invalid(type(node.args[0]), [argumentType])) wrong();
         if (node.method === "any" && kindOf(receiver) === "list" && !node.args.length) wrong();
-        if (node.method === "classify") {
-          if (node.receiver) validateLiteralClassifier(node, node.receiver, type, fail);
-          else for (const entry of mapped?.list ?? []) {
-            if (entry.kind === "item" && !entry.guard && !entry.gates.length) {
-              validateLiteralClassifier(node, entry.value, type, fail);
-            }
-          }
-        }
         const member = elementOf(receiver);
         if (node.method === "join" && invalid(member, ["string"]) ||
             node.method === "union" && invalid(member, ["keys"])) wrong();
@@ -29696,7 +29692,9 @@
     run() {
       if (this.done) return this.payload;
       if (depth >= DEPTH) throw new TooDeep(this);
-      if (this.computing) throw new GencmuError("grammar", "a value of a bag reads itself");
+      // A value that its own computation reads is a term that reads the bag
+      // that it builds (docs/engine.md, "Reached errors").
+      if (this.computing) throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
       this.computing = true;
       depth++;
       counts50.values++;
@@ -30184,6 +30182,11 @@
   // context beyond the input, restoration, verbatim text and classifiers.
   const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input",
     "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except", "classify"]);
+
+  /** The methods of a span, which a node shares. */
+  const SPAN_METHODS50 = new Set(["tokens", "flags", "classes", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
+    "preceding-tokens", "starts-input", "ends-input", "source-text", "verbatim-text", "decomposed-source-text", "parse", "error-free",
+    "followed-by", "preceded-by", "without-elision", "without-elision-except"]);
 
   /** A half-open window on the input of a stage. */
   class Span {
@@ -30846,7 +30849,11 @@
             return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1]), node, scope);
         }
       }
-      if (receiver instanceof Span) return this.spanMethod(receiver, node, scope);
+      if (receiver instanceof Span) {
+        // A span has only the methods of a span (docs/engine.md, "Types").
+        if (!SPAN_METHODS50.has(name)) this.fail("a method has the wrong receiver or arguments", node, scope);
+        return this.spanMethod(receiver, node, scope);
+      }
       if (receiver instanceof Bag) return this.bagMethod(receiver, node, scope);
       if (Array.isArray(receiver)) {
         switch (name) {
@@ -31452,7 +31459,9 @@
      */
     bag() {
       if (this.bagCache === null) {
-        if (this.computing) throw new GencmuError("grammar", `the bag of ${this.rule ?? "a node"} reads itself`);
+        // A term that reaches the bag that it builds fails there
+        // (docs/engine.md, "Reached errors").
+        if (this.computing) throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
         this.computing = true;
         try {
           this.bagCache = this.makeBag();
@@ -32714,16 +32723,22 @@
      */
     splatTags(value, at, hidden) {
       if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
-      // A constant whose selected version is a written bag splats that bag,
-      // with the reads inside it selecting from its own version.
+      // A conditional splats the bag of the branch that its test selects.
+      if (value?.if !== undefined && value.else !== undefined) {
+        const test = this.truth(value.if);
+        return { union: [{ if: test, then: this.splatTags(value.then, at, hidden) }, { if: { not: test }, then: this.splatTags(value.else, at, hidden) }] };
+      }
+      // A constant whose selected version is a written bag or conditional
+      // splats that form, with the reads inside it selecting from its own
+      // version.
       if (value?.const !== undefined && value.const !== "INPUTS") {
         const version = this.writtenVersion(value.const);
-        if (version && Array.isArray(version.value?.bag)) {
+        if (version && (Array.isArray(version.value?.bag) || version.value?.if !== undefined && version.value.else !== undefined)) {
           this.noteConstantRead(value.const, value.at ?? at);
           const outer = this.definingSite;
           this.definingSite = version.site;
           try {
-            return this.bagTags(version.value, null) ?? { emptySet: true };
+            return this.splatTags(version.value, at, hidden);
           } finally {
             this.definingSite = outer;
           }
@@ -33166,6 +33181,17 @@
           const copy = { test: node.test };
           if (read !== undefined) VALUE_TEST_READS.set(copy, read);
           if (node.requirements) copy.requirements = node.requirements.map((/** @type {any} */ item) => this.requirementItem(item));
+          // The origin test applies only to a terminal. On a parameter whose
+          // actual is a rule, it fails where the recognizer applies it.
+          let tested = node.expr;
+          while (tested?.capture !== undefined && tested.expr) tested = tested.expr;
+          if (node.test === "tags" && tested?.param !== undefined &&
+              node.requirements.some((/** @type {any} */ item) => !item.negated && item.value?.tag === "_Elided")) {
+            const name = `${this.path}!${this.failures50.size}`;
+            this.failures50.set(name, new GencmuError("grammar", "the _Elided origin test applies only to a terminal, and the argument is a rule",
+              { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }));
+            copy.requirements.push({ negated: true, value: { tag: ruleFaultFact(name) } });
+          }
           if (node.value) copy.value = this.stringOperand(node.value);
           copy.expr = this.body(node.expr, primary);
           return copy;
@@ -33287,7 +33313,7 @@
       const { shared, mixed } = sharedSlots50(slots);
       this.listSlots = new Set(slots.flatMap((/** @type {Map<string, boolean>} */ slot) => [...slot].filter(([, list]) => list).map(([name]) => name)));
       for (const condition of rule.conditions ?? []) {
-        for (const [node, description] of typeFaults50(condition, { slots: shared, truth: true })) faults.set(node, { description });
+        for (const [node, description] of typeFaults50(condition, { slots: shared, truth: true, constantType: name => this.constantType(name) })) faults.set(node, { description });
         if (!mixed.size) continue;
         /** @type {any[]} */
         const pending = [condition];
@@ -33322,7 +33348,7 @@
       this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
       for (const term of [rule.term, alternative.term]) {
         if (!term) continue;
-        for (const [node, description] of typeFaults50(term, { slots, nodeTerm: true })) faults.set(node, { description });
+        for (const [node, description] of typeFaults50(term, { slots, nodeTerm: true, constantType: name => this.constantType(name) })) faults.set(node, { description });
         // A shared term can read a capture that this alternative does not
         // declare. The read fails where the term reaches it.
         /** @type {any[]} */
@@ -33342,6 +33368,18 @@
         }
       }
       return faults;
+    }
+
+    /**
+     * The type of a constant that a read in a rule selects, where its written
+     * form fixes it: a string or a pattern. Undefined for any other form.
+     * @param {string} name
+     * @returns {string | undefined}
+     */
+    constantType(name) {
+      if (name === "INPUTS") return undefined;
+      const form = this.constantForm(name);
+      return form === "string" || form === "pattern" ? form : undefined;
     }
 
     /**
@@ -33387,7 +33425,7 @@
       }
       if (node.param !== undefined) return "a pattern that a parameter supplies";
       if (Array.isArray(node.children)) return "a pattern that lists children";
-      const name = typeof node.const === "string" ? node.const : typeof node.apply === "string" ? node.apply : null;
+      const name = typeof node.const === "string" ? node.const : typeof node.apply === "string" ? node.apply : typeof node.constant === "string" ? node.constant : null;
       if (name !== null) {
         for (const [index, version] of (this.stage.constants.get(name) ?? []).entries()) {
           const key = `${name}#${index}`;
@@ -33917,10 +33955,13 @@
         const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
         if (!writes) continue;
         let own;
-        if (entry.kind === "bare" || entry.kind === "delete") own = status("none");
+        // A deletion leaves the node without value, which no early read can
+        // read as the join of its input.
+        if (entry.kind === "delete") own = status("absent");
+        else if (entry.kind === "bare") own = status("none");
         else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
         else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? this.inheritStatus(entry.source.capture, status) : status("none");
-        else own = this.splatStatus(entry.value, status);
+        else own = this.splatStatus(entry.value, status, () => this.valueLayers(entries, at - 1, bottom, status) ?? status("none"));
         if (own === undefined) continue;
         if (!entry.guard && !entry.gates.length) return own;
         // A gate holds where the invocation turns its features on, and a
@@ -33971,23 +34012,65 @@
     }
 
     /**
-     * The status of a splat where it can give value, or undefined where it
-     * surely gives none: a bag whose entries write no value, or a selection
-     * by a written mask without value.
+     * The status of a splat that can give value: that of the writer of value
+     * in a written bag, in the version of a constant that it reads, or in the
+     * branch of a conditional that its test selects. A splat that gives no
+     * value leaves the layer below.
      * @param {any} value
      * @param {(mode: string, operand?: any) => any} status
+     * @param {() => any} below the status of the layer below the splat
+     * @returns {any}
      */
-    splatStatus(value, status) {
+    splatStatus(value, status, below) {
       if (value?.bag) {
         const entries = this.inlined(value.bag);
-        return this.valueLayers(entries, entries.length - 1, () => undefined, status);
+        return this.valueLayers(entries, entries.length - 1, below, status);
       }
-      if (value?.capture !== undefined) return status("inherit", { capture: value.capture });
+      if (value?.capture !== undefined) return this.inheritStatus(value.capture, status);
       if (value?.method === "select" && value.receiver?.capture !== undefined && Array.isArray(value.args[0]?.bag) &&
           value.args[0].bag.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
-        return value.args[0].bag.some((/** @type {any} */ entry) => entry.key === "value") ? status("inherit", { capture: value.receiver.capture }) : undefined;
+        return value.args[0].bag.some((/** @type {any} */ entry) => entry.key === "value") ? this.inheritStatus(value.receiver.capture, status) : below();
       }
+      if (value?.const !== undefined && value.const !== "INPUTS") {
+        const version = this.writtenVersion(value.const);
+        if (version) {
+          const outer = this.definingSite;
+          this.definingSite = version.site;
+          try {
+            return this.splatStatus(version.value, status, below);
+          } finally {
+            this.definingSite = outer;
+          }
+        }
+      }
+      if (value?.if !== undefined && value.else !== undefined) {
+        const test = this.truth(value.if);
+        return { union: [{ if: test, then: this.splatStatus(value.then, status, below) }, { if: { not: test }, then: this.splatStatus(value.else, status, below) }] };
+      }
+      // A classification gives the names of its classes. A written table
+      // with no class named value gives no value.
+      if (value?.method === "classify" && !this.tableNames(value.receiver, "value")) return below();
       return status("none");
+    }
+
+    /**
+     * Whether a written classifier table can have a class of a name: a bag
+     * that writes it, or a splat, a constant or another form that can.
+     * @param {any} table
+     * @param {string} name
+     * @param {Set<string>} [seen] the constants on the path
+     * @returns {boolean}
+     */
+    tableNames(table, name, seen = new Set()) {
+      if (table?.const !== undefined) {
+        if (table.const === "INPUTS") return name !== "value" && name !== "image";
+        if (seen.has(table.const)) return true;
+        const version = this.writtenVersion(table.const);
+        return !version || this.tableNames(version.value, name, new Set([...seen, table.const]));
+      }
+      if (!Array.isArray(table?.bag)) return true;
+      return table.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? this.tableNames(entry.value, name, seen)
+        : entry.kind === "write" ? entry.keys.includes(name) : entry.key === name);
     }
 
     /**
@@ -34153,7 +34236,7 @@
        * @param {any} a
        * @param {any} b
        */
-      const holds = (a, b) => /** @type {Record<string, boolean>} */ ({ "=": a === b, "≠": a !== b, "<": a < b, "≤": a <= b, ">": a > b, "≥": a >= b })[node.op];
+      const holds = (a, b) => /** @type {Record<string, boolean>} */ ({ "=": samePayload(a, b), "≠": !samePayload(a, b), "<": a < b, "≤": a <= b, ">": a > b, "≥": a >= b })[node.op];
       /**
        * @param {any} side
        * @param {any} value
@@ -34214,10 +34297,16 @@
         for (const value of domain(side)) if (!fits(value)) wrong.push(tagTest(side, value));
       };
       if (left && right) {
-        const kinds = new Set([...domain(left), ...domain(right)].map(value => typeof value));
-        typed(left, value => ordered ? typeof value === "number" : kinds.size === 1);
-        typed(right, value => ordered ? typeof value === "number" : kinds.size === 1);
-        tests = domain(left).flatMap(a => domain(right).filter(b => typeof a === typeof b && holds(a, b)).map(b => ({ all: [tagTest(left, a), tagTest(right, b)] })));
+        // An order checks each side alone. An equality checks the pair of
+        // payloads that the two reads give on one parse.
+        typed(left, value => !ordered || typeof value === "number");
+        typed(right, value => !ordered || typeof value === "number");
+        if (!ordered) {
+          for (const a of domain(left)) for (const b of domain(right)) {
+            if (!samePayloadType(a, b)) wrong.push({ all: [tagTest(left, a), tagTest(right, b)] });
+          }
+        }
+        tests = domain(left).flatMap(a => domain(right).filter(b => samePayloadType(a, b) && holds(a, b)).map(b => ({ all: [tagTest(left, a), tagTest(right, b)] })));
       } else {
         const side = left ?? right;
         const other = literalPayload(left ? node.right : node.left);
@@ -34571,6 +34660,40 @@
   }
 
   const MAX_DOMAIN = 64;
+
+  /**
+   * The type of a payload value for an equality: a string, a number, a truth,
+   * a list with the type of its items, or a bag. An empty list fits any list.
+   * @param {any} value
+   * @returns {string}
+   */
+  function payloadType(value) {
+    if (Array.isArray(value)) {
+      const items = [...new Set(value.map(payloadType))];
+      return items.length === 0 ? "list" : items.length === 1 ? `list of ${items[0]}` : "mixed list";
+    }
+    return value !== null && typeof value === "object" ? "bag" : typeof value;
+  }
+
+  /**
+   * Whether two payload values have types that an equality can compare.
+   * @param {any} left
+   * @param {any} right
+   */
+  function samePayloadType(left, right) {
+    const [a, b] = [payloadType(left), payloadType(right)];
+    if (a === "mixed list" || b === "mixed list") return false;
+    return a === b || a === "list" && b.startsWith("list") || b === "list" && a.startsWith("list");
+  }
+
+  /**
+   * Whether two payload values are equal, list items by order.
+   * @param {any} left
+   * @param {any} right
+   */
+  function samePayload(left, right) {
+    return left === right || JSON.stringify(left) === JSON.stringify(right);
+  }
 
   /** The most calls that the bridge inlines inside one another. */
   const MAX_INLINING = 32;
@@ -38425,6 +38548,11 @@
           condition = bridge.truth(node);
         }
         if (condition.constant !== undefined) return condition.constant;
+        // A pattern needs the machine of the recognizer, which a grammar that
+        // lowered no pattern has not built.
+        if (!data.context.patterns && (condition.op === "≅" || condition.op === "≇") && condition.right?.capture === undefined) {
+          throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
+        }
         try {
           return settled(() => holds(data.context, condition, /** @type {any} */ (new LateScope(holder.derivation, data.context, holder.reading))));
         } catch (error) {
@@ -39105,7 +39233,7 @@
           if (item.term !== undefined && (part === undefined || part === null)) return;
           if (item.term === undefined) {
             const parts = Array.isArray(part) ? part : part ? [part] : [];
-            for (const each of parts) for (const entry of outputs(each, published)) list.push(entry);
+            for (const each of parts) for (const entry of outputs(each, published)) list.push({ ...entry, item: itemIndex, listed: Array.isArray(part) });
             return;
           }
           if (Array.isArray(part)) throw evaluationError("a braced item needs one node as its part", item.at, node.origin.document);
@@ -39117,7 +39245,7 @@
             return data.evaluator.bag(item.term.bag, scope, bag);
           };
           synthetic.push(projection);
-          list.push({ node: projection, token: made(projection, part) });
+          list.push({ node: projection, token: made(projection, part), item: itemIndex });
         });
         // An insertion stands at the start of the first token that the items
         // after it hand on, or at the end of the node.
@@ -39135,6 +39263,7 @@
             list[index] = { node: inserted, token: made(inserted, inserted, node.rule) };
           } else anchor = entry.token;
         }
+        coversInOrder(list, node, emit);
         return list;
       };
       for (const { node, token } of outputs(root)) tokens.push(Object.assign(token, { node }));
@@ -39207,12 +39336,63 @@
         if (!mask.has(key)) continue;
         const entry = bag.entry(key);
         // The stage boundary ends the evidence of the entries inside a payload.
-        entries.push([key, entry === BARE ? BARE : valued(withoutNestedEvidence(entry.deferred.force()))]);
+        // Each payload inside it is forced first, so that a store that fails
+        // fails before the token leaves the stage.
+        entries.push([key, entry === BARE ? BARE : valued(withoutNestedEvidence(forceStored(entry.deferred.force())))]);
       }
       const props = Bag.from(entries);
       const text = data.sourceText.slice(place.source[0], place.source[1]).join("");
       return new Token50({ text, props, span: place.span, source: place.source, insertedBy });
     }
+  }
+
+  /**
+   * Checks that the covers of the items of one emission list are disjoint and
+   * stand in input order (docs/notation.md, "Emission"). A failure stands at
+   * the later item of the two.
+   * @param {any[]} list the entries of the list, each with its token and item
+   * @param {any} node the node whose emission runs
+   * @param {any} emit the emission of its rule
+   */
+  function coversInOrder(list, node, emit) {
+    const shown = node.origin.rule.name;
+    /** @type {any} */
+    let last = null;
+    /** @type {any} */
+    let lastCover = null;
+    for (const entry of list) {
+      if (entry.item === undefined) continue;
+      const [start, end] = entry.token.span;
+      /** @param {string} description */
+      const fail = description => {
+        const at = emit.items[entry.item]?.at ?? emit.at;
+        throw evaluationError(`the emission of ${shown} ${description}`, at, node.origin.document);
+      };
+      if (last && entry.item !== last.item && start < last.token.span[0]) {
+        fail(entry.listed && last.listed ? "lists its covers out of the input order of their parts on two visits of a repetition"
+          : "lists its covers out of the input order of their parts");
+      }
+      if (lastCover && entry.item !== lastCover.item && start < end && start < lastCover.token.span[1]) fail("covers input that another of its items covers");
+      last = entry;
+      if (start < end) lastCover = entry;
+    }
+  }
+
+  /**
+   * A stored value with each payload inside it forced, which checks its
+   * store (docs/engine.md, "Stored values").
+   * @param {any} value
+   * @returns {any}
+   */
+  function forceStored(value) {
+    if (Array.isArray(value)) for (const item of value) forceStored(item);
+    else if (value instanceof Bag) {
+      for (const key of value.keys()) {
+        const entry = value.entry(key);
+        if (entry !== BARE && entry !== null) forceStored(entry.deferred.force());
+      }
+    }
+    return value;
   }
 
   /**
@@ -39420,6 +39600,8 @@
       for (const name of names) {
         const fact = privateFact(name);
         if (fact?.kind === "written") parts.push(negated ? "_Elided" : "¬_Elided");
+        // A fact that marks a failure is no requirement of the written test.
+        else if (fact?.kind === "refuse" || fact?.kind === "rulefault") continue;
         else if (fact) parts.push(`${negated ? "¬" : ""}${fromHex(fact.key)}${fact.kind === "payload" && fact.value !== undefined ? `=${fromHex(fact.value)}` : ""}`);
         else parts.push(`${negated ? "¬" : ""}${name}`);
       }
@@ -42209,7 +42391,7 @@
    * @param {Map<string, any[]>} constants
    */
   function definedConstantReads(constants) {
-    for (const versions of constants.values()) for (const { record, document } of versions) {
+    for (const [name, versions] of constants) versions.forEach(({ record, document }, index) => {
       /** @type {any[]} */
       const stack = [record.value];
       while (stack.length) {
@@ -42224,9 +42406,15 @@
           throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": the constant $" + node.const + " is not defined",
             { document, ...(at ? { line: at[0], column: at[1] } : {}) });
         }
+        // A use of the name in its first definition has no version before it
+        // to select (docs/notation.md, "Constants").
+        if (index === 0 && (node.const === name || node.apply === name)) {
+          const at = record.at;
+          throw new GencmuError("grammar", `$${name} calls itself, a cycle of constants`, { document, ...(at ? { line: at[0], column: at[1] } : {}) });
+        }
         for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
       }
-    }
+    });
   }
 
   /**
@@ -42387,6 +42575,11 @@
         statuses.get(entry.rule)?.push(entry);
       }
     }
+    // An instance binding gets its alternatives from its template, so a read
+    // of its value reaches the template (docs/notation.md, "Templates").
+    /** @type {Map<string, string>} */
+    const bindings = new Map();
+    for (const document of documents) for (const binding of document.instances50 ?? []) bindings.set(binding.name, binding.instance.call);
     /** @type {Set<string>} */
     const reached = new Set();
     /** @type {string[]} */
@@ -42414,6 +42607,8 @@
         continue;
       }
       for (const entry of statuses.get(name) ?? []) for (const symbol of entry.symbols) reach(symbol);
+      const template = bindings.get(name);
+      if (template !== undefined) reach(template);
     }
     for (const [name, entries] of statuses) {
       if (!reached.has(name)) continue;

@@ -155,7 +155,7 @@ export declare function methodReceivers(name: string): any[] | undefined;
  * written operands and the capture slots of its alternative: each faulty
  * operation with the diagnostic that it gives where it runs.
  * @param {any} root
- * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>}} options
+ * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>, constantType?: (name: string) => any}} options
  * @returns {Map<any, string>}
  */
 export declare function typeFaults50(root: any, options: {
@@ -164,6 +164,7 @@ export declare function typeFaults50(root: any, options: {
     nodeTerm?: boolean;
     hiddenKeys?: Set<string>;
     hiddenStrings?: Set<string>;
+    constantType?: (name: string) => any;
 }): Map<any, string>;
 /**
  * The capture slots that every alternative of a rule shares: a name whose
@@ -180,7 +181,7 @@ export declare function sharedSlots50(slots: Map<string, boolean>[]): {
  * @param {any} fail
  * @param {any} [options]
  */
-declare function validateClosedTypes(root: any, fail: any, { closed, slots, truth, forwarding, message, nodeTerm, hiddenKeys, hiddenStrings, boundary, whole, slot, faults }?: any): void;
+declare function validateClosedTypes(root: any, fail: any, { closed, slots, truth, forwarding, message, nodeTerm, hiddenKeys, hiddenStrings, boundary, whole, slot, faults, constantType }?: any): void;
 /**
  * @param {any} category
  * @param {any} declaration

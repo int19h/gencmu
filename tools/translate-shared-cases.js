@@ -161,9 +161,10 @@ function caseInput(testCase) {
 function recordedNegative(id, testCase, documents, entry) {
   const counterpart = negativeMigrations[id];
   if (!counterpart) return;
-  const { retired, native, load, expected, reason, section, document, documents: replacement, entry: replacementEntry } = counterpart;
+  const { retired, native, load, expected, reason, section, document, documents: replacement, entry: replacementEntry, tokens } = counterpart;
   if (retired) return { id, status: "retired", oldPath: true, reason: retired, section };
-  const fixture = replacement || documents ? { ...caseInput(testCase),
+  // A record can give the tokens of an input that reaches the fault.
+  const fixture = replacement || documents ? { ...caseInput(tokens ? { ...testCase, tokens } : testCase),
     pipelineDocument: replacementEntry ?? entry, documents: { ...documents, ...replacement } } : undefined;
   return { id, status: native ? "native-pending" : "retained-negative", oldPath: true,
     expected, ...(load && { load }), reason, ...(section && { section }),
