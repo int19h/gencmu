@@ -47,13 +47,19 @@ function firstFault(read) {
 
 for (const { rule, section, inputs, readers: names = ["native", "compiler"] } of oracle) {
   test(`${rule} (${section})`, () => {
-    // Each pair names its two faults alone, then the input with both.
+    // Each pair names its two faults alone, then the input with both. A
+    // fault that a parse reaches leaves its document loading, so the other
+    // fault decides the load (docs/engine.md, "Errors").
     assert.equal(inputs.length, 3);
-    assert.ok(inputs.slice(0, 2).some((/** @type {any} */ alone) => alone.fault.reason === inputs[2].fault.reason));
-    for (const { fault, ...input } of inputs) {
+    assert.ok(inputs.slice(0, 2).some((/** @type {any} */ alone) => alone.fault?.reason === inputs[2].fault.reason));
+    for (const { fault, loads, ...input } of inputs) {
       for (const name of names) {
         const where = `${name} reader, ${JSON.stringify(input.source ?? input.documents)}`;
         const error = firstFault(() => readers[/** @type {"native" | "compiler"} */ (name)](input));
+        if (loads) {
+          assert.equal(error, undefined, `${where}: ${loads}`);
+          continue;
+        }
         assert.ok(error, `${where} loads`);
         const reason = String(error.description ?? error.message);
         assert.ok(reason.startsWith(fault.reason), `${where}: ${reason}`);

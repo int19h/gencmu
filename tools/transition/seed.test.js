@@ -31,23 +31,35 @@ function replaceCondition(bootstrap, make) {
   rule.conditions = [make(rule.at)];
 }
 
-for (const [name, edit, message] of [
-  ["one bound node cannot use a list method", seed => replaceCondition(seed, at => method("join", { capture: "atom" }, at)),
-    /a method has the wrong receiver or arguments/],
-  ["a span cannot use .present", seed => replaceCondition(seed, at => method("present", method("span", { capture: "" }, at), at)),
-    /a method has the wrong receiver or arguments/],
-  ["a constant string cannot use a list method", seed => {
+// The document check of the audit follows the load rules of the engine
+// (docs/engine.md, "Errors"). A wrong receiver or a property read of a span
+// is a fault that a parse reaches, so the check accepts the document. The
+// sync check rebuilds the seed from its sources, so a changed seed differs.
+for (const [name, edit] of [
+  ["a list method on one bound node", seed => replaceCondition(seed, at => method("join", { capture: "atom" }, at))],
+  ["a list method on a span", seed => replaceCondition(seed, at => method("present", method("span", { capture: "" }, at), at))],
+  ["a list method on a constant string", seed => {
     const constant = document(seed, "lexical").constants.find(record => record.name === "KEYWORDS");
     constant.value = method("join", { string: "a" }, constant.at);
-  }, /a method has the wrong receiver or arguments/],
+  }],
+  ["a property read of the span of a directive", seed => {
+    const directives = document(seed, "pipeline").directives;
+    directives.push({ name: "features", args: ["f"], conditions: [{ property: "value", receiver: { capture: "" }, at: [1, 2] }], at: [1, 1] });
+  }],
+]) {
+  test(`the seed audit leaves to a parse ${name}`, t => {
+    const { stdout } = audit(t, edit);
+    const rows = stdout.trim().split("\n").map(line => JSON.parse(line)).filter(row => row.validation);
+    assert.ok(rows.length > 0);
+    assert.ok(rows.every(row => row.ok), JSON.stringify(rows.find(row => !row.ok)));
+  });
+}
+
+for (const [name, edit, message] of [
   ["a constant cannot store the origin key", seed => {
     const constant = document(seed, "lexical").constants[0];
     constant.value = { bag: [{ kind: "bare", key: "_Elided", gates: [], at: constant.at }] };
   }, /unknown or forbidden engine key _Elided/],
-  ["a directive cannot read properties from its span", seed => {
-    const directives = document(seed, "pipeline").directives;
-    directives.push({ name: "features", args: ["f"], conditions: [{ property: "value", receiver: { capture: "" }, at: [1, 2] }], at: [1, 1] });
-  }, /a property read needs a node or bag/],
 ]) {
   test(`the seed audit rejects ${name}`, t => {
     const { status, stdout } = audit(t, edit);

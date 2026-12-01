@@ -1,23 +1,23 @@
 [
   {"rule": "a fault inside the first actual precedes the duplicate binding of the body", "section": "engine §9.3, error selection", "inputs": [
     {"source": ["%rule r f(= {A, A}) B"], "fault": {"reason": "duplicate direct write for A", "line": 2, "column": 17}},
-    {"source": ["%rule r f(= {A}) $x:B $x:C"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+    {"source": ["%rule r f(= {A}) $x:B $x:C"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%rule r f(= {A, A}) $x:B $x:C"], "fault": {"reason": "duplicate direct write for A", "line": 2, "column": 17}}
   ]},
   {"rule": "an unknown method inside the first actual precedes the duplicate binding", "section": "engine §9.3, error selection", "inputs": [
     {"source": ["%rule r f(= \"x\".xxxxx()) B"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 16}},
-    {"source": ["%rule r f(= {A}) $x:B $x:C"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+    {"source": ["%rule r f(= {A}) $x:B $x:C"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%rule r f(= \"x\".xxxxx()) $x:B $x:C"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 16}}
   ]},
   {"rule": "a conversion fault inside the first actual precedes the duplicate binding", "section": "engine §9.3, error selection", "inputs": [
     {"source": ["%rule r f(= $.span()) B"], "fault": {"reason": "method .span omits parentheses", "line": 2, "column": 14}},
-    {"source": ["%rule r f(= {A}) $x:B $x:C"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+    {"source": ["%rule r f(= {A}) $x:B $x:C"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%rule r f(= $.span()) $x:B $x:C"], "fault": {"reason": "method .span omits parentheses", "line": 2, "column": 14}}
   ]},
-  {"rule": "the duplicate bindings of a body precede a conversion fault in its term", "section": "engine §9.3, error selection", "inputs": [
-    {"source": ["%rule r $x:A $x:B"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+  {"rule": "a route that binds a name twice waits for a parse, so a conversion fault in its term decides the load", "section": "engine §9.3, error selection", "inputs": [
+    {"source": ["%rule r $x:A $x:B"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%rule r A → {k: $.span()}"], "fault": {"reason": "method .span omits parentheses", "line": 2, "column": 18}},
-    {"source": ["%rule r $x:A $x:B → {k: $.span()}"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}}
+    {"source": ["%rule r $x:A $x:B → {k: $.span()}"], "fault": {"reason": "method .span omits parentheses", "line": 2, "column": 26}}
   ]},
   {"rule": "the statement term precedes the body", "section": "engine §9.3, declarations and bodies", "inputs": [
     {"source": ["%rule r → {A, A}", "  | B"], "fault": {"reason": "duplicate direct write for A", "line": 2, "column": 15}},
@@ -39,18 +39,18 @@
     {"source": ["%names 123"], "fault": {"reason": "%names takes one quoted path", "line": 2, "column": 1}},
     {"source": ["%stage s", "%names 123"], "fault": {"reason": "%names must precede all other declarations", "line": 3, "column": 1}}
   ]},
-  {"rule": "declarations are read in written order: a rule before a later constant", "section": "engine §9.3, error selection", "inputs": [
-    {"source": ["%rule r $x:A $x:B"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+  {"rule": "a route fault waits for a parse, so a later constant decides the load", "section": "engine §9.3, error selection", "inputs": [
+    {"source": ["%rule r $x:A $x:B"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%const $V \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 14}},
-    {"source": ["%rule r $x:A $x:B", "%const $V \"x\".xxxxx()"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}}
+    {"source": ["%rule r $x:A $x:B", "%const $V \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 3, "column": 14}}
   ]},
   {"rule": "declarations are read in written order: a constant before a later rule", "section": "engine §9.3, error selection", "inputs": [
     {"source": ["%const $V \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 14}},
-    {"source": ["%rule r $x:A $x:B"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+    {"source": ["%rule r $x:A $x:B"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%const $V \"x\".xxxxx()", "%rule r $x:A $x:B"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 14}}
   ]},
   {"rule": "a syntax failure precedes every conversion error, also an earlier one", "section": "engine §9.3, error selection", "inputs": [
-    {"source": ["%rule r $x:A $x:B"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+    {"source": ["%rule r $x:A $x:B"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%rule q ) A"], "fault": {"reason": "the syntax stage could not continue", "line": 2, "column": 9}},
     {"source": ["%rule r $x:A $x:B", "%rule q ) A"], "fault": {"reason": "the syntax stage could not continue", "line": 3, "column": 9}}
   ]},
@@ -86,7 +86,7 @@
   ]},
   {"rule": "a repeated parameter fails before the body", "section": "engine §9.3, declarations and bodies", "note": "A fault that the DOM shows reports at the nearest record with a position, here the rule.", "inputs": [
     {"source": ["%rule t(@X, @X) @X"], "fault": {"reason": "duplicate parameter @X", "line": 2, "column": 1}},
-    {"source": ["%rule t(@X) $x:@X $x:@X"], "fault": {"reason": "a route binds $x twice", "line": 2, "column": 1}},
+    {"source": ["%rule t(@X) $x:@X $x:@X"], "loads": "A route that binds a name twice fails where recognition completes it."},
     {"source": ["%rule t(@X, @X) $x:@X $x:@X"], "fault": {"reason": "duplicate parameter @X", "line": 2, "column": 1}}
   ]},
   {"rule": "a tested factor inspects its test order before its operands", "section": "engine §9.3, error selection", "inputs": [
@@ -140,12 +140,12 @@
     {"source": ["%rule r A → {\"x\".xxxxx() = \"y\"? _Bad}"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 17}}
   ]},
   {"rule": "structural shape precedes types, also at an earlier operand", "section": "engine §9.3, error selection", "inputs": [
-    {"source": ["%const $V 1 ++ \"x\""], "fault": {"reason": "++ requires string operands", "line": 2, "column": 13}},
+    {"source": ["%const $V 1 ++ \"x\""], "loads": "A constant that no parse reads stays dormant."},
     {"source": ["%const $V \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 14}},
     {"source": ["%const $V 1 ++ \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 19}}
   ]},
   {"rule": "an empty split delimiter follows the shape of every declaration", "section": "engine §9.3, error selection", "inputs": [
-    {"source": ["%const $A \"a\".split(\"\")"], "fault": {"reason": "a split delimiter cannot be empty", "line": 2, "column": 14}},
+    {"source": ["%const $A \"a\".split(\"\")"], "loads": "A constant that no parse reads stays dormant."},
     {"source": ["%const $B \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 2, "column": 14}},
     {"source": ["%const $A \"a\".split(\"\")", "%const $B \"x\".xxxxx()"], "fault": {"reason": "unknown method .xxxxx", "line": 3, "column": 14}}
   ]},

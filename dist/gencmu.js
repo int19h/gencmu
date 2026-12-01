@@ -30847,6 +30847,16 @@
       // A query runs on the chosen derivation, through the recognizer.
       if (node.method !== undefined && QUERIES.has(node.method)) {
         if (!this.stage.lateQuery) throw lateRefusal(`.${node.method} cannot run here`, node.at, scope?.document);
+        // A query has the receiver of its kind: .error-free a forest, .parse
+        // a span or a node, and a neighbor test a node (docs/engine.md,
+        // "Types").
+        if (node.receiver) {
+          /** @type {any} */
+          const receiver = this.receiverOf(node, scope);
+          const fits = node.method === "error-free" ? receiver instanceof Forest
+            : node.method === "parse" ? receiver instanceof Span || receiver instanceof Occurrence : receiver instanceof Occurrence;
+          if (!fits) this.fail("a method has the wrong receiver or arguments", node, scope);
+        }
         return node.method === "followed-by" || node.method === "preceded-by"
           ? /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", node, scope)
           : new Forest(node, scope);
@@ -30989,8 +30999,10 @@
       const value = this.evaluate(node, scope);
       const fault = storeFault(value);
       if (!fault) return value;
+      // A function keeps the diagnostic of the written check (docs/engine.md,
+      // "Types").
       const error = fault === "number" ? evaluationError(`the stored number ${key} can pass 255`, (writer ?? node)?.at ?? this.ownerAt, scope?.document)
-        : evaluationError("a key needs a stored value", node?.at ?? this.ownerAt, scope?.document);
+        : evaluationError(value instanceof Fn ? "a key cannot store a function" : "a key needs a stored value", node?.at ?? this.ownerAt, scope?.document);
       STORE_FAULTS.add(error);
       throw error;
     }
@@ -33907,9 +33919,13 @@
             continue;
           }
           if (node.method === "present" && node.receiver?.capture !== undefined) continue;
+          // A read that needs the capture: the node in a place that is not a
+          // truth position, the receiver of a method or a property, either
+          // side of an operator, the operand of a map or a flattening, and
+          // the argument of a call.
           const reads = truth ? [] : [node];
-          if (node.method !== undefined) reads.push(node.receiver);
-          reads.push(node.source, node.value, node.left);
+          if (node.method !== undefined || node.property !== undefined) reads.push(node.receiver);
+          reads.push(node.source, node.value, node.left, node.right, node.map, node.flatten, node.arg);
           for (const read of reads) if (absent(read) && !faults.has(node)) faults.set(node, { description: `$${read.capture} is absent from this expansion` });
           if (node.lambda !== undefined) continue;
           for (const [key, value] of Object.entries(node)) {
@@ -33943,27 +33959,18 @@
      * @param {any} node
      */
     checkTypes(node) {
+      // Evaluation reaches these operands before the check of the record, so
+      // a fault of one of them comes first (docs/engine.md, "Errors"). A
+      // lowering can take an operand as it is, so its fault is raised here.
+      for (const operand of firstOperands50(node)) this.checkTypes(operand);
       const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
       if (fault === undefined) return;
-      // Evaluation reaches these operands before the check of the record, so
-      // a fault of one of them comes first (docs/engine.md, "Errors").
-      for (const operand of firstOperands50(node)) this.operandFaults(operand);
       // A node with no place of its own stands at the place of the record
       // around it, as a written diagnostic gives it (validate.js, withOwner50).
       const at = node.at ?? this.ownerAt;
       const site = { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) };
       if (fault.mixed) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${fault.description}`, site));
       throw new GencmuError("grammar", fault.description, site);
-    }
-
-    /**
-     * Raises the first type fault that evaluation of an operand reaches
-     * before the record around it, in evaluation order (checkTypes).
-     * @param {any} node
-     */
-    operandFaults(node) {
-      for (const operand of firstOperands50(node)) this.operandFaults(operand);
-      if (node && typeof node === "object" && this.typeFaults.has(node)) this.checkTypes(node);
     }
 
     /**
@@ -34133,9 +34140,11 @@
      * @returns {any[]}
      */
     clauseParts(node) {
-      // A type fault of the clause itself fails where the clause runs.
+      // A type fault of the clause itself fails where the clause runs. A
+      // closed clause runs in the evaluator, which checks each operation
+      // after its operands (truthOf).
       try {
-        this.checkTypes(node);
+        if (!isClosed(node) || this.loweringClosed) this.checkTypes(node);
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
         return [this.failing(error, node)];
@@ -34366,7 +34375,9 @@
      * @returns {any}
      */
     truthOf(node) {
-      this.checkTypes(node);
+      // A closed part runs in the evaluator, which checks each operation
+      // after its operands, so a failing constant comes first (closed50).
+      if (!isClosed(node) || this.loweringClosed) this.checkTypes(node);
       const inlined = this.inline(node);
       if (inlined) return this.inlinedCall(node, () => this.truth(inlined));
       // A closed expression reads only constants and literals. The stage

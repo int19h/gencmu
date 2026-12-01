@@ -4,6 +4,9 @@ import { after, test } from "node:test";
 import { createDifferential, operandMutations } from "./differential.js";
 import { createTransitionCompiler } from "../transition-compiler.js";
 import { validateDefinitionNullability50, validateDocument50 } from "../../lib/js/src/format50/validate.js";
+import path from "node:path";
+import { bundledGrammarsDirectory, loaderForNotation } from "../../lib/js/src/node.js";
+import { Loader50 } from "../../lib/js/src/format50/loader.js";
 
 const createObserved = observeDocument => createTransitionCompiler(undefined, { observeDocument });
 const differential = createDifferential();
@@ -11,6 +14,110 @@ after(() => differential.finish("validation inputs"));
 const compiler = differential.compiler();
 const fenced = source => "\x60\x60\x60jbogenbau\n" + source + "\n\x60\x60\x60";
 const read = source => compiler.compileDocument(fenced(source), "probe.md");
+const loaders50 = loaderForNotation(50);
+
+/**
+ * The outcome of a parse of a probe, whose lines keep the numbers that read
+ * gives them: a pipeline document includes the probe under one stage. The
+ * probe gets a resolution, a start rule text that reads r, an output mask
+ * that publishes k and K, and default strings, where it has none of its own.
+ * @param {string} source
+ * @param {string | object[]} input a text, or the keys of each caller token
+ */
+function run50(source, input, options = {}) {
+  const pipeline = loaders50.loadPipelineSources({
+    "pipeline.md": fenced('%stage s\n%include "probe.md"'),
+    "probe.md": fenced(probeText(source)),
+  }, "pipeline.md");
+  return parsed(pipeline, input, options);
+}
+
+/**
+ * The text of a probe with the declarations that run50 adds.
+ * @param {string} source
+ */
+function probeText(source) {
+  const extra = [
+    ...(/^%ambiguity-resolution/m.test(source) ? [] : ["%ambiguity-resolution greedy"]),
+    ...(/^%rule text\b/m.test(source) ? [] : ["%rule text r"]),
+    ...(/\$OUTPUTS/.test(source) ? [] : ["%const $OUTPUTS {k, K}"]),
+    ...(/\$DEFAULTS/.test(source) ? [] : ['%const $DEFAULTS $n ↦ {value: "v", image: "i"}']),
+  ];
+  return source + "\n" + extra.join("\n");
+}
+
+/**
+ * The outcome of a parse of a pipeline.
+ * @param {any} pipeline
+ * @param {string | object[]} input
+ * @param {object} options
+ */
+function parsed(pipeline, input, options) {
+  if (!Array.isArray(input)) {
+    const result = pipeline.parse(input, options);
+    return result.ok ? "ok" : `${result.error.kind}: ${result.error.message}`;
+  }
+  const tokens = input.map((props, index) => ({ text: "t", props, span: [index, index + 1], source: [index * 2, index * 2 + 1] }));
+  const result = pipeline.parse(tokens.map(token => token.text).join(" "), { tokens, ...options });
+  return result.ok ? "ok" : `${result.error.kind}: ${result.error.message}`;
+}
+
+/**
+ * The outcome of a parse of a probe whose DOM is supplied in place of its
+ * source (Loader50, supplyDom).
+ * @param {string} source
+ * @param {any} dom the DOM of the probe text
+ * @param {string | object[]} input
+ */
+function runDom50(source, dom, input) {
+  const texts = new Map([["pipeline.md", fenced('%stage s\n%include "probe.md"')], ["probe.md", fenced(probeText(source))]]);
+  const root = path.dirname(bundledGrammarsDirectory());
+  /** @param {string} file */
+  const bundled = file => {
+    const name = path.join(root, file === "data/unicode/unicode-names-reference.txt" ? "data/unicode/unicode-names.txt" : file);
+    return fs.existsSync(name) ? fs.readFileSync(name, "utf8") : undefined;
+  };
+  const loader = new Loader50(/** @type {any} */ (file => texts.get(file) ?? bundled(file)), file => texts.has(file));
+  loader.supplyDom("probe.md", JSON.stringify(dom));
+  return parsed(loader.pipeline("pipeline.md"), input, {});
+}
+
+/**
+ * Asserts that a document loads and that a parse that reaches its fault
+ * reports the fault at its written place (docs/engine.md, "Errors").
+ * @param {string} source
+ * @param {string | object[]} input
+ * @param {RegExp} message
+ * @param {number} [line]
+ * @param {number} [column]
+ */
+function assertReached(source, input, message, line, column, options = {}) {
+  read(source);
+  const outcome = run50(source, input, options);
+  const at = /^grammar: probe\.md:(\d+):(\d+): (.*)$/.exec(outcome);
+  assert.ok(at, `${source}: ${outcome}`);
+  assert.match(at[3], message, source);
+  if (line !== undefined) assert.equal(Number(at[1]), line, `${source}: ${outcome}`);
+  if (column !== undefined) assert.equal(Number(at[2]), column, `${source}: ${outcome}`);
+}
+
+/**
+ * assertReached with the place as one pair.
+ * @param {string} source
+ * @param {string | object[]} input
+ * @param {RegExp} message
+ * @param {[number, number]} place
+ */
+function assertReachedAt(source, input, message, [line, column]) {
+  assertReached(source, input, message, line, column);
+}
+
+/** The line and column of the first line of a source that holds an anchor. */
+function placeOf(/** @type {string} */ source, /** @type {string} */ anchor, first = 2) {
+  const lines = source.split("\n");
+  const index = lines.findIndex(line => line.includes(anchor));
+  return [index + first, lines[index].indexOf(anchor) + 1];
+}
 
 for (const source of [
   '%const $K (1 = 1 ? {A} | {a: 1})',
@@ -50,15 +157,24 @@ test("requirement and target actuals have transparent wrappers at the depth limi
   }
 });
 
-for (const [source, anchor] of [
+// A read in the own term of an alternative that lacks the capture fails
+// the binding rule at load. A read in a shared term, message or emission
+// loads, and fails where a parse reaches it (docs/engine.md, "Errors").
+for (const [source, anchor, reach] of [
   ['%rule r\n  | [$b:"b"] → {$b? *$c.flags}\n  | $c:"c"', ".flags"],
   ['%rule r\n  | $b:"b" → {(1 = 1)? *$c.flags}\n  | $c:"c"', ".flags"],
   ['%rule r\n  | $b:"b" → {k: ($b\'F ? $c\'v | "x")}\n  | $c:"c"', "'v"],
-  ['%rule r\n  | [$b:"b"]\n  | $c:"c"\n%error ($b ? $c\'v | "x")', "'v"],
-  ['%rule r → {($b ∧ $c\'F)? K}\n  | [$b:"b"]\n  | $c:"c"', "'F"],
-  ['%rule r\n  | $b:"b"\n  | $c:"c"\n%emit (1 = 1)? ${*$c.flags}', ".flags"],
+  ['%rule r\n  | [$b:"b"]\n  | $c:"c"\n%error ($b ? $c\'v | "x")', "'v", ['%rule r\n  | $b:"b"\n  | $c:"c"\n%error ($b ? $c\'v | "x")', "b"]],
+  ['%rule r → {($b ∧ $c\'F)? K}\n  | [$b:"b"]\n  | $c:"c"', "'F", ['%rule text → {($b ∧ $c\'F)? K}\n  | [$b:"b"]\n  | $c:"c"\n%emit', "b"]],
+  ['%rule r\n  | $b:"b"\n  | $c:"c"\n%emit (1 = 1)? ${*$c.flags}', ".flags", ['%rule r\n  | $b:"b"\n  | $c:"c"\n%emit (1 = 1)? ${*$c.flags}', "b"]],
 ]) {
   test(`missing capture behind a guard in ${source}`, () => {
+    if (reach) {
+      assert.ok(read("%stage s\n" + source));
+      const [written, input] = /** @type {[string, string]} */ (reach);
+      assertReachedAt(written, input, /^\$c is absent from this expansion$/, placeOf(written, anchor));
+      return;
+    }
     const lines = source.split("\n");
     const index = lines.findIndex(line => line.includes(anchor));
     assert.throws(() => read("%stage s\n" + source), error => {
@@ -69,6 +185,8 @@ for (const [source, anchor] of [
   });
 }
 
+// Each of these faults is a load error under its written form, its binding
+// or a duplicate direct entry (docs/engine.md, "Errors").
 for (const [source, message, column] of [
   ["%rule r A %conditions $.keys()", /omits parentheses/, 24],
   ['%const $A ["x"].join', /requires parentheses/, 16],
@@ -84,11 +202,8 @@ for (const [source, message, column] of [
     ["%rule r " + body, /ungrouped symbol or capture/]),
   ...["^*sub", "^$x:*sub"].map(body =>
     ["%rule r " + body, /primary must mark a mandatory child/, 1]),
-  ["%rule r ^A ^B", /more than one primary/],
-  ["%rule r (^A | B)", /each route must have one primary/],
   ["%rule r [^A]", /primary must mark a mandatory child/],
   ["%rule r { ... $a:A / $b:B }", /chain item or separator cannot bind/],
-  ["%rule r [$x:A] $x:B", /binds \$x twice/, 1],
   ["%rule r f(= $.span)", /argument cannot read or declare captures/],
   ["%rule r f(= $x ↦ [1]!($x ↦ $x))", /cannot hide a live name/],
   ["%const $K {K,K}", /duplicate direct write/, 14],
@@ -99,7 +214,6 @@ for (const [source, message, column] of [
   ["%rule r A %conditions $.at-most(256)", /count literal/],
   ["%const $INPUTS {}", /supplied by the engine/],
   ["%redefine-const $INPUTS {}", /supplied by the engine/],
-  ["%ambiguity-resolution most #r", /exact local pattern/, 29],
   ["%rule r T %suppress-warnings a_b", /invalid warning code/],
   ["%rule r _Bogus<A><B>", /once in that order/, 18],
   ["%rule f(A) = g(A)", /plain rule name/, 7],
@@ -108,22 +222,43 @@ for (const [source, message, column] of [
   ["%rule r A %conditions $.followed-by(_White_Space)", /boundary target must be/],
   ["%rule r $x:A %conditions $x.span.tokens.all($x ↦ $x'B)", /cannot hide a live name/],
   ["%rule r {$a:A} %conditions $a.all($n ↦ $a.any($n ↦ $n'B))", /cannot hide a live name/],
-  ["%rule r [$x:A] B %conditions $x ⟹ $x.onward.parse(A …)", /wrong receiver or arguments/],
-  ['%rule r {$x:A} %conditions $x\'value = "a"', /a property read needs a node or bag/],
-  ["%rule r {$x:A} %emit $x{K}", /a braced output item needs a node/],
-  ['%rule r A %conditions "x"', /does not have a truth value/, 1],
-  ["%rule r A %conditions ¬1", /does not have a truth value/, 23],
-  ['%const $K (1 = 1 ? "a" | 2)', /conditional requires compatible branch types/],
-  ["%const $K {a: $x ↦ $x}", /a key cannot store a function/],
   ['%rule r A → {_White_Space: "x"}', /a constructor cannot write an engine key/],
   ["%features f %conditions $x'A", /a feature condition cannot read a named capture/],
-  ['%rule r → {*$a.flags}\n  | $b:"b"\n  | $a:"a"', /\$a is absent from this expansion/, 15],
-  ['%rule r A %conditions "x" ∧ ("a" = 1)', /does not have a truth value/, 27],
 ]) {
   test(source, () => assert.throws(() => read(source), error =>
     error.kind === "grammar" && message.test(error.description) &&
       (column === undefined || error.where.column === column), message.source));
 }
+
+// Each of these documents loads. Its fault waits for the operation that
+// reaches it: a route that recognition completes, a ranking pattern that
+// specialization selects, or a read, conversion or output item that a parse
+// demands (docs/engine.md, "Errors").
+for (const [source, input, message, line, column] of [
+  ["%rule r ^A ^B", [{ A: true }, { B: true }], /^a route has more than one primary$/, 2, 1],
+  ["%rule r (^A | B)", [{ B: true }], /^each route must have one primary or every route must have none$/, 2, 1],
+  ["%rule r [$x:A] $x:B", [{ A: true }, { B: true }], /^a route binds \$x twice$/, 2, 1],
+  ["%ambiguity-resolution most #r\n%rule r A", [{ A: true }], /^a key step needs an exact local pattern$/, 2, 29],
+  ["%rule r [$x:A] B %conditions $x ⟹ $x.onward.parse(A …)", [{ A: true }, { B: true }], /^a method has the wrong receiver or arguments$/, 2, 37],
+  ['%rule r {$x:A} %conditions $x\'value = "a"', [{ A: true }], /^a property read needs a node or bag$/, 2, 30],
+  ["%rule text {$x:A} %emit $x{K}", [{ A: true }], /^a braced output item needs a node$/],
+  ['%rule r A %conditions "x"', [{ A: true }], /^this operand does not have a truth value$/, 2, 1],
+  ["%rule r A %conditions ¬1", [{ A: true }], /^this operand does not have a truth value$/, 2, 23],
+  ["%const $K {a: $x ↦ $x}\n%rule r A %conditions $K'a = 1", [{ A: true }], /^a key cannot store a function$/, 2, 15],
+  ['%rule text → {*$a.flags}\n  | $b:"b"\n  | $a:"a"\n%emit', "b", /^\$a is absent from this expansion$/, 2, 18],
+  ['%rule r A %conditions "x" ∧ ("a" = 1)', [{ A: true }], /^this operand does not have a truth value$/, 2, 27],
+]) {
+  test(`a reached fault in ${source}`, () => assertReached(source, input, message, line, column));
+}
+
+// A conditional evaluates only the branch that its test selects, so the
+// other branch needs no compatible type (docs/engine.md, "Types").
+test("a conditional checks only its selected branch", () => {
+  const source = '%const $K (1 = 1 ? "a" | 2)\n%rule r A %conditions $K = "a"';
+  assert.ok(read(source));
+  assert.equal(run50(source, [{ A: true }]), "ok");
+  assertReached(source.replace("1 = 1", "1 = 2"), [{ A: true }], /^= requires comparable operands of one type$/, 3, 26);
+});
 
 test("grouped arguments keep the terminal or rule class of the symbol", () => {
   const { rules } = read("%rule t(@X) @X\n%rule r t((A)) t((a)) t(A) t((_White_Space))\n%rule a B");
@@ -192,13 +327,17 @@ test("stored declarations receive the same shape checks as source declarations",
   }
 });
 
-test("the first expansion checks its rule term before its alternative term", () => {
+// The own term of an alternative that reads a capture of another
+// alternative fails the binding rule at load. A rule term is shared, so its
+// read waits for a parse that reaches it.
+test("an alternative term fails at load and a rule term waits for a parse", () => {
   const source = '%rule r → {*$a.flags}\n  | $b:"b" → {*$c.flags}\n  | $a:"a"\n  | $c:"c"';
   assert.throws(() => read(source), error => {
-    assert.equal(error.description, "$a is absent from this expansion");
-    assert.deepEqual(error.where, { document: "probe.md", line: 2, column: 15 });
+    assert.equal(error.description, "$c is absent from this expansion");
+    assert.deepEqual(error.where, { document: "probe.md", line: 3, column: 18 });
     return true;
   });
+  assertReached('%rule text → {*$a.flags}\n  | $b:"b"\n  | $a:"a"\n  | $c:"c"\n%emit', "b", /^\$a is absent from this expansion$/, 2, 18);
 });
 
 test("nullability uses the first expanded production with an error source", () => {
@@ -275,8 +414,15 @@ function assertFault(action, description, line, column) {
   });
 }
 
+// Recognition runs a condition before publication reads a term, so the
+// condition fails first. A term fails where publication reads it.
+test("recognition reaches a condition before publication reads a term", () => {
+  const source = '%rule text → {k: "a" = 1}\n  | "a"\n%conditions "x"\n%emit';
+  assertReached(source, "a", /^this operand does not have a truth value$/, 2, 1);
+  assertReachedAt(source.replace('"x"', "1 = 1"), "a", /^= requires comparable operands of one type$/, placeOf(source, "= 1"));
+});
+
 for (const [body, description, line, anchor] of [
-  ['%rule r → {k: "a" = 1}\n  | "a"\n%conditions "x"', /comparable operands/, 3, "= 1"],
   ['%rule r\n  | $a:"a"\n  | "b" → {*$a.flags}\n%conditions "x"', /\$a is absent/, 5, ".flags"],
   ['%rule r "a"\n%conditions $.followed-by(_White_Space) ∧ ("a" = 1)', /boundary target must be/, 4, ".followed-by"],
   ['%rule r → {k:k:1}\n  | ^"a" ^"b"', /duplicate direct write/, 3, "k:k"],
@@ -308,6 +454,11 @@ const native = [
 ];
 const writtenOperands = [name, types, boundary];
 const steps = [shape, delimiter, ...writtenOperands, depth];
+// A constant that no parse reads stays dormant, and a zero-width error
+// production and a cover conflict fail where a parse reaches them. So none
+// of these decides the load (docs/engine.md, "Errors"). A read of one
+// document does not stitch, so the stitching fault waits for the pipeline.
+const waiting = new Set([delimiter, types, ...native]);
 
 for (const [index, earlier] of steps.entries()) {
   for (const later of [...steps.slice(index + 1), ...native]) {
@@ -317,17 +468,34 @@ for (const [index, earlier] of steps.entries()) {
       source + "\n" + later[0] : later[0] + "\n" + source;
     const line = first.split("\n").findIndex(part => part === source) + 3;
     test(`definition order ${anchor} precedes ${later[2] ?? later[1]}`, () => {
-      assertFault(() => read("%stage s\n" + first), description, line, source.indexOf(anchor) + 1);
+      const document = "%stage s\n" + first;
+      if (!waiting.has(earlier)) return assertFault(() => read(document), description, line, source.indexOf(anchor) + 1);
+      if (waiting.has(later)) return assert.ok(read(document));
+      if (steps.includes(later)) {
+        const [laterSource, laterDescription, laterAnchor] = later;
+        const laterLine = first.split("\n").findIndex(part => part === laterSource) + 3;
+        return assertFault(() => read(document), laterDescription, laterLine, laterSource.indexOf(laterAnchor) + 1);
+      }
+      assert.throws(() => read(document), error => error.kind === "grammar" && !description.test(error.description));
     });
   }
 }
+
+// A dormant constant fails where a parse reads it.
+test("a constant with an empty split delimiter fails where a parse reads it", () => {
+  const source = '%const $DELIMITER "a".split("")\n%rule r A %conditions $DELIMITER = ["a"]';
+  assert.ok(read(source));
+  assertReachedAt(source, [{ A: true }], /^split has an empty delimiter$/, placeOf(source, ".split"));
+});
 
 for (const [expression, message, anchor, rule] of [
   ...['"a" + "b"', '"a" < "b"', '{A} ≤ {B}', '1 > "x"', '1 ≥ {A}'].map(expr =>
     [expr, /requires number operands/, expr.split(" ")[1]]),
   ...["children", "source-text", "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
     "has(A)", "has-value(A)", "select({A})", "overlaps({A})", 'classify("x")', 'all($x ↦ $x = "a")',
-    "at-most(3)", "any()", "tokens-after-first"].map(method => ['"a".' + method, /wrong receiver or arguments/, "."]),
+    "at-most(3)", "any()", "tokens-after-first"].map(method => ['"a".' + method,
+    // A classifier table that is not a bag keeps its own diagnostic.
+    method.startsWith("classify") ? /^a computed table is not a bag, so it cannot classify$/ : /wrong receiver or arguments/, "."]),
   ["$.span.present", /wrong receiver or arguments/, ".present", '%rule r "a"'],
   ['("a").followed-by(r)', /wrong receiver or arguments/, ".followed-by", '%rule r "a"'],
   ["($.span).preceded-by(r)", /wrong receiver or arguments/, ".preceded-by", '%rule r "a"'],
@@ -340,8 +508,22 @@ for (const [expression, message, anchor, rule] of [
 ]) {
   test(`closed type and owner of ${expression}`, () => {
     const clause = rule?.endsWith("→") ? rule + " " : rule ? rule + "\n%conditions " : "%const $X ";
-    assertFault(() => read("%stage s\n" + clause + expression), message, rule && !rule.endsWith("→") ? 4 : 3,
-      clause.split("\n").at(-1).length + expression.indexOf(anchor) + 1);
+    const line = rule && !rule.endsWith("→") ? 4 : 3;
+    const column = clause.split("\n").at(-1).length + expression.indexOf(anchor) + 1;
+    // A constructor cannot write an engine key: a written restriction.
+    if (/_White_Space/.test(expression)) return assertFault(() => read("%stage s\n" + clause + expression), message, line, column);
+    // The document loads. A parse that reaches the operation reports the
+    // fault at its owner, the constant or the rule that holds it.
+    assert.ok(read("%stage s\n" + clause + expression));
+    if (rule) {
+      assertReached(clause + expression, rule.includes("{$y") ? "a b" : "a", message, line - 1, column);
+      return;
+    }
+    const call = expression.startsWith("$x ↦ $y");
+    const source = `${clause}${expression}\n%rule r A\n%conditions ${call ? "$X(1) = 1" : "$X = $X"}`;
+    // A call that returns a function fails at the call.
+    if (call) assertReachedAt(source, [{ A: true }], message, placeOf(source, "$X(1)"));
+    else assertReached(source, [{ A: true }], message, line - 1, column);
   });
 }
 
@@ -475,32 +657,56 @@ for (const source of [
   });
 }
 
+// A name with no declaration fails the binding rule at load. A constant
+// binds in the stitched stage, so its fault waits for the pipeline.
+test("an unknown constant fails the binding rule where the pipeline loads", () => {
+  const source = '%const $V [$UNKNOWN, 1, "a"].join()\n%rule r A';
+  assert.ok(read(source));
+  assert.throws(() => run50(source, [{ A: true }]), error => {
+    assert.equal(error.description, "the constant $UNKNOWN is not defined");
+    assert.deepEqual([error.where.line, error.where.column], [2, 12]);
+    return true;
+  });
+});
+
 for (const [source, message, line, anchor] of [
-  ['%const $V [1,"a"].join()', /common element type/, 2, ".join"],
-  ['%const $V [1] ∈ [["a"]]', /requires compatible operands/, 2, "∈"],
-  ['%const $V [[1]] ∖ ["a"]', /requires compatible operands/, 2, "∖"],
-  ['%rule r $x:A %conditions $x ∈ [$x]', /requires compatible operands/, 2, "∈"],
-  ['%rule r $x:A %conditions [$x] ∖ $x', /requires compatible operands/, 2, "∖"],
-  ['%const $V [{a:1}] ∖ {a:1}', /requires compatible operands/, 2, "∖"],
-  ['%const $V [$UNKNOWN, 1, "a"].join()', /common element type/, 2, ".join"],
-  ['%const $V [["a"]]!.all($item ↦ $item.at-most(3))', /wrong receiver or arguments/, 2, ".at-most"],
-  ['%const $V [[1]]!.join()', /wrong receiver or arguments/, 2, ".join"],
-  ['%const $V [["a"]]↓.union', /wrong receiver or arguments/, 2, ".union"],
-  ['%const $V (¬(1=2)) + 1', /requires number operands/, 2, "+ 1"],
-  ['%const $V (1=1 ∧ 2=2) + 1', /requires number operands/, 2, "+ 1"],
-  ['%const $V (1=1 ∨ 2=2) + 1', /requires number operands/, 2, "+ 1"],
-  ['%const $V (¬(1=2)).split("x")', /wrong receiver or arguments/, 2, ".split"],
-  ['%const $V 1 = (¬(1=2))', /requires comparable operands/, 2, "= ("],
-  ['%rule r A → {value: ¬(1=2)}', /a value or image needs a string/, 2, "¬"],
-  ['%rule r → {value: 1}\n  | "a" → {({})\'value}', /a value or image needs a string/, 2, "value: 1"],
-  ['%rule r "a" → {value: 1, *{value: "ok", ¬value}}', /a value or image needs a string/, 2, "value: 1"],
-  ['%rule r → {value: "ok"}\n  | "a" → {*{value: 1}}', /a value or image needs a string/, 3, "*"],
-  ['%rule r → {value: "ok"}\n  | "a" → {({value: 1})\'value}', /a value or image needs a string/, 3, "("],
-  ['%rule r → {($b ∨ $c)? *$c.flags}\n  | [$b:A]\n  | $c:C', /\$c is absent/, 2, ".flags"],
   ['%rule r → {($b ∧ ¬$b)? *$never.flags}\n  | [$b:A]\n  | $c:C', /captured by no alternative/, 2, ".flags"],
 ]) {
-  test(`closed type or scope fault in ${source}`, () => {
+  test(`binding fault in ${source}`, () => {
     assertFault(() => read(source), message, line, source.split("\n")[line - 2].indexOf(anchor) + 1);
+  });
+}
+
+// A type or scope fault fails where a parse reaches its operation. A
+// constant reports at its own place where a condition reads it. A node
+// string fails where publication reads it.
+for (const [source, message, anchor, input] of [
+  ['%const $V [1,"a"].join()', /^a list needs one common element type$/, ".join"],
+  ['%const $V [1] ∈ [["a"]]', /^∈ requires compatible operands$/, "∈"],
+  ['%const $V [[1]] ∖ ["a"]', /^∖ requires compatible operands$/, "∖"],
+  ['%rule r $x:A %conditions $x ∈ [$x]', /^∈ requires compatible operands$/, "∈", [{ A: true }]],
+  ['%rule r $x:A %conditions [$x] ∖ $x', /^∖ requires compatible operands$/, "∖", [{ A: true }]],
+  ['%const $V [{a:1}] ∖ {a:1}', /^∖ requires compatible operands$/, "∖"],
+  ['%const $V [["a"]]!.all($item ↦ $item.at-most(3))', /^a method has the wrong receiver or arguments$/, ".at-most"],
+  ['%const $V [[1]]!.join()', /^\.join\(\) needs a list of strings$/, ".join"],
+  ['%const $V [["a"]]↓.union', /^a method has the wrong receiver or arguments$/, ".union"],
+  ['%const $V (¬(1=2)) + 1', /^\+ requires number operands$/, "+ 1"],
+  ['%const $V (1=1 ∧ 2=2) + 1', /^\+ requires number operands$/, "+ 1"],
+  ['%const $V (1=1 ∨ 2=2) + 1', /^\+ requires number operands$/, "+ 1"],
+  ['%const $V (¬(1=2)).split("x")', /^a method has the wrong receiver or arguments$/, ".split"],
+  ['%const $V 1 = (¬(1=2))', /^= requires comparable operands of one type$/, "= ("],
+  ['%rule text A → {value: ¬(1=2)}\n%emit', /^a value or image needs a string$/, "¬", [{ A: true }]],
+  ['%rule text → {value: 1}\n  | "a" → {({})\'value}\n%emit', /^a value or image needs a string$/, "value: 1", "a"],
+  ['%rule text "a" → {value: 1, *{value: "ok", ¬value}}\n%emit', /^a value or image needs a string$/, "value: 1", "a"],
+  ['%rule text → {value: "ok"}\n  | "a" → {*{value: 1}}\n%emit', /^the splat gives the node's string key value a value that is not a string$/, "*", "a"],
+  // A copy keeps the original valued entry, which is the writer.
+  ['%rule text → {value: "ok"}\n  | "a" → {({value: 1})\'value}\n%emit', /^a value or image needs a string$/, "value: 1}", "a"],
+  ['%rule text → {($b ∨ $c)? *$c.flags}\n  | [$b:A]\n  | $c:C\n%emit', /^\$c is absent from this expansion$/, ".flags", [{ A: true }]],
+]) {
+  test(`reached type or scope fault in ${source}`, () => {
+    if (input) return assertReachedAt(source, input, message, placeOf(source, anchor));
+    const reach = source + "\n%rule r A\n%conditions $V = $V";
+    assertReachedAt(reach, [{ A: true }], message, placeOf(reach, anchor));
   });
 }
 
@@ -511,6 +717,13 @@ test("independent guards use separate presence witnesses", () => {
   const source = `%rule r → {${entries}}\n  | ${optionals}\n  | $c:C`;
   assert.equal(read(source).format, 50);
 });
+
+// An input that takes each route that leaves $b absent.
+/** @type {Record<string, object[]>} */
+const ROUTE_INPUTS = {
+  "[$b:+B]": [], "[$b:B]": [], "[$b:+B=\"b\"]": [], "A [D [$b:B]]": [{ A: true }], "(D | $b:B)": [{ D: true }],
+  "(D ≻ $b:B)": [{ D: true }], "D & $b:B": [{ D: true }], "[{$b:B}]": [], "{($b:B | D)}": [{ D: true }], "{D / $b:B}": [{ D: true }],
+};
 
 for (const present of ["$b", "$b.present"]) {
   for (const [body, missing] of [
@@ -530,43 +743,53 @@ for (const present of ["$b", "$b.present"]) {
     ["{$b:B}", false],
   ]) {
     test(`scope follows the structural routes of ${body} with ${present}`, () => {
-      const head = `%rule r → {(¬${present})? *$c.flags}`;
-      const source = head + "\n | " + body + "\n | $c:C";
-      if (missing) assertFault(() => read(source), /\$c is absent/, 2, head.indexOf(".flags") + 1);
-      else assert.equal(read(source).format, 50);
+      const head = `%rule text → {(¬${present})? *$c.flags}`;
+      const source = head + "\n | " + body + "\n | $c:C\n%emit";
+      assert.equal(read(source).format, 50);
+      // A route that can leave $b absent reads $c where it lacks it.
+      if (missing) assertReached(source, ROUTE_INPUTS[body], /^\$c is absent from this expansion$/, 2, head.indexOf(".flags") + 1);
     });
   }
 }
 
-for (const [head, first, after, capture, line, anchor] of [
-  ["%rule r → {k: ($b ? $c'k | $d'k)}", "[$b:B]", "", "d", 2, "$d'"],
-  ["%rule r → {k: (¬$b ? $d'k | $c'k)}", "[$b:B]", "", "d", 2, "$d'"],
-  ["%rule r → {k: ($b ? $c'k | $d'k)}", "B\n | $b:B", "", "d", 2, "$d'"],
-  ["%rule r → {$b? *$c.flags, (¬$b)? *$d.flags}", "[$b:B]", "", "d", 2, "$d."],
-  ["%rule r → {$b? *$c.flags}", "[$b:B] → {(¬$b)? *$d.flags}", "", "d", 3, "$d."],
-  ["%rule r → {$b? *$c.flags}", "A [$b:B]", "\n%error ($b ? \"ok\" | $d'k)", "d", 5, "$d'"],
-  ["%rule r", "A [$b:B]", "\n%emit $b? ${*$c.flags}, (¬$b)? ${*$d.flags}", "d", 5, "$d."],
-  ["%rule r → {$first? *$c.flags, $second? *$d.flags}", "[$first:F] [$second:S] B", "", "d", 2, "$d."],
-  ["%rule r → {$q? *$c.flags, $b? *$d.flags}", "$b:B & $q:Q", "", "d", 2, "$d."],
-  ["%rule r → {$b? *$c.flags, (¬$b)? *$d.flags}", "($b:B | A)", "", "c", 2, "$c."],
-  ["%rule r → {($a ∧ $b)? *$c.flags, $b? *$d.flags}", "{($a:A | $b:B)}", "", "d", 2, "$d."],
-  ["%rule r → {($a ∧ $b)? *$c.flags}", "{($a:A | $b:B)}", "", "c", 2, "$c."],
-  ["%rule r → {$b? *$c.flags, (¬$b)? *$d.flags}", "{A / $b:B}", "", "d", 2, "$d."],
-  ["%rule r → {(¬$b)? *$c.flags, (¬$b)? *$d.flags}", "[$b:B]", "", "c", 2, "$c."],
+// A read in the own term of the alternative fails the binding rule at load.
+// A shared read fails where a parse takes the route that lacks the
+// capture: the input of each row takes it.
+for (const [head, first, after, capture, line, anchor, input] of [
+  ["%rule text → {k: ($b ? $c'k | $d'k)}", "[$b:B]", "", "d", 2, "$d'", []],
+  ["%rule text → {k: (¬$b ? $d'k | $c'k)}", "[$b:B]", "", "d", 2, "$d'", []],
+  // Two alternatives that read one token B tie, so the first one reads E.
+  ["%rule text → {k: ($b ? $c'k | $d'k)}", "E\n | $b:B", "", "d", 2, "$d'", [{ E: true }]],
+  ["%rule text → {$b? *$c.flags, (¬$b)? *$d.flags}", "[$b:B]", "", "d", 2, "$d.", []],
+  ["%rule text → {$b? *$c.flags}", "[$b:B] → {(¬$b)? *$d.flags}", "", "d", 3, "$d."],
+  ["%rule text → {$b? *$c.flags}", "A [$b:B]", "\n%error ($b ? \"ok\" | $d'k)", "d", 5, "$d'", [{ A: true }]],
+  ["%rule text", "A [$b:B]", "\n%emit $b? ${*$c.flags}, (¬$b)? ${*$d.flags}", "d", 5, "$d.", [{ A: true }]],
+  ["%rule text → {$first? *$c.flags, $second? *$d.flags}", "[$first:F] [$second:S] B", "", "d", 2, "$d.", [{ S: true }, { B: true }]],
+  ["%rule text → {$q? *$c.flags, $b? *$d.flags}", "$b:B & $q:Q", "", "d", 2, "$d.", [{ B: true }]],
+  ["%rule text → {$b? *$c.flags, (¬$b)? *$d.flags}", "($b:B | A)", "", "c", 2, "$c.", [{ B: true }]],
+  ["%rule text → {($a ∧ $b)? *$c.flags, $b? *$d.flags}", "{($a:A | $b:B)}", "", "d", 2, "$d.", [{ B: true }]],
+  ["%rule text → {($a ∧ $b)? *$c.flags}", "{($a:A | $b:B)}", "", "c", 2, "$c.", [{ A: true }, { B: true }]],
+  ["%rule text → {$b? *$c.flags, (¬$b)? *$d.flags}", "{A / $b:B}", "", "d", 2, "$d.", [{ A: true }]],
+  ["%rule text → {(¬$b)? *$c.flags, (¬$b)? *$d.flags}", "[$b:B]", "", "c", 2, "$c.", []],
 ]) {
-  const source = `${head}\n | ${first}\n | $c:C $d:D${after}`;
+  const source = `${head}\n | ${first}\n | $c:C $d:D${after || "\n%emit"}`;
   test(`the first failing expansion of ${source} reads $${capture}`, () => {
     const row = source.split("\n")[line - 2];
-    assertFault(() => read(source), new RegExp(`\\$${capture} is absent`), line, row.indexOf(anchor) + 3);
+    const message = new RegExp(`^\\$${capture} is absent from this expansion$`);
+    if (!input) return assertFault(() => read(source), message, line, row.indexOf(anchor) + 3);
+    assertReached(source, /** @type {object[]} */ (input), message, line, row.indexOf(anchor) + 3);
   });
 }
 
-test("the first site wins when scope and type faults share an expansion", () => {
-  const head = '%rule r → {k: "x" + 1, (¬$b)? *$c.flags}';
-  const source = head + "\n | [$b:B]\n | $c:C";
-  assertFault(() => read(source), /requires number operands/, 2, head.indexOf("+") + 1);
-  const guarded = '%rule r → {($d\'k)? *("x" + 1)}';
-  assertFault(() => read(guarded + "\n | A\n | $d:D"), /\$d is absent/, 2, guarded.indexOf("'") + 1);
+// A bag applies its guards and splats in order, and a valued entry waits
+// until a reader forces it (docs/engine.md, "Bags").
+test("a bag applies its entries in order and forces a payload where it is read", () => {
+  const head = '%rule text → {k: "x" + 1, (¬$b)? *$c.flags}';
+  const source = head + "\n | [$b:B]\n | $c:C\n%emit";
+  assertReached(source, [], /^\$c is absent from this expansion$/, 2, head.indexOf(".flags") + 1);
+  assertReached(source, [{ C: true }], /^\+ requires number operands$/, 2, head.indexOf("+") + 1);
+  const guarded = '%rule text → {($d\'k)? *("x" + 1)}';
+  assertReached(guarded + "\n | A\n | $d:D\n%emit", [{ A: true }], /^\$d is absent from this expansion$/, 2, guarded.indexOf("'") + 1);
 });
 
 test("a capture of an empty rule still binds a node", () => {
@@ -596,15 +819,19 @@ for (const expr of [
   });
 }
 
-for (const [expr, anchor] of [
+// A comparison checks the operands that it gets. A predicate on an empty
+// list calls nothing, so it compares nothing (docs/engine.md, "Types").
+for (const [expr, anchor, empty] of [
   ['[1].all($x ↦ $x = "a")', " = "],
-  ['[].all($x ↦ $x = [1])', " = "],
+  ['[].all($x ↦ $x = [1])', " = ", '[[2]].all($x ↦ $x = [1])'],
   ['[] = [1]', " = "],
-  ['[].all($x ↦ $x ∈ [{a: 1}])', " ∈ "],
+  ['[].all($x ↦ $x ∈ [{a: 1}])', " ∈ ", '[1].all($x ↦ $x ∈ [{a: 1}])'],
 ]) {
   test(`a comparable operand is still required in ${expr}`, () => {
-    const source = "%const $V " + expr;
-    assertFault(() => read(source), /requires comparable operands|requires compatible operands/,
+    const reach = (/** @type {string} */ written) => `%const $V ${written}\n%rule r A\n%conditions $V`;
+    if (empty) assert.equal(run50(reach(expr), [{ A: true }]), "ok");
+    const source = reach(empty ?? expr);
+    assertReached(source, [{ A: true }], /^(= requires comparable operands of one type|∈ requires compatible operands)$/,
       2, source.indexOf(anchor) + 2);
   });
 }
@@ -633,6 +860,24 @@ function compareDiagnostics(source, dom, message, [line, column]) {
   }
 }
 
+/**
+ * Asserts that a source and its supplied DOM, in both member orders, load
+ * and fail at the same place where a parse reaches the fault.
+ * @param {string} source
+ * @param {any} dom the DOM of the probe text of the source
+ * @param {string | object[]} input
+ * @param {RegExp} message
+ * @param {[number, number]} place
+ */
+function compareReached(source, dom, input, message, [line, column]) {
+  assertReached(source, input, message, line, column);
+  const expected = run50(source, input);
+  for (const record of [JSON.parse(JSON.stringify(dom)), reverseMembers(dom)]) {
+    assert.equal(validateDocument50(record, { document: "probe.md", unicode: compiler.unicode }), record);
+    assert.equal(runDom50(source, record, input), expected);
+  }
+}
+
 for (const [name, term] of [
   ["conditional", "{k: ($.span.starts-input ? $c'k | $d'k)}"],
   ["conditional test and branches", "{k: ($c'k ? $d'k | $d'k)}"],
@@ -656,26 +901,26 @@ for (const [name, term] of [
   ["list items", "{k: [$c'k, $d'k]}"],
 ]) {
   test(`source and supplied DOM agree on the operand order of ${name}`, () => {
-    const head = "%rule r → " + term;
-    const dom = read(head + "\n | $c:C $d:D\n | $c:C $d:D");
+    const head = "%rule text → " + term;
+    const dom = read(probeText(head + "\n | $c:C $d:D\n | $c:C $d:D\n%emit"));
     dom.rules[0].alternatives[0].expr = { ref: "A" };
-    compareDiagnostics(head + "\n | A\n | $c:C $d:D", dom, /\$c is absent/, [2, head.indexOf("$c'k") + 3]);
+    compareReached(head + "\n | A\n | $c:C $d:D\n%emit", dom, [{ A: true }], /^\$c is absent from this expansion$/, [2, head.indexOf("$c'k") + 3]);
   });
 }
 
 test("a supplied output guard precedes the output term", () => {
   const emit = "%emit ($c'k)? ${k: $d'k}";
-  const dom = read("%rule r\n | $c:C $d:D\n | $c:C $d:D\n" + emit);
+  const dom = read(probeText("%rule text\n | $c:C $d:D\n | $c:C $d:D\n" + emit));
   dom.rules[0].alternatives[0].expr = { ref: "A" };
-  compareDiagnostics("%rule r\n | A\n | $c:C $d:D\n" + emit, dom, /\$c is absent/, [5, emit.indexOf("$c'k") + 3]);
+  compareReached("%rule text\n | A\n | $c:C $d:D\n" + emit, dom, [{ A: true }], /^\$c is absent from this expansion$/, [5, emit.indexOf("$c'k") + 3]);
 });
 
 test("a supplied method visits the receiver before it infers a predicate binder", () => {
-  const leaf = '%const $A ["x"].all($x ↦ $x = "a")';
-  const dom = read(leaf);
-  const comparison = dom.constants[0].value.args[0].body;
-  dom.constants[0].value.receiver.list[0].value = { integer: "123" };
-  compareDiagnostics(leaf.replace('"x"', "123"), dom, /operands of one type/, comparison.at);
+  const leaf = '%const $A ["x"].all($x ↦ $x = "a")\n%rule r A\n%conditions $A';
+  const dom = read(probeText(leaf));
+  const comparison = dom.constants.find((/** @type {any} */ constant) => constant.name === "A").value.args[0].body;
+  dom.constants.find((/** @type {any} */ constant) => constant.name === "A").value.receiver.list[0].value = { integer: "123" };
+  compareReached(leaf.replace('"x"', "123"), dom, [{ A: true }], /^= requires comparable operands of one type$/, comparison.at);
 });
 
 for (const [name, source, getOperands] of [
@@ -729,13 +974,13 @@ test("supplied names use the first unknown read in semantic order", () => {
 });
 
 test("supplied type faults use the written operand order", () => {
-  const source = "%const $N ((123 + 1) = (2 + 123))";
-  const dom = read(source);
-  const { left, right } = dom.constants[0].value;
+  const source = "%const $N ((123 + 1) = (2 + 123))\n%rule r A\n%conditions $N";
+  const dom = read(probeText(source));
+  const { left, right } = dom.constants.find((/** @type {any} */ constant) => constant.name === "N").value;
   left.left = { string: "x" };
   right.right = { string: "y" };
-  compareDiagnostics(source.replace("123", '"x"').replace("123", '"y"'),
-    dom, /requires number operands/, left.at);
+  compareReached(source.replace("123", '"x"').replace("123", '"y"'),
+    dom, [{ A: true }], /^\+ requires number operands$/, left.at);
 });
 
 for (const [name, source, getSymbol] of [
@@ -869,9 +1114,11 @@ test("the directive walks still inspect real feature and resolution operands", (
     name: "features", args: ["f"], at: [1, 1], conditions: [{ method: "unknown", receiver: { capture: "" }, args: [], at: [1, 20] }],
   }] };
   assertFault(() => validateDocument50(dom), /unknown method \.unknown/, 1, 20);
+  // A ranking pattern is checked where specialization selects it.
   dom.directives[0] = { name: "ambiguity-resolution", at: [1, 1],
     steps: [{ step: "leftmost-longest", pattern: { name: "r", at: [1, 20] } }] };
-  assertFault(() => validateDocument50(dom), /exact local pattern/, 1, 20);
+  assert.equal(validateDocument50(dom), dom);
+  assertReached("%rule r A\n%ambiguity-resolution leftmost-longest #r", [{ A: true }], /^a key step needs an exact local pattern$/, 3, 41);
 });
 
 for (const subject of ["", "text"]) {
@@ -926,8 +1173,9 @@ for (const [declaration, column] of [
 
 test("a resolution step applies its origin rule to its pattern", () => {
   assert.ok(read(originHeader + "%ambiguity-resolution leftmost-longest #·f(A<_Elided>)"));
-  assert.throws(() => read("%ambiguity-resolution leftmost-longest #·A<_Elided>"),
-    /a leftmost-longest pattern cannot require _Elided/);
+  // Specialization checks the pattern that it selects.
+  assertReached("%rule r A\n%ambiguity-resolution leftmost-longest #·A<_Elided>", [{ A: true }],
+    /^a leftmost-longest pattern cannot require _Elided$/, 3, 1);
 });
 
 test("an origin requirement does not grant a sibling slot access to _Elided", () => {
@@ -991,14 +1239,23 @@ test("a marked actual starts its own binding and type scope", () => {
     /an implicit receiver needs a function binding/);
   assert.throws(() => read(header + "%const $P $x ↦ #f(= $x)"),
     /an argument cannot read or declare captures/);
-  assert.throws(() => read(header + '%rule text $x:A → {($ ≅ #f(= ["a"].all($x ↦ "a")))? Test}'),
-    /this operand does not have a truth value/);
+  // The callback result is a truth where the pattern reads it. The
+  // recognizer cannot yet pass this actual to a template, so a parse that
+  // reaches it refuses, as it does for the valid predicate.
+  for (const callback of ['$x ↦ "a"', '$x ↦ $x = "a"']) {
+    const source = header + `%rule text $x:A → {($ ≅ #f(= ["a"].all(${callback})))? K}\n%emit`;
+    assert.ok(read(source));
+    assert.match(run50(source, [{ A: true }]), /^grammar: probe\.md:3:30: the format 50 recognizer cannot yet pass this expression to a template$/);
+  }
 });
 
 test("a feature condition keeps its input span separate from a rule condition", () => {
   const source = "%stage s\n%features feature %conditions $.classes\n%rule text $x:A %conditions $x'Flag ∧ $'Flag";
   assert.ok(read(source));
-  assert.throws(() => read(source.replace("$.classes", () => "$'Flag")), /a property read needs a node or bag/);
+  // A feature condition reads the input span, which has no properties. The
+  // fault waits for the decision of the feature.
+  const property = source.replace("$.classes", () => "$'Flag").replace("%stage s\n", "");
+  assertReached(property, [{ A: true, Flag: true }], /^a property read needs a node or bag$/, 2, 32, { features: ["feature"] });
   assert.throws(() => read(source.replace("$.classes", "$x'Flag")), /a feature condition cannot read a named capture/);
 });
 
@@ -1012,14 +1269,15 @@ test("a closed actual does not add a boundary atom to its containing condition",
 test("a message and a template actual use separate expression contexts", () => {
   const header = "%rule f(@X) A\n";
   assert.ok(read(header + '%rule text A %error ($ ≅ #f(= $n ↦ $n.parse(A)) ? "one" | "two")'));
-  assert.throws(() => read(header + '%rule text A %error ($.parse(A) ? "one" | "two")'),
-    /a message cannot read a query/);
+  // A message runs where the parse chooses its production.
+  assertReached(header + '%rule text A %error ($.parse(A) ? "one" | "two")', [{ A: true }], /^a message cannot read a query$/, 3, 23);
 });
 
 test("a node term checks its own string fields and leaves nested bags independent", () => {
   assert.ok(read("%rule text A → {k: {value: 1}}"));
-  assert.throws(() => read("%rule text A → {value: 1}"), /a value or image needs a string/);
-  assert.throws(() => read("%rule text $x:A %emit $x{value: 1}"), /a value or image needs a string/);
+  // A node string fails where publication reads it.
+  assertReached("%rule text A → {value: 1}\n%emit", [{ A: true }], /^a value or image needs a string$/, 2, 17);
+  assertReached("%rule text $x:A %emit $x{value: 1}", [{ A: true }], /^a value or image needs a string$/, 2, 26);
 });
 
 test("logical depth follows a pattern call into its actual and starts again at the next root", () => {

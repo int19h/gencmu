@@ -713,12 +713,6 @@ export declare class Bridge {
      */
     checkTypes(node: any): void;
     /**
-     * Raises the first type fault that evaluation of an operand reaches
-     * before the record around it, in evaluation order (checkTypes).
-     * @param {any} node
-     */
-    operandFaults(node: any): void;
-    /**
      * Gives each binding of a compound label of the rule in hand a value
      * status, where an early read or a copy of its value reaches it.
      * @param {string} capture

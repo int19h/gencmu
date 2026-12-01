@@ -9,31 +9,62 @@
     }
   },
   "engine/capture-name-gated-duplicate-on.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "A route that binds $x twice fails where recognition completes it. With f on, the input A B takes that route.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 3,
       "column": 1,
       "description": "a route binds $x twice"
-    }
+    },
+    "native": true,
+    "section": "Engine §3.5, Captures",
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      },
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ]
   },
   "engine/capture-name-gated-duplicate.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
-    "expected": {
-      "document": "main.md",
-      "line": 3,
-      "column": 1,
-      "description": "a route binds $x twice"
-    }
+    "reason": "With f off, no route binds $x twice. The document loads, and C parses.",
+    "native": true,
+    "load": true,
+    "section": "Engine §3.5, Captures"
   },
   "engine/capture-twice.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "A route that binds $a twice fails where recognition completes it. The input A B takes that route.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 3,
       "column": 1,
       "description": "a route binds $a twice"
-    }
+    },
+    "native": true,
+    "section": "Engine §3.5, Captures",
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      },
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ]
   },
   "engine/configured-fence-closer-omitted.json": {
     "reason": "The same written operand causes a retained fault at the original position.",
@@ -45,22 +76,21 @@
     }
   },
   "engine/documents-order-reading-before-stitching.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "The route of b.md waits for a parse, so the second definition of text in a.md decides the load when the documents stitch.",
     "expected": {
-      "document": "b.md",
-      "line": 2,
-      "column": 1,
-      "description": "a route binds $x twice"
-    }
+      "kind": "grammar",
+      "document": "a.md",
+      "line": 4,
+      "column": 1
+    },
+    "native": true,
+    "section": "Engine §2, Stitching"
   },
   "engine/documents-order-reading.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
-    "expected": {
-      "document": "b.md",
-      "line": 2,
-      "column": 1,
-      "description": "a route binds $x twice"
-    }
+    "reason": "No parse reaches the rule y of b.md, whose route binds $x twice. The document loads, and A parses.",
+    "native": true,
+    "load": true,
+    "section": "Engine §3.5, Captures"
   },
   "engine/escape-algorithm-lowercase.json": {
     "reason": "The same written operand causes a retained fault at the original position.",
