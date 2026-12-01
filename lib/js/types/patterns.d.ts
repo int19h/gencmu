@@ -1,5 +1,16 @@
 /** @param {any} test @param {string} input @param {Set<string>} tags @returns {boolean} */
 export declare function leafTest(test: any, input: string, tags: Set<string>): boolean;
+/**
+ * The value of a rule node that a value test of a pattern atom
+ * cannot read: its stored value differs from the join of its input, or has
+ * no form here (docs/engine.md, "Recognition reads of a rule value"). A
+ * test that reads it poisons its bit, and a reader of the bit fails.
+ */
+export declare class UnreadValue {
+    error: (test: any) => Error;
+    /** @param {(test: any) => Error} error the error of a test that reads the value */
+    constructor(error: (test: any) => Error);
+}
 /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
 export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined): boolean;
 /** @param {any} node @returns {any[]} */

@@ -4871,7 +4871,7 @@
   }
 
   /**
-   * @internal The value of a rule node that a value test of a pattern atom
+   * The value of a rule node that a value test of a pattern atom
    * cannot read: its stored value differs from the join of its input, or has
    * no form here (docs/engine.md, "Recognition reads of a rule value"). A
    * test that reads it poisons its bit, and a reader of the bit fails.
