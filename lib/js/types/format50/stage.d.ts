@@ -190,6 +190,15 @@ export declare class Stage50 {
      */
     grammarFor(data: any, special: any): any;
     /**
+     * The pattern that a closed conditional of a pattern constant selects
+     * for this invocation, from the patterns of its branches.
+     * @param {any} choice a lowered pattern, or a test with the choices of its branches
+     * @param {any} data
+     * @param {string} document
+     * @returns {any}
+     */
+    chosenPattern(choice: any, data: any, document: string): any;
+    /**
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this
      * invocation. A value that fails, or that has no literal of its form,

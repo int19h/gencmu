@@ -339,3 +339,12 @@ export declare function conditionVariables(condition: Condition): string[];
  * @returns {T}
  */
 export declare function withConstantFailures<T>(failures: Map<string, Error>, build: () => T): T;
+/**
+ * Builds the grammar that a format 50 stage stitches at load, whose
+ * configured ranking patterns specialization checks on their actual values
+ * (docs/engine.md, "Specialization").
+ * @template T
+ * @param {() => T} build
+ * @returns {T}
+ */
+export declare function withRankingDeferred<T>(build: () => T): T;

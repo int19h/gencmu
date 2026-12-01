@@ -11611,9 +11611,13 @@
                   const resolved=this.evaluateClosed(path,source.const?source:{pattern:source},location,undefined,'pattern');
                   if (!("pattern" in resolved)) throw this.documentError(path,location,"a ranking step requires a pattern");
                   const pattern=resolved.pattern;
-                  const problem=rankingPatternProblem(pattern);
-                  if(problem) throw this.documentError(path,location,problem);
-                  if(step.step === 'leftmost-longest' && requiresElided(pattern)) throw this.documentError(path,location,'leftmost-longest cannot require _Elided');
+                  // Format 50 checks the configured patterns of ranking at
+                  // specialization, on their actual values (withRankingDeferred).
+                  const problem=rankingDeferred ? null : rankingPatternProblem(pattern);
+                  if(problem) throw this.documentError(path,location,bridgeBuild() ? "a key step needs an exact local pattern" : problem);
+                  if(!rankingDeferred && step.step === 'leftmost-longest' && requiresElided(pattern)) {
+                    throw this.documentError(path,location,bridgeBuild() ? "a leftmost-longest pattern cannot require _Elided" : 'leftmost-longest cannot require _Elided');
+                  }
                   const pending=[pattern];
                   while(pending.length) {
                     const node=pending.pop();
@@ -13477,6 +13481,27 @@
       return build();
     } finally {
       constantFailures = outer;
+    }
+  }
+
+  /** Whether the grammar being built leaves the patterns of ranking to specialization. */
+  let rankingDeferred = false;
+
+  /**
+   * Builds the grammar that a format 50 stage stitches at load, whose
+   * configured ranking patterns specialization checks on their actual values
+   * (docs/engine.md, "Specialization").
+   * @template T
+   * @param {() => T} build
+   * @returns {T}
+   */
+  function withRankingDeferred(build) {
+    const outer = rankingDeferred;
+    rankingDeferred = true;
+    try {
+      return build();
+    } finally {
+      rankingDeferred = outer;
     }
   }
 
@@ -30857,7 +30882,8 @@
     if (category === "constants" && declaration.name === "INPUTS") fail(declaration, "$INPUTS is supplied by the engine");
     const resolution = category === "directives" && declaration.name === "ambiguity-resolution";
     for (const step of resolution ? declaration.steps ?? [] : []) {
-      if (step.pattern) validateExactPattern50(step.pattern, locate, { origin: step.step !== "leftmost-longest" });
+      // Specialization checks that the actual pattern of a step is exact
+      // and local (grammar.js, withRankingDeferred).
     }
 
     const rule = category === "rules" ? declaration : undefined;
@@ -31424,6 +31450,12 @@
         const form = formOf(constant.value, this.stage.constants, site);
         if (form === "pattern") {
           const value = this.reading(constant, () => this.patternConstant(constant));
+          // A closed conditional selects its pattern at specialization.
+          if (value.test !== undefined) {
+            const origin50 = this.origin({ constant, staged: site, form, choice: value });
+            constants.push({ name: constant.name, op: constant.op, value: { pattern: { wildcard: true } }, at: constant.at, origin50 });
+            continue;
+          }
           constants.push({ name: constant.name, op: constant.op, value, at: constant.at, origin50: this.origin({ constant }) });
           continue;
         }
@@ -31478,6 +31510,11 @@
       this.defining = constant.name;
       this.definingSite = this.stage.siteOf(constant);
       try {
+        // A closed conditional gives the patterns of its branches, and
+        // specialization selects one (stage.js, chosenPattern).
+        if (value.if !== undefined && value.else !== undefined) {
+          return { test: value.if, then: this.patternConstant({ ...constant, value: value.then }), else: this.patternConstant({ ...constant, value: value.else }) };
+        }
         if (value.pattern !== undefined) return { pattern: this.pattern(value.pattern) };
         if (isPatternSet(value)) {
           const pattern = patternSet(value);
@@ -37043,7 +37080,7 @@
       }
       // Stitching errors belong to loading, so the grammar is built now. The
       // outcome of a closed condition does not change the stitched grammar.
-      const probe = makeGrammar(this.folded(() => true));
+      const probe = withRankingDeferred(() => makeGrammar(this.folded(() => true)));
       /** @type {any} the stitched grammar, which the pipeline checks for its features */
       this.probe = probe;
       if (!this.closed.length && !this.staged.length) this.grammars.set("", probe);
@@ -37296,6 +37333,21 @@
     }
 
     /**
+     * The pattern that a closed conditional of a pattern constant selects
+     * for this invocation, from the patterns of its branches.
+     * @param {any} choice a lowered pattern, or a test with the choices of its branches
+     * @param {any} data
+     * @param {string} document
+     * @returns {any}
+     */
+    chosenPattern(choice, data, document) {
+      while (choice.test !== undefined) {
+        choice = data.evaluator.truth(choice.test, { items: [], names: new Map(), document }) ? choice.then : choice.else;
+      }
+      return choice;
+    }
+
+    /**
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this
      * invocation. A value that fails, or that has no literal of its form,
@@ -37316,8 +37368,11 @@
         /** @type {GencmuError | null} */
         let failure = null;
         try {
-          const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
-          literal = literalOf(value, form, placeholder);
+          if (form === "pattern") literal = this.chosenPattern(this.origins.get(id).choice, data, document);
+          else {
+            const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
+            literal = literalOf(value, form, placeholder);
+          }
           if (!literal) {
             failure = refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet hold the value of the constant $${constant.name} in recognition`,
               { document, ...(constant.at ? { line: constant.at[0], column: constant.at[1] } : {}) }));
