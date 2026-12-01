@@ -10,6 +10,8 @@ export declare const TARGET_METHODS: Set<string>;
  * of the bridge.
  */
 export declare const NATIVE_FAILS = "native50:fails";
+/** The bridge's natives that the record check admits only in its documents. */
+export declare const BRIDGE_NATIVES: Set<string>;
 export declare const METHODS: Set<string>;
 /**
  * Structural signatures do not read operand types or stage bindings (engine §9).

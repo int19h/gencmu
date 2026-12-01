@@ -277,6 +277,7 @@ export declare class Item {
     strict: boolean;
     restores: boolean;
     queued: boolean;
+    status50: number;
     /**
      * @param {Production} production
      * @param {number} dot
@@ -434,11 +435,12 @@ export type Advanced = {
     slots: Captured;
     tagId: number;
     obligations?: any[];
+    status50?: number;
 };
 /**
  * An item advanced: its new dot, its captured parts, and its tags if it is
  * complete, or -1.
- * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[]}} Advanced
+ * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number}} Advanced
  */
 /**
  * A symbol as the diagnostics write it: its name, followed by its test if
@@ -484,6 +486,7 @@ export type StepScope = {
     prefix?: number;
     observation: CloseObservation | null;
     obligations?: any[];
+    status50?: number;
 };
 /** @implements {Scope} */
 declare class ChartScope implements Scope {
@@ -507,6 +510,9 @@ declare class ChartScope implements Scope {
     /** @type {NonNullable<Captured>[] | null} every captured part by its index, once many are read */
     parts: NonNullable<Captured>[] | null;
     searched: number;
+    status50: number;
+    /** @type {string | null} */
+    ownStatus50: string | null;
     /**
      * @param {ParseContext} context
      * @param {Production} production
@@ -524,6 +530,13 @@ declare class ChartScope implements Scope {
      * @returns {TagSet | Halt}
      */
     constituent(): TagSet | Halt;
+    /**
+     * The tags of a format 50 production with a value status keep only the
+     * status that it gives itself, not those of the children that it copies.
+     * @param {TagSet} tags
+     * @returns {TagSet}
+     */
+    ownTags(tags: TagSet): TagSet;
     /**
      * @param {string} name
      * @returns {SpanValue}
@@ -610,4 +623,20 @@ export declare function skippedProductions(chart: Chart, position: number, selec
  * @returns {boolean}
  */
 export declare function inputConditionsHold(conditions: import("./types.js").Condition[], tokens: Token[], sourceText: string[], unicode: import("./unicode.js").UnicodeTable): boolean;
+export type ValueStatus = {
+    kind: "equal";
+} | {
+    kind: "differs";
+    value: string;
+    supplier: string;
+} | {
+    kind: "fails";
+    error: Error;
+} | {
+    kind: "absent";
+    supplier: string;
+} | {
+    kind: "none";
+    supplier: string;
+};
 export {};

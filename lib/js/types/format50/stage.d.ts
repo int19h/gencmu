@@ -76,6 +76,14 @@ export declare class Stage50 {
     }>;
     /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
     interfaceOf: ((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null;
+    /** @type {Map<string, {shown: string, document?: string, at?: any}>} each early read of a value, by its name */
+    reads50: Map<string, {
+        shown: string;
+        document?: string;
+        at?: any;
+    }>;
+    /** @type {Map<string, string>} each supplier of a value status, by its name */
+    suppliers50: Map<string, string>;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
     probe: any;
     instanceNames: {

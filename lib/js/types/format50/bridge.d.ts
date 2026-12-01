@@ -25,6 +25,10 @@ export declare function bridgeDocument(dom: any, path: string, origins: any, hid
 export type StageContext = {
     evaluator: StaticEvaluator;
     siteOf: (record: any) => import("./versions.js").VersionSite | null;
+    defaults?: {
+        gates: any[];
+        form: string;
+    }[];
 };
 export type HiddenKeys = {
     demanded: Set<string>;
@@ -32,11 +36,6 @@ export type HiddenKeys = {
     domains: Map<string, any[]>;
     roots: Map<string, Set<string>>;
 };
-/**
- * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null}} StageContext
- * The stitched stage that a document is lowered in (docs/engine.md, "Static evaluation"):
- * its one static evaluator, and the version of each constant record.
- */
 /**
  * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
  * The keys that are not visible and that recognizer tests read, with the
@@ -61,6 +60,8 @@ export declare class Bridge {
     hidden: HiddenKeys;
     /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
     forestRootRule: string | undefined;
+    /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
+    rootValueReads: string[] | undefined;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
     /** @type {Set<string>} the compound labels of the rule being lowered */
@@ -108,6 +109,23 @@ export declare class Bridge {
         term: string | null;
         template?: string;
     }[];
+    /** @type {{rule: string, copy: any, choice: any, sole: string | null, wrap: boolean, symbols: string[]}[]} the value status of each alternative, which the loader gives the rules that an early read reaches */
+    valueStatuses: {
+        rule: string;
+        copy: any;
+        choice: any;
+        sole: string | null;
+        wrap: boolean;
+        symbols: string[];
+    }[];
+    /** @type {Map<string, {shown: string, document: string, at: any}>} each early or stored read of a value, by its name */
+    reads50: Map<string, {
+        shown: string;
+        document: string;
+        at: any;
+    }>;
+    /** @type {Map<string, string>} each supplier of a value status, by its name */
+    suppliers50: Map<string, string>;
     /** @type {string | undefined} the template being lowered */
     currentTemplate: string | undefined;
     /** @type {WeakSet<object>} the reads handed to the recognizer that have a row of the table */
@@ -198,6 +216,20 @@ export declare class Bridge {
             template?: string;
             document: any;
         }[];
+        valueStatuses: {
+            rule: string;
+            copy: any;
+            choice: any;
+            sole: string | null;
+            wrap: boolean;
+            symbols: string[];
+        }[];
+        reads50: Map<string, {
+            shown: string;
+            document: string;
+            at: any;
+        }>;
+        suppliers50: Map<string, string>;
         instances50: any[];
     };
     /** The static evaluator of the stitched stage. */
@@ -255,6 +287,20 @@ export declare class Bridge {
             template?: string;
             document: any;
         }[];
+        valueStatuses: {
+            rule: string;
+            copy: any;
+            choice: any;
+            sole: string | null;
+            wrap: boolean;
+            symbols: string[];
+        }[];
+        reads50: Map<string, {
+            shown: string;
+            document: string;
+            at: any;
+        }>;
+        suppliers50: Map<string, string>;
         instances50: any[];
     };
     /** @param {any} value */
@@ -603,6 +649,60 @@ export declare class Bridge {
      * @param {any} at
      */
     noteValueRead(receiver: any, at: any): undefined;
+    /**
+     * Names a read of a value, which its diagnostic names.
+     * @param {string} shown
+     * @param {any} at
+     * @returns {string}
+     */
+    valueRead(shown: string, at: any): string;
+    /**
+     * Names a supplier of a value status.
+     * @param {string} text
+     * @returns {string}
+     */
+    valueSupplier(text: string): string;
+    /**
+     * The value status of an alternative (methods.js, NATIVE_VALUE_STATUS):
+     * the term of the effective writer of value, from the last entry of its
+     * terms back, then its primary or its sole symbol, then the stage
+     * defaults. An erased rule has the empty string. A writer that the
+     * recognizer cannot compute gives no status, and a read of it refuses
+     * where it runs.
+     * @param {any} rule
+     * @param {any} alternative
+     * @param {string | null} primary the capture of the primary
+     * @param {string | null} sole the capture of the sole symbol
+     * @param {string} supplier
+     * @returns {any}
+     */
+    valueChoice(rule: any, alternative: any, primary: string | null, sole: string | null, supplier: string): any;
+    /**
+     * The value status of the entries of a bag up to an index, from the last
+     * back: the status of the effective writer of value, guarded where its
+     * entry has a guard, or the status of the layer below.
+     * @param {any[]} entries
+     * @param {number} index
+     * @param {() => any} bottom the status of the layer below
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    valueLayers(entries: any[], index: number, bottom: () => any, status: (mode: string, operand?: any) => any): any;
+    /**
+     * The status of a written value: the input join of the node is equal,
+     * and a string that the recognizer computes is compared at completion.
+     * @param {any} value
+     * @param {(mode: string, operand?: any) => any} status
+     */
+    storedStatus(value: any, status: (mode: string, operand?: any) => any): any;
+    /**
+     * The status of a splat where it can give value, or undefined where it
+     * surely gives none: a bag whose entries write no value, or a selection
+     * by a written mask without value.
+     * @param {any} value
+     * @param {(mode: string, operand?: any) => any} status
+     */
+    splatStatus(value: any, status: (mode: string, operand?: any) => any): any;
     /**
      * The kind of a receiver of a read (observations.js).
      * @param {any} receiver

@@ -4878,6 +4878,33 @@
     return true;
   }
 
+  /**
+   * @internal The value of a rule node that a value test of a pattern atom
+   * cannot read: its stored value differs from the join of its input, or has
+   * no form here (docs/engine.md, "Recognition reads of a rule value"). A
+   * test that reads it poisons its bit, and a reader of the bit fails.
+   */
+  class UnreadValue {
+    /** @param {(test: any) => Error} error the error of a test that reads the value */
+    constructor(error) {
+      this.error = error;
+    }
+  }
+
+  /**
+   * Whether a local node test reads the value of a node that it cannot read.
+   * @param {any} pattern
+   * @param {any} value
+   * @returns {boolean}
+   */
+  function readsUnread(pattern, value) {
+    if (!(value instanceof UnreadValue)) return false;
+    if (pattern.union || pattern.intersection) return (pattern.union ?? pattern.intersection).some((/** @type {any} */ p) => readsUnread(p, value));
+    if (pattern.difference) return pattern.difference.some((/** @type {any} */ p) => readsUnread(p, value));
+    if (pattern.test) return pattern.test !== "tags" || readsUnread(pattern.expr, value);
+    return false;
+  }
+
   /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
   function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value) {
     if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
@@ -5034,10 +5061,11 @@
       /** @type {any[]} */ this.states = [];
       /** @type {Map<string,number>} */ this.stateIds = new Map();
       /** @type {Map<string,number>} */ this.transitions = new Map();
+      /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
       this.nodeTags = roots.some(machineReadsNodeTags);
       this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
       roots.forEach(n => this.compile(n));
-      this.empty = this.intern({count:0, first:0n,last:0n,any:0n, relations:this.machines.map(m => m.epsilon)});
+      this.empty = this.intern({count:0, first:0n,last:0n,any:0n, poison:0n, relations:this.machines.map(m => m.epsilon)});
       // A seal contributes one nameless child even over an empty interval.
       this.seal = this.nodeState(0n,false);
     }
@@ -5046,6 +5074,8 @@
       const key = JSON.stringify(patternKey(n));
       const old = this.ids.get(key); if (old !== undefined) return old;
       const p = {...n};
+      // The predicate keeps the written place of its atom.
+      copyPatternLocation(n, p);
       if (n.path) p.child = this.compile(n.pattern);
       for (const k of ['union','intersection','difference']) if (n[k]) p.operands = n[k].map((/** @type {any} */ x) => this.compile(x));
       if (n.children) { const m = this.sequence(n.children); p.machine = this.machines.length; this.machines.push(m); }
@@ -5080,7 +5110,7 @@
     }
     /** @param {any} s @returns {number} */
     intern(s) {
-      const key = `${s.count}/${s.first}/${s.last}/${s.any}/${s.relations.map((/** @type {bigint[]} */ r) => r.join(',')).join(';')}/${s.bits??''}/${s.empty??''}`;
+      const key = `${s.count}/${s.first}/${s.last}/${s.any}/${s.relations.map((/** @type {bigint[]} */ r) => r.join(',')).join(';')}/${s.bits??''}/${s.empty??''}/${s.poison ?? 0n}/${s.own ?? ''}`;
       const old=this.stateIds.get(key);if(old!==undefined)return old;
       if (hooks.work) countWork(hooks.work, "structuralStates");
       const id=this.states.length;this.states.push(s);this.stateIds.set(key,id);return id;
@@ -5094,12 +5124,13 @@
       const key=`c${left},${right}`;const old=this.transitions.get(key);if(old!==undefined)return old;
       const a=this.states[left],b=this.states[right];
       const id=this.intern({count:Math.min(2,a.count+b.count),first:a.count?a.first:b.first,last:b.count?b.last:a.last,any:a.any|b.any,
+        poison:(a.poison ?? 0n)|(b.poison ?? 0n),error:a.error ?? b.error,
         relations:a.relations.map((/** @type {bigint[]} */ r,/** @type {number} */ i) => this.compose(r,b.relations[i]))});
       if (hooks.work) countWork(hooks.work, "structuralTransitions");
       this.transitions.set(key,id);return id;
     }
-    /** @param {bigint} bits @param {boolean} empty @returns {number} */
-    nodeState(bits,empty) {
+    /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
+    nodeState(bits,empty,poison=0n,error=undefined) {
       const relations=this.machines.map(m => {
         const move=Array.from({length:m.size},() => 0n);
         m.edges.forEach((/** @type {any} */ e) => { if(e.predicate!==null&&(e.predicate===-1||(bits&(1n<<BigInt(e.predicate)))))move[e.from]|=1n<<BigInt(e.to); });
@@ -5108,17 +5139,32 @@
       // A node state retains its own bits even when empty. Its sequence
       // contribution is empty in that case, so captures retain root names.
       const zero=this.states[this.empty];
-      return this.intern({bits,empty,count:empty?0:1,first:empty?0n:bits,last:empty?0n:bits,any:empty?0n:bits,relations:empty?zero.relations:relations});
+      // A poisoned bit of the node poisons every reader of the sequence
+      // that holds it.
+      return this.intern({bits,empty,count:empty?0:1,first:empty?0n:bits,last:empty?0n:bits,any:empty?0n:bits,relations:empty?zero.relations:relations,
+        poison,own:poison,...(poison ? {error} : {})});
     }
     /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
     node(name,children,leaf=null,tags=new Set(),value=leaf?.value) {
-      const key=`n${name}/${children}/${JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
+      const unread = value instanceof UnreadValue ? value : null;
+      const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
       const old=this.transitions.get(key);if(old!==undefined)return old;
       const s=this.states[children];let bits=0n;
+      // The bits that a value test of an unread value poisons, and the bits
+      // of the sequence below that are poisoned, which the predicates above
+      // them read.
+      let poison=0n;
+      /** @type {Error | undefined} */
+      let error=s.error;
+      const below=s.poison ?? 0n;
       this.predicates.forEach((p,i) => {
         const bit=1n<<BigInt(i);let holds=false;
         if (p.name) holds=name===p.name;
         else if(p.terminal) holds=!!leaf && (p.terminal==='_' || leaf.terminal===p.terminal);
+        else if(p.test && unread && readsUnread(p,unread)) {
+          poison|=bit;
+          error??=unread.error(p);
+        }
         else if(p.test) holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value);
         else if(p.any || p.children) holds=p.any ? name!==null || leaf!==null : true;
         else if(p.path) {
@@ -5131,19 +5177,40 @@
         if (p.children) {
           const m=this.machines[p.machine];
           holds=holds&&!!(s.relations[p.machine][m.start]&(1n<<BigInt(m.end)));
+          // A machine over children with a poisoned bit reads that bit.
+          if (below) poison|=bit;
         }
-        if ((p.name||p.terminal||p.test||p.any||p.children)&&!p.exact&&s.count===1) holds=holds||!!(s.first&bit);
+        if (p.path && (below & (1n<<BigInt(p.child)))) poison|=bit;
+        if ((p.union||p.intersection||p.difference) && p.operands.some((/** @type {number} */ j) => poison & (1n<<BigInt(j)))) poison|=bit;
+        if ((p.name||p.terminal||p.test||p.any||p.children)&&!p.exact&&s.count===1) {
+          holds=holds||!!(s.first&bit);
+          if (below & bit) poison|=bit;
+        }
         if(holds)bits|=bit;
       });
-      const id=this.nodeState(bits,!leaf&&s.count===0);
+      const id=this.nodeState(bits,!leaf&&s.count===0,poison,poison ? error : undefined);
       if (hooks.work) countWork(hooks.work, "structuralTransitions");
       this.transitions.set(key,id);return id;
+    }
+    /**
+     * The name of an unread value in the keys of the states.
+     * @param {UnreadValue} value
+     * @returns {number}
+     */
+    unread(value) {
+      this.unreadValues ??= new Map();
+      let id = this.unreadValues.get(value);
+      if (id === undefined) this.unreadValues.set(value, id = this.unreadValues.size);
+      return id;
     }
     /** @param {number} state @param {any} pattern @returns {boolean} */
     matches(state,pattern) {
       const id=this.ids.get(JSON.stringify(patternKey(pattern)));
       if(id===undefined)throw new Error('undemanded structural pattern');
-      return !!((this.states[state].bits ?? 0n)&(1n<<BigInt(id)));
+      const found=this.states[state];
+      // A reader of a poisoned bit fails with the error of its value test.
+      if ((found.own ?? 0n) & (1n<<BigInt(id))) throw found.error;
+      return !!((found.bits ?? 0n)&(1n<<BigInt(id)));
     }
   }
 
@@ -5688,6 +5755,71 @@
    */
   const NATIVE_FAILS = "native50:fails";
 
+  /**
+   * @internal The value status of a completed item of the format 50 bridge:
+   * whether the stored value of the node equals the join of the original
+   * input values of its window (docs/engine.md, "Recognition reads of a rule
+   * value"). Its receiver is the empty set. Its arguments are the mode, the
+   * operand of the mode, and the supplier that a message names. The modes
+   * are "string", which compares a string term, "inherit", which compares
+   * the stored value of a captured child, "children", which reads the running
+   * status of the children, "erased", and "none". The term gives one status
+   * fact, and the completed item keeps only its own one. The record check
+   * admits it only in a document of the bridge.
+   */
+  const NATIVE_VALUE_STATUS = "native50:value-status";
+
+  /**
+   * @internal An early read of the value of a node in a condition or a test:
+   * the join of the input values of its window where its status is equal,
+   * and the diagnostic of the read otherwise. Its receiver is the node, and
+   * its argument names the read. The record check admits it only in a
+   * document of the bridge.
+   */
+  const NATIVE_EARLY_VALUE = "native50:early-value";
+
+  /**
+   * @internal The stored value of a node, which a term of the bridge reads to
+   * compute a payload or a status: the join of the input values where its
+   * status is equal, and the stored string otherwise. Its receiver is the
+   * node, and its argument names the read. The record check admits it only
+   * in a document of the bridge.
+   */
+  const NATIVE_STORED_VALUE = "native50:stored-value";
+
+  /**
+   * @internal The condition of the bridge that a read of the value of the
+   * roots of a forest checks first: it holds where no root of its receiver,
+   * a tag term, has a value status that is not equal, and fails at the read
+   * otherwise. Its argument names the read. The record check admits it only
+   * in a document of the bridge.
+   */
+  const NATIVE_VALUE_EQUAL = "native50:value-equal";
+
+  /**
+   * @internal The read of each value test of the format 50 bridge on a rule,
+   * by its record, which a diagnostic of the test names.
+   * @type {WeakMap<object, string>}
+   */
+  const VALUE_TEST_READS = new WeakMap();
+
+  /** @internal The prefix of the value status facts of the format 50 bridge. */
+  const STATUS_FACT = `${PRIVATE_TAG}status:`;
+
+  /** @internal The status fact of a node whose stored value equals its input join. */
+  const EQUAL_STATUS = `${STATUS_FACT}equal`;
+
+  /**
+   * @internal Whether a tag is a value status fact.
+   * @param {string} tag
+   */
+  function isStatusFact(tag) {
+    return tag.startsWith(STATUS_FACT);
+  }
+
+  /** The bridge's natives that the record check admits only in its documents. */
+  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL]);
+
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
   /**
@@ -5717,6 +5849,13 @@
     }
     if (name === NATIVE_FAILS) {
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_VALUE_STATUS) {
+      return object(receiver) && Array.isArray(args) && args.length === 3 && typeof args[0]?.string === "string" && object(args[1]) &&
+        typeof args[2]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL) {
+      return object(receiver) && Array.isArray(args) && args.length === 1 && typeof args[0]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
     }
     if (name === NATIVE_KEYS) {
       const mode = args?.[0]?.string;
@@ -5766,7 +5905,7 @@
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN || name === NATIVE_FAILS) return null;
+    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
     const span = type === "span";
     const string = type === "string" || type === "any" || span;
@@ -5818,10 +5957,10 @@
   function methodType(name) {
     if (name === "parse" || name === "error-free") return "forest";
     if (SPAN_METHODS.has(name)) return "span";
-    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS) return "condition";
+    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
     if (name === "emitted") return "emitted";
     if (name === "split" || name === "ngrams") return "strings";
-    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS) return "tags";
+    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS) return "tags";
     return "string";
   }
 
@@ -5834,6 +5973,39 @@
       receiver = receiver.receiver;
     }
     return receiver?.method === "without-elision" || receiver?.method === "without-elision-except";
+  }
+
+  // ---- format50/refusals.js
+  // The precise refusals of format 50: errors for a valid form that the
+  // engine cannot yet load or run. Each one carries a mark of its kind, so a
+  // test or a tool tells a refusal from another error by the mark, never by
+  // the text of its message. A copy of an error with a new location keeps the
+  // mark through its cause.
+
+  /** @type {WeakSet<Error>} */
+  const marked = new WeakSet();
+
+  /**
+   * Marks an error as a precise refusal of a valid form.
+   * @template {Error} E
+   * @param {E} error
+   * @returns {E}
+   */
+  function refusal(error) {
+    marked.add(error);
+    return error;
+  }
+
+  /**
+   * Whether an error, or an error that it copies, is a precise refusal.
+   * @param {unknown} error
+   * @returns {boolean}
+   */
+  function isRefusal(error) {
+    for (let current = error; current instanceof Error; current = /** @type {any} */ (current).cause) {
+      if (marked.has(current)) return true;
+    }
+    return false;
   }
 
   // ---- tokens.js
@@ -6495,8 +6667,7 @@
   /**
    * @internal Runs a step that builds a grammar of the format 50 bridge. Only
    * inside it does the record check admit the bridge's own forms: the methods
-   * NATIVE_PAYLOAD, NATIVE_KEYS, NATIVE_VISIBLE and NATIVE_JOIN, and the
-   * private facts of the namespace PRIVATE_TAG as tags (methods.js). This
+   * of BRIDGE_NATIVES, and the private facts of the namespace PRIVATE_TAG as tags (methods.js). This
    * holds also in the documents that template expansion builds. Loading is
    * synchronous, so no format 49 load runs inside it.
    * @template T
@@ -6955,7 +7126,7 @@
         else if ("capture" in value) { if (typeof value.capture !== "string" || value.capture !== "" && !CAPTURE_NAME.test(value.capture)) return "a malformed capture reference"; }
         else if ("method" in value) {
           // A native method of the bridge is no method of a written document.
-          if ((value.method === NATIVE_PAYLOAD || value.method === NATIVE_VISIBLE || value.method === NATIVE_KEYS || value.method === NATIVE_JOIN || value.method === NATIVE_FAILS) && nativeDepth === 0) return `unknown method ${value.method}`;
+          if (BRIDGE_NATIVES.has(value.method) && nativeDepth === 0) return `unknown method ${value.method}`;
           if (["classify","ngrams"].includes(value.method) && Array.isArray(value.args) && value.args.some(hasUnresolved)) return "a parameter cannot replace a classifier name or integer argument";
           if (!Array.isArray(value.args) || !object(value.receiver) || (!task.recipe && (value.method === "verbatim-text" || value.method === "emitted")) || (!task.query && QUERY_METHODS.has(value.method) && !["parse","error-free"].includes(value.method))) return "a malformed method";
           push("method-shape", value, depth, { recipe: task.recipe });
@@ -10982,6 +11153,7 @@
 
 
 
+
   /**
    * @import { Condition, ConstantTerm, DomAlternative, DomClassifier, DomEntry, DomConstant, DomImplication, DomRule, Emission, ErrorLocation, Expr, GrammarDom, Gate, LoweredGrammar, Production, Resolution, SymbolTest, TagSet, Term, TermValue, TestOp } from "./types.js"
    * @import { TermType } from "./dom.js"
@@ -11897,6 +12069,9 @@
         } else {
           const value = /** @type {{string: string}} */ (this.evaluateClosed(path, /** @type {Term} */ (test.value), [at.line ?? 0, at.column ?? 0]));
           found = { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
+          // A value test of the format 50 bridge on a rule names its read.
+          const read = VALUE_TEST_READS.get(test);
+          if (read !== undefined) /** @type {any} */ (found).read50 = read;
         }
         if (test.expr && "test" in test.expr) {
           const inner = this.symbolTest(test.expr,path,at);
@@ -12457,6 +12632,14 @@
       /** @type {Production} */
       const production = { ...fields, captureAt, captureSlot, conditionsAt, id: this.productions.length };
       production.logicalSource = this.source;
+      // A format 50 production with a value status keeps only its own one,
+      // and one that joins the values of its children keeps their running
+      // status (earley.js, valueStatus).
+      const statuses = valueStatuses(fields.tags);
+      if (statuses.length) {
+        Object.assign(production, { status50: true, valueSupplier50: statuses[0].args[2].string,
+          ...(statuses.some(status => status.args[0].string === "children") ? { valueChildren50: true } : {}) });
+      }
       if (this.grammar.ranked.groups.length) {
         const source = this.source;
         Object.assign(production, {source, writtenExpression: fields.helper ? this.helperExpressions.get(fields.lhs) : source?.expr});
@@ -12611,6 +12794,16 @@
           }
           const items = helperItems;
           if (single && captures.length === 0) captures.push({name:"\u0000child",index:/** @type {number} */ (inherited)});
+          // The helper of a format 50 production that joins the values of
+          // its children gives the status of its own children, which the
+          // production joins in turn.
+          const joining = valueStatuses(alternative.tags).find(status => status.args[0].string === "children");
+          /** @type {any} */
+          let helperTags = single ? { method: "tags", receiver: { capture: captures[0].name }, args: [] } : null;
+          if (joining) {
+            const status = { method: NATIVE_VALUE_STATUS, receiver: { emptySet: true }, args: [{ string: "children" }, { emptySet: true }, joining.args[2]] };
+            helperTags = helperTags ? { union: [helperTags, status] } : status;
+          }
           this.addProduction({
             lhs: helper.name,
             rhs: sequence.map((item) => item.symbol),
@@ -12623,7 +12816,7 @@
             captures,
             ...(compounds.length ? { compounds, ...compoundPieces(compounds) } : {}),
             conditions: [],
-            tags: single ? { method: "tags", receiver: { capture: captures[0].name }, args: [] } : null,
+            tags: helperTags,
             emit: null,
             erased: false,
             ...(ranked ? {rankedGroup:ranked.group,rankedOption:ranked.option} : {}),
@@ -13154,6 +13347,32 @@
     return termVariables(condition);
   }
 
+  /**
+   * The value status terms of the format 50 bridge in a tag term
+   * (methods.js, NATIVE_VALUE_STATUS).
+   * @param {any} term
+   * @returns {any[]}
+   */
+  function valueStatuses(term) {
+    /** @type {any[]} */
+    const found = [];
+    const stack = [term];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if (node.method === NATIVE_VALUE_STATUS) {
+        found.push(node);
+        continue;
+      }
+      for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
+    }
+    return found;
+  }
+
   // ---- earley.js
 
 
@@ -13162,6 +13381,8 @@
 
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
+
+
 
 
 
@@ -13352,7 +13573,7 @@
     const machine=context.patterns;
     if(!machine)return item.structure;
     const production=item.production;
-    if(production.erased)return machine.node(production.helper ? null : production.lhs,item.prefix,null,context.interner.get(item.tagId),machine.nodeValues ? patternValue(context,item.origin,item.end) : undefined);
+    if(production.erased)return machine.node(production.helper ? null : production.lhs,item.prefix,null,context.interner.get(item.tagId),machine.nodeValues ? nodeValueOf(context,context.interner.get(item.tagId),item.origin,item.end) : undefined);
     return production.helper ? machine.node(null,item.structure) : item.structure;
   }
 
@@ -13769,6 +13990,10 @@
       this.strict = false;
       this.restores = false;
       this.queued = true;
+      // The running value status of the children of a format 50 production
+      // that joins the values of its children (valueStatus): 0 where the
+      // children so far give the join of their input.
+      this.status50 = 0;
     }
     get complete() {
       return this.dot === this.production.rhs.length;
@@ -14351,8 +14576,8 @@
     // Adds the item `previous` makes advanced over `child`, or over the token
     // before the set when `child` is null; a prediction when both are null.
     // `strict` says whether the step that makes it is strict (engine §7.4).
-    /** @type {(set: ChartSet, production: Production, dot: number, origin: number, slots: Captured, previous: Item | null, child: Item | null, tagId: number, strict?: boolean, obligations?: any[]) => void} */
-    const add = (set, production, dot, origin, slots, previous, child, tagId, strict = false, obligations = []) => {
+    /** @type {(set: ChartSet, production: Production, dot: number, origin: number, slots: Captured, previous: Item | null, child: Item | null, tagId: number, strict?: boolean, obligations?: any[], status50?: number) => void} */
+    const add = (set, production, dot, origin, slots, previous, child, tagId, strict = false, obligations = [], status50 = 0) => {
       // A strict item never completes (engine §7.4).
       if (strict && dot === production.rhs.length) return;
       const fail = (/** @type {any} */ literal, /** @type {number} */ at, /** @type {import("./boundary-annotations.js").BoundarySource|undefined} */ annotation) => boundaryFailures.push({literal,at,end:set.position,annotation});
@@ -14365,15 +14590,17 @@
             fail(literal,edge === "start" ? origin : set.position,bounded?.annotations[edge].get(literal.bit));
           })) return;
       const projected = structuralStep(context, production, dot, previous, child, set.position);
-      if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? patternValue(context,origin,set.position) : undefined);
+      if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
       // Local clauses already ran against structuralStep's working view (§4.1).
       if (context.patterns && production.erased && dot === production.rhs.length) {
-        projected.structure = production.helper ? context.patterns.seal : context.patterns.node(production.lhs,context.patterns.seal,null,context.interner.get(tagId),context.patterns.nodeValues ? patternValue(context,origin,set.position) : undefined);
+        projected.structure = production.helper ? context.patterns.seal : context.patterns.node(production.lhs,context.patterns.seal,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
       }
       const tree = context.trees ? treeStep(context,production,dot,previous,child,set.position,true) : null;
       const close = closeStep(context,production,dot,origin,previous,child,set.position);
       const summary = familyStep(context, family, members, production, dot, origin, previous, child, set.position, close);
       let key = itemKey((production.id * dots + dot) * width + origin - start, slots);
+      // Two prefixes whose children give different stored values stay apart.
+      if (status50) key += `/v${status50}`;
       if (tree) key += `/t${tree.treePrefix}/${tree.treeIdentity}`;
       if (production.closeRequested || production.treeRequested) key = `${key}/observed${Number(production.closeRequested) | (production.treeRequested ? 2 : 0)}`;
       if (production.lexicalFrame) key = `${key}/f${production.lexicalFrame.id}`;
@@ -14462,6 +14689,7 @@
         trace.events.push({ kind, production, dot, origin });
       }
       item.tagId = tagId;
+      item.status50 = status50;
       set.items.push(item);
       set.index.set(key, item);
       set.queue.push(item);
@@ -14692,8 +14920,11 @@
         slots = captureAfter(context, slots, captureIndex, from, to, tags, structure, observation, identity, piece);
       }
       if (hooks.work) countWork(hooks.work, "captureLookups");
+      // A format 50 production that joins the values of its children keeps
+      // the running status of their stored values.
+      const status50 = /** @type {any} */ (production).valueChildren50 ? runningStatus(context, item, from, to, child) : item.status50;
       /** @type {StepScope} */
-      const step = { scope: null, ...structuralStep(context, production, item.dot + 1, item, child, to), observation: closeStep(context,production,item.dot+1,item.origin,item,child,to)?.observation ?? null };
+      const step = { scope: null, status50, ...structuralStep(context, production, item.dot + 1, item, child, to), observation: closeStep(context,production,item.dot+1,item.origin,item,child,to)?.observation ?? null };
       if(context.trees)step.tree=treeStep(context,production,item.dot+1,item,child,to);
       if (item.dot + 1 === production.rhs.length && fault("order:tags", "advance")) {
         if (completeTags(context, production, slots, item.origin, to, step) === HALT) {
@@ -14730,7 +14961,7 @@
         }
       }
       if (step.scope?.invalidRestoration) return null;
-      return { dot: item.dot + 1, slots, tagId: value, obligations:step.obligations };
+      return { dot: item.dot + 1, slots, tagId: value, obligations:step.obligations, status50: step.status50 ?? 0 };
     };
 
     // Whether a symbol after an item's next symbol can read (engine §7.4).
@@ -14824,14 +15055,14 @@
             const current = /** @type {Item} */ (entry);
             if (kind === PREDICT) predictIndex++;
             else if (kind === EMPTIES) {
-              if (value) add(set, current.production, value.dot, current.origin, value.slots, current, waiting[next], value.tagId, current.strict, value.obligations);
+              if (value) add(set, current.production, value.dot, current.origin, value.slots, current, waiting[next], value.tagId, current.strict, value.obligations, value.status50);
               next++;
             } else if (kind === TERMINAL) {
-              if (value) add(setAt(at + 1), current.production, value.dot, current.origin, value.slots, current, null, value.tagId, strictly, value.obligations);
+              if (value) add(setAt(at + 1), current.production, value.dot, current.origin, value.slots, current, null, value.tagId, strictly, value.obligations, value.status50);
               kind = NEXT;
             } else {
               const waiter = waiting[next];
-              if (value) add(set, waiter.production, value.dot, waiter.origin, value.slots, waiter, current, value.tagId, current.origin === at && waiter.strict, value.obligations);
+              if (value) add(set, waiter.production, value.dot, waiter.origin, value.slots, waiter, current, value.tagId, current.origin === at && waiter.strict, value.obligations, value.status50);
               next++;
             }
           }
@@ -14954,7 +15185,7 @@
                   const advanced = advance(current, at, at, done);
                   if (advanced === HALT) break pausing;
                   if (advanced) {
-                    add(set, current.production, advanced.dot, current.origin, advanced.slots, current, done, advanced.tagId, current.strict, advanced.obligations);
+                    add(set, current.production, advanced.dot, current.origin, advanced.slots, current, done, advanced.tagId, current.strict, advanced.obligations, advanced.status50);
                   }
                 }
                 break;
@@ -14963,7 +15194,7 @@
                 const advanced = advance(current, at, at + 1, null);
                 if (advanced === HALT) break pausing;
                 if (advanced) {
-                  add(setAt(at + 1), current.production, advanced.dot, current.origin, advanced.slots, current, null, advanced.tagId, strictly, advanced.obligations);
+                  add(setAt(at + 1), current.production, advanced.dot, current.origin, advanced.slots, current, null, advanced.tagId, strictly, advanced.obligations, advanced.status50);
                 }
                 break;
               }
@@ -14978,7 +15209,7 @@
                   const advanced = advance(waiter, current.origin, at, current);
                   if (advanced === HALT) break pausing;
                   if (advanced) {
-                    add(set, waiter.production, advanced.dot, waiter.origin, advanced.slots, waiter, current, advanced.tagId, empty && waiter.strict, advanced.obligations);
+                    add(set, waiter.production, advanced.dot, waiter.origin, advanced.slots, waiter, current, advanced.tagId, empty && waiter.strict, advanced.obligations, advanced.status50);
                   }
                 }
                 break;
@@ -15009,7 +15240,7 @@
   /**
    * An item advanced: its new dot, its captured parts, and its tags if it is
    * complete, or -1.
-   * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[]}} Advanced
+   * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number}} Advanced
    */
 
   /**
@@ -15140,6 +15371,10 @@
    */
   function symbolTestHolds(context, test, from, to, child) {
     const recon = context.recon;
+    // A value test of format 50 on a rule reads its stored value, which must
+    // equal the join of its input (docs/engine.md, "Recognition reads of a
+    // rule value").
+    if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
     if (child === null) {
       const synthetic = context.synthetic !== null && context.synthetic[from];
       if (synthetic && fault("F11", "test")) return true;
@@ -15457,6 +15692,7 @@
       if (at !== readyAt) continue;
       const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
       scope.treeIdentity = step.tree?.treeIdentity;
+      scope.status50 = step.status50 ?? 0;
       const atom = firstBoundaryAtom(condition);
       const held = atom ? boundaryCondition(scope.observing,condition,scope,atom,step,conditions[index].wholeBoundary !== false) : restorationStep(() => holds(scope.observing, condition, scope), () => false);
       if (held === HALT) return pause((/** @type {boolean} */ value) => value && !scope.invalidRestoration ? failedFrom(context, production, conditions, index + 1, readyAt, slots, origin, end, step) : condition);
@@ -15478,6 +15714,7 @@
   function completeTags(context, production, slots, origin, end, step) {
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.treeIdentity = step.tree?.treeIdentity;
+    scope.status50 = step.status50 ?? 0;
     const tags = restorationStep(() => scope.constituent(), () => tagSet());
     if (tags === HALT) return pause((/** @type {TagSet} */ value) => context.interner.intern(value));
     return context.interner.intern(tags);
@@ -15488,7 +15725,7 @@
    * between its conditions and its tag term, so that the tag term runs at
    * most once in the step. This saves time only: how many times a step
    * evaluates its tag term is not observable (engine §4).
-   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[]}} StepScope
+   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number}} StepScope
    */
 
   /** @type {WeakMap<Production, Map<string, number>>} */
@@ -15546,6 +15783,11 @@
       this.parts = null;
       // The steps that searches for single parts took.
       this.searched = 0;
+      // The running value status of the children, and the status fact that
+      // the tag term of a format 50 production gives itself.
+      this.status50 = 0;
+      /** @type {string | null} */
+      this.ownStatus50 = null;
     }
     /**
      * The constituent's tags, from its production's tag term, evaluated at
@@ -15558,8 +15800,18 @@
       const term = this.production.tags;
       if (!term) return (this.tagSet = tagSet());
       const value = evaluate(this.observing, term, this);
-      if (value === HALT) return pause((/** @type {TermValue} */ found) => (this.tagSet = asSet(found)));
-      return (this.tagSet = asSet(value));
+      if (value === HALT) return pause((/** @type {TermValue} */ found) => (this.tagSet = this.ownTags(asSet(found))));
+      return (this.tagSet = this.ownTags(asSet(value)));
+    }
+    /**
+     * The tags of a format 50 production with a value status keep only the
+     * status that it gives itself, not those of the children that it copies.
+     * @param {TagSet} tags
+     * @returns {TagSet}
+     */
+    ownTags(tags) {
+      if (!(/** @type {any} */ (this.production).status50)) return tags;
+      return tagSet([...tags].filter(tag => !isStatusFact(tag) || tag === this.ownStatus50));
     }
     /**
      * @internal A compound binding of format 50 (engine §3.5): its window runs from
@@ -16049,6 +16301,17 @@
           const where = observe(context, spanOf(context, receiver, scope), scope, term.method);
           return { string: where.context.tokens.slice(where.start, where.end).map(token => token[/** @type {"value" | "image"} */ (term.method)]).join("") };
         }
+        case NATIVE_VALUE_STATUS: {
+          const status = valueStatus(context, term, /** @type {ChartScope} */ (scope));
+          /** @type {any} */ (scope).ownStatus50 = status;
+          return { set: tagSet([status]) };
+        }
+        case NATIVE_EARLY_VALUE: case NATIVE_STORED_VALUE: {
+          const span = spanOf(context, receiver, scope);
+          const tags = /** @type {TagSet | Halt} */ (span.tags);
+          if (tags === HALT) return pause((/** @type {TagSet} */ found) => nodeValue(context, term, scope, span, found));
+          return nodeValue(context, term, scope, span, tags);
+        }
         case NATIVE_JOIN: {
           // The join of the original tokens: a synthetic token of a
           // reconstruction joins nothing.
@@ -16362,6 +16625,15 @@
       if (condition.method === NATIVE_FAILS) {
         throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (condition.args[0]).string) ?? new GencmuError("grammar", "a closed part of a condition failed");
       }
+      // A read of the value of the roots of a forest needs each root's value
+      // to equal the join of its input (docs/engine.md, "Recognition reads
+      // of a rule value").
+      if (condition.method === NATIVE_VALUE_EQUAL) {
+        const read = /** @type {any} */ (condition.args[0]).string;
+        const value = evaluate(context, /** @type {any} */ (condition.receiver), scope);
+        if (value === HALT) return pause((/** @type {TermValue} */ found) => rootsEqual(context, asSet(found), read));
+        return rootsEqual(context, asSet(value), read);
+      }
       if (condition.method === "parse" || condition.method === "error-free") {
         let query = /** @type {any} */ (condition), errorFree = false;
         while (query.method === "error-free") { errorFree = true; query = query.receiver; }
@@ -16406,7 +16678,7 @@
       const pattern = /** @type {{pattern:any}} */ (comparison.right).pattern;
       const match = (/** @type {any} */ tags) => {
         const machine = /** @type {PatternMachine} */ (captured.patterns);
-        const state = tags && captured.patternPrefix !== undefined ? machine.node(/** @type {any} */ (captured).patternName,/** @type {any} */ (captured).patternPrefix,null,tags,machine.nodeValues ? patternValue(/** @type {any} */ (scope).context ?? context,captured.start,captured.end) : undefined) : captured.structure;
+        const state = tags && captured.patternPrefix !== undefined ? machine.node(/** @type {any} */ (captured).patternName,/** @type {any} */ (captured).patternPrefix,null,tags,machine.nodeValues ? nodeValueOf(/** @type {any} */ (scope).context ?? context,tags,captured.start,captured.end) : undefined) : captured.structure;
         return machine.matches(/** @type {number} */ (state),pattern) === (comparison.op === "≅");
       };
       if (/** @type {any} */ (comparison.left).capture === "" && readsNodeTags(pattern)) {
@@ -17069,6 +17341,352 @@
       return Object.fromEntries(Object.entries(node).map(([key,value]) => [key,present(value)]));
     };
     return conditions.every(condition => settled(() => holds(context,present(condition),scope)));
+  }
+
+  /**
+   * @internal A value status of format 50 (docs/engine.md, "Recognition reads
+   * of a rule value"): the stored value equals the join of the original
+   * input values of the window, differs with a stored string, fails with a
+   * located error, has no value, or has no form here.
+   * @typedef {{kind: "equal"} | {kind: "differs", value: string, supplier: string} | {kind: "fails", error: Error} | {kind: "absent", supplier: string} | {kind: "none", supplier: string}} ValueStatus
+   */
+
+  /** @param {string} text */
+  function hexOf(text) {
+    return [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /** @param {string} hex */
+  function textOfHex(hex) {
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let index = 0; index < bytes.length; index++) bytes[index] = parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+    return new TextDecoder().decode(bytes);
+  }
+
+  /**
+   * The failures that value statuses name, shared by the contexts that share
+   * an interner.
+   * @param {ParseContext} context
+   * @returns {Error[]}
+   */
+  function statusFailures(context) {
+    const interner = /** @type {any} */ (context.interner);
+    return interner.failures50 ??= [];
+  }
+
+  /**
+   * The fact of a value status.
+   * @param {ParseContext} context
+   * @param {ValueStatus} status
+   * @returns {string}
+   */
+  function statusFact(context, status) {
+    switch (status.kind) {
+      case "equal": return EQUAL_STATUS;
+      case "differs": return `${STATUS_FACT}differs:${status.supplier}:${hexOf(status.value)}`;
+      case "none": return `${STATUS_FACT}none:${status.supplier}`;
+      case "absent": return `${STATUS_FACT}absent:${status.supplier}`;
+      default: {
+        const failures = statusFailures(context);
+        let index = failures.indexOf(status.error);
+        if (index < 0) index = failures.push(status.error) - 1;
+        return `${STATUS_FACT}fails:${index}`;
+      }
+    }
+  }
+
+  /**
+   * The value status of a tag set, or null where it holds none: the tags of
+   * a token, or of a rule whose value no early read reaches.
+   * @param {ParseContext} context
+   * @param {TagSet} tags
+   * @returns {ValueStatus | null}
+   */
+  function statusOfTags(context, tags) {
+    for (const tag of tags) {
+      if (!isStatusFact(tag)) continue;
+      const [kind, first, second] = tag.slice(STATUS_FACT.length).split(":");
+      if (kind === "equal") return { kind };
+      if (kind === "differs") return { kind, supplier: first, value: textOfHex(second) };
+      if (kind === "none" || kind === "absent") return { kind, supplier: first };
+      return { kind: "fails", error: statusFailures(context)[Number(first)] };
+    }
+    return null;
+  }
+
+  /**
+   * The join of the stored values of the original tokens of a window, which
+   * a synthetic token of a reconstruction does not join.
+   * @param {ParseContext} context
+   * @param {number} start
+   * @param {number} end
+   */
+  function originalJoin(context, start, end) {
+    const synthetic = context.synthetic;
+    let text = "";
+    for (let index = start; index < end; index++) if (!synthetic?.[index]) text += storedValue(context, index);
+    return text;
+  }
+
+  /**
+   * The running statuses of a context, interned: 0 is equal.
+   * @param {ParseContext} context
+   * @param {ValueStatus} status
+   * @returns {number}
+   */
+  function internStatus(context, status) {
+    if (status.kind === "equal") return 0;
+    const interner = /** @type {any} */ (context.interner);
+    const table = interner.statuses50 ??= { list: [/** @type {ValueStatus} */ ({ kind: "equal" })], index: new Map() };
+    const key = statusFact(context, status);
+    let id = table.index.get(key);
+    if (id === undefined) {
+      id = table.list.push(status) - 1;
+      table.index.set(key, id);
+    }
+    return id;
+  }
+
+  /**
+   * @param {ParseContext} context
+   * @param {number} id
+   * @returns {ValueStatus}
+   */
+  function runningOf(context, id) {
+    return id === 0 ? { kind: "equal" } : /** @type {any} */ (context.interner).statuses50.list[id];
+  }
+
+  /**
+   * The stored value of one child of a production that joins the values of
+   * its children, as a status over the child's window: a written token gives
+   * its input value, a synthetic token or an omitted leaf gives its default
+   * over no original input, and a rule gives its own status.
+   * @param {ParseContext} context
+   * @param {Production} production
+   * @param {number} from
+   * @param {number} to
+   * @param {Item | null} child
+   * @returns {ValueStatus}
+   */
+  function childStatus(context, production, from, to, child) {
+    const supplier = /** @type {any} */ (production).valueSupplier50 ?? "";
+    if (child === null) {
+      if (!context.synthetic?.[from]) return { kind: "equal" };
+      const value = storedValue(context, from);
+      return value === "" ? { kind: "equal" } : { kind: "differs", value, supplier };
+    }
+    if (child.restores) {
+      const value = storedValue(context, child.origin);
+      return value === "" ? { kind: "equal" } : { kind: "differs", value, supplier };
+    }
+    const status = statusOfTags(context, context.interner.get(child.tagId));
+    if (status?.kind === "absent") return { kind: "none", supplier: status.supplier };
+    if (status) return status;
+    return { kind: "none", supplier };
+  }
+
+  /**
+   * The running status after one more child of a production that joins the
+   * values of its children (docs/engine.md, "Recognition reads of a rule
+   * value"). Where every child so far gives the join of its window, so does
+   * the prefix. Otherwise the prefix compares its stored string with the
+   * join of its window. The first failure or gap stays.
+   * @param {ParseContext} context
+   * @param {Item} item
+   * @param {number} from
+   * @param {number} to
+   * @param {Item | null} child
+   * @returns {number}
+   */
+  function runningStatus(context, item, from, to, child) {
+    const before = runningOf(context, item.status50);
+    if (before.kind !== "equal" && before.kind !== "differs") return item.status50;
+    const part = childStatus(context, item.production, from, to, child);
+    if (part.kind !== "equal" && part.kind !== "differs") return internStatus(context, part);
+    if (before.kind === "equal" && part.kind === "equal") return 0;
+    const value = (before.kind === "equal" ? originalJoin(context, item.origin, from) : before.value) +
+      (part.kind === "equal" ? originalJoin(context, from, to) : part.value);
+    if (value === originalJoin(context, item.origin, to)) return 0;
+    return internStatus(context, { kind: "differs", value, supplier: part.kind === "differs" ? part.supplier : /** @type {any} */ (before).supplier });
+  }
+
+  /**
+   * The stored value of a node as its status gives it: the join of its
+   * window where equal, its stored string where it differs. A token gives its
+   * leaf value. Throws the failure, or a refusal where the status has no form.
+   * @param {ParseContext} context
+   * @param {ValueStatus | null} status
+   * @param {number} start
+   * @param {number} end
+   * @param {string} shown how a refusal names the read
+   * @returns {string}
+   */
+  function storedOf(context, status, start, end, shown) {
+    if (status === null) {
+      let text = "";
+      for (let index = start; index < end; index++) text += storedValue(context, index);
+      return text;
+    }
+    if (status.kind === "equal") return originalJoin(context, start, end);
+    if (status.kind === "differs") return status.value;
+    if (status.kind === "fails") throw status.error;
+    throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet compute the stored value for ${shown}: ${supplierText(context, /** @type {any} */ (status).supplier)}`));
+  }
+
+  /**
+   * The text of a supplier of a value status.
+   * @param {ParseContext} context
+   * @param {string} supplier
+   */
+  function supplierText(context, supplier) {
+    return /** @type {any} */ (context.lowered).suppliers50?.get(supplier) ?? "a supplier of the value";
+  }
+
+  /**
+   * The value status that a format 50 production gives itself at its
+   * completion (methods.js, NATIVE_VALUE_STATUS).
+   * @param {ParseContext} context
+   * @param {any} term
+   * @param {ChartScope} scope
+   * @returns {string}
+   */
+  function valueStatus(context, term, scope) {
+    const chart = scope.context;
+    const mode = term.args[0].string;
+    const supplier = term.args[2].string;
+    const window = () => originalJoin(chart, scope.origin, scope.end);
+    /** @param {string} value @returns {ValueStatus} */
+    const compared = value => value === window() ? { kind: "equal" } : { kind: "differs", value, supplier };
+    /** @type {ValueStatus} */
+    let status;
+    try {
+      if (mode === "children") {
+        const production = /** @type {any} */ (scope.production);
+        // An omitted leaf has its default as its value, over no input.
+        status = production.elided !== null && production.elided !== undefined && production.rhs.length === 0
+          ? compared(production.elidedValue ?? "") : runningOf(chart, scope.status50);
+      } else if (mode === "equal") status = { kind: "equal" };
+      // A node with no value differs from any join for an early read.
+      else if (mode === "absent") status = { kind: "absent", supplier };
+      else if (mode === "erased") status = compared("");
+      else if (mode === "inherit") {
+        const span = scope.capture(term.args[1].capture);
+        const tags = /** @type {TagSet} */ (span.tags);
+        const child = statusOfTags(chart, tags);
+        if (child?.kind === "fails" || child?.kind === "none") status = child;
+        else if (child?.kind === "equal" && span.start === scope.origin && span.end === scope.end) status = { kind: "equal" };
+        else status = compared(storedOf(chart, child, span.start, span.end, "a primary"));
+      } else if (mode === "string") {
+        const value = evaluate(scope.observing, term.args[1], scope);
+        if (value === HALT) throw refusal(new GencmuError("grammar", "the format 50 recognizer cannot yet compute a stored value that waits for a nested parse"));
+        status = compared(asString(value));
+      } else status = { kind: "none", supplier };
+    } catch (error) {
+      if (!(error instanceof GencmuError)) throw error;
+      status = isRefusal(error) ? { kind: "none", supplier } : { kind: "fails", error };
+    }
+    if (status.kind === "differs" && mode !== "string" && mode !== "erased" && status.supplier === "") status = { ...status, supplier };
+    return statusFact(chart, status);
+  }
+
+  /**
+   * An early read or a stored read of the value of a node (methods.js,
+   * NATIVE_EARLY_VALUE and NATIVE_STORED_VALUE).
+   * @param {ParseContext} context
+   * @param {any} term
+   * @param {Scope} scope
+   * @param {SpanValue} span
+   * @param {TagSet} tags
+   * @returns {TermValue}
+   */
+  function nodeValue(context, term, scope, span, tags) {
+    const chart = /** @type {any} */ (scope).context ?? context;
+    const read = /** @type {any} */ (chart.lowered).reads50?.get(term.args[0].string) ?? { shown: "a read of a value" };
+    const status = statusOfTags(chart, tags);
+    const located = (/** @type {string} */ description) => new GencmuError("grammar", description,
+      { ...(read.document ? { document: read.document } : {}), ...(read.at ? { line: read.at[0], column: read.at[1] } : {}) });
+    if (term.method === NATIVE_EARLY_VALUE && status !== null) {
+      if (status.kind === "differs" || status.kind === "absent") throw located(`${read.shown} has no proof that the value equals the join of its input: ${supplierText(chart, status.supplier)}`);
+      if (status.kind === "none") throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}: ${supplierText(chart, status.supplier)}`));
+      if (status.kind === "fails") throw status.error;
+      // An equal value is the join of the original tokens, as the input join reads it.
+      const where = observe(context, span, scope, "value");
+      const synthetic = where.context.synthetic;
+      return { string: where.context.tokens.slice(where.start, where.end)
+        .filter((/** @type {any} */ token, /** @type {number} */ offset) => !synthetic?.[where.start + offset]).map(token => token.value).join("") };
+    }
+    if (status === null) {
+      // A token gives its leaf value, written or restored.
+      const where = observe(context, span, scope, "value");
+      return { string: where.context.tokens.slice(where.start, where.end).map(token => token.value).join("") };
+    }
+    if (status.kind === "none" || status.kind === "absent") throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}: ${supplierText(chart, status.supplier)}`));
+    return { string: storedOf(chart, status, span.start, span.end, read.shown) };
+  }
+
+  /**
+   * Checks the stored value of a rule that a value test of format 50 reads:
+   * an unequal value fails at the test, and a value with no form refuses there.
+   * @param {ParseContext} context
+   * @param {SymbolTest} test
+   * @param {Item} child
+   */
+  function valueTestStatus(context, test, child) {
+    const status = statusOfTags(context, context.interner.get(child.tagId));
+    if (status === null || status.kind === "equal") return;
+    const read = /** @type {any} */ (context.lowered).reads50?.get(/** @type {any} */ (test).read50) ?? { shown: "a value test" };
+    const located = (/** @type {string} */ description) => new GencmuError("grammar", description,
+      { ...(read.document ? { document: read.document } : {}), ...(read.at ? { line: read.at[0], column: read.at[1] } : {}) });
+    if (status.kind === "fails") throw status.error;
+    if (status.kind === "none") throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}: ${supplierText(context, status.supplier)}`));
+    throw located(`${read.shown} has no proof that the value equals the join of its input: ${supplierText(context, status.supplier)}`);
+  }
+
+  /**
+   * Whether the roots of a forest whose value a predicate reads all have
+   * values equal to the joins of their input: true, or the diagnostic of the
+   * read (methods.js, NATIVE_VALUE_EQUAL).
+   * @param {ParseContext} context
+   * @param {TagSet} tags the union of the tags of the roots
+   * @param {string} name the read
+   * @returns {boolean}
+   */
+  function rootsEqual(context, tags, name) {
+    for (const tag of tags) {
+      if (!isStatusFact(tag) || tag === EQUAL_STATUS) continue;
+      const status = /** @type {ValueStatus} */ (statusOfTags(context, tagSet([tag])));
+      const read = /** @type {any} */ (context.lowered).reads50?.get(name) ?? { shown: "a read of the value of a root" };
+      const located = (/** @type {string} */ description) => new GencmuError("grammar", description,
+        { ...(read.document ? { document: read.document } : {}), ...(read.at ? { line: read.at[0], column: read.at[1] } : {}) });
+      if (status.kind === "fails") throw status.error;
+      if (status.kind === "none") throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}: ${supplierText(context, status.supplier)}`));
+      if (status.kind === "differs" || status.kind === "absent") throw located(`${read.shown} has no proof that the value equals the join of its input: ${supplierText(context, status.supplier)}`);
+    }
+    return true;
+  }
+
+  /**
+   * The value of a rule node for the value tests of patterns: the join of its
+   * input where its stored value equals it, and otherwise an unread value,
+   * whose test fails where a reader reads it (patterns.js, UnreadValue).
+   * @param {ParseContext} context
+   * @param {TagSet | undefined} tags
+   * @param {number} start
+   * @param {number} end
+   * @returns {string | UnreadValue}
+   */
+  function nodeValueOf(context, tags, start, end) {
+    const status = tags ? statusOfTags(context, tags) : null;
+    if (status === null || status.kind === "equal") return patternValue(context, start, end);
+    return new UnreadValue(test => {
+      if (status.kind === "fails") return status.error;
+      const name = test.expr?.name ?? test.expr?.expr?.name ?? "a rule";
+      const at = test.at ?? patternLocations.get(test);
+      const location = { ...(at ? { line: at[0], column: at[1] } : {}) };
+      const shown = `the value test of the pattern atom ${name}`;
+      if (status.kind === "none") return refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet compute the stored value for ${shown}: ${supplierText(context, status.supplier)}`, location));
+      return new GencmuError("grammar", `${shown} has no proof that the value equals the join of its input: ${supplierText(context, status.supplier)}`, location);
+    });
   }
 
   // ---- competitor-rejection.js
@@ -26218,39 +26836,6 @@
   /** @param {VersionSite} site */
   const versionKey = site => `${site.name}@${site.index}`;
 
-  // ---- format50/refusals.js
-  // The precise refusals of format 50: errors for a valid form that the
-  // engine cannot yet load or run. Each one carries a mark of its kind, so a
-  // test or a tool tells a refusal from another error by the mark, never by
-  // the text of its message. A copy of an error with a new location keeps the
-  // mark through its cause.
-
-  /** @type {WeakSet<Error>} */
-  const marked = new WeakSet();
-
-  /**
-   * Marks an error as a precise refusal of a valid form.
-   * @template {Error} E
-   * @param {E} error
-   * @returns {E}
-   */
-  function refusal(error) {
-    marked.add(error);
-    return error;
-  }
-
-  /**
-   * Whether an error, or an error that it copies, is a precise refusal.
-   * @param {unknown} error
-   * @returns {boolean}
-   */
-  function isRefusal(error) {
-    for (let current = error; current instanceof Error; current = /** @type {any} */ (current).cause) {
-      if (marked.has(current)) return true;
-    }
-    return false;
-  }
-
   // ---- format50/evaluate.js
   // Evaluates format 50 expressions on a chosen tree (engine §10). The
   // recognizer evaluates the conditions that recognition needs. This module
@@ -26494,6 +27079,8 @@
      */
     evaluate(node, scope, truthPosition = false) {
       if (node.string !== undefined) return node.string;
+      // The gates of an entry that the bridge tests as a closed part.
+      if (node.gates50) return node.gates50.every((/** @type {any} */ gate) => this.stage.features.has(gate.feature) !== gate.negated);
       if (node.inputs) return this.inputs();
       if (node.integer !== undefined) return Number(node.integer);
       if (node.capture !== undefined) return this.capture(node, scope, truthPosition);
@@ -33428,10 +34015,14 @@
   }
 
   /**
-   * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null}} StageContext
+   * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[]}} StageContext
    * The stitched stage that a document is lowered in (docs/engine.md, "Static evaluation"):
-   * its one static evaluator, and the version of each constant record.
+   * its one static evaluator, the version of each constant record, and how
+   * the final stage defaults write value (loader.js, defaultsForm).
    */
+
+  /** The names of the reads of values and of the suppliers of statuses, unique in a run. */
+  let valueNames = 0;
 
   /**
    * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
@@ -33466,6 +34057,8 @@
       this.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
       this.forestRootRule = undefined;
+      /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
+      this.rootValueReads = undefined;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
       this.bodies = undefined;
       /** @type {Set<string>} the compound labels of the rule being lowered */
@@ -33514,6 +34107,12 @@
       // a tag term counts where a recognizer test reads that rule's keys.
       /** @type {{targets: any[], shown: string, at: any, term: string | null, template?: string}[]} */
       this.valueReads = [];
+      /** @type {{rule: string, copy: any, choice: any, sole: string | null, wrap: boolean, symbols: string[]}[]} the value status of each alternative, which the loader gives the rules that an early read reaches */
+      this.valueStatuses = [];
+      /** @type {Map<string, {shown: string, document: string, at: any}>} each early or stored read of a value, by its name */
+      this.reads50 = new Map();
+      /** @type {Map<string, string>} each supplier of a value status, by its name */
+      this.suppliers50 = new Map();
       /** @type {string | undefined} the template being lowered */
       this.currentTemplate = undefined;
       /** @type {WeakSet<object>} the reads handed to the recognizer that have a row of the table */
@@ -33637,6 +34236,9 @@
         nativeReads: this.nativeReads,
         domainReads: this.domainReads.map(read => ({ ...read, document: this.path })),
         valueReads: this.valueReads.map(read => ({ ...read, document: this.path })),
+        valueStatuses: this.valueStatuses,
+        reads50: this.reads50,
+        suppliers50: this.suppliers50,
         instances50: this.instances50,
       };
     }
@@ -34226,6 +34828,21 @@
       const sources = primary.name !== null ? primaryNames(written)
         : !rule.term && !alternative.term && isSingleSymbol(written) ? symbolNames(written) : new Set();
       for (const source of sources) this.addTagSource(rule.name, source);
+      // The value status of the alternative, which the loader gives it where
+      // an early read reaches the rule. A sole symbol gives its value, as the
+      // stage gives it (stage.js, ruleBag), and the status reads it through a
+      // capture.
+      const index = rule.alternatives.indexOf(alternative);
+      const supplier = this.valueSupplier(`${rule.name}: alternative ${index + 1} writes or keeps a value that is not the join of its input`);
+      const single = primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
+      const sole = single ? (written.capture !== undefined && !isCompoundCapture50(written) ? written.capture : uniqueCapture("sole_", used)) : null;
+      const plain = single && !rule.erased && plainBody(written);
+      const choice = this.valueChoice(rule, alternative, primary.name, plain ? sole : null, supplier);
+      const joins = JSON.stringify(choice).includes('"children"');
+      this.valueStatuses.push({ rule: rule.name, copy: null, choice, sole, wrap: single && sole !== written.capture,
+        symbols: joins ? bodySymbols(written, rule.params ? rule.name : undefined)
+          : [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])].filter(isRuleName).map(name => this.qualified(name)) });
+      const statusEntry = this.valueStatuses.at(-1);
       let tags;
       // A term that reads a private ranked capture has no keys for an early
       // reader, which needs one expression from every option. A late read is
@@ -34239,6 +34856,7 @@
         this.untranslated.set(rule.name, new GencmuError("grammar", `${this.path}: ranked-choice-export: A tag term cannot read a private ranked capture.`,
           { document: this.path, code: "ranked-choice-export", ...(at ? { line: at[0], column: at[1] } : {}) }));
         copy.tags = { emptySet: true };
+        /** @type {any} */ (statusEntry).copy = copy;
         return copy;
       }
       const before = this.snapshot();
@@ -34254,6 +34872,7 @@
         tags = { emptySet: true };
       }
       if (tags !== undefined) copy.tags = tags;
+      /** @type {any} */ (statusEntry).copy = copy;
       return copy;
     }
 
@@ -34778,6 +35397,8 @@
           return { capture: primary.name, expr: this.body(inner, primary) };
         }
         case "bodyTags": case "bodyTest": {
+          /** @type {string | undefined} the read of a value test on a rule */
+          let read;
           if (node.test === "tags") {
             let base = node.expr;
             while (base.capture !== undefined || base.test !== undefined) base = base.expr;
@@ -34788,9 +35409,11 @@
             while (base.capture !== undefined && !isCompoundCapture50(base) || base.test !== undefined || base.primary) base = base.expr ?? base.primary;
             const target = valueTarget(base, this.currentRule);
             if (target) this.valueReads.push({ targets: [target], shown: `the value test on ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
+            if (target) read = this.valueRead(`the value test on ${shownTarget(target)}`, node.at);
           }
           /** @type {any} */
           const copy = { test: node.test };
+          if (read !== undefined) VALUE_TEST_READS.set(copy, read);
           if (node.requirements) copy.requirements = node.requirements.map((/** @type {any} */ item) => this.requirementItem(item));
           if (node.value) copy.value = this.stringOperand(node.value);
           copy.expr = this.body(node.expr, primary);
@@ -35144,6 +35767,160 @@
     }
 
     /**
+     * Names a read of a value, which its diagnostic names.
+     * @param {string} shown
+     * @param {any} at
+     * @returns {string}
+     */
+    valueRead(shown, at) {
+      const name = `r${++valueNames}`;
+      this.reads50.set(name, { shown, document: this.path, at });
+      return name;
+    }
+
+    /**
+     * Names a supplier of a value status.
+     * @param {string} text
+     * @returns {string}
+     */
+    valueSupplier(text) {
+      const name = `s${++valueNames}`;
+      this.suppliers50.set(name, text);
+      return name;
+    }
+
+    /**
+     * The value status of an alternative (methods.js, NATIVE_VALUE_STATUS):
+     * the term of the effective writer of value, from the last entry of its
+     * terms back, then its primary or its sole symbol, then the stage
+     * defaults. An erased rule has the empty string. A writer that the
+     * recognizer cannot compute gives no status, and a read of it refuses
+     * where it runs.
+     * @param {any} rule
+     * @param {any} alternative
+     * @param {string | null} primary the capture of the primary
+     * @param {string | null} sole the capture of the sole symbol
+     * @param {string} supplier
+     * @returns {any}
+     */
+    valueChoice(rule, alternative, primary, sole, supplier) {
+      /** @param {string} mode @param {any} [operand] */
+      const status = (mode, operand = { emptySet: true }) => ({ method: NATIVE_VALUE_STATUS, receiver: { emptySet: true }, args: [{ string: mode }, operand, { string: supplier }] });
+      if (rule.erased) return status("erased");
+      const bottom = () => {
+        if (primary !== null) return status("inherit", { capture: primary });
+        if (sole !== null) return status("inherit", { capture: sole });
+        // The writers of the defaults from the last back. A gated writer
+        // gives way to the one below it where its gate is off.
+        const layers = this.stage.defaults ?? [{ gates: [], form: "other" }];
+        /** @param {string} form */
+        const ofForm = form => status(form === "other" ? "none" : form);
+        /** @type {any} */
+        let below = ofForm(/** @type {any} */ (layers.at(-1)).form);
+        for (let index = layers.length - 2; index >= 0; index--) {
+          const gate = this.truth({ gates50: layers[index].gates });
+          below = { union: [{ if: gate, then: ofForm(layers[index].form) }, { if: { not: gate }, then: below }] };
+        }
+        return below;
+      };
+      const outer = this.inTagTerm;
+      this.inTagTerm = rule.name;
+      try {
+        const entries = [rule.term, alternative.term].filter(Boolean).flatMap((/** @type {any} */ term) => this.inlined(term.bag));
+        return this.valueLayers(entries, entries.length - 1, bottom, status) ?? status("none");
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return status("none");
+      } finally {
+        this.inTagTerm = outer;
+      }
+    }
+
+    /**
+     * The value status of the entries of a bag up to an index, from the last
+     * back: the status of the effective writer of value, guarded where its
+     * entry has a guard, or the status of the layer below.
+     * @param {any[]} entries
+     * @param {number} index
+     * @param {() => any} bottom the status of the layer below
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    valueLayers(entries, index, bottom, status) {
+      for (let at = index; at >= 0; at--) {
+        const entry = entries[at];
+        const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
+        if (!writes) continue;
+        let own;
+        if (entry.kind === "bare" || entry.kind === "delete") own = status("none");
+        else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
+        else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? status("inherit", { capture: entry.source.capture }) : status("none");
+        else own = this.splatStatus(entry.value, status);
+        if (own === undefined) continue;
+        if (!entry.guard && !entry.gates.length) return own;
+        // A gate holds where the invocation turns its features on, and a
+        // guard holds on the node.
+        const before = this.snapshot();
+        let test;
+        try {
+          const gate = entry.gates.length ? this.truth({ gates50: entry.gates }) : null;
+          const guard = entry.guard ? this.truth(entry.guard) : null;
+          test = gate && guard ? { all: [gate, guard] } : gate ?? guard;
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          this.restoreRecords(before);
+          return status("none");
+        }
+        const rest = this.valueLayers(entries, at - 1, bottom, status) ?? status("none");
+        return { union: [{ if: test, then: own }, { if: { not: test }, then: rest }] };
+      }
+      return bottom();
+    }
+
+    /**
+     * The status of a written value: the input join of the node is equal,
+     * and a string that the recognizer computes is compared at completion.
+     * @param {any} value
+     * @param {(mode: string, operand?: any) => any} status
+     */
+    storedStatus(value, status) {
+      if (isOwnInputJoin(value)) return status("equal");
+      const before = this.snapshot();
+      try {
+        const term = this.string(value);
+        if (readsQuery(term)) {
+          this.restoreRecords(before);
+          return status("none");
+        }
+        return status("string", term);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        this.restoreRecords(before);
+        return status("none");
+      }
+    }
+
+    /**
+     * The status of a splat where it can give value, or undefined where it
+     * surely gives none: a bag whose entries write no value, or a selection
+     * by a written mask without value.
+     * @param {any} value
+     * @param {(mode: string, operand?: any) => any} status
+     */
+    splatStatus(value, status) {
+      if (value?.bag) {
+        const entries = this.inlined(value.bag);
+        return this.valueLayers(entries, entries.length - 1, () => undefined, status);
+      }
+      if (value?.capture !== undefined) return status("inherit", { capture: value.capture });
+      if (value?.method === "select" && value.receiver?.capture !== undefined && Array.isArray(value.args[0]?.bag) &&
+          value.args[0].bag.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
+        return value.args[0].bag.some((/** @type {any} */ entry) => entry.key === "value") ? status("inherit", { capture: value.receiver.capture }) : undefined;
+      }
+      return status("none");
+    }
+
+    /**
      * The kind of a receiver of a read (observations.js).
      * @param {any} receiver
      * @returns {string}
@@ -35284,8 +36061,9 @@
       // "Proof for a rule value").
       for (const side of [left, right]) {
         if (side && side.property === "value" && rootRead(side)) {
-          this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown: `the read of the value of a root of a forest of ${this.forestRootRule}`,
-            at: node.at, term: this.inTagTerm, template: this.currentTemplate });
+          const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
+          this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm, template: this.currentTemplate });
+          this.rootValueReads?.push(this.valueRead(shown, node.at));
         }
       }
       /**
@@ -35355,12 +36133,16 @@
       const savedRule = this.forestRootRule;
       this.forestRoot = predicate.lambda || " item";
       this.forestRootRule = forestRootRule(node.receiver);
+      const savedReads = this.rootValueReads;
+      /** @type {string[]} the reads of the value of a root, which check the roots first */
+      const reads = this.rootValueReads = [];
       let body;
       try {
         body = this.truth(predicate.body);
       } finally {
         this.forestRoot = saved;
         this.forestRootRule = savedRule;
+        this.rootValueReads = savedReads;
       }
       const disjuncts = normalForm(body);
       if (disjuncts === null) return null;
@@ -35403,8 +36185,10 @@
       // .any is false on an empty forest, so each disjunct needs a root.
       const nonempty = this.truth(node.receiver);
       const any = replace({ any: disjuncts.map((/** @type {any} */ conjuncts) => ({ all: [nonempty, ...conjuncts] })) });
-      if (node.method === "any") return any.any.length === 1 ? any.any[0] : any;
-      return null;
+      if (node.method !== "any") return null;
+      const found = any.any.length === 1 ? any.any[0] : any;
+      // A read of the value of a root checks every root first.
+      return reads.length ? { all: [...reads.map(name => ({ method: NATIVE_VALUE_EQUAL, receiver: forest, args: [{ string: name }] })), found] } : found;
     }
 
     /** @param {any} node */
@@ -35504,7 +36288,16 @@
         if (node.receiver.capture !== undefined) this.notForestRoot(node.receiver.capture);
         this.noteValueRead(node.receiver, node.at);
         const kind = this.receiverKind(node.receiver);
-        return this.observe(kind === "token" ? "token-value" : kind === "span" ? "input-join" : "certified-value", kind, { method: "value", receiver: this.expression(node.receiver), args: [] }, node.at);
+        if (kind === "token" || kind === "span") {
+          return this.observe(kind === "token" ? "token-value" : "input-join", kind, { method: "value", receiver: this.expression(node.receiver), args: [] }, node.at);
+        }
+        // A rule value is a stored value. A read in a tag term computes a
+        // stored value. An early read in a test compares it with the input
+        // join of its window (docs/engine.md, "Recognition reads of a rule
+        // value").
+        const name = this.valueRead(`the read of the value of ${this.shownReceiver(node.receiver)} in recognition`, node.at);
+        return this.observe("certified-value", kind, { method: this.inTagTerm !== null ? NATIVE_STORED_VALUE : NATIVE_EARLY_VALUE,
+          receiver: this.expression(node.receiver), args: [{ string: name }] }, node.at);
       }
       if (node.property === "image" && node.receiver) {
         // Only a leaf has the image of its window in recognition
@@ -36867,6 +37660,84 @@
     }
     if (!parts.length) return EMPTY_PATTERN;
     return parts.length === 1 ? parts[0] : { [kind]: parts };
+  }
+
+  /**
+   * Whether a body is one plain symbol, which gives its bag to a node with no
+   * term (stage.js, isPlainSymbol).
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function plainBody(node) {
+    if (node.capture !== undefined && node.expr) return plainBody(node.expr);
+    if (node.choice) return node.choice.every(plainBody);
+    if (node.test !== undefined) return plainBody(node.expr);
+    return SYMBOL_KEYS.some(key => Object.hasOwn(node, key));
+  }
+
+  /**
+   * A capture name that no capture of the rule uses.
+   * @param {string} base
+   * @param {Map<string, any>} used
+   */
+  function uniqueCapture(base, used) {
+    let name = base;
+    while (used.has(name)) name += "_";
+    return name;
+  }
+
+  /**
+   * Whether an expression is the join of the input values of `$`.
+   * @param {any} value
+   */
+  function isOwnInputJoin(value) {
+    return value?.method === "join" && !value.args.length && value.receiver?.map?.method === "tokens" &&
+      value.receiver.by?.property === "value" && value.receiver.map.receiver?.method === "span" && value.receiver.map.receiver.receiver?.capture === "";
+  }
+
+  /**
+   * Whether a lowered term reads a query, which a status cannot wait for.
+   * @param {any} term
+   */
+  function readsQuery(term) {
+    const stack = [term];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if (["parse", "error-free", "followed-by", "preceded-by"].includes(node.method)) return true;
+      for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
+    }
+    return false;
+  }
+
+  /**
+   * The rules, templates and parameters that a body reads as symbols. A
+   * parameter of a template is named `@template:param`.
+   * @param {any} body
+   * @param {string} [template] the template whose parameters the body names
+   * @returns {string[]}
+   */
+  function bodySymbols(body, template) {
+    /** @type {Set<string>} */
+    const names = new Set();
+    const stack = [body];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if (typeof node.ref === "string" && !/^[A-Z_]/.test(node.ref)) names.add(node.ref);
+      if (typeof node.call === "string") names.add(node.call);
+      if (typeof node.param === "string" && template !== undefined) names.add(`@${template}:${node.param}`);
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
+    }
+    return [...names];
   }
 
   // ---- format50/oracle.js
@@ -38620,6 +39491,10 @@
       this.specializations = new Map();
       /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
       this.interfaceOf = null;
+      /** @type {Map<string, {shown: string, document?: string, at?: any}>} each early read of a value, by its name */
+      this.reads50 = new Map();
+      /** @type {Map<string, string>} each supplier of a value status, by its name */
+      this.suppliers50 = new Map();
       // Bridged records share subtrees, so each object is visited once.
       const seen = new WeakSet();
       /** @param {any} node */
@@ -38890,6 +39765,10 @@
           data.grammar = this.grammarFor(data, special);
           const lowered = classifiersFor(data.grammar.lower(options.features), data);
           lowered.failures50 = data.grammar.failures50 ?? new Map();
+          // The reads of values and the suppliers of their statuses, which a
+          // message of a read names (earley.js, nodeValue).
+          lowered.reads50 = this.reads50;
+          lowered.suppliers50 = this.suppliers50;
           return lowered;
         });
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
@@ -39138,7 +40017,10 @@
         const kind = rule?.error ? "errors" : rule?.warning && data.features.has(code) && !suppressed.has("_") && !suppressed.has(code) ? "warnings" : null;
         if (kind) {
           const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document };
-          const message = data.evaluator.string(kind === "errors" ? rule.error : rule.warning, scope);
+          // A reached message needs a string (docs/engine.md, "Messages").
+          const written = kind === "errors" ? rule.error : rule.warning;
+          const message = data.evaluator.evaluate(written, scope);
+          if (typeof message !== "string") throw evaluationError("a message needs a string", written.at, node.origin.document);
           const diagnostic = { stage: this.name, code, rule: code, span: [...node.span], source: [...node.source], message };
           recordDiagnostic(diagnostic, kind === "errors" && measures ? measures.own(node.span[0], node.span[1]) : ZERO_MEASURE,
             { scope: identityScope, stage: this.name, ordinal: occurrence, rule: code });
@@ -45890,8 +46772,9 @@
             }
           }
         }
-        // The certificates read the terms of each key reader.
-        const valueReads = documents.flatMap(document => document.valueReads);
+        // Each rule that an early read of a value reaches gives its completed
+        // items a value status (earley.js, valueStatus).
+        giveValueStatuses(documents, calls, params);
         // The tags of a node do not hold the keys of the stage defaults, so a
         // recognizer test cannot read the keys of a node whose bag starts with
         // defaults that write a key other than value and image, whatever form
@@ -45989,11 +46872,6 @@
         previousInterface = possible;
         previousMask = checker.maskNames();
         made.interfaceOf = evaluator => checker.specialized(evaluator).invocationInterface(written, possible);
-        // A proof that waits for nothing fails at load, and one that reads
-        // $INPUTS or a gate gets its verdict before recognition
-        // (docs/engine.md, "Static evaluation").
-        const certificate = checker.certificates(written, readers, valueReads);
-        const loadFailures = certificate.failures;
         // The reads of constants that only the stage evaluates, and the forms
         // of its emission lists that it cannot yet run.
         undefinedConstants(written, constants, stage.name);
@@ -46023,7 +46901,6 @@
         // The roots whose checks read the invocation get them again before
         // recognition, with the exact gates and permissions.
         if (checker.waitingRoots.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).rootFailures(checker.waitingRoots));
-        if (certificate.waits) made.specializedChecks.push(evaluator => checker.specialized(evaluator).certificates(written, readers, valueReads).failures);
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
           .filter(directive => directive.name === "features")
           .map(directive => ({ directive, document: run.path })));
@@ -46035,7 +46912,10 @@
             checker.featureCondition(condition, document);
           }
         }
-        if (loadFailures.length) throw loadFailures[0];
+        for (const document of documents) {
+          for (const [name, read] of document.reads50) made.reads50.set(name, read);
+          for (const [name, text] of document.suppliers50) made.suppliers50.set(name, text);
+        }
         return made;
       });
       checkFeatures(stages, spliced.features);
@@ -46066,7 +46946,7 @@
       }
     }
     const evaluator = new StaticEvaluator(constants);
-    const context = { evaluator, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null };
+    const context = { evaluator, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants) };
     const origins = new Map();
     /** @type {Map<any, string>} the DOM 50 of each run, with its path */
     const sources = new Map();
@@ -46670,6 +47550,103 @@
     };
   }
 
+
+  /**
+   * How the final stage defaults write value, by their written form: the
+   * writers of value from the last back, each with its gates and its form.
+   * The form is "children" for `value: $n.children!'value.join()`, "equal"
+   * for the join of the input values of the node, "absent" for a deletion or
+   * no writer, and "other" for any other form or a guarded writer. The list
+   * ends at the first writer with no gate.
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @returns {{gates: any[], form: string}[]}
+   */
+  function defaultsForm(constants) {
+    const versions = constants.get("DEFAULTS");
+    if (!versions?.length) return [{ gates: [], form: "absent" }];
+    const value = versions.at(-1)?.record.value;
+    if (!value || value.lambda === undefined || !Array.isArray(value.body?.bag)) return [{ gates: [], form: "other" }];
+    const node = value.lambda;
+    /** @type {{gates: any[], form: string}[]} */
+    const layers = [];
+    for (let index = value.body.bag.length - 1; index >= 0; index--) {
+      const entry = value.body.bag[index];
+      const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
+      if (!writes) continue;
+      let form = "other";
+      if (entry.guard) form = "other";
+      else if (entry.kind === "delete") form = "absent";
+      else if (entry.kind === "write") {
+        const join = entry.value;
+        const map = join?.method === "join" && !join.args.length && join.receiver?.by?.property === "value" ? join.receiver.map : null;
+        if (map?.method === "children" && map.receiver?.capture === node) form = "children";
+        else if (map?.method === "tokens" && map.receiver?.method === "span" && map.receiver.receiver?.capture === node) form = "equal";
+      }
+      layers.push({ gates: entry.gates, form });
+      if (!entry.gates.length || entry.guard) return layers;
+    }
+    // Defaults that write no value leave it absent.
+    layers.push({ gates: [], form: "absent" });
+    return layers;
+  }
+
+  /**
+   * Gives a value status to each alternative of each rule that an early read
+   * of a value reaches (docs/engine.md, "Recognition reads of a rule value"):
+   * the targets of every read of a value, and then each rule whose status an
+   * alternative of a reached rule reads, through the actuals of templates.
+   * @param {any[]} documents the bridged documents of the stage
+   * @param {Map<string, string[][][]>} calls the actuals of each call of each template
+   * @param {Map<string, Map<string, Set<number>>>} params the positions of each parameter of each template
+   */
+  function giveValueStatuses(documents, calls, params) {
+    /** @type {Map<string, any[]>} */
+    const statuses = new Map();
+    for (const document of documents) {
+      for (const entry of document.valueStatuses) {
+        if (!statuses.has(entry.rule)) statuses.set(entry.rule, []);
+        statuses.get(entry.rule)?.push(entry);
+      }
+    }
+    /** @type {Set<string>} */
+    const reached = new Set();
+    /** @type {string[]} */
+    const pending = [];
+    /** @param {string} name */
+    const reach = name => {
+      if (reached.has(name)) return;
+      reached.add(name);
+      pending.push(name);
+    };
+    for (const document of documents) {
+      for (const read of document.valueReads) {
+        for (const target of read.targets) {
+          if (target.ref !== undefined) reach(target.ref);
+          else if (target.param !== undefined && read.template !== undefined) reach(`@${read.template}:${target.param}`);
+        }
+      }
+    }
+    while (pending.length) {
+      const name = /** @type {string} */ (pending.pop());
+      const marker = /^@(.+):([^:]+)$/.exec(name);
+      if (marker) {
+        const indexes = [...params.get(marker[1])?.get(marker[2]) ?? []];
+        for (const actuals of calls.get(marker[1]) ?? []) for (const index of indexes) for (const actual of actuals[index] ?? []) reach(actual);
+        continue;
+      }
+      for (const entry of statuses.get(name) ?? []) for (const symbol of entry.symbols) reach(symbol);
+    }
+    for (const [name, entries] of statuses) {
+      if (!reached.has(name)) continue;
+      for (const entry of entries) {
+        const copy = entry.copy;
+        if (!copy) continue;
+        if (entry.wrap) copy.expr = { capture: entry.sole, expr: copy.expr };
+        const own = copy.tags !== undefined ? copy.tags : entry.sole !== null ? { method: "tags", receiver: { capture: entry.sole }, args: [] } : undefined;
+        copy.tags = own === undefined ? entry.choice : { union: [own, entry.choice] };
+      }
+    }
+  }
 
   // ---- format50/result.js
   // Result 18: the canonical JSON of a format 50 parse (docs/output.md).

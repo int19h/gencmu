@@ -29,6 +29,7 @@ export declare class PatternMachine {
     /** @type {any[]} */ states: any[];
     /** @type {Map<string,number>} */ stateIds: Map<string, number>;
     /** @type {Map<string,number>} */ transitions: Map<string, number>;
+    /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue, number> | undefined;
     nodeTags: boolean;
     nodeValues: boolean;
     empty: number;
@@ -45,10 +46,16 @@ export declare class PatternMachine {
     compose(a: bigint[], b: bigint[]): bigint[];
     /** @param {number} left @param {number} right @returns {number} */
     concat(left: number, right: number): number;
-    /** @param {bigint} bits @param {boolean} empty @returns {number} */
-    nodeState(bits: bigint, empty: boolean): number;
+    /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
+    nodeState(bits: bigint, empty: boolean, poison?: bigint, error?: Error): number;
     /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
     node(name: string | null, children: number, leaf?: any, tags?: Set<any>, value?: any): number;
+    /**
+     * The name of an unread value in the keys of the states.
+     * @param {UnreadValue} value
+     * @returns {number}
+     */
+    unread(value: UnreadValue): number;
     /** @param {number} state @param {any} pattern @returns {boolean} */
     matches(state: number, pattern: any): boolean;
 }
