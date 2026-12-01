@@ -1114,6 +1114,7 @@
   // Concrete variants for neighbour guards in constituent tags (engine §3.7).
 
 
+
   /** @param {any} term @returns {Set<string>|null} */
   function literalTags(term) {
     if (term?.tag) return new Set([term.tag]);
@@ -1227,6 +1228,9 @@
       // Only the term spine changes. Condition and capture identities stay intact.
       if (node.if) return {...node,then:replace(node.then)};
       for (const key of ['union','intersection','difference']) if (node[key]) return {...node,[key]:node[key].map(replace)};
+      // A native method of format 50 takes a term as its receiver or as an
+      // argument, such as the installation check of a term (methods.js).
+      if (BRIDGE_NATIVES.has(node.method)) return {...node,receiver:replace(node.receiver),args:node.args.map(replace)};
       return node;
     };
     const visit=()=> {
@@ -34261,7 +34265,9 @@
       // no production. A capture inside flat braces binds in the helper of
       // the braces, which a part of the rule never reads, so the failure
       // waits for the rest of its captures, or for the rule itself.
-      const free = [...freeCaptures(node)].filter(capture => capture === "" || this.captureTargets.has(capture) || this.compounds.has(capture));
+      // A binding test decides without a bound capture, so a shared clause
+      // on a unit that lacks the capture still runs its failure.
+      const free = [...readCaptures(node)].filter(capture => capture === "" || this.captureTargets.has(capture) || this.compounds.has(capture));
       const captures = free.filter(capture => !this.braceCaptures.has(capture) || this.itemScope.has(capture));
       if (!captures.length && free.length) captures.push("");
       /** @param {string[]} names */
@@ -36793,6 +36799,40 @@
     if (typeof node.capture === "string" && !bound.has(node.capture)) into.add(node.capture);
     const inner = node.lambda !== undefined && node.lambda !== "" ? new Set([...bound, node.lambda]) : bound;
     for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") freeCaptures(value, inner, into);
+    return into;
+  }
+
+  /**
+   * The captures that an expression reads outside a binding test. A binding
+   * test is a bare capture in a truth position, or the receiver of
+   * .present. It decides without a bound capture, since an absent capture
+   * tests false. A part that the binding test of a capture guards reads that
+   * capture only where it is present (docs/engine.md, "Shared clauses").
+   * @param {any} node
+   * @param {boolean} [truth] whether the node stands in a truth position
+   * @param {Set<string>} [bound] the names of function binders and of
+   *   captures that a binding test guards
+   * @param {Set<string>} [into]
+   * @returns {Set<string>}
+   */
+  function readCaptures(node, truth = false, bound = new Set(), into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) readCaptures(item, truth, bound, into);
+      return into;
+    }
+    if (typeof node.capture === "string" && !bound.has(node.capture) && !truth) into.add(node.capture);
+    if (node.method === "present" && node.receiver?.capture !== undefined && !node.args?.length) return into;
+    let inner = node.lambda !== undefined && node.lambda !== "" ? new Set([...bound, node.lambda]) : bound;
+    /** @param {any} test */
+    const tested = test => test?.capture ?? (test?.method === "present" ? test.receiver?.capture : undefined);
+    const guarded = tested(node.guard) ?? (node.else === undefined ? tested(node.if) : undefined);
+    if (typeof guarded === "string") inner = new Set([...inner, guarded]);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "at" || !value || typeof value !== "object") continue;
+      const truthPart = key === "guard" || key === "not" || key === "all" || key === "any" || key === "if";
+      readCaptures(value, truthPart, truthPart ? bound : inner, into);
+    }
     return into;
   }
 

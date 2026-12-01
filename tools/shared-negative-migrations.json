@@ -3987,22 +3987,6 @@
       "description": "$y is captured by no alternative of a"
     }
   },
-  "notation/conditions-parenthesized.json": {
-    "reason": "No expansion can supply the captures of this condition after simplification. The clause uses its declaration's position.",
-    "section": "Engine §§3.6, 9.3",
-    "entry": "pipeline.md",
-    "documents": {
-      "notation.md": "```jbogenbau\n%rule a\n  | $x:A\n  | $y:B\n%conditions (({P} ⊆ $x.flags) ∧ ({Q} ⊆ $y.flags))\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text ε\n```\n"
-    },
-    "expected": {
-      "kind": "grammar",
-      "document": "notation.md",
-      "line": 2,
-      "column": 1,
-      "description": "a condition applies to no alternative"
-    }
-  },
   "notation/const-value-capture.json": {
     "reason": "A constant expression cannot read the written capture outside a function binding.",
     "section": "Engine §§2, 9.3",
@@ -4326,22 +4310,6 @@
       "line": 3,
       "column": 35,
       "description": "a condition item cannot have more than one boundary atom"
-    }
-  },
-  "notation/template-definition-inapplicable-condition.json": {
-    "reason": "No expansion can supply the captures of this condition after simplification. The clause uses its declaration's position.",
-    "section": "Engine §§3.6, 9.3",
-    "entry": "pipeline.md",
-    "documents": {
-      "notation.md": "```jbogenbau\n%rule pair(@X)\n  | $x:@X\n  | $y:A\n%conditions ($x.span.tokens!'value.join() = $y.span.tokens!'value.join())\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text ε\n```\n"
-    },
-    "expected": {
-      "kind": "grammar",
-      "document": "notation.md",
-      "line": 2,
-      "column": 1,
-      "description": "a condition applies to no alternative"
     }
   },
   "notation/template-definition-unknown-capture.json": {
@@ -4733,22 +4701,6 @@
       "line": 6,
       "column": 25,
       "description": "$z is captured by no alternative of text"
-    }
-  },
-  "engine/deferral-condition.json": {
-    "reason": "No expansion can supply the captures of this condition after simplification. The clause uses its declaration's position.",
-    "native": true,
-    "section": "Engine §§3.6, 9.3",
-    "entry": "pipeline.md",
-    "documents": {
-      "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
-      "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $a:A ≻ $b:B\n%conditions ($a.span.tokens!'value.join() = $b.span.tokens!'value.join())\n```\n"
-    },
-    "expected": {
-      "kind": "grammar",
-      "document": "main.md",
-      "line": 3,
-      "column": 1
     }
   },
   "engine/i276-message-absent.json": {
@@ -5764,14 +5716,28 @@
     "document": "```jbogenbau\n%rule f(@X, @X) @X\n```\n"
   },
   "notation/split-empty-delimiter.json": {
+    "reason": "The document loads. A pipeline whose text calls the rule reaches the split with the empty delimiter.",
+    "native": true,
+    "section": "Engine §10, Reached errors",
     "expected": {
+      "kind": "grammar",
       "document": "notation.md",
       "line": 3,
-      "column": 48,
-      "description": "a split delimiter cannot be empty"
+      "column": 48
     },
-    "reason": "Keep the written construct that causes the same source fault.",
-    "document": "```jbogenbau\n%rule a $x:B\n%conditions (\"a\" ∈ $x.span.tokens!'value.join().split(\"\"))\n```\n"
+    "documents": {
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n",
+      "notation.md": "```jbogenbau\n%rule a $x:B\n%conditions (\"a\" ∈ $x.span.tokens!'value.join().split(\"\"))\n```\n"
+    },
+    "entry": "pipeline.md",
+    "tokens": [
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ]
   },
   "notation/split-one-argument.json": {
     "expected": {
@@ -10242,23 +10208,6 @@
     "section": "Engine §3.7, Neighbor guards",
     "native": true
   },
-  "engine/i276-tags-nonliteral.json": {
-    "documents": {
-      "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
-      "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:A → {($.followed-by(other))? *$x.flags}\n%rule other B\n```\n"
-    },
-    "entry": "pipeline.md",
-    "reason": "Keep the old neighbor guard form on the corresponding bag writer. The effective rule must meet the atom, supplier and variant limits.",
-    "expected": {
-      "kind": "grammar",
-      "document": "main.md",
-      "line": 3,
-      "column": 47,
-      "owner": "/rules/0/alternatives/0/term/bag/0/value"
-    },
-    "section": "Engine §3.7, Neighbor guards",
-    "native": true
-  },
   "engine/i276-tags-same-result-limit.json": {
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -10292,22 +10241,6 @@
     },
     "section": "Engine §3.7, Neighbor guards",
     "native": true
-  },
-  "engine/item-condition-applies-to-no-production.json": {
-    "documents": {
-      "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text {$c:A} | {$d:A}\n%conditions $c.all($x ↦ $d.any($y ↦ $x.span.tokens!'value.join() = $y.span.tokens!'value.join()))\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
-    },
-    "entry": "pipeline.md",
-    "reason": "No expansion can supply the captures of this condition after simplification. The clause uses its declaration's position.",
-    "expected": {
-      "kind": "grammar",
-      "document": "main.md",
-      "line": 3,
-      "column": 1,
-      "description": "a condition applies to no alternative"
-    },
-    "section": "Engine §§3.5–3.6"
   },
   "engine/clause-guarded-method-argument-type.json": {
     "reason": "Both guarded sets stay lists. The string method rejects the same receiver and delimiter forms.",

@@ -1360,5 +1360,757 @@
         "image": "a"
       }
     }
+  },
+  "engine/i276-guard-unreachable.json": {
+    "reason": "The declared rule b gives no neighbor in any reading, so the guard adds no key. The text ab parses.",
+    "section": "Engine §3.7, Neighbor guards",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $T ({P} ∪ {Q})\n%rule text {step}\n%rule step → {($.followed-by(b))? *$T}\n  | \"a\"\n  | \"b\"\n%rule b \"b\"\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, P, Q, T}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "ab",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/i276-guard-target-header-position.json": {
+    "reason": "The declared rule b gives no neighbor in any reading, so the guard adds no key. The text a parses.",
+    "section": "Engine §3.7, Neighbor guards",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text x\n%rule x → {($.followed-by(b))? T}\n  | \"a\"\n%rule b \"b\"\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, T}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "a",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/i276-guard-target-alternative-position.json": {
+    "reason": "The guard of the target b adds no key. The text a lacks the following c that the condition needs, so it rejects.",
+    "section": "Engine §3.7, Neighbor guards",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text x c\n%rule c \"c\"\n%rule x \"a\" → {($.followed-by(b))? T}\n%conditions $.followed-by(c)\n\n%rule b \"b\"\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, T}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "a",
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/tree-boundary-constant-target-location.json": {
+    "reason": "Empty input cannot supply A, so the body rejects. On A, no offered target has a neighbor, so the condition is false and A rejects.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $OK {A}\n%rule text a\n%rule a A\n%conditions (({A} ⊆ $OK) ∧ $.followed-by(z))\n%rule z B\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, OK}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/tree-boundary-grouped-condition-followed-by.json": {
+    "reason": "Empty input cannot supply A, so the body rejects. On A, no offered target has a neighbor, so the condition is false and A rejects.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text a\n%rule a A\n%conditions $.followed-by(a | A | z)\n%rule z B\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/tree-boundary-grouped-condition-preceded-by.json": {
+    "reason": "Empty input cannot supply A, so the body rejects. On A, no offered target has a neighbor, so the condition is false and A rejects.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text a\n%rule a A\n%conditions $.preceded-by(a | A | z)\n%rule z B\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/tree-boundary-grouped-emission-followed-by.json": {
+    "reason": "Empty input cannot supply A, so the body rejects. On A, no offered target has a neighbor, so the guard adds no X and A parses.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text a\n%rule a A\n%emit ${($.followed-by(a | A | Z))? X}\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, X, Z}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/tree-boundary-grouped-emission-preceded-by.json": {
+    "reason": "Empty input cannot supply A, so the body rejects. On A, no offered target has a neighbor, so the guard adds no X and A parses.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text a\n%rule a A\n%emit ${($.preceded-by(a | A | Z))? X}\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, X, Z}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/const-condition-nonempty.json": {
+    "reason": "Each alternative declares one of the two names that the clause needs, so each skips the clause. The token A parses.",
+    "section": "Engine §3.6, Shared clauses",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $E ({B} ∖ {B})\n%rule text\n  | $x:A\n  | $y:C\n%conditions (($x.flags ∪ ($E ∩ $y.flags)) ≠ {})\n%redefine-const $E {B}\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, C, E}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/item-condition-applies-to-no-production.json": {
+    "reason": "Each repetition declares one of the two names that the clause needs, so each skips it. The text a rejects. A token with A admits both and ties.",
+    "section": "Engine §3.6, Shared clauses",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text {$c:A} | {$d:A}\n%conditions $c.all($x ↦ $d.any($y ↦ $x.span.tokens!'value.join() = $y.span.tokens!'value.join()))\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "a",
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "ambiguous"
+          }
+        }
+      ]
+    }
+  },
+  "engine/boundary-target-order.json": {
+    "reason": "Neither target is a neighbor in any reading. A parses through the A alternative of rule a.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text a\n\n\n%rule a A\n\n%rule b A\n%conditions $.followed-by(zz)\n\n\n\n%extend-rule a B\n%conditions $.followed-by(yy)\n\n\n\n%rule zz Z\n%rule yy Y\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, Y, Z}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/i276-tags-nonliteral.json": {
+    "reason": "The rule other gives no neighbor in any reading, so the guard is false and adds no key. A parses.",
+    "section": "Engine §3.7, Neighbor guards",
+    "fixture": {
+      "documents": {
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:A → {($.followed-by(other))? *$x.flags}\n%rule other B\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/notation-r2-buildable-followed-by.json": {
+    "reason": "The atom tests an outer edge of the whole text, which has no neighbor, so it is false. The negation holds, and A B parses.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $S \"ab\"\n%const $Q [\"a\", \"b\"]\n%const $TAG ({A} ∪ {B})\n%const $P #A\n%const $E ([\"a\"] ∖ [\"a\"])\n%rule text $x:unit B\n%conditions ¬($.followed-by(T))\n%rule unit A\n%rule family unit\n%rule want A\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, E, P, Q, S, T, TAG}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            },
+            {
+              "text": "b",
+              "props": {
+                "B": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/notation-r2-buildable-preceded-by.json": {
+    "reason": "The atom tests an outer edge of the whole text, which has no neighbor, so it is false. The negation holds, and A B parses.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $S \"ab\"\n%const $Q [\"a\", \"b\"]\n%const $TAG ({A} ∪ {B})\n%const $P #A\n%const $E ([\"a\"] ∖ [\"a\"])\n%rule text $x:unit B\n%conditions ¬($.preceded-by(T))\n%rule unit A\n%rule family unit\n%rule want A\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, E, P, Q, S, T, TAG}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            },
+            {
+              "text": "b",
+              "props": {
+                "B": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/query-tag-boundary-unbuildable-followed-by.json": {
+    "reason": "UNBUILT is a terminal that no reading builds, so the neighbor test is false. A B rejects, also where B carries the key UNBUILT.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:A B %conditions $x.followed-by(UNBUILT)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, UNBUILT}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            },
+            {
+              "text": "b",
+              "props": {
+                "B": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            },
+            {
+              "text": "b",
+              "props": {
+                "B": true,
+                "UNBUILT": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/query-tag-boundary-unbuildable-preceded-by.json": {
+    "reason": "UNBUILT is a terminal that no reading builds, so the neighbor test is false. A B and B A reject, also where B carries the key UNBUILT.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text B $x:A %conditions $x.preceded-by(UNBUILT)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B, UNBUILT}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            },
+            {
+              "text": "b",
+              "props": {
+                "B": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "b",
+              "props": {
+                "B": true
+              }
+            },
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "b",
+              "props": {
+                "B": true,
+                "UNBUILT": true
+              }
+            },
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/tree-boundary-62.json": {
+    "reason": "Empty input cannot supply A, so the body rejects.",
+    "section": "Engine §4.2, Neighbors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text a\n%rule a A\n%conditions $.followed-by(z)\n%rule z B\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "tokens": [],
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        }
+      ]
+    }
+  },
+  "engine/deferral-condition.json": {
+    "reason": "No ranked option declares both names, so the clause runs on neither. Empty input rejects, and A parses.",
+    "section": "Engine §3.6, Shared clauses",
+    "fixture": {
+      "documents": {
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $a:A ≻ $b:B\n%conditions ($a.span.tokens!'value.join() = $b.span.tokens!'value.join())\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {
+            "error": "rejected"
+          }
+        },
+        {
+          "tokens": [
+            {
+              "text": "a",
+              "props": {
+                "A": true
+              }
+            }
+          ],
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "notation/conditions-parenthesized.json": {
+    "reason": "Each alternative declares one of the two names that the clause needs, so each skips it. The document loads, and its pipeline accepts empty input.",
+    "section": "Engine §3.6, Shared clauses",
+    "fixture": {
+      "documents": {
+        "notation.md": "```jbogenbau\n%rule a\n  | $x:A\n  | $y:B\n%conditions (({P} ⊆ $x.flags) ∧ ({Q} ⊆ $y.flags))\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text ε\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "notation/template-definition-inapplicable-condition.json": {
+    "reason": "The template is not called, so its clause runs nowhere. The document loads, and its pipeline accepts empty input.",
+    "section": "Engine §3.6, Shared clauses",
+    "fixture": {
+      "documents": {
+        "notation.md": "```jbogenbau\n%rule pair(@X)\n  | $x:@X\n  | $y:A\n%conditions ($x.span.tokens!'value.join() = $y.span.tokens!'value.join())\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text ε\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/concat-reject-constant-empty-delimiter-grouped.json": {
+    "reason": "No parse reads the constant with the empty delimiter, so it stays dormant. The rule text accepts the input.",
+    "section": "Engine §10, Reached errors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $E \"\"\n%const $S \"ab\".split((\"\" ++ $E ++ \"\"))\n%rule text ε\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, E, S}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/concat-reject-constant-empty-delimiter-reference.json": {
+    "reason": "No parse reads the constant with the empty delimiter, so it stays dormant. The rule text accepts the input.",
+    "section": "Engine §10, Reached errors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $E \"\"\n%const $S \"ab\".split(($E ++ \"\"))\n%rule text ε\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, E, S}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/concat-reject-constant-empty-delimiter.json": {
+    "reason": "No parse reads the constant with the empty delimiter, so it stays dormant. The rule text accepts the input.",
+    "section": "Engine §10, Reached errors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $S \"ab\".split((\"\" ++ \"\"))\n%rule text ε\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, S}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/concat-reject-redefined-empty-delimiter.json": {
+    "reason": "No parse reads the constant with the empty delimiter, so it stays dormant. The rule text accepts the input.",
+    "section": "Engine §10, Reached errors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $E \"\"\n%const $S \"ab\".split(\"a\")\n%redefine-const $S \"ab\".split(($E ++ \"\"))\n%rule text ε\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, E, S}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/uncalled-template-empty-constant-delimiter.json": {
+    "reason": "No parse calls the template with the empty delimiter, so the supplied path has no split. The live grammar accepts the input.",
+    "section": "Engine §10, Reached errors",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $E \"\"\n%rule unused(@X) @X\n%conditions (\"a\" ∈ \"a\".split($E))\n%rule text \"a\"\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, E, X}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md",
+      "parses": [
+        {
+          "input": "a",
+          "options": {},
+          "expect": {}
+        }
+      ]
+    }
+  },
+  "engine/condition-loading-rule-empty-constant-delimiter.json": {
+    "reason": "With until, the second stage never runs. Without until, the parse reaches the split with the empty delimiter.",
+    "section": "Engine §10, Reached errors",
+    "expected": {
+      "kind": "grammar",
+      "document": "p.md",
+      "line": 10,
+      "column": 49,
+      "description": "split has an empty delimiter"
+    },
+    "fixture": {
+      "documents": {
+        "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $E \"\"\n%rule text A\n%conditions ¬($.span.tokens!'value.join().split($E))\n```\n\n```jbogenbau\n%extend-stage first\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, E}\n%extend-stage second\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, E}\n```\n"
+      },
+      "pipelineDocument": "p.md",
+      "tokens": [
+        {
+          "text": "a",
+          "props": {
+            "A": true
+          }
+        }
+      ],
+      "options": {}
+    }
+  },
+  "engine/stage-features-empty-constant-delimiter.json": {
+    "reason": "With until, the second stage never runs. Without until, the parse reaches the split with the empty delimiter.",
+    "section": "Engine §10, Reached errors",
+    "expected": {
+      "kind": "grammar",
+      "document": "p.md",
+      "line": 7,
+      "column": 49,
+      "description": "split has an empty delimiter"
+    },
+    "fixture": {
+      "documents": {
+        "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%features f %conditions ¬($.tokens!'value.join().split($E))\n\n%ambiguity-resolution greedy\n%const $E \"\"\n%rule text f? A\n```\n\n```jbogenbau\n%extend-stage first\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, E, Mixed}\n%extend-stage second\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, E, Mixed}\n```\n"
+      },
+      "pipelineDocument": "p.md",
+      "tokens": [
+        {
+          "text": "a",
+          "props": {
+            "A": true,
+            "Mixed": true
+          }
+        }
+      ],
+      "options": {}
+    }
   }
 }
