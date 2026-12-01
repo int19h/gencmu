@@ -1,6 +1,5 @@
 import { GencmuError } from "../errors.js";
 import { Bag } from "./bag.js";
-/** A function value: one parameter and a body, closed over its scope. */
 export declare class Fn {
     param: any;
     body: any;
@@ -106,6 +105,13 @@ export declare class Evaluator {
     stage: StageData;
     /** @type {Map<any, any>} */
     constantValues: Map<any, any>;
+    /** @type {Set<any>} the constant versions whose values are being evaluated */
+    evaluating: Set<any>;
+    /** @type {{fn: Fn, argument: any}[]} the applications of functions that are running */
+    applying: {
+        fn: Fn;
+        argument: any;
+    }[];
     /** @type {() => Bag} the bag of the input keys of the stage */
     inputs: () => Bag;
     /** Whether the evaluator runs a message, which reads no query. */
@@ -190,6 +196,14 @@ export declare class Evaluator {
      * @param {any} truthPosition
      */
     capture(node: any, scope: any, truthPosition: any): any;
+    /**
+     * The receiver of a property read or a method. A capture has no place of
+     * its own, so a read that fails on it stands at the read.
+     * @param {any} node
+     * @param {any} scope
+     * @returns {any}
+     */
+    receiverOf(node: any, scope: any): any;
     /**
      * @param {any} entries
      * @param {any} scope

@@ -151,11 +151,36 @@ export declare function methodArgument(name: string): string | undefined;
  */
 export declare function methodReceivers(name: string): any[] | undefined;
 /**
+ * The type faults of a clause or a term that the walk can tell from its
+ * written operands and the capture slots of its alternative: each faulty
+ * operation with the diagnostic that it gives where it runs.
+ * @param {any} root
+ * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>}} options
+ * @returns {Map<any, string>}
+ */
+export declare function typeFaults50(root: any, options: {
+    slots?: Map<string, boolean>;
+    truth?: boolean;
+    nodeTerm?: boolean;
+    hiddenKeys?: Set<string>;
+    hiddenStrings?: Set<string>;
+}): Map<any, string>;
+/**
+ * The capture slots that every alternative of a rule shares: a name whose
+ * slot is a list on one alternative and a node on another has none.
+ * @param {Map<string, boolean>[]} slots
+ * @returns {{shared: Map<string, boolean>, mixed: Set<string>}}
+ */
+export declare function sharedSlots50(slots: Map<string, boolean>[]): {
+    shared: Map<string, boolean>;
+    mixed: Set<string>;
+};
+/**
  * @param {any} root
  * @param {any} fail
  * @param {any} [options]
  */
-declare function validateClosedTypes(root: any, fail: any, { closed, slots, truth, forwarding, message, nodeTerm, hiddenKeys, hiddenStrings, boundary, whole, slot }?: any): void;
+declare function validateClosedTypes(root: any, fail: any, { closed, slots, truth, forwarding, message, nodeTerm, hiddenKeys, hiddenStrings, boundary, whole, slot, faults }?: any): void;
 /**
  * @param {any} category
  * @param {any} declaration

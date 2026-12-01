@@ -74,6 +74,21 @@ export declare class Bridge {
     bodies: Map<any, any> | undefined;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
+    /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
+    compoundStatuses: Map<string, (() => void)[]>;
+    /** @type {Set<string>} the compound labels of the rule in hand whose value an early read or a copy reaches */
+    valuedCompounds: Set<string>;
+    /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
+    inherited: Set<string>;
+    /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+    typeFaults: Map<any, {
+        description: string;
+        mixed?: boolean;
+    }>;
+    /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
+    listSlots: Set<string>;
+    /** @type {string[]} the calls being inlined, each by its function and its argument */
+    inlining: string[];
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {GencmuError[]} the conditions that the recognizer cannot test */
@@ -394,6 +409,27 @@ export declare class Bridge {
         at?: any;
     };
     /**
+     * The version of a constant that a read selects, with each alias followed
+     * to its value, and the site of that version. Null for a cycle.
+     * @param {string} name
+     * @returns {{value: any, site: {name: string, index: number}} | null}
+     */
+    writtenVersion(name: string): {
+        value: any;
+        site: {
+            name: string;
+            index: number;
+        };
+    } | null;
+    /**
+     * The error of a read of a name whose versions refer to each other in a
+     * cycle: the reference that closes the cycle, as the evaluator meets it
+     * (evaluate.js, constant).
+     * @param {string} name
+     * @returns {GencmuError}
+     */
+    cycleError(name: string): GencmuError;
+    /**
      * The recognizer's string of a concatenation or a constant reference,
      * with its constants as references, or null.
      * @param {any} value
@@ -594,6 +630,49 @@ export declare class Bridge {
         found?: boolean;
         used?: Set<string>;
     }): any;
+    /**
+     * The type faults of the shared clauses of a rule, by the capture slots
+     * that its alternatives share. A read of a name that is a list on one
+     * alternative and a node on another refuses where it runs.
+     * @param {any} rule
+     * @returns {Map<any, {description: string, mixed?: boolean}>}
+     */
+    clauseFaults(rule: any): Map<any, {
+        description: string;
+        mixed?: boolean;
+    }>;
+    /**
+     * The type faults of the terms of an alternative, by its capture slots.
+     * @param {any} rule
+     * @param {any} alternative
+     * @param {any} written the body of the alternative
+     * @returns {Map<any, {description: string}>}
+     */
+    termFaults(rule: any, alternative: any, written: any): Map<any, {
+        description: string;
+    }>;
+    /**
+     * Raises the type fault of an operation that the typing walk knows, where
+     * recognition reaches it (validate.js, typeFaults50).
+     * @param {any} node
+     */
+    checkTypes(node: any): void;
+    /**
+     * Gives each binding of a compound label of the rule in hand a value
+     * status, where an early read or a copy of its value reaches it.
+     * @param {string} capture
+     */
+    valueCompound(capture: string): void;
+    /**
+     * Why the recognizer cannot match a compound binding against a written
+     * pattern: one that lists children, or one that a parameter supplies.
+     * A constant or a function can give the pattern in any of its versions.
+     * Null where it can match it.
+     * @param {any} node
+     * @param {Set<string>} [seen]
+     * @returns {string | null}
+     */
+    compoundPatternProblem(node: any, seen?: Set<string>): string | null;
     /** @param {any} value */
     requirement(value: any): any;
     /** @param {any} node */
@@ -626,6 +705,15 @@ export declare class Bridge {
     clauses(node: any): any[];
     /** @param {any} node */
     inline(node: any): any;
+    /**
+     * Lowers the body of an inlined call, with the call on the stack of the
+     * calls being inlined.
+     * @template T
+     * @param {any} node the call
+     * @param {() => T} lower
+     * @returns {T}
+     */
+    inlinedCall<T>(node: any, lower: () => T): T;
     /**
      * @param {any} node
      * @returns {any}
@@ -711,6 +799,23 @@ export declare class Bridge {
      * @returns {any}
      */
     valueChoice(rule: any, alternative: any, primary: string | null, sole: string | null, supplier: string): any;
+    /**
+     * The value status that the stage defaults give a node: the writers of
+     * value from the last back. A gated writer gives way to the one below it
+     * where its gate is off.
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    defaultsStatus(status: (mode: string, operand?: any) => any): any;
+    /**
+     * The status of a copy of the value of a capture: that of the captured
+     * node. A compound binding gets its own status, and the loader gives the
+     * captured rules theirs.
+     * @param {string} capture
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    inheritStatus(capture: string, status: (mode: string, operand?: any) => any): any;
     /**
      * The value status of the entries of a bag up to an index, from the last
      * back: the status of the effective writer of value, guarded where its

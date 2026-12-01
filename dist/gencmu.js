@@ -11806,6 +11806,9 @@
       for (let index = 0; index < queue.length; index++) {
         const version = queue[index];
         queued.delete(version);
+        // A format 50 redefinition can change the type of a constant. The
+        // recognizer reads only the final version, through its placeholder.
+        if (bridgeBuild() && this.finalConstants.get(version.name) !== version) continue;
         const found = constantValueType(version.value, version.op === "redefine", name => kinds.get(name) ?? "any");
         if ("problem" in found) throw this.faultError(version.path, found.node, version.at, found.problem);
         if (found.type === "any" || found.type === "set") continue;
@@ -12880,13 +12883,17 @@
           const present = new Set(["", ...captures.map(capture => capture.name), ...compounds.map(compound => compound.name)]);
           for (const compound of compounds) {
             if (compound.tags) compound.tags = simplifyFor(prepareClause(/** @type {any} */ (compound.tags)), (/** @type {string} */ name) => present.has(name), present) ?? undefined;
+            const status = /** @type {any} */ (compound).status50;
+            if (status) /** @type {any} */ (compound).status50 = simplifyFor(prepareClause(status), (/** @type {string} */ name) => present.has(name), present) ?? undefined;
           }
           const items = helperItems;
           if (single && captures.length === 0) captures.push({name:"\u0000child",index:/** @type {number} */ (inherited)});
           // The helper of a format 50 production that joins the values of
           // its children gives the status of its own children, which the
           // production joins in turn.
-          const joining = valueStatuses(alternative.tags).find(status => status.args[0].string === "children");
+          // So does one inside a compound binding that joins the values of its
+          // children, whose value an early read reaches.
+          const joining = valueStatuses(alternative.tags).find(status => status.args[0].string === "children") ?? compoundJoin(alternative.expr);
           /** @type {any} */
           let helperTags = single ? { method: "tags", receiver: { capture: captures[0].name }, args: [] } : null;
           if (joining) {
@@ -12943,7 +12950,11 @@
       // guards over them decided (engine §3.6).
       /** @type {(name: string) => boolean} */
       const has = (name) => names.has(name);
-      for (const compound of compounds) if (compound.tags) compound.tags = simplifyFor(prepareClause(/** @type {any} */ (compound.tags)), has, names) ?? undefined;
+      for (const compound of compounds) {
+        if (compound.tags) compound.tags = simplifyFor(prepareClause(/** @type {any} */ (compound.tags)), has, names) ?? undefined;
+        const status = /** @type {any} */ (compound).status50;
+        if (status) /** @type {any} */ (compound).status50 = simplifyFor(prepareClause(status), has, names) ?? undefined;
+      }
       // The union of the alternative's own tags and the rule's (engine §3.7);
       // the reader has made sure neither uses a capture this production lacks.
       // Each clause is prepared once for all productions, so that one costs
@@ -13281,9 +13292,12 @@
     };
     // A compound binding that a pattern reads has a capture at each position
     // of its operand, which keeps what the position adds to its structure.
+    // One whose value an early read reaches has one too, which keeps the
+    // value status of the child there.
     const compounds = ranges.map(range => ({ ...range, ...(range.from > 0 ? { startCapture: at(range.from - 1) } : {}),
       ...(range.to > range.from ? { endCapture: at(range.to - 1) } : {}),
-      ...(range.structural ? { pieces: Array.from({ length: range.to - range.from }, (_, offset) => at(range.from + offset)) } : {}) }));
+      ...(range.structural ? { pieces: Array.from({ length: range.to - range.from }, (_, offset) => at(range.from + offset)) } : {}),
+      ...(/** @type {any} */ (range).status50 ? { values: Array.from({ length: range.to - range.from }, (_, offset) => at(range.from + offset)) } : {}) }));
     // The search for a captured part needs the captures in input order.
     captures.sort((left, right) => left.index - right.index);
     return compounds;
@@ -13291,15 +13305,46 @@
 
   /**
    * The positions whose captures keep their structural piece, for the
-   * compound bindings that a pattern reads.
-   * @param {{from: number, to: number, pieces?: string[]}[]} compounds
-   * @returns {{compoundPieces?: Set<number>}}
+   * compound bindings that a pattern reads, and those that keep the value
+   * status of their child, for the compound bindings whose value an early
+   * read reaches.
+   * @param {{from: number, to: number, pieces?: string[], values?: string[]}[]} compounds
+   * @returns {{compoundPieces?: Set<number>, compoundValues?: Set<number>}}
    */
   function compoundPieces(compounds) {
     /** @type {Set<number>} */
     const positions = new Set();
-    for (const compound of compounds) if (compound.pieces) for (let index = compound.from; index < compound.to; index++) positions.add(index);
-    return positions.size ? { compoundPieces: positions } : {};
+    /** @type {Set<number>} */
+    const values = new Set();
+    for (const compound of compounds) {
+      if (compound.pieces) for (let index = compound.from; index < compound.to; index++) positions.add(index);
+      if (compound.values) for (let index = compound.from; index < compound.to; index++) values.add(index);
+    }
+    return { ...(positions.size ? { compoundPieces: positions } : {}), ...(values.size ? { compoundValues: values } : {}) };
+  }
+
+  /**
+   * The status term of a compound binding of an expression that joins the
+   * values of its children, whose value an early read reaches.
+   * @param {any} node
+   * @returns {any}
+   */
+  function compoundJoin(node) {
+    if (!node || typeof node !== "object") return undefined;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        const found = compoundJoin(item);
+        if (found) return found;
+      }
+      return undefined;
+    }
+    if (node.compound50?.join50) return node.compound50.join50;
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "at" || key === "compound50" || !value || typeof value !== "object") continue;
+      const found = compoundJoin(value);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   /**
@@ -15056,7 +15101,11 @@
         const pieces = /** @type {any} */ (production).compoundPieces;
         const piece = pieces?.has(item.dot) && context.patterns ? child ? production.rhs[item.dot].slot ? context.patterns.seal : child.structure
           : terminalState(context, production, item.dot, from) : undefined;
-        slots = captureAfter(context, slots, captureIndex, from, to, tags, structure, observation, identity, piece);
+        // A position of a compound binding whose value an early read reaches
+        // keeps the value status of its child.
+        const values = /** @type {any} */ (production).compoundValues;
+        const value50 = values?.has(item.dot) ? internStatus(context, childStatus(context, "", from, to, child)) : undefined;
+        slots = captureAfter(context, slots, captureIndex, from, to, tags, structure, observation, identity, piece, value50);
       }
       if (hooks.work) countWork(hooks.work, "captureLookups");
       // A format 50 production that joins the values of its children keeps
@@ -15699,12 +15748,14 @@
    * @param {CloseObservation|null} observation
    * @param {number} [treeIdentity]
    * @param {number} [piece] what the part adds to the structure of a compound binding
+   * @param {number} [value50] the value status of the child, for a compound binding that keeps it
    * @returns {Captured}
    */
-  function captureAfter(context, parent, index, start, end, tags, structure, observation, treeIdentity, piece) {
+  function captureAfter(context, parent, index, start, end, tags, structure, observation, treeIdentity, piece, value50) {
     let key = (parent === null ? "" : parent.id) + ":" + index + ":" + start + ":" + end + ":" + tags + ":" + structure + ":" + (observation?.id ?? "");
     if(treeIdentity !== undefined)key += `/t${treeIdentity}`;
     if(piece !== undefined)key += `/p${piece}`;
+    if(value50 !== undefined)key += `/v${value50}`;
     let found = context.captured.get(key);
     if (!found) {
       // The jumps of a skew-binary list: a sequence jumps to its parent's
@@ -15717,8 +15768,9 @@
       const jump = skip ? /** @type {NonNullable<Captured>} */ (/** @type {NonNullable<Captured>} */ (parent).jump).jump : parent;
       found = { parent, jump, depth, index, start, end, tags, structure, observation, id: context.captured.size };
       if(treeIdentity !== undefined)found.treeIdentity=treeIdentity;
-      // A piece stays out of the declared type of format 49.
+      // A piece and a value status stay out of the declared type of format 49.
       if(piece !== undefined)/** @type {any} */ (found).piece=piece;
+      if(value50 !== undefined)/** @type {any} */ (found).value50=value50;
       context.captured.set(key, found);
       if (hooks.work) countWork(hooks.work, "captures");
     }
@@ -15949,6 +16001,14 @@
       let value;
       try {
         value = evaluate(this.observing, term, this);
+      } catch (error) {
+        // A format 50 term that fails gives the fact of its failure, which a
+        // reader of the tags raises (methods.js, refuseFact). A term of
+        // format 49 fails where it runs.
+        if (!(error instanceof GencmuError) || /** @type {any} */ (this.context.lowered).failures50 === undefined) throw error;
+        const failures = statusFailures(this.context);
+        const name = `#${failures.push(error) - 1}`;
+        value = { set: tagSet([REFUSE_PREFIX + [...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")]) };
       } finally {
         this.termDepth--;
       }
@@ -15988,7 +16048,10 @@
         structure: prefix >= 0 && machine ? machine.node(null, prefix) : -1,
         ...(prefix >= 0 ? { patternName: null, patternPrefix: prefix } : {}),
         get tags() {
-          if (tags === null) tags = compound.tags ? asSet(/** @type {TermValue} */ (evaluate(scope.observing, compound.tags, scope))) : tagSet();
+          if (tags === null) {
+            const own = compound.tags ? asSet(/** @type {TermValue} */ (evaluate(scope.observing, compound.tags, scope))) : tagSet();
+            tags = compoundTags(scope.context, scope.observing, scope.production, compound, scope.slots, scope, start, end, own);
+          }
           return tags;
         },
       };
@@ -16476,6 +16539,9 @@
           const evidenced = evaluate(context, /** @type {any} */ (args[0]), scope);
           return evidenced === HALT ? pause((/** @type {TermValue} */ inner) => checked(found, inner)) : checked(found, evidenced);
         }
+        case NATIVE_FAILS:
+          // A part whose failure the bridge knows raises it where it runs.
+          throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (args[0]).string) ?? new GencmuError("grammar", "a closed part of a term failed");
         case NATIVE_VALUE_STATUS: {
           const status = valueStatus(context, term, /** @type {ChartScope} */ (scope));
           /** @type {any} */ (scope).ownStatus50 = status;
@@ -16694,6 +16760,7 @@
     for (const tag of tags) {
       if (!tag.startsWith(REFUSE_PREFIX)) continue;
       const name = textOfHex(tag.slice(REFUSE_PREFIX.length));
+      if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
       throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "the keys of a node have no form in recognition");
     }
   }
@@ -17673,14 +17740,13 @@
    * its input value, a synthetic token or an omitted leaf gives its default
    * over no original input, and a rule gives its own status.
    * @param {ParseContext} context
-   * @param {Production} production
+   * @param {string} supplier the supplier of the join
    * @param {number} from
    * @param {number} to
    * @param {Item | null} child
    * @returns {ValueStatus}
    */
-  function childStatus(context, production, from, to, child) {
-    const supplier = /** @type {any} */ (production).valueSupplier50 ?? "";
+  function childStatus(context, supplier, from, to, child) {
     if (child === null) {
       if (!context.synthetic?.[from]) return { kind: "equal" };
       const value = storedValue(context, from);
@@ -17712,13 +17778,69 @@
   function runningStatus(context, item, from, to, child) {
     const before = runningOf(context, item.status50);
     if (before.kind !== "equal" && before.kind !== "differs") return item.status50;
-    const part = childStatus(context, item.production, from, to, child);
-    if (part.kind !== "equal" && part.kind !== "differs") return internStatus(context, part);
-    if (before.kind === "equal" && part.kind === "equal") return 0;
-    const value = (before.kind === "equal" ? originalJoin(context, item.origin, from) : before.value) +
+    const part = childStatus(context, /** @type {any} */ (item.production).valueSupplier50 ?? "", from, to, child);
+    return internStatus(context, joinedStatus(context, before, item.origin, from, to, part));
+  }
+
+  /**
+   * The status of a join of stored values over [origin, to) from the status
+   * of its prefix over [origin, from) and that of its part over [from, to).
+   * @param {ParseContext} context
+   * @param {ValueStatus} before
+   * @param {number} origin
+   * @param {number} from
+   * @param {number} to
+   * @param {ValueStatus} part
+   * @returns {ValueStatus}
+   */
+  function joinedStatus(context, before, origin, from, to, part) {
+    if (before.kind !== "equal" && before.kind !== "differs") return before;
+    if (part.kind !== "equal" && part.kind !== "differs") return part;
+    if (before.kind === "equal" && part.kind === "equal") return before;
+    const value = (before.kind === "equal" ? originalJoin(context, origin, from) : before.value) +
       (part.kind === "equal" ? originalJoin(context, from, to) : part.value);
-    if (value === originalJoin(context, item.origin, to)) return 0;
-    return internStatus(context, { kind: "differs", value, supplier: part.kind === "differs" ? part.supplier : /** @type {any} */ (before).supplier });
+    if (value === originalJoin(context, origin, to)) return { kind: "equal" };
+    return { kind: "differs", value, supplier: part.kind === "differs" ? part.supplier : /** @type {any} */ (before).supplier };
+  }
+
+  /**
+   * @internal The tags of a compound binding of format 50: those of its
+   * primary or sole symbol, with the value status of the binding in place of
+   * the status of that symbol (docs/engine.md, "Recognition reads of a rule
+   * value"). The status of a binding that joins the values of its children
+   * folds the statuses that the positions of its operand keep. A binding
+   * that no early read reaches has no status, so a read of it refuses.
+   * @param {ParseContext} context
+   * @param {ParseContext} observing the context that evaluates terms
+   * @param {Production} production
+   * @param {any} compound
+   * @param {Captured} slots
+   * @param {any} scope
+   * @param {number} start
+   * @param {number} end
+   * @param {TagSet} tags the tags of its primary or sole symbol
+   * @returns {TagSet}
+   */
+  function compoundTags(context, observing, production, compound, slots, scope, start, end, tags) {
+    const supplier = compound.supplier50 ?? "";
+    /** @type {ValueStatus} */
+    let status = { kind: "none", supplier };
+    if (compound.status50) {
+      /** @type {ValueStatus} */
+      let running = { kind: "equal" };
+      for (const name of compound.values ?? []) {
+        const part = /** @type {any} */ (capturedPart(/** @type {NonNullable<Captured>} */ (slots), captureIndex(production, name), { searched: 0 }));
+        let child = runningOf(context, part.value50 ?? 0);
+        if ((child.kind === "differs" || child.kind === "none") && child.supplier === "") child = { ...child, supplier };
+        running = joinedStatus(context, running, start, part.start, part.end, child);
+      }
+      const local = Object.create(scope);
+      Object.assign(local, { origin: start, end, status50: internStatus(context, running), ownStatus50: null });
+      const found = evaluate(observing, compound.status50, local);
+      if (found === HALT) status = { kind: "none", supplier };
+      else status = statusOfTags(context, asSet(found)) ?? { kind: "none", supplier };
+    }
+    return tagSet([...[...tags].filter(tag => !isStatusFact(tag)), statusFact(context, status)]);
   }
 
   /**
@@ -17774,7 +17896,7 @@
       if (mode === "children") {
         const production = /** @type {any} */ (scope.production);
         // An omitted leaf has its default as its value, over no input.
-        status = production.elided !== null && production.elided !== undefined && production.rhs.length === 0
+        status = production && production.elided !== null && production.elided !== undefined && production.rhs.length === 0
           ? compared(production.elidedValue ?? "") : runningOf(chart, scope.status50);
       } else if (mode === "equal") status = { kind: "equal" };
       // A node with no value differs from any join for an early read.
@@ -17784,7 +17906,9 @@
         const span = scope.capture(term.args[1].capture);
         const tags = /** @type {TagSet} */ (span.tags);
         const child = statusOfTags(chart, tags);
-        if (child?.kind === "fails" || child?.kind === "none") status = child;
+        // A token gives its leaf value. A rule with no status gives no proof.
+        if (child === null && !capturesToken(scope, term.args[1].capture)) status = { kind: "none", supplier };
+        else if (child?.kind === "fails" || child?.kind === "none") status = child;
         else if (child?.kind === "equal" && span.start === scope.origin && span.end === scope.end) status = { kind: "equal" };
         else status = compared(storedOf(chart, child, span.start, span.end, "a primary"));
       } else if (mode === "string") {
@@ -17798,6 +17922,18 @@
     }
     if (status.kind === "differs" && mode !== "string" && mode !== "erased" && status.supplier === "") status = { ...status, supplier };
     return statusFact(chart, status);
+  }
+
+  /**
+   * Whether a capture of the production of a scope binds a token.
+   * @param {any} scope a chart scope, or a late scope of the stage
+   * @param {string} name
+   * @returns {boolean}
+   */
+  function capturesToken(scope, name) {
+    const production = scope.production ?? scope.node?.production;
+    const capture = production?.captures?.find((/** @type {{name: string}} */ item) => item.name === name);
+    return capture !== undefined && production.rhs[capture.index]?.terminal === true;
   }
 
   /**
@@ -20584,6 +20720,52 @@
     }
   }
 
+  // The rules of the walk that the language no longer has: a conditional
+  // evaluates only its selected branch (docs/engine.md, "Types").
+  const LIFTED_TYPE_RULES = /^(a conditional requires compatible branch types|the binder \$\S+ of an empty list needs one element type)$/;
+
+  /**
+   * The type faults of a clause or a term that the walk can tell from its
+   * written operands and the capture slots of its alternative: each faulty
+   * operation with the diagnostic that it gives where it runs.
+   * @param {any} root
+   * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>}} options
+   * @returns {Map<any, string>}
+   */
+  function typeFaults50(root, options) {
+    /** @type {Map<any, string>} */
+    const faults = new Map();
+    try {
+      validateClosedTypes(root, () => {}, { ...options, faults });
+    } catch (error) {
+      // The written checks ran at load, so a throw here leaves the faults
+      // found so far.
+      void error;
+    }
+    return faults;
+  }
+
+  /**
+   * The capture slots that every alternative of a rule shares: a name whose
+   * slot is a list on one alternative and a node on another has none.
+   * @param {Map<string, boolean>[]} slots
+   * @returns {{shared: Map<string, boolean>, mixed: Set<string>}}
+   */
+  function sharedSlots50(slots) {
+    /** @type {Map<string, boolean | undefined>} */
+    const merged = new Map();
+    for (const slot of slots) for (const [name, list] of slot) merged.set(name, !merged.has(name) || merged.get(name) === list ? list : undefined);
+    /** @type {Map<string, boolean>} */
+    const shared = new Map();
+    /** @type {Set<string>} */
+    const mixed = new Set();
+    for (const [name, list] of merged) {
+      if (list === undefined) mixed.add(name);
+      else shared.set(name, list);
+    }
+    return { shared, mixed };
+  }
+
   const methodArguments = new Map([
     ["split", "string"], ["join", "string"], ["classify", "string"],
     ["select", "keys"], ["overlaps", "keys"], ["all", "function"], ["any", "function"],
@@ -20598,12 +20780,15 @@
    */
   function validateClosedTypes(root, fail, { closed = false, slots = new Map(), truth = false, forwarding = false,
     message = false, nodeTerm = false, hiddenKeys = new Set(), hiddenStrings = new Set(), boundary, whole = "node",
-    slot = "expression" } = {}) {
+    slot = "expression", faults = undefined } = {}) {
     // The operation that reaches a value checks its type (docs/engine.md,
     // "Reached errors"), so a fault of a type does nothing at load. The walk
-    // keeps the written checks.
-    /** @param {any} _node @param {string} _message */
-    const typed = (_node, _message) => {};
+    // keeps the written checks. The bridge collects the faults whose types
+    // the walk knows, to raise each where recognition reaches it.
+    /** @param {any} node @param {string} description */
+    const typed = (node, description) => {
+      if (faults && !faults.has(node) && !LIFTED_TYPE_RULES.test(description)) faults.set(node, description);
+    };
     const types = new WeakMap();
     /** @param {any} node */
     const type = node => node && typeof node === "object" ? types.get(node) : undefined;
@@ -29953,6 +30138,18 @@
 
 
   /** A function value: one parameter and a body, closed over its scope. */
+  /**
+   * Whether two arguments of a call are the same demand: one object, or two
+   * equal plain values.
+   * @param {any} left
+   * @param {any} right
+   */
+  function sameArgument(left, right) {
+    if (left === right) return true;
+    const plain = (/** @type {any} */ value) => value === null || typeof value !== "object" || Array.isArray(value) && value.every(plain);
+    return plain(left) && plain(right) && JSON.stringify(left) === JSON.stringify(right);
+  }
+
   class Fn {
     /**
      * @param {any} param
@@ -30075,6 +30272,10 @@
       this.stage = stage;
       /** @type {Map<any, any>} */
       this.constantValues = new Map();
+      /** @type {Set<any>} the constant versions whose values are being evaluated */
+      this.evaluating = new Set();
+      /** @type {{fn: Fn, argument: any}[]} the applications of functions that are running */
+      this.applying = [];
       /** @type {() => Bag} the bag of the input keys of the stage */
       this.inputs = () => new Bag();
       /** Whether the evaluator runs a message, which reads no query. */
@@ -30106,14 +30307,22 @@
       if (!versions || index < 0) this.fail(`the constant $${name} is not defined`, node, scope);
       const version = versions[Math.min(index, versions.length - 1)];
       if (this.constantValues.has(version)) return this.constantValues.get(version);
+      // A read that enters a version whose value is being evaluated closes
+      // a cycle of constants (docs/notation.md, "Constants").
+      if (this.evaluating.has(version)) this.fail(`a cycle of constants reaches $${name}`, node, scope);
       const own = { name, index: versions.indexOf(version) };
       const constantScope = { constant: own, items: [], names: new Map(), document: version.document };
-      /** @type {any} */
-      const value = version.record.value.lambda !== undefined
-        ? new Fn(version.record.value.lambda, version.record.value.body, constantScope)
-        : this.evaluate(version.record.value, constantScope);
-      this.constantValues.set(version, value);
-      return value;
+      this.evaluating.add(version);
+      try {
+        /** @type {any} */
+        const value = version.record.value.lambda !== undefined
+          ? new Fn(version.record.value.lambda, version.record.value.body, constantScope)
+          : this.evaluate(version.record.value, constantScope);
+        this.constantValues.set(version, value);
+        return value;
+      } finally {
+        this.evaluating.delete(version);
+      }
     }
 
     /**
@@ -30136,9 +30345,21 @@
      */
     applyFunction(fn, argument, node) {
       if (!(fn instanceof Fn)) this.fail("only a function can take an argument", node, fn?.scope);
+      // A call that enters a running call of the same function on the same
+      // argument closes a cycle of constants. A call on another argument is
+      // another demand (docs/notation.md, "Constants").
+      if (this.applying.some(active => active.fn === fn && sameArgument(active.argument, argument))) {
+        this.fail(`a cycle of constants reaches $${fn.scope.constant?.name ?? "a function"}`, node, fn.scope);
+      }
       const names = new Map(fn.scope.names);
       if (fn.param) names.set(fn.param, argument);
-      const result = this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] });
+      this.applying.push({ fn, argument });
+      let result;
+      try {
+        result = this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] });
+      } finally {
+        this.applying.pop();
+      }
       // A call returns one value that is not a function (docs/engine.md, "Types").
       if (result instanceof Fn) this.fail("a function cannot return a function", node, fn.scope);
       return result;
@@ -30235,7 +30456,7 @@
       if (node.difference) return this.difference(node, scope);
       if (node.property !== undefined) {
         /** @type {any} */
-        const receiver = node.receiver ? this.evaluate(node.receiver, scope) : this.item(node, scope);
+        const receiver = node.receiver ? this.receiverOf(node, scope) : this.item(node, scope);
         return this.property(receiver, node.property, node, scope);
       }
       // A feature decision observes only the input of its stage, and reaches
@@ -30255,7 +30476,7 @@
       }
       if (node.method !== undefined && node.receiver && (node.method === "flags" || node.method === "any" || node.method === "all")) {
         /** @type {any} */
-        const receiver = this.evaluate(node.receiver, scope);
+        const receiver = this.receiverOf(node, scope);
         if (receiver instanceof Forest) {
           /** @type {any} */
           const query = { ...node, receiver: receiver.node };
@@ -30268,7 +30489,7 @@
         if (node.method === "present" && node.receiver?.capture && !scope.names.has(node.receiver.capture) &&
             !scope.captures?.has(node.receiver.capture) && scope.shared) return false;
         /** @type {any} */
-        const receiver = node.receiver ? this.evaluate(node.receiver, scope) : this.item(node, scope);
+        const receiver = node.receiver ? this.receiverOf(node, scope) : this.item(node, scope);
         return this.method(receiver, node, scope);
       }
       if (node.map !== undefined) return this.map(node, scope);
@@ -30322,7 +30543,20 @@
       if (scope.captures?.has(name)) return scope.captures.get(name);
       if (truthPosition && scope.declared?.has(name)) return false;
       if (truthPosition && scope.shared) return false;
-      return this.fail(`the capture $${name} is not bound here`, node, scope);
+      return this.fail(`$${name} is absent from this expansion`, node, scope);
+    }
+
+    /**
+     * The receiver of a property read or a method. A capture has no place of
+     * its own, so a read that fails on it stands at the read.
+     * @param {any} node
+     * @param {any} scope
+     * @returns {any}
+     */
+    receiverOf(node, scope) {
+      const receiver = node.receiver;
+      if (receiver.capture !== undefined && !receiver.at && node.at) return this.capture({ ...receiver, at: node.at }, scope, false);
+      return this.evaluate(receiver, scope);
     }
 
     /**
@@ -31503,6 +31737,18 @@
       this.bodies = undefined;
       /** @type {Set<string>} the compound labels of the rule being lowered */
       this.compounds = new Set();
+      /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
+      this.compoundStatuses = new Map();
+      /** @type {Set<string>} the compound labels of the rule in hand whose value an early read or a copy reaches */
+      this.valuedCompounds = new Set();
+      /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
+      this.inherited = new Set();
+      /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+      this.typeFaults = new Map();
+      /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
+      this.listSlots = new Set();
+      /** @type {string[]} the calls being inlined, each by its function and its argument */
+      this.inlining = [];
       /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
       this.untranslated = new Map();
       /** @type {GencmuError[]} the conditions that the recognizer cannot test */
@@ -31828,8 +32074,66 @@
     constantRead(node, form = "string") {
       this.noteConstantRead(node.const, node.at);
       const found = node.const === "INPUTS" ? "keys" : this.constantForm(node.const);
+      // A name whose versions refer to each other in a cycle has no value.
+      // A read of it fails where it runs, as the evaluator reports it.
+      if (found === "other" && node.const !== "INPUTS" && !!this.stage.constants.get(node.const)?.length &&
+        followConstant(node.const, this.stage.constants, this.definingSite) === null) throw this.cycleError(node.const);
       if (found !== form && !(form === "pattern" && found === "string")) this.fail(`read the constant $${node.const}, whose written form is not ${FORM_NAMES[form]}, in this place`, node.at);
       return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+    }
+
+    /**
+     * The version of a constant that a read selects, with each alias followed
+     * to its value, and the site of that version. Null for a cycle.
+     * @param {string} name
+     * @returns {{value: any, site: {name: string, index: number}} | null}
+     */
+    writtenVersion(name) {
+      const seen = new Set();
+      /** @type {any} */
+      let site = this.definingSite;
+      let current = name;
+      for (;;) {
+        const versions = this.stage.constants.get(current);
+        if (!versions?.length) return null;
+        const index = site?.name === current ? site.index - 1 : versions.length - 1;
+        const key = `${current}#${index}`;
+        if (index < 0 || seen.has(key)) return null;
+        seen.add(key);
+        site = { name: current, index };
+        const value = versions[index].record.value;
+        if (value?.const === undefined) return { value, site };
+        current = value.const;
+      }
+    }
+
+    /**
+     * The error of a read of a name whose versions refer to each other in a
+     * cycle: the reference that closes the cycle, as the evaluator meets it
+     * (evaluate.js, constant).
+     * @param {string} name
+     * @returns {GencmuError}
+     */
+    cycleError(name) {
+      const seen = new Set();
+      /** @type {any} */
+      let site = this.definingSite;
+      let current = name;
+      /** @type {any} */
+      let closing = null;
+      for (;;) {
+        const versions = this.stage.constants.get(current) ?? [];
+        const index = site?.name === current ? site.index - 1 : versions.length - 1;
+        const key = `${current}#${index}`;
+        if (index < 0 || seen.has(key) || versions[index]?.record.value?.const === undefined) break;
+        seen.add(key);
+        closing = versions[index];
+        site = { name: current, index };
+        current = closing.record.value.const;
+      }
+      const at = closing?.record.value.at;
+      return new GencmuError("grammar", `a cycle of constants reaches $${current}`,
+        { document: closing?.document ?? this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
     }
 
     /**
@@ -32028,6 +32332,7 @@
       /** @type {any} */
       const copy = { name: rule.name, op: rule.op };
       if (rule.params) copy.params = rule.params;
+      this.typeFaults = new Map();
       this.captureSymbols = new Map();
       this.currentRule = rule.name;
       this.currentTemplate = rule.params ? rule.name : undefined;
@@ -32041,6 +32346,8 @@
       const bodies = new Map(rule.alternatives.map((/** @type {any} */ alternative) => [alternative, alternative.expr]));
       this.bodies = bodies;
       this.compounds = compoundLabels(rule.alternatives.map((/** @type {any} */ alternative) => alternative.expr));
+      this.compoundStatuses = new Map();
+      this.valuedCompounds = new Set();
       // The compound bindings that a structural comparison reads need the
       // structure of each position of their operand.
       this.structural = this.compounds.size ? structurallyCompared(rule) : new Set();
@@ -32067,7 +32374,7 @@
       for (const [key, rules] of this.hidden.roots) {
         if (!rules.has(rule.name)) continue;
         rule.alternatives.forEach((/** @type {any} */ alternative, /** @type {number} */ index) => {
-          if (writesLast([...rule.term?.bag ?? [], ...alternative.term?.bag ?? []], key)) return;
+          if (writesLast([...rule.term?.bag ?? [], ...alternative.term?.bag ?? []], key, this.stage.constants)) return;
           const name = `${this.path}!${this.failures50.size}`;
           this.failures50.set(name, refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet read the ${key} of a root of a forest, which an alternative of ${rule.name} does not write in its term`,
             { document: this.path, ...(alternative.term?.at ?? rule.at ? { line: (alternative.term?.at ?? rule.at)[0], column: (alternative.term?.at ?? rule.at)[1] } : {}) })));
@@ -32078,10 +32385,12 @@
       }
       try {
         this.dormant = true;
+        this.typeFaults = this.clauseFaults(rule);
         try {
           copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauses(node));
         } finally {
           this.dormant = false;
+          this.typeFaults = new Map();
         }
         // A condition that is always false removes the production, and one
         // that is always true adds nothing.
@@ -32219,15 +32528,22 @@
       // stage gives it (stage.js, ruleBag), and the status reads it through a
       // capture.
       const index = rule.alternatives.indexOf(alternative);
+      this.typeFaults = this.termFaults(rule, alternative, written);
       const supplier = this.valueSupplier(`${rule.name}: alternative ${index + 1} writes or keeps a value that is not the join of its input`);
       const single = primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
       const sole = single ? (written.capture !== undefined && !isCompoundCapture50(written) ? written.capture : uniqueCapture("sole_", used)) : null;
       const plain = single && !rule.erased && plainBody(written);
+      const own = [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])];
+      this.inherited = new Set();
       const choice = this.valueChoice(rule, alternative, primary.name, plain ? sole : null, supplier);
       const joins = JSON.stringify(choice).includes('"children"');
+      // A copy of the value of a capture reads the status of each symbol
+      // that the capture can bind.
+      const copied = [...this.inherited].flatMap(capture => this.captureTargets.get(capture) ?? [])
+        .map(target => target.ref ?? target.call ?? (target.param !== undefined ? `@${target.param}` : undefined)).filter(name => typeof name === "string");
       this.valueStatuses.push({ rule: rule.name, copy: null, choice, sole, wrap: single && sole !== written.capture,
-        symbols: joins ? bodySymbols(written, rule.params ? rule.name : undefined)
-          : [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])].filter(isRuleName).map(name => this.qualified(name)) });
+        symbols: [...joins ? bodySymbols(written, rule.params ? rule.name : undefined) : own.filter(isRuleName), ...copied.filter(isRuleName)]
+          .map(name => this.qualified(name)) });
       const statusEntry = this.valueStatuses.at(-1);
       let tags;
       // A term that reads a private ranked capture has no keys for an early
@@ -32282,7 +32598,7 @@
         if (copy.tags === undefined && sole !== null) {
           if (single && sole !== written.capture) copy.expr = { capture: sole, expr: copy.expr };
           /** @type {any} */ (statusEntry).wrap = false;
-          copy.tags = { union: [refuse, { method: "tags", receiver: { capture: sole }, args: [] }] };
+          copy.tags = { union: [refuse, this.observe("tag-term", "rule", { method: "tags", receiver: { capture: sole }, args: [] })] };
         } else copy.tags = copy.tags === undefined ? refuse : { union: [refuse, copy.tags] };
       }
       /** @type {any} */ (statusEntry).copy = copy;
@@ -32359,6 +32675,7 @@
           }
           case "copy": {
             if (!isVisibleKey(entry.key) && !hidden(entry.key)) break;
+            this.checkTypes(entry);
             const source = this.tagsOf(entry.source, entry.at);
             // A copy from a source without the key writes nothing, so the
             // earlier tags of the key stay.
@@ -32367,6 +32684,7 @@
             break;
           }
           case "splat":
+            this.checkTypes(entry);
             tags = splat(guarded(this.splatTags(entry.value, entry.at, hidden)));
             break;
           case "delete":
@@ -32396,6 +32714,21 @@
      */
     splatTags(value, at, hidden) {
       if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
+      // A constant whose selected version is a written bag splats that bag,
+      // with the reads inside it selecting from its own version.
+      if (value?.const !== undefined && value.const !== "INPUTS") {
+        const version = this.writtenVersion(value.const);
+        if (version && Array.isArray(version.value?.bag)) {
+          this.noteConstantRead(value.const, value.at ?? at);
+          const outer = this.definingSite;
+          this.definingSite = version.site;
+          try {
+            return this.bagTags(version.value, null) ?? { emptySet: true };
+          } finally {
+            this.definingSite = outer;
+          }
+        }
+      }
       if (value?.method === "select") {
         const receiver = this.tagsOf(value.receiver, at);
         const keys = this.closedKeys(value.args[0], this.definingSite);
@@ -32424,8 +32757,7 @@
      * @returns {string[] | null}
      */
     closedKeys(mask, self = null) {
-      void self;
-      return literalKeys(mask, false);
+      return closedKeySet(mask, this.stage.constants, self);
     }
 
     /**
@@ -32637,8 +32969,9 @@
      * @returns {any}
      */
     tagsOf(node, at) {
+      this.checkTypes(node);
       const inlined = this.inline(node);
-      if (inlined) return this.tagsOf(inlined, at);
+      if (inlined) return this.inlinedCall(node, () => this.tagsOf(inlined, at));
       if (node.capture !== undefined) return this.capturedTags(node.capture);
       if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
       if (node.const !== undefined) {
@@ -32898,14 +33231,178 @@
       primary.found = outer || inside;
       /** @type {any} */
       let tags;
-      if (inside && primary.name !== null) tags = this.observe("tag-term", "rule", { method: "tags", receiver: { capture: primary.name }, args: [] });
+      const primaryName = inside ? primary.name : null;
+      /** @type {string[]} */
+      const soles = sole === undefined ? [] : [...new Set(operand.choice.map((/** @type {any} */ route) => route.capture))];
+      if (primaryName !== null) tags = this.observe("tag-term", "rule", { method: "tags", receiver: { capture: primaryName }, args: [] });
       else if (sole !== undefined) {
-        const names = [...new Set(operand.choice.map((/** @type {any} */ route) => route.capture))];
-        const parts = names.map(name => ({ if: this.observe("presence", "rule", { captured: name }), then: this.observe("tag-term", "rule", { method: "tags", receiver: { capture: name }, args: [] }) }));
+        const parts = soles.map(name => ({ if: this.observe("presence", "rule", { captured: name }), then: this.observe("tag-term", "rule", { method: "tags", receiver: { capture: name }, args: [] }) }));
         tags = parts.length === 1 ? parts[0] : { union: parts };
       }
-      return { seq: [operand, { capture: node.capture, expr: { empty: true } }],
-        compound50: { name: node.capture, ...(tags ? { tags } : {}), ...(this.structural?.has(node.capture) ? { structural: true } : {}) } };
+      /** @type {any} */
+      const record = { name: node.capture, ...(tags ? { tags } : {}), ...(this.structural?.has(node.capture) ? { structural: true } : {}) };
+      // The value status of the binding, which it gets where an early read
+      // or a copy of its value reaches it (docs/engine.md, "Recognition reads
+      // of a rule value"). Its bag is that of a termless node: its primary or
+      // sole symbol, or else the stage defaults over its children.
+      const rule = this.currentRule;
+      const template = this.currentTemplate;
+      const give = () => {
+        if (record.status50) return;
+        const supplier = this.valueSupplier(`${rule}: the compound binding $${node.capture} keeps a value that is not the join of its input`);
+        /** @param {string} mode @param {any} [operand] */
+        const status = (mode, operand = { emptySet: true }) => ({ method: NATIVE_VALUE_STATUS, receiver: { emptySet: true }, args: [{ string: mode }, operand, { string: supplier }] });
+        /** @param {string} name */
+        const inherit = name => status("inherit", { capture: name });
+        /** @type {any} */
+        let term;
+        if (primaryName !== null) term = inherit(primaryName);
+        else if (sole !== undefined) {
+          const parts = soles.map(name => ({ if: this.observe("presence", "rule", { captured: name }), then: inherit(name) }));
+          term = parts.length === 1 ? parts[0] : { union: parts };
+        } else term = this.defaultsStatus(status);
+        record.status50 = term;
+        record.supplier50 = supplier;
+        if (JSON.stringify(term).includes('"children"')) record.join50 = status("children");
+        this.valueStatuses.push({ rule: compoundRuleName(rule, node.capture), copy: null, choice: null, sole: null, wrap: false,
+          symbols: bodySymbols(node.expr, template).map(name => this.qualified(name)) });
+      };
+      if (!this.compoundStatuses.has(node.capture)) this.compoundStatuses.set(node.capture, []);
+      this.compoundStatuses.get(node.capture)?.push(give);
+      if (this.valuedCompounds.has(node.capture)) give();
+      return { seq: [operand, { capture: node.capture, expr: { empty: true } }], compound50: record };
+    }
+
+    /**
+     * The type faults of the shared clauses of a rule, by the capture slots
+     * that its alternatives share. A read of a name that is a list on one
+     * alternative and a node on another refuses where it runs.
+     * @param {any} rule
+     * @returns {Map<any, {description: string, mixed?: boolean}>}
+     */
+    clauseFaults(rule) {
+      /** @type {Map<any, {description: string, mixed?: boolean}>} */
+      const faults = new Map();
+      const slots = rule.alternatives.map((/** @type {any} */ alternative) => captureSlots50(this.bodies?.get(alternative) ?? alternative.expr));
+      const { shared, mixed } = sharedSlots50(slots);
+      this.listSlots = new Set(slots.flatMap((/** @type {Map<string, boolean>} */ slot) => [...slot].filter(([, list]) => list).map(([name]) => name)));
+      for (const condition of rule.conditions ?? []) {
+        for (const [node, description] of typeFaults50(condition, { slots: shared, truth: true })) faults.set(node, { description });
+        if (!mixed.size) continue;
+        /** @type {any[]} */
+        const pending = [condition];
+        while (pending.length) {
+          const node = pending.pop();
+          if (!node || typeof node !== "object") continue;
+          if (Array.isArray(node)) {
+            pending.push(...node);
+            continue;
+          }
+          const read = node.receiver?.capture ?? ((node.op === "≅" || node.op === "≇") ? node.left?.capture : undefined);
+          if (typeof read === "string" && mixed.has(read) && !faults.has(node)) {
+            faults.set(node, { description: `read $${read}, which binds a list on one alternative and a node on another`, mixed: true });
+          }
+          for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+        }
+      }
+      return faults;
+    }
+
+    /**
+     * The type faults of the terms of an alternative, by its capture slots.
+     * @param {any} rule
+     * @param {any} alternative
+     * @param {any} written the body of the alternative
+     * @returns {Map<any, {description: string}>}
+     */
+    termFaults(rule, alternative, written) {
+      /** @type {Map<any, {description: string}>} */
+      const faults = new Map();
+      const slots = captureSlots50(written);
+      this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
+      for (const term of [rule.term, alternative.term]) {
+        if (!term) continue;
+        for (const [node, description] of typeFaults50(term, { slots, nodeTerm: true })) faults.set(node, { description });
+        // A shared term can read a capture that this alternative does not
+        // declare. The read fails where the term reaches it.
+        /** @type {any[]} */
+        const pending = [term];
+        while (pending.length) {
+          const node = pending.pop();
+          if (!node || typeof node !== "object") continue;
+          if (Array.isArray(node)) {
+            pending.push(...node);
+            continue;
+          }
+          for (const read of [node.capture, node.receiver?.capture, node.source?.capture, node.value?.capture, node.left?.capture]) {
+            if (typeof read === "string" && read !== "" && !slots.has(read) && !faults.has(node)) faults.set(node, { description: `$${read} is absent from this expansion` });
+          }
+          if (node.lambda !== undefined) continue;
+          for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+        }
+      }
+      return faults;
+    }
+
+    /**
+     * Raises the type fault of an operation that the typing walk knows, where
+     * recognition reaches it (validate.js, typeFaults50).
+     * @param {any} node
+     */
+    checkTypes(node) {
+      const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
+      if (fault === undefined) return;
+      const site = { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) };
+      if (fault.mixed) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${fault.description}`, site));
+      throw new GencmuError("grammar", fault.description, site);
+    }
+
+    /**
+     * Gives each binding of a compound label of the rule in hand a value
+     * status, where an early read or a copy of its value reaches it.
+     * @param {string} capture
+     */
+    valueCompound(capture) {
+      this.valuedCompounds.add(capture);
+      for (const give of this.compoundStatuses.get(capture) ?? []) give();
+    }
+
+    /**
+     * Why the recognizer cannot match a compound binding against a written
+     * pattern: one that lists children, or one that a parameter supplies.
+     * A constant or a function can give the pattern in any of its versions.
+     * Null where it can match it.
+     * @param {any} node
+     * @param {Set<string>} [seen]
+     * @returns {string | null}
+     */
+    compoundPatternProblem(node, seen = new Set()) {
+      if (!node || typeof node !== "object") return null;
+      if (Array.isArray(node)) {
+        for (const item of node) {
+          const problem = this.compoundPatternProblem(item, seen);
+          if (problem) return problem;
+        }
+        return null;
+      }
+      if (node.param !== undefined) return "a pattern that a parameter supplies";
+      if (Array.isArray(node.children)) return "a pattern that lists children";
+      const name = typeof node.const === "string" ? node.const : typeof node.apply === "string" ? node.apply : null;
+      if (name !== null) {
+        for (const [index, version] of (this.stage.constants.get(name) ?? []).entries()) {
+          const key = `${name}#${index}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const problem = this.compoundPatternProblem(version.record.value, seen);
+          if (problem) return problem;
+        }
+      }
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "at" || !value || typeof value !== "object") continue;
+        const problem = this.compoundPatternProblem(value, seen);
+        if (problem) return problem;
+      }
+      return null;
     }
 
     /** @param {any} value */
@@ -33019,7 +33516,31 @@
     // capture in place of its parameter, or null.
     /** @param {any} node */
     inline(node) {
-      return node?.apply !== undefined ? inlineFunction(node, this.stage.constants, false, this.definingSite) : null;
+      if (node?.apply === undefined) return null;
+      // A call that enters a running call of the same function on the same
+      // argument closes a cycle of constants (docs/notation.md, "Constants").
+      const key = JSON.stringify([node.apply, stripPlaces(node.arg)]);
+      const site = { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) };
+      if (this.inlining.includes(key)) throw new GencmuError("grammar", `a cycle of constants reaches $${node.apply}`, site);
+      if (this.inlining.length >= MAX_INLINING) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet inline calls nested deeper than ${MAX_INLINING}`, site));
+      return inlineFunction(node, this.stage.constants, false, this.definingSite);
+    }
+
+    /**
+     * Lowers the body of an inlined call, with the call on the stack of the
+     * calls being inlined.
+     * @template T
+     * @param {any} node the call
+     * @param {() => T} lower
+     * @returns {T}
+     */
+    inlinedCall(node, lower) {
+      this.inlining.push(JSON.stringify([node.apply, stripPlaces(node.arg)]));
+      try {
+        return lower();
+      } finally {
+        this.inlining.pop();
+      }
     }
 
     // A condition: an expression in a truth position. In a clause of a rule,
@@ -33063,12 +33584,28 @@
     failing(error, node) {
       const name = `${this.path}!${this.failures50.size}`;
       this.failures50.set(name, error);
-      const reads = [...freeCaptures(node)].map(capture => {
-        const term = { method: "tags", receiver: { capture }, args: [] };
-        this.observed.add(term);
-        return term;
+      const captures = [...freeCaptures(node)];
+      /** @param {string[]} names */
+      const fails = names => {
+        const reads = names.map(capture => {
+          const term = { method: "tags", receiver: { capture }, args: [] };
+          this.observed.add(term);
+          return term;
+        });
+        return { method: NATIVE_FAILS, receiver: reads.length === 0 ? { emptySet: true } : reads.length === 1 ? reads[0] : { union: reads }, args: [{ string: name }] };
+      };
+      // A list can be empty on a route, where the slot still stands and the
+      // part still runs (docs/notation.md, "Captures"). There the failure
+      // waits for the other captures only.
+      const lists = captures.filter(capture => this.listSlots.has(capture));
+      if (!lists.length) return fails(captures);
+      const present = lists.map(capture => {
+        const test = { captured: capture };
+        this.observed.add(test);
+        return test;
       });
-      return { method: NATIVE_FAILS, receiver: reads.length === 0 ? { emptySet: true } : reads.length === 1 ? reads[0] : { union: reads }, args: [{ string: name }] };
+      const all = present.length === 1 ? present[0] : { all: present };
+      return { all: [{ any: [{ not: all }, fails(captures)] }, { any: [all, fails(captures.filter(capture => !this.listSlots.has(capture)))] }] };
     }
 
     /**
@@ -33076,8 +33613,9 @@
      * @returns {any}
      */
     truthOf(node) {
+      this.checkTypes(node);
       const inlined = this.inline(node);
-      if (inlined) return this.truth(inlined);
+      if (inlined) return this.inlinedCall(node, () => this.truth(inlined));
       // A closed expression reads only constants and literals. The stage
       // evaluates it for its features and input, before recognition. Its
       // lowered form stands beside it: where the early evaluation fails, the
@@ -33311,18 +33849,7 @@
       const bottom = () => {
         if (primary !== null) return status("inherit", { capture: primary });
         if (sole !== null) return status("inherit", { capture: sole });
-        // The writers of the defaults from the last back. A gated writer
-        // gives way to the one below it where its gate is off.
-        const layers = this.stage.defaults ?? [{ gates: [], form: "other" }];
-        /** @param {string} form */
-        const ofForm = form => status(form === "other" ? "none" : form);
-        /** @type {any} */
-        let below = ofForm(/** @type {any} */ (layers.at(-1)).form);
-        for (let index = layers.length - 2; index >= 0; index--) {
-          const gate = this.truth({ gates50: layers[index].gates });
-          below = { union: [{ if: gate, then: ofForm(layers[index].form) }, { if: { not: gate }, then: below }] };
-        }
-        return below;
+        return this.defaultsStatus(status);
       };
       const outer = this.inTagTerm;
       this.inTagTerm = rule.name;
@@ -33335,6 +33862,43 @@
       } finally {
         this.inTagTerm = outer;
       }
+    }
+
+    /**
+     * The value status that the stage defaults give a node: the writers of
+     * value from the last back. A gated writer gives way to the one below it
+     * where its gate is off.
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    defaultsStatus(status) {
+      const layers = this.stage.defaults ?? [{ gates: [], form: "other" }];
+      /** @param {string} form */
+      const ofForm = form => status(form === "other" ? "none" : form);
+      /** @type {any} */
+      let below = ofForm(/** @type {any} */ (layers.at(-1)).form);
+      for (let index = layers.length - 2; index >= 0; index--) {
+        const gate = this.truth({ gates50: layers[index].gates });
+        below = { union: [{ if: gate, then: ofForm(layers[index].form) }, { if: { not: gate }, then: below }] };
+      }
+      return below;
+    }
+
+    /**
+     * The status of a copy of the value of a capture: that of the captured
+     * node. A compound binding gets its own status, and the loader gives the
+     * captured rules theirs.
+     * @param {string} capture
+     * @param {(mode: string, operand?: any) => any} status
+     * @returns {any}
+     */
+    inheritStatus(capture, status) {
+      if (capture === "") return status("none");
+      if (this.compounds.has(capture)) this.valueCompound(capture);
+      this.inherited.add(capture);
+      const kind = this.receiverKind({ capture });
+      if (kind === "omitted" || kind === "root") return status("none");
+      return status("inherit", { capture });
     }
 
     /**
@@ -33355,7 +33919,7 @@
         let own;
         if (entry.kind === "bare" || entry.kind === "delete") own = status("none");
         else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
-        else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? status("inherit", { capture: entry.source.capture }) : status("none");
+        else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? this.inheritStatus(entry.source.capture, status) : status("none");
         else own = this.splatStatus(entry.value, status);
         if (own === undefined) continue;
         if (!entry.guard && !entry.gates.length) return own;
@@ -33397,7 +33961,12 @@
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
         this.restoreRecords(before);
-        return status("none");
+        if (isRefusal(error)) return status("none");
+        // A writer whose operation fails gives that failure to a reader of
+        // the value (earley.js, valueStatus).
+        const name = `${this.path}!${this.failures50.size}`;
+        this.failures50.set(name, error);
+        return status("string", { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] });
       }
     }
 
@@ -33740,9 +34309,12 @@
     /** @param {any} node */
     comparison(node) {
       const op = node.op;
-      // A compound binding compared with a pattern that lists children is
-      // refused by the stage check, which reads the meaning of the pattern
-      // through constants (check.js, compoundUses).
+      // The recognizer reads a compound binding as an anonymous node over the
+      // pieces of its operand, which hold no list of children.
+      if ((op === "≅" || op === "≇") && node.left.capture !== undefined && this.compounds.has(node.left.capture)) {
+        const problem = this.compoundPatternProblem(node.right);
+        if (problem) this.fail(`compare the compound binding $${node.left.capture} with ${problem}`, node.at);
+      }
       // Structural comparisons keep the pattern records of the recognizer.
       if ((op === "≅" || op === "≇") && node.left.capture !== undefined && (isPatternSet(node.right) || node.right.emptySet)) {
         // A set of patterns becomes one pattern of the recognizer. A set
@@ -33774,6 +34346,7 @@
 
     /** @param {any} node */
     strings(node) {
+      this.checkTypes(node);
       if (node.list) {
         // A list that names constants keeps their references, so that it reads
         // their final versions.
@@ -33818,8 +34391,9 @@
      * @returns {any}
      */
     string(node) {
+      this.checkTypes(node);
       const inlined = this.inline(node);
-      if (inlined) return this.string(inlined);
+      if (inlined) return this.inlinedCall(node, () => this.string(inlined));
       if (node.string !== undefined) return { string: node.string };
       if (node.const !== undefined) return this.constantRead(node);
       // A template parameter stands for its actual, which the recognizer
@@ -33837,8 +34411,8 @@
         if (kind === "token" || kind === "span") {
           return this.observe(kind === "token" ? "token-value" : "input-join", kind, { method: "value", receiver: this.expression(node.receiver), args: [] }, node.at);
         }
-        // The stored value of a compound binding has no status in recognition.
-        if (kind === "compound") this.fail(`read the value of ${this.shownReceiver(node.receiver)}, whose stored value has no status in recognition`, node.at);
+        // A compound binding gets its own value status.
+        if (kind === "compound") this.valueCompound(node.receiver.capture);
         // A rule value is a stored value. A read in a tag term computes a
         // stored value. An early read in a test compares it with the input
         // join of its window (docs/engine.md, "Recognition reads of a rule
@@ -33876,12 +34450,18 @@
      * @returns {any}
      */
     expression(node) {
+      this.checkTypes(node);
       if (node.capture !== undefined) {
         this.notForestRoot(node.capture);
         return { capture: node.capture };
       }
       if (node.method === "span") return this.expression(node.receiver);
       if (node.method !== undefined && SPAN_READS.has(node.method)) {
+        // A restoration needs the close observations of the operand of a
+        // compound binding, which the recognizer does not keep.
+        if ((node.method === "without-elision" || node.method === "without-elision-except") && this.receiverKind(node.receiver) === "compound") {
+          this.fail(`restore the compound binding $${node.receiver.capture}`, node.at);
+        }
         const args = node.args.map((/** @type {any} */ arg) => {
           if (arg.body) return { body: this.body(arg.body, { name: null }) };
           if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
@@ -33991,6 +34571,20 @@
   }
 
   const MAX_DOMAIN = 64;
+
+  /** The most calls that the bridge inlines inside one another. */
+  const MAX_INLINING = 32;
+
+  /**
+   * An expression without its source places, which two equal calls share.
+   * @param {any} node
+   * @returns {any}
+   */
+  function stripPlaces(node) {
+    if (Array.isArray(node)) return node.map(stripPlaces);
+    if (!node || typeof node !== "object") return node;
+    return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "at").map(([key, value]) => [key, stripPlaces(value)]));
+  }
 
   /**
    * The body of a function constant applied to an argument, with the argument
@@ -34234,16 +34828,38 @@
 
   /**
    * Whether the last entry of a bag that can change a key writes it with no
-   * guard and no gate. A splat can change any key.
+   * guard and no gate. A splat can change the key unless its written bag
+   * names no entry of it.
    * @param {any[]} entries
    * @param {string} key
+   * @param {Map<string, {record: any, document: string}[]>} constants
    */
-  function writesLast(entries, key) {
+  function writesLast(entries, key, constants) {
     let last;
     for (const entry of entries) {
-      if (entry.kind === "splat" || (entry.kind === "write" ? entry.keys.includes(key) : entry.key === key)) last = entry;
+      if (entry.kind === "splat" ? splatCanGive(entry.value, key, constants) : entry.kind === "write" ? entry.keys.includes(key) : entry.key === key) last = entry;
     }
     return last?.kind === "write" && !last.guard && !last.gates?.length;
+  }
+
+  /**
+   * Whether a splat can write or delete a key: a written bag, or a constant
+   * whose final version is one, only where an entry names the key.
+   * @param {any} value
+   * @param {string} key
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {Set<string>} [seen] the constants on the path
+   * @returns {boolean}
+   */
+  function splatCanGive(value, key, constants, seen = new Set()) {
+    if (value?.const !== undefined) {
+      if (value.const === "INPUTS" || seen.has(value.const)) return true;
+      const followed = followConstant(value.const, constants);
+      return followed === null || splatCanGive(followed, key, constants, new Set([...seen, value.const]));
+    }
+    if (!Array.isArray(value?.bag)) return true;
+    return value.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? splatCanGive(entry.value, key, constants, seen)
+      : entry.kind === "write" ? entry.keys.includes(key) : entry.key === key);
   }
 
   /**
@@ -35381,29 +35997,40 @@
   }
 
   /**
-   * The keys of a written key set: bare entries with no gate or guard, and
-   * splats of such sets, or null. With visibleOnly, a key that is not
-   * visible gives null too.
+   * The keys of a written key set whose keys stand on every route, through
+   * constants by the version that each read selects: bare entries, splats of
+   * such sets and deletions, with no gate and no guard. Null for any other
+   * form, and for a cycle.
    * @param {any} node
-   * @param {boolean} [visibleOnly]
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {{name: string, index: number} | null} self the version of a constant that holds the set
+   * @param {Set<string>} [seen]
    * @returns {string[] | null}
    */
-  function literalKeys(node, visibleOnly = true) {
+  function closedKeySet(node, constants, self, seen = new Set()) {
+    if (node?.const !== undefined) {
+      if (node.const === "INPUTS") return null;
+      const versions = constants.get(node.const);
+      if (!versions?.length) return null;
+      const index = self && self.name === node.const ? self.index - 1 : versions.length - 1;
+      const key = `${node.const}#${index}`;
+      if (index < 0 || seen.has(key)) return null;
+      return closedKeySet(versions[index].record.value, constants, { name: node.const, index }, new Set([...seen, key]));
+    }
     if (!Array.isArray(node?.bag)) return null;
-    /** @type {string[]} */
-    const keys = [];
+    /** @type {Set<string>} */
+    const keys = new Set();
     for (const entry of node.bag) {
       if (entry.gates.length || entry.guard) return null;
-      if (entry.kind === "bare") {
-        if (visibleOnly && !isVisibleKey(entry.key)) return null;
-        keys.push(entry.key);
-      } else if (entry.kind === "splat") {
-        const inner = literalKeys(entry.value, visibleOnly);
+      if (entry.kind === "bare") keys.add(entry.key);
+      else if (entry.kind === "delete") keys.delete(entry.key);
+      else if (entry.kind === "splat") {
+        const inner = closedKeySet(entry.value, constants, self, seen);
         if (!inner) return null;
-        keys.push(...inner);
+        for (const key of inner) keys.add(key);
       } else return null;
     }
-    return [...new Set(keys)];
+    return [...keys];
   }
 
   /**
@@ -37501,11 +38128,13 @@
           values.set(id, data.evaluator.truth(closed, { items: [], names: new Map(), document }));
         } catch (error) {
           // A part that fails here can stand where a short circuit skips it.
-          // The recognizer then evaluates its lowered form where it runs, or
-          // raises the failure there where the part has no lowered form.
+          // The recognizer raises the failure where it reaches the part. A
+          // part that the evaluator refuses runs in its lowered form there,
+          // where it has one.
           if (!(error instanceof GencmuError)) throw error;
-          if (!lowered) failures.set(id, error);
-          values.set(id, lowered ?? { method: NATIVE_FAILS, receiver: { string: "" }, args: [{ string: id }] });
+          const fallback = isRefusal(error) ? lowered : null;
+          if (!fallback) failures.set(id, error);
+          values.set(id, fallback ?? { method: NATIVE_FAILS, receiver: { string: "" }, args: [{ string: id }] });
         }
       }
       const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey;
@@ -38675,7 +39304,10 @@
         return { observation: null, structure: prefix >= 0 ? machine.node(null, prefix) : -1, patterns: machine, start, end,
           ...(prefix >= 0 ? { patternName: null, patternPrefix: prefix } : {}),
           get tags() {
-            if (tags === null) tags = compound.tags ? asSet(/** @type {any} */ (evaluate(scope.context, compound.tags, scope))) : tagSet();
+            if (tags === null) {
+              const own = compound.tags ? asSet(/** @type {any} */ (evaluate(scope.context, compound.tags, scope))) : tagSet();
+              tags = compoundTags(scope.context, scope.context, production, compound, scope.node.item.slots, scope, start, end, own);
+            }
             return tags;
           } };
       }
