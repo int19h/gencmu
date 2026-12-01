@@ -652,6 +652,19 @@ export declare class Bridge {
      */
     truthOf(node: any): any;
     /**
+     * The truth of a selector of a visible key of a captured node
+     * (docs/engine.md, "Types"): false where the key is absent, true where it
+     * is bare, and the truth of its payload where it has one. A list is true
+     * where it has an item. A string or a number has no truth value, so it
+     * fails at the selector. A payload that recognition cannot read refuses
+     * there.
+     * @param {any} node
+     * @param {string} key
+     * @param {any} present
+     * @returns {any}
+     */
+    selectorTruth(node: any, key: string, present: any): any;
+    /**
      * The key set of a captured node by .classes, as a tag term.
      * @param {string} method
      * @param {string} capture

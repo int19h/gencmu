@@ -5845,6 +5845,17 @@
    */
   const VALUE_TEST_READS = new WeakMap();
 
+  /**
+   * @internal The installation check of the tags of a completed item of the
+   * format 50 bridge (docs/engine.md, "Engine memberships"): its receiver
+   * gives the tags, and its first argument the tags with evidence, the keys
+   * that come from a node or an input token. An engine membership of the
+   * tags without evidence adds the private fact of its second argument, a
+   * refusal fact that names the installation error, which a reader of the
+   * tags raises. The record check admits it only in a document of the bridge.
+   */
+  const NATIVE_INSTALL = "native50:install";
+
   /** @internal The prefix of the value status facts of the format 50 bridge. */
   const STATUS_FACT = `${PRIVATE_TAG}status:`;
 
@@ -5860,7 +5871,7 @@
   }
 
   /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL]);
+  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
 
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
@@ -5895,6 +5906,9 @@
     if (name === NATIVE_VALUE_STATUS) {
       return object(receiver) && Array.isArray(args) && args.length === 3 && typeof args[0]?.string === "string" && object(args[1]) &&
         typeof args[2]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_INSTALL) {
+      return object(receiver) && Array.isArray(args) && args.length === 2 && object(args[0]) && typeof args[1]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
     }
     if (name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL) {
       return object(receiver) && Array.isArray(args) && args.length === 1 && typeof args[0]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
@@ -5947,7 +5961,7 @@
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL) return null;
+    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
     const span = type === "span";
     const string = type === "string" || type === "any" || span;
@@ -6002,7 +6016,7 @@
     if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
     if (name === "emitted") return "emitted";
     if (name === "split" || name === "ngrams") return "strings";
-    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS) return "tags";
+    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS || name === NATIVE_INSTALL) return "tags";
     return "string";
   }
 
@@ -7441,6 +7455,14 @@
       const [left, guard] = yield simplifying(node.left, has, fixed);
       const [right, next] = yield simplifying(node.right, has, fixed);
       return [left === node.left && right === node.right ? node : {op:node.op,left,right}, guard ?? next];
+    }
+    // The installation check of the format 50 bridge holds tag terms in its
+    // receiver and in its first argument.
+    if (node.method === NATIVE_INSTALL && Array.isArray(node.args)) {
+      const [receiver, guard] = yield simplifying(node.receiver, has, fixed);
+      const [evidenced, next] = yield simplifying(node.args[0], has, fixed);
+      if (isEmptySet(receiver)) return [DOM_EMPTY, undefined];
+      return [receiver === node.receiver && evidenced === node.args[0] ? node : { ...node, receiver, args: [evidenced, node.args[1]] }, guard ?? next];
     }
     // The hidden key groups of the format 50 bridge (methods.js) hold tag
     // terms in their receiver and in their argument after the mode.
@@ -16409,6 +16431,25 @@
         case "value": case "image": {
           const where = observe(context, spanOf(context, receiver, scope), scope, term.method);
           return { string: where.context.tokens.slice(where.start, where.end).map(token => token[/** @type {"value" | "image"} */ (term.method)]).join("") };
+        }
+        case NATIVE_INSTALL: {
+          // An engine membership without evidence gives the fact of its
+          // installation error, which a reader of the tags raises.
+          const fact = /** @type {{string: string}} */ (args[1]).string;
+          /** @param {TermValue} found @param {TermValue} evidenced */
+          const checked = (found, evidenced) => {
+            const tags = asSet(found);
+            const backed = asSet(evidenced);
+            for (const tag of tags) if (tag.startsWith("_") && !backed.has(tag)) return { set: tagSet([...tags, fact]) };
+            return { set: tags };
+          };
+          const found = evaluate(context, receiver, scope);
+          if (found === HALT) return pause((/** @type {TermValue} */ value) => {
+            const evidenced = evaluate(context, /** @type {any} */ (args[0]), scope);
+            return evidenced === HALT ? pause((/** @type {TermValue} */ inner) => checked(value, inner)) : checked(value, evidenced);
+          });
+          const evidenced = evaluate(context, /** @type {any} */ (args[0]), scope);
+          return evidenced === HALT ? pause((/** @type {TermValue} */ inner) => checked(found, inner)) : checked(found, evidenced);
         }
         case NATIVE_VALUE_STATUS: {
           const status = valueStatus(context, term, /** @type {ChartScope} */ (scope));
@@ -31595,9 +31636,6 @@
     setTerm(value, kind) {
       if (!value || typeof value !== "object") return null;
       if (value.const !== undefined) {
-        // The engine gives $INPUTS to the stage, and the recognizer has no
-        // constant of that name.
-        if (value.const === "INPUTS") return null;
         if (this.constantForm(value.const) !== kind) return null;
         return this.constantRead(value, kind);
       }
@@ -31691,9 +31729,9 @@
         this.constantDeps.get(this.defining)?.add(name);
         return;
       }
-      // The engine gives $INPUTS to the stage, and the recognizer has no
-      // constant of that name.
-      if (name === "INPUTS") this.fail("read $INPUTS, which the engine gives to the stage after recognition", at);
+      // Specialization gives $INPUTS its permission set (loader.js,
+      // permissionConstant).
+      if (name === "INPUTS") return;
       // The loader fails on the read once it knows every placeholder of the
       // stage, so a read before a later version of this document counts too.
       // A read in the tag term of a rule counts only where a recognizer test
@@ -31996,6 +32034,17 @@
         this.untranslated.set(rule.name, error);
         tags = { tag: this.refuseTag(error) };
       }
+      // A tag term that can install an engine membership from a source with
+      // no evidence, such as a constant or a permission set, checks the
+      // installation where the item completes (methods.js, NATIVE_INSTALL).
+      if (tags !== undefined && unbacked(tags)) {
+        const entry = [rule.term, alternative.term].filter(Boolean).flatMap((/** @type {any} */ term) => term.bag)
+          .find((/** @type {any} */ item) => (item.kind === "splat" || item.kind === "copy") && (item.value ?? item.source)?.capture === undefined);
+        const at = entry?.at ?? alternative.term?.at ?? rule.term?.at ?? rule.at;
+        const error = new GencmuError("grammar", "a permission set such as $INPUTS cannot supply stored engine memberships",
+          { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
+        tags = { method: NATIVE_INSTALL, receiver: tags, args: [evidencedTags(tags), { string: this.refuseTag(error) }] };
+      }
       if (tags !== undefined) copy.tags = tags;
       // The tags of a node do not hold the keys that the stage defaults give
       // it, so a reader of its keys refuses where it reads them.
@@ -32065,7 +32114,7 @@
       const splat = source => tags === null ? source : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "splat" }, source] };
       for (const entry of this.inlined(term.bag)) {
         /** @param {any} key */
-        const hidden = key => !isVisibleKey(key) && (this.hidden.demanded.has(key) || !!this.hidden.roots.get(key)?.has(this.currentRule));
+        const hidden = key => this.hidden.demanded.has(key) || !!this.hidden.roots.get(key)?.has(this.currentRule);
         if (entry.gates.length && this.entryReadsKeys(entry, hidden)) this.fail("gate an entry of a bag", entry.at);
         // The guard is lowered only for an entry that changes the tags. A
         // guard that the bridge decides adds no test, as the recognizer has
@@ -32075,12 +32124,12 @@
         switch (entry.kind) {
           case "bare":
             if (isVisibleKey(entry.key)) tags = union(tags, guarded({ tag: entry.key }));
-            else if (hidden(entry.key)) tags = splat(guarded({ tag: presentTag(entry.key) }));
+            if (hidden(entry.key)) tags = splat(guarded({ tag: presentTag(entry.key) }));
             break;
           case "write": {
             const visible = entry.keys.filter(isVisibleKey).map((/** @type {string} */ key) => ({ tag: key }));
             if (visible.length) tags = union(tags, guarded(visible.length === 1 ? visible[0] : { union: visible }));
-            for (const key of entry.keys) if (!isVisibleKey(key) && hidden(key)) tags = splat(guarded(this.hiddenWrite(key, entry.value, entry.guard)));
+            for (const key of entry.keys) if (hidden(key)) tags = splat(guarded(this.hiddenWrite(key, entry.value, entry.guard)));
             break;
           }
           case "copy": {
@@ -32089,7 +32138,7 @@
             // A copy from a source without the key writes nothing, so the
             // earlier tags of the key stay.
             if (isVisibleKey(entry.key)) tags = union(tags, guarded({ intersection: [source, { tag: entry.key }] }));
-            else tags = splat(guarded({ method: NATIVE_KEYS, receiver: source, args: [{ string: "take" }, { string: hex(entry.key) }] }));
+            if (hidden(entry.key)) tags = splat(guarded({ method: NATIVE_KEYS, receiver: source, args: [{ string: "take" }, { string: hex(entry.key) }] }));
             break;
           }
           case "splat":
@@ -32098,7 +32147,7 @@
           case "delete":
             if (tags === null) break;
             if (isVisibleKey(entry.key)) tags = { difference: [tags, guarded({ tag: entry.key })] };
-            else if (hidden(entry.key)) {
+            if (hidden(entry.key)) {
               tags = !entry.guard ? { method: NATIVE_KEYS, receiver: tags, args: [{ string: "drop" }, { string: hex(entry.key) }] }
                 : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "dropif" }, guarded({ tag: presentTag(entry.key) }), { string: hex(entry.key) }] };
             }
@@ -32132,7 +32181,7 @@
           if ([...this.hidden.demanded].length) return this.fail("splat a selection by a mask whose keys are not closed, where a test reads a hidden key", at);
           return visible;
         }
-        const groups = keys.filter(key => !isVisibleKey(key) && hidden(key));
+        const groups = keys.filter(key => hidden(key));
         if (!groups.length) return visible;
         const taken = { method: NATIVE_KEYS, receiver, args: [{ string: "take" }, ...groups.map(key => ({ string: hex(key) }))] };
         return { union: [visible, taken] };
@@ -32304,8 +32353,8 @@
      * @returns {any}
      */
     valueTest(node, value, guard) {
-      const literal = literalPayload(node);
-      if (literal !== undefined) return literal === value;
+      const literal = literalValue(node);
+      if (literal !== undefined) return JSON.stringify(literal) === JSON.stringify(value);
       if (node.property !== undefined && node.receiver?.capture !== undefined) {
         if (node.property === "value" || node.property === "image") {
           if (typeof value !== "string") return false;
@@ -32368,11 +32417,9 @@
       if (node.capture !== undefined) return this.capturedTags(node.capture);
       if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
       if (node.const !== undefined) {
-        // The engine gives $INPUTS to the stage after recognition.
-        if (node.const === "INPUTS") return this.fail("read $INPUTS, which the engine gives to the stage after recognition", node.at ?? at);
         // A constant with no definition keeps its reference, which the
         // binding rule reports.
-        if (!this.stage.constants.has(node.const)) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+        if (node.const !== "INPUTS" && !this.stage.constants.has(node.const)) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
         // Specialization gives the key set its visible keys (stage.js,
         // grammarFor).
         return this.constantRead(node, "keys");
@@ -32917,8 +32964,10 @@
         const symbol = this.captureSymbols.get(node.receiver.capture);
         // A leaf that a terminal reads has the key of that terminal, also
         // where it is omitted.
-        if (symbol === flag) return this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
-        return { op: "⊆", left: { tag: flag }, right: this.capturedTags(node.receiver.capture) };
+        if (symbol === flag && node.method === "has") return this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
+        const present = { op: "⊆", left: { tag: flag }, right: this.capturedTags(node.receiver.capture) };
+        if (node.method === "has") return present;
+        return this.selectorTruth(node, flag, present);
       }
       // A list of strings is true where it is not empty, as in ¬(A ∖ B) or
       // ¬$s.ngrams(1).
@@ -32934,6 +32983,39 @@
         return { op: "⊆", left: { tag: flag }, right: this.tagsOf(node.receiver, node.at) };
       }
       return this.fail("test this expression", node.at);
+    }
+
+    /**
+     * The truth of a selector of a visible key of a captured node
+     * (docs/engine.md, "Types"): false where the key is absent, true where it
+     * is bare, and the truth of its payload where it has one. A list is true
+     * where it has an item. A string or a number has no truth value, so it
+     * fails at the selector. A payload that recognition cannot read refuses
+     * there.
+     * @param {any} node
+     * @param {string} key
+     * @param {any} present
+     * @returns {any}
+     */
+    selectorTruth(node, key, present) {
+      const tags = present.right;
+      const valued = { op: "⊆", left: { tag: payloadTag(key) }, right: tags };
+      /** @param {any} value */
+      const has = value => ({ op: "⊆", left: { tag: payloadTag(key, value) }, right: tags });
+      // An input token whose payload the writes of the stage do not list
+      // refuses where the selector reads it (stage.js, unreadPayload).
+      this.domainReads.push({ key, at: node.at });
+      const domain = this.hidden.domains.get(key);
+      // Reading the fact of one value raises an unread payload of the key.
+      const probe = has("");
+      const unread = { any: [probe, { not: probe }] };
+      const bad = domain ? domain.filter(value => typeof value === "string" || typeof value === "number").map(has) : null;
+      const badTest = bad === null ? valued : bad.length === 0 ? NEVER : bad.length === 1 ? bad[0] : { any: bad };
+      const fails = this.failing(new GencmuError("grammar", "this operand does not have a truth value",
+        { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
+      const truthy = (domain ?? []).filter(value => Array.isArray(value) ? value.length > 0 : value !== null && typeof value === "object").map(has);
+      const holds = truthy.length ? { any: [{ not: valued }, ...truthy] } : { not: valued };
+      return { all: [{ if: { all: [valued, unread, badTest] }, then: fails }, present, holds] };
     }
 
     /**
@@ -33259,7 +33341,8 @@
         (side.receiver?.capture === this.forestRoot || !!side.receiver?.item);
       /** @param {any} side */
       const read = side => rootRead(side) || side?.property !== undefined && side.property !== "value" && side.property !== "image" &&
-        (!isVisibleKey(side.property) && (side.receiver?.capture !== undefined || side.receiver?.item) || tokenCapture(side.receiver)) ? side : null;
+        ((!isVisibleKey(side.property) || this.hidden.demanded.has(side.property)) && (side.receiver?.capture !== undefined || side.receiver?.item) ||
+          tokenCapture(side.receiver)) ? side : null;
       const [left, right] = [read(node.left), read(node.right)];
       if (!left && !right) return null;
       // A read of the value of a root in recognition needs the certificate of
@@ -33529,6 +33612,8 @@
         if (kind === "token" || kind === "span") {
           return this.observe(kind === "token" ? "token-value" : "input-join", kind, { method: "value", receiver: this.expression(node.receiver), args: [] }, node.at);
         }
+        // The stored value of a compound binding has no status in recognition.
+        if (kind === "compound") this.fail(`read the value of ${this.shownReceiver(node.receiver)}, whose stored value has no status in recognition`, node.at);
         // A rule value is a stored value. A read in a tag term computes a
         // stored value. An early read in a test compares it with the input
         // join of its window (docs/engine.md, "Recognition reads of a rule
@@ -33660,6 +33745,26 @@
     return undefined;
   }
 
+  /**
+   * The value of a written payload: a string, a number, or a list of written
+   * payloads with no gate, guard or splat, or undefined.
+   * @param {any} node
+   * @returns {any}
+   */
+  function literalValue(node) {
+    const scalar = literalPayload(node);
+    if (scalar !== undefined) return scalar;
+    if (!Array.isArray(node?.list)) return undefined;
+    const items = [];
+    for (const item of node.list) {
+      if (item.kind === "splat" || item.gates?.length || item.guard) return undefined;
+      const value = literalValue(item.value);
+      if (value === undefined) return undefined;
+      items.push(value);
+    }
+    return items;
+  }
+
   const MAX_DOMAIN = 64;
 
   /**
@@ -33731,6 +33836,13 @@
       if (!node || typeof node !== "object") return;
       if (Array.isArray(node)) return node.forEach(reads);
       if (node.property !== undefined && !isVisibleKey(node.property) && node.property !== "value" && node.property !== "image") {
+        demanded.add(node.property);
+        valued.add(node.property);
+      }
+      // A selector of a visible key of a node gives false, true or the
+      // payload, so recognition reads its presence, payload and value facts
+      // as it reads those of a hidden key.
+      if (node.property !== undefined && isVisibleKey(node.property) && node.property !== "_Elided" && (node.receiver?.capture !== undefined || node.receiver?.item)) {
         demanded.add(node.property);
         valued.add(node.property);
       }
@@ -33810,7 +33922,8 @@
             continue;
           }
           const domain = /** @type {any[]} */ (domains.get(key));
-          for (const value of values) if (!domain.includes(value)) {
+          // A list value compares by its JSON text.
+          for (const value of values) if (!domain.some(known => JSON.stringify(known) === JSON.stringify(value))) {
             domain.push(value);
             changed = true;
           }
@@ -33923,14 +34036,13 @@
         for (const item of node) visit(item);
         return;
       }
-      if (node.property !== undefined && !isVisibleKey(node.property)) keys.add(node.property);
+      if (node.property !== undefined) keys.add(node.property);
       if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined) keys.add(node.args[0].key);
       if (node.kind === "write") for (const key of node.keys) keys.add(key);
       if (["bare", "copy", "delete"].includes(node.kind) && typeof node.key === "string") keys.add(node.key);
       for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
     };
     visit([dom.rules, dom.constants]);
-    for (const key of [...keys]) if (isVisibleKey(key)) keys.delete(key);
     return keys;
   }
 
@@ -33941,7 +34053,7 @@
    * @returns {any}
    */
   function valuesOf(node, domains, unknown = new Set()) {
-    const literal = literalPayload(node);
+    const literal = literalValue(node);
     if (literal !== undefined) return [literal];
     if (node.property !== undefined && node.receiver?.capture !== undefined && !unknown.has(node.property)) {
       return domains.get(node.property) ?? null;
@@ -35084,6 +35196,58 @@
       for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
     }
     return false;
+  }
+
+  /**
+   * Whether a tag term can give a key from a source with no evidence: a
+   * constant, such as the permission set $INPUTS, a parameter or a
+   * classification. A literal key, which a node constructor cannot write for
+   * an engine membership, has none either.
+   * @param {any} term
+   * @returns {boolean}
+   */
+  function unbacked(term) {
+    const stack = [term];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) stack.push(item);
+        continue;
+      }
+      if (node.const !== undefined || node.param !== undefined || node.method === "classify") return true;
+      if (typeof node.tag === "string" && node.tag.startsWith("_")) return true;
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
+    }
+    return false;
+  }
+
+  /**
+   * The part of a tag term whose keys have evidence (docs/engine.md, "Engine
+   * memberships"): the tags of a captured node, a span or a forest keep the
+   * evidence of their nodes and tokens. A literal, a constant, a parameter
+   * and a classification give none. A union keeps the evidence of each
+   * operand, an intersection keeps a key that both operands hold where one
+   * has evidence for it, and a difference keeps the evidence of its left.
+   * @param {any} term
+   * @returns {any}
+   */
+  function evidencedTags(term) {
+    const none = { emptySet: true };
+    if (!term || typeof term !== "object") return none;
+    if (term.tag !== undefined || term.const !== undefined || term.param !== undefined || term.emptySet || term.string !== undefined) return none;
+    if (Array.isArray(term.union)) return { union: term.union.map(evidencedTags) };
+    if (Array.isArray(term.intersection)) return { intersection: [{ union: term.intersection.map(evidencedTags) }, ...term.intersection] };
+    if (Array.isArray(term.difference)) return { difference: [evidencedTags(term.difference[0]), ...term.difference.slice(1)] };
+    if (term.if !== undefined) return { if: term.if, then: evidencedTags(term.then) };
+    if (term.method === "classify" || term.method === NATIVE_VALUE_STATUS || term.method === NATIVE_PAYLOAD) return none;
+    if (term.method === NATIVE_KEYS || term.method === NATIVE_VISIBLE || term.method === NATIVE_INSTALL) {
+      const args = term.method === NATIVE_KEYS && ["splat", "dropif"].includes(term.args[0]?.string)
+        ? [term.args[0], term.args[0].string === "splat" ? evidencedTags(term.args[1]) : term.args[1], ...term.args.slice(2)] : term.args;
+      return term.method === NATIVE_INSTALL ? evidencedTags(term.receiver) : { ...term, receiver: evidencedTags(term.receiver), args };
+    }
+    // The tags of a capture, a span or a forest.
+    return term;
   }
 
   // ---- format50/oracle.js
@@ -37145,14 +37309,14 @@
       /** @type {Map<string, GencmuError>} */
       const failures = new Map();
       for (const id of this.staged) {
-        const { constant, document, staged, form } = this.origins.get(id);
+        const { constant, document, staged, form, inputs } = this.origins.get(id);
         const placeholder = this.placeholders.get(id);
         /** @type {any} */
         let literal = null;
         /** @type {GencmuError | null} */
         let failure = null;
         try {
-          const value = data.evaluator.constant(constant.name, staged.index, constant, { document });
+          const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
           literal = literalOf(value, form, placeholder);
           if (!literal) {
             failure = refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet hold the value of the constant $${constant.name} in recognition`,
@@ -37632,8 +37796,8 @@
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
       data.evaluator = new Evaluator(data);
       data.evaluator.inputs = () => this.inputKeySet(data);
-      const inputs = data.constants.get("INPUTS");
-      if (inputs) throw new GencmuError("grammar", "a grammar cannot define $INPUTS");
+      // The permission set of the invocation is $INPUTS. A written document
+      // cannot define it (bridge.js, lowerDocument).
       data.constants = new Map(data.constants);
       data.constants.set("INPUTS", [{ record: { value: { inputs: true } }, document: undefined }]);
       return data;
@@ -40725,6 +40889,14 @@
         directives: run.dom.directives.map((/** @type {any} */ directive) => lowered.get(directive)),
         constants: run.dom.constants.map((/** @type {any} */ constant) => lowered.get(constant)), classifiers, implications: [] } };
     });
+    // The recognizer reads $INPUTS as a constant whose value specialization
+    // gives: the permission set of the invocation, with its visible keys.
+    if (documents.length) {
+      const constant = { name: "INPUTS", op: "define", value: { inputs: true }, at: [1, 1] };
+      const id = `inputs:${stage.name}`;
+      origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
+      documents[0].dom.constants.unshift({ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id });
+    }
     return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins };
   }
 
