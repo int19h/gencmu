@@ -76,8 +76,6 @@ export declare class Stage50 {
     }>;
     /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
     interfaceOf: ((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null;
-    /** @type {((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined} the vocabulary of each receiver of .classify */
-    vocabulary: ((receiver: any, scope?: any) => import("./evaluate.js").Vocabulary | undefined) | undefined;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
     probe: any;
     instanceNames: {
@@ -367,11 +365,3 @@ export declare function readingCollection(root: any, input: any[], own: {
         record: any;
     };
 }[];
-/**
- * Reports to the oracle each engine membership of a node
- * without evidence (docs/engine.md, "Static evaluation").
- * @param {Bag} bag
- * @param {string} rule
- * @param {string} stage
- */
-export declare function installationEvidence(bag: Bag, rule: string, stage: string): void;

@@ -12,11 +12,12 @@ export declare const counts50: {
 export type Site = {
     document?: string;
     at?: [number, number];
+    kind?: string;
     value?: any;
     constant?: any;
     evidence?: boolean;
 };
-/** @typedef {{document?: string, at?: [number, number], value?: any, constant?: any, evidence?: boolean}} Site the written place of an entry, its written payload, the version that holds it, and whether it gives evidence to an engine membership in a run of the oracle */
+/** @typedef {{document?: string, at?: [number, number], kind?: string, value?: any, constant?: any, evidence?: boolean}} Site the written place of an entry, its written kind and payload, the version that holds it, and whether it gives evidence to an engine membership */
 /** A key that names a class (engine §3.7). */
 export declare const CLASS_KEY: RegExp;
 /** The entry of a key with no value. */
@@ -110,12 +111,43 @@ export declare class Bag {
         site: Site | undefined;
     } | null;
     /**
-     * Whether the entry that wins a key has evidence, as a run of the oracle
-     * tracks it for engine memberships (docs/engine.md, "Static evaluation"). An
-     * entry with no written place comes from an input token or a node, whose
-     * memberships the engine validated. A written place has evidence only
-     * where it says so. A copy and a splat keep the evidence of their source.
-     * An absent key needs none.
+     * The write of this bag that gives a key its entry, with its kind and its
+     * written place, or null where the key is absent.
+     * @param {string} key
+     * @returns {{kind: string, site: Site | undefined} | null}
+     */
+    topWrite(key: string): {
+        kind: string;
+        site: Site | undefined;
+    } | null;
+    /**
+     * The written entry that installs a key: the first write on the path to
+     * the winning entry that has a written place. A layer of a node, such as
+     * its defaults or its primary, has none, so the search goes into it.
+     * @param {string} key
+     * @returns {Site | undefined}
+     */
+    writerSite(key: string): Site | undefined;
+    /**
+     * The written deletion that makes a key absent, if a deletion does.
+     * @param {string} key
+     * @returns {Site | undefined}
+     */
+    deletionSite(key: string): Site | undefined;
+    /**
+     * The present keys that a test admits, so that the guards of the
+     * writes of other keys stay dormant. A splat runs its guard and then its
+     * source, as a read of all keys does.
+     * @param {(key: string) => boolean} test
+     * @returns {string[]}
+     */
+    keysWhere(test: (key: string) => boolean): string[];
+    /**
+     * Whether the entry that wins a key has evidence for an engine membership
+     * (docs/engine.md, "Engine memberships"). An entry with no written place
+     * comes from an input token or a node, whose memberships the engine
+     * checked. A written place has evidence only where it says so. A copy and
+     * a splat keep the evidence of their source. An absent key needs none.
      * @param {string} key
      * @returns {boolean}
      */
