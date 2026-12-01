@@ -30792,7 +30792,12 @@
         // (docs/engine.md, "Reached errors").
         const at = node.at ?? this.ownerAt;
         if (error instanceof GencmuError && error.kind === "grammar" && error.where?.line === undefined && at) {
-          throw error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
+          const placed = error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
+          // The copy keeps the reason of a late refusal, which a reader of
+          // refusals reads from the error itself (oracle.js).
+          const reason = /** @type {any} */ (error).refusal;
+          if (typeof reason === "string") Object.defineProperty(placed, "refusal", { value: reason, enumerable: false });
+          throw placed;
         }
         throw error;
       }
@@ -31657,7 +31662,10 @@
     try {
       return entry.deferred.force();
     } catch (error) {
-      if (error instanceof GencmuError && STORE_FAULTS.has(error)) throw nodeStringError(bag, key);
+      // A store fault can arrive as a copy with a place (Evaluator, evaluate).
+      for (let current = error; current instanceof Error; current = /** @type {any} */ (current).cause) {
+        if (STORE_FAULTS.has(current)) throw nodeStringError(bag, key);
+      }
       throw error;
     }
   }
