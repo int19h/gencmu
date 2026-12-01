@@ -120,6 +120,11 @@ export declare function validateDefinitionExpansion50(rule: any, alternative: an
  */
 export declare function validateDefinitionBoundaries50(rule: any, fail: any): void;
 /**
+ * @param {any} condition
+ * @param {any} slots
+ */
+export declare function conditionApplies50(condition: any, slots: any): boolean;
+/**
  * @param {any} rule
  * @param {any} slots
  * @param {any} fail
