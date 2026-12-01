@@ -800,6 +800,10 @@ export type Resolution = {
 export type LoweredGrammar = {
     queryTargets: Map<string, string>;
     queryNames: Map<string, string>;
+    /**
+     * the failures of neighbour guards of format 50, which recognition raises where it reads them
+     */
+    guardFailures50?: Map<string, import("./errors.js").GencmuError>;
     treeComparisons: boolean;
     boundarySites: WeakMap<object, WeakMap<object, {
         rule: string;
@@ -1520,6 +1524,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @typedef {object} LoweredGrammar
  * @property {Map<string,string>} queryTargets
  * @property {Map<string,string>} queryNames
+ * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
  * @property {boolean} treeComparisons
  * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
  * @property {Production[]} productions

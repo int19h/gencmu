@@ -40,13 +40,6 @@ export type HiddenKeys = {
     roots: Map<string, Set<string>>;
     instances?: Set<string>;
 };
-/**
- * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>, instances?: Set<string>}} HiddenKeys
- * The keys that are not visible and that recognizer tests read, with the
- * finite set of values of each key that has one. `roots` gives, for `value`
- * and `image`, the rules at the root of a forest whose predicate reads that
- * key of the root.
- */
 export declare class Bridge {
     dom: any;
     path: any;
@@ -486,6 +479,11 @@ export declare class Bridge {
     /** @param {any} rule */
     rule(rule: any): any;
     /**
+     * Lowers a rule that is not a template instance (rule).
+     * @param {any} rule
+     */
+    ownRule(rule: any): any;
+    /**
      * Marks a read handed to the recognizer with its row of the table of
      * observations, or refuses it.
      * @template T
@@ -516,11 +514,21 @@ export declare class Bridge {
      * @param {{name: any}} primary
      * @param {any} written the body of the alternative
      * @param {any} alternative
+     * @param {any} rule
      * @returns {any}
      */
     markRoutes(copy: any, primary: {
         name: any;
-    }, written: any, alternative: any): any;
+    }, written: any, alternative: any, rule: any): any;
+    /**
+     * The first neighbour guard of the written terms of an alternative that
+     * is not one boundary atom on $ with optional negation, as the error that
+     * recognition raises where the production completes.
+     * @param {any[]} terms
+     * @param {any} at the place of the rule
+     * @returns {GencmuError | null}
+     */
+    neighbourGuardFault(terms: any[], at: any): GencmuError | null;
     /**
      * The place of a node of the body in hand: its own, or else that of the
      * nearest record around it that has one, as a written diagnostic gives
@@ -628,6 +636,13 @@ export declare class Bridge {
      */
     tagsOf(node: any, at?: any): any;
     /**
+     * The tag term of a written expression (tagsOf).
+     * @param {any} node
+     * @param {any} at
+     * @returns {any}
+     */
+    tagsHere(node: any, at: any): any;
+    /**
      * The recognizer's form of a message, or a fixed text where the message
      * has none. A message is late, so its lowering adds no recognition
      * obligation: no value comparison, no domain, no key read.
@@ -697,6 +712,12 @@ export declare class Bridge {
      * @param {any} node
      */
     checkTypes(node: any): void;
+    /**
+     * Raises the first type fault that evaluation of an operand reaches
+     * before the record around it, in evaluation order (checkTypes).
+     * @param {any} node
+     */
+    operandFaults(node: any): void;
     /**
      * Gives each binding of a compound label of the rule in hand a value
      * status, where an early read or a copy of its value reaches it.

@@ -195,9 +195,10 @@ export declare class Stage50 {
      * @param {any} choice a lowered pattern, or a test with the choices of its branches
      * @param {any} data
      * @param {string} document
+     * @param {any} owner the place of the constant declaration
      * @returns {any}
      */
-    chosenPattern(choice: any, data: any, document: string): any;
+    chosenPattern(choice: any, data: any, document: string, owner: any): any;
     /**
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this

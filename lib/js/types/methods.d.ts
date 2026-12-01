@@ -10,6 +10,21 @@ export declare const TARGET_METHODS: Set<string>;
  * of the bridge.
  */
 export declare const NATIVE_FAILS = "native50:fails";
+/**
+ * The written place of a lowered condition or tag term of format 50, which
+ * a fault that recognition finds in it names, such as the form of a
+ * neighbour guard (grammar.js, addRuleProduction).
+ * @type {WeakMap<object, [number, number]>}
+ */
+export declare const WRITTEN_AT50: WeakMap<object, [number, number]>;
+/**
+ * Notes the written place of a lowered record, unless the record has one.
+ * @template T
+ * @param {any} written
+ * @param {T} lowered
+ * @returns {T}
+ */
+export declare function withWrittenAt50<T>(written: any, lowered: T): T;
 /** The bridge's natives that the record check admits only in its documents. */
 export declare const BRIDGE_NATIVES: Set<string>;
 export declare const METHODS: Set<string>;

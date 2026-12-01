@@ -595,6 +595,521 @@
     return found;
   }
 
+  // ---- template-nodes.js
+  // Shared unresolved template nodes. This module has no loader dependencies.
+
+  /** @param {any} node @returns {string[]} */
+  function sourceKeys(node) {
+    const prefix = node.name && node.op ? ['instance','args','tags','value','image','alternatives','conditions','error','warning','suppressWarnings','emit']
+      : node.expr && !node.test ? ['expr','tags','value','image']
+      : 'capture' in node || node.insert ? ['tags','value','image'] : [];
+    const order = [...prefix,'if','then','left','right','not','any','all','receiver','args','expr','splice','body','targets','requirements','negated','tags','value','image','pattern','child','children','repeat','separator','optional','seq','choice','ranked','and','union','intersection','difference','concat','items','before','after'];
+    return [...new Set(order)].filter(key=>Object.hasOwn(node,key)).concat(Object.keys(node).filter(key=>!order.includes(key)).sort());
+  }
+
+  /** @param {any} root @returns {boolean} */
+  function hasUnresolved(root) {
+    const pending=[root];
+    while(pending.length) {
+      const n=pending.pop();
+      if(!n || typeof n!=="object") continue;
+      if(n.param || n.call || n.params || n.instance || n.args && n.name && n.op) return true;
+      for(const value of Object.values(n)) if(value && typeof value==="object") pending.push(value);
+    }
+    return false;
+  }
+
+  /** @param {any} expr @returns {any} */
+  function argumentOfExpression(expr) {
+    if(expr.ref) return /^[A-Z_]/.test(expr.ref)?{tag:expr.ref}:{rule:expr.ref};
+    if(expr.literal) return expr.literal;
+    if(expr.param || expr.call || expr.splice || expr.test || expr.range || expr.wildcard) return expr;
+    return {body:expr};
+  }
+
+  /** @param {any} value @param {((source:any,target:any)=>void)|null} [copyLocation] @param {Set<string>} [patterns] @returns {any} */
+  function normalizeArgument(value, copyLocation = null, patterns = new Set()) {
+    if(!value || typeof value!=="object") return value;
+    if(Array.isArray(value)) return value.map(item => normalizeArgument(item,copyLocation,patterns));
+    if(value.method === "parse") {
+      const result={...value,receiver:normalizeArgument(value.receiver,copyLocation,patterns),
+        args:value.args.map((/** @type {any} */ arg)=>({body:normalizeArgument(arg.body,copyLocation,patterns)}))};
+      copyLocation?.(value,result);
+      return result;
+    }
+    if(value.body) {
+      const converted=argumentOfExpression(normalizeArgument(value.body,copyLocation,patterns));
+      return converted;
+    }
+    /** @type {Record<string,any>} */
+    const result={};
+    for(const [key,item] of Object.entries(value)) {
+      result[key]=normalizeArgument(item,copyLocation,patterns);
+      if(["union","concat"].includes(key) && Array.isArray(result[key])) result[key]=result[key].flatMap((/** @type {any} */ n)=>n[key]??[n]);
+    }
+    if(result.intersection && patternTerm(result,patterns)) result.intersection=result.intersection.flatMap((/** @type {any} */ n)=>n.intersection??[n]);
+    if(copyLocation) copyLocation(value,result);
+    return result;
+  }
+
+  /** @param {any} root @returns {boolean} */
+  function argumentReadsCapture(root) {
+    const pending=[root];
+    while(pending.length) {
+      const node=pending.pop();
+      if(!node || typeof node!=='object') continue;
+      if('capture' in node || 'captured' in node) return true;
+      for(const value of Object.values(node)) if(value && typeof value==='object') pending.push(value);
+    }
+    return false;
+  }
+
+  /** @param {any} root @param {Set<string>} patterns @returns {boolean} */
+  function patternTerm(root, patterns) {
+    const pending=[root];
+    while(pending.length) {
+      const n=pending.pop();
+      if(n?.pattern || patterns.has(n?.const)) return true;
+      for(const key of ['union','intersection','difference']) if(n?.[key]) for (const child of n[key]) pending.push(child);
+    }
+    return false;
+  }
+
+  /** @param {any[]} definitions @returns {Set<string>} */
+  function patternConstantNames(definitions) {
+    // All versions of a valid constant share its type, including self redefinitions.
+    const patterns=new Set(), users=new Map();
+    for(const definition of definitions) {
+      const pending=[definition.value];
+      while(pending.length) {
+        const n=pending.pop();
+        if(n?.pattern) patterns.add(definition.name);
+        if(n?.const) {
+          if(!users.has(n.const)) users.set(n.const,new Set());
+          users.get(n.const).add(definition.name);
+        }
+        for(const key of ['union','intersection','difference']) if(n?.[key]) for (const child of n[key]) pending.push(child);
+      }
+    }
+    const queue=[...patterns];
+    for(let i=0;i<queue.length;i++) for(const user of users.get(queue[i])??[]) if(!patterns.has(user)) {patterns.add(user);queue.push(user);}
+    return patterns;
+  }
+
+  // ---- methods.js
+  // Receiver-first method signatures (engine §10).
+
+
+
+  const METHOD_SIGNATURE_PROBLEM = "a method has the wrong receiver or arguments";
+
+  const SPAN_METHODS = new Set(["first-token", "tokens-after-first", "last-token", "onward", "following-tokens", "preceding-tokens", "without-elision", "without-elision-except"]);
+  const QUERY_METHODS = new Set(["starts-input", "ends-input", "parse", "error-free", "followed-by", "preceded-by"]);
+  const INPUT_STRINGS = new Set(["value", "image", "source-text", "decomposed-source-text"]);
+  const TARGET_METHODS = new Set(["followed-by", "preceded-by"]);
+  /**
+   * @internal The tag of a payload value that the format 50 bridge computes in
+   * recognition: the prefix in its one argument, then the hex of the JSON of
+   * the receiver's string. The notation cannot spell the name, and the record
+   * check admits it only in a document of the bridge.
+   */
+  const NATIVE_PAYLOAD = "native50:payload";
+
+  /**
+   * @internal The tags of the receiver's tag set without those that start
+   * with one of the string arguments: the visible keys of a node of the
+   * format 50 bridge, whose hidden keys share those prefixes. The record check
+   * admits it only in a document of the bridge.
+   */
+  const NATIVE_VISIBLE = "native50:visible";
+
+  /**
+   * @internal The private facts of the format 50 bridge: the mark of a written
+   * token, and for each key its presence, its payload and one payload value.
+   * The recognizer reads them as tags of a namespace of their own, which no
+   * public name can spell. A user tag starts with a capital letter and an
+   * engine tag with an underscore, and neither holds a colon. The reader, the
+   * record check outside the bridge and the check of caller tokens refuse the
+   * namespace, so only the bridge and the stage write it.
+   */
+  const PRIVATE_TAG = "native50:";
+
+  /** @internal The private fact of a written token, which an omitted leaf lacks. */
+  const WRITTEN_FACT = `${PRIVATE_TAG}written`;
+
+  /**
+   * @internal The private fact of the presence of a key, bare or valued.
+   * @param {string} key the hex of the key's name
+   */
+  function presentFact(key) {
+    return `${PRIVATE_TAG}present:${key}`;
+  }
+
+  /**
+   * @internal The private fact of a payload of a key, or of one value of it.
+   * @param {string} key the hex of the key's name
+   * @param {string} [value] the hex of the JSON text of the value
+   */
+  function payloadFact(key, value) {
+    return value === undefined ? `${PRIVATE_TAG}payload:${key}` : `${PRIVATE_TAG}payload:${key}:${value}`;
+  }
+
+  /**
+   * @internal Whether a tag is a private fact.
+   * @param {unknown} tag
+   */
+  function isPrivateTag(tag) {
+    return typeof tag === "string" && tag.startsWith(PRIVATE_TAG);
+  }
+
+  /**
+   * @internal The parts of a private fact, or null for any other tag.
+   * @param {string} tag
+   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse" | "rulefault", key: string} | null}
+   */
+  function privateFact(tag) {
+    if (!isPrivateTag(tag)) return null;
+    if (tag === WRITTEN_FACT) return { kind: "written" };
+    const [kind, key, value, ...rest] = tag.slice(PRIVATE_TAG.length).split(":");
+    if (rest.length || !/^[0-9a-f]*$/.test(key ?? "x") || value !== undefined && !/^[0-9a-f]*$/.test(value)) return null;
+    if (kind === "present" && value === undefined) return { kind, key };
+    if (kind === "payload") return value === undefined ? { kind, key } : { kind, key, value };
+    if ((kind === "refuse" || kind === "rulefault") && value === undefined) return { kind, key };
+    return null;
+  }
+
+  /**
+   * @internal The private fact of a payload of a key that the recognizer
+   * cannot read on this node: its value has no tag form, or its computation
+   * failed. It stands in the group of its key, as a payload fact whose value
+   * starts with the hex of "!", which no JSON text starts with. A reader of a
+   * payload of the key raises the failure that it names.
+   * @param {string} key the hex of the key's name
+   * @param {string} name the name of the failure
+   */
+  function unreadPayloadFact(key, name) {
+    return payloadFact(key, `21${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`);
+  }
+
+  /**
+   * @internal The private fact of a node whose keys the bridge cannot give
+   * the recognizer: a reader of its tags raises the failure that it names.
+   * @param {string} name the name of the failure
+   */
+  function refuseFact(name) {
+    return `${PRIVATE_TAG}refuse:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  /**
+   * @internal The private fact that a negated requirement of a test carries
+   * where the test can only apply to a token: the test raises the failure
+   * that it names where it applies to a node of a rule. No node holds it.
+   * @param {string} name the name of the failure
+   */
+  function ruleFaultFact(name) {
+    return `${PRIVATE_TAG}rulefault:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  /**
+   * @internal The private facts of keys of the format 50 bridge, by key. Each
+   * key has a group of facts: its presence, its payload and each payload
+   * value (presentFact, payloadFact). The first argument names the mode. "drop" gives the
+   * receiver's tags without the groups of the keys of the other arguments,
+   * and "take" gives only those groups. "splat" gives the receiver's tags
+   * without the group of each key that the second argument holds, then the
+   * tags of that argument. The record check admits it only in a document of
+   * the bridge. "dropif" drops the groups of the keys after its second
+   * argument only where that argument, a tag term, is not empty.
+   */
+  const NATIVE_KEYS = "native50:keys";
+
+  /**
+   * @internal The join of the values or the images of the original tokens of
+   * a span, which a synthetic token of a reconstruction does not join. Its one
+   * argument names the key, "value" or "image". The record check admits it
+   * only in a document of the bridge.
+   */
+  const NATIVE_JOIN = "native50:input-join";
+
+  /**
+   * The condition of the bridge that stands for a closed part whose early
+   * evaluation failed: the recognizer raises that failure where the condition
+   * reaches the part, as a short circuit asks (docs/engine.md, "Static
+   * evaluation"). Its argument names the part. It stands only in a document
+   * of the bridge.
+   */
+  const NATIVE_FAILS = "native50:fails";
+
+  /**
+   * @internal The value status of a completed item of the format 50 bridge:
+   * whether the stored value of the node equals the join of the original
+   * input values of its window (docs/engine.md, "Recognition reads of a rule
+   * value"). Its receiver is the empty set. Its arguments are the mode, the
+   * operand of the mode, and the supplier that a message names. The modes
+   * are "string", which compares a string term, "inherit", which compares
+   * the stored value of a captured child, "children", which reads the running
+   * status of the children, "erased", and "none". The term gives one status
+   * fact, and the completed item keeps only its own one. The record check
+   * admits it only in a document of the bridge.
+   */
+  const NATIVE_VALUE_STATUS = "native50:value-status";
+
+  /**
+   * @internal An early read of the value of a node in a condition or a test:
+   * the join of the input values of its window where its status is equal,
+   * and the diagnostic of the read otherwise. Its receiver is the node, and
+   * its argument names the read. The record check admits it only in a
+   * document of the bridge.
+   */
+  const NATIVE_EARLY_VALUE = "native50:early-value";
+
+  /**
+   * @internal The stored value of a node, which a term of the bridge reads to
+   * compute a payload or a status: the join of the input values where its
+   * status is equal, and the stored string otherwise. Its receiver is the
+   * node, and its argument names the read. The record check admits it only
+   * in a document of the bridge.
+   */
+  const NATIVE_STORED_VALUE = "native50:stored-value";
+
+  /**
+   * @internal The condition of the bridge that a read of the value of the
+   * roots of a forest checks first: it holds where no root of its receiver,
+   * a tag term, has a value status that is not equal, and fails at the read
+   * otherwise. Its argument names the read. The record check admits it only
+   * in a document of the bridge.
+   */
+  const NATIVE_VALUE_EQUAL = "native50:value-equal";
+
+  /**
+   * @internal The read of each value test of the format 50 bridge on a rule,
+   * by its record, which a diagnostic of the test names.
+   * @type {WeakMap<object, string>}
+   */
+  const VALUE_TEST_READS = new WeakMap();
+
+  /**
+   * @internal The written place of each binder and primary mark of a body
+   * that the format 50 bridge lowers, by its lowered record, and the primary
+   * rule of each lowered alternative, by its lowered body. A route that binds
+   * a name twice, or that breaks the primary rule, fails where recognition
+   * completes it (docs/engine.md, "3.5 Captures" and "3.7 Ordered bags and
+   * demand").
+   * A lowered shared clause holds the units of the alternatives that admit
+   * it, where some alternative does not.
+   * The body of an alternative also holds the fault of a neighbour guard of
+   * its terms that is not one atom on $, which recognition raises where the
+   * production completes.
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>, guardFault?: any}>}
+   */
+  const BODY_MARKS50 = new WeakMap();
+
+  /**
+   * The written place of a lowered condition or tag term of format 50, which
+   * a fault that recognition finds in it names, such as the form of a
+   * neighbour guard (grammar.js, addRuleProduction).
+   * @type {WeakMap<object, [number, number]>}
+   */
+  const WRITTEN_AT50 = new WeakMap();
+
+  /**
+   * Notes the written place of a lowered record, unless the record has one.
+   * @template T
+   * @param {any} written
+   * @param {T} lowered
+   * @returns {T}
+   */
+  function withWrittenAt50(written, lowered) {
+    if (Array.isArray(written?.at) && lowered && typeof lowered === "object" && !WRITTEN_AT50.has(lowered)) WRITTEN_AT50.set(lowered, written.at);
+    return lowered;
+  }
+
+  /**
+   * @internal The installation check of the tags of a completed item of the
+   * format 50 bridge (docs/engine.md, "Engine memberships"): its receiver
+   * gives the tags, and its first argument the tags with evidence, the keys
+   * that come from a node or an input token. An engine membership of the
+   * tags without evidence adds the private fact of its second argument, a
+   * refusal fact that names the installation error, which a reader of the
+   * tags raises. The record check admits it only in a document of the bridge.
+   */
+  const NATIVE_INSTALL = "native50:install";
+
+  /** @internal The prefix of the value status facts of the format 50 bridge. */
+  const STATUS_FACT = `${PRIVATE_TAG}status:`;
+
+  /** @internal The status fact of a node whose stored value equals its input join. */
+  const EQUAL_STATUS = `${STATUS_FACT}equal`;
+
+  /**
+   * @internal Whether a tag is a value status fact.
+   * @param {string} tag
+   */
+  function isStatusFact(tag) {
+    return tag.startsWith(STATUS_FACT);
+  }
+
+  /** The bridge's natives that the record check admits only in its documents. */
+  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
+
+  const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
+
+  /**
+   * Structural signatures do not read operand types or stage bindings (engine §9).
+   * @param {unknown} name
+   * @param {any} receiver
+   * @param {any} args
+   * @param {boolean} [recipe]
+   * @returns {string | null}
+   */
+  function methodShapeProblem(name, receiver, args, recipe = false) {
+    if (typeof name !== "string") return "unknown method name";
+    const object = (/** @type {any} */ value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    if (name === NATIVE_PAYLOAD) {
+      const prefix = args?.[0]?.string;
+      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
+        typeof prefix === "string" && /^native50:payload:[0-9a-f]*:$/.test(prefix) ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_VISIBLE) {
+      return object(receiver) && Array.isArray(args) && args.length > 0 &&
+        args.every(arg => object(arg) && Object.keys(arg).length === 1 && typeof arg.string === "string" && arg.string !== "") ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_JOIN) {
+      const key = args?.[0]?.string;
+      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
+        (key === "value" || key === "image") ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_FAILS) {
+      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_VALUE_STATUS) {
+      return object(receiver) && Array.isArray(args) && args.length === 3 && typeof args[0]?.string === "string" && object(args[1]) &&
+        typeof args[2]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_INSTALL) {
+      return object(receiver) && Array.isArray(args) && args.length === 2 && object(args[0]) && typeof args[1]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL) {
+      return object(receiver) && Array.isArray(args) && args.length === 1 && typeof args[0]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_KEYS) {
+      const mode = args?.[0]?.string;
+      const named = (/** @type {any} */ arg) => object(arg) && Object.keys(arg).length === 1 && typeof arg.string === "string" && /^[0-9a-f]+$/.test(arg.string);
+      if (!object(receiver) || !Array.isArray(args) || !object(args[0]) || Object.keys(args[0]).length !== 1) return METHOD_SIGNATURE_PROBLEM;
+      if (mode === "drop" || mode === "take") return args.length > 1 && args.slice(1).every(named) ? null : METHOD_SIGNATURE_PROBLEM;
+      if (mode === "dropif") return args.length > 2 && object(args[1]) && args.slice(2).every(named) ? null : METHOD_SIGNATURE_PROBLEM;
+      return mode === "splat" && args.length === 2 && object(args[1]) ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (!METHODS.has(name)) return `unknown method ${name}`;
+    if (!object(receiver) || !Array.isArray(args)) return "a malformed method";
+    const bare = typeof receiver.capture === "string" && Object.keys(receiver).length === 1 || "param" in receiver || "call" in receiver;
+    const span = bare || SPAN_METHODS.has(receiver.method);
+    const named = (/** @type {any} */ arg, /** @type {string} */ key) => object(arg) && Object.keys(arg).length === 1 && typeof arg[key] === "string";
+    const rule = (/** @type {any} */ arg) => named(arg,"rule") || object(arg) && ("param" in arg || "call" in arg);
+    const term = (/** @type {any} */ arg) => object(arg) && !["rule", "classifier", "terminal", "integer"].some(key => key in arg);
+    let valid;
+    if (name === "parse") {
+      if (args.length !== 1 || !object(args[0]) || Object.keys(args[0]).length !== 1 || !object(args[0].body)) return METHOD_SIGNATURE_PROBLEM;
+      if (restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
+      valid = span;
+    } else if (name === "error-free") valid = ["parse","error-free"].includes(receiver.method) && args.length === 0;
+    else if (name === "ngrams") valid = args.length === 1 && named(args[0], "integer") && /^[1-9][0-9]*$/.test(args[0].integer);
+    else if (name === "split") valid = args.length === 1 && term(args[0]) && !(hasUnresolved([receiver,args]) && args[0].string === "");
+    else if (name === "classify") valid = args.length === 1 && named(args[0], "classifier");
+    else if (name === "tags") valid = (span || ["parse","error-free"].includes(receiver.method)) && args.length === 0;
+    else if (name === "followed-by" || name === "preceded-by") valid = bare && args.length > 0 && args.every(arg => rule(arg) || named(arg, "terminal"));
+    else if (name === "without-elision-except") valid = bare && args.length === 1 && rule(args[0]);
+    else if (name === "without-elision") valid = bare && args.length === 0;
+    else if (name === "verbatim-text") valid = recipe && bare && args.length === 0;
+    else if (name === "emitted") valid = bare && args.length === 0;
+    else valid = args.length === 0 && (span || receiver.method === "emitted" && (name === "value" || name === "image"));
+    return valid ? null : METHOD_SIGNATURE_PROBLEM;
+  }
+
+  /**
+   * @param {string} name
+   * @param {any} receiver
+   * @param {any[]} args
+   * @param {string} type
+   * @param {string[]} argumentTypes
+   * @param {boolean} [recipe]
+   * @returns {string | null}
+   */
+  function methodProblem(name, receiver, args, type, argumentTypes, recipe = false) {
+    // The receiver of the bridge's value tag is a string, and the receiver of
+    // its visible keys is a tag set.
+    if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
+    if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
+    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
+    if (!METHODS.has(name)) return `unknown method ${name}`;
+    const span = type === "span";
+    const string = type === "string" || type === "any" || span;
+    const rule = (/** @type {number} */ index) => args[index] && typeof args[index].rule === "string";
+    if (name === "parse") {
+      if (!span || args.length !== 1 || !args[0]?.body) return METHOD_SIGNATURE_PROBLEM;
+      if (restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
+    } else if (name === "error-free") {
+      if (type !== "forest" || args.length) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "without-elision") {
+      if (args.length || typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) {
+        return "without-elision requires a bare capture: write $x.without-elision.onward";
+      }
+    } else if (name === "without-elision-except") {
+      if (typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) {
+        return "without-elision-except requires a bare capture: write $x.without-elision-except(family).onward";
+      }
+      if (args.length !== 1 || !rule(0)) return "without-elision-except requires one rule name";
+    } else if (SPAN_METHODS.has(name)) {
+      if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "followed-by" || name === "preceded-by") {
+      if (typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) return `${name} requires a bare capture`;
+      if (!args.length || args.some(arg => !(typeof arg.rule === "string" || typeof arg.terminal === "string" && /^[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)))) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "starts-input" || name === "ends-input") {
+      if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "tags") {
+      if (type === "forest") { if (args.length) return METHOD_SIGNATURE_PROBLEM; }
+      else if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "classes") {
+      if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "ngrams") {
+      if (!string || args.length !== 1 || typeof args[0].integer !== "string" || !/^[1-9][0-9]*$/.test(args[0].integer)) return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "split") {
+      if (!string || args.length !== 1 || !["string", "span", "any"].includes(argumentTypes[0])) return METHOD_SIGNATURE_PROBLEM;
+      if (args[0].string === "") return "split has an empty delimiter";
+    } else if (name === "classify") {
+      if (!string || args.length !== 1 || typeof args[0].classifier !== "string") return METHOD_SIGNATURE_PROBLEM;
+    } else if (name === "emitted") {
+      if (!recipe || args.length || typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) return "emitted requires a bare capture in a recipe";
+    } else if (name === "verbatim-text") {
+      if (!recipe || !span || args.length) return "verbatim-text requires a capture in a recipe";
+    } else if (!span && !(type === "emitted" && (name === "value" || name === "image"))) {
+      return METHOD_SIGNATURE_PROBLEM;
+    } else if (args.length) return METHOD_SIGNATURE_PROBLEM;
+    return null;
+  }
+
+  /** @param {string} name @returns {string} */
+  function methodType(name) {
+    if (name === "parse" || name === "error-free") return "forest";
+    if (SPAN_METHODS.has(name)) return "span";
+    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
+    if (name === "emitted") return "emitted";
+    if (name === "split" || name === "ngrams") return "strings";
+    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS || name === NATIVE_INSTALL) return "tags";
+    return "string";
+  }
+
+  /** @param {any} receiver @returns {boolean} */
+  function restored(receiver) {
+    const seen = new Set();
+    while (receiver?.method === "onward") {
+      if (seen.has(receiver)) return false;
+      seen.add(receiver);
+      receiver = receiver.receiver;
+    }
+    return receiver?.method === "without-elision" || receiver?.method === "without-elision-except";
+  }
+
   // ---- guarded-tags.js
   // Concrete variants for neighbour guards in constituent tags (engine §3.7).
 
@@ -641,12 +1156,26 @@
     return !!operands && operands.every(literalTagShape);
   }
 
-  /** @param {any} term @returns {{problem:string,node:any}|null} */
-  function neighbourGuardProblem(term) {
+  /**
+   * The first neighbour guard of a tag term that is not one optionally
+   * negated atom on $ (engine §3.7).
+   * @param {any} term
+   * @returns {{problem:string,node:any,guard:any}|null}
+   */
+  function neighbourGuardFormProblem(term) {
     for (const {node,atom} of neighbourGuards(term)) {
       if (!BOUNDARY_METHODS.has(atom.method) || atom.receiver?.capture!=='' || Object.keys(atom.receiver).length!==1) {
-        return {problem:'a tag guard requires one optionally negated neighbour atom on $',node:atom};
+        return {problem:'a tag guard requires one optionally negated neighbour atom on $',node:atom,guard:node};
       }
+    }
+    return null;
+  }
+
+  /** @param {any} term @returns {{problem:string,node:any}|null} */
+  function neighbourGuardProblem(term) {
+    const form=neighbourGuardFormProblem(term);
+    if (form) return form;
+    for (const {node,atom} of neighbourGuards(term)) {
       if (literalTags(node.then)===null && !literalTagShape(node.then)) {
         return {problem:'a neighbour tag guard requires a literal tag set',node:atom};
       }
@@ -654,8 +1183,14 @@
     return null;
   }
 
-  /** @param {any} term @returns {{tags:any,conditions:any[]}[]} */
-  function guardedTagVariants(term) {
+  /**
+   * @param {any} term
+   * @param {{nonliteral?: (guarded: any) => any}} [options] a consequent that
+   *   is not a literal tag set takes the term that this gives, in each
+   *   variant where its guard holds
+   * @returns {{tags:any,conditions:any[]}[]}
+   */
+  function guardedTagVariants(term, options = {}) {
     const guards=neighbourGuards(term);
     if (!guards.length) return [{tags:term,conditions:[]}];
     /** @type {any[]} */
@@ -663,14 +1198,14 @@
     const byKey=new Map(), parts=new Map();
     for (const {node,atom,negated} of guards) {
       const tags=literalTags(node.then);
-      if (tags===null) throw new Error('a neighbour tag guard requires a literal tag set');
+      if (tags===null && !options.nonliteral) throw new Error('a neighbour tag guard requires a literal tag set');
       // An empty consequent contributes no tag under either truth value.
-      if (!tags.size) {parts.set(node,{empty:true});continue;}
+      if (tags!==null && !tags.size) {parts.set(node,{empty:true});continue;}
       const targets=[...new Set(atom.args.map((/** @type {any} */ arg)=>JSON.stringify([arg.rule?'rule':'terminal',arg.rule ?? arg.terminal])))].sort();
       const key=JSON.stringify([atom.method,targets]);
       let index=byKey.get(key);
       if (index===undefined) {index=atoms.length;byKey.set(key,index);atoms.push({atom,targets,direction:atom.method});}
-      parts.set(node,{index,negated});
+      parts.set(node,{index,negated,then:tags===null ? /** @type {any} */ (options.nonliteral)(node) : node.then});
     }
     const assigned=/** @type {boolean[]} */ ([]);
     /** @type {{tags:any,conditions:any[]}[]} */
@@ -686,7 +1221,7 @@
     /** @param {any} node @returns {any} */
     const replace=(node)=> {
       const part=parts.get(node);
-      if (part) return !part.empty && assigned[part.index]!==part.negated ? node.then : {emptySet:true};
+      if (part) return !part.empty && assigned[part.index]!==part.negated ? part.then : {emptySet:true};
       if (!node || typeof node!=='object' || node instanceof Set) return node;
       if (Array.isArray(node)) return node.map(replace);
       // Only the term spine changes. Condition and capture identities stay intact.
@@ -711,6 +1246,7 @@
   // ---- boundary.js
 
 
+
   // Complete-tree neighbours, represented by finite records (engine §4.2).
 
 
@@ -722,6 +1258,9 @@
   function copyBoundaryLocation(from,to) {
     const location = boundaryLocations.get(from);
     if (location) boundaryLocations.set(to,location);
+    // The written place of a lowered record of format 50 (methods.js).
+    const written = WRITTEN_AT50.get(from);
+    if (written && !WRITTEN_AT50.has(to)) WRITTEN_AT50.set(to,written);
   }
   /** @param {any} rule @returns {{problem:string,node:any}|null} */
   function boundaryProblem(rule) {
@@ -5552,498 +6091,6 @@
       return end === this.start ? !!(this.image(summary.relation, 1n) & accepting)
         : !!(summary.first & 1n) && (end > this.end || !!(summary.last & accepting));
     }
-  }
-
-  // ---- template-nodes.js
-  // Shared unresolved template nodes. This module has no loader dependencies.
-
-  /** @param {any} node @returns {string[]} */
-  function sourceKeys(node) {
-    const prefix = node.name && node.op ? ['instance','args','tags','value','image','alternatives','conditions','error','warning','suppressWarnings','emit']
-      : node.expr && !node.test ? ['expr','tags','value','image']
-      : 'capture' in node || node.insert ? ['tags','value','image'] : [];
-    const order = [...prefix,'if','then','left','right','not','any','all','receiver','args','expr','splice','body','targets','requirements','negated','tags','value','image','pattern','child','children','repeat','separator','optional','seq','choice','ranked','and','union','intersection','difference','concat','items','before','after'];
-    return [...new Set(order)].filter(key=>Object.hasOwn(node,key)).concat(Object.keys(node).filter(key=>!order.includes(key)).sort());
-  }
-
-  /** @param {any} root @returns {boolean} */
-  function hasUnresolved(root) {
-    const pending=[root];
-    while(pending.length) {
-      const n=pending.pop();
-      if(!n || typeof n!=="object") continue;
-      if(n.param || n.call || n.params || n.instance || n.args && n.name && n.op) return true;
-      for(const value of Object.values(n)) if(value && typeof value==="object") pending.push(value);
-    }
-    return false;
-  }
-
-  /** @param {any} expr @returns {any} */
-  function argumentOfExpression(expr) {
-    if(expr.ref) return /^[A-Z_]/.test(expr.ref)?{tag:expr.ref}:{rule:expr.ref};
-    if(expr.literal) return expr.literal;
-    if(expr.param || expr.call || expr.splice || expr.test || expr.range || expr.wildcard) return expr;
-    return {body:expr};
-  }
-
-  /** @param {any} value @param {((source:any,target:any)=>void)|null} [copyLocation] @param {Set<string>} [patterns] @returns {any} */
-  function normalizeArgument(value, copyLocation = null, patterns = new Set()) {
-    if(!value || typeof value!=="object") return value;
-    if(Array.isArray(value)) return value.map(item => normalizeArgument(item,copyLocation,patterns));
-    if(value.method === "parse") {
-      const result={...value,receiver:normalizeArgument(value.receiver,copyLocation,patterns),
-        args:value.args.map((/** @type {any} */ arg)=>({body:normalizeArgument(arg.body,copyLocation,patterns)}))};
-      copyLocation?.(value,result);
-      return result;
-    }
-    if(value.body) {
-      const converted=argumentOfExpression(normalizeArgument(value.body,copyLocation,patterns));
-      return converted;
-    }
-    /** @type {Record<string,any>} */
-    const result={};
-    for(const [key,item] of Object.entries(value)) {
-      result[key]=normalizeArgument(item,copyLocation,patterns);
-      if(["union","concat"].includes(key) && Array.isArray(result[key])) result[key]=result[key].flatMap((/** @type {any} */ n)=>n[key]??[n]);
-    }
-    if(result.intersection && patternTerm(result,patterns)) result.intersection=result.intersection.flatMap((/** @type {any} */ n)=>n.intersection??[n]);
-    if(copyLocation) copyLocation(value,result);
-    return result;
-  }
-
-  /** @param {any} root @returns {boolean} */
-  function argumentReadsCapture(root) {
-    const pending=[root];
-    while(pending.length) {
-      const node=pending.pop();
-      if(!node || typeof node!=='object') continue;
-      if('capture' in node || 'captured' in node) return true;
-      for(const value of Object.values(node)) if(value && typeof value==='object') pending.push(value);
-    }
-    return false;
-  }
-
-  /** @param {any} root @param {Set<string>} patterns @returns {boolean} */
-  function patternTerm(root, patterns) {
-    const pending=[root];
-    while(pending.length) {
-      const n=pending.pop();
-      if(n?.pattern || patterns.has(n?.const)) return true;
-      for(const key of ['union','intersection','difference']) if(n?.[key]) for (const child of n[key]) pending.push(child);
-    }
-    return false;
-  }
-
-  /** @param {any[]} definitions @returns {Set<string>} */
-  function patternConstantNames(definitions) {
-    // All versions of a valid constant share its type, including self redefinitions.
-    const patterns=new Set(), users=new Map();
-    for(const definition of definitions) {
-      const pending=[definition.value];
-      while(pending.length) {
-        const n=pending.pop();
-        if(n?.pattern) patterns.add(definition.name);
-        if(n?.const) {
-          if(!users.has(n.const)) users.set(n.const,new Set());
-          users.get(n.const).add(definition.name);
-        }
-        for(const key of ['union','intersection','difference']) if(n?.[key]) for (const child of n[key]) pending.push(child);
-      }
-    }
-    const queue=[...patterns];
-    for(let i=0;i<queue.length;i++) for(const user of users.get(queue[i])??[]) if(!patterns.has(user)) {patterns.add(user);queue.push(user);}
-    return patterns;
-  }
-
-  // ---- methods.js
-  // Receiver-first method signatures (engine §10).
-
-
-
-  const METHOD_SIGNATURE_PROBLEM = "a method has the wrong receiver or arguments";
-
-  const SPAN_METHODS = new Set(["first-token", "tokens-after-first", "last-token", "onward", "following-tokens", "preceding-tokens", "without-elision", "without-elision-except"]);
-  const QUERY_METHODS = new Set(["starts-input", "ends-input", "parse", "error-free", "followed-by", "preceded-by"]);
-  const INPUT_STRINGS = new Set(["value", "image", "source-text", "decomposed-source-text"]);
-  const TARGET_METHODS = new Set(["followed-by", "preceded-by"]);
-  /**
-   * @internal The tag of a payload value that the format 50 bridge computes in
-   * recognition: the prefix in its one argument, then the hex of the JSON of
-   * the receiver's string. The notation cannot spell the name, and the record
-   * check admits it only in a document of the bridge.
-   */
-  const NATIVE_PAYLOAD = "native50:payload";
-
-  /**
-   * @internal The tags of the receiver's tag set without those that start
-   * with one of the string arguments: the visible keys of a node of the
-   * format 50 bridge, whose hidden keys share those prefixes. The record check
-   * admits it only in a document of the bridge.
-   */
-  const NATIVE_VISIBLE = "native50:visible";
-
-  /**
-   * @internal The private facts of the format 50 bridge: the mark of a written
-   * token, and for each key its presence, its payload and one payload value.
-   * The recognizer reads them as tags of a namespace of their own, which no
-   * public name can spell. A user tag starts with a capital letter and an
-   * engine tag with an underscore, and neither holds a colon. The reader, the
-   * record check outside the bridge and the check of caller tokens refuse the
-   * namespace, so only the bridge and the stage write it.
-   */
-  const PRIVATE_TAG = "native50:";
-
-  /** @internal The private fact of a written token, which an omitted leaf lacks. */
-  const WRITTEN_FACT = `${PRIVATE_TAG}written`;
-
-  /**
-   * @internal The private fact of the presence of a key, bare or valued.
-   * @param {string} key the hex of the key's name
-   */
-  function presentFact(key) {
-    return `${PRIVATE_TAG}present:${key}`;
-  }
-
-  /**
-   * @internal The private fact of a payload of a key, or of one value of it.
-   * @param {string} key the hex of the key's name
-   * @param {string} [value] the hex of the JSON text of the value
-   */
-  function payloadFact(key, value) {
-    return value === undefined ? `${PRIVATE_TAG}payload:${key}` : `${PRIVATE_TAG}payload:${key}:${value}`;
-  }
-
-  /**
-   * @internal Whether a tag is a private fact.
-   * @param {unknown} tag
-   */
-  function isPrivateTag(tag) {
-    return typeof tag === "string" && tag.startsWith(PRIVATE_TAG);
-  }
-
-  /**
-   * @internal The parts of a private fact, or null for any other tag.
-   * @param {string} tag
-   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse" | "rulefault", key: string} | null}
-   */
-  function privateFact(tag) {
-    if (!isPrivateTag(tag)) return null;
-    if (tag === WRITTEN_FACT) return { kind: "written" };
-    const [kind, key, value, ...rest] = tag.slice(PRIVATE_TAG.length).split(":");
-    if (rest.length || !/^[0-9a-f]*$/.test(key ?? "x") || value !== undefined && !/^[0-9a-f]*$/.test(value)) return null;
-    if (kind === "present" && value === undefined) return { kind, key };
-    if (kind === "payload") return value === undefined ? { kind, key } : { kind, key, value };
-    if ((kind === "refuse" || kind === "rulefault") && value === undefined) return { kind, key };
-    return null;
-  }
-
-  /**
-   * @internal The private fact of a payload of a key that the recognizer
-   * cannot read on this node: its value has no tag form, or its computation
-   * failed. It stands in the group of its key, as a payload fact whose value
-   * starts with the hex of "!", which no JSON text starts with. A reader of a
-   * payload of the key raises the failure that it names.
-   * @param {string} key the hex of the key's name
-   * @param {string} name the name of the failure
-   */
-  function unreadPayloadFact(key, name) {
-    return payloadFact(key, `21${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`);
-  }
-
-  /**
-   * @internal The private fact of a node whose keys the bridge cannot give
-   * the recognizer: a reader of its tags raises the failure that it names.
-   * @param {string} name the name of the failure
-   */
-  function refuseFact(name) {
-    return `${PRIVATE_TAG}refuse:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
-  }
-
-  /**
-   * @internal The private fact that a negated requirement of a test carries
-   * where the test can only apply to a token: the test raises the failure
-   * that it names where it applies to a node of a rule. No node holds it.
-   * @param {string} name the name of the failure
-   */
-  function ruleFaultFact(name) {
-    return `${PRIVATE_TAG}rulefault:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
-  }
-
-  /**
-   * @internal The private facts of keys of the format 50 bridge, by key. Each
-   * key has a group of facts: its presence, its payload and each payload
-   * value (presentFact, payloadFact). The first argument names the mode. "drop" gives the
-   * receiver's tags without the groups of the keys of the other arguments,
-   * and "take" gives only those groups. "splat" gives the receiver's tags
-   * without the group of each key that the second argument holds, then the
-   * tags of that argument. The record check admits it only in a document of
-   * the bridge. "dropif" drops the groups of the keys after its second
-   * argument only where that argument, a tag term, is not empty.
-   */
-  const NATIVE_KEYS = "native50:keys";
-
-  /**
-   * @internal The join of the values or the images of the original tokens of
-   * a span, which a synthetic token of a reconstruction does not join. Its one
-   * argument names the key, "value" or "image". The record check admits it
-   * only in a document of the bridge.
-   */
-  const NATIVE_JOIN = "native50:input-join";
-
-  /**
-   * The condition of the bridge that stands for a closed part whose early
-   * evaluation failed: the recognizer raises that failure where the condition
-   * reaches the part, as a short circuit asks (docs/engine.md, "Static
-   * evaluation"). Its argument names the part. It stands only in a document
-   * of the bridge.
-   */
-  const NATIVE_FAILS = "native50:fails";
-
-  /**
-   * @internal The value status of a completed item of the format 50 bridge:
-   * whether the stored value of the node equals the join of the original
-   * input values of its window (docs/engine.md, "Recognition reads of a rule
-   * value"). Its receiver is the empty set. Its arguments are the mode, the
-   * operand of the mode, and the supplier that a message names. The modes
-   * are "string", which compares a string term, "inherit", which compares
-   * the stored value of a captured child, "children", which reads the running
-   * status of the children, "erased", and "none". The term gives one status
-   * fact, and the completed item keeps only its own one. The record check
-   * admits it only in a document of the bridge.
-   */
-  const NATIVE_VALUE_STATUS = "native50:value-status";
-
-  /**
-   * @internal An early read of the value of a node in a condition or a test:
-   * the join of the input values of its window where its status is equal,
-   * and the diagnostic of the read otherwise. Its receiver is the node, and
-   * its argument names the read. The record check admits it only in a
-   * document of the bridge.
-   */
-  const NATIVE_EARLY_VALUE = "native50:early-value";
-
-  /**
-   * @internal The stored value of a node, which a term of the bridge reads to
-   * compute a payload or a status: the join of the input values where its
-   * status is equal, and the stored string otherwise. Its receiver is the
-   * node, and its argument names the read. The record check admits it only
-   * in a document of the bridge.
-   */
-  const NATIVE_STORED_VALUE = "native50:stored-value";
-
-  /**
-   * @internal The condition of the bridge that a read of the value of the
-   * roots of a forest checks first: it holds where no root of its receiver,
-   * a tag term, has a value status that is not equal, and fails at the read
-   * otherwise. Its argument names the read. The record check admits it only
-   * in a document of the bridge.
-   */
-  const NATIVE_VALUE_EQUAL = "native50:value-equal";
-
-  /**
-   * @internal The read of each value test of the format 50 bridge on a rule,
-   * by its record, which a diagnostic of the test names.
-   * @type {WeakMap<object, string>}
-   */
-  const VALUE_TEST_READS = new WeakMap();
-
-  /**
-   * @internal The written place of each binder and primary mark of a body
-   * that the format 50 bridge lowers, by its lowered record, and the primary
-   * rule of each lowered alternative, by its lowered body. A route that binds
-   * a name twice, or that breaks the primary rule, fails where recognition
-   * completes it (docs/engine.md, "3.5 Captures" and "3.7 Ordered bags and
-   * demand").
-   * A lowered shared clause holds the units of the alternatives that admit
-   * it, where some alternative does not.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>}>}
-   */
-  const BODY_MARKS50 = new WeakMap();
-
-  /**
-   * @internal The installation check of the tags of a completed item of the
-   * format 50 bridge (docs/engine.md, "Engine memberships"): its receiver
-   * gives the tags, and its first argument the tags with evidence, the keys
-   * that come from a node or an input token. An engine membership of the
-   * tags without evidence adds the private fact of its second argument, a
-   * refusal fact that names the installation error, which a reader of the
-   * tags raises. The record check admits it only in a document of the bridge.
-   */
-  const NATIVE_INSTALL = "native50:install";
-
-  /** @internal The prefix of the value status facts of the format 50 bridge. */
-  const STATUS_FACT = `${PRIVATE_TAG}status:`;
-
-  /** @internal The status fact of a node whose stored value equals its input join. */
-  const EQUAL_STATUS = `${STATUS_FACT}equal`;
-
-  /**
-   * @internal Whether a tag is a value status fact.
-   * @param {string} tag
-   */
-  function isStatusFact(tag) {
-    return tag.startsWith(STATUS_FACT);
-  }
-
-  /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
-
-  const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
-
-  /**
-   * Structural signatures do not read operand types or stage bindings (engine §9).
-   * @param {unknown} name
-   * @param {any} receiver
-   * @param {any} args
-   * @param {boolean} [recipe]
-   * @returns {string | null}
-   */
-  function methodShapeProblem(name, receiver, args, recipe = false) {
-    if (typeof name !== "string") return "unknown method name";
-    const object = (/** @type {any} */ value) => value !== null && typeof value === "object" && !Array.isArray(value);
-    if (name === NATIVE_PAYLOAD) {
-      const prefix = args?.[0]?.string;
-      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
-        typeof prefix === "string" && /^native50:payload:[0-9a-f]*:$/.test(prefix) ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_VISIBLE) {
-      return object(receiver) && Array.isArray(args) && args.length > 0 &&
-        args.every(arg => object(arg) && Object.keys(arg).length === 1 && typeof arg.string === "string" && arg.string !== "") ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_JOIN) {
-      const key = args?.[0]?.string;
-      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
-        (key === "value" || key === "image") ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_FAILS) {
-      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_VALUE_STATUS) {
-      return object(receiver) && Array.isArray(args) && args.length === 3 && typeof args[0]?.string === "string" && object(args[1]) &&
-        typeof args[2]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_INSTALL) {
-      return object(receiver) && Array.isArray(args) && args.length === 2 && object(args[0]) && typeof args[1]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL) {
-      return object(receiver) && Array.isArray(args) && args.length === 1 && typeof args[0]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (name === NATIVE_KEYS) {
-      const mode = args?.[0]?.string;
-      const named = (/** @type {any} */ arg) => object(arg) && Object.keys(arg).length === 1 && typeof arg.string === "string" && /^[0-9a-f]+$/.test(arg.string);
-      if (!object(receiver) || !Array.isArray(args) || !object(args[0]) || Object.keys(args[0]).length !== 1) return METHOD_SIGNATURE_PROBLEM;
-      if (mode === "drop" || mode === "take") return args.length > 1 && args.slice(1).every(named) ? null : METHOD_SIGNATURE_PROBLEM;
-      if (mode === "dropif") return args.length > 2 && object(args[1]) && args.slice(2).every(named) ? null : METHOD_SIGNATURE_PROBLEM;
-      return mode === "splat" && args.length === 2 && object(args[1]) ? null : METHOD_SIGNATURE_PROBLEM;
-    }
-    if (!METHODS.has(name)) return `unknown method ${name}`;
-    if (!object(receiver) || !Array.isArray(args)) return "a malformed method";
-    const bare = typeof receiver.capture === "string" && Object.keys(receiver).length === 1 || "param" in receiver || "call" in receiver;
-    const span = bare || SPAN_METHODS.has(receiver.method);
-    const named = (/** @type {any} */ arg, /** @type {string} */ key) => object(arg) && Object.keys(arg).length === 1 && typeof arg[key] === "string";
-    const rule = (/** @type {any} */ arg) => named(arg,"rule") || object(arg) && ("param" in arg || "call" in arg);
-    const term = (/** @type {any} */ arg) => object(arg) && !["rule", "classifier", "terminal", "integer"].some(key => key in arg);
-    let valid;
-    if (name === "parse") {
-      if (args.length !== 1 || !object(args[0]) || Object.keys(args[0]).length !== 1 || !object(args[0].body)) return METHOD_SIGNATURE_PROBLEM;
-      if (restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
-      valid = span;
-    } else if (name === "error-free") valid = ["parse","error-free"].includes(receiver.method) && args.length === 0;
-    else if (name === "ngrams") valid = args.length === 1 && named(args[0], "integer") && /^[1-9][0-9]*$/.test(args[0].integer);
-    else if (name === "split") valid = args.length === 1 && term(args[0]) && !(hasUnresolved([receiver,args]) && args[0].string === "");
-    else if (name === "classify") valid = args.length === 1 && named(args[0], "classifier");
-    else if (name === "tags") valid = (span || ["parse","error-free"].includes(receiver.method)) && args.length === 0;
-    else if (name === "followed-by" || name === "preceded-by") valid = bare && args.length > 0 && args.every(arg => rule(arg) || named(arg, "terminal"));
-    else if (name === "without-elision-except") valid = bare && args.length === 1 && rule(args[0]);
-    else if (name === "without-elision") valid = bare && args.length === 0;
-    else if (name === "verbatim-text") valid = recipe && bare && args.length === 0;
-    else if (name === "emitted") valid = bare && args.length === 0;
-    else valid = args.length === 0 && (span || receiver.method === "emitted" && (name === "value" || name === "image"));
-    return valid ? null : METHOD_SIGNATURE_PROBLEM;
-  }
-
-  /**
-   * @param {string} name
-   * @param {any} receiver
-   * @param {any[]} args
-   * @param {string} type
-   * @param {string[]} argumentTypes
-   * @param {boolean} [recipe]
-   * @returns {string | null}
-   */
-  function methodProblem(name, receiver, args, type, argumentTypes, recipe = false) {
-    // The receiver of the bridge's value tag is a string, and the receiver of
-    // its visible keys is a tag set.
-    if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
-    if (!METHODS.has(name)) return `unknown method ${name}`;
-    const span = type === "span";
-    const string = type === "string" || type === "any" || span;
-    const rule = (/** @type {number} */ index) => args[index] && typeof args[index].rule === "string";
-    if (name === "parse") {
-      if (!span || args.length !== 1 || !args[0]?.body) return METHOD_SIGNATURE_PROBLEM;
-      if (restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
-    } else if (name === "error-free") {
-      if (type !== "forest" || args.length) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "without-elision") {
-      if (args.length || typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) {
-        return "without-elision requires a bare capture: write $x.without-elision.onward";
-      }
-    } else if (name === "without-elision-except") {
-      if (typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) {
-        return "without-elision-except requires a bare capture: write $x.without-elision-except(family).onward";
-      }
-      if (args.length !== 1 || !rule(0)) return "without-elision-except requires one rule name";
-    } else if (SPAN_METHODS.has(name)) {
-      if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "followed-by" || name === "preceded-by") {
-      if (typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) return `${name} requires a bare capture`;
-      if (!args.length || args.some(arg => !(typeof arg.rule === "string" || typeof arg.terminal === "string" && /^[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)))) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "starts-input" || name === "ends-input") {
-      if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "tags") {
-      if (type === "forest") { if (args.length) return METHOD_SIGNATURE_PROBLEM; }
-      else if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "classes") {
-      if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "ngrams") {
-      if (!string || args.length !== 1 || typeof args[0].integer !== "string" || !/^[1-9][0-9]*$/.test(args[0].integer)) return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "split") {
-      if (!string || args.length !== 1 || !["string", "span", "any"].includes(argumentTypes[0])) return METHOD_SIGNATURE_PROBLEM;
-      if (args[0].string === "") return "split has an empty delimiter";
-    } else if (name === "classify") {
-      if (!string || args.length !== 1 || typeof args[0].classifier !== "string") return METHOD_SIGNATURE_PROBLEM;
-    } else if (name === "emitted") {
-      if (!recipe || args.length || typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) return "emitted requires a bare capture in a recipe";
-    } else if (name === "verbatim-text") {
-      if (!recipe || !span || args.length) return "verbatim-text requires a capture in a recipe";
-    } else if (!span && !(type === "emitted" && (name === "value" || name === "image"))) {
-      return METHOD_SIGNATURE_PROBLEM;
-    } else if (args.length) return METHOD_SIGNATURE_PROBLEM;
-    return null;
-  }
-
-  /** @param {string} name @returns {string} */
-  function methodType(name) {
-    if (name === "parse" || name === "error-free") return "forest";
-    if (SPAN_METHODS.has(name)) return "span";
-    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
-    if (name === "emitted") return "emitted";
-    if (name === "split" || name === "ngrams") return "strings";
-    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS || name === NATIVE_INSTALL) return "tags";
-    return "string";
-  }
-
-  /** @param {any} receiver @returns {boolean} */
-  function restored(receiver) {
-    const seen = new Set();
-    while (receiver?.method === "onward") {
-      if (seen.has(receiver)) return false;
-      seen.add(receiver);
-      receiver = receiver.receiver;
-    }
-    return receiver?.method === "without-elision" || receiver?.method === "without-elision-except";
   }
 
   // ---- format50/refusals.js
@@ -12650,6 +12697,8 @@
       this.helperCount = 0;
       /** @type {Set<string>} the item captures of the alternative being lowered (engine §3.5) */
       this.itemNames = new Set();
+      /** @type {Map<string, GencmuError>} the failures of neighbour guards of format 50, by name (guardFailure50) */
+      this.guardFailures50 = new Map();
       this.validation = false;
       this.helperExpressions = new Map();
       /** @type {Map<string, SequenceItem[][]>} */
@@ -12783,6 +12832,7 @@
         boundarySites:this.grammar.boundarySites,
         queryTargets:this.grammar.queryTargets,
         queryNames:this.grammar.queryNames,
+        guardFailures50:this.guardFailures50,
       };
     }
 
@@ -13212,8 +13262,31 @@
         if (clauses.error) extra.emptyError50 = new GencmuError("grammar", `an error production of ${rule.name} can match no tokens`, alternative.at);
       }
       let variants;
-      try { variants=guardedTagVariants(tags); }
-      catch (error) { throw this.grammar.documentError(alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0],/** @type {Error} */ (error).message); }
+      // A neighbour guard of format 50 fails where recognition reaches it
+      // (engine §3.7). A guard that is not one atom on $ fails where its
+      // production completes. A consequent that is not a closed key set fails
+      // in each variant where its guard holds. So does a production with
+      // more variants than the limit.
+      const own50 = BODY_MARKS50.has(alternative.expr);
+      const formProblem = own50 ? neighbourGuardFormProblem(tags) : null;
+      if (formProblem) {
+        // The bridge gives the fault at the written guard (bridge.js,
+        // neighbourGuardFault).
+        const at = /** @type {[number, number]} */ ([alternative.at.line ?? 0, alternative.at.column ?? 0]);
+        /** @type {any} */ (fields).guardFault50 = BODY_MARKS50.get(alternative.expr)?.guardFault ?? this.grammar.documentError(alternative.document, at, formProblem.problem);
+        variants = [{ tags: { emptySet: true }, conditions: [] }];
+      } else {
+        try {
+          variants = guardedTagVariants(tags, own50 ? { nonliteral: guarded => this.guardFailure50(alternative, guarded) } : {});
+        } catch (error) {
+          // Only the written limits of the builder are grammar errors.
+          if (!(error instanceof Error) || error.constructor !== Error) throw error;
+          const fault = this.grammar.documentError(alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0],error.message);
+          if (!own50) throw fault;
+          /** @type {any} */ (fields).guardFault50 = fault;
+          variants = [{ tags: { emptySet: true }, conditions: [] }];
+        }
+      }
       const sourceId=this.productions.length;
       const part = routes ? this.itemParts.get(sequence) : undefined;
       for (const variant of variants) {
@@ -13221,6 +13294,20 @@
         const added = this.addProduction({...fields,tags:variant.tags,conditions:[...conditions,...extra],guardConditions:extra,sourceId});
         if (part) this.partProductions.push({ production: added, part, rule, alternative });
       }
+    }
+
+    /**
+     * The term of a neighbour guard of format 50 whose consequent is not a
+     * literal tag set. It fails where recognition reads it, in a variant where
+     * the guard holds (engine §3.7).
+     * @param {any} alternative
+     * @param {any} guarded the guarded part of the tag term
+     */
+    guardFailure50(alternative, guarded) {
+      const at = WRITTEN_AT50.get(guarded.then) ?? WRITTEN_AT50.get(guarded.if) ?? [alternative.at.line ?? 0, alternative.at.column ?? 0];
+      const name = `guard50:${alternative.document}#${at[0]}:${at[1]}`;
+      this.guardFailures50.set(name, this.grammar.documentError(alternative.document, at, "a neighbour tag guard requires a literal tag set"));
+      return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
     }
 
     /**
@@ -16229,6 +16316,7 @@
     // completes at zero width (grammar.js, routeFault50).
     const marked = /** @type {any} */ (production);
     if (marked.routeFault50) throw marked.routeFault50;
+    if (marked.guardFault50) throw marked.guardFault50;
     if (marked.emptyError50 && origin === end) throw marked.emptyError50;
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.treeIdentity = step.tree?.treeIdentity;
@@ -30396,11 +30484,14 @@
      * @param {any} param
      * @param {any} body
      * @param {any} scope
+     * @param {any} [owner] the place of the record around the written
+     *   function, which a fault in its body with no place of its own names
      */
-    constructor(param, body, scope) {
+    constructor(param, body, scope, owner) {
       this.param = param;
       this.body = body;
       this.scope = scope;
+      this.owner = owner;
     }
   }
 
@@ -30583,9 +30674,11 @@
       this.evaluating.add(version);
       try {
         /** @type {any} */
+        // A part of the value with no place of its own stands at the place
+        // of the declaration (validate.js, withOwner50).
         const value = version.record.value.lambda !== undefined
-          ? new Fn(version.record.value.lambda, version.record.value.body, constantScope)
-          : this.evaluate(version.record.value, constantScope);
+          ? new Fn(version.record.value.lambda, version.record.value.body, constantScope, version.record.at)
+          : this.owned(version.record.at, () => this.evaluate(version.record.value, constantScope));
         this.constantValues.set(version, value);
         return value;
       } finally {
@@ -30624,7 +30717,8 @@
       this.applying.push({ fn, argument });
       let result;
       try {
-        result = this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] });
+        // The body is part of the record where the function is written.
+        result = this.owned(fn.owner, () => this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] }));
       } finally {
         this.applying.pop();
       }
@@ -30639,7 +30733,7 @@
      * @returns {any}
      */
     predicate(node, scope) {
-      if (node.lambda !== undefined) return new Fn(node.lambda, node.body, scope);
+      if (node.lambda !== undefined) return new Fn(node.lambda, node.body, scope, node.at ?? this.ownerAt);
       /** @type {any} */
       const value = this.evaluate(node, scope);
       if (!(value instanceof Fn)) this.fail("a predicate needs a function", node, scope);
@@ -30711,7 +30805,7 @@
         if (!scope.items.length) this.fail("no item is bound here", node, scope);
         return scope.items.at(-1);
       }
-      if (node.lambda !== undefined) return new Fn(node.lambda, node.body, scope);
+      if (node.lambda !== undefined) return new Fn(node.lambda, node.body, scope, this.ownerAt);
       if (node.bag) return this.bag(node.bag, scope);
       if (node.list) return this.list(node.list, scope, node);
       if (node.not !== undefined) return !this.truth(node.not, scope);
@@ -30894,9 +30988,11 @@
     payload(node, scope, key, writer) {
       const value = this.evaluate(node, scope);
       const fault = storeFault(value);
-      if (fault === "number") this.fail(`the stored number ${key} can pass 255`, writer ?? node, scope);
-      if (fault) this.fail("a key needs a stored value", node, scope);
-      return value;
+      if (!fault) return value;
+      const error = fault === "number" ? evaluationError(`the stored number ${key} can pass 255`, (writer ?? node)?.at ?? this.ownerAt, scope?.document)
+        : evaluationError("a key needs a stored value", node?.at ?? this.ownerAt, scope?.document);
+      STORE_FAULTS.add(error);
+      throw error;
     }
 
     /**
@@ -30969,8 +31065,12 @@
       // A structural comparison of two captured nodes runs on the chosen
       // derivation, through the recognizer, which compares their trees.
       if (node.op === "≅" || node.op === "≇") {
+        // A captured operand is read first, so an absent one fails at the
+        // read before any comparison (docs/engine.md, "Errors").
+        if (node.left.capture !== undefined) this.capture(node.left, scope, false);
         // No node is like the empty set of patterns.
         if (node.right.emptySet) return node.op === "≇";
+        if (node.right.capture !== undefined) this.capture(node.right, scope, false);
         if (this.stage.lateQuery && node.left.capture !== undefined &&
           (node.right.capture !== undefined || node.right.pattern !== undefined || node.right.const !== undefined || isPatternSet(node.right))) {
           return this.stage.lateQuery("compare", node, scope);
@@ -31082,10 +31182,11 @@
       const entry = bag.entry(key);
       if (entry === null) return false;
       if (entry === BARE) return true;
-      const payload = entry.deferred.force();
       // The two strings of a node need strings (docs/engine.md, "Node
       // strings"). A bag that is data can hold anything there.
-      if (receiver instanceof Occurrence && (key === "value" || key === "image") && typeof payload !== "string") throw nodeStringError(bag, key);
+      const nodeString = receiver instanceof Occurrence && (key === "value" || key === "image");
+      const payload = nodeString ? forceNodeString(entry) : entry.deferred.force();
+      if (nodeString && typeof payload !== "string") throw nodeStringError(bag, key);
       return payload;
     }
 
@@ -31178,7 +31279,9 @@
         }
       }
       if (typeof receiver === "number" && name === "at-most") return Math.min(receiver, Number(args[0].integer));
-      return this.fail(`${describe(receiver)} has no method .${name}`, node, scope);
+      // A receiver of the wrong type has the diagnostic of the written check
+      // (docs/engine.md, "Types").
+      return this.fail("a method has the wrong receiver or arguments", node, scope);
     }
 
     /**
@@ -31215,7 +31318,7 @@
           const spelling = this.string(node.args[0], scope);
           return classify(bag, spelling, classifierLabel(node.receiver), scope?.document, node.receiver?.at ?? node.at);
         }
-        default: return this.fail(`a bag has no method .${name}`, node, scope);
+        default: return this.fail("a method has the wrong receiver or arguments", node, scope);
       }
     }
 
@@ -31503,6 +31606,26 @@
    */
   function locationOf(document, at) {
     return { ...(document ? { document } : {}), ...(at ? { line: at[0], column: at[1] } : {}) };
+  }
+
+  /** The failures of the store check of a payload (Evaluator, payload). */
+  const STORE_FAULTS = new WeakSet();
+
+  /**
+   * Forces the payload of one of the two strings of a node. A payload that no
+   * store can hold, such as a truth or a large number, is not a string
+   * either, so it fails as a node string where the store check found it
+   * (docs/engine.md, "Node strings").
+   * @param {any} entry
+   * @returns {any}
+   */
+  function forceNodeString(entry) {
+    try {
+      return entry.deferred.force();
+    } catch (error) {
+      if (error instanceof GencmuError && STORE_FAULTS.has(error)) throw new GencmuError("grammar", "a value or image needs a string", error.where);
+      throw error;
+    }
   }
 
   /**
@@ -31933,6 +32056,7 @@
 
 
 
+
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -31997,6 +32121,32 @@
    * and `image`, the rules at the root of a forest whose predicate reads that
    * key of the root.
    */
+
+  /**
+   * The operands of an expression record that every evaluation of the record
+   * reaches before its own check, in evaluation order: both sides of an
+   * operator, the test of a conditional, the first operand of a connective,
+   * the receiver of a property or a method, and the plain items of a list.
+   * @param {any} node
+   * @returns {any[]}
+   */
+  function firstOperands50(node) {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return [];
+    if (node.op !== undefined && node.left !== undefined) return [node.left, node.right];
+    if (node.if !== undefined) return [node.if];
+    if (Array.isArray(node.any)) return node.any.slice(0, 1);
+    if (Array.isArray(node.all)) return node.all.slice(0, 1);
+    if (node.not !== undefined) return [node.not];
+    for (const key of ["union", "intersection", "difference", "concat"]) if (Array.isArray(node[key])) return node[key];
+    if (node.flatten !== undefined) return [node.flatten];
+    if (node.receiver !== undefined) return [node.receiver];
+    if (node.map !== undefined) return [node.map];
+    if (node.apply !== undefined) return [node.arg];
+    if (Array.isArray(node.list)) {
+      return node.list.filter((/** @type {any} */ item) => !item.guard && !item.gates?.length).map((/** @type {any} */ item) => item.value);
+    }
+    return [];
+  }
 
   class Bridge {
     /**
@@ -32635,6 +32785,16 @@
         this.instances50.push({ name: rule.name, op: rule.op, at: rule.at, instance: rule.instance, conditions: [] });
         return { ...rule, instance: { ...rule.instance, args: rule.instance.args.map((/** @type {any} */ arg) => this.argument(arg)) } };
       }
+      // A part with no place of its own stands at the place of the rule, as a
+      // written diagnostic gives it (validate.js, withOwner50).
+      return this.owned(rule.at, () => this.ownRule(rule));
+    }
+
+    /**
+     * Lowers a rule that is not a template instance (rule).
+     * @param {any} rule
+     */
+    ownRule(rule) {
       /** @type {any} */
       const copy = { name: rule.name, op: rule.op };
       if (rule.params) copy.params = rule.params;
@@ -32869,7 +33029,7 @@
         // A reader of the keys of the node raises the error (methods.js, refuseFact).
         copy.tags = { tag: this.refuseTag(error) };
         /** @type {any} */ (statusEntry).copy = copy;
-        return this.markRoutes(copy, primary, written, alternative);
+        return this.markRoutes(copy, primary, written, alternative, rule);
       }
       const before = this.snapshot();
       try {
@@ -32910,7 +33070,7 @@
         } else copy.tags = copy.tags === undefined ? refuse : { union: [refuse, copy.tags] };
       }
       /** @type {any} */ (statusEntry).copy = copy;
-      return this.markRoutes(copy, primary, written, alternative);
+      return this.markRoutes(copy, primary, written, alternative, rule);
     }
 
     /**
@@ -32921,11 +33081,39 @@
      * @param {{name: any}} primary
      * @param {any} written the body of the alternative
      * @param {any} alternative
+     * @param {any} rule
      * @returns {any}
      */
-    markRoutes(copy, primary, written, alternative) {
-      BODY_MARKS50.set(copy.expr, { ...BODY_MARKS50.get(copy.expr), routes: { primary: primary.name !== null, site: this.bodySite(written), unit: {} } });
+    markRoutes(copy, primary, written, alternative, rule) {
+      // A neighbour guard of a term that is not one atom on $ fails where the
+      // production completes (docs/engine.md, "Neighbor guards").
+      const guardFault = this.neighbourGuardFault([rule.term, alternative.term], rule.at);
+      BODY_MARKS50.set(copy.expr, { ...BODY_MARKS50.get(copy.expr), routes: { primary: primary.name !== null, site: this.bodySite(written), unit: {} },
+        ...(guardFault ? { guardFault } : {}) });
       return copy;
+    }
+
+    /**
+     * The first neighbour guard of the written terms of an alternative that
+     * is not one boundary atom on $ with optional negation, as the error that
+     * recognition raises where the production completes.
+     * @param {any[]} terms
+     * @param {any} at the place of the rule
+     * @returns {GencmuError | null}
+     */
+    neighbourGuardFault(terms, at) {
+      for (const term of terms) {
+        for (const entry of term?.bag ?? []) {
+          const guard = entry.guard;
+          if (!guard || !boundaryAtoms(guard).length) continue;
+          const atom = guard.not ?? guard;
+          if (BOUNDARY_METHODS.has(atom.method) && atom.receiver?.capture === "" && Object.keys(atom.receiver).length === 1) continue;
+          const site = atom.at ?? guard.at ?? entry.at ?? at;
+          return new GencmuError("grammar", "a tag guard requires one optionally negated neighbour atom on $",
+            { document: this.path, ...(site ? { line: site[0], column: site[1] } : {}) });
+        }
+      }
+      return null;
     }
 
     /**
@@ -32987,7 +33175,8 @@
       // copy splat the new group over them, and a deletion drops the group.
       /** @param {any} source */
       const splat = source => tags === null ? source : { method: NATIVE_KEYS, receiver: tags, args: [{ string: "splat" }, source] };
-      for (const entry of this.inlined(term.bag)) {
+      // A part of an entry with no place of its own stands at the entry.
+      for (const entry of this.inlined(term.bag)) this.owned(entry.at, () => {
         /** @param {any} key */
         const hidden = key => this.hidden.demanded.has(key) || !!this.hidden.roots.get(key)?.has(this.currentRule);
         if (entry.gates.length && this.entryReadsKeys(entry, hidden)) this.fail("gate an entry of a bag", entry.at);
@@ -33032,7 +33221,7 @@
           default:
             this.fail(`read the entry ${entry.kind}`, entry.at);
         }
-      }
+      });
       return tags;
     }
 
@@ -33314,6 +33503,16 @@
      * @returns {any}
      */
     tagsOf(node, at) {
+      return withWrittenAt50(node, this.tagsHere(node, at));
+    }
+
+    /**
+     * The tag term of a written expression (tagsOf).
+     * @param {any} node
+     * @param {any} at
+     * @returns {any}
+     */
+    tagsHere(node, at) {
       this.checkTypes(node);
       const inlined = this.inline(node);
       if (inlined) return this.inlinedCall(node, () => this.tagsOf(inlined, at));
@@ -33746,12 +33945,25 @@
     checkTypes(node) {
       const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
       if (fault === undefined) return;
+      // Evaluation reaches these operands before the check of the record, so
+      // a fault of one of them comes first (docs/engine.md, "Errors").
+      for (const operand of firstOperands50(node)) this.operandFaults(operand);
       // A node with no place of its own stands at the place of the record
       // around it, as a written diagnostic gives it (validate.js, withOwner50).
       const at = node.at ?? this.ownerAt;
       const site = { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) };
       if (fault.mixed) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${fault.description}`, site));
       throw new GencmuError("grammar", fault.description, site);
+    }
+
+    /**
+     * Raises the first type fault that evaluation of an operand reaches
+     * before the record around it, in evaluation order (checkTypes).
+     * @param {any} node
+     */
+    operandFaults(node) {
+      for (const operand of firstOperands50(node)) this.operandFaults(operand);
+      if (node && typeof node === "object" && this.typeFaults.has(node)) this.checkTypes(node);
     }
 
     /**
@@ -34001,9 +34213,9 @@
       const outer = this.ownerAt;
       if (node?.at) this.ownerAt = node.at;
       try {
-        if (!this.dormant) return this.truthOf(node);
+        if (!this.dormant) return withWrittenAt50(node, this.truthOf(node));
         try {
-          return this.truthOf(node);
+          return withWrittenAt50(node, this.truthOf(node));
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           return this.failing(error, node);
@@ -34164,7 +34376,7 @@
       // reaches it, as a short circuit asks (docs/engine.md §10).
       if (isClosed(node) && !this.loweringClosed) {
         this.hasClosed = true;
-        return { closed50: this.origin({ closed: node, ...this.closedFallback(node) }) };
+        return { closed50: this.origin({ closed: node, owner: this.ownerAt, ...this.closedFallback(node) }) };
       }
       // A span is true where its input window holds a token.
       if (isSpan(node)) {
@@ -38383,6 +38595,7 @@
 
 
 
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -38638,6 +38851,7 @@
         const copy = Array.isArray(node) ? node.map(replace)
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
+        copyBoundaryLocation(node, copy);
         copies.set(node, copy);
         return copy;
       };
@@ -38681,10 +38895,14 @@
           const test = fold(node.if);
           if (test === DOM_TRUE) return foldTerm(node.then);
           if (test === DOM_FALSE) return { emptySet: true };
-          return { ...node, if: test, then: foldTerm(node.then) };
+          const guarded = { ...node, if: test, then: foldTerm(node.then) };
+          copyBoundaryLocation(node, guarded);
+          return guarded;
         }
         const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, foldTerm(value)]));
-        return Object.entries(copy).every(([key, value]) => value === node[key]) ? node : copy;
+        if (Object.entries(copy).every(([key, value]) => value === node[key])) return node;
+        copyBoundaryLocation(node, copy);
+        return copy;
       };
       /**
        * A list of conditions with each folded truth taken in. A condition
@@ -38757,7 +38975,9 @@
             const data = this.stageData(tokens, sourceText, { features, inputKeys });
             data.evaluator.deciding = true;
             const scope = { node: new Span(data, 0, tokens.length), items: [], names: new Map(), document };
-            holds = conditions.every((/** @type {any} */ condition) => data.evaluator.truth(condition, scope));
+            // A part with no place of its own stands at the place of the
+            // directive (validate.js, withOwner50).
+            holds = data.evaluator.owned(directive.at, () => conditions.every((/** @type {any} */ condition) => data.evaluator.truth(condition, scope)));
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
             return { name: this.name, verdict: null, root: null, output: null, errors: [], warnings: [], input: tokens,
@@ -38846,9 +39066,9 @@
       /** @type {Map<string, GencmuError>} the failure of each closed part, and of each part of a clause that the bridge did not lower, which the recognizer raises where it reaches the part */
       const failures = new Map(this.failures50);
       for (const id of this.closed) {
-        const { closed, lowered, document } = this.origins.get(id);
+        const { closed, lowered, document, owner } = this.origins.get(id);
         try {
-          values.set(id, data.evaluator.truth(closed, { items: [], names: new Map(), document }));
+          values.set(id, data.evaluator.owned(owner, () => data.evaluator.truth(closed, { items: [], names: new Map(), document })));
         } catch (error) {
           // A part that fails here can stand where a short circuit skips it.
           // The recognizer raises the failure where it reaches the part. A
@@ -38878,11 +39098,13 @@
      * @param {any} choice a lowered pattern, or a test with the choices of its branches
      * @param {any} data
      * @param {string} document
+     * @param {any} owner the place of the constant declaration
      * @returns {any}
      */
-    chosenPattern(choice, data, document) {
+    chosenPattern(choice, data, document, owner) {
       while (choice.test !== undefined) {
-        choice = data.evaluator.truth(choice.test, { items: [], names: new Map(), document }) ? choice.then : choice.else;
+        const test = choice.test;
+        choice = data.evaluator.owned(owner, () => data.evaluator.truth(test, { items: [], names: new Map(), document })) ? choice.then : choice.else;
       }
       return choice;
     }
@@ -38908,7 +39130,7 @@
         /** @type {GencmuError | null} */
         let failure = null;
         try {
-          if (form === "pattern") literal = this.chosenPattern(this.origins.get(id).choice, data, document);
+          if (form === "pattern") literal = this.chosenPattern(this.origins.get(id).choice, data, document, this.origins.get(id).constant?.at);
           else {
             const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
             literal = literalOf(value, form, placeholder);
@@ -38961,7 +39183,10 @@
           data.mask = special.mask;
           data.grammar = this.grammarFor(data, special);
           const lowered = classifiersFor(data.grammar.lower(options.features), data);
-          lowered.failures50 = data.grammar.failures50 ?? this.failures50;
+          const failures = data.grammar.failures50 ?? this.failures50;
+          // The neighbour guards that fail where recognition reads them
+          // (grammar.js, guardFailure50).
+          lowered.failures50 = lowered.guardFailures50?.size ? new Map([...failures, ...lowered.guardFailures50]) : failures;
           // A read of a constant whose value failed raises that failure.
           lowered.constantFailures50 = data.grammar.constantFailures50 ?? new Map();
           // The reads of values and the suppliers of their statuses, which a
@@ -39151,6 +39376,8 @@
           // The compound bindings of the holder read as the recognizer reads
           // them, which refuses a pattern that lists children.
           bridge.compounds = new Set((holder.derivation.production.compounds ?? []).map((/** @type {any} */ compound) => compound.name));
+          // The comparison stands at the place of the record that holds it.
+          bridge.ownerAt = data.evaluator.ownerAt;
           condition = bridge.truth(node);
         }
         if (condition.constant !== undefined) return condition.constant;
@@ -39185,6 +39412,8 @@
       const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
+      // The query stands at the place of the record that holds it.
+      bridge.ownerAt = data.evaluator.ownerAt;
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
       if (kind === "keys") {
@@ -39233,7 +39462,7 @@
           data.evaluator.message = true;
           let message;
           try {
-            message = data.evaluator.evaluate(written, scope);
+            message = data.evaluator.owned(rule.at, () => data.evaluator.evaluate(written, scope));
           } finally {
             data.evaluator.message = false;
           }
@@ -39825,10 +40054,13 @@
         const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document };
         emit.items.forEach((/** @type {any} */ item, /** @type {any} */ itemIndex) => {
           if (!item.gates.every((/** @type {any} */ gate) => data.features.has(gate.feature) !== gate.negated)) return;
-          if (item.guard && !data.evaluator.truth(item.guard, scope)) return;
+          // A part of an item with no place of its own stands at the place
+          // of the item, or of the rule (validate.js, withOwner50).
+          const owner = item.at ?? node.origin.rule.at;
+          if (item.guard && !data.evaluator.owned(owner, () => data.evaluator.truth(item.guard, scope))) return;
           if (item.insert) {
             const inserted = new Occurrence("insertion", { producer: node, item: itemIndex, span: null, source: null });
-            inserted.makeBag = () => data.evaluator.bag(item.term.bag, scope);
+            inserted.makeBag = () => data.evaluator.owned(owner, () => data.evaluator.bag(item.term.bag, scope));
             synthetic.push(inserted);
             list.push({ insertion: inserted });
             return;
@@ -39852,7 +40084,7 @@
             const bag = new Bag();
             bag.copy("value", () => part.bag(), null);
             bag.copy("image", () => part.bag(), null);
-            return data.evaluator.bag(item.term.bag, scope, bag);
+            return data.evaluator.owned(owner, () => data.evaluator.bag(item.term.bag, scope, bag));
           };
           synthetic.push(projection);
           list.push({ node: projection, token: made(projection, part), item: itemIndex });
@@ -39938,7 +40170,7 @@
           const where = deletion?.at ? deletion : constructorSite(node);
           throw evaluationError(`the token of ${node.rule ?? node.producer?.rule ?? "a node"} can have no ${key}`, where?.at, where?.document);
         }
-        if (entry === BARE || typeof entry.deferred.force() !== "string") throw nodeStringError(bag, key);
+        if (entry === BARE || typeof forceNodeString(entry) !== "string") throw nodeStringError(bag, key);
       }
       /** @type {[string, import("./bag.js").Entry][]} */
       const entries = [];
@@ -44379,6 +44611,7 @@
    * @typedef {object} LoweredGrammar
    * @property {Map<string,string>} queryTargets
    * @property {Map<string,string>} queryNames
+   * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
    * @property {boolean} treeComparisons
    * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
    * @property {Production[]} productions

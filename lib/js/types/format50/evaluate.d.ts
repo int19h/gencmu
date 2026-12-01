@@ -4,12 +4,15 @@ export declare class Fn {
     param: any;
     body: any;
     scope: any;
+    owner: any;
     /**
      * @param {any} param
      * @param {any} body
      * @param {any} scope
+     * @param {any} [owner] the place of the record around the written
+     *   function, which a fault in its body with no place of its own names
      */
-    constructor(param: any, body: any, scope: any);
+    constructor(param: any, body: any, scope: any, owner?: any);
 }
 /**
  * The forest of a query after the choice of a parse. The stage answers its
@@ -403,6 +406,15 @@ export declare class ClassIndex {
  * @returns {"number" | "type" | null}
  */
 export declare function storeFault(value: any): "number" | "type" | null;
+/**
+ * Forces the payload of one of the two strings of a node. A payload that no
+ * store can hold, such as a truth or a large number, is not a string
+ * either, so it fails as a node string where the store check found it
+ * (docs/engine.md, "Node strings").
+ * @param {any} entry
+ * @returns {any}
+ */
+export declare function forceNodeString(entry: any): any;
 /**
  * The error of a node string that is not a string, at the writer that
  * wins it (docs/engine.md, "Node strings"). A splat in the node's own term
