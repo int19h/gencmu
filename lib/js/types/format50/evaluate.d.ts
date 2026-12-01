@@ -103,6 +103,8 @@ export declare function lateRefusal(description: string, at: any, document: any,
 export declare function isPatternSet(node: any, nested?: boolean): any;
 export declare class Evaluator {
     stage: StageData;
+    /** @type {any} the place of the written record whose part runs (owned) */
+    ownerAt: any;
     /** @type {Map<any, any>} */
     constantValues: Map<any, any>;
     /** @type {Set<any>} the constant versions whose values are being evaluated */
@@ -127,6 +129,16 @@ export declare class Evaluator {
      * @returns {never}
      */
     fail(description: any, node: any, scope: any): never;
+    /**
+     * Runs a part of a written record. A failure at a node with no place of
+     * its own names the place of the nearest record around it, as a written
+     * diagnostic does (validate.js, withOwner50).
+     * @template T
+     * @param {any} at
+     * @param {() => T} run
+     * @returns {T}
+     */
+    owned<T>(at: any, run: () => T): T;
     /**
      * The value of a constant version.
      * @param {string} name
@@ -177,6 +189,14 @@ export declare class Evaluator {
      * @returns {any}
      */
     evaluate(node: any, scope: any, truthPosition?: boolean): any;
+    /**
+     * Evaluates an expression record inside the place of its owner.
+     * @param {any} node
+     * @param {any} scope
+     * @param {boolean} [truthPosition]
+     * @returns {any}
+     */
+    evaluateHere(node: any, scope: any, truthPosition?: boolean): any;
     /**
      * Whether the gates of an entry or an item hold. A feature decision
      * reads no gate of its own stage, so it fails at the gate that it reaches.

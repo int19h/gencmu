@@ -34,7 +34,8 @@
    ]
   },
   "outcome": {
-   "load": "p.md:8:17: the read of the value of $r in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $r in recognition has no proof tha"
   }
  },
  {
@@ -62,7 +63,8 @@
    ]
   },
   "outcome": {
-   "load": "p.md:8:35: the read of the value of $r in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:8:35: the read of the value of $r in recognition has no proof tha"
   }
  },
  {
@@ -72,7 +74,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:7:17: the alternatives bind $x as one node and as a list, so a shared clause can test"
+   "error": "grammar",
+   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
   }
  },
  {
@@ -82,7 +85,8 @@
   },
   "input": "b",
   "outcome": {
-   "load": "p.md:7:17: the alternatives bind $x as one node and as a list, so a shared clause can test"
+   "error": "grammar",
+   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
   }
  },
  {
@@ -92,7 +96,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:7:15: the alternatives bind $x as one node and as a list, so a shared clause can test"
+   "error": "grammar",
+   "message": "p.md:7:19: the format 50 recognizer cannot yet read $x, which binds a "
   }
  },
  {
@@ -102,7 +107,8 @@
   },
   "input": "ac",
   "outcome": {
-   "load": "p.md:7:17: the alternatives bind $x as one node and as a list, so a shared clause can test"
+   "error": "grammar",
+   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
   }
  },
  {
@@ -239,7 +245,8 @@
   },
   "input": "c",
   "outcome": {
-   "load": "a.md:4:27: the format 50 recognizer cannot yet compute this string"
+   "error": "grammar",
+   "message": "a.md:4:27: the format 50 recognizer cannot yet compute this string"
   }
  },
  {
@@ -319,7 +326,8 @@
    ]
   },
   "outcome": {
-   "load": "p.md:10:17: the read of the value of $r in recognition has no proof that the value equals "
+   "error": "grammar",
+   "message": "p.md:10:17: the read of the value of $r in recognition has no proof th"
   }
  },
  {
@@ -329,7 +337,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:14:17: the read of the value of $r in recognition has no proof that the value equals "
+   "error": "grammar",
+   "message": "p.md:14:17: the read of the value of $r in recognition has no proof th"
   }
  },
  {
@@ -339,7 +348,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:7:17: the read of the value of $r in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:7:17: the read of the value of $r in recognition has no proof tha"
   }
  },
  {
@@ -349,7 +359,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:8:17: the read of the value of $r in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $r in recognition has no proof tha"
   }
  },
  {
@@ -375,7 +386,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:7:20: the splat gives the node's string key value a value that is not a string"
+   "error": "grammar",
+   "message": "p.md:9:17: the format 50 recognizer cannot yet compute the stored valu"
   }
  },
  {
@@ -385,7 +397,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:17: the read of the value of $x in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
   }
  },
  {
@@ -395,7 +408,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:17: the read of the value of $x in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
   }
  },
  {
@@ -405,7 +419,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:17: the read of the value of $x in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
   }
  },
  {
@@ -415,7 +430,8 @@
   },
   "input": "b",
   "outcome": {
-   "load": "p.md:7:17: the read of the value of $x in recognition has no proof that the value equals t"
+   "error": "grammar",
+   "message": "p.md:7:17: the read of the value of $x in recognition has no proof tha"
   }
  },
  {
@@ -493,7 +509,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:6:1: the format 50 recognizer cannot yet read the value of a root of a forest, which "
+   "error": "grammar",
+   "message": "p.md:9:45: the read of the value of a root of a forest of er has no pr"
   }
  },
  {
@@ -503,7 +520,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:49: the read of the value of a root of a forest of uncert has no proof that the val"
+   "error": "grammar",
+   "message": "p.md:8:49: the read of the value of a root of a forest of uncert has n"
   }
  },
  {
@@ -513,7 +531,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:49: the read of the value of a root of a forest of uncert has no proof that the val"
+   "error": "grammar",
+   "message": "p.md:8:49: the read of the value of a root of a forest of uncert has n"
   }
  },
  {
@@ -523,7 +542,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:7:30: the format 50 recognizer cannot yet test this expression"
+   "error": "grammar",
+   "message": "p.md:7:30: the format 50 recognizer cannot yet test this expression"
   }
  },
  {
@@ -533,7 +553,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md: the format 50 recognizer cannot yet read a root of a forest through $x here"
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
   }
  },
  {
@@ -543,7 +564,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md: the format 50 recognizer cannot yet read a root of a forest through $x here"
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
   }
  },
  {
@@ -553,7 +575,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:7:27: the format 50 recognizer cannot yet test this expression"
+   "error": "grammar",
+   "message": "p.md:7:27: the format 50 recognizer cannot yet test this expression"
   }
  },
  {
@@ -563,7 +586,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md: the format 50 recognizer cannot yet read a root of a forest through $x here"
+   "error": "grammar",
+   "message": "p.md: the format 50 recognizer cannot yet read a root of a forest thro"
   }
  },
  {
@@ -573,7 +597,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:9:17: the format 50 recognizer cannot yet read the key K that the stage defaults give"
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
   }
  },
  {
@@ -583,7 +608,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:9:19: the format 50 recognizer cannot yet read the key K that the stage defaults give"
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
   }
  },
  {
@@ -593,7 +619,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:9:17: the format 50 recognizer cannot yet read the key K that the stage defaults give"
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
   }
  },
  {
@@ -603,7 +630,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:9:19: the format 50 recognizer cannot yet read the key K that the stage defaults give"
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
   }
  },
  {
@@ -613,7 +641,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:17: the format 50 recognizer cannot yet read the key K that the stage defaults give"
+   "error": "grammar",
+   "message": "p.md:6:1: the format 50 recognizer cannot yet read the keys of r, beca"
   }
  },
  {
@@ -623,7 +652,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:8:19: the format 50 recognizer cannot yet read the key K that the stage defaults give"
+   "error": "grammar",
+   "message": "p.md:6:1: the format 50 recognizer cannot yet read the keys of r, beca"
   }
  },
  {
@@ -633,7 +663,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:6:11: the format 50 recognizer cannot yet compare the compound binding $g with a patt"
+   "error": "grammar",
+   "message": "p.md:6:11: the format 50 recognizer cannot yet compare the compound bi"
   }
  },
  {
@@ -643,7 +674,7 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:7:11: the format 50 recognizer cannot yet compare the compound binding $g with a patt"
+   "ok": true
   }
  },
  {
@@ -653,7 +684,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:7:15: the format 50 recognizer cannot yet compare the compound binding $g with a patt"
+   "error": "grammar",
+   "message": "p.md:5:20: the format 50 recognizer cannot yet compare the compound bi"
   }
  },
  {
@@ -663,7 +695,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:5:23: the format 50 recognizer cannot yet compute this string"
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
   }
  },
  {
@@ -673,7 +706,8 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:5:23: the format 50 recognizer cannot yet compute this string"
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
   }
  },
  {
@@ -683,7 +717,8 @@
   },
   "input": "x",
   "outcome": {
-   "load": "p.md:5:30: stage main: a ranking step requires an exact local node pattern"
+   "error": "grammar",
+   "message": "p.md:5:30: a key step needs an exact local pattern"
   }
  },
  {
@@ -693,7 +728,7 @@
   },
   "input": "b",
   "outcome": {
-   "load": "p.md:10:37: the emission of dup covers input that another of its items covers"
+   "ok": true
   }
  },
  {
@@ -703,7 +738,7 @@
   },
   "input": "a",
   "outcome": {
-   "load": "p.md:10:37: the emission of dup covers input that another of its items covers"
+   "ok": true
   }
  },
  {
@@ -713,7 +748,7 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:11:15: the emission of text lists its covers out of the input order of their parts"
+   "ok": true
   }
  },
  {
@@ -723,7 +758,8 @@
   },
   "input": "ba",
   "outcome": {
-   "load": "p.md:11:15: the emission of text lists its covers out of the input order of their parts"
+   "error": "grammar",
+   "message": "p.md:11:15: the emission of text lists its covers out of the input ord"
   }
  },
  {
@@ -733,7 +769,7 @@
   },
   "input": "b",
   "outcome": {
-   "load": "p.md:12:15: the emission of text lists its covers out of the input order of their parts"
+   "ok": true
   }
  },
  {
@@ -743,7 +779,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:12:15: the emission of text lists its covers out of the input order of their parts"
+   "error": "grammar",
+   "message": "p.md:12:15: the emission of text lists its covers out of the input ord"
   }
  },
  {
@@ -753,7 +790,8 @@
   },
   "input": "ab",
   "outcome": {
-   "load": "p.md:11:9: a braced output item needs a node"
+   "error": "grammar",
+   "message": "p.md:11:9: a braced output item needs a node"
   }
  },
  {
@@ -763,7 +801,8 @@
   },
   "input": "abab",
   "outcome": {
-   "load": "p.md:11:9: a braced output item needs a node"
+   "error": "grammar",
+   "message": "p.md:11:9: a braced output item needs a node"
   }
  },
  {
@@ -830,7 +869,7 @@
   "input": "1a",
   "outcome": {
    "error": "grammar",
-   "message": "p.md:6:43: a permission set such as $INPUTS cannot supply stored engin"
+   "message": "p.md:10:1: the token of text can have no value"
   }
  },
  {
@@ -840,7 +879,8 @@
   },
   "input": "1",
   "outcome": {
-   "load": "p.md:6:44: a permission set such as $INPUTS cannot supply stored engine memberships"
+   "error": "grammar",
+   "message": "p.md:6:44: a permission set such as $INPUTS cannot supply stored engin"
   }
  },
  {
@@ -850,7 +890,8 @@
   },
   "input": "1",
   "outcome": {
-   "load": "p.md:7:44: a permission set such as $INPUTS cannot supply stored engine memberships"
+   "error": "grammar",
+   "message": "p.md:7:44: a permission set such as $INPUTS cannot supply stored engin"
   }
  },
  {
@@ -860,7 +901,8 @@
   },
   "input": "1",
   "outcome": {
-   "load": "p.md:7:44: a permission set such as $INPUTS cannot supply stored engine memberships"
+   "error": "grammar",
+   "message": "p.md:7:44: a permission set such as $INPUTS cannot supply stored engin"
   }
  },
  {
@@ -871,7 +913,7 @@
   "input": "1a",
   "outcome": {
    "error": "grammar",
-   "message": "p.md:7:43: a permission set such as $INPUTS cannot supply stored engin"
+   "message": "p.md:11:1: the token of text can have no value"
   }
  },
  {

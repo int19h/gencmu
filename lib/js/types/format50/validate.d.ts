@@ -58,7 +58,6 @@ export type BodyContext50 = {
     chain: boolean;
     whole: boolean;
     query?: boolean;
-    routes?: boolean;
 };
 /**
  * The routes of a body: each binds a name at most once, and each has one

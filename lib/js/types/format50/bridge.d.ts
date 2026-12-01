@@ -89,6 +89,10 @@ export declare class Bridge {
     listSlots: Set<string>;
     /** @type {string[]} the calls being inlined, each by its function and its argument */
     inlining: string[];
+    /** @type {any} the place of the body in hand, for its nodes that have none */
+    bodyAt: any;
+    /** @type {Set<string>} the captures of the rule in hand that bind inside flat braces */
+    braceCaptures: Set<string>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {GencmuError[]} the conditions that the recognizer cannot test */
@@ -501,6 +505,30 @@ export declare class Bridge {
      */
     alternative(alternative: any, rule: any): any;
     /**
+     * Marks the lowered body of an alternative with its primary rule: where
+     * the alternative has a primary, each route needs exactly one. A route
+     * that breaks the rule fails where recognition completes it.
+     * @param {any} copy the lowered alternative
+     * @param {{name: any}} primary
+     * @param {any} written the body of the alternative
+     * @param {any} alternative
+     * @returns {any}
+     */
+    markRoutes(copy: any, primary: {
+        name: any;
+    }, written: any, alternative: any): any;
+    /**
+     * The place of a node of the body in hand: its own, or else that of the
+     * nearest record around it that has one, as a written diagnostic gives
+     * it (validate.js, withOwner50).
+     * @param {any} node
+     */
+    bodySite(node: any): {
+        document: any;
+        line?: any;
+        column?: any;
+    };
+    /**
      * @param {any} alternative
      * @param {any} rule
      * @param {any} primary
@@ -575,8 +603,9 @@ export declare class Bridge {
      * @param {any} key
      * @param {any} value
      * @param {any} guard
+     * @param {any} [at] the place of the entry
      */
-    hiddenWrite(key: any, value: any, guard: any): {
+    hiddenWrite(key: any, value: any, guard: any, at?: any): {
         union: any[];
     };
     /**
@@ -755,10 +784,11 @@ export declare class Bridge {
      * there.
      * @param {any} node
      * @param {string} key
-     * @param {any} present
+     * @param {any} present the test that the node has the key
+     * @param {any} tags the tags of the node
      * @returns {any}
      */
-    selectorTruth(node: any, key: string, present: any): any;
+    selectorTruth(node: any, key: string, present: any, tags: any): any;
     /**
      * The key set of a captured node by .classes, as a tag term.
      * @param {string} method
@@ -893,8 +923,8 @@ export declare class Bridge {
     addTagSource(rule: string, source: string): void;
     /** @param {any} call */
     noteCall(call: any): void;
-    /** @param {string} capture */
-    notForestRoot(capture: string): void;
+    /** @param {string} capture @param {any} [at] the place of the read */
+    notForestRoot(capture: string, at?: any): void;
     /** @param {string} capture */
     capturedTags(capture: string): {
         method: string;
@@ -1206,15 +1236,7 @@ export declare class Bridge {
      */
     forestPredicate(node: any): any;
     /** @param {any} node */
-    comparison(node: any): Readonly<{
-        constant: true;
-    }> | Readonly<{
-        constant: false;
-    }> | {
-        op: any;
-        left: any;
-        right: any;
-    };
+    comparison(node: any): any;
     /** @param {any} node */
     strings(node: any): any;
     /** @param {any} node */

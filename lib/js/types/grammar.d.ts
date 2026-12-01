@@ -44,6 +44,7 @@ export type SequenceItem = {
     symbol: import("./types.js").GrammarSymbol;
     capture?: string;
     captureTerminal?: boolean;
+    marks50?: any;
 };
 export type Where = {
     rule: StitchedRule;
