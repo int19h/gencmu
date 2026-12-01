@@ -810,7 +810,6 @@ export declare class Bridge {
             args: never[];
         };
         all?: undefined;
-        any?: undefined;
     } | {
         op?: undefined;
         left?: undefined;
@@ -830,6 +829,93 @@ export declare class Bridge {
                 args: never[];
             };
         } | {
+            op: string;
+            left: {
+                method: string;
+                receiver: any;
+                args: {
+                    string: string;
+                }[];
+            };
+            right: {
+                forestRoot: boolean;
+            } | {
+                method: string;
+                receiver: {
+                    capture: string;
+                };
+                args: never[];
+            };
+            not?: undefined;
+        } | {
+            if: {
+                op: string;
+                left: {
+                    tag: string;
+                };
+                right: {
+                    forestRoot: boolean;
+                } | {
+                    method: string;
+                    receiver: {
+                        capture: string;
+                    };
+                    args: never[];
+                };
+            } | {
+                not: {
+                    op: string;
+                    left: {
+                        tag: string;
+                    };
+                    right: {
+                        forestRoot: boolean;
+                    } | {
+                        method: string;
+                        receiver: {
+                            capture: string;
+                        };
+                        args: never[];
+                    };
+                };
+            } | {
+                any: ({
+                    op: string;
+                    left: {
+                        tag: string;
+                    };
+                    right: {
+                        forestRoot: boolean;
+                    } | {
+                        method: string;
+                        receiver: {
+                            capture: string;
+                        };
+                        args: never[];
+                    };
+                } | {
+                    not: {
+                        op: string;
+                        left: {
+                            tag: string;
+                        };
+                        right: {
+                            forestRoot: boolean;
+                        } | {
+                            method: string;
+                            receiver: {
+                                capture: string;
+                            };
+                            args: never[];
+                        };
+                    };
+                })[];
+            };
+            then: any;
+        } | {
+            op?: undefined;
+            left?: undefined;
+            right?: undefined;
             not: {
                 op: string;
                 left: {
@@ -864,12 +950,7 @@ export declare class Bridge {
                 };
             };
         })[];
-        any?: undefined;
     } | {
-        op?: undefined;
-        left?: undefined;
-        right?: undefined;
-        all?: undefined;
         any: {
             op: string;
             left: {
@@ -901,6 +982,86 @@ export declare class Bridge {
                 };
             }[];
         }[];
+    } | {
+        op?: undefined;
+        left?: undefined;
+        right?: undefined;
+        all: (Readonly<{
+            not: {
+                op: string;
+                left: {
+                    string: string;
+                };
+                right: {
+                    string: string;
+                };
+            };
+        }> | {
+            op: string;
+            left: {
+                tag: string;
+            };
+            right: {
+                forestRoot: boolean;
+            } | {
+                method: string;
+                receiver: {
+                    capture: string;
+                };
+                args: never[];
+            };
+        } | {
+            all: {
+                op: string;
+                left: {
+                    tag: string;
+                };
+                right: {
+                    forestRoot: boolean;
+                } | {
+                    method: string;
+                    receiver: {
+                        capture: string;
+                    };
+                    args: never[];
+                };
+            }[];
+        } | {
+            any: {
+                op: string;
+                left: {
+                    tag: string;
+                };
+                right: {
+                    forestRoot: boolean;
+                } | {
+                    method: string;
+                    receiver: {
+                        capture: string;
+                    };
+                    args: never[];
+                };
+            }[] | {
+                all: {
+                    op: string;
+                    left: {
+                        tag: string;
+                    };
+                    right: {
+                        forestRoot: boolean;
+                    } | {
+                        method: string;
+                        receiver: {
+                            capture: string;
+                        };
+                        args: never[];
+                    };
+                }[];
+            }[];
+        } | {
+            if: any;
+            then: any;
+        })[];
     } | null;
     /**
      * @param {any} node

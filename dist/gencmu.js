@@ -33255,6 +33255,9 @@
         }
       }
       /** @param {any} side */
+      const onRoot = side => !!side && this.forestRoot !== undefined && this.forestRoot !== null &&
+        (side.receiver?.capture === this.forestRoot || !!side.receiver?.item);
+      /** @param {any} side */
       const read = side => rootRead(side) || side?.property !== undefined && side.property !== "value" && side.property !== "image" &&
         (!isVisibleKey(side.property) && (side.receiver?.capture !== undefined || side.receiver?.item) || tokenCapture(side.receiver)) ? side : null;
       const [left, right] = [read(node.left), read(node.right)];
@@ -33292,7 +33295,19 @@
         this.noteNativeRead(side.property, side.at ?? node.at);
         if (other !== undefined) test = tagTest(side, other);
         else test = { op: "⊆", left: nativePayload(side.property, this.string(left ? node.right : node.left)), right: tags };
-        return node.op === "=" ? test : { all: [valued, { not: test }] };
+        // The operands of an equality have one type (docs/engine.md, "Types"):
+        // an absent or bare key reads as a truth, and a payload of another
+        // type than the other operand fails at the comparison.
+        const kind = other === undefined ? "string" : typeof other;
+        const wrong = [{ not: valued }, ...(this.hidden.domains.get(side.property) ?? [])
+          .filter(value => typeof value !== kind).map(value => tagTest(side, value))];
+        // A root of a forest reads through the union of the tags of its roots,
+        // whose predicate holds one membership atom per root.
+        if (onRoot(side)) return node.op === "=" ? test : { all: [valued, { not: test }] };
+        const fails = this.failing(new GencmuError("grammar", `${node.op} requires comparable operands of one type`,
+          { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
+        const guard = { if: wrong.length === 1 ? wrong[0] : { any: wrong }, then: fails };
+        return { all: [guard, node.op === "=" ? test : { not: test }] };
       }
       // An order or a comparison of two payloads enumerates the values of the
       // keys, which the writes of the stage give. The loader refuses the read
@@ -33309,15 +33324,35 @@
         return values;
       };
       let tests;
+      // An order needs two numbers, and an equality two values of one type
+      // (docs/engine.md, "Types"). A payload of another type, or an absent or
+      // bare key, fails at the comparison.
+      const ordered = node.op !== "=" && node.op !== "≠";
+      const message = ordered ? `${node.op} requires number operands` : `${node.op} requires comparable operands of one type`;
+      /** @type {any[]} */
+      const wrong = [];
+      /** @param {any} side @param {(value: any) => boolean} fits */
+      const typed = (side, fits) => {
+        wrong.push({ not: { op: "⊆", left: { tag: payloadTag(side.property) }, right: this.receiverTags(side.receiver) } });
+        for (const value of domain(side)) if (!fits(value)) wrong.push(tagTest(side, value));
+      };
       if (left && right) {
-        tests = domain(left).flatMap(a => domain(right).filter(b => holds(a, b)).map(b => ({ all: [tagTest(left, a), tagTest(right, b)] })));
+        const kinds = new Set([...domain(left), ...domain(right)].map(value => typeof value));
+        typed(left, value => ordered ? typeof value === "number" : kinds.size === 1);
+        typed(right, value => ordered ? typeof value === "number" : kinds.size === 1);
+        tests = domain(left).flatMap(a => domain(right).filter(b => typeof a === typeof b && holds(a, b)).map(b => ({ all: [tagTest(left, a), tagTest(right, b)] })));
       } else {
         const side = left ?? right;
         const other = literalPayload(left ? node.right : node.left);
         if (other === undefined) return this.fail("compare a payload with this expression", node.at);
-        tests = domain(side).filter(value => left ? holds(value, other) : holds(other, value)).map(value => tagTest(side, value));
+        if (ordered && typeof other !== "number") return this.fail(`compare with ${node.op} and an operand that is not a number`, node.at);
+        typed(side, value => typeof value === typeof other);
+        tests = domain(side).filter(value => typeof value === typeof other && (left ? holds(value, other) : holds(other, value))).map(value => tagTest(side, value));
       }
-      return tests.length === 0 ? NEVER : tests.length === 1 ? tests[0] : { any: tests };
+      const answer = tests.length === 0 ? NEVER : tests.length === 1 ? tests[0] : { any: tests };
+      if (onRoot(left) || onRoot(right)) return answer;
+      const fails = this.failing(new GencmuError("grammar", message, { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
+      return { all: [{ if: wrong.length === 1 ? wrong[0] : { any: wrong }, then: fails }, answer] };
     }
 
     // A predicate on a forest. Each disjunct of its normal form may test one
