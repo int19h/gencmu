@@ -7406,7 +7406,7 @@
       const item = pending.pop();
       if (!item || typeof item !== "object") continue;
       if (Array.isArray(item)) {
-        pending.push(...item);
+        for (const each of item) pending.push(each);
         continue;
       }
       if (typeof item.method === "string" && item.method.startsWith("native50:")) found = true;
@@ -13296,7 +13296,7 @@
         for (const range of /** @type {any[]} */ (compoundsOf(sequence))) if (range.site50) found.push({ name: range.name, site: range.site50 });
         for (const item of sequence) {
           if (item.capture !== undefined && item.marks50?.site) found.push({ name: item.capture, site: item.marks50.site });
-          if (!item.symbol.terminal && this.helperBodies.has(item.symbol.name) && item.symbol.name !== name) found.push(...this.helperBindersOf(item.symbol.name));
+          if (!item.symbol.terminal && this.helperBodies.has(item.symbol.name) && item.symbol.name !== name) for (const binder of this.helperBindersOf(item.symbol.name)) found.push(binder);
         }
       }
       return found;
@@ -33664,7 +33664,7 @@
           const node = pending.pop();
           if (!node || typeof node !== "object") continue;
           if (Array.isArray(node)) {
-            pending.push(...node);
+            for (const each of node) pending.push(each);
             continue;
           }
           const read = node.receiver?.capture ?? ((node.op === "≅" || node.op === "≇") ? node.left?.capture : undefined);
@@ -34561,6 +34561,9 @@
       // A classification gives the names of its classes. A written table
       // with no class named value gives no value.
       if (value?.method === "classify" && !this.tableNames(value.receiver, "value")) return below();
+      // The flags and the classes of a node are user keys, which give no
+      // value.
+      if (value?.method === "flags" || value?.method === "classes") return below();
       return status("none");
     }
 
@@ -35563,6 +35566,9 @@
       const followed = followConstant(value.const, constants);
       return followed === null || splatCanGive(followed, key, constants, new Set([...seen, value.const]));
     }
+    // The flags and the classes of a node are user keys with no value, so a
+    // splat of them gives neither string of a node.
+    if ((value?.method === "flags" || value?.method === "classes") && (key === "value" || key === "image")) return false;
     if (!Array.isArray(value?.bag)) return true;
     return value.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? splatCanGive(entry.value, key, constants, seen)
       : entry.kind === "write" ? entry.keys.includes(key) : entry.key === key);
@@ -36693,7 +36699,7 @@
       if (item.kind === "splat") {
         const inner = literalStringList(item.value, constants, self);
         if (!inner) return null;
-        strings.push(...inner);
+        for (const each of inner) strings.push(each);
         continue;
       }
       const text = literalString(item.value);
