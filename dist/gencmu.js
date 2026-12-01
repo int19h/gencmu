@@ -6707,6 +6707,14 @@
   let nativeDepth = 0;
 
   /**
+   * @internal Whether the record check runs inside a build of a grammar of
+   * the format 50 bridge (withNativeMethods).
+   */
+  function bridgeBuild() {
+    return nativeDepth > 0;
+  }
+
+  /**
    * @internal Runs a step that builds a grammar of the format 50 bridge. Only
    * inside it does the record check admit the bridge's own forms: the methods
    * of BRIDGE_NATIVES, and the private facts of the namespace PRIVATE_TAG as tags (methods.js). This
@@ -11443,7 +11451,9 @@
         }
         this.boundaries = boundaryReachability(this);
         for (const {atom,alternative} of this.boundaries.atoms) for (const target of atom.args) {
-          if (!(target.rule ? this.boundaries.all.rules.has(target.rule) : this.boundaries.all.terminals.has(target.terminal))) {
+          // In format 50 an unreachable target has no neighbor, so its test is
+          // false, and the audit notes it (docs/engine.md, "Neighbor tests").
+          if (!bridgeBuild() && !(target.rule ? this.boundaries.all.rules.has(target.rule) : this.boundaries.all.terminals.has(target.terminal))) {
             const location = boundaryLocations.get(target);
             const at = location?.at;
             const error = new GencmuError("grammar",`boundary target ${target.rule ?? target.terminal} is unreachable`,
@@ -27037,6 +27047,11 @@
 
   const QUERIES = new Set(["parse", "error-free", "followed-by", "preceded-by"]);
 
+  // The methods that a %features condition cannot use: queries, neighbors,
+  // context beyond the input, restoration, verbatim text and classifiers.
+  const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input",
+    "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except", "classify"]);
+
   /** A half-open window on the input of a stage. */
   class Span {
     /**
@@ -27126,6 +27141,10 @@
       this.constantValues = new Map();
       /** @type {() => Bag} the bag of the input keys of the stage */
       this.inputs = () => new Bag();
+      /** Whether the evaluator runs a message, which reads no query. */
+      this.message = false;
+      /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Specialization"). */
+      this.deciding = false;
     }
 
     /**
@@ -27183,7 +27202,10 @@
       if (!(fn instanceof Fn)) this.fail("only a function can take an argument", node, fn?.scope);
       const names = new Map(fn.scope.names);
       if (fn.param) names.set(fn.param, argument);
-      return this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] });
+      const result = this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] });
+      // A call returns one value that is not a function (docs/engine.md, "Types").
+      if (result instanceof Fn) this.fail("a function cannot return a function", node, fn.scope);
+      return result;
     }
 
     /**
@@ -27280,6 +27302,14 @@
         const receiver = node.receiver ? this.evaluate(node.receiver, scope) : this.item(node, scope);
         return this.property(receiver, node.property, node, scope);
       }
+      // A feature decision observes only the input of its stage, and reaches
+      // no query, neighbor, restoration, verbatim text or classification.
+      if (this.deciding && node.method !== undefined && FEATURE_FORBIDDEN.has(node.method)) this.fail(`a %features condition cannot use .${node.method}`, node, scope);
+      if (this.deciding && (node.op === "≅" || node.op === "≇")) this.fail(`a %features condition cannot compare with ${node.op}`, node, scope);
+      // A message reads no query and claims no verbatim text (docs/engine.md,
+      // "Messages").
+      if (this.message && node.method === "parse") this.fail("a message cannot read a query", node, scope);
+      if (this.message && node.method === "verbatim-text") this.fail("a message cannot claim verbatim text", node, scope);
       // A query runs on the chosen derivation, through the recognizer.
       if (node.method !== undefined && QUERIES.has(node.method)) {
         if (!this.stage.lateQuery) throw lateRefusal(`.${node.method} cannot run here`, node.at, scope?.document);
@@ -27317,6 +27347,21 @@
     }
 
     /**
+     * Whether the gates of an entry or an item hold. A feature decision
+     * reads no gate of its own stage, so it fails at the gate that it reaches.
+     * @param {any[]} gates
+     * @param {any} node
+     * @param {any} scope
+     */
+    gatesHold(gates, node, scope) {
+      if (this.deciding && gates.length) {
+        const through = scope?.constant ? `, which $${scope.constant.name} reads` : "";
+        this.fail(`a %features condition cannot read the gate ${gates[0].feature} of its own stage${through}`, node, scope);
+      }
+      return gates.every((/** @type {any} */ gate) => this.stage.features.has(gate.feature) !== gate.negated);
+    }
+
+    /**
      * @param {any} node
      * @param {any} scope
      */
@@ -27337,6 +27382,7 @@
         return scope.node;
       }
       if (scope.names.has(name)) return scope.names.get(name);
+      if (this.deciding) this.fail(`a %features condition cannot read the capture $${name}`, node, scope);
       if (scope.captures?.has(name)) return scope.captures.get(name);
       if (truthPosition && scope.declared?.has(name)) return false;
       if (truthPosition && scope.shared) return false;
@@ -27352,7 +27398,7 @@
         // The gates of an entry run where a query reaches it, before its
         // guard, so that a query of one key reads only the gates of the
         // writers of that key.
-        const gates = entry.gates.length ? () => entry.gates.every((/** @type {any} */ gate) => this.stage.features.has(gate.feature) !== gate.negated) : null;
+        const gates = entry.gates.length ? () => this.gatesHold(entry.gates, entry, scope) : null;
         const written = entry.guard ? () => this.truth(entry.guard, scope) : null;
         const guard = gates && written ? () => gates() && written() : gates ?? written;
         // The written place of the entry, which a diagnostic names. A written
@@ -27432,14 +27478,18 @@
     list(items, scope, node) {
       const list = [];
       for (const item of items) {
-        if (!item.gates.every((/** @type {any} */ gate) => this.stage.features.has(gate.feature) !== gate.negated)) continue;
+        if (!this.gatesHold(item.gates, item, scope)) continue;
         if (item.guard && !this.truth(item.guard, scope)) continue;
         /** @type {any} */
         const value = this.evaluate(item.value, scope);
         if (item.kind === "splat") {
           if (!Array.isArray(value)) this.fail("a list splat needs a list", item, scope);
           for (const element of value) list.push(element);
-        } else list.push(value);
+        } else {
+          // A function is a local value, which no collection holds.
+          if (value instanceof Fn) this.fail("a list cannot store a function", item.value ?? item, scope);
+          list.push(value);
+        }
       }
       return this.common(list, node, scope);
     }
@@ -28891,41 +28941,6 @@
         Object.hasOwn(PROPERTY_CATALOG.tags, name))));
   }
 
-  // The signatures of the comparisons, which the runtime does not enforce on
-  // its own: the static evaluator checks them on the possible types of the
-  // operands, and a run of the oracle on the concrete operands of each
-  // demanded use (docs/engine.md, "Static evaluation").
-
-  /** The comparisons whose operands need one type, a list or key sets. */
-  const COMPARED = new Set(["=", "≠", "∈", "∉", "⊆", "⊈"]);
-
-  /**
-   * The fault of a comparison or a sum on the possible types of its operands
-   * (docs/engine.md, "Static evaluation"): each combination of the known
-   * types must fit the signature. One type that fits and another that does
-   * not is a fault. An unknown type takes no part.
-   * @param {string} op
-   * @param {Set<string>} left
-   * @param {Set<string>} right
-   * @returns {string | undefined}
-   */
-  function comparisonFault(op, left, right) {
-    /** @param {Set<string>} types */
-    const known = types => [...types].filter(type => type !== "unknown").map(type => type === "span" ? "string" : type);
-    const [a, b] = [known(left), known(right)];
-    if (op === "=" || op === "≠") {
-      const comparable = new Set(["string", "number", "truth", "bag"]);
-      if (a.some(x => b.some(y => x !== y || !comparable.has(x)))) return `${op} requires comparable operands of one type`;
-    }
-    if (op === "∈" || op === "∉") {
-      if (b.some(type => type !== "list")) return `${op} requires a list on its right`;
-      if (a.some(type => type !== "string" && type !== "number")) return `${op} requires compatible operands`;
-    }
-    if ((op === "⊆" || op === "⊈") && [...a, ...b].some(type => type !== "bag")) return `${op} requires key sets`;
-    if (["<", "≤", ">", "≥", "+"].includes(op) && [...a, ...b].some(type => type !== "number")) return `${op} requires number operands`;
-    return undefined;
-  }
-
   // ---- format50/validate.js
 
 
@@ -30133,8 +30148,7 @@
       sites = undefined;
       try {
         if (body) return check(node, noteType, { slot: clauseSlot });
-        if (forwarding && node.term && slots.get(node.capture)) noteType(node, "a braced output item needs a node");
-        checkExpansionScope(node, slots, witness, note, clauseSlot);
+
         const hiddenKeys = node === rule.term ? directKeys(alternative.term?.bag) : undefined;
         const hiddenStrings = node === rule.term ? laterStringFields50(alternative.term?.bag) : undefined;
         check(node, noteType, { slot: clauseSlot, slots, forwarding, message, nodeTerm: !message, hiddenKeys, hiddenStrings });
@@ -30246,9 +30260,7 @@
     for (const condition of rule.conditions ?? []) {
       const boundary = boundaryFault(condition);
       check(condition, fail, { slots: types, truth: true, boundary });
-      if (slots.length > 1 && !slots.some((/** @type {any} */ slot) => conditionApplies50(condition, slot))) {
-        fail(rule, "a condition applies to no alternative");
-      }
+
     }
   }
 
@@ -30441,6 +30453,11 @@
   function validateClosedTypes(root, fail, { closed = false, slots = new Map(), truth = false, forwarding = false,
     message = false, nodeTerm = false, hiddenKeys = new Set(), hiddenStrings = new Set(), boundary, whole = "node",
     slot = "expression" } = {}) {
+    // The operation that reaches a value checks its type (docs/engine.md,
+    // "Reached errors"), so a fault of a type does nothing at load. The walk
+    // keeps the written checks.
+    /** @param {any} _node @param {string} _message */
+    const typed = (_node, _message) => {};
     const types = new WeakMap();
     /** @param {any} node */
     const type = node => node && typeof node === "object" ? types.get(node) : undefined;
@@ -30510,19 +30527,19 @@
       if (node.string !== undefined) remember(node, "string");
       if (node.integer !== undefined) remember(node, "number");
       if (node.lambda !== undefined) {
-        if (type(node.body) === "function") fail(node.body, "a function cannot return a function");
+        if (type(node.body) === "function") typed(node.body, "a function cannot return a function");
         remember(node, "function");
       }
       if (node.map) {
-        if (invalid(type(node.map), ["list"])) fail(node, "a map needs a list");
+        if (invalid(type(node.map), ["list"])) typed(node, "a map needs a list");
         if (node.by.lambda === undefined && !node.by.method && !node.by.property &&
-            invalid(type(node.by), ["function"])) fail(node, "a map needs a function or selector");
+            invalid(type(node.by), ["function"])) typed(node, "a map needs a function or selector");
         remember(node, [type(node.by.lambda !== undefined ? node.by.body : node.by)]);
       }
       if (node.flatten) {
         const nested = elementOf(type(node.flatten));
         if (invalid(type(node.flatten), ["list"]) || invalid(nested, ["list"])) {
-          fail(node, "flatten needs a list of lists");
+          typed(node, "flatten needs a list of lists");
         }
         remember(node, [nested === emptyElement ? emptyElement : elementOf(nested)]);
       }
@@ -30531,13 +30548,13 @@
         let required = emptyElement;
         for (const entry of node.list) {
           const value = type(entry.value);
-          if (entry.kind === "splat" && invalid(value, ["list"])) fail(entry, "a list splat needs a list");
-          if (value === "function") fail(entry.value, "a list cannot store a function");
+          if (entry.kind === "splat" && invalid(value, ["list"])) typed(entry, "a list splat needs a list");
+          if (value === "function") typed(entry.value, "a list cannot store a function");
           const item = entry.kind === "splat" ? elementOf(value) : value;
           member = joinTypes(member, item);
           if (!entry.guard && !entry.gates.length) required = joinTypes(required, item, true);
         }
-        if (required === incompatible) fail(node, "a list needs one common element type");
+        if (required === incompatible) typed(node, "a list needs one common element type");
         remember(node, [member === incompatible ? undefined : member]);
       }
       if (node.emptySet || node.pattern) remember(node, "pattern");
@@ -30586,38 +30603,38 @@
         }
         for (const entry of node.bag) {
           if (entry.kind === "splat" && invalid(type(entry.value), ["keys", "node", "bag"])) {
-            fail(entry, "a bag splat needs a bag or node");
+            typed(entry, "a bag splat needs a bag or node");
           }
           if (entry.kind === "bare" && effective.has(entry) && entry.key.startsWith("_")) {
             fail(entry, "a constructor cannot write an engine key without provenance");
           }
           if (entry.kind !== "write" && effectiveStrings.has(entry)) {
-            fail(entry, "a value or image needs a string");
+            typed(entry, "a value or image needs a string");
           }
           if (entry.kind === "copy" && invalid(type(entry.source), bagTypes)) {
-            fail(entry, "a copy needs a node or bag");
+            typed(entry, "a copy needs a node or bag");
           }
           if (entry.kind !== "write") continue;
           const value = type(entry.value);
-          if (value === "function") fail(entry.value, "a key cannot store a function");
+          if (value === "function") typed(entry.value, "a key cannot store a function");
           if (entry.keys.some((/** @type {any} */ key) => key.startsWith("_"))) fail(entry, "a constructor cannot write an engine key");
           if (effectiveStrings.has(entry)) {
-            fail(entry.value, "a value or image needs a string");
+            typed(entry.value, "a value or image needs a string");
           }
-          if (invalidStoredType(value)) fail(entry.value, "a key needs a stored value");
+          if (invalidStoredType(value)) typed(entry.value, "a key needs a stored value");
         }
       }
       if (message && !inActual) {
-        if (node.method === "parse") fail(node, "a message cannot read a query");
-        if (node.method === "verbatim-text") fail(node, "a message cannot claim verbatim text");
+        if (node.method === "parse") typed(node, "a message cannot read a query");
+        if (node.method === "verbatim-text") typed(node, "a message cannot claim verbatim text");
       }
       const mapped = maps.get(node);
       const receiver = type(node.receiver) ?? elementOf(type(mapped));
-      if (node.property && invalid(receiver, bagTypes)) fail(node, "a property read needs a node or bag");
+      if (node.property && invalid(receiver, bagTypes)) typed(node, "a property read needs a node or bag");
       const signature = methodTypes.get(node.method);
       if (signature) {
         const [result, ...receivers] = signature;
-        const wrong = () => fail(node, "a method has the wrong receiver or arguments");
+        const wrong = () => typed(node, "a method has the wrong receiver or arguments");
         if (invalid(receiver, receivers)) wrong();
         const argumentType = methodArguments.get(node.method);
         if (argumentType && invalid(type(node.args[0]), [argumentType])) wrong();
@@ -30638,7 +30655,7 @@
           node.method === "select" && receiver === "keys" ? "keys" : result);
       }
       if (node.concat) {
-        if (node.concat.some((/** @type {any} */ part) => invalid(type(part), ["string"]))) fail(node, "++ requires string operands");
+        if (node.concat.some((/** @type {any} */ part) => invalid(type(part), ["string"]))) typed(node, "++ requires string operands");
         remember(node, "string");
       }
       if (node.if) {
@@ -30646,7 +30663,7 @@
         const no = type(node.else);
         const result = joinTypes(yes, no);
         if (node.else && result === incompatible) {
-          fail(node, "a conditional requires compatible branch types");
+          typed(node, "a conditional requires compatible branch types");
         }
         if (!node.else) remember(node, "truth");
         else remember(node, result);
@@ -30661,18 +30678,18 @@
           const member = elementOf(left);
           const direct = sameElementType(member, right);
           const exclusion = Array.isArray(right) && sameElementType(member, elementOf(right));
-          if (!direct && !exclusion) fail(node, "∖ requires compatible operands");
+          if (!direct && !exclusion) typed(node, "∖ requires compatible operands");
         }
         if (!listDifference && !openDifference &&
             (known.some((/** @type {any} */ value) => value !== "keys" && value !== "pattern") || new Set(known).size > 1)) {
           const op = node.union ? "∪" : node.intersection ? "∩" : "∖";
-          fail(node, `${op} requires compatible operands`);
+          typed(node, `${op} requires compatible operands`);
         }
         if (!openDifference) remember(node, listDifference ? type(group[0]) : known[0]);
       }
       if (kind === "negation" || kind === "conjunction" || kind === "disjunction") remember(node, "truth");
       if (needsTruth && ["string", "number", "pattern", "function"].includes(type(node))) {
-        fail(node, "this operand does not have a truth value");
+        typed(node, "this operand does not have a truth value");
       }
       if (!node.op) continue;
       const left = type(node.left);
@@ -30685,7 +30702,7 @@
         const cell = side?.capture ? scope.get("\u0000" + side.capture) : undefined;
         if (!cell || openType(known)) return;
         if (cell.known !== undefined && joinTypes(cell.known, known) === incompatible) {
-          fail(node, `the binder $${side.capture} of an empty list needs one element type`);
+          typed(node, `the binder $${side.capture} of an empty list needs one element type`);
         }
         cell.known ??= known;
       };
@@ -30698,21 +30715,21 @@
         constrain(node.right, "number");
       }
       if (["+", "<", "≤", ">", "≥"].includes(node.op) && [left, right].some(value => invalid(value, ["number"]))) {
-        fail(node, `${node.op} requires number operands`);
+        typed(node, `${node.op} requires number operands`);
       }
-      if (needsTruth && node.op === "+") fail(node, "this operand does not have a truth value");
+      if (needsTruth && node.op === "+") typed(node, "this operand does not have a truth value");
       if (["=", "≠"].includes(node.op)) {
         if ([left, right].some(value => !openType(value) && !comparable.has(value)) ||
             joinTypes(left, right) === incompatible) {
-          fail(node, `${node.op} requires comparable operands of one type`);
+          typed(node, `${node.op} requires comparable operands of one type`);
         }
       }
       if (["⊆", "⊈"].includes(node.op) && [left, right].some(value => invalid(value, ["keys"]))) {
-        fail(node, `${node.op} requires key sets`);
+        typed(node, `${node.op} requires key sets`);
       }
       if (["∈", "∉"].includes(node.op)) {
-        if (invalid(right, ["list"])) fail(node, `${node.op} requires a list on its right`);
-        if (!sameElementType(left, elementOf(right))) fail(node, `${node.op} requires compatible operands`);
+        if (invalid(right, ["list"])) typed(node, `${node.op} requires a list on its right`);
+        if (!sameElementType(left, elementOf(right))) typed(node, `${node.op} requires compatible operands`);
       }
       if (["≅", "≇"].includes(node.op)) {
         if (node.left.capture === undefined && !node.left.item) {
@@ -30722,14 +30739,14 @@
             node.left.item && node.right.item) {
           fail(node, "a structural comparison cannot compare a binding with itself");
         }
-        if (invalid(left, ["node"])) fail(node, "a structural comparison needs a bound node on its left");
+        if (invalid(left, ["node"])) typed(node, "a structural comparison needs a bound node on its left");
         if (invalid(right, ["pattern", "node"])) {
-          fail(node, "a structural comparison needs a pattern or a bound node on its right");
+          typed(node, "a structural comparison needs a pattern or a bound node on its right");
         }
       }
       remember(node, node.op === "+" ? "number" : "truth");
     }
-    if (message && invalid(type(root), ["string"])) fail(root, "a message needs a string");
+    if (message && invalid(type(root), ["string"])) typed(root, "a message needs a string");
   }
 
   const stageDirectives = new Set(["stage", "extend-stage", "redefine-stage"]);
@@ -30951,7 +30968,6 @@
       }
       validateDeclarationShape50(category, declaration, fail, unicode, configuration.stitched && featureDirective(category, declaration) ? [] : emptyDelimiters);
     }
-    if (emptyDelimiters.length) fail(emptyDelimiters[0], "a split delimiter cannot be empty");
   }
 
   /**
@@ -31035,7 +31051,6 @@
     /** @type {any[]} */
     const emptyDelimiters = [];
     validateDeclarationShape50("directives", declaration, fail, unicode, emptyDelimiters);
-    if (emptyDelimiters.length) fail(emptyDelimiters[0], "a split delimiter cannot be empty");
     featureConditionChecks50(declaration, document);
   }
 
@@ -35036,2996 +35051,6 @@
     return false;
   }
 
-  // ---- format50/static.js
-  // The static evaluator of format 50 expressions. It is the one place that
-  // follows a name of a constant or a function for the loader, the bridge and
-  // the checks (docs/notation.md, "Constants"). It evaluates an expression in
-  // an environment: the version of the constant that holds it, the bound
-  // arguments of the functions that it is inside, and the captures and the
-  // node of its rule where it stands in a rule. It applies each operator as
-  // the runtime evaluator does (evaluate.js), and it gives a set of possible
-  // values where the input or a feature decides. Where it cannot decide, it
-  // says so with an unknown value and its reason.
-  //
-  // It finds the cycles of constant versions before it follows any name, so
-  // no fold and no check recurses through a cycle.
-
-
-
-
-
-
-
-
-
-
-
-
-  /**
-   * @typedef {import("./versions.js").VersionSite} VersionSite
-   * @typedef {{document: string | undefined, at: any}} Place a written place
-   * @typedef {{kind: "valued" | "bare" | "unknown", payload?: () => Value, document: string | undefined, at: any, via?: Place, entry?: any,
-   *   unevidenced?: boolean, staged?: boolean}} KeyState
-   *   a state that a key of a bag can have: its payload, the place that writes it, the use of a constant that leads to it,
-   *   the entry of the bag being built that gives it, for an engine membership whether it lacks evidence, and whether
-   *   the state depends on the invocation, as under a gate or a guard that reads $INPUTS
-   * @typedef {{states: KeyState[], absent: boolean}} StaticKey the states that a key can have, and whether a route leaves it out
-   * @typedef {{keys: Map<string, StaticKey>, open: boolean, permission: Permission, bare: boolean, foreign?: boolean,
-   *   names: ((name: string) => boolean) | null, untold?: boolean, stagedRemainder?: boolean, staged?: boolean}} StaticBag
-   *   a bag: its keys, whether keys that it does not list can stand in it, whether those keys can hold an engine
-   *   membership that no node gives, whether the payloads of those keys come from a token of the stage before, whose
-   *   nested entries hold no evidence, whether a key that it does not list
-   *   is bare where it stands, as in a key set, and the name class of the keys that it does not list, where
-   *   not every name can stand there, whether those keys depend on the invocation, and for the shape of a
-   *   token whether it stands only where the invocation decides, as under a gate
-   * @typedef {0 | 1 | 2} Permission whether a value can hold an engine membership that no node gives: NONE, UNTOLD or HELD
-   * @typedef {{kind: "string", value?: string} | {kind: "number", value?: number, range?: Range | null} | {kind: "truth", value?: boolean}
-   *   | {kind: "list", items: Value[] | null, element: Value} | {kind: "bag", bag: StaticBag}
-   *   | {kind: "function", param: string, body: any, env: Env, site: VersionSite | null}
-   *   | {kind: "pattern", meaning: any} | {kind: "node", bag: () => StaticBag} | {kind: "span"} | {kind: "forest"}
-   *   | {kind: "unknown", reason: string, error?: GencmuError}} Possibility
-   * @typedef {Possibility[]} Value the possible values of an expression
-   * @typedef {{self: VersionSite | null, document?: string, names?: Map<string, Value>, items?: Value[],
-   *   captures?: (name: string) => Value | undefined, node?: Value, via?: Place, refined?: Map<string, "present" | "valued">}} Env
-   *   the environment of an evaluation: the version that holds it, its document, the bound names and implicit items,
-   *   the captures and the node of a rule, the use of a constant that leads to it, and the keys of captures that a
-   *   test in scope proves present or valued
-   * @typedef {{message: string, document: string | undefined, at: any, waits: boolean, refusal?: boolean, error?: GencmuError}} Obligation
-   *   a fault that a check of an operation finds: its message and place, and whether it depends on the invocation,
-   *   so that the stage decides it before recognition
-   */
-
-  /** @param {string} reason @returns {Value} */
-  const unknown = reason => [{ kind: "unknown", reason }];
-
-  /** The kinds of a value that no truth position converts, with their names. */
-  const NO_TRUTH = new Map([["string", "A string"], ["number", "A number"], ["pattern", "A pattern"], ["function", "A function"]]);
-
-  /** The kinds of a value that no set operation takes. */
-  const SCALAR_KINDS = new Set(["string", "number", "truth", "span", "forest", "function"]);
-
-  // The kinds of the closed check (validate.js) that a kind of the static
-  // evaluator can stand for. A bag is a bag or a key set.
-  const CLOSED_KINDS = new Map([["bag", ["bag", "keys"]], ["node", ["node"]], ["span", ["span"]], ["list", ["list"]],
-    ["string", ["string"]], ["number", ["number"]], ["truth", ["truth"]], ["forest", ["forest"]], ["pattern", ["pattern"]], ["function", ["function"]]]);
-
-  /**
-   * The facts that a test proves about the keys of captures, where it holds
-   * (positive) or fails: .has(k) proves k present, .has-value(k) proves it
-   * valued, a conjunction proves what each part proves, and a negation turns
-   * the polarity (docs/engine.md, "Static evaluation").
-   * @param {any} node
-   * @param {boolean} positive
-   * @param {Map<string, "present" | "valued">} [into]
-   * @returns {Map<string, "present" | "valued">}
-   */
-  function testFacts(node, positive, into = new Map()) {
-    if (!node || typeof node !== "object") return into;
-    if (node.not !== undefined) return testFacts(node.not, !positive, into);
-    if (positive && Array.isArray(node.all)) {
-      for (const item of node.all) testFacts(item, true, into);
-      return into;
-    }
-    if (!positive && Array.isArray(node.any)) {
-      for (const item of node.any) testFacts(item, false, into);
-      return into;
-    }
-    if (positive && (node.method === "has" || node.method === "has-value") && typeof node.receiver?.capture === "string" &&
-        node.receiver.capture !== "" && typeof node.args?.[0]?.key === "string") {
-      const mark = `${node.receiver.capture}|${node.args[0].key}`;
-      if (node.method === "has-value" || into.get(mark) !== "valued") into.set(mark, node.method === "has-value" ? "valued" : "present");
-    }
-    return into;
-  }
-
-  /**
-   * An environment where the facts of a test also hold.
-   * @param {Env} env
-   * @param {Map<string, "present" | "valued">} facts
-   * @returns {Env}
-   */
-  function refinedEnv(env, facts) {
-    if (!facts.size) return env;
-    const refined = new Map(env.refined ?? []);
-    for (const [mark, fact] of facts) {
-      // A name that a function binds hides the capture of that name.
-      if (env.names?.has(mark.slice(0, mark.indexOf("|")))) continue;
-      if (fact === "valued" || refined.get(mark) !== "valued") refined.set(mark, fact);
-    }
-    return { ...env, refined };
-  }
-
-  /** The answer of a static question that waits for the invocation of the stage. */
-  const WAITS = /** @type {const} */ ("waits");
-
-  /**
-   * Whether an expression reads the constant of a name or calls it, in the
-   * functions that it holds too.
-   * @param {any} node
-   * @param {string} name
-   * @returns {boolean}
-   */
-  function readsOrCalls(node, name) {
-    /** @type {any[]} */
-    const pending = [node];
-    while (pending.length) {
-      const item = pending.pop();
-      if (!item || typeof item !== "object") continue;
-      if (!Array.isArray(item) && (item.const === name || item.apply === name)) return true;
-      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
-    }
-    return false;
-  }
-
-  /**
-   * Whether a name can stand in the permission set $INPUTS: any key but the
-   * two strings, which are not permissions.
-   * @param {string} name
-   */
-  const permissionName = name => name !== "value" && name !== "image";
-
-  // The levels of the remainder of a bag, in order: whether the keys that it
-  // does not list can hold an engine membership without evidence. A listed
-  // key carries its own evidence in its states. NONE: they cannot, as in the
-  // bag of a node. UNTOLD: the loader cannot tell. HELD: they can, as in the
-  // permission set $INPUTS or a payload of a token of the stage before. A
-  // value that some route can give takes the highest level of its routes,
-  // and an intersection takes the lowest level of its operands.
-  const NONE = 0, UNTOLD = 1, HELD = 2;
-  /** @param {Permission} a @param {Permission} b @returns {Permission} */
-  const higher = (a, b) => a > b ? a : b;
-  /**
-   * The permission of one possibility. An unknown that another check decides,
-   * and the empty value of a list with no element yet, give none.
-   * @param {Possibility} possibility
-   * @returns {Permission}
-   */
-  const untold = possibility => possibility.kind !== "unknown" || deferred(possibility) || possibility.reason === "empty" ? NONE : possibility.reason === "foreign" ? HELD : UNTOLD;
-
-  // The reasons of an unknown that another check decides: a parameter stands
-  // for an argument, which the check of each instance judges, an undefined
-  // name and a cycle each fail the load at their own site, and a failure of
-  // an exact evaluation stays for the demand that reaches it. A value
-  // computed from such an unknown keeps its reason.
-  const DEFERRED = new Set(["parameter", "undefined", "cycle", "failure"]);
-  /** @param {Possibility} possibility */
-  const deferred = possibility => possibility.kind === "unknown" && DEFERRED.has(possibility.reason);
-  /** @param {boolean | undefined} value @returns {Value} */
-  const truthOf = value => [value === undefined ? { kind: "truth" } : { kind: "truth", value }];
-
-  /**
-   * Whether the keys that a bag does not list come from a value that the
-   * loader cannot tell: an open bag that is no key set, or a key set made
-   * from one. A key set keeps bare entries, but which keys it holds there
-   * depends on that value, so a splat or a copy of such a key gives it an
-   * unknown state, which takes no part in a check.
-   * @param {StaticBag} bag
-   * @returns {boolean}
-   */
-  function untoldKeys(bag) {
-    return bag.open && (!bag.bare || !!bag.untold);
-  }
-
-  /** @returns {StaticBag} */
-  function emptyBag() {
-    return { keys: new Map(), open: false, permission: NONE, bare: false, names: null };
-  }
-
-  /**
-   * @param {Permission} [permission]
-   * @param {boolean} [bare] whether the bag is a key set
-   * @param {((name: string) => boolean) | null} [names] the name class of the keys that the bag does not list
-   * @returns {StaticBag}
-   */
-  function openBag(permission = NONE, bare = false, names = null) {
-    return { keys: new Map(), open: true, permission, bare, names };
-  }
-
-  /**
-   * The name class of a key view: the keys that .flags and .classes keep.
-   * Null for a view that keeps every name.
-   * @param {string} name
-   * @returns {((key: string) => boolean) | null}
-   */
-  function viewNames(name) {
-    if (name === "flags") return key => /^[A-Z_]/.test(key);
-    if (name === "classes") return key => CLASS_KEY.test(key);
-    return null;
-  }
-
-  /** The methods whose result is a key set. */
-  const KEY_SET_METHODS = new Set(["keys", "flags", "classes", "classify", "union"]);
-
-  /**
-   * The kinds of the possibilities of a value, as the checks name them.
-   * @param {Value} value
-   * @returns {Set<string>}
-   */
-  function kinds(value) {
-    return new Set(value.map(possibility => possibility.kind));
-  }
-
-  /** @param {Value[]} values @returns {Value} */
-  function merge(values) {
-    /** @type {Value} */
-    const out = [];
-    for (const value of values) for (const possibility of value) {
-      if (possibility.kind === "unknown" && out.some(other => other.kind === "unknown")) continue;
-      out.push(possibility);
-    }
-    return out.length ? out : unknown("empty");
-  }
-
-  /**
-   * The truth of a value as the runtime converts it (evaluate.js, toTruth):
-   * true, false, or undefined where it cannot tell.
-   * @param {Value} value
-   * @returns {boolean | undefined}
-   */
-  function truthValue(value) {
-    /** @type {Set<boolean | undefined>} */
-    const answers = new Set();
-    for (const possibility of value) {
-      if (possibility.kind === "truth") answers.add(possibility.value);
-      else if (possibility.kind === "node") answers.add(true);
-      else if (possibility.kind === "list") answers.add(possibility.items ? (possibility.items.length > 0 ? true : false) : undefined);
-      else if (possibility.kind === "bag") answers.add(bagTruth(possibility.bag));
-      else answers.add(undefined);
-    }
-    if (answers.size !== 1) return undefined;
-    return [...answers][0];
-  }
-
-  /** @param {StaticBag} bag @returns {boolean | undefined} */
-  function bagTruth(bag) {
-    for (const known of bag.keys.values()) if (known.states.length && !known.absent) return true;
-    const possible = [...bag.keys.values()].some(known => known.states.length > 0);
-    if (!possible && !bag.open) return false;
-    return undefined;
-  }
-
-  /**
-   * The keys that a bag holds on every route, where the loader knows them
-   * all: no open part and no key that a route can leave out. Null otherwise.
-   * @param {StaticBag} bag
-   * @returns {string[] | null}
-   */
-  function definiteKeys(bag) {
-    if (bag.open) return null;
-    /** @type {string[]} */
-    const keys = [];
-    for (const [key, known] of bag.keys) {
-      if (!known.states.length) continue;
-      if (known.absent) return null;
-      keys.push(key);
-    }
-    return keys;
-  }
-
-  // The method kinds of the runtime evaluator, for a receiver that the
-  // loader does not know (docs/engine.md, "Method signatures").
-  const SPAN_VALUED = new Set(["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens"]);
-  const TRUTH_METHODS = new Set(["has", "has-value", "present", "any", "all", "starts-input", "ends-input", "overlaps", "followed-by", "preceded-by"]);
-  const BAG_METHODS = new Set(["keys", "flags", "classes", "select", "classify", "union"]);
-  const STRING_METHODS = new Set(["join", "source-text", "decomposed-source-text", "verbatim-text"]);
-
-  /**
-   * The value that a method gives by its signature alone.
-   * @param {string} name
-   * @returns {Value}
-   */
-  function methodKind(name) {
-    if (SPAN_VALUED.has(name)) return [{ kind: "span" }];
-    // The children of a value are nodes, since the runtime reads them only
-    // from a node.
-    if (name === "children") return [{ kind: "list", items: null, element: [{ kind: "node", bag: () => openBag() }] }];
-    // A split and the n-grams of a string are lists of strings.
-    if (name === "split" || name === "ngrams") return [{ kind: "list", items: null, element: [{ kind: "string" }] }];
-    if (name === "tokens") return [{ kind: "list", items: null, element: unknown("element") }];
-    if (TRUTH_METHODS.has(name)) return truthOf(undefined);
-    if (BAG_METHODS.has(name)) return [{ kind: "bag", bag: openBag(UNTOLD, KEY_SET_METHODS.has(name), viewNames(name)) }];
-    if (STRING_METHODS.has(name)) return [{ kind: "string" }];
-    if (name === "at-most") return [{ kind: "number" }];
-    if (name === "parse" || name === "error-free") return [{ kind: "forest" }];
-    return unknown(`method ${name}`);
-  }
-
-  /**
-   * Whether an expression is a set of patterns (evaluate.js, isPatternSet),
-   * repeated here so that this module needs nothing of the runtime.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function patternSetForm(node, nested = false) {
-    const operands = node?.union ?? node?.intersection ?? node?.difference;
-    if (!operands) return false;
-    const operand = (/** @type {any} */ item) => item.pattern !== undefined || item.emptySet || item.const !== undefined || patternSetForm(item, true);
-    const written = (/** @type {any} */ item) => item.pattern !== undefined || patternSetForm(item);
-    return operands.every(operand) && (nested || operands.some(written));
-  }
-
-  /**
-   * The names that a definition refers to, in written order: constants,
-   * pattern constants and calls of functions, in function bodies too.
-   * @param {any} root
-   * @param {(name: string, node: any) => void} visit
-   */
-  function referencedNames(root, visit) {
-    /** @type {any[]} */
-    const pending = [root];
-    while (pending.length) {
-      const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (let index = node.length - 1; index >= 0; index--) pending.push(node[index]);
-        continue;
-      }
-      for (const field of ["const", "constant", "apply"]) if (typeof node[field] === "string") visit(node[field], node);
-      const children = Object.entries(node).filter(([key, value]) => key !== "at" && value && typeof value === "object").map(([, value]) => value);
-      for (let index = children.length - 1; index >= 0; index--) pending.push(children[index]);
-    }
-  }
-
-  /**
-   * The inclusive interval of a natural number (docs/notation.md, "Numbers").
-   * @typedef {[number, number]} Range
-   */
-
-  /**
-   * The interval that a value gives a number: the least interval that holds
-   * each of its numbers. A known number gives its own value, and a number
-   * of no known interval gives all naturals. Null where the value holds no
-   * number yet, as a payload before the fixed point of the rule bags
-   * reaches it.
-   * @param {Value} value
-   * @returns {Range | null}
-   */
-  function rangeOf(value) {
-    /** @type {Range | null} */
-    let range = null;
-    for (const possibility of value) {
-      /** @type {Range | null} */
-      const own = possibility.kind !== "number" ? (possibility.kind === "unknown" ? [0, Infinity] : null)
-        : typeof possibility.value === "number" ? [possibility.value, possibility.value]
-        : possibility.range === null ? null : possibility.range ?? [0, Infinity];
-      if (own) range = range ? [Math.min(range[0], own[0]), Math.max(range[1], own[1])] : own;
-    }
-    return range;
-  }
-
-  /**
-   * The bindings of a supplier query: the document, each parameter of a
-   * function body with its actual, and the item.
-   * @typedef {{document?: string, names: Map<string, {node: any, env: SupplyEnv}>, item?: {node: any, env: SupplyEnv}}} SupplyEnv
-   */
-
-  /**
-   * The signal that an exact evaluation reached a fact of the invocation: the
-   * permission set $INPUTS or a feature gate of the stage. Such a value waits
-   * for specialization (docs/engine.md, "Static evaluation").
-   */
-  class Staged {
-    /** @param {string} reason */
-    constructor(reason) {
-      this.reason = reason;
-    }
-  }
-
-  /** The features of a stage before its invocation: each gate waits. */
-  const STAGED_FEATURES = { has() { throw new Staged("gate"); } };
-
-  /**
-   * The runtime evaluator over the stitched constants of a stage, before any
-   * input (docs/engine.md, "Static evaluation"). It uses the concrete operators. A read of $INPUTS or of a gate
-   * stops the evaluation as staged, and a version on a cycle stops it too.
-   */
-  class ClosedEvaluator extends Evaluator {
-    /**
-     * @param {Map<string, {record: any, document: string}[]>} constants
-     * @param {Set<string>} cyclic the versions that no evaluation follows
-     * @param {{features?: Set<string>, inputs?: () => Bag}} [specialization]
-     */
-    constructor(constants, cyclic, specialization) {
-      super({ tokens: [], sourceText: [], leaf: () => { throw new Staged("input"); }, features: specialization?.features ?? /** @type {any} */ (STAGED_FEATURES), constants });
-      this.cyclic = cyclic;
-      this.inputs = specialization?.inputs ?? (() => { throw new Staged("inputs"); });
-    }
-
-    /**
-     * @override
-     * @param {string} name
-     * @param {number} index
-     * @param {any} node
-     * @param {any} scope
-     */
-    constant(name, index, node, scope) {
-      const versions = this.stage.constants.get(name);
-      if (versions && index >= 0 && this.cyclic.has(versionKey({ name, index: Math.min(index, versions.length - 1) }))) throw new Staged("cycle");
-      return super.constant(name, index, node, scope);
-    }
-
-    /**
-     * @override
-     * @param {any} name
-     * @param {any} node
-     * @param {any} scope
-     */
-    constantReference(name, node, scope) {
-      if (name === "INPUTS") return this.inputs();
-      return super.constantReference(name, node, scope);
-    }
-  }
-
-  /** The forms that only a node, a span, a pattern or a parse can give. */
-  const OCCURRENCE_METHODS = new Set(["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens",
-    "tokens", "children", "parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input", "source-text", "decomposed-source-text",
-    "verbatim-text", "present", "emitted", "without-elision", "without-elision-except"]);
-
-  /** @type {WeakMap<object, boolean>} whether a written expression is closed data */
-  const closedForms = new WeakMap();
-
-  /**
-   * Whether an expression is closed data: it reads no capture, no item, no
-   * parameter and no occurrence outside the functions that it holds, and it
-   * is no pattern and no query. Its value then follows from the constants of
-   * the stage alone, and the runtime operators give it.
-   * @param {any} root
-   * @returns {boolean}
-   */
-  function isClosedData(root) {
-    if (!root || typeof root !== "object") return false;
-    const known = closedForms.get(root);
-    if (known !== undefined) return known;
-    /** @param {any} node @param {Set<string>} bound @param {boolean} item @returns {boolean} */
-    const closed = (node, bound, item) => {
-      if (!node || typeof node !== "object") return true;
-      if (Array.isArray(node)) return node.every(child => closed(child, bound, item));
-      if (node.capture !== undefined) return node.capture !== "" && bound.has(node.capture);
-      if (node.item) return item;
-      if (node.param !== undefined || node.pattern !== undefined || node.emptySet || node.tag !== undefined) return false;
-      if (node.op === "≅" || node.op === "≇") return false;
-      if ((node.union || node.intersection || node.difference) && patternSetForm(node)) return false;
-      if (node.method !== undefined && OCCURRENCE_METHODS.has(node.method)) return false;
-      if ((node.property !== undefined || node.method !== undefined) && node.receiver === undefined && !item) return false;
-      if (node.lambda !== undefined) return closed(node.body, new Set([...bound, node.lambda]), true);
-      if (node.map !== undefined) return closed(node.map, bound, item) && closed(node.by, bound, true);
-      for (const [key, value] of Object.entries(node)) {
-        if (key === "at" || !value || typeof value !== "object") continue;
-        // The predicate of .all and .any binds the item of each element.
-        const inner = (node.method === "all" || node.method === "any") && key === "args";
-        if (!closed(value, bound, item || inner)) return false;
-      }
-      return true;
-    };
-    const result = closed(root, new Set(), false);
-    closedForms.set(root, result);
-    return result;
-  }
-
-  // The most steps that the static evaluator of a stage takes, over all its
-  // checks. A pathological grammar can apply functions many times over. A
-  // step past the bound is a precise refusal that names the count and the
-  // limit (docs/engine.md, "Static evaluation").
-  const STEP_BOUND = 200000;
-
-  class StaticEvaluator {
-    /**
-     * @param {Map<string, {record: any, document: string}[]>} constants the versions of each constant, in stage or document order
-     */
-    constructor(constants) {
-      this.constants = constants;
-      /** @type {(name: string) => boolean} whether a name can stand in the permission set $INPUTS of the stage, in some invocation */
-      this.inputNames = name => name !== "value" && name !== "image";
-      /** @type {{features: Set<string>, inputs: () => Bag, interface?: StaticBag | null} | undefined} the permissions, gates and input interface of one invocation, where the evaluator has them */
-      this.specialization = undefined;
-      /** @type {Map<string, Value>} the value of each version */
-      this.values = new Map();
-      /** @type {Set<string>} the versions whose value reads the invocation */
-      this.stagedVersions = new Set();
-      /** @type {Set<string>} the versions being evaluated */
-      this.active = new Set();
-      this.steps = 0;
-      /** @type {ClosedEvaluator | null} the runtime operators over the stitched constants */
-      this.closed = null;
-      /** @type {any} the expression whose exact value waits, which the symbolic path evaluates */
-      this.noExact = null;
-      /** @type {{staged: boolean}[]} the evaluations under way, each with whether it reads the invocation */
-      this.frames = [];
-      /** @type {Obligation[] | null} the faults of the checks under way, in check mode */
-      this.faults = null;
-      /** @type {number} the enclosing gates and guards that depend on the invocation */
-      this.stagedContext = 0;
-      /** @type {WeakSet<Value>} the values that depend on the invocation, bound to a name or an item */
-      this.stagedValues = new WeakSet();
-      /** @type {WeakMap<Value, {node: any, env: Env}>} the written actual of each bound value */
-      this.sources = new WeakMap();
-      /** @type {Map<any, Map<string, {value?: Value, staged?: boolean}>>} the exact outcome of each closed form, in check mode */
-      this.exactCache = new Map();
-      /** @type {((receiver: any, value: Value, env: Env, node: any) => void) | null} the check of a classifier receiver, which the stage check gives */
-      this.classifierCheck = null;
-      const { cyclic, error } = this.cycles();
-      /** @type {Set<string>} the versions on or before a cycle, which no evaluation follows */
-      this.cyclic = cyclic;
-      /** @type {GencmuError | null} the first cycle in written order */
-      this.cycleError = error;
-    }
-
-    /**
-     * The cycles of the versioned dependency graph (docs/notation.md,
-     * "Constants"). Each version refers to the version that each of its uses
-     * selects, function bodies included. A self-reference in the first
-     * version has no version before it.
-     * @returns {{cyclic: Set<string>, error: GencmuError | null}}
-     */
-    cycles() {
-      /** @type {Map<string, string[]>} */
-      const edges = new Map();
-      /** @type {GencmuError | null} */
-      let error = null;
-      /** @type {Set<string>} */
-      const cyclic = new Set();
-      /** @param {string} message @param {any} version */
-      const located = (message, version) => new GencmuError("grammar", message,
-        { document: version.document, ...(version.record.at ? { line: version.record.at[0], column: version.record.at[1] } : {}) });
-      for (const [name, versions] of this.constants) {
-        versions.forEach((version, index) => {
-          /** @type {string[]} */
-          const targets = [];
-          referencedNames(version.record.value, target => {
-            if (target === name && index === 0) {
-              error ??= located(`$${name} calls itself, a cycle of constants`, version);
-              cyclic.add(versionKey({ name, index }));
-              return;
-            }
-            const count = this.constants.get(target)?.length ?? 0;
-            const at = versionIndex(target, { name, index }, count);
-            if (at >= 0) targets.push(versionKey({ name: target, index: at }));
-          });
-          edges.set(versionKey({ name, index }), targets);
-        });
-      }
-      /** @type {Map<string, "active" | "done">} */
-      const state = new Map();
-      /** @type {string[]} */
-      const stack = [];
-      /** @param {string} key */
-      const visit = key => {
-        if (state.get(key) === "done") return;
-        if (state.get(key) === "active") {
-          // Each version on the cycle is cyclic, and the error names the
-          // version where the walk met it again.
-          for (const member of stack.slice(stack.indexOf(key))) cyclic.add(member);
-          const [name, index] = splitKey(key);
-          error ??= located(`a cycle of constants reaches $${name}`, /** @type {any[]} */ (this.constants.get(name))[index]);
-          return;
-        }
-        state.set(key, "active");
-        stack.push(key);
-        for (const target of edges.get(key) ?? []) visit(target);
-        stack.pop();
-        state.set(key, "done");
-      };
-      for (const key of edges.keys()) visit(key);
-      // A version that reaches a cyclic one has no value either.
-      for (let changed = true; changed;) {
-        changed = false;
-        for (const [key, targets] of edges) {
-          if (!cyclic.has(key) && targets.some(target => cyclic.has(target))) {
-            cyclic.add(key);
-            changed = true;
-          }
-        }
-      }
-      return { cyclic, error };
-    }
-
-    /**
-     * The version that a use of a name selects, with its value and its
-     * document. Undefined where the name has no such version. The current
-     * trace records the name.
-     * @param {string} name
-     * @param {VersionSite | null | undefined} self
-     * @returns {{value: any, site: VersionSite, document: string, cyclic: boolean} | undefined}
-     */
-    follow(name, self) {
-      const versions = this.constants.get(name);
-      const index = versionIndex(name, self, versions?.length ?? 0);
-      const version = versions?.[index];
-      if (!version) return undefined;
-      const site = { name, index };
-      return { value: version.record.value, site, document: version.document, cyclic: this.cyclic.has(versionKey(site)) };
-    }
-
-    /**
-     * The value of a version of a constant. A function constant gives its
-     * function, closed over the version.
-     * @param {VersionSite} site
-     * @param {any} value the written value of the version
-     * @param {string} document
-     * @returns {Value}
-     */
-    versionValue(site, value, document) {
-      const key = versionKey(site);
-      const done = this.values.get(key);
-      if (done) {
-        if (this.stagedVersions.has(key)) this.noteStaged();
-        return done;
-      }
-      if (this.cyclic.has(key) || this.active.has(key)) return unknown("cycle");
-      this.active.add(key);
-      // A version has the checks of its own definition, so the check of an
-      // expression that reads it does not repeat them.
-      const faults = this.faults;
-      const context = this.stagedContext;
-      this.faults = null;
-      this.stagedContext = 0;
-      try {
-        const { value: result, staged } = this.tracked(() => this.evaluate(value, { self: site, document, names: new Map(), items: [] }));
-        this.values.set(key, result);
-        if (staged) this.stagedVersions.add(key);
-        return result;
-      } finally {
-        this.active.delete(key);
-        this.faults = faults;
-        this.stagedContext = context;
-      }
-    }
-
-    /**
-     * The value of a use of a constant.
-     * @param {string} name
-     * @param {Env} env
-     * @param {any} node the use, for the place of what it gives
-     * @returns {Value}
-     */
-    constant(name, env, node) {
-      if (name === "INPUTS") return this.inputs();
-      const found = this.follow(name, env.self);
-      if (!found) return unknown("undefined");
-      if (found.cyclic) return unknown("cycle");
-      const value = this.versionValue(found.site, found.value, found.document);
-      // A bag of a constant keeps the use that leads to it, for the places of
-      // its entries.
-      const via = env.via ?? (node?.at ? { document: env.document, at: node.at } : undefined);
-      return via ? value.map(possibility => possibility.kind === "bag" ? { kind: "bag", bag: withVia(possibility.bag, via) } : possibility) : value;
-    }
-
-    /**
-     * Applies a function value to an argument, as the runtime does
-     * (evaluate.js, applyFunction): the binder names the argument, and it is
-     * the implicit item of the body.
-     * @param {Value} fn
-     * @param {Value} argument
-     * @returns {Value}
-     */
-    applyFunction(fn, argument) {
-      /** @type {Value[]} */
-      const results = [];
-      for (const possibility of fn) {
-        if (possibility.kind !== "function") {
-          results.push(unknown("not a function"));
-          continue;
-        }
-        const names = new Map(possibility.env.names ?? []);
-        if (possibility.param) names.set(possibility.param, argument);
-        // The parameter reads the invocation where its actual does.
-        const key = possibility.site ? versionKey(possibility.site) : null;
-        if (key && this.active.has(`call ${key}`)) {
-          results.push(unknown("cycle"));
-          continue;
-        }
-        if (key) this.active.add(`call ${key}`);
-        try {
-          results.push(this.evaluate(possibility.body, { ...possibility.env, names, items: [...possibility.env.items ?? [], argument] }));
-        } finally {
-          if (key) this.active.delete(`call ${key}`);
-        }
-      }
-      return merge(results);
-    }
-
-    /**
-     * Counts one step of the static evaluation of the stage, which the
-     * evaluation and the supplier query share. A proof past the limit is a
-     * precise refusal that names the count and the limit (docs/engine.md,
-     * "Static evaluation").
-     * @param {any} node
-     * @param {string | undefined} document
-     */
-    step(node, document) {
-      const bound = hooks.limits50?.steps ?? STEP_BOUND;
-      if (++this.steps > bound) {
-        throw refusal(new GencmuError("grammar", `the format 50 loader stops the static evaluation of the stage at step ${this.steps}, past its limit of ${bound} steps`,
-          { document, ...(node?.at ? { line: node.at[0], column: node.at[1] } : {}) }));
-      }
-    }
-
-    /**
-     * Evaluates an expression record in an environment.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    evaluate(node, env) {
-      this.step(node, env.document);
-      const frame = { staged: false };
-      this.frames.push(frame);
-      try {
-        return this.dispatch(node, env);
-      } finally {
-        this.frames.pop();
-        if (frame.staged) this.noteStaged();
-      }
-    }
-
-    /**
-     * The exact outcome of a closed form, kept by the version that holds it
-     * in check mode, where each closed part of an expression asks for it.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {{value?: Value, staged?: boolean}}
-     */
-    cachedExact(node, env) {
-      if (!this.faults) return this.exactOutcome(node, env);
-      const key = `${env.self ? versionKey(env.self) : ""}|${env.document ?? ""}`;
-      let byVersion = this.exactCache.get(node);
-      if (!byVersion) this.exactCache.set(node, byVersion = new Map());
-      let outcome = byVersion.get(key);
-      if (!outcome) byVersion.set(key, outcome = this.exactOutcome(node, env));
-      return outcome;
-    }
-
-    /**
-     * Evaluates an expression record, in the frame of its evaluation.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    dispatch(node, env) {
-      if (!node || typeof node !== "object") return unknown("form");
-      if (node.string !== undefined) return [{ kind: "string", value: node.string }];
-      // Closed data has one exact value, which the runtime operators give. A
-      // read of the invocation stays symbolic until specialization. In check
-      // mode the signatures of its operations get their checks too, each on
-      // the exact values of its closed operands.
-      if (node.integer === undefined && node !== this.noExact && isClosedData(node)) {
-        const outcome = this.cachedExact(node, env);
-        if (outcome.value) {
-          if (this.faults) {
-            const outer = this.noExact;
-            this.noExact = node;
-            try {
-              this.dispatch(node, env);
-            } finally {
-              this.noExact = outer;
-            }
-          }
-          return outcome.value;
-        }
-      }
-      if (node.inputs) return this.inputs();
-      if (node.integer !== undefined) return [{ kind: "number", value: Number(node.integer) }];
-      if (node.capture !== undefined) return this.capture(node, env);
-      if (node.const !== undefined) return this.constant(node.const, env, node);
-      if (node.apply !== undefined) {
-        const fn = this.constant(node.apply, env, node);
-        return this.applyFunction(fn, this.bound(node.arg ?? node.args?.[0], env));
-      }
-      if (node.item) {
-        const item = env.items?.at(-1);
-        if (item && this.stagedValues.has(item)) this.noteStaged();
-        return item ?? unknown("item");
-      }
-      if (node.lambda !== undefined) {
-        // The closed parts of a function body get their checks at its
-        // definition, and its other parts at each call, with the actual.
-        if (this.faults) {
-          const names = new Map(env.names ?? []);
-          if (node.lambda) names.set(node.lambda, unknown("parameter"));
-          this.evaluate(node.body, { ...env, names, items: [...env.items ?? [], unknown("parameter")] });
-        }
-        return [{ kind: "function", param: node.lambda, body: node.body, env, site: env.self }];
-      }
-      if (node.bag) return [{ kind: "bag", bag: this.bag(node.bag, env) }];
-      if (node.list) return [this.list(node.list, env)];
-      if (node.not !== undefined) {
-        const value = this.evaluate(node.not, env);
-        this.truthPosition(value, node.not, env);
-        const inner = truthValue(value);
-        return truthOf(inner === undefined ? undefined : !inner);
-      }
-      if (node.all || node.any) {
-        // Each part of a conjunction holds where the parts before it hold.
-        let scope = env;
-        const answers = (node.all ?? node.any).map((/** @type {any} */ item) => {
-          const value = this.evaluate(item, scope);
-          this.truthPosition(value, item, scope);
-          if (node.all) scope = refinedEnv(scope, testFacts(item, true));
-          else scope = refinedEnv(scope, testFacts(item, false));
-          return truthValue(value);
-        });
-        if (node.all) return truthOf(answers.includes(false) ? false : answers.every((/** @type {any} */ answer) => answer === true) ? true : undefined);
-        return truthOf(answers.includes(true) ? true : answers.every((/** @type {any} */ answer) => answer === false) ? false : undefined);
-      }
-      if (node.if !== undefined) {
-        const tested = this.evaluate(node.if, env);
-        this.truthPosition(tested, node.if, env);
-        const test = truthValue(tested);
-        const thenEnv = refinedEnv(env, testFacts(node.if, true));
-        if (node.else === undefined) {
-          if (test === false && !this.faults) return truthOf(true);
-          const consequent = this.evaluate(node.then, thenEnv);
-          this.truthPosition(consequent, node.then, thenEnv);
-          if (test === false) return truthOf(true);
-          const then = truthValue(consequent);
-          return truthOf(test === true ? then : then === true ? true : undefined);
-        }
-        const elseEnv = refinedEnv(env, testFacts(node.if, false));
-        // A closed test selects the type of its branch. In check mode both
-        // branches get their checks, and their types must be compatible.
-        if (this.faults) {
-          const then = this.evaluate(node.then, thenEnv);
-          const other = this.evaluate(node.else, elseEnv);
-          const branches = [then, other].map(value => [...kinds(value)].filter(kind => kind !== "unknown"));
-          if (branches[0].some(x => branches[1].some(y => x !== y))) this.obligation("a conditional requires compatible branch types", node, env);
-          return test === true ? then : test === false ? other : merge([then, other]);
-        }
-        if (test === true) return this.evaluate(node.then, thenEnv);
-        if (test === false) return this.evaluate(node.else, elseEnv);
-        return merge([this.evaluate(node.then, thenEnv), this.evaluate(node.else, elseEnv)]);
-      }
-      if (node.op !== undefined) return this.comparison(node, env);
-      if (node.concat) {
-        for (const part of node.concat) {
-          const value = this.evaluate(part, env);
-          const bad = [...kinds(value)].find(kind => kind !== "string" && kind !== "unknown");
-          if (bad) this.obligation(`an operand of concatenation is ${bad === "number" ? "a number" : `of type ${bad}`}`, part.at ? part : node, env);
-        }
-        return [{ kind: "string" }];
-      }
-      if (node.pattern !== undefined || (node.union || node.intersection || node.difference) && patternSetForm(node)) {
-        return [{ kind: "pattern", meaning: this.meaning(node, env) }];
-      }
-      if (node.emptySet) return [{ kind: "bag", bag: emptyBag() }, { kind: "pattern", meaning: node }];
-      // A tag stands for the key set of its one key.
-      if (typeof node.tag === "string") {
-        const bag = emptyBag();
-        bag.keys.set(node.tag, { states: [{ kind: "bare", document: env.document, at: node.at, ...(node.tag.startsWith("_") ? { unevidenced: true } : {}) }], absent: false });
-        return [{ kind: "bag", bag }];
-      }
-      if (node.union || node.intersection) return this.keySetOperation(node.union ? "union" : "intersection", node.union ?? node.intersection, env, node);
-      if (node.difference) return this.difference(node, env);
-      if (node.property !== undefined) {
-        const receiver = node.receiver ? this.evaluate(node.receiver, env) : this.dispatch({ item: true }, env);
-        // A test in scope can prove the key of a capture present or valued.
-        const capture = node.receiver?.capture;
-        const fact = typeof capture === "string" && capture !== "" && !env.names?.has(capture) ? env.refined?.get(`${capture}|${node.property}`) : undefined;
-        return this.property(receiver, node.property, fact, this.faults ? { node, env } : undefined);
-      }
-      if (node.method !== undefined) {
-        const receiver = node.receiver ? this.evaluate(node.receiver, env) : this.dispatch({ item: true }, env);
-        return this.method(receiver, node, env);
-      }
-      if (node.map !== undefined) {
-        const { value: list, staged } = this.tracked(() => this.evaluate(node.map, env));
-        if (staged) for (const possibility of list) if (possibility.kind === "list") {
-          if (possibility.element) this.stagedValues.add(possibility.element);
-          for (const item of possibility.items ?? []) this.stagedValues.add(item);
-        }
-        const items = list.length === 1 && list[0].kind === "list" ? list[0] : null;
-        /** @param {Value} item @returns {Value} */
-        const each = item => {
-          const by = node.by;
-          if (by.property !== undefined && by.receiver === undefined) return this.property(item, by.property);
-          if (by.method !== undefined && by.receiver === undefined) return this.method(item, by, env);
-          return this.applyFunction(this.evaluate(by, env), item);
-        };
-        if (items?.items) return [{ kind: "list", items: items.items.map(each), element: merge(items.items.map(each)) }];
-        // A capture whose shape is not known holds nodes, so each element is
-        // one of its nodes. A capture of one node is no list, and the runtime
-        // map of it fails.
-        const elements = list.map(possibility => each(possibility.kind === "list" ? possibility.element
-          : possibility.kind === "node" || deferred(possibility) ? [possibility] : unknown("element")));
-        return [{ kind: "list", items: null, element: merge(elements) }];
-      }
-      if (node.flatten !== undefined) {
-        // The elements of a flattened list are the elements of its lists.
-        /** @type {Value[]} */
-        const elements = [];
-        for (const possibility of this.evaluate(node.flatten, env)) {
-          if (possibility.kind !== "list") continue;
-          for (const inner of possibility.items ?? [possibility.element]) {
-            for (const nested of inner) elements.push(nested.kind === "list" ? nested.element : unknown("element"));
-          }
-        }
-        return [{ kind: "list", items: null, element: elements.length ? merge(elements) : unknown("element") }];
-      }
-      if (node.param !== undefined) return unknown("parameter");
-      return unknown("form");
-    }
-
-    /**
-     * The exact value of closed data, by the runtime operators. Null where
-     * the value waits for the invocation, where its evaluation fails, and
-     * where the runtime refuses the form. The symbolic path then gives its
-     * types.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value | null}
-     */
-    exact(node, env) {
-      return this.exactOutcome(node, env).value ?? null;
-    }
-
-    /**
-     * The outcome of an exact evaluation of closed data: its value, or
-     * whether it waits for the invocation, since it reads $INPUTS or a gate.
-     * Neither holds where the evaluation fails or the runtime refuses the
-     * form.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {{value?: Value, staged?: boolean}}
-     */
-    exactOutcome(node, env) {
-      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic, this.specialization);
-      const scope = { constant: env.self ?? null, items: [], names: new Map(), document: env.document };
-      const site = { document: env.document, at: node.at, via: env.via ?? (node.const !== undefined && node.at ? { document: env.document, at: node.at } : undefined) };
-      try {
-        return { value: this.fromRuntime(this.closed.evaluate(node, scope), site) };
-      } catch (error) {
-        if (error instanceof Staged && error.reason !== "cycle") return { staged: true };
-        const value = this.caught(error);
-        return value ? { value } : {};
-      }
-    }
-
-    /**
-     * The static evaluator of one invocation of the stage: the same stitched
-     * constants, with the exact permissions and gates of the invocation, so
-     * that no answer waits.
-     * @param {{features: Set<string>, inputs: () => Bag, interface?: StaticBag | null}} specialization
-     * @returns {StaticEvaluator}
-     */
-    specialized(specialization) {
-      const out = new StaticEvaluator(this.constants);
-      out.specialization = specialization;
-      out.inputNames = this.inputNames;
-      out.classifierCheck = this.classifierCheck;
-      return out;
-    }
-
-    /**
-     * The value of $INPUTS: the exact permission set of an invocation, or at
-     * load the permission set of the stage, which reads the invocation.
-     * @returns {Value}
-     */
-    inputs() {
-      if (this.specialization) {
-        // The permission set gives its engine names no evidence
-        // (bagFromRuntime marks them so).
-        const keys = this.bagFromRuntime(this.specialization.inputs(), { document: undefined, at: undefined });
-        keys.permission = HELD;
-        return [{ kind: "bag", bag: keys }];
-      }
-      this.noteStaged();
-      const bag = openBag(HELD, true, permissionName);
-      bag.stagedRemainder = true;
-      return [{ kind: "bag", bag }];
-    }
-
-    /** Notes that the evaluation under way reads the invocation. */
-    noteStaged() {
-      const top = this.frames.at(-1);
-      if (top) top.staged = true;
-    }
-
-    /**
-     * Runs an evaluation in a frame of its own: its value, and whether it
-     * read the invocation on its path, through the version that each use
-     * selects, the field that it demands, the actual of each call and the
-     * gates and guards around it. The enclosing evaluation reads what it
-     * reads.
-     * @template T
-     * @param {() => T} run
-     * @returns {{value: T, staged: boolean}}
-     */
-    tracked(run) {
-      const frame = { staged: false };
-      this.frames.push(frame);
-      try {
-        return { value: run(), staged: frame.staged };
-      } finally {
-        this.frames.pop();
-        if (frame.staged) this.noteStaged();
-      }
-    }
-
-    /**
-     * Runs an evaluation in a frame of its own, as tracked does, but its
-     * reads of the invocation stay with it: the caller marks what depends on
-     * them, such as the states that an entry writes.
-     * @template T
-     * @param {() => T} run
-     * @returns {{value: T, staged: boolean}}
-     */
-    isolated(run) {
-      const frame = { staged: false };
-      this.frames.push(frame);
-      try {
-        return { value: run(), staged: frame.staged };
-      } finally {
-        this.frames.pop();
-      }
-    }
-
-    /**
-     * Whether the gates of an entry hold: their exact answer in an
-     * invocation, or WAITS at load.
-     * @param {{feature: string, negated: boolean}[] | undefined} gates
-     * @returns {boolean | typeof WAITS}
-     */
-    gatesHold(gates) {
-      if (!gates?.length) return true;
-      const features = this.specialization?.features;
-      if (!features) return WAITS;
-      return gates.every(gate => features.has(gate.feature) !== gate.negated);
-    }
-
-    /**
-     * Runs an evaluation inside an entry whose gate or guard reads the
-     * invocation, where it does.
-     * @template T
-     * @param {boolean} staged
-     * @param {() => T} run
-     * @returns {T}
-     */
-    inContext(staged, run) {
-      if (staged) this.stagedContext++;
-      try {
-        return run();
-      } finally {
-        if (staged) this.stagedContext--;
-      }
-    }
-
-    /**
-     * Records the fault of a check of an operation, in check mode, with its
-     * place and whether it depends on the invocation: the operands that the
-     * check read so far, or a gate or guard around it.
-     * @param {string} message
-     * @param {any} node the operation, for its place
-     * @param {Env} env
-     * @param {boolean} [refused] whether the fault is a precise refusal
-     */
-    obligation(message, node, env, refused = false) {
-      if (!this.faults) return;
-      const waits = !!this.frames.at(-1)?.staged || this.stagedContext > 0;
-      this.faults.push({ message, document: env.document, at: node?.at, waits, ...(refused ? { refusal: true } : {}) });
-    }
-
-    /**
-     * Records a check that the load cannot decide, since it needs the exact
-     * value of an operand that reads the invocation, in check mode. The
-     * stage decides it before recognition. Its message is empty.
-     * @param {any} node
-     * @param {Env} env
-     */
-    pending(node, env) {
-      if (!this.faults) return;
-      this.faults.push({ message: "", document: env.document, at: node?.at, waits: true });
-    }
-
-    /**
-     * The faults of the checks of every operation that an evaluation reaches
-     * (docs/engine.md, "Static evaluation"). A call checks its body with its
-     * actual, and a gated or guarded entry its value. A version that the
-     * evaluation reads has the checks of its own definition.
-     * @param {() => void} run
-     * @returns {Obligation[]}
-     */
-    obligations(run) {
-      const faults = this.faults;
-      const context = this.stagedContext;
-      this.faults = [];
-      this.stagedContext = 0;
-      try {
-        this.tracked(run);
-        return this.faults;
-      } finally {
-        this.faults = faults;
-        this.stagedContext = context;
-      }
-    }
-
-    /**
-     * Checks a truth position: each possible kind of the operand must convert
-     * to truth.
-     * @param {Value} value
-     * @param {any} node
-     * @param {Env} env
-     * @param {"truth" | "guard"} [what]
-     */
-    truthPosition(value, node, env, what = "truth") {
-      if (!this.faults) return;
-      const bad = [...kinds(value)].find(kind => NO_TRUTH.has(kind));
-      if (!bad) return;
-      const kind = /** @type {string} */ (NO_TRUTH.get(bad)).toLowerCase();
-      this.obligation(what === "guard" ? `${kind} cannot serve as a guard` : `${kind} does not convert to truth`, node, env);
-    }
-
-    /**
-     * Whether an expression can supply the key of a name: a possible supplier
-     * of a classifier (docs/notation.md, "Classifiers"). The answer is an
-     * upper bound before gates, guards, deletions and specialization, and the
-     * least fixed point over constants, calls and payloads. A constant counts
-     * each of its versions. A reference payload supplies no key of the bag
-     * that holds it. The answer never gives a value.
-     * @param {any} node
-     * @param {SupplyEnv} env
-     * @param {string} name
-     * @param {Set<string>} [active] the queries under way, each an expression with its bindings, which a cycle reads as no supplier
-     * @returns {boolean}
-     */
-    supplies(node, env, name, active = new Set()) {
-      if (!node || typeof node !== "object") return false;
-      const key = supplyKey(node, env);
-      if (active.has(key)) return false;
-      this.step(node, env.document);
-      active.add(key);
-      try {
-        return this.suppliesForm(node, env, name, active);
-      } finally {
-        active.delete(key);
-      }
-    }
-
-    /**
-     * @param {any} node
-     * @param {SupplyEnv} env
-     * @param {string} name
-     * @param {Set<any>} active
-     * @returns {boolean}
-     */
-    suppliesForm(node, env, name, active) {
-      /** @param {any} child @param {SupplyEnv} [at] */
-      const again = (child, at = env) => this.supplies(child, at, name, active);
-      if (Array.isArray(node.bag)) {
-        // A write of a chain supplies each key of the chain, and a copy its
-        // key where its source can supply it. A deletion supplies nothing.
-        return node.bag.some((/** @type {any} */ entry) => entry.kind === "write" ? entry.keys.includes(name)
-          : entry.kind === "bare" ? entry.key === name
-          : entry.kind === "copy" ? entry.key === name && again(entry.source)
-          : entry.kind === "splat" ? again(entry.value) : false);
-      }
-      if (node.const === "INPUTS" || node.inputs) return this.inputNames(name);
-      if (node.const !== undefined) {
-        return (this.constants.get(node.const) ?? []).some(version => again(version.record.value, { document: version.document, names: new Map() }));
-      }
-      if (node.capture !== undefined) {
-        const bound = env.names.get(node.capture);
-        return bound ? again(bound.node, bound.env) : false;
-      }
-      if (node.item) return env.item ? again(env.item.node, env.item.env) : false;
-      if (node.apply !== undefined) return this.callBodies(node, env).some(body => again(body.node, body.env));
-      if (node.if !== undefined && node.then !== undefined) return again(node.then) || again(node.else);
-      if (node.property !== undefined) return this.payloadSources(node.receiver, node.property, env).some(source => again(source.node, source.env));
-      if (node.union) return node.union.some((/** @type {any} */ part) => again(part));
-      if (node.intersection) return node.intersection.every((/** @type {any} */ part) => again(part));
-      if (node.difference) return again(node.difference[0]);
-      if (node.method === "select") return again(node.receiver) && again(node.args[0]);
-      if (node.method === "keys" || node.method === "classify") return again(node.receiver);
-      if (node.method === "flags" || node.method === "classes") return /** @type {(key: string) => boolean} */ (viewNames(node.method))(name) && again(node.receiver);
-      if (node.method === "union") return this.listElements(node.receiver, env).some(element => again(element.node, element.env));
-      return false;
-    }
-
-
-    /**
-     * The bodies of a call: the result body of each callable version of the
-     * function, with the actual bound to the parameter and as the item. A
-     * function alias follows the same rule.
-     * @param {any} node
-     * @param {SupplyEnv} env
-     * @returns {{node: any, env: SupplyEnv}[]}
-     */
-    callBodies(node, env) {
-      return this.functionBodies({ const: node.apply }, env, node.arg ? bindingOf(node.arg, env) : undefined);
-    }
-
-    /**
-     * The bodies of a function expression for one actual: an inline function,
-     * or each callable version of a function constant and of the aliases
-     * that it follows. The actual is bound to the parameter and as the item.
-     * @param {any} fn
-     * @param {SupplyEnv} env
-     * @param {{node: any, env: SupplyEnv} | undefined} actual
-     * @returns {{node: any, env: SupplyEnv}[]}
-     */
-    functionBodies(fn, env, actual) {
-      /** @type {{node: any, env: SupplyEnv}[]} */
-      const bodies = [];
-      /** @param {any} value @param {SupplyEnv} at */
-      const body = (value, at) => {
-        const names = new Map(at.names);
-        if (actual) names.set(value.lambda, actual);
-        bodies.push({ node: value.body, env: { document: at.document, names, item: actual } });
-      };
-      if (fn?.lambda !== undefined) {
-        body(fn, env);
-        return bodies;
-      }
-      const seen = new Set();
-      /** @param {string} name */
-      const visit = name => {
-        if (seen.has(name)) return;
-        seen.add(name);
-        for (const version of this.constants.get(name) ?? []) {
-          const value = version.record.value;
-          if (value.lambda !== undefined) body(value, { document: version.document, names: new Map() });
-          else if (value.const !== undefined) visit(value.const);
-        }
-      };
-      if (typeof fn?.const === "string") visit(fn.const);
-      return bodies;
-    }
-
-    /**
-     * The payload expressions that a property of an expression can read: each
-     * possible valued writer of the key, through constants, calls, copies,
-     * splats and conditionals.
-     * @param {any} node
-     * @param {string} key
-     * @param {SupplyEnv} env
-     * @param {Set<any>} [seen]
-     * @returns {{node: any, env: SupplyEnv}[]}
-     */
-    payloadSources(node, key, env, seen = new Set()) {
-      if (!node || typeof node !== "object") return [];
-      const visit = supplyKey(node, env);
-      if (seen.has(visit)) return [];
-      this.step(node, env.document);
-      seen.add(visit);
-      /** @param {any} child @param {SupplyEnv} [at] */
-      const again = (child, at = env) => this.payloadSources(child, key, at, seen);
-      if (Array.isArray(node.bag)) {
-        return node.bag.flatMap((/** @type {any} */ entry) => entry.kind === "write" && entry.keys.includes(key) ? [bindingOf(entry.value, env)]
-          : entry.kind === "splat" ? again(entry.value)
-          : entry.kind === "copy" && entry.key === key ? again(entry.source) : []);
-      }
-      if (node.const !== undefined) {
-        return (this.constants.get(node.const) ?? []).flatMap(version => again(version.record.value, { document: version.document, names: new Map() }));
-      }
-      if (node.capture !== undefined) {
-        const bound = env.names.get(node.capture);
-        return bound ? again(bound.node, bound.env) : [];
-      }
-      if (node.item) return env.item ? again(env.item.node, env.item.env) : [];
-      if (node.apply !== undefined) return this.callBodies(node, env).flatMap(body => again(body.node, body.env));
-      if (node.if !== undefined && node.then !== undefined) return [...again(node.then), ...again(node.else)];
-      if (node.property !== undefined) {
-        return this.payloadSources(node.receiver, node.property, env, seen).flatMap(source => this.payloadSources(source.node, key, source.env, seen));
-      }
-      if (node.method === "select") return again(node.receiver);
-      if (node.union || node.intersection) return (node.union ?? node.intersection).flatMap((/** @type {any} */ part) => again(part));
-      if (node.difference) return again(node.difference[0]);
-      return [];
-    }
-
-    /**
-     * The element expressions of a list: its items and the elements of its
-     * splats, through constants, calls, conditionals and the left side of a
-     * list difference.
-     * @param {any} node
-     * @param {SupplyEnv} env
-     * @param {Set<any>} [seen]
-     * @returns {{node: any, env: SupplyEnv}[]}
-     */
-    listElements(node, env, seen = new Set()) {
-      if (!node || typeof node !== "object") return [];
-      const visit = supplyKey(node, env);
-      if (seen.has(visit)) return [];
-      this.step(node, env.document);
-      seen.add(visit);
-      /** @param {any} child @param {SupplyEnv} [at] */
-      const again = (child, at = env) => this.listElements(child, at, seen);
-      if (Array.isArray(node.list)) {
-        return node.list.flatMap((/** @type {any} */ item) => item.kind === "splat" ? again(item.value) : [bindingOf(item.value, env)]);
-      }
-      if (node.const !== undefined) {
-        return (this.constants.get(node.const) ?? []).flatMap(version => again(version.record.value, { document: version.document, names: new Map() }));
-      }
-      if (node.capture !== undefined) {
-        const bound = env.names.get(node.capture);
-        return bound ? again(bound.node, bound.env) : [];
-      }
-      if (node.item) return env.item ? again(env.item.node, env.item.env) : [];
-      if (node.apply !== undefined) return this.callBodies(node, env).flatMap(body => again(body.node, body.env));
-      if (node.if !== undefined && node.then !== undefined) return [...again(node.then), ...again(node.else)];
-      if (node.property !== undefined) return this.payloadSources(node.receiver, node.property, env).flatMap(source => again(source.node, source.env));
-      // A map gives, for each element of its list, the payload that its
-      // property reads, its method on the element, or the body of its
-      // function with the element bound (docs/notation.md, "Expressions").
-      if (node.map !== undefined) {
-        const by = node.by;
-        return this.listElements(node.map, env, seen).flatMap(element => {
-          if (by.property !== undefined && by.receiver === undefined) return this.payloadSources(element.node, by.property, element.env);
-          if (by.method !== undefined && by.receiver === undefined) return [bindingOf(onItem(by), { ...env, item: element })];
-          return this.functionBodies(by, env, element);
-        });
-      }
-      // A flattened list gives the elements of each of its lists.
-      if (node.flatten !== undefined) return again(node.flatten).flatMap(inner => this.listElements(inner.node, inner.env, seen));
-      if (node.difference) return again(node.difference[0]);
-      return [];
-    }
-
-    /**
-     * The writer that wins a key of closed data that is a bag, by the runtime
-     * operators: its entry and place, or null where the key is absent. WAITS
-     * where that writer reads $INPUTS or a gate. Undefined where the
-     * evaluation fails or the value is no bag.
-     * @param {any} node
-     * @param {Env} env
-     * @param {string} key
-     * @returns {{entry: any, site: any} | null | typeof WAITS | undefined}
-     */
-    exactWinner(node, env, key) {
-      const outcome = this.lazyValue(node, env);
-      if (!outcome) return undefined;
-      if ("staged" in outcome) return WAITS;
-      if (!(outcome.value instanceof Bag)) return undefined;
-      try {
-        return outcome.value.winner(key);
-      } catch (error) {
-        if (error instanceof Staged && error.reason !== "cycle") return WAITS;
-        if (error instanceof Staged || error instanceof GencmuError) return undefined;
-        throw error;
-      }
-    }
-
-    /**
-     * The outcome of a query of a lazy runtime value: true where it ends,
-     * WAITS where it reads $INPUTS or a gate, and null where it fails.
-     * @param {() => void} query
-     * @returns {true | typeof WAITS | null}
-     */
-    settled(query) {
-      try {
-        query();
-        return true;
-      } catch (error) {
-        if (error instanceof Staged && error.reason !== "cycle") return WAITS;
-        if (error instanceof Staged || error instanceof GencmuError) return null;
-        throw error;
-      }
-    }
-
-    /**
-     * The runtime value of closed data, with its parts still lazy: the
-     * entries of a bag and the payloads of its keys. Null where the
-     * evaluation fails, and `staged` where the whole reads $INPUTS or a gate.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {{value: any} | {staged: true} | null}
-     */
-    lazyValue(node, env) {
-      this.closed ??= new ClosedEvaluator(this.constants, this.cyclic, this.specialization);
-      try {
-        return { value: this.closed.evaluate(node, { constant: env.self ?? null, items: [], names: new Map(), document: env.document }) };
-      } catch (error) {
-        if (error instanceof Staged && error.reason !== "cycle") return { staged: true };
-        if (error instanceof Staged || error instanceof GencmuError) return null;
-        throw error;
-      }
-    }
-
-    /**
-     * The kind of closed data by the runtime operators, which the parts of a
-     * bag do not change: "function", "bag", "list", "string", "number" or
-     * "truth". Null where the evaluation fails, and `staged` where the kind
-     * reads $INPUTS or a gate.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {string | {staged: true} | null}
-     */
-    exactKind(node, env) {
-      const outcome = this.lazyValue(node, env);
-      if (!outcome || "staged" in outcome) return outcome;
-      const value = outcome.value;
-      return value instanceof Fn ? "function" : value instanceof Bag ? "bag" : Array.isArray(value) ? "list"
-        : typeof value === "string" ? "string" : typeof value === "number" ? "number" : typeof value === "boolean" ? "truth" : null;
-    }
-
-    /**
-     * The members of closed data that is a bag, by the runtime operators.
-     * Each member that it gives has the state of the writer that wins, where
-     * the written entries fix that writer whatever the invocation. The
-     * runtime bag is lazy, so a query of one member reads $INPUTS or a gate
-     * only where that member depends on it. Such a member stays out, as does
-     * a member whose evaluation fails, and the list is not complete then.
-     * Null where the evaluation of the whole fails, and `staged` where the
-     * whole reads $INPUTS or a gate.
-     * @param {any} node
-     * @param {Env} env
-     * @param {Iterable<string>} candidates the members to ask first, in their order
-     * @returns {{staged: true} | {other: true} | {members: {key: string, valued: boolean, site: any}[], complete: boolean} | null}
-     */
-    exactMembers(node, env, candidates) {
-      const outcome = this.lazyValue(node, env);
-      if (!outcome || "staged" in outcome) return outcome;
-      if (!(outcome.value instanceof Bag)) return { other: true };
-      const bag = outcome.value;
-      /** @type {{key: string, valued: boolean, site: any}[]} */
-      const members = [];
-      const seen = new Set();
-      let complete = true;
-      /** @template T @param {() => T} query @returns {T | undefined} */
-      const settled = query => {
-        try {
-          return query();
-        } catch (error) {
-          if (!(error instanceof Staged || error instanceof GencmuError)) throw error;
-          complete = false;
-          return undefined;
-        }
-      };
-      /** @param {string} key */
-      const ask = key => {
-        if (seen.has(key)) return;
-        seen.add(key);
-        const won = settled(() => bag.winner(key));
-        if (won) members.push({ key, valued: won.entry !== BARE, site: won.site });
-      };
-      for (const key of candidates) ask(key);
-      for (const key of settled(() => bag.keys()) ?? []) ask(key);
-      return { members, complete };
-    }
-
-    /**
-     * The symbolic value of closed data that waits for the invocation.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    symbolic(node, env) {
-      const outer = this.noExact;
-      this.noExact = node;
-      try {
-        return this.evaluate(node, env);
-      } finally {
-        this.noExact = outer;
-      }
-    }
-
-    /**
-     * The value that an exception of an exact evaluation gives: null for a
-     * staged read, a refused form or an error of the grammar. The symbolic
-     * path then gives the types: a closed conditional whose test fails joins
-     * its branches, and the failure stays for the demand that reaches it at
-     * run time.
-     * @param {unknown} error
-     * @returns {Value | null}
-     */
-    caught(error) {
-      if (error instanceof Staged) return error.reason === "cycle" ? unknown("cycle") : null;
-      if (error instanceof GencmuError) return null;
-      throw error;
-    }
-
-    /**
-     * The static value of a runtime value. A bag keeps the written place of
-     * each winning entry, and its payloads stay lazy.
-     * @param {any} value
-     * @param {{document?: string, at?: any, via?: Place}} site the place of the expression
-     * @returns {Value}
-     */
-    fromRuntime(value, site) {
-      if (typeof value === "string") return [{ kind: "string", value }];
-      if (typeof value === "number") return [{ kind: "number", value }];
-      if (typeof value === "boolean") return truthOf(value);
-      if (Array.isArray(value)) {
-        const items = value.map(item => this.fromRuntime(item, site));
-        return [{ kind: "list", items, element: items.length ? merge(items) : unknown("element") }];
-      }
-      if (value instanceof Bag) return [{ kind: "bag", bag: this.bagFromRuntime(value, site) }];
-      if (value instanceof Fn) {
-        /** @type {Map<string, Value>} */
-        const names = new Map();
-        for (const [name, bound] of value.scope.names ?? []) names.set(name, this.fromRuntime(bound, site));
-        const self = value.scope.constant ?? null;
-        return [{ kind: "function", param: value.param, body: value.body, env: { self, document: value.scope.document, names,
-          items: (value.scope.items ?? []).map((/** @type {any} */ item) => this.fromRuntime(item, site)) }, site: self }];
-      }
-      return unknown("form");
-    }
-
-    /**
-     * The static bag of a runtime bag: each present key with its one state.
-     * @param {Bag} bag
-     * @param {{document?: string, at?: any, via?: Place}} site
-     * @returns {StaticBag}
-     */
-    bagFromRuntime(bag, site) {
-      const out = emptyBag();
-      for (const key of bag.keys()) {
-        const won = /** @type {{entry: any, site: any}} */ (bag.winner(key));
-        const where = { document: won.site?.document ?? site.document, at: won.site?.at ?? site.at, via: site.via };
-        /** @type {KeyState} */
-        let state;
-        if (won.entry === BARE) state = { kind: "bare", ...where, ...(key.startsWith("_") ? { unevidenced: true } : {}) };
-        else {
-          /** @type {Value | null} */
-          let payload = null;
-          // A payload that waits for the invocation has the symbolic value of
-          // its written expression.
-          const written = won.site?.value;
-          let payloadStaged = false;
-          const read = () => {
-            if (payload) {
-              if (payloadStaged) this.noteStaged();
-              return payload;
-            }
-            const faults = this.faults;
-            this.faults = null;
-            try {
-              payload = this.fromRuntime(won.entry.deferred.force(), where);
-            } catch (error) {
-              // A payload that reads the invocation has the types of its
-              // written expression, and its read reads the invocation.
-              if (error instanceof Staged && error.reason !== "cycle") {
-                payloadStaged = true;
-                this.noteStaged();
-              }
-              payload = this.caught(error) ?? (written ? this.symbolic(written, { self: won.site?.constant ?? null, document: where.document }) : unknown("staged"));
-            } finally {
-              this.faults = faults;
-            }
-            return payload;
-          };
-          state = { kind: "valued", payload: read, ...where };
-        }
-        out.keys.set(key, { states: [state], absent: false });
-      }
-      return out;
-    }
-
-    /**
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    /**
-     * The value of an actual or an item: an evaluation that keeps, in the
-     * value, whether it read the invocation, so that a read of its name in a
-     * function body reads the invocation too.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    bound(node, env) {
-      const { value, staged } = this.tracked(() => this.evaluate(node, env));
-      // Each binding has a value of its own, which keeps its written actual.
-      const marked = [...value];
-      if (staged) this.stagedValues.add(marked);
-      if (node) this.sources.set(marked, { node, env });
-      return marked;
-    }
-
-    /**
-     * The written expression that a receiver stands for, with the
-     * environment that holds it: the receiver itself, or for a name that a
-     * call binds, the actual of that call, through each call around it. Null
-     * for a parameter with no actual, whose checks run at each call.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {{node: any, env: Env} | null}
-     */
-    resolveActual(node, env) {
-      let current = { node, env };
-      for (let depth = 0; depth < 256; depth++) {
-        const name = current.node?.capture;
-        const bound = typeof name === "string" && name !== "" ? current.env.names?.get(name) : current.node?.item ? current.env.items?.at(-1) : undefined;
-        if (!bound) return current;
-        const source = this.sources.get(bound);
-        if (!source) return null;
-        current = source;
-      }
-      return null;
-    }
-
-    /**
-     * Records an error that a check of an operation finds, in check mode,
-     * with whether it depends on the invocation.
-     * @param {GencmuError} error
-     * @param {Env} env
-     * @param {boolean} [staged] whether its operand reads the invocation
-     * @param {boolean} [framed] whether the reads of the evaluation under way count, or only the given ones and the gates and guards around
-     */
-    failure(error, env, staged = false, framed = true) {
-      if (!this.faults) throw error;
-      const waits = staged || framed && !!this.frames.at(-1)?.staged || this.stagedContext > 0;
-      this.faults.push({ message: error.message, document: env.document, at: undefined, waits, error });
-    }
-
-    /**
-     * The value of a capture: a bound name, a capture of the rule, or the
-     * node of the rule for `$`.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    capture(node, env) {
-      const name = node.capture;
-      if (name === "") return env.node ?? [{ kind: "node", bag: () => openBag() }];
-      if (env.names?.has(name)) {
-        const value = /** @type {Value} */ (env.names.get(name));
-        if (this.stagedValues.has(value)) this.noteStaged();
-        return value;
-      }
-      const captured = env.captures?.(name);
-      if (captured) return captured;
-      return [{ kind: "node", bag: () => openBag() }];
-    }
-
-    /**
-     * A list, with its gates and guards: a list whose length a gate or a
-     * guard decides has no known items.
-     * @param {any[]} items
-     * @param {Env} env
-     * @returns {Possibility}
-     */
-    list(items, env) {
-      /** @type {Value[] | null} */
-      let out = [];
-      /** @type {Value[]} */
-      const elements = [];
-      for (const item of items) {
-        const gates = this.gatesHold(item.gates);
-        if (gates === false) continue;
-        const guarded = item.guard ? this.tracked(() => {
-          const value = this.evaluate(item.guard, env);
-          this.truthPosition(value, item.guard, env, "guard");
-          return truthValue(value);
-        }) : { value: true, staged: false };
-        const guard = guarded.value;
-        if (guard === false) continue;
-        const conditional = guard === undefined || gates === WAITS;
-        const scope = item.guard ? refinedEnv(env, testFacts(item.guard, true)) : env;
-        const value = this.inContext(gates === WAITS || guarded.staged, () => this.evaluate(item.value, scope));
-        if (item.kind === "splat") {
-          const inner = value.length === 1 && value[0].kind === "list" ? value[0] : null;
-          if (inner?.items && !conditional && out) for (const each of inner.items) out.push(each);
-          else out = null;
-          if (!inner) elements.push(unknown("element"));
-          else if (!inner.items) elements.push(inner.element);
-          else if (inner.items.length) elements.push(merge(inner.items));
-          continue;
-        }
-        if (conditional) out = null;
-        else out?.push(value);
-        elements.push(value);
-      }
-      return { kind: "list", items: out, element: elements.length ? merge(elements) : unknown("element") };
-    }
-
-    /**
-     * The type of a comparison or a sum. Closed operands take the runtime
-     * operators (exact), so this path gives the type alone.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    comparison(node, env) {
-      if (node.op === "≅" || node.op === "≇") return truthOf(undefined);
-      const left = this.evaluate(node.left, env);
-      const right = this.evaluate(node.right, env);
-      if (COMPARED.has(node.op) || ["<", "≤", ">", "≥", "+"].includes(node.op)) {
-        const fault = comparisonFault(node.op, kinds(left), kinds(right));
-        if (fault) this.obligation(fault, node, env);
-      }
-      if (node.op !== "+") return truthOf(undefined);
-      // A sum adds the endpoints of the intervals of its operands
-      // (docs/notation.md, "Numbers").
-      const a = rangeOf(left), b = rangeOf(right);
-      return [{ kind: "number", range: a && b ? [a[0] + b[0], a[1] + b[1]] : null }];
-    }
-
-    /**
-     * A union or an intersection of key sets (evaluate.js, setOperation).
-     * The result holds bare keys. A key stands in an intersection only where
-     * it can stand in every operand.
-     * @param {"union" | "intersection"} operation
-     * @param {any[]} operands
-     * @param {Env} env
-     * @returns {Value}
-     */
-    keySetOperation(operation, operands, env, site = null) {
-      const values = operands.map(operand => this.evaluate(operand, env));
-      this.setOperationFault(operation, values, env, site);
-      const parts = values.map(value => this.bagOfValue(value));
-      const bag = emptyBag();
-      /** @type {Permission} */
-      let level = operation === "union" ? NONE : HELD;
-      for (const part of parts) level = operation === "union" ? higher(level, part.permission) : level < part.permission ? level : part.permission;
-      bag.permission = level;
-      bag.open = operation === "union" ? parts.some(part => part.open) : parts.every(part => part.open);
-      // A set operation gives a key set. Its unlisted keys come from the
-      // open operands, so the loader cannot tell them where it cannot tell
-      // those of an open operand.
-      bag.bare = true;
-      bag.untold = parts.some(untoldKeys);
-      bag.stagedRemainder = parts.some(part => part.open && !!part.stagedRemainder);
-      // An unlisted key of a union stands in the class of some open operand,
-      // and of an intersection in the class of every operand.
-      const classes = parts.filter(part => part.open).map(part => part.names);
-      bag.names = operation === "union" ? (classes.some(names => !names) ? null : (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key)))
-        : (/** @type {string} */ key) => parts.every(part => !part.names || part.names(key));
-      if (operation === "union") {
-        /** @type {Set<string>} */
-        const names = new Set(parts.flatMap(part => [...part.keys.keys()]));
-        for (const key of names) {
-          const present = parts.filter(part => (part.keys.get(key)?.states.length ?? 0) > 0);
-          if (!present.length) continue;
-          const certain = parts.some(part => {
-            const known = part.keys.get(key);
-            return !!known && known.states.length > 0 && !known.absent;
-          });
-          const written = present.flatMap(part => /** @type {StaticKey} */ (part.keys.get(key)).states);
-          bag.keys.set(key, { states: combinedEvidence(parts, key, "union", written), absent: !certain });
-        }
-        return [{ kind: "bag", bag }];
-      }
-      // A key that one operand lists stands in an intersection where every
-      // other operand lists it or can hold it in its remainder, whichever
-      // operand comes first.
-      for (const key of new Set(parts.flatMap(part => [...part.keys.keys()]))) {
-        const each = parts.map(part => part.keys.get(key));
-        const possible = each.every((known, index) => known ? known.states.length > 0 : parts[index].open && (!parts[index].names || /** @type {any} */ (parts[index].names)(key)));
-        if (!possible) continue;
-        const certain = each.every(known => !!known && known.states.length > 0 && !known.absent);
-        const written = each.flatMap(known => known?.states ?? []);
-        bag.keys.set(key, { states: combinedEvidence(parts, key, "intersection", written), absent: !certain });
-      }
-      return [{ kind: "bag", bag }];
-    }
-
-    /**
-     * A difference: of lists where the left operand is a list, else of key
-     * sets (evaluate.js, difference). The right operand removes keys and
-     * supplies none.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    /**
-     * Checks the kinds of the operands of a set operation: key sets and
-     * lists do not unite, and no scalar is an operand, but a list difference
-     * removes items.
-     * @param {"union" | "intersection" | "difference"} operation
-     * @param {Value[]} values
-     * @param {Env} env
-     * @param {any} node the operation, for the place
-     */
-    setOperationFault(operation, values, env, node) {
-      if (!this.faults) return;
-      const all = values.flatMap(value => [...kinds(value)]).filter(kind => kind !== "unknown" && kind !== "pattern");
-      const symbol = operation === "union" ? "∪" : operation === "intersection" ? "∩" : "∖";
-      const listDifference = operation === "difference" && [...kinds(values[0])].every(kind => kind === "list");
-      if (operation !== "difference" && all.includes("list") && all.some(kind => kind === "bag" || kind === "node") ||
-          !listDifference && all.some(kind => SCALAR_KINDS.has(kind))) {
-        this.obligation(`${symbol} requires compatible operands`, node, env);
-      }
-    }
-
-    /**
-     * A difference: of lists where the left operand is a list, else of key
-     * sets. The right operand removes keys and supplies none.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    difference(node, env) {
-      const [leftNode, rightNode] = node.difference;
-      const left = this.evaluate(leftNode, env);
-      const right = this.evaluate(rightNode, env);
-      this.setOperationFault("difference", [left, right], env, node);
-      if (left.length === 1 && left[0].kind === "list") return [{ kind: "list", items: null, element: left[0].element }];
-      const a = this.bagOfValue(left), b = this.bagOfValue(right);
-      const bag = emptyBag();
-      bag.permission = a.permission;
-      bag.open = a.open;
-      // The unlisted keys come from the left operand alone.
-      bag.bare = true;
-      bag.untold = untoldKeys(a);
-      bag.stagedRemainder = a.open && !!a.stagedRemainder;
-      // A key that the right operand surely holds is never in the remainder,
-      // however open the left operand is.
-      const excluded = (/** @type {string} */ key) => {
-        const removal = b.keys.get(key);
-        return !!removal && removal.states.length > 0 && !removal.absent;
-      };
-      bag.names = a.open ? (/** @type {string} */ key) => (!a.names || a.names(key)) && !excluded(key) : a.names;
-      for (const [key, known] of a.keys) {
-        if (!known.states.length) continue;
-        const removal = b.keys.get(key);
-        const removed = !!removal && removal.states.length > 0 && !removal.absent;
-        if (removed) continue;
-        const maybe = (!!removal && removal.states.length > 0) || b.open;
-        bag.keys.set(key, { states: bareStates(known), absent: known.absent || maybe });
-      }
-      return [{ kind: "bag", bag }];
-    }
-
-    /**
-     * The bag that a value gives a splat, a copy or a set operation: a bag, or
-     * the bag of a node. Several possibilities give their union, and any other
-     * value gives an open bag.
-     * @param {Value} value
-     * @returns {StaticBag}
-     */
-    bagOfValue(value) {
-      /** @type {StaticBag[]} */
-      const bags = [];
-      for (const possibility of value) {
-        if (possibility.kind === "bag") bags.push(possibility.bag);
-        else if (possibility.kind === "node") bags.push(possibility.bag());
-        // A value that the loader cannot tell can hold any engine key, except
-        // a parameter, an undefined name or a cycle, which fail elsewhere.
-        else bags.push(openBag(untold(possibility)));
-      }
-      if (bags.length === 1) return bags[0];
-      const out = emptyBag();
-      for (const bag of bags) overlay(out, bag, true);
-      return out;
-    }
-
-    /**
-     * A property of a value (evaluate.js, property): false for an absent key,
-     * true for a bare one, else its payload.
-     * @param {Value} receiver
-     * @param {string} key
-     * @param {"present" | "valued"} [fact] what a test in scope proves about the key
-     * @param {{node: any, env: Env}} [site] the read in check mode, whose presence check runs here
-     * @returns {Value}
-     */
-    property(receiver, key, fact, site) {
-      /** @type {Value[]} */
-      const results = [];
-      for (const possibility of receiver) {
-        // The value and the image of a node are strings: the string
-        // requirement of each node holds them (docs/notation.md, "Emission").
-        if (possibility.kind === "node" && (key === "value" || key === "image")) {
-          results.push([{ kind: "string" }]);
-          continue;
-        }
-        const bag = possibility.kind === "bag" ? possibility.bag : possibility.kind === "node" ? possibility.bag() : null;
-        if (!bag) {
-          results.push(deferred(possibility) ? [possibility] : unknown("no bag"));
-          continue;
-        }
-        // A state that depends on the invocation reads the invocation, and so
-        // does a remainder that depends on it.
-        const known = bag.keys.get(key);
-        if (known ? known.states.some(state => state.staged) : bag.open && bag.stagedRemainder) this.noteStaged();
-        const refined = refinedKey(bag, key, fact);
-        if (site && possibility.kind === "node") this.presence(refined, key, fact, site.node, site.env);
-        results.push(readKey(refined, key));
-      }
-      return merge(results);
-    }
-
-    /**
-     * The presence check of a read of a node's key (docs/engine.md, §10): a
-     * read that needs a payload excludes absence and bare presence. A key
-     * that some route gives a payload fails at the read that a test in scope
-     * leaves with a route where it is absent or bare. A key with no valued
-     * route is a flag, whose read is a truth. A state that the loader cannot
-     * tell takes no part.
-     * @param {StaticBag} bag the bag after the facts of the tests in scope
-     * @param {string} key
-     * @param {"present" | "valued" | undefined} fact
-     * @param {any} node the property read
-     * @param {Env} env
-     */
-    presence(bag, key, fact, node, env) {
-      const known = bag.keys.get(key);
-      if (!known || !known.states.some(state => state.kind === "valued") || known.states.some(state => state.kind === "unknown")) return;
-      const bare = known.states.some(state => state.kind === "bare");
-      if (!bare && !known.absent) return;
-      const read = `'${key} on ${receiverName(node.receiver)}`;
-      this.obligation(fact === "present" && bare ? `the presence test leaves a bare route to the read of ${read}`
-        : known.absent ? `the read of ${read} can reach an absent payload` : `the read of ${read} can reach a bare key`, node, env);
-    }
-
-    /**
-     * A method on a value, as the runtime runs it where the loader knows the
-     * receiver, and by its signature elsewhere.
-     * @param {Value} receiver
-     * @param {any} node
-     * @param {Env} env
-     * @returns {Value}
-     */
-    method(receiver, node, env) {
-      const name = node.method;
-      if (this.faults) this.methodChecks(receiver, node, env);
-      /** @type {Value[]} */
-      const results = [];
-      for (const possibility of receiver) {
-        if (deferred(possibility)) {
-          results.push([possibility]);
-          continue;
-        }
-        if (possibility.kind === "bag" || possibility.kind === "node" && ["keys", "flags", "classes", "select", "has", "has-value", "classify"].includes(name)) {
-          const bag = possibility.kind === "bag" ? possibility.bag : possibility.bag();
-          results.push(this.bagMethod(bag, node, env, possibility.kind === "node"));
-          continue;
-        }
-        if (possibility.kind === "node") {
-          if (name === "present") results.push(truthOf(true));
-          else if (name === "children") results.push([{ kind: "list", items: null, element: [{ kind: "node", bag: () => openBag() }] }]);
-          else if (SPAN_VALUED.has(name)) results.push([{ kind: "span" }]);
-          else if (name === "tokens") results.push([{ kind: "list", items: null, element: [{ kind: "node", bag: () => openBag() }] }]);
-          else results.push(methodKind(name));
-          continue;
-        }
-        if (possibility.kind === "list") {
-          if (name === "present") results.push(truthOf(possibility.items ? possibility.items.length > 0 : undefined));
-          else if (name === "join") results.push([{ kind: "string" }]);
-          else if (name === "union") {
-            const parts = possibility.items ?? [possibility.element];
-            const bags = parts.map(part => this.bagOfValue(part));
-            const bag = emptyBag();
-            bag.open = !possibility.items || bags.some(part => part.open);
-            bag.bare = true;
-            bag.untold = bags.some(untoldKeys);
-            bag.stagedRemainder = bags.some(part => part.open && !!part.stagedRemainder);
-            const classes = bags.filter(part => part.open).map(part => part.names);
-            // Each element of the list has the element type, so the union
-            // keeps the name class of its open elements.
-            bag.names = classes.some(names => !names) ? null : (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key));
-            for (const part of bags) bag.permission = higher(bag.permission, part.permission);
-            for (const key of new Set(bags.flatMap(part => [...part.keys.keys()]))) {
-              const written = bags.flatMap(part => part.keys.get(key)?.states ?? []);
-              if (written.length) bag.keys.set(key, { states: combinedEvidence(bags, key, "union", written), absent: true });
-            }
-            results.push([{ kind: "bag", bag }]);
-          } else results.push(methodKind(name));
-          continue;
-        }
-        if (possibility.kind === "string" && name === "split") {
-          results.push([{ kind: "list", items: null, element: [{ kind: "string" }] }]);
-          continue;
-        }
-        // A span and a forest come from nodes and the input, so their keys are
-        // those that nodes give.
-        if ((possibility.kind === "span" || possibility.kind === "forest") && BAG_METHODS.has(name)) {
-          results.push([{ kind: "bag", bag: openBag(NONE, KEY_SET_METHODS.has(name), viewNames(name)) }]);
-          continue;
-        }
-        // A cap maps each endpoint of the interval to its minimum with the cap.
-        if (possibility.kind === "number" && name === "at-most") {
-          const cap = Number(node.args?.[0]?.integer);
-          const range = rangeOf([possibility]);
-          results.push([{ kind: "number", range: range && Number.isFinite(cap) ? [Math.min(range[0], cap), Math.min(range[1], cap)] : range }]);
-          continue;
-        }
-        if (possibility.kind === "string" && name === "ngrams") {
-          results.push([{ kind: "list", items: null, element: [{ kind: "string" }] }]);
-          continue;
-        }
-        results.push(methodKind(name));
-      }
-      return merge(results);
-    }
-
-    /**
-     * The checks of a method in check mode (docs/engine.md, "Method
-     * signatures"): each possible kind of its receiver and of its first
-     * argument must fit the signature. A split delimiter that the text writes
-     * as a string or a constant must not be empty, and one that reads the
-     * invocation waits for it. A predicate gets the checks of its body on an
-     * element of its receiver. A classifier receiver gets the checks of its
-     * table.
-     * @param {Value} receiver
-     * @param {any} node
-     * @param {Env} env
-     */
-    methodChecks(receiver, node, env) {
-      const name = node.method;
-      /** @param {string} kind @param {any[]} allowed */
-      const fits = (kind, allowed) => (CLOSED_KINDS.get(kind) ?? []).some(each => allowed.includes(each));
-      const receivers = methodReceivers(name);
-      if (receivers && [...kinds(receiver)].some(kind => kind !== "unknown" && CLOSED_KINDS.has(kind) && !fits(kind, receivers))) {
-        this.obligation("a method has the wrong receiver or arguments", node, env);
-      }
-      if (name === "present" && receiver.length && receiver.every(possibility => possibility.kind === "span")) this.obligation("a span has no .present method", node, env);
-      const args = node.args ?? [];
-      const written = args[0];
-      // An argument that is an expression gets its checks, and the first one
-      // its kind.
-      /** @type {{value: Value, staged: boolean} | null} */
-      let first = null;
-      args.forEach((/** @type {any} */ arg, /** @type {number} */ index) => {
-        if (!arg || typeof arg !== "object" || arg.key !== undefined || arg.body !== undefined || arg.pattern !== undefined) return;
-        const outcome = this.tracked(() => this.evaluate(arg, env));
-        if (index === 0) first = outcome;
-      });
-      const argumentType = methodArgument(name);
-      if (first && argumentType && [.../** @type {any} */ (kinds(/** @type {any} */ (first).value))].some(kind => kind !== "unknown" && CLOSED_KINDS.has(kind) && !(CLOSED_KINDS.get(kind) ?? []).includes(argumentType))) {
-        this.obligation("a method has the wrong receiver or arguments", written?.at ? written : node, env);
-      }
-      // The written form of a delimiter decides its use (docs/notation.md,
-      // ".split"): a string or a constant is checked by its exact string.
-      if (name === "split" && first && (written.string !== undefined || written.const !== undefined)) {
-        const value = /** @type {any} */ (first).value;
-        const exact = value.length === 1 && value[0].kind === "string" && typeof value[0].value === "string" ? value[0].value : undefined;
-        if (exact === "") this.obligation("a split delimiter cannot be empty", written.at ? written : node, env);
-        else if (exact === undefined && /** @type {any} */ (first).staged) this.pending(written, env);
-      }
-      if ((name === "any" || name === "all") && written && typeof written === "object" && written.key === undefined) {
-        const predicate = this.evaluate(written, env);
-        for (const possibility of receiver) {
-          const element = possibility.kind === "list" ? possibility.element : possibility.kind === "forest" ? [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }] : null;
-          if (element) this.applyFunction(predicate, element);
-        }
-      }
-      if (name === "classify" && this.classifierCheck) this.classifierCheck(node.receiver, receiver, env, node);
-    }
-
-    /**
-     * A method on a bag (evaluate.js, bagMethod).
-     * @param {StaticBag} bag
-     * @param {any} node
-     * @param {Env} env
-     * @param {boolean} ofNode whether the bag is that of a node, whose keys a node gives
-     * @returns {Value}
-     */
-    bagMethod(bag, node, env, ofNode) {
-      const name = node.method;
-      if (name === "has" || name === "has-value") {
-        const key = node.args?.[0]?.key;
-        const known = bag.keys.get(key);
-        if (known?.states.some(state => state.staged)) this.noteStaged();
-        if (!known) return truthOf(bag.open ? undefined : false);
-        if (!known.states.length) return truthOf(false);
-        const holds = name === "has" ? known.states.map(() => true) : known.states.map(state => state.kind === "valued" ? true : state.kind === "bare" ? false : undefined);
-        if (!known.absent && holds.every(answer => answer === true)) return truthOf(true);
-        if (holds.every(answer => answer === false)) return truthOf(false);
-        return truthOf(undefined);
-      }
-      if (name === "overlaps") return truthOf(undefined);
-      /** @param {(key: string) => boolean} keep @returns {Value} */
-      const keySet = keep => {
-        const out = emptyBag();
-        out.open = bag.open;
-        out.permission = ofNode ? NONE : bag.permission;
-        out.bare = true;
-        out.untold = untoldKeys(bag);
-        out.stagedRemainder = bag.open && !!bag.stagedRemainder;
-        out.names = bag.names ? (/** @type {string} */ key) => keep(key) && /** @type {any} */ (bag.names)(key) : keep;
-        for (const [key, known] of bag.keys) {
-          if (!known.states.length || !keep(key)) continue;
-          out.keys.set(key, { states: bareStates(known), absent: known.absent });
-        }
-        return [{ kind: "bag", bag: out }];
-      };
-      if (name === "keys") return keySet(() => true);
-      if (name === "flags") return keySet(key => /^[A-Z_]/.test(key));
-      if (name === "classes") return keySet(key => CLASS_KEY.test(key));
-      if (name === "select") {
-        const mask = this.bagOfValue(this.evaluate(node.args[0], env));
-        const out = emptyBag();
-        out.open = bag.open && mask.open;
-        out.permission = ofNode ? NONE : bag.permission;
-        out.bare = bag.bare;
-        out.untold = bag.untold;
-        out.stagedRemainder = bag.stagedRemainder;
-        out.names = bag.names;
-        for (const [key, known] of bag.keys) {
-          const allowed = mask.keys.get(key);
-          if (!known.states.length || (!allowed?.states.length && !mask.open)) continue;
-          const certain = !!allowed && allowed.states.length > 0 && !allowed.absent;
-          out.keys.set(key, { states: known.states, absent: known.absent || !certain });
-        }
-        // A key that a closed mask lists and the receiver leaves to its
-        // remainder takes the state of that remainder, key by key, so that
-        // its evidence stays its own.
-        if (bag.open && !mask.open) {
-          const source = { ...bag, permission: out.permission };
-          for (const [key, allowed] of mask.keys) {
-            if (bag.keys.has(key) || !allowed.states.length) continue;
-            const known = remainderKey(source, key);
-            if (known.states.length) out.keys.set(key, { states: known.states, absent: true });
-          }
-        }
-        return [{ kind: "bag", bag: out }];
-      }
-      if (name === "classify") {
-        // A classification gives some of the classes of the table, bare.
-        const out = emptyBag();
-        out.open = bag.open;
-        out.bare = true;
-        out.names = bag.names;
-        out.permission = ofNode ? NONE : bag.permission;
-        for (const [key, known] of bag.keys) {
-          if (!known.states.length) continue;
-          out.keys.set(key, { states: [{ kind: "bare", document: env.document, at: node.at, via: env.via }], absent: true });
-        }
-        return [{ kind: "bag", bag: out }];
-      }
-      return methodKind(name);
-    }
-
-    /**
-     * The static reading of a bag constructor, in written order: writes,
-     * bare entries, copies, splats and deletions. A gate makes an entry
-     * conditional, and so does a guard whose truth the loader cannot tell. A
-     * guard that is false drops its entry. The bag also records the keys that
-     * it can supply before gates and deletions, and whether it can hold an
-     * engine membership that no node gives (docs/notation.md, "Rule bags").
-     * @param {any[]} entries
-     * @param {Env} env
-     * @param {StaticBag} [start] the bag that the entries apply to
-     * @returns {StaticBag}
-     */
-    bag(entries, env, start = emptyBag()) {
-      const bag = start;
-      for (const entry of entries) {
-        // The gates of an entry hold, fail, or wait for the invocation.
-        const gates = this.gatesHold(entry.gates);
-        if (gates === false) continue;
-        // A guard is a truth position, and what it proves holds in its entry.
-        const guarded = entry.guard ? this.isolated(() => {
-          const value = this.evaluate(entry.guard, env);
-          this.truthPosition(value, entry.guard, env, "guard");
-          return truthValue(value);
-        }) : { value: /** @type {boolean | undefined} */ (true), staged: false };
-        const guard = guarded.value;
-        const conditional = guard !== true || gates === WAITS;
-        // An entry under a gate, or under a guard that reads the invocation,
-        // writes states that depend on the invocation, and the checks of
-        // its operands wait for it.
-        const staged = gates === WAITS || guarded.staged;
-        const scope = entry.guard ? refinedEnv(env, testFacts(entry.guard, true)) : env;
-        if (staged) this.stagedContext++;
-        try {
-          this.entry(bag, entry, scope, guard, conditional, staged);
-        } finally {
-          if (staged) this.stagedContext--;
-        }
-      }
-      return bag;
-    }
-
-    /**
-     * One entry of a bag constructor, in written order.
-     * @param {StaticBag} bag
-     * @param {any} entry
-     * @param {Env} env
-     * @param {boolean | undefined} guard
-     * @param {boolean} conditional
-     * @param {boolean} staged whether the entry depends on the invocation
-     */
-    entry(bag, entry, env, guard, conditional, staged) {
-      const at = entry.at;
-      const document = env.document;
-      const via = env.via;
-      // The states of a copy or a splat whose source reads the invocation
-      // depend on it too.
-      /** @param {KeyState[]} states @returns {KeyState[]} */
-      const mark = states => staged ? states.map(state => ({ ...state, staged: true })) : states;
-      {
-        if (entry.kind === "write") {
-          /** @type {Value | null} */
-          let payload = null;
-          let payloadStaged = false;
-          // A payload keeps whether it reads the invocation. Its checks run
-          // here, in check mode, and not where a later read forces it.
-          const read = (/** @type {boolean} */ checked = false) => {
-            if (payload) {
-              if (payloadStaged) this.noteStaged();
-              return payload;
-            }
-            const faults = this.faults;
-            if (!checked) this.faults = null;
-            try {
-              const outcome = this.tracked(() => this.evaluate(entry.value, env));
-              payload = outcome.value;
-              payloadStaged = outcome.staged;
-            } finally {
-              this.faults = faults;
-            }
-            return payload;
-          };
-          if (this.faults) read(true);
-          if (guard === false) return;
-          for (const key of entry.keys) setKey(bag, key, mark([{ kind: "valued", payload: () => read(), document, at, via, entry }]), conditional);
-        } else if (entry.kind === "bare") {
-          if (guard === false) return;
-          // A literal engine name gives no evidence (docs/engine.md, "Static evaluation").
-          setKey(bag, entry.key, mark([{ kind: "bare", document, at, via, entry, ...(entry.key.startsWith("_") ? { unevidenced: true } : {}) }]), conditional);
-        } else if (entry.kind === "copy") {
-          const read = this.isolated(() => this.evaluate(entry.source, env));
-          const source = this.bagOfValue(read.value);
-          bag.permission = higher(bag.permission, source.permission);
-          if (guard === false) return;
-          if (read.staged) staged = true;
-          // A copy writes the entry of its source where the source has one.
-          const known = source.keys.get(entry.key);
-          const states = known ? known.states.map(state => ({ ...state, entry })) : [];
-          // An unlisted key of an open key set is bare where it stands, and a
-          // permission set gives it no evidence.
-          /** @type {KeyState} */
-          const remainder = source.bare && !source.untold && (!source.names || source.names(entry.key))
-            ? { kind: "bare", document, at, via, entry, ...(entry.key.startsWith("_") && source.permission === HELD ? { unevidenced: true } : {}) }
-            : { kind: "unknown", document, at, via, entry };
-          // A key that the source lists has all its writers there, and the
-          // remainder of an open source holds only the keys that it does not
-          // list.
-          const copied = known ? states : source.open ? [remainder] : [];
-          if (copied.length) setKey(bag, entry.key, mark(copied), conditional || !known || known.absent);
-        } else if (entry.kind === "delete") {
-          if (guard === false) return;
-          if (!conditional) bag.keys.set(entry.key, { states: [], absent: true });
-          else {
-            const known = bag.keys.get(entry.key);
-            if (known) {
-              known.absent = true;
-              // Whether the key stays depends on the invocation.
-              if (staged) known.states = mark(known.states);
-            }
-          }
-        } else if (entry.kind === "splat") {
-          const { value, staged: read } = this.isolated(() => this.evaluate(entry.value, env));
-          if (read) staged = true;
-          if ([...kinds(value)].some(kind => !["unknown", "bag", "node"].includes(kind))) this.obligation("a bag splat needs a bag or node", entry, env);
-          const source = this.bagOfValue(value);
-          if (guard === false) return;
-          const marked = withEntry(source, entry);
-          if (staged) {
-            for (const known of marked.keys.values()) known.states = mark(known.states);
-            if (marked.open) marked.stagedRemainder = true;
-          }
-          overlay(bag, marked, conditional, entry);
-        }
-      }
-    }
-
-    /**
-     * The meaning of an expression or a pattern: each constant, pattern
-     * constant and call of a function replaced by its value, by the version
-     * that each use selects, and each call with its binder bound to the
-     * argument as the call resolves it. A parameter, and a name with no value
-     * here, give UNRESOLVED in their place. A cycle gives UNRESOLVED too,
-     * as the cycle check refuses it.
-     * @param {any} node
-     * @param {Env} env
-     * @returns {any}
-     */
-    meaning(node, env) {
-      if (!node || typeof node !== "object") return node;
-      if (Array.isArray(node)) return node.map(item => this.meaning(item, env));
-      if (node.param !== undefined) return UNRESOLVED;
-      const named = typeof node.const === "string" ? node.const : typeof node.constant === "string" ? node.constant : undefined;
-      if (named !== undefined && named !== "INPUTS") {
-        const found = this.follow(named, env.self);
-        if (!found || found.cyclic || this.active.has(`meaning ${versionKey(found.site)}`)) return UNRESOLVED;
-        this.active.add(`meaning ${versionKey(found.site)}`);
-        try {
-          const resolved = this.meaning(found.value, { self: found.site, document: found.document });
-          // A pattern constant inside a pattern stands for its pattern.
-          return node.constant !== undefined && resolved?.pattern !== undefined ? resolved.pattern : resolved;
-        } finally {
-          this.active.delete(`meaning ${versionKey(found.site)}`);
-        }
-      }
-      if (typeof node.apply === "string") {
-        const body = this.calledBody(node, env);
-        if (!body) return UNRESOLVED;
-        this.active.add(`meaning ${body.key}`);
-        try {
-          return this.meaning(body.body, { self: body.site, document: body.document });
-        } finally {
-          this.active.delete(`meaning ${body.key}`);
-        }
-      }
-      /** @type {any} */
-      const copy = {};
-      for (const [key, value] of Object.entries(node)) copy[key] = key === "at" ? value : this.meaning(value, env);
-      return copy;
-    }
-
-    /**
-     * The body of a call of a function constant, with its binder bound to the
-     * argument as it stands at the call, resolved there. Null where the name
-     * gives no function, or where a walk is inside that version already.
-     * @param {any} call the node that applies the function
-     * @param {Env} env
-     * @param {boolean} [resolveArgument] whether the argument takes its meaning at the call
-     * @returns {{body: any, site: VersionSite, document: string, key: string, fn: any} | null}
-     */
-    calledBody(call, env, resolveArgument = true) {
-      const found = this.follow(call.apply, env.self);
-      if (!found || found.cyclic || found.value?.lambda === undefined) return null;
-      const key = versionKey(found.site);
-      if (this.active.has(`meaning ${key}`)) return null;
-      const written = call.arg ?? call.args?.[0];
-      const argument = resolveArgument ? this.meaning(written, env) : written;
-      const body = found.value.lambda ? bindCapture(found.value.body, found.value.lambda, argument) : found.value.body;
-      return { body, site: found.site, document: found.document, key, fn: found.value };
-    }
-
-    /**
-     * Visits an expression and every definition that it reaches through the
-     * names that it uses, each with the version that holds it. A version is
-     * visited once.
-     * @param {any} root
-     * @param {VersionSite | null} self
-     * @param {(node: any, self: VersionSite | null) => boolean | void} visit returns true to stop the walk
-     * @returns {boolean} whether a visit stopped the walk
-     */
-    reach(root, self, visit) {
-      /** @type {[any, VersionSite | null][]} */
-      const pending = [[root, self]];
-      const seen = new Set();
-      while (pending.length) {
-        const [node, site] = /** @type {[any, VersionSite | null]} */ (pending.pop());
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) pending.push([item, site]);
-          continue;
-        }
-        if (visit(node, site)) return true;
-        for (const field of ["const", "constant", "apply"]) {
-          const name = node[field];
-          if (typeof name !== "string" || name === "INPUTS") continue;
-          const found = this.follow(name, site);
-          if (!found || seen.has(versionKey(found.site))) continue;
-          seen.add(versionKey(found.site));
-          pending.push([found.value, found.site]);
-        }
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push([value, site]);
-      }
-      return false;
-    }
-  }
-
-  /** @type {WeakMap<object, number>} the number of each expression and binding that a supplier query names */
-  const SUPPLY_IDS = new WeakMap();
-  let suppliedIds = 0;
-
-  /** @param {object} object @returns {number} */
-  function supplyId(object) {
-    let id = SUPPLY_IDS.get(object);
-    if (id === undefined) SUPPLY_IDS.set(object, id = ++suppliedIds);
-    return id;
-  }
-
-  /**
-   * The key of a supplier query: its expression and the binding of each name
-   * and of the item, so that a body under another actual is another query.
-   * @param {any} node
-   * @param {SupplyEnv} env
-   * @returns {string}
-   */
-  function supplyKey(node, env) {
-    const names = [...env.names].map(([name, bound]) => `${name}=${supplyId(bound)}`).sort().join(",");
-    return `${supplyId(node)}|${names}|${env.item ? supplyId(env.item) : ""}`;
-  }
-
-  /** @type {WeakMap<object, Map<string, {node: any, env: SupplyEnv}>>} one binding for each expression with its bindings */
-  const SUPPLY_BINDINGS = new WeakMap();
-
-  /**
-   * The binding of an expression in its environment. A name or an item that
-   * the environment binds is that binding, so that a recursion through the
-   * same actual reaches the same query.
-   * @param {any} node
-   * @param {SupplyEnv} env
-   * @returns {{node: any, env: SupplyEnv}}
-   */
-  function bindingOf(node, env) {
-    if (typeof node?.capture === "string" && env.names.has(node.capture)) return /** @type {{node: any, env: SupplyEnv}} */ (env.names.get(node.capture));
-    if (node?.item && env.item) return env.item;
-    if (!node || typeof node !== "object") return { node, env };
-    let known = SUPPLY_BINDINGS.get(node);
-    if (!known) SUPPLY_BINDINGS.set(node, known = new Map());
-    const key = supplyKey(node, env);
-    let bound = known.get(key);
-    if (!bound) known.set(key, bound = { node, env });
-    return bound;
-  }
-
-  /** @type {WeakMap<object, any>} the method of a map applied to its item */
-  const ON_ITEM = new WeakMap();
-
-  /**
-   * A method of a map, with the item as its receiver.
-   * @param {any} by
-   * @returns {any}
-   */
-  function onItem(by) {
-    let node = ON_ITEM.get(by);
-    if (!node) ON_ITEM.set(by, node = { ...by, receiver: { item: true } });
-    return node;
-  }
-
-  /** The meaning of an operand that a parameter supplies, unknown until an instance binds it. */
-  const UNRESOLVED = Object.freeze({ unresolved: true });
-
-  /**
-   * Whether a meaning holds UNRESOLVED anywhere.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function readsUnresolved(node) {
-    if (node === UNRESOLVED) return true;
-    if (!node || typeof node !== "object") return false;
-    return Object.values(node).some(readsUnresolved);
-  }
-
-  /**
-   * A function body with its binder replaced by the argument of a call. An
-   * inner function that binds the same name hides it.
-   * @param {any} node
-   * @param {string} name
-   * @param {any} argument
-   * @returns {any}
-   */
-  function bindCapture(node, name, argument) {
-    if (!node || typeof node !== "object") return node;
-    if (Array.isArray(node)) return node.map(item => bindCapture(item, name, argument));
-    if (node.capture === name && node.expr === undefined) return argument;
-    if (node.lambda === name) return node;
-    /** @type {any} */
-    const copy = {};
-    for (const [key, value] of Object.entries(node)) copy[key] = key === "at" ? value : bindCapture(value, name, argument);
-    return copy;
-  }
-
-  /** @param {string} key @returns {[string, number]} */
-  function splitKey(key) {
-    const at = key.lastIndexOf("@");
-    return [key.slice(0, at), Number(key.slice(at + 1))];
-  }
-
-  /** @param {StaticKey} known @returns {KeyState[]} */
-  function bareStates(known) {
-    const state = known.states[0];
-    // A key whose state depends on the invocation keeps that in the view.
-    const staged = known.states.some(each => each.staged) ? { staged: true } : {};
-    /** @type {KeyState} */
-    const bare = { kind: "bare", document: state?.document, at: state?.at, via: state?.via, entry: state?.entry, ...staged };
-    const lacking = known.states.find(each => each.unevidenced);
-    if (!lacking) return [bare];
-    /** @type {KeyState} */
-    const without = { kind: "bare", document: lacking.document, at: lacking.at, via: lacking.via, entry: lacking.entry, unevidenced: true, ...staged };
-    return known.states.some(each => !each.unevidenced) ? [bare, without] : [without];
-  }
-
-  /**
-   * The evidence that an operand of a set operation can give a key: whether
-   * the key can be absent, present with evidence, or present without it.
-   * An unlisted key takes the remainder of an open operand, which a
-   * permission set holds without evidence.
-   * @param {StaticBag} part
-   * @param {string} key
-   */
-  function evidenceOf(part, key) {
-    const known = part.keys.get(key);
-    if (known) return { absent: known.absent || !known.states.length, without: known.states.some(state => state.unevidenced), with: known.states.some(state => !state.unevidenced) };
-    const stands = part.open && (!part.names || part.names(key));
-    const held = stands && key.startsWith("_") && part.permission !== NONE;
-    return { absent: true, without: held, with: stands && !held };
-  }
-
-  /**
-   * The bare states of a key in a union or an intersection, by edit 2 of
-   * the evidence rules: the result has evidence where a present operand has
-   * it. A union lacks it where one operand lacks it and each other is
-   * absent or lacks it too. An intersection lacks it where every operand
-   * lacks it.
-   * @param {StaticBag[]} parts
-   * @param {string} key
-   * @param {"union" | "intersection"} operation
-   * @param {KeyState[]} written the states that give the places
-   * @returns {KeyState[]}
-   */
-  function combinedEvidence(parts, key, operation, written) {
-    const each = parts.map(part => evidenceOf(part, key));
-    const without = operation === "union" ? each.some((one, index) => one.without && each.every((other, at) => at === index || other.absent || other.without))
-      : each.every(one => one.without);
-    const evidenced = each.some(one => one.with);
-    const place = written[0];
-    /** @type {KeyState[]} */
-    const states = [];
-    const staged = written.some(state => state.staged) ? { staged: true } : {};
-    if (evidenced || !without) states.push({ kind: "bare", document: place?.document, at: place?.at, via: place?.via, entry: place?.entry, ...staged });
-    if (without) {
-      const lacking = written.find(state => state.unevidenced) ?? place;
-      states.push({ kind: "bare", document: lacking?.document, at: lacking?.at, via: lacking?.via, entry: lacking?.entry, unevidenced: true, ...staged });
-    }
-    return states;
-  }
-
-  /**
-   * The shape of a value that a bag stores or a stage publishes (docs/engine.md,
-   * "Static evaluation"): one possibility for each kind. A string and a truth
-   * keep their kind alone, so that a fixed point over shapes ends. A number
-   * keeps its interval, which stops at 256, past the largest stored number. A
-   * list keeps the shape of its elements, and a bag the shape of each key.
-   * @param {Value} value
-   * @param {number} depth the nesting of bags and lists around the value
-   * @param {ShapeHooks} hooks
-   * @returns {Value}
-   */
-  function valueShape(value, depth, hooks) {
-    /** @type {Map<string, Possibility[]>} */
-    const byKind = new Map();
-    for (const possibility of value) {
-      if (!byKind.has(possibility.kind)) byKind.set(possibility.kind, []);
-      /** @type {Possibility[]} */ (byKind.get(possibility.kind)).push(possibility);
-    }
-    /** @type {Value} */
-    const out = [];
-    for (const kind of [...byKind.keys()].sort()) {
-      const all = /** @type {Possibility[]} */ (byKind.get(kind));
-      if (kind === "string") out.push({ kind: "string" });
-      else if (kind === "truth") out.push({ kind: "truth" });
-      else if (kind === "number") {
-        const range = rangeOf(all);
-        out.push({ kind: "number", range: range ? [Math.min(range[0], 256), range[1] === Infinity ? Infinity : Math.min(range[1], 256)] : null });
-      } else if (kind === "list") {
-        if (depth >= SHAPE_DEPTH) hooks.deep(depth);
-        const elements = all.flatMap(possibility => {
-          const list = /** @type {any} */ (possibility);
-          return list.items ? [...list.items, list.element] : [list.element];
-        });
-        out.push({ kind: "list", items: null, element: valueShape(merge(elements), depth + 1, hooks) });
-      } else if (kind === "bag") {
-        if (depth >= SHAPE_DEPTH) hooks.deep(depth);
-        const bags = all.map(possibility => bagShape(/** @type {any} */ (possibility).bag, depth + 1, hooks));
-        out.push({ kind: "bag", bag: bags.reduce((left, right) => joinShapes(left, right)) });
-      } else if (kind === "pattern") out.push({ kind: "pattern", meaning: null });
-      else if (kind === "node") out.push({ kind: "node", bag: () => openBag() });
-      else if (kind === "span" || kind === "forest") out.push(/** @type {Possibility} */ ({ kind }));
-      else out.push({ kind: "unknown", reason: kind === "unknown" ? /** @type {any} */ (all[0]).reason : kind });
-    }
-    return out.length ? out : unknown("empty");
-  }
-
-  /**
-   * The shape of a bag: each key with one state of each kind, the payload of
-   * its valued state a shape, and its marks of evidence and of a read of the
-   * invocation. The places of its first writers stay for the messages.
-   * @param {StaticBag} bag
-   * @param {number} depth
-   * @param {ShapeHooks} hooks
-   * @returns {StaticBag}
-   */
-  function bagShape(bag, depth, hooks) {
-    const out = { ...bag, keys: new Map() };
-    for (const [key, known] of bag.keys) out.keys.set(key, { states: stateShapes(known.states, depth, hooks), absent: known.absent });
-    return out;
-  }
-
-  /**
-   * The states of a key, one of each kind: a bare state with evidence, one
-   * without, an unknown state, and one valued state whose payload joins the
-   * payloads of all its writers. A state of a kind reads the invocation
-   * where one of its writers does, so the join of shapes only grows.
-   * @param {KeyState[]} states
-   * @param {number} depth
-   * @param {ShapeHooks} hooks
-   * @returns {KeyState[]}
-   */
-  function stateShapes(states, depth, hooks) {
-    /** @type {KeyState[]} */
-    const out = [];
-    /** @type {Value[]} */
-    const payloads = [];
-    /** @type {KeyState | null} */
-    let valued = null;
-    let valuedStaged = false;
-    for (const state of states) {
-      if (state.kind === "valued" && state.payload) {
-        valued ??= state;
-        const read = hooks.force(state.payload);
-        valuedStaged ||= !!state.staged || read.staged;
-        payloads.push(read.value);
-        continue;
-      }
-      const same = out.find(other => other.kind === state.kind && !!other.unevidenced === !!state.unevidenced);
-      if (!same) out.push({ ...state });
-      else if (state.staged) same.staged = true;
-    }
-    if (valued) {
-      const shape = valueShape(merge(payloads), depth, hooks);
-      out.push({ kind: "valued", payload: () => shape, document: valued.document, at: valued.at, via: valued.via, entry: valued.entry, ...(valuedStaged ? { staged: true } : {}) });
-    }
-    return out;
-  }
-
-  /**
-   * The join of two shapes: each key with the states that either gives it.
-   * A key that one side does not list is absent there, or unknown where that
-   * side is open.
-   * @param {StaticBag} left
-   * @param {StaticBag} right
-   * @returns {StaticBag}
-   */
-  function joinShapes(left, right) {
-    const out = emptyBag();
-    out.open = left.open || right.open;
-    out.permission = higher(left.permission, right.permission);
-    out.bare = (!left.open || left.bare) && (!right.open || right.bare);
-    out.untold = !!left.untold || !!right.untold;
-    out.stagedRemainder = !!left.stagedRemainder || !!right.stagedRemainder;
-    out.foreign = !!left.foreign || !!right.foreign;
-    out.staged = !!left.staged && !!right.staged;
-    const classes = [left, right].filter(side => side.open).map(side => side.names);
-    out.names = classes.some(names => !names) ? null : classes.length ? (/** @type {string} */ key) => classes.some(names => /** @type {any} */ (names)(key)) : null;
-    for (const key of new Set([...left.keys.keys(), ...right.keys.keys()])) {
-      const sides = [left, right].map(side => side.keys.get(key) ?? remainderKey(side, key));
-      let states = stateShapes([...sides[0].states, ...sides[1].states], 0, PLAIN_SHAPES);
-      // Where a side that stands only by the invocation leaves the key out,
-      // whether the key can be absent depends on the invocation too.
-      if ([left, right].some((side, index) => side.staged && (sides[index].absent || !sides[index].states.length))) states = states.map(state => ({ ...state, staged: true }));
-      out.keys.set(key, { states, absent: sides.some(side => side.absent || !side.states.length) });
-    }
-    return out;
-  }
-
-  /**
-   * The states that the remainder of a bag gives a key that it does not
-   * list, as a read of the key finds them (readKey).
-   * @param {StaticBag} bag
-   * @param {string} key
-   * @returns {StaticKey}
-   */
-  function remainderKey(bag, key) {
-    if (!bag.open || bag.names && !bag.names(key)) return { states: [], absent: true };
-    const marks = { ...(bag.stagedRemainder ? { staged: true } : {}) };
-    if (bag.bare && !bag.untold && !bag.foreign) {
-      return { states: [{ kind: "bare", document: undefined, at: undefined, ...marks, ...(key.startsWith("_") && bag.permission === HELD ? { unevidenced: true } : {}) }], absent: true };
-    }
-    return { states: [{ kind: "unknown", document: undefined, at: undefined, ...marks }], absent: false };
-  }
-
-  /**
-   * The shape of a token that stands only where the invocation decides, as
-   * under a gate: each of its states depends on the invocation, and so does
-   * its remainder.
-   * @param {StaticBag} shape
-   * @returns {StaticBag}
-   */
-  function stagedShape(shape) {
-    const keys = new Map([...shape.keys].map(([key, known]) => [key, { states: known.states.map(state => ({ ...state, staged: true })), absent: known.absent }]));
-    return { ...shape, keys, staged: true, stagedRemainder: shape.open };
-  }
-
-  /**
-   * A token shape after an output mask (docs/notation.md, "Stage
-   * interfaces"): its two strings, and each key that the mask can hold. A
-   * key that the mask can lack can be absent, and a key whose membership in
-   * the mask depends on the invocation takes that mark.
-   * @param {StaticBag} shape
-   * @param {StaticBag} mask the shape of the final mask
-   * @returns {StaticBag}
-   */
-  function maskedShape(shape, mask) {
-    const out = { ...shape, keys: new Map(), open: shape.open && mask.open, stagedRemainder: shape.open && mask.open && (!!shape.stagedRemainder || !!mask.stagedRemainder) };
-    if (out.open) {
-      const own = shape.names;
-      const allowed = mask.names;
-      out.names = own && allowed ? (/** @type {string} */ key) => own(key) && allowed(key) : own ?? allowed;
-    }
-    for (const key of new Set([...shape.keys.keys(), ...mask.keys.keys()])) {
-      const known = shape.keys.get(key) ?? remainderKey(shape, key);
-      if (key === "value" || key === "image") {
-        if (shape.keys.has(key) || shape.open) out.keys.set(key, known);
-        continue;
-      }
-      const member = mask.keys.get(key) ?? remainderKey(mask, key);
-      if (!member.states.length || !known.states.length) continue;
-      const staged = member.states.some(state => state.staged);
-      out.keys.set(key, { states: staged ? known.states.map(state => ({ ...state, staged: true })) : known.states, absent: known.absent || member.absent });
-    }
-    return out;
-  }
-
-  /**
-   * A token shape after the stage boundary (docs/engine.md, "Static
-   * evaluation"): the entries inside a published payload lose their
-   * evidence, and the top-level memberships of the token keep it.
-   * @param {StaticBag} shape
-   * @returns {StaticBag}
-   */
-  function shapeAtBoundary(shape) {
-    /** @param {Value} value @returns {Value} */
-    const ofValue = value => value.map(possibility => {
-      if (possibility.kind === "list") return { ...possibility, element: ofValue(possibility.element) };
-      if (possibility.kind !== "bag") return possibility;
-      const bag = possibility.bag;
-      const keys = new Map([...bag.keys].map(([key, known]) => [key, {
-        states: known.states.map(state => state.kind === "valued" && state.payload ? { ...state, payload: lazily(state.payload) } : key.startsWith("_") ? { ...state, unevidenced: true } : state),
-        absent: known.absent,
-      }]));
-      return { kind: "bag", bag: { ...bag, keys, permission: bag.open ? HELD : bag.permission } };
-    });
-    /** @param {() => Value} payload */
-    const lazily = payload => {
-      /** @type {Value | null} */
-      let done = null;
-      return () => done ??= ofValue(payload());
-    };
-    const keys = new Map([...shape.keys].map(([key, known]) => [key, {
-      states: known.states.map(state => state.kind === "valued" && state.payload ? { ...state, payload: lazily(state.payload) } : state),
-      absent: known.absent,
-    }]));
-    return { ...shape, keys };
-  }
-
-  /**
-   * How a message names the receiver of a read: its capture or constant, or
-   * the receiver alone.
-   * @param {any} receiver
-   * @returns {string}
-   */
-  function receiverName(receiver) {
-    if (typeof receiver?.capture === "string") return `$${receiver.capture}`;
-    if (typeof receiver?.const === "string") return `$${receiver.const}`;
-    return "its receiver";
-  }
-
-  /**
-   * A copy of a shape that a reader can build on without changing it.
-   * @param {StaticBag} shape
-   * @returns {StaticBag}
-   */
-  function cloneShape(shape) {
-    return { ...shape, keys: new Map([...shape.keys].map(([key, known]) => [key, { states: [...known.states], absent: known.absent }])) };
-  }
-
-  /**
-   * A text that two equal shapes share, for the fixed point: the kinds,
-   * marks and intervals, without the places.
-   * @param {StaticBag} shape
-   * @returns {string}
-   */
-  function shapeSignature(shape) {
-    /** @param {Value} value @returns {string} */
-    const ofValue = value => value.map(possibility => {
-      const any = /** @type {any} */ (possibility);
-      if (any.kind === "number") return `n${any.range ? any.range.join("-") : ""}`;
-      if (any.kind === "list") return `l(${ofValue(any.element)})`;
-      if (any.kind === "bag") return `b(${shapeSignature(any.bag)})`;
-      return any.kind === "unknown" ? `?${any.reason}` : any.kind;
-    }).join("|");
-    const head = `${shape.open ? "o" : ""}${shape.bare ? "b" : ""}${shape.untold ? "t" : ""}${shape.stagedRemainder ? "s" : ""}${shape.foreign ? "f" : ""}${shape.staged ? "g" : ""}${shape.permission}${shape.names ? "n" : ""}`;
-    const keys = [...shape.keys].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, known]) => {
-      const states = known.states.map(state => `${state.kind}${state.staged ? "s" : ""}${state.unevidenced ? "u" : ""}${state.kind === "valued" && state.payload ? `(${ofValue(state.payload())})` : ""}`).sort().join(",");
-      return `${key}${known.absent ? "?" : ""}[${states}]`;
-    });
-    return `${head}{${keys.join(";")}}`;
-  }
-
-  /**
-   * The first stored number of a bag that can pass 255, at any depth of its
-   * lists and bags (docs/notation.md, "Numbers"): its key, its highest
-   * value, the state that writes it and whether a state on its path depends
-   * on the invocation. Null where every number fits.
-   * @param {StaticBag} bag
-   * @returns {{key: string, high: number, state: KeyState, staged: boolean} | null}
-   */
-  function numberFault(bag) {
-    for (const [key, known] of bag.keys) {
-      for (const state of known.states) {
-        if (state.kind !== "valued" || !state.payload) continue;
-        const found = valueNumberFault(state.payload(), key, state);
-        if (found) return { ...found, staged: found.staged || !!state.staged };
-      }
-    }
-    return null;
-  }
-
-  /**
-   * @param {Value} value
-   * @param {string} key
-   * @param {KeyState} state
-   * @returns {{key: string, high: number, state: KeyState, staged: boolean} | null}
-   */
-  function valueNumberFault(value, key, state) {
-    for (const possibility of value) {
-      if (possibility.kind === "number") {
-        const range = rangeOf([possibility]);
-        if (range && range[1] > 255) return { key, high: range[1], state, staged: false };
-      } else if (possibility.kind === "list") {
-        const found = valueNumberFault(possibility.element, key, state);
-        if (found) return found;
-      } else if (possibility.kind === "bag") {
-        const found = numberFault(possibility.bag);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-
-  /** The deepest nesting of stored bags and lists that a shape keeps. */
-  const SHAPE_DEPTH = 8;
-
-  /**
-   * @typedef {{deep: (depth: number) => void, force: (payload: () => Value) => {value: Value, staged: boolean}}} ShapeHooks
-   *   what a shape does where the nesting passes its bound, and how it reads a payload and notes whether that reads the invocation
-   */
-
-  /** @type {ShapeHooks} the hooks of a join of shapes, whose payloads are shapes already */
-  const PLAIN_SHAPES = { deep: () => {}, force: payload => ({ value: payload(), staged: false }) };
-
-  /**
-   * A bag whose key holds what a test in scope proves: present, so not
-   * absent, or valued, so neither absent nor bare.
-   * @param {StaticBag} bag
-   * @param {string} key
-   * @param {"present" | "valued" | undefined} fact
-   * @returns {StaticBag}
-   */
-  function refinedKey(bag, key, fact) {
-    if (!fact) return bag;
-    const known = bag.keys.get(key);
-    if (!known) return bag;
-    const states = fact === "valued" ? known.states.filter(state => state.kind !== "bare") : known.states;
-    const keys = new Map(bag.keys);
-    keys.set(key, { states, absent: false });
-    return { ...bag, keys };
-  }
-
-  /**
-   * The value that a key of a bag gives a property read.
-   * @param {StaticBag} bag
-   * @param {string} key
-   * @returns {Value}
-   */
-  function readKey(bag, key) {
-    const known = bag.keys.get(key);
-    /** @type {Value[]} */
-    const results = [];
-    if (!known) {
-      if (!bag.open || bag.names && !bag.names(key)) return truthOf(false);
-      // A key that a key set, or a first-stage token, does not list is absent
-      // or bare, so its read is a truth.
-      if (bag.bare && !bag.untold && !bag.foreign) return truthOf(undefined);
-      return unknown(bag.foreign ? "foreign" : "open");
-    }
-    if (known.absent || !known.states.length) results.push(truthOf(false));
-    for (const state of known.states) {
-      if (state.kind === "bare") results.push(truthOf(true));
-      else if (state.kind === "valued" && state.payload) results.push(state.payload());
-      else results.push(unknown("unknown entry"));
-    }
-    return merge(results);
-  }
-
-  /**
-   * A bag whose states record the use of a constant that leads to them.
-   * @param {StaticBag} bag
-   * @param {Place} via
-   * @returns {StaticBag}
-   */
-  function withVia(bag, via) {
-    // The outermost use names the place: each use that leads to the bag
-    // replaces the place of the uses inside it.
-    const keys = new Map([...bag.keys].map(([key, known]) => [key, { states: known.states.map(state => ({ ...state, via })), absent: known.absent }]));
-    return { ...bag, keys };
-  }
-
-  /**
-   * A copy of a bag whose states name the splat entry that brings them.
-   * @param {StaticBag} bag
-   * @param {any} entry
-   * @returns {StaticBag}
-   */
-  function withEntry(bag, entry) {
-    const keys = new Map([...bag.keys].map(([key, known]) => [key, { states: known.states.map(state => ({ ...state, entry })), absent: known.absent }]));
-    return { ...bag, keys };
-  }
-
-  /**
-   * Sets the states of a key, in written order. A conditional entry keeps
-   * the earlier states beside the new ones.
-   * @param {StaticBag} bag
-   * @param {string} key
-   * @param {KeyState[]} states
-   * @param {boolean} conditional
-   */
-  function setKey(bag, key, states, conditional) {
-    const earlier = bag.keys.get(key);
-    if (!conditional) {
-      bag.keys.set(key, { states, absent: false });
-      return;
-    }
-    const before = earlier?.states ?? (bag.open ? [{ kind: /** @type {const} */ ("unknown"), document: undefined, at: undefined }] : []);
-    bag.keys.set(key, { states: [...before, ...states], absent: earlier ? earlier.absent || !earlier.states.length : true });
-  }
-
-  /**
-   * Applies a splat of a source bag in written order: each key that the
-   * source holds replaces the earlier states, and a key that the source can
-   * leave out keeps them too.
-   * @param {StaticBag} bag
-   * @param {StaticBag} source
-   * @param {boolean} conditional
-   * @param {any} [entry] the splat that applies the source, which the states of its remainder name
-   */
-  function overlay(bag, source, conditional, entry = undefined) {
-    bag.permission = higher(bag.permission, source.permission);
-    for (const [key, known] of source.keys) {
-      if (!known.states.length) {
-        // A key that the source records as absent leaves the earlier states.
-        continue;
-      }
-      const keep = conditional || known.absent;
-      if (!keep) bag.keys.set(key, { states: [...known.states], absent: false });
-      else {
-        const earlier = bag.keys.get(key);
-        bag.keys.set(key, {
-          states: [...earlier?.states ?? (bag.open ? [{ kind: "unknown", document: undefined, at: undefined }] : []), ...known.states],
-          absent: earlier ? earlier.absent || !earlier.states.length : true,
-        });
-      }
-    }
-    if (source.open) {
-      // A key that the source does not list can take any state from it, or
-      // presence alone where the source is a key set.
-      for (const [key, known] of bag.keys) {
-        if (source.keys.has(key) || source.names && !source.names(key)) continue;
-        const lacking = key.startsWith("_") && source.permission === HELD;
-        const marks = { ...(entry ? { entry } : {}), ...(source.stagedRemainder ? { staged: true } : {}) };
-        known.states.push(source.bare && !source.untold ? { kind: "bare", document: undefined, at: undefined, ...marks, ...(lacking ? { unevidenced: true } : {}) }
-          : { kind: "unknown", document: undefined, at: undefined, ...marks });
-      }
-      // The keys that the bag does not list come from its own remainder,
-      // where it was open, or from that of the source.
-      const before = bag.names;
-      const after = source.names;
-      bag.names = !after || bag.open && !before ? null : bag.open && before ? (/** @type {string} */ key) => before(key) || after(key) : after;
-      bag.untold = bag.open && !!bag.untold || !!source.untold;
-      bag.stagedRemainder = bag.open && !!bag.stagedRemainder || !!source.stagedRemainder;
-      bag.bare = (bag.open ? bag.bare : true) && source.bare;
-      bag.open = true;
-    }
-  }
-
-  /**
-   * The place that a diagnostic gives a state: the use of a constant that
-   * leads to it, or else the place that writes it.
-   * @param {KeyState} state
-   * @returns {Place}
-   */
-  function placeOf(state) {
-    return state.via ?? { document: state.document, at: state.at };
-  }
-
   // ---- format50/oracle.js
   // A test mode of the format 50 stage. After the choice of a parse, it
   // checks the chosen tree against the written format 50 records, on the real
@@ -38047,7 +35072,6 @@
   // undecided check carries a typed reason. A thrown error on a condition or
   // a test is a disagreement, unless it carries a reason. It runs only where
   // a test sets hooks.oracle50.
-
 
 
 
@@ -38467,23 +35491,38 @@
    * @returns {boolean}
    */
   function holdsRecognizerForm(node, context) {
-    return staticEvaluator(context.data).reach(node, null, (/** @type {any} */ current) =>
+    return reaches(node, context.data.constants ?? new Map(), (/** @type {any} */ current) =>
       RECOGNIZER_METHODS.has(current.method) || current.op === "≅" || current.op === "≇");
   }
 
-  /** @type {WeakMap<any, StaticEvaluator>} the static evaluator of the constants of each stage */
-  const staticEvaluators = new WeakMap();
-
   /**
-   * The static evaluator of the constants of a stage, the one reader of their
-   * names.
-   * @param {any} data the data of the stage
+   * Whether an expression, or a version of a constant that it names, holds a
+   * node that a test admits. The walk follows every version of each name.
+   * @param {any} root
+   * @param {Map<string, {record: any}[]>} constants
+   * @param {(node: any) => boolean} visit
+   * @returns {boolean}
    */
-  function staticEvaluator(data) {
-    const constants = data.constants ?? new Map();
-    let evaluator = staticEvaluators.get(constants);
-    if (!evaluator) staticEvaluators.set(constants, evaluator = new StaticEvaluator(constants));
-    return evaluator;
+  function reaches(root, constants, visit) {
+    const pending = [root];
+    const seen = new Set();
+    while (pending.length) {
+      const node = pending.pop();
+      if (!node || typeof node !== "object") continue;
+      if (Array.isArray(node)) {
+        for (const item of node) pending.push(item);
+        continue;
+      }
+      if (visit(node)) return true;
+      for (const field of ["const", "constant", "apply"]) {
+        const name = node[field];
+        if (typeof name !== "string" || name === "INPUTS" || seen.has(name)) continue;
+        seen.add(name);
+        for (const version of constants.get(name) ?? []) pending.push(version.record.value);
+      }
+      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+    }
+    return false;
   }
 
   /**
@@ -39597,7 +36636,6 @@
 
 
 
-
   /**
    * The ranker of a chart, configured as the format 49 stage configures it.
    * @param {any} chart
@@ -39774,18 +36812,10 @@
       this.staged = [];
       /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */
       this.placeholders = new Map();
-      /** @type {Map<string, GencmuError>} the refusal of a recognizer read of each constant, where its value can have no literal */
-      this.constantReads = new Map();
       /** @type {any[] | undefined} the %features directives, with their documents */
       this.featureDeclarations = undefined;
-      /** @type {import("./static.js").StaticEvaluator | undefined} the static evaluator of the stitched stage */
-      this.staticEvaluator = undefined;
-      /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
-      this.specializedChecks = [];
-      /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null, interface: import("./static.js").StaticBag | null}>} the answers of each interface and gate vector */
+      /** @type {Map<string, {failure: GencmuError | null, mask: Set<string> | null, constants?: any}>} the specialization of each input interface and gate vector */
       this.specializations = new Map();
-      /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
-      this.interfaceOf = null;
       /** @type {Map<string, {shown: string, document?: string, at?: any}>} each early read of a value, by its name */
       this.reads50 = new Map();
       /** @type {Map<string, string>} each supplier of a value status, by its name */
@@ -39951,6 +36981,7 @@
         if (conditions?.length) {
           try {
             const data = this.stageData(tokens, sourceText, { features, inputKeys });
+            data.evaluator.deciding = true;
             const scope = { node: new Span(data, 0, tokens.length), items: [], names: new Map(), document };
             holds = conditions.every((/** @type {any} */ condition) => data.evaluator.truth(condition, scope));
           } catch (error) {
@@ -39973,36 +37004,56 @@
     }
 
     /**
-     * The static answers of one invocation (docs/engine.md, "Static
-     * evaluation"): the static evaluator with the exact permissions and gates,
-     * and the first failure of the checks that wait for them. The stage keeps
-     * them by the interface and the gates, so another batch with the same
-     * names reuses them.
+     * The specialization of one invocation (docs/engine.md, "Specialization"):
+     * the final roles of the stage, evaluated with the features and the
+     * permission set of the invocation. The defaults are a function, and the
+     * output mask is a key set, whose keys and the two strings the stage
+     * publishes. A failure fails the stage before recognition, even on empty
+     * input. The answers depend only on the features and the input keys, so
+     * another invocation with the same ones reuses them.
      * @param {any} data
      */
     specialize(data) {
-      const key = JSON.stringify([[...data.inputKeys].sort(compareCodePoints), [...data.features].sort(compareCodePoints),
-        data.inputInterface ? shapeSignature(data.inputInterface) : null]);
+      const key = JSON.stringify([[...data.inputKeys].sort(compareCodePoints), [...data.features].sort(compareCodePoints)]);
       let special = this.specializations.get(key);
       if (!special) {
-        const inputs = keySet(data.inputKeys);
-        const evaluator = this.staticEvaluator?.specialized({ features: new Set(data.features), inputs: () => inputs, interface: data.inputInterface ?? null });
         /** @type {GencmuError | null} */
         let failure = null;
-        for (const check of evaluator ? this.specializedChecks : []) {
-          failure = check(/** @type {import("./static.js").StaticEvaluator} */ (evaluator))[0] ?? null;
-          if (failure) break;
+        /** @type {Set<string> | null} */
+        let mask = null;
+        try {
+          this.defaultsRole(data);
+          if (this.publishes) mask = this.maskKeys(data);
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          failure = error;
         }
-        // The keys of the effective mask, which the checks of the stage
-        // validated at load or here, before recognition.
-        // The interface that the tokens of this invocation give the next
-        // stage (docs/engine.md, §10).
-        const done = failure || !this.publishes || !evaluator;
-        special = { evaluator, failure, mask: done ? null : this.maskKeys(/** @type {any} */ (evaluator)),
-          interface: done || !this.interfaceOf ? null : this.interfaceOf(/** @type {any} */ (evaluator)) };
+        special = { failure, mask };
         this.specializations.set(key, special);
       }
       return special;
+    }
+
+    /**
+     * The written place of the final version of a constant.
+     * @param {string} name
+     * @returns {{document?: string, line?: number, column?: number}}
+     */
+    finalPlace(name) {
+      const version = this.constants.get(name)?.at(-1);
+      const at = version?.record.at;
+      return { ...(version?.document ? { document: version.document } : {}), ...(at ? { line: at[0], column: at[1] } : {}) };
+    }
+
+    /**
+     * Checks the role of the final version of $DEFAULTS: a function of a node.
+     * Its result is checked where the stage applies it.
+     * @param {any} data
+     */
+    defaultsRole(data) {
+      if (!this.constants.has("DEFAULTS")) return;
+      const value = data.evaluator.constantReference("DEFAULTS", null, { items: [], names: new Map() });
+      if (!(value instanceof Fn)) throw new GencmuError("grammar", "$DEFAULTS must be a function of a node", this.finalPlace("DEFAULTS"));
     }
 
     /**
@@ -40010,7 +37061,7 @@
      * truth for these features and this input interface, and each constant
      * version that waits replaced by its exact value.
      * @param {any} data
-     * @param {{evaluator: import("./static.js").StaticEvaluator | undefined}} special the static answers of the invocation
+     * @param {any} special the specialization of the invocation
      */
     grammarFor(data, special) {
       // Each constant version that the recognizer reads has its value in
@@ -40089,7 +37140,7 @@
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
      * @param {any} unicode
-     * @param {{features: Set<string>, inputKeys: Set<string>, inputInterface?: import("./static.js").StaticBag | null, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
      */
     run(tokens, sourceText, unicode, options) {
       /** @type {any} */
@@ -40114,10 +37165,11 @@
             return special;
           });
           data.mask = special.mask;
-          report.outputInterface = special.interface;
           data.grammar = this.grammarFor(data, special);
           const lowered = classifiersFor(data.grammar.lower(options.features), data);
           lowered.failures50 = data.grammar.failures50 ?? this.failures50;
+          // A read of a constant whose value failed raises that failure.
+          lowered.constantFailures50 = data.grammar.constantFailures50 ?? new Map();
           // The reads of values and the suppliers of their statuses, which a
           // message of a read names (earley.js, nodeValue).
           lowered.reads50 = this.reads50;
@@ -40372,7 +37424,13 @@
           const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document };
           // A reached message needs a string (docs/engine.md, "Messages").
           const written = kind === "errors" ? rule.error : rule.warning;
-          const message = data.evaluator.evaluate(written, scope);
+          data.evaluator.message = true;
+          let message;
+          try {
+            message = data.evaluator.evaluate(written, scope);
+          } finally {
+            data.evaluator.message = false;
+          }
           if (typeof message !== "string") throw evaluationError("a message needs a string", written.at, node.origin.document);
           const diagnostic = { stage: this.name, code, rule: code, span: [...node.span], source: [...node.source], message };
           recordDiagnostic(diagnostic, kind === "errors" && measures ? measures.own(node.span[0], node.span[1]) : ZERO_MEASURE,
@@ -40521,7 +37579,7 @@
       /** @type {any} */
       const data = {
         tokens, sourceText, unicode: options.unicode, features: options.features, constants: this.constants, inputKeys: options.inputKeys,
-        inputInterface: options.inputInterface ?? null, stageName: this.name,
+        stageName: this.name,
         /**
          * @param {any} token
          * @param {any} index
@@ -41032,16 +38090,22 @@
 
     /**
      * The keys of the effective output mask of an invocation: the members of
-     * the final version of $OUTPUTS, by the runtime operators with the exact
-     * gates and permissions, and the two strings. The checks of the stage
-     * validate the mask (check.js, outputs).
-     * @param {import("./static.js").StaticEvaluator} evaluator the static evaluator of the invocation
+     * the final version of $OUTPUTS, which the runtime evaluator computes with
+     * the features and the permission set of the invocation, and the two
+     * strings. The mask is a key set: a valued entry fails at its writer,
+     * whose payload stays dormant.
+     * @param {any} data
      * @returns {Set<string>}
      */
-    maskKeys(evaluator) {
-      const outcome = evaluator.lazyValue({ const: "OUTPUTS" }, { self: null, document: undefined });
-      const value = outcome && "value" in outcome ? outcome.value : null;
-      if (!(value instanceof Bag)) throw new GencmuError("grammar", "$OUTPUTS must be a key set");
+    maskKeys(data) {
+      const value = data.evaluator.constantReference("OUTPUTS", null, { items: [], names: new Map() });
+      if (!(value instanceof Bag)) throw new GencmuError("grammar", "$OUTPUTS must be a key set", this.finalPlace("OUTPUTS"));
+      for (const key of value.keys()) {
+        if (value.entry(key) === BARE) continue;
+        const site = value.winner(key)?.site;
+        throw new GencmuError("grammar", `$OUTPUTS cannot give the key ${key} a value`,
+          { ...(site?.document ? { document: site.document } : this.finalPlace("OUTPUTS")), ...(site?.at ? { line: site.at[0], column: site.at[1] } : {}) });
+      }
       return new Set([...value.keys(), "value", "image"]);
     }
 
@@ -41800,7 +38864,6 @@
       preamble &&= names;
     }
     storeDom?.(dom, "complete");
-    if (emptyDelimiters.length) fail(emptyDelimiters[0], "a split delimiter cannot be empty");
     validateDocumentDefinitions50(dom, configuration);
     validateDocumentDepth50(dom, configuration);
     return dom;
@@ -42878,3354 +39941,20 @@
     }
   }
 
-  // ---- format50/definitions.js
-  // The definitions of a stitched stage as they run, for the static checks
-  // of the loader. A check reads a rule, a template instance, a constant or a
-  // bag from here, and not from the name alone (docs/notation.md, "Stitching
-  // documents" and "Constants", docs/engine.md §2.3).
-  //
-  // - A rule has the alternatives of its last definition or redefinition and
-  //   of each later extension. Each alternative keeps the record that wrote
-  //   it, so it has that record's own clauses.
-  // - An instance has the events of its template and its own edits in source
-  //   order, from the last event that is no extension. Each template event
-  //   puts the arguments of the call in place of its own parameter names.
-  // - The constants of the stage have one static evaluator (static.js), the
-  //   only reader of a constant name, which every check shares.
-
-
-
+  // ---- format50/written.js
+  // The written checks of a stitched stage that the loader runs after it
+  // lowers the stage: the binding of the names of constants, and the form of
+  // the arguments of the templates (docs/engine.md, "Load rules").
 
 
 
   /**
-   * @typedef {import("./versions.js").VersionSite} VersionSite
-   * @typedef {{rule: any, document: string, index: number}} RuleEvent a written rule record and its place in the stage
-   * @typedef {{rule: any, alternative: any, document: string}} Entry an alternative of a definition with the record that wrote it
-   */
-
-  /**
-   * A value with its written places removed and its members in key order,
-   * which identifies a call (docs/engine.md §2.3, "Identity and names").
-   * @param {any} value
-   * @returns {any}
-   */
-  function identity(value) {
-    if (Array.isArray(value)) return value.map(identity);
-    if (!value || typeof value !== "object") return value;
-    return Object.fromEntries(Object.keys(value).filter(key => key !== "at").sort().map(key => [key, identity(value[key])]));
-  }
-
-  /**
-   * The key of the instance that a closed call names.
-   * @param {{call: string, args: any[]}} call
-   */
-  function instanceKey(call) {
-    return JSON.stringify(identity({ call: call.call, args: call.args }));
-  }
-
-  /**
-   * Whether a node holds a parameter.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function holdsParameter(node) {
-    if (!node || typeof node !== "object") return false;
-    if (Array.isArray(node)) return node.some(holdsParameter);
-    if (node.param !== undefined) return true;
-    return Object.entries(node).some(([key, value]) => key !== "at" && holdsParameter(value));
-  }
-
-  /**
-   * A template record with the arguments of a call in place of its
-   * parameters. A parameter in a body takes the body form of its argument,
-   * and a parameter that is itself an argument of a nested call takes the
-   * argument as written, so that the nested call names its own instance.
-   * @param {any} record
-   * @param {string[]} params
-   * @param {any[]} args
-   * @returns {any}
-   */
-  function substituted(record, params, args) {
-    const env = new Map(params.map((param, index) => [param, args[index]]));
-    /** @param {any} arg */
-    const bodyForm = arg => {
-      if (arg.expression) return arg.expression;
-      if (arg.tag !== undefined) return { ref: arg.tag };
-      if (arg.rule !== undefined) return { ref: arg.rule };
-      // A body argument, such as a group or ε, stands for its body.
-      if (arg.body !== undefined) return arg.body;
-      return arg;
-    };
-    /**
-     * @param {any} node
-     * @param {boolean} [slot] whether the node is an argument of a call
-     * @returns {any}
-     */
-    const visit = (node, slot = false) => {
-      if (Array.isArray(node)) return node.map(item => visit(item));
-      if (!node || typeof node !== "object") return node;
-      if (node.param !== undefined && env.has(node.param)) return slot ? env.get(node.param) : bodyForm(env.get(node.param));
-      /** @type {any} */
-      const copy = {};
-      for (const [key, value] of Object.entries(node)) {
-        if (key === "at") copy[key] = value;
-        else if (key === "args" && typeof node.call === "string" && Array.isArray(value)) copy[key] = value.map(arg => visit(arg, true));
-        else copy[key] = visit(value);
-      }
-      return copy;
-    };
-    const copy = visit(record);
-    delete copy.params;
-    return copy;
-  }
-
-  /**
-   * The events that stay: those from the last event that is no extension.
-   * @param {RuleEvent[]} events
-   */
-  function retained(events) {
-    let start = 0;
-    events.forEach((event, index) => {
-      if (event.rule.op !== "extend") start = index;
-    });
-    return events.slice(start);
-  }
-
-  /**
-   * The closed calls of a record, in written order, with no parameter in
-   * their arguments.
-   * @param {any} root
-   * @param {(call: any) => void} visit
-   */
-  function closedCalls(root, visit) {
-    /** @type {any[]} */
-    const pending = [root];
-    while (pending.length) {
-      const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (let index = node.length - 1; index >= 0; index--) pending.push(node[index]);
-        continue;
-      }
-      if (typeof node.call === "string" && Array.isArray(node.args) && !holdsParameter(node.args)) visit(node);
-      const children = Object.entries(node).filter(([key, value]) => key !== "at" && value && typeof value === "object").map(([, value]) => value);
-      for (let index = children.length - 1; index >= 0; index--) pending.push(children[index]);
-    }
-  }
-
-  // The most instances that a discovery reads. The loader rejects an
-  // unbounded instantiation by the rules of finite expansion. A finite one
-  // past this bound is a precise refusal that names the count and the limit
-  // (docs/engine.md, "Static evaluation").
-  const INSTANCE_BOUND = 100000;
-
-  class Definitions {
-    /**
-     * @param {{rule: any, document: string}[]} written the rule records of the stage, in stage order
-     * @param {Map<string, {record: any, document: string}[]>} constants the versions of each constant of the stage
-     * @param {any[]} [directives] the directives of the stage, whose patterns can call templates
-     */
-    constructor(written, constants, directives = []) {
-      this.constants = constants;
-      this.directives = directives;
-      /** @type {StaticEvaluator} the one reader of the constant names of the stage */
-      this.evaluator = new StaticEvaluator(constants);
-      /** @type {Map<string, RuleEvent[]>} the events of each template */
-      this.templates = new Map();
-      /** @type {Map<string, RuleEvent[]>} the definitions of each ordinary rule */
-      this.ordinary = new Map();
-      /** @type {Map<string, string>} the instance that each public name binds at the end of the stage */
-      this.bindings = new Map();
-      /** @type {Map<string, RuleEvent[]>} the own edits of each instance */
-      this.locals = new Map();
-      /** @type {Map<string, any>} the call of each instance key */
-      this.calls = new Map();
-      /** @type {Map<string, Entry[]>} */
-      this.expanded = new Map();
-      /** @type {Map<string, string>} the effective name of each instance, where the recognizer gives it */
-      this.names = new Map();
-      /** @type {string[] | null} */
-      this.discovered = null;
-      /** @type {RuleEvent[]} */
-      this.events = written.map(({ rule, document }, index) => ({ rule, document, index }));
-      /** @type {Map<string, string>} */
-      const current = new Map();
-      for (const event of this.events) {
-        const { rule } = event;
-        if (rule.params) {
-          if (!this.templates.has(rule.name)) this.templates.set(rule.name, []);
-          this.templates.get(rule.name)?.push(event);
-        } else if (rule.args) {
-          const key = this.intern({ call: rule.name, args: rule.args, at: rule.at });
-          if (!this.locals.has(key)) this.locals.set(key, []);
-          this.locals.get(key)?.push(event);
-        } else if (rule.instance) {
-          // A binding takes the name from an ordinary rule or from the
-          // instance that it bound before (docs/engine.md §2.3).
-          current.set(rule.name, this.intern(rule.instance));
-          this.ordinary.delete(rule.name);
-        } else if (current.has(rule.name)) {
-          const key = /** @type {string} */ (current.get(rule.name));
-          if (!this.locals.has(key)) this.locals.set(key, []);
-          this.locals.get(key)?.push(event);
-        } else {
-          if (!this.ordinary.has(rule.name)) this.ordinary.set(rule.name, []);
-          this.ordinary.get(rule.name)?.push(event);
-        }
-      }
-      this.bindings = current;
-      /** @type {Map<string, string>} the public name of each bound instance */
-      this.publicNames = new Map([...current].map(([name, key]) => [key, name]));
-    }
-
-    /**
-     * The key of a closed call, remembering its call.
-     * @param {{call: string, args: any[], at?: any}} call
-     */
-    intern(call) {
-      const key = instanceKey(call);
-      if (!this.calls.has(key)) this.calls.set(key, call);
-      return key;
-    }
-
-    /**
-     * The definition that a body reference names: the instance that a public
-     * name binds, the ordinary rule, or undefined for a name with neither.
-     * @param {string} name
-     * @returns {string | undefined}
-     */
-    idOfName(name) {
-      if (this.bindings.has(name)) return this.bindings.get(name);
-      if (this.ordinary.has(name)) return name;
-      return undefined;
-    }
-
-    /**
-     * The alternatives of a definition as it runs: an ordinary rule by name,
-     * or an instance by key.
-     * @param {string} id
-     * @returns {Entry[]}
-     */
-    entries(id) {
-      if (this.ordinary.has(id)) {
-        return retained(/** @type {RuleEvent[]} */ (this.ordinary.get(id))).flatMap(({ rule, document }) =>
-          (rule.alternatives ?? []).map((/** @type {any} */ alternative) => ({ rule, alternative, document })));
-      }
-      if (this.bindings.has(id)) return this.entries(/** @type {string} */ (this.bindings.get(id)));
-      return this.instance(id);
-    }
-
-    /**
-     * The alternatives of an instance: the events of its template and its own
-     * edits in source order, from the last event that is no extension.
-     * @param {string} key
-     * @returns {Entry[]}
-     */
-    instance(key) {
-      const known = this.expanded.get(key);
-      if (known) return known;
-      const call = this.calls.get(key);
-      const template = call ? this.templates.get(call.call) ?? [] : [];
-      const events = [...template, ...this.locals.get(key) ?? []].sort((a, b) => a.index - b.index);
-      /** @type {Entry[]} */
-      const entries = [];
-      for (const { rule, document } of retained(events)) {
-        const record = rule.params ? substituted(rule, rule.params, call.args) : rule;
-        for (const alternative of record.alternatives ?? []) entries.push({ rule: record, alternative, document });
-      }
-      this.expanded.set(key, entries);
-      return entries;
-    }
-
-    /**
-     * The records of the definitions that run: each retained record of an
-     * ordinary rule, and of each instance with its arguments in place.
-     * @returns {{id: string, records: {rule: any, document: string}[]}[]}
-     */
-    definitions() {
-      /** @type {{id: string, records: {rule: any, document: string}[]}[]} */
-      const out = [];
-      for (const [name, events] of this.ordinary) {
-        out.push({ id: name, records: retained(events).map(({ rule, document }) => ({ rule, document })) });
-      }
-      for (const key of this.instances()) {
-        /** @type {Map<any, {rule: any, document: string}>} */
-        const records = new Map();
-        for (const entry of this.instance(key)) if (!records.has(entry.rule)) records.set(entry.rule, { rule: entry.rule, document: entry.document });
-        out.push({ id: key, records: [...records.values()] });
-      }
-      return out;
-    }
-
-    /**
-     * Every live instance of the stage, in the order of discovery: the closed
-     * calls of the retained definitions, of the bindings and of the edit
-     * heads, then those of each instance found, until none is new.
-     * @returns {string[]}
-     */
-    instances() {
-      if (this.discovered) return this.discovered;
-      /** @type {string[]} */
-      const found = [];
-      const seen = new Set();
-      const bound = hooks.limits50?.instances ?? INSTANCE_BOUND;
-      /** @type {string | undefined} the document of the record whose calls the discovery reads */
-      let document;
-      /** @param {any} call */
-      const add = call => {
-        const key = this.intern(call);
-        if (seen.has(key)) return;
-        if (found.length >= bound) {
-          throw refusal(new GencmuError("grammar", `the format 50 loader stops the discovery of template instances at instance ${found.length + 1}, past its limit of ${bound} instances`,
-            { document, ...(call.at ? { line: call.at[0], column: call.at[1] } : {}) }));
-        }
-        seen.add(key);
-        found.push(key);
-      };
-      // A call in retained syntax makes an instance, also in a template or a
-      // pattern that no rule reads (docs/engine.md §2.3, "Finite expansion").
-      const live = new Set();
-      for (const events of [...this.ordinary.values(), ...this.templates.values()]) for (const event of retained(events)) live.add(event);
-      for (const event of this.events) {
-        const { rule } = event;
-        document = event.document;
-        if (rule.instance) closedCalls(rule.instance, add);
-        else if (rule.args) add({ call: rule.name, args: rule.args, at: rule.at });
-        else if (live.has(event)) closedCalls(rule, add);
-      }
-      for (const versions of this.constants.values()) for (const version of versions) {
-        document = version.document;
-        closedCalls(version.record.value, add);
-      }
-      for (const directive of this.directives) closedCalls(directive, add);
-      for (let cursor = 0; cursor < found.length; cursor++) {
-        const entries = this.instance(found[cursor]);
-        const records = new Map(entries.map(entry => [entry.rule, entry.document]));
-        for (const [record, at] of records) {
-          document = at;
-          closedCalls(record, add);
-        }
-      }
-      this.discovered = found;
-      return found;
-    }
-
-    /**
-     * The live instances of a template.
-     * @param {string} template
-     * @returns {any[]} their calls
-     */
-    instancesOf(template) {
-      return this.instances().map(key => this.calls.get(key)).filter(call => call?.call === template);
-    }
-
-    /**
-     * The name that a diagnostic gives a definition: an ordinary rule's name,
-     * the public name of an instance, or the canonical spelling that the
-     * recognizer gives it.
-     * @param {string} id
-     * @returns {string}
-     */
-    shownName(id) {
-      if (!this.calls.has(id)) return id;
-      return this.publicNames.get(id) ?? this.names.get(id) ?? `${this.calls.get(id).call}(…)`;
-    }
-
-    /**
-     * Takes the effective names of the instances from the recognizer's
-     * expansion. Each instance of the recognizer names the place of its
-     * first call, and that call is a format 50 call of the stage.
-     * @param {any[]} instances the instances of the recognizer's grammar
-     * @param {Map<string, any>} origins the format 50 records by place
-     */
-    nameInstances(instances, origins) {
-      for (const item of instances ?? []) {
-        const at = item.origin?.at;
-        if (!Array.isArray(at)) continue;
-        const call = origins.get(`call:${item.origin.document}#${at[0]}:${at[1]}`);
-        if (call && typeof call.call === "string" && Array.isArray(call.args)) this.names.set(instanceKey(call), item.name ?? item.canonical);
-      }
-    }
-  }
-
-  // ---- format50/check.js
-  // Checks of a stitched format 50 stage that need the whole stage: the
-  // types of truth positions, the constant graph, classifier receivers,
-  // output masks, engine keys and capture scope (docs/notation.md, "Errors before recognition").
-  // A check whose answer depends on the features of a parse returns the
-  // expression, and the stage checks it again before recognition.
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const NODE_METHODS = new Set([
-    "span", "children", "keys", "flags", "classes", "select", "has", "has-value", "tokens", "first-token", "last-token",
-    "tokens-after-first", "onward", "following-tokens", "preceding-tokens", "starts-input", "ends-input", "source-text",
-    "decomposed-source-text", "verbatim-text", "parse", "without-elision", "without-elision-except", "followed-by", "preceded-by",
-  ]);
-
-  /**
-   * The forms that the stage cannot yet run after the choice of a parse, in
-   * the emission lists of a stage (lateForms). The check runs after the stage
-   * builds its grammar, so that the recognizer's own errors come first.
-   * @param {{rule: any, document: string}[]} rules
-   * @param {StaticEvaluator} evaluator the static evaluator of the stage
-   */
-  function lateEmissionForms(rules, evaluator) {
-    for (const { rule, document } of rules) if (!rule.instance) lateForms(rule, document, evaluator);
-  }
-
-  /**
-   * The reads of private ranked captures, which bind only where their option
-   * wins (docs/notation.md, "Ranked choices"). A late expression can read a
-   * private binding where its option wins (docs/engine.md §2.1). So a read
-   * fails only on a route where the capture is absent. Each check runs after
-   * the stage builds its grammar, so that the recognizer's own errors come
-   * first.
-   *
-   * - A term of the rule or of an alternative, and an item of an emission
-   *   list, serve the routes of every option. Each cannot read a capture
-   *   that some option leaves absent, outside a guard of its presence. An
-   *   item of the capture itself stands only where the capture is present.
-   * - A condition applies where one option of each ranked choice declares
-   *   all the private captures whose values it reads. A presence test of a
-   *   capture simplifies to false where its option loses, so it reads no
-   *   value (docs/engine.md §2.1, "Simplify each condition for capture
-   *   presence in every virtual option expansion").
-   * @param {{rule: any, document: string}[]} rules
-   */
-  function rankedPrivateReads(rules) {
-    for (const { rule, document } of rules) {
-      if (rule.instance) continue;
-      /** @type {{alternative: any, owners: Map<string, {options: Map<any, Set<number>>, absent: boolean}>}[]} */
-      const alternatives = (rule.alternatives ?? []).map((/** @type {any} */ alternative) => ({ alternative, owners: rankedOwners(alternative.expr) }));
-      if (!alternatives.some(entry => entry.owners.size)) continue;
-      for (const { alternative, owners } of alternatives) {
-        if (!owners.size) continue;
-        const absent = new Map([...owners].filter(([, owner]) => owner.absent));
-        for (const term of [rule.term, alternative.term]) {
-          const name = unguardedRead(term?.bag ?? [], absent);
-          if (name !== null) throw located(`$${name} is absent from this expansion`, document, readSite(term, [name]) ?? rule.at);
-        }
-        for (const item of rule.emit?.items ?? []) {
-          const name = unguardedRead([{ guard: item.guard, value: item.term }], absent, typeof item.capture === "string" ? [item.capture] : []);
-          if (name !== null) throw located(`$${name} is absent from this expansion`, document, readSite([item.guard, item.term], [name]) ?? item.at ?? rule.at);
-        }
-      }
-      for (const condition of rule.conditions ?? []) {
-        const names = valueReads(condition);
-        const applies = alternatives.some(({ alternative, owners }) => {
-          const declared = new Set([...captureKinds(alternative.expr).keys()]);
-          if ([...names].some(name => !declared.has(name))) return false;
-          return consistentOptions([...names].map(name => owners.get(name)).filter(owner => owner !== undefined));
-        });
-        const anyDeclares = alternatives.some(({ alternative }) => [...names].every(name => captureKinds(alternative.expr).has(name)));
-        if (anyDeclares && !applies) throw located("a condition applies to no alternative", document, rule.at);
-      }
-    }
-  }
-
-  /**
-   * Whether a rule holds an intersection or a difference whose emptiness
-   * needs the value of a constant (validate.js, emptyOperation50).
-   * @param {any} rule
-   */
-  function waitsForConstant(rule) {
-    /** @type {any[]} */
-    const pending = [rule];
-    while (pending.length) {
-      const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push(item);
-        continue;
-      }
-      if (emptyOperation50(node) === "deferred") return true;
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-    }
-    return false;
-  }
-
-  /**
-   * The place of the first read of one of some captures in an expression:
-   * the method or the property that reads it, or the capture itself.
-   * @param {any} root
-   * @param {string[]} names
-   * @returns {any}
-   */
-  function readSite(root, names) {
-    // A stack in preorder: the children of a node go on in reverse.
-    /** @type {any[]} */
-    const pending = [root];
-    while (pending.length) {
-      const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
-      const children = Array.isArray(node) ? node
-        : Object.entries(node).filter(([key, value]) => key !== "at" && value && typeof value === "object").map(([, value]) => value);
-      if (!Array.isArray(node)) {
-        if (names.includes(node.receiver?.capture) && node.at) return node.at;
-        if (names.includes(node.capture) && !node.expr && node.at) return node.at;
-      }
-      for (let index = children.length - 1; index >= 0; index--) pending.push(children[index]);
-    }
-    return undefined;
-  }
-
-  /**
-   * The private captures of a body. Each has, for every ranked choice that
-   * encloses a declaration of it, the options of that choice that declare
-   * it. It is absent on some route where a choice has an option that does
-   * not declare it.
-   * @param {any} body
-   * @returns {Map<string, {options: Map<any, Set<number>>, absent: boolean}>}
-   */
-  function rankedOwners(body) {
-    /** @type {Map<string, {options: Map<any, Set<number>>, absent: boolean}>} */
-    const owners = new Map();
-    const privateNames = rankedOnlyNames(body);
-    /** @type {[any, {group: any, option: number}[]][]} */
-    const pending = [[body, []]];
-    while (pending.length) {
-      const [node, chain] = /** @type {[any, {group: any, option: number}[]]} */ (pending.pop());
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push([item, chain]);
-        continue;
-      }
-      if (chain.length && typeof node.capture === "string" && node.expr && privateNames.has(node.capture)) {
-        let owner = owners.get(node.capture);
-        if (!owner) owners.set(node.capture, owner = { options: new Map(), absent: false });
-        for (const { group, option } of chain) {
-          let options = owner.options.get(group);
-          if (!options) owner.options.set(group, options = new Set());
-          options.add(option);
-        }
-      }
-      if (Array.isArray(node.ranked)) {
-        node.ranked.forEach((/** @type {any} */ option, /** @type {number} */ index) => pending.push([option, [...chain, { group: node, option: index }]]));
-        continue;
-      }
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push([value, chain]);
-    }
-    for (const owner of owners.values()) {
-      owner.absent = [...owner.options].some(([group, options]) => options.size < group.ranked.length);
-    }
-    return owners;
-  }
-
-  /**
-   * Whether one option of each ranked choice declares every one of some
-   * private captures.
-   * @param {{options: Map<any, Set<number>>}[]} owners
-   */
-  function consistentOptions(owners) {
-    /** @type {Map<any, Set<number>>} */
-    const common = new Map();
-    for (const owner of owners) {
-      for (const [group, options] of owner.options) {
-        const known = common.get(group);
-        common.set(group, known ? new Set([...known].filter(option => options.has(option))) : new Set(options));
-      }
-    }
-    return [...common.values()].every(options => options.size > 0);
-  }
-
-  /**
-   * The captures whose values a condition reads: each read of a capture but
-   * a presence test, which is the capture itself or its .present as an
-   * operand of a connective or as the whole condition.
-   * @param {any} condition
-   * @returns {Set<string>}
-   */
-  function valueReads(condition) {
-    /** @type {Set<string>} */
-    const names = new Set();
-    /** @type {[any, boolean, Set<string>][]} */
-    const pending = [[condition, true, new Set()]];
-    while (pending.length) {
-      const [node, truth, bound] = /** @type {[any, boolean, Set<string>]} */ (pending.pop());
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push([item, false, bound]);
-        continue;
-      }
-      if (node.lambda !== undefined) {
-        pending.push([node.body, false, new Set([...bound, node.lambda])]);
-        continue;
-      }
-      const presence = truth && ((typeof node.capture === "string" && !node.expr) || (node.method === "present" && typeof node.receiver?.capture === "string" && !node.receiver.expr));
-      if (presence) continue;
-      if (typeof node.capture === "string" && node.capture !== "" && !node.expr && !bound.has(node.capture)) names.add(node.capture);
-      // The operands of a connective stand in truth positions.
-      if (Array.isArray(node.any) || Array.isArray(node.all)) {
-        for (const part of node.any ?? node.all) pending.push([part, true, bound]);
-        continue;
-      }
-      if (node.not !== undefined) {
-        pending.push([node.not, true, bound]);
-        continue;
-      }
-      for (const [key, value] of Object.entries(node)) {
-        if (key === "at" || !value || typeof value !== "object") continue;
-        pending.push([value, key === "if" || (truth && (key === "then" || key === "else")), bound]);
-      }
-    }
-    return names;
-  }
-
-  /**
-   * The first of some captures that the entries of a bag read where they can
-   * be absent, or null. A read is safe under a guard of its presence. It is
-   * also safe where a capture that is present, by the guard or by the item
-   * that holds the read, stands only in options that declare it too.
-   * @param {any[]} entries
-   * @param {Map<string, {options: Map<any, Set<number>>}>} names the captures that some option leaves absent
-   * @param {string[]} [present] the captures that the holder of the entries requires
-   * @returns {string | null}
-   */
-  function unguardedRead(entries, names, present = []) {
-    for (const entry of entries) {
-      const guarded = [...presenceNames(entry.guard), ...present];
-      for (const name of capturesRead([entry.value, entry.source])) {
-        const owner = names.get(name);
-        if (owner && !guarded.some(other => other === name || impliedPresence(owner, names.get(other)))) return name;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Whether a capture is present wherever another one is: each option that
-   * declares the other declares it too, in each of its choices.
-   * @param {{options: Map<any, Set<number>>}} owner
-   * @param {{options: Map<any, Set<number>>} | undefined} other
-   */
-  function impliedPresence(owner, other) {
-    if (!other) return false;
-    for (const [group, options] of owner.options) {
-      const holder = other.options.get(group);
-      if (!holder || [...holder].some(option => !options.has(option))) return false;
-    }
-    return true;
-  }
-
-  /**
-   * The names whose presence a guard requires: a capture, its .present, or
-   * a conjunction of these.
-   * @param {any} guard
-   * @returns {Set<string>}
-   */
-  function presenceNames(guard) {
-    if (!guard || typeof guard !== "object") return new Set();
-    if (typeof guard.capture === "string" && guard.capture !== "" && !guard.expr) return new Set([guard.capture]);
-    if (guard.method === "present" && typeof guard.receiver?.capture === "string") return new Set([guard.receiver.capture]);
-    if (Array.isArray(guard.all)) return new Set(guard.all.flatMap((/** @type {any} */ part) => [...presenceNames(part)]));
-    return new Set();
-  }
-
-  /**
-   * The capture names that an expression reads, outside the functions that
-   * bind them again.
-   * @param {any} node
-   * @returns {Set<string>}
-   */
-  function capturesRead(node) {
-    /** @type {Set<string>} */
-    const names = new Set();
-    /** @type {[any, Set<string>][]} */
-    const pending = [[node, new Set()]];
-    while (pending.length) {
-      const [current, bound] = /** @type {[any, Set<string>]} */ (pending.pop());
-      if (!current || typeof current !== "object") continue;
-      if (Array.isArray(current)) {
-        for (const item of current) pending.push([item, bound]);
-        continue;
-      }
-      if (current.lambda !== undefined) {
-        pending.push([current.body, new Set([...bound, current.lambda])]);
-        continue;
-      }
-      if (typeof current.capture === "string" && current.capture !== "" && !bound.has(current.capture)) names.add(current.capture);
-      for (const [key, value] of Object.entries(current)) if (key !== "at" && value && typeof value === "object") pending.push([value, bound]);
-    }
-    return names;
-  }
-
-  /**
-   * Each target of a neighbor test in an emission list is reachable, as the
-   * recognizer requires of the targets that it reads (docs/engine.md,
-   * "Definition checks"). A rule target must be reachable through body
-   * references from text or from a query body, and a terminal target must
-   * occur in such a body. The recognizer gives those sets, and the stage
-   * reads the emission lists, which the recognizer does not.
-   * @param {{rule: any, document: string}[]} rules
-   * @param {any} grammar the recognizer's grammar of the stage
-   */
-  function emissionNeighborTargets(rules, grammar) {
-    if (!grammar?.rules) return;
-    // The recognizer builds its reachability only for the atoms that it reads
-    // itself. The roots are text, the query targets of its clauses and the
-    // rules that the query bodies of the emission lists name.
-    const roots = ["text", ...boundaryClauses(grammar).queries.map((/** @type {any} */ query) => query.target)];
-    let atoms = false;
-    for (const { rule } of rules) {
-      /** @type {any[]} */
-      const pending = [(rule.emit?.items ?? []).map((/** @type {any} */ item) => [item.guard, item.term])];
-      while (pending.length) {
-        const node = pending.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) pending.push(item);
-          continue;
-        }
-        if (node.method === "followed-by" || node.method === "preceded-by") atoms = true;
-        if (node.method === "parse") for (const name of bodyReferences(node.args?.[0]?.body)) roots.push(name);
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-      }
-    }
-    if (!atoms) return;
-    const reachable = bodyReach(grammar, roots);
-    for (const { rule, document } of rules) {
-      /** @type {any[]} */
-      const pending = [(rule.emit?.items ?? []).map((/** @type {any} */ item) => [item.guard, item.term])];
-      while (pending.length) {
-        const node = pending.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) pending.push(item);
-          continue;
-        }
-        if (node.method === "followed-by" || node.method === "preceded-by") {
-          for (const target of node.args ?? []) {
-            const name = target.rule ?? target.terminal;
-            if (typeof name !== "string") continue;
-            const known = target.rule !== undefined ? reachable.rules.has(name) : reachable.terminals.has(name);
-            if (!known) throw located(`boundary target ${name} is unreachable`, document, target.at ?? node.at);
-          }
-        }
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-      }
-    }
-  }
-
-  /**
-   * The rules that a query body of format 50 names.
-   * @param {any} body
-   * @returns {string[]}
-   */
-  function bodyReferences(body) {
-    const names = [];
-    /** @type {any[]} */
-    const pending = [body];
-    while (pending.length) {
-      const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push(item);
-        continue;
-      }
-      if (typeof node.ref === "string" && !/^[A-Z_]/.test(node.ref)) names.push(node.ref);
-      if (typeof node.call === "string") names.push(node.call);
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-    }
-    return names;
-  }
-
-  // The methods that the stage asks the recognizer after the choice of a
-  // parse, for the occurrence that the receiver names.
-  const LATE_QUERIES = new Set(["parse", "followed-by", "preceded-by"]);
-
-  /**
-   * The forms that the stage cannot yet run after the choice of a parse,
-   * refused at load in an item of an emission list, which only the stage
-   * evaluates. The recognizer decides the tags of a term, so a term is no
-   * such clause. A view without elision is one such form. A query or a
-   * neighbor test whose receiver can be a leaf or a compound binding is
-   * another, since only an occurrence of a rule has the derivation that the
-   * recognizer reads. A call reads what its function reads, at the call.
-   * @param {any} rule
-   * @param {string} document
-   * @param {StaticEvaluator} evaluator the static evaluator of the stage
-   */
-  function lateForms(rule, document, evaluator) {
-    /** @type {Map<string, Set<string>>} the kinds of node that each capture can bind */
-    const kinds = new Map();
-    for (const alternative of rule.alternatives ?? []) {
-      for (const [name, kind] of captureNodeKinds(alternative.expr)) {
-        if (!kinds.has(name)) kinds.set(name, new Set());
-        /** @type {Set<string>} */ (kinds.get(name)).add(kind);
-      }
-    }
-    /** @type {Set<string>} the versions of functions whose bodies the walk is in */
-    const inlined = new Set();
-    /** @param {any} node @param {any} [site] @param {VersionSite | null} [self] */
-    const visit = (node, site, self = null) => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(item => visit(item, site, self));
-      const at = site ?? node.at;
-      if (node.method === "without-elision" || node.method === "without-elision-except") {
-        throw refused(`the format 50 engine cannot yet read .${node.method} in an emission item, which runs after the choice of a parse`, document, at);
-      }
-      if (LATE_QUERIES.has(node.method)) {
-        let base = node.receiver;
-        while (base?.receiver) base = base.receiver;
-        const bound = typeof base?.capture === "string" && base.capture !== "" ? kinds.get(base.capture) : undefined;
-        if (bound && (bound.has("leaf") || bound.has("compound"))) {
-          throw refused(`the format 50 engine cannot yet run .${node.method} on $${base.capture} in an emission item, since it can bind a ${bound.has("leaf") ? "terminal" : "compound binding"}`, document, at);
-        }
-      }
-      const called = typeof node.apply === "string" ? evaluator.calledBody(node, { self }) : null;
-      if (called && !inlined.has(called.key)) {
-        inlined.add(called.key);
-        visit(called.body, at, called.site);
-        inlined.delete(called.key);
-      }
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") visit(value, site, self);
-    };
-    visit((rule.emit?.items ?? []).map((/** @type {any} */ item) => [item.guard, item.term]));
-  }
-
-  /**
-   * The kind of node that each capture of a body binds: a leaf for a
-   * terminal, a rule for a reference, a call or a splice, a compound binding
-   * for a group, and unknown for a parameter.
-   * @param {any} body
-   * @returns {[string, string][]}
-   */
-  function captureNodeKinds(body) {
-    /** @type {[string, string][]} */
-    const found = [];
-    /** @param {any} expr @returns {string} */
-    const kindOf = expr => {
-      let base = expr;
-      while (base && (base.test !== undefined || base.primary !== undefined)) base = base.test !== undefined ? base.expr : base.primary;
-      if (!base || typeof base !== "object") return "unknown";
-      if (base.param !== undefined) return "unknown";
-      if (typeof base.ref === "string") return /^[A-Z_]/.test(base.ref) ? "leaf" : "rule";
-      if (base.call !== undefined || base.splice !== undefined) return "rule";
-      if (base.literal !== undefined || base.range !== undefined || base.wildcard) return "leaf";
-      return "compound";
-    };
-    /** @type {any[]} */
-    const pending = [body];
-    while (pending.length) {
-      const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push(item);
-        continue;
-      }
-      if (typeof node.capture === "string" && node.expr) found.push([node.capture, kindOf(node.expr)]);
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-    }
-    return found;
-  }
-
-  /**
-   * Whether a query body starts with a remainder mark.
-   * @param {any} body
-   */
-  function initialRemainder(body) {
-    if (!body || typeof body !== "object") return false;
-    if (body.remainder) return true;
-    return Array.isArray(body.seq) && body.seq[0]?.remainder === true;
-  }
-
-  /**
-   * Whether a span is a restored view: a view without elision, also through
-   * .onward, which keeps its restoration.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function restoredView(node) {
-    if (!node || typeof node !== "object") return false;
-    if (node.method === "without-elision" || node.method === "without-elision-except") return true;
-    return node.method === "onward" && restoredView(node.receiver);
-  }
-
-  /**
-   * @param {any} description
+   * @param {string} description
    * @param {any} document
    * @param {any} at
    */
   function located(description, document, at) {
     return new GencmuError("grammar", description, { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-  }
-
-  /**
-   * A precise refusal of a valid form that the engine cannot yet run, at its
-   * written place (refusals.js).
-   * @param {string} description
-   * @param {any} document
-   * @param {any} at
-   */
-  function refused(description, document, at) {
-    return refusal(located(description, document, at));
-  }
-
-  class StageCheck {
-    /**
-     * @param {Map<string, {record: any, document: string}[]>} constants
-     * @param {Definitions} [definitions] the definitions of the stage as they run
-     */
-    constructor(constants, definitions = new Definitions([], constants)) {
-      /** @type {Map<string, any[]>} */
-      this.constants = constants;
-      /** @type {Definitions} */
-      this.definitions = definitions;
-      /** @type {StaticEvaluator} the one reader of constant names, which every check of the stage reads */
-      this.evaluator = definitions.evaluator;
-      /** @type {Map<string, RuleBag>} the bag type of each rule of the stage */
-      this.bags = new Map();
-      /** @type {import("./static.js").StaticBag | null} the interface of the stage before, or null in the first stage, whose input tokens have their two strings and other keys only bare */
-      this.inputShape = null;
-      /** @type {((checker: StageCheck) => void)[]} the roots whose checks wait for the invocation */
-      this.waitingRoots = [];
-      this.evaluator.classifierCheck = (receiver, value, env, node) => this.classifierAt(receiver, value, env, node);
-      /** whether the rule bags are settling, when a rule with no node yet supplies none */
-      this.settling = false;
-      /** whether the alternative under way binds a capture or a primary to rules with no node yet */
-      this.waiting = false;
-    }
-
-    /**
-     * Whether the gates of an entry hold: their exact answer in the
-     * invocation, or WAITS at load.
-     * @param {{feature: string, negated: boolean}[]} gates
-     * @returns {Proof}
-     */
-    gatesHold(gates) {
-      return this.evaluator.gatesHold(gates);
-    }
-
-    /** The written value of the final version of the stage defaults, if any. */
-    defaultsValue() {
-      return this.evaluator.follow("DEFAULTS", null)?.value;
-    }
-
-    /**
-     * The environment of the static evaluator for a context of the checks:
-     * the version of a constant that holds the expression, the binders of the
-     * functions around it, its implicit item, and the captures of its rule as
-     * nodes whose bags are the bag types of the rules that they bind.
-     * @param {any} ctx
-     * @returns {import("./static.js").Env}
-     */
-    envOf(ctx) {
-      /** @param {Set<string> | undefined} types @returns {import("./static.js").Value} */
-      const fromTypes = types => [...types ?? ["unknown"]].map(typePossibility);
-      const names = new Map([...ctx?.names ?? []].map(([name, types]) => [name, fromTypes(types)]));
-      return {
-        self: ctx?.constant ?? null,
-        document: ctx?.document,
-        names,
-        items: ctx?.item ? [fromTypes(ctx.item)] : [],
-        captures: name => this.captureValue(name, ctx),
-      };
-    }
-
-    /**
-     * The value of a capture of a rule: a list of nodes, or one node whose bag
-     * is the bag type of the rules that it binds.
-     * @param {string} name
-     * @param {any} ctx
-     * @returns {import("./static.js").Value | undefined}
-     */
-    captureValue(name, ctx) {
-      const kind = ctx?.captures?.get(name);
-      if (kind === undefined) return undefined;
-      const rules = ctx.captureRules?.get(name);
-      const node = { kind: /** @type {const} */ ("node"), bag: () => rules ? this.symbolsBag([...rules].map((/** @type {string} */ ref) => ({ ref }))) : openBag() };
-      // While the rule bags settle, a list of nodes of rules that have no
-      // node yet has no element yet.
-      if (kind === "list") return [{ kind: "list", items: null, element: rules && this.settling && [...rules].every(ref => this.shapeOf(ref)?.reached === false) ? [] : [node] }];
-      return [node];
-    }
-
-    /**
-     * The shape of each rule and each instance of the stage (engine §10): for
-     * each key, the states that it can have and the shape of its payloads, at
-     * any depth of its lists and bags (valueShape). In an open bag, a key
-     * that is not listed can have any payload. The static evaluator builds
-     * the bag of each alternative that runs as the stage builds a node
-     * (stage.js, ruleBag): the defaults, the primary or the sole symbol, the
-     * statement term and the alternative term, each with the record that
-     * wrote it. An instance has the alternatives of its template with its
-     * arguments in place. The shape is the join over these alternatives. A
-     * template that no call names, a call inside a body and a terminal give
-     * an open bag.
-     * @param {{rule: any, document?: string}[]} rules the records of the stage, whose first names the place of a refusal
-     */
-    ruleBags(rules) {
-      /** @type {Map<string, RuleBag>} */
-      const bags = new Map();
-      // Each ordinary rule and each instance, with its arguments in place.
-      const ids = [...this.definitions.ordinary.keys(), ...this.definitions.instances()];
-      for (const id of ids) bags.set(id, { shape: emptyBag(), reached: false, signature: "" });
-      this.bags = bags;
-      // Each pass is the union over the nodes that the passes before it
-      // reach, so a state comes only from a node that exists. A rule has no
-      // node until one of its alternatives builds one. An alternative whose
-      // one-node capture or primary binds only such rules builds no node in
-      // this pass. The types only grow, and an interval stops at 256, past
-      // the largest stored number, so the loop ends. A rule that still has
-      // no node at the end has no finite derivation.
-      this.settling = true;
-      const limit = hooks.limits50?.passes ?? PASS_LIMIT;
-      for (let round = 0; ; round++) {
-        let changed = false;
-        for (const id of ids) {
-          const bag = bags.get(id);
-          if (!bag) continue;
-          const name = this.definitions.shownName(id);
-          for (const { rule, alternative, document } of this.definitions.entries(id)) {
-            // An alternative whose gates fail builds no node. One whose gates
-            // wait builds a node whose states wait too.
-            const gates = this.gatesHold(alternative.gates);
-            if (gates === false) continue;
-            this.waiting = false;
-            // A nesting of stored bags that passes the bound of a shape is a
-            // precise refusal, with its count and its limit.
-            const built = bagShape(this.nodeBag(rule, alternative), 0, {
-              deep: depth => {
-                throw refused(`the format 50 loader stops the shape of the rule ${name} at a nesting of ${depth + 1} stored bags or lists, past its limit of ${depth}`, document, rule.at);
-              },
-              force: payload => this.evaluator.tracked(payload),
-            });
-            if (this.waiting) continue;
-            const next = gates === WAITS ? stagedShape(built) : built;
-            const shape = bag.reached ? joinShapes(bag.shape, next) : next;
-            bag.reached = true;
-            const signature = shapeSignature(shape);
-            if (signature === bag.signature) continue;
-            bag.shape = shape;
-            bag.signature = signature;
-            changed = true;
-          }
-        }
-        if (!changed) break;
-        if (round + 1 >= limit) {
-          const [first] = rules;
-          throw refused(`the format 50 loader stops the fixed point of the rule bags of the stage at pass ${round + 1}, at its limit of ${limit} passes`,
-            first?.document, first?.rule.at);
-        }
-      }
-      this.settling = false;
-      return bags;
-    }
-
-    /**
-     * The rule shape that a name in a body reads: that of the ordinary rule,
-     * or that of the instance that a binding names.
-     * @param {string} name
-     * @returns {RuleBag | undefined}
-     */
-    shapeOf(name) {
-      return this.bags.get(this.definitions.idOfName(name) ?? name);
-    }
-
-    /**
-     * The static bag of a node of one alternative, in the order in which the
-     * stage builds it (stage.js, ruleBag): the defaults applied to the node,
-     * the primary or the sole symbol, then the statement term and the
-     * alternative term. An erased rule has empty strings.
-     * @param {any} rule the record that wrote the alternative
-     * @param {any} alternative
-     * @returns {import("./static.js").StaticBag}
-     */
-    nodeBag(rule, alternative) {
-      const captureRules = new Map();
-      captureRuleSets(alternative.expr, captureRules);
-      const ctx = { captures: captureKinds(alternative.expr), captureRules };
-      const env = this.envOf(ctx);
-      const node = [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }];
-      // A stage without defaults starts each node empty. Defaults that the
-      // loader cannot read give an open bag (bagOfValue).
-      const defaults = this.evaluator.follow("DEFAULTS", null) ? this.evaluator.evaluate({ const: "DEFAULTS" }, { self: null }) : null;
-      const bag = emptyBag();
-      if (defaults && !rule.erased) overlay(bag, this.evaluator.bagOfValue(this.evaluator.applyFunction(defaults, node)), false);
-      if (rule.erased) {
-        for (const key of ["value", "image"]) bag.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string", value: "" }], document: undefined, at: undefined }], absent: false });
-      }
-      const terms = [rule.term, alternative.term].filter(Boolean);
-      const primaries = primarySymbols(alternative.expr);
-      const suppliers = primaries.length ? primaries : terms.length ? null : soleSymbols(alternative.expr);
-      // Where the check cannot tell which symbol supplies the bag, any key
-      // can stand with any payload.
-      if (suppliers === undefined) overlay(bag, openBag(), false);
-      else if (suppliers !== null) overlay(bag, this.symbolsBag(suppliers), false);
-      let built = bag;
-      for (const term of terms) built = this.evaluator.bag(term.bag, env, built);
-      return built;
-    }
-
-    /**
-     * The static bag of a node that one of several symbols gives: the bag
-     * type of a rule, or the strings of a token or a call, whose other keys
-     * come from outside this stage or from the template.
-     * @param {any[]} symbols
-     * @returns {import("./static.js").StaticBag}
-     */
-    symbolsBag(symbols) {
-      /** @type {import("./static.js").StaticBag[]} */
-      // While the rule bags settle, a rule with no node yet supplies none. A
-      // node of such rules alone does not exist yet, so its alternative waits
-      // for a later pass.
-      const live = this.settling ? symbols.filter(symbol => !(typeof symbol.ref === "string" && this.shapeOf(symbol.ref)?.reached === false)) : symbols;
-      if (!live.length) {
-        this.waiting = true;
-        return emptyBag();
-      }
-      symbols = live;
-      const bags = symbols.map(symbol => {
-        if (typeof symbol.ref === "string" && /^[a-z]/.test(symbol.ref)) {
-          const bag = this.shapeOf(symbol.ref);
-          return bag ? cloneShape(bag.shape) : openBag();
-        }
-        if (symbol.ref === TOKEN_CAPTURE || isTokenForm(symbol)) return this.tokenBag();
-        // A call has its two strings, and other keys from its template.
-        return withStrings(openBag());
-      });
-      // The node holds the bag of one of the symbols: their join.
-      return bags.reduce((left, right) => joinShapes(left, right));
-    }
-
-    /**
-     * Runs the checks of every operation that an evaluation reaches, in the
-     * static evaluator (docs/engine.md, "Static evaluation"). A fault that
-     * reads no input and no gate fails at load. A fault that reads the
-     * invocation, and a check that only the invocation decides, wait: the
-     * stage runs the checks of this root again before recognition.
-     * @param {(checker: StageCheck) => void} run the evaluation of the root, in the checker that runs it
-     */
-    checkRoot(run) {
-      const faults = this.evaluator.obligations(() => run(this));
-      const now = faults.find(fault => !fault.waits && fault.message);
-      if (now) throw this.faultError(now);
-      if (faults.some(fault => fault.waits)) this.waitingRoots.push(run);
-    }
-
-    /**
-     * The error of a fault of a check.
-     * @param {import("./static.js").Obligation} fault
-     * @returns {GencmuError}
-     */
-    faultError(fault) {
-      if (fault.error) return fault.error;
-      return fault.refusal ? refused(fault.message, fault.document, fault.at) : located(fault.message, fault.document, fault.at);
-    }
-
-    /**
-     * The failures of the roots whose checks wait, in an invocation, where
-     * the evaluator has the exact gates and permissions.
-     * @param {((checker: StageCheck) => void)[]} [roots] the roots of the load
-     * @returns {GencmuError[]}
-     */
-    rootFailures(roots = this.waitingRoots) {
-      for (const run of roots) {
-        try {
-          const fault = this.evaluator.obligations(() => run(this)).find(each => each.message);
-          if (fault) return [this.faultError(fault)];
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-          return [error];
-        }
-      }
-      return [];
-    }
-
-    /**
-     * The checks of a condition, a guard or a feature condition: the
-     * operations of its expression, and its truth.
-     * @param {any} node
-     * @param {any} ctx
-     * @param {"truth" | "guard"} [what]
-     */
-    checkTruth(node, ctx, what = "truth") {
-      this.checkRoot(checker => {
-        const env = checker.envOf(ctx);
-        checker.evaluator.truthPosition(checker.evaluator.evaluate(node, env), node, env, what);
-      });
-    }
-
-    /**
-     * The checks of an expression in the environment of a rule.
-     * @param {any} node
-     * @param {any} ctx
-     */
-    checkValue(node, ctx) {
-      this.checkRoot(checker => {
-        checker.evaluator.evaluate(node, checker.envOf(ctx));
-      });
-    }
-
-    /**
-     * Walks an expression for its written restrictions.
-     * @param {any} node
-     * @param {any} ctx
-     * @param {any} document
-     * @returns {any}
-     */
-    walk(node, ctx, document) {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) {
-        for (const item of node) this.walk(item, ctx, document);
-        return;
-      }
-      if (node.method === "has" || node.method === "has-value") {
-        if (node.args[0]?.key === "_Elided") throw located("the omission origin _Elided is not a bag key", document, node.at);
-      }
-      // A capture in an optional or a repetition is a list. A method of a
-      // node or a span does not take a list as its receiver (docs/engine.md, "Method signatures").
-      if (node.method !== undefined && NODE_METHODS.has(node.method) && node.receiver?.capture !== undefined &&
-          node.receiver.capture !== "" && !ctx.names?.has(node.receiver.capture) && ctx.captures?.get(node.receiver.capture) === "list") {
-        throw located(`$${node.receiver.capture} is a list of nodes, which has no method .${node.method}`, document, node.at);
-      }
-      // A query with an initial remainder mark is a suffix or a part query.
-      // It needs an ordinary span, and a restored view fails at load, also
-      // through .onward, a constant or a function (docs/engine.md §4.4).
-      if (node.method === "parse" && initialRemainder(node.args?.[0]?.body) &&
-          restoredView(this.evaluator.meaning(node.receiver, { self: ctx.constant ?? null }))) {
-        throw located("suffix parse requires an ordinary span, not a restored span", document, node.at);
-      }
-      if (node.bag || node.list) {
-        for (const entry of node.bag ?? node.list) {
-          if (entry.guard) this.walk(entry.guard, ctx, document);
-          this.walk(entry.value ?? entry.source, ctx, document);
-        }
-        return;
-      }
-      if (node.lambda !== undefined) {
-        const names = new Map(ctx.names ?? []);
-        if (node.lambda) names.set(node.lambda, new Set(["unknown"]));
-        this.walk(node.body, { ...ctx, names }, document);
-        return;
-      }
-      for (const [key, value] of Object.entries(node)) {
-        if (key !== "at" && value && typeof value === "object") this.walk(value, ctx, document);
-      }
-    }
-
-    /**
-     * Checks a stage. Returns the truth positions that depend on the features.
-     * @param {{rule: any, document: string}[]} rules the written rules of the stage
-     */
-    check(rules) {
-      this.constantGraph();
-      this.patternDepths(rules);
-      this.constantScopes(rules);
-      for (const [name, versions] of this.constants) {
-        for (const [index, version] of versions.entries()) {
-          this.walk(version.record.value, { constant: { name, index }, document: version.document }, version.document);
-          // A version gets the checks of its own definition, in its own
-          // version (docs/engine.md, "Static evaluation").
-          this.checkRoot(checker => {
-            checker.evaluator.evaluate(version.record.value, { self: { name, index }, document: version.document, names: new Map(), items: [] });
-          });
-        }
-      }
-      this.ruleBags(rules);
-      this.storedNumbers(rules);
-      for (const { rule, document } of rules) {
-        if (!rule.instance) compoundUses(rule, document, this.evaluator);
-      }
-      this.defaultKeyReads(rules);
-      /** @type {{rule: any, document: string}[]} */
-      const builds = [];
-      for (const { rule, document } of rules) {
-        if (rule.instance) continue;
-        const { shared, mixed } = statementContext(rule, document);
-        const statementKinds = shared.captures;
-        // A read in a shared clause must fit every alternative. Where one
-        // alternative binds a name as one node and another as a list, only
-        // its presence fits both.
-        if (mixed.size) for (const clause of [...rule.conditions, ...(rule.term ? [rule.term] : [])]) mixedReads(clause, mixed, document);
-        for (const condition of rule.conditions) {
-          this.walk(condition, shared, document);
-          this.checkTruth(condition, shared);
-        }
-        for (const term of [rule.term, ...rule.alternatives.map((/** @type {any} */ alternative) => alternative.term)]) if (term) ownBagReads(term, document, rule.name, this.evaluator);
-        if (rule.term) {
-          this.scope(rule.term, rule, statementKinds, document, true);
-          this.walk(rule.term, shared, document);
-          this.checkValue(rule.term, shared);
-          this.termChecks(rule.term, document);
-        }
-        for (const alternative of rule.alternatives) {
-          if (!alternative.term) continue;
-          const own = captureKinds(alternative.expr);
-          const ownRules = new Map();
-          captureRuleSets(alternative.expr, ownRules);
-          this.scope(alternative.term, rule, statementKinds, document, false, own);
-          this.walk(alternative.term, { captures: own, captureRules: ownRules, document }, document);
-          this.checkValue(alternative.term, { captures: own, captureRules: ownRules, document });
-          this.termChecks(alternative.term, document);
-        }
-        this.nodeStrings(rule, document);
-        // An expression actual of a template call gets the checks of its
-        // operations, wherever the call stands: in a body, in a query of a
-        // condition, a term or an item.
-        for (const actual of expressionActuals([rule.alternatives, rule.conditions, rule.term, rule.emit?.items, rule.args])) {
-          this.walk(actual, shared, document);
-          this.checkValue(actual, shared);
-        }
-        for (const item of rule.emit?.items ?? []) {
-          if (item.guard) {
-            this.walk(item.guard, shared, document);
-            this.checkTruth(item.guard, shared, "guard");
-          }
-          if (item.term) {
-            this.walk(item.term, shared, document);
-            this.checkValue(item.term, shared);
-          }
-        }
-        builds.push({ rule, document });
-      }
-      // The final version of the stage defaults constructs each rule node, so
-      // it is a function. An earlier version that it reads through its own
-      // name gives part of that node too. Each of these versions writes no
-      // engine key of its own. Other versions get the ordinary checks of
-      // their expressions (docs/notation.md, "Rule bags").
-      const defaults = this.constants.get("DEFAULTS") ?? [];
-      this.defaultsFunction(defaults);
-      for (const [index, version] of defaults.entries()) {
-        if (!constructs(defaults, index)) continue;
-        const value = version.record.value;
-        const body = value.lambda !== undefined ? value.body : value;
-        // The defaults apply to a node, which is their argument and their item.
-        const node = [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }];
-        const names = value.lambda ? new Map([[value.lambda, node]]) : new Map();
-        const own = (body?.bag ?? []).find((/** @type {any} */ entry) => entry.kind === "bare" && entry.key.startsWith("_") ||
-          entry.kind === "write" && entry.keys.some((/** @type {string} */ key) => key.startsWith("_")));
-        if (own) throw located(`a constructor cannot write the engine key ${own.key ?? own.keys.find((/** @type {string} */ key) => key.startsWith("_"))}`, version.document, own.at);
-      }
-      // The nodes of each rule, after the checks of the stage defaults, which
-      // construct them.
-      for (const { rule, document } of builds) this.memberships(rule, document);
-      this.instances(rules);
-      this.outputs();
-    }
-
-    /**
-     * The final version of the stage defaults is a function, which the stage
-     * applies to each rule node. A value that waits for the invocation gets
-     * this check before recognition.
-     * @param {{record: any, document: string}[]} versions
-     */
-    defaultsFunction(versions) {
-      if (!versions.length) return;
-      const index = versions.length - 1;
-      const version = versions[index];
-      const site = { name: "DEFAULTS", index };
-      const fail = () => located("$DEFAULTS must be a function of a node", version.document, version.record.at);
-      // The kind of closed data is exact. It waits only where the kind itself
-      // reads $INPUTS or a gate.
-      const kind = isClosedData(version.record.value) ? this.evaluator.exactKind(version.record.value, { self: site, document: version.document }) : null;
-      if (kind && typeof kind === "object") {
-        this.waitingRoots.push(checker => checker.defaultsFunction(versions));
-        return;
-      }
-      if (typeof kind === "string") {
-        if (kind !== "function") throw fail();
-        return;
-      }
-      const value = this.evaluator.versionValue(site, version.record.value, version.document);
-      if (value.some(possibility => possibility.kind !== "function" && possibility.kind !== "unknown")) throw fail();
-    }
-
-    // Each call of a template: its arguments substituted into the terms of
-    // the template, and the origin filters that the arguments meet. An error
-    // that an argument causes is reported at the written argument.
-    /**
-     * @param {any} rules
-     */
-    instances(rules) {
-      // Each statement of a template, its definition and each later edit,
-      // takes the arguments of each call, as replaced bodies and clauses get
-      // the checks of each instance too (docs/engine.md §2.3).
-      const templates = this.definitions.templates;
-      if (!templates.size) return;
-      /** @type {any[]} */
-      const calls = [];
-      /**
-       * @param {any} node
-       * @param {any} document
-       */
-      const find = (node, document) => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(item => find(item, document));
-        if (node.call !== undefined && Array.isArray(node.args) && templates.has(node.call)) calls.push({ call: node, document });
-        for (const value of Object.values(node)) if (value && typeof value === "object") find(value, document);
-      };
-      for (const { rule, document } of rules) find([rule.alternatives, rule.instance, rule.args && { call: rule.name, args: rule.args }], document);
-      for (const { call, document } of calls) for (const { rule: template } of templates.get(call.call) ?? []) {
-        const env = new Map(template.params.map((/** @type {any} */ param, /** @type {any} */ index) => [param, call.args[index]]));
-        // An origin filter on a parameter needs a terminal as its argument.
-        /** @param {any} node */
-        const filters = node => {
-          if (!node || typeof node !== "object") return;
-          if (Array.isArray(node)) return node.forEach(filters);
-          if (node.test === "tags" && node.expr?.param !== undefined &&
-              node.requirements.some((/** @type {any} */ item) => item.value.tag === "_Elided")) {
-            const arg = env.get(node.expr.param);
-            const name = arg?.rule ?? arg?.ref;
-            if (name !== undefined && /^[a-z]/.test(name) || arg?.call !== undefined) {
-              throw located("the _Elided origin test applies only to a terminal, and the argument is a rule", document, arg.at);
-            }
-          }
-          for (const value of Object.values(node)) if (value && typeof value === "object") filters(value);
-        };
-        template.alternatives.forEach((/** @type {any} */ alternative) => filters(alternative.expr));
-        /**
-         * @param {any} node
-         * @returns {any}
-         */
-        const substitute = node => {
-          if (Array.isArray(node)) return node.map(substitute);
-          if (!node || typeof node !== "object") return node;
-          if (node.param !== undefined && env.has(node.param)) {
-            const arg = env.get(node.param);
-            return arg.expression ? { ...arg.expression, at: arg.expression.at ?? arg.at } : arg;
-          }
-          return Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, substitute(value)]));
-        };
-        const ctx = { captures: new Map(), document };
-        for (const term of [template.term, ...template.alternatives.map((/** @type {any} */ alternative) => alternative.term)]) {
-          if (!term) continue;
-          const actual = substitute(term);
-          this.walk(actual, ctx, document);
-          this.checkValue(actual, ctx);
-          this.installations(checker => checker.evaluator.bagOfValue(checker.evaluator.evaluate(actual, checker.envOf(ctx))), document, call.at);
-        }
-        // The nodes of the instance meet the string requirement with the
-        // arguments in place.
-        this.nodeStrings(substitute(template), document);
-      }
-    }
-
-    /**
-     * The bag of a token of the stage input (docs/engine.md, "Static
-     * evaluation"): its two strings, and in the first stage other keys that
-     * are absent or bare. A later stage reads the interface of the stage
-     * before, and an invocation the interface of its own invocation of that
-     * stage. The payloads of a token that the loader cannot tell hold no
-     * evidence.
-     * @returns {import("./static.js").StaticBag}
-     */
-    tokenBag() {
-      const input = this.evaluator.specialization?.interface ?? this.inputShape;
-      if (!input) return withStrings(openBag(NONE, true));
-      const token = withStrings(cloneShape(input));
-      token.foreign = true;
-      return token;
-    }
-
-    /**
-     * The final version of the output mask (docs/notation.md, "Stage
-     * interfaces"): its value in the static evaluator, with its version and
-     * site, or null where the stage has no mask. The check of the mask, the
-     * names of the next stage and the interface of the stage read it here.
-     * @returns {{version: {record: any, document: string}, site: VersionSite, value: import("./static.js").Value} | null}
-     */
-    maskValue() {
-      const versions = this.constants.get("OUTPUTS") ?? [];
-      if (!versions.length) return null;
-      const index = versions.length - 1;
-      const version = versions[index];
-      const site = { name: "OUTPUTS", index };
-      return { version, site, value: this.evaluator.versionValue(site, version.record.value, version.document) };
-    }
-
-    /**
-     * The names that the final mask can hold, without the two strings: the
-     * possible permissions of the next stage (docs/engine.md, "Static
-     * evaluation"). A stage without a mask hands on nothing.
-     * @returns {(name: string) => boolean}
-     */
-    maskNames() {
-      const mask = this.maskValue();
-      if (!mask) return () => false;
-      const bag = this.evaluator.bagOfValue(mask.value);
-      return name => {
-        if (name === "value" || name === "image") return false;
-        const known = bag.keys.get(name);
-        if (known) return known.states.length > 0;
-        return bag.open && (!bag.names || bag.names(name));
-      };
-    }
-
-    /**
-     * The constructors of a record (docs/notation.md, "Emission"): the node of
-     * each alternative, and each braced item and insertion of its emission
-     * list. Each has the gates and the guard that it needs, its terms, its
-     * place, whether it publishes a token, and a builder of its bag, which
-     * the checker of the load or of an invocation runs. The checks of
-     * strings, stored numbers, evidence and the stage interface read them.
-     * @param {any} rule
-     * @param {string} document
-     * @returns {Constructor[]}
-     */
-    constructorsOf(rule, document) {
-      const publishes = this.constants.has("OUTPUTS") && !!rule.emit;
-      const items = rule.emit?.items ?? [];
-      /** @type {Constructor[]} */
-      const out = [];
-      for (const alternative of rule.alternatives ?? []) {
-        out.push({ kind: "node", gates: alternative.gates ?? [], guard: null, ctx: null, terms: [rule.term, alternative.term].filter(Boolean),
-          at: alternative.term?.at ?? rule.at, publishes: publishes && !items.length, build: checker => checker.nodeBag(rule, alternative) });
-      }
-      if (!items.some((/** @type {any} */ item) => item.term?.bag)) return out;
-      const { shared } = statementContext(rule, document);
-      for (const item of items) {
-        if (!item.term?.bag) continue;
-        out.push({ kind: item.insert ? "insertion" : "projection", gates: item.gates ?? [], guard: item.guard ?? null, ctx: shared, terms: [item.term],
-          at: item.at, publishes, build: checker => checker.itemBag(item, shared, rule) });
-      }
-      return out;
-    }
-
-    /**
-     * The bag of a braced item or an insertion (docs/notation.md,
-     * "Emission"): a projection starts with the two strings of its part,
-     * where present, and an insertion with none.
-     * @param {any} item
-     * @param {any} ctx the context of the statement
-     * @param {any} rule the record of the emission
-     * @returns {import("./static.js").StaticBag}
-     */
-    itemBag(item, ctx, rule) {
-      const start = emptyBag();
-      if (!item.insert) {
-        const part = this.partBag(item, ctx, rule);
-        for (const key of ["value", "image"]) {
-          const known = part.keys.get(key) ?? (part.open ? { states: [{ kind: /** @type {const} */ ("unknown"), document: undefined, at: undefined }], absent: false } : null);
-          if (known) start.keys.set(key, { states: [...known.states], absent: known.absent });
-        }
-      }
-      return this.evaluator.bag(item.term.bag, this.envOf(ctx), start);
-    }
-
-    /**
-     * The bag of the part of a braced item: the node of the record for $, or
-     * the node that its capture binds.
-     * @param {any} item
-     * @param {any} ctx
-     * @param {any} rule
-     * @returns {import("./static.js").StaticBag}
-     */
-    partBag(item, ctx, rule) {
-      if (item.capture === "") {
-        const plain = { deep: () => {}, force: (/** @type {() => import("./static.js").Value} */ payload) => this.evaluator.tracked(payload) };
-        /** @type {import("./static.js").StaticBag | null} */
-        let joined = null;
-        for (const alternative of rule.alternatives ?? []) {
-          const one = bagShape(this.nodeBag(rule, alternative), 0, plain);
-          joined = joined ? joinShapes(joined, one) : one;
-        }
-        return joined ?? openBag();
-      }
-      const value = this.captureValue(item.capture, ctx) ?? [];
-      const node = value.find(possibility => possibility.kind === "node");
-      return node && node.kind === "node" ? node.bag() : openBag();
-    }
-
-    /**
-     * Whether a constructor runs (docs/engine.md, "Static evaluation"): false
-     * where a gate or a guard that reads no input excludes it, and otherwise
-     * whether that depends on the invocation. A guard is a truth of the
-     * statement.
-     * @param {Constructor} made
-     * @returns {false | {staged: boolean}}
-     */
-    constructorRuns(made) {
-      const gates = this.gatesHold(made.gates);
-      if (gates === false) return false;
-      let staged = gates === WAITS;
-      if (made.guard) {
-        const guard = made.guard;
-        const read = this.evaluator.isolated(() => truthValue(this.evaluator.evaluate(guard, this.envOf(made.ctx))));
-        if (read.staged) staged = true;
-        else if (read.value === false) return false;
-      }
-      return { staged };
-    }
-
-    /**
-     * The definitions whose nodes a derivation of text can hold: those that
-     * text names, and those that they name in turn. Each instance counts,
-     * since the loader does not follow the arguments of a call.
-     * @returns {Set<string>}
-     */
-    usedDefinitions() {
-      const used = new Set();
-      const start = this.definitions.idOfName("text");
-      const pending = [...start === undefined ? [] : [start], ...this.definitions.instances()];
-      while (pending.length) {
-        const id = /** @type {string} */ (pending.pop());
-        if (used.has(id)) continue;
-        used.add(id);
-        for (const { alternative } of this.definitions.entries(id)) {
-          for (const name of bodyRuleNames(alternative.expr)) {
-            const next = this.definitions.idOfName(name);
-            if (next !== undefined && !used.has(next)) pending.push(next);
-          }
-        }
-      }
-      return used;
-    }
-
-    /**
-     * The interface of the stage (docs/engine.md, §10): the join of the shapes
-     * of the tokens that it can publish, after its final mask. A token comes
-     * from bare emission of a node, from a braced item or from an insertion,
-     * of a rule that a derivation of text can hold. A rule that no derivation
-     * holds, and a rule that does not emit, supply no token. A token under a
-     * gate or a guard that waits stands only where the invocation decides.
-     * The entries inside a payload lose their evidence at the boundary. Null
-     * where the stage has no mask. The rule shapes must be settled.
-     * @returns {import("./static.js").StaticBag | null}
-     */
-    tokenInterface() {
-      const mask = this.maskValue();
-      if (!mask) return null;
-      const maskBag = this.evaluator.bagOfValue(mask.value);
-      /** @type {import("./static.js").StaticBag | null} */
-      let joined = null;
-      /** @param {import("./static.js").StaticBag} shape */
-      const add = shape => {
-        const one = maskedShape(shape, maskBag);
-        joined = joined ? joinShapes(joined, one) : one;
-      };
-      const shapes = { deep: () => {}, force: (/** @type {() => import("./static.js").Value} */ payload) => this.evaluator.tracked(payload) };
-      for (const id of this.usedDefinitions()) {
-        if (this.bags.get(id)?.reached === false) continue;
-        // An instance has the open bag of its template.
-        const instance = this.definitions.calls.has(id);
-        /** @type {Map<any, string>} */
-        const records = new Map();
-        for (const { rule, document } of this.definitions.entries(id)) if (!records.has(rule)) records.set(rule, document);
-        for (const [rule, document] of records) {
-          if (!rule.emit) continue;
-          const made = this.constructorsOf(rule, document);
-          // The nodes of the record that can stand, and whether that waits.
-          const runs = made.filter(each => each.kind === "node").map(each => this.constructorRuns(each));
-          if (runs.every(run => run === false)) continue;
-          const nodesWait = runs.every(run => run === false || run.staged);
-          for (const [index, each] of made.entries()) {
-            const run = each.kind === "node" ? runs[index] : this.constructorRuns(each);
-            if (!run || !each.publishes) continue;
-            const shape = instance ? withStrings(openBag()) : bagShape(each.build(this), 0, shapes);
-            add(run.staged || each.kind !== "node" && nodesWait ? stagedShape(shape) : shape);
-          }
-        }
-      }
-      return shapeAtBoundary(joined ?? withStrings(emptyBag()));
-    }
-
-    /**
-     * The interface of the stage in an invocation: the rule shapes again with
-     * the exact gates, permissions and input interface, then the tokens. An
-     * interface that depends on nothing of the invocation stays.
-     * @param {{rule: any, document: string}[]} rules
-     * @param {import("./static.js").StaticBag | null} possible the interface at load
-     * @returns {import("./static.js").StaticBag | null}
-     */
-    invocationInterface(rules, possible) {
-      if (!possible || !dependsOnInvocation(possible)) return possible;
-      this.ruleBags(rules);
-      return this.tokenInterface();
-    }
-
-    /**
-     * The value certificate (docs/engine.md, "Proof for a rule value"): the rules whose value provably
-     * equals the join of their input values. Returns each value test or
-     * recognition read of a rule value that has no certificate, and whether
-     * the proof of a read waits for the invocation. A writer that reads
-     * $INPUTS or a gate waits, and the stage proves that read before
-     * recognition (docs/engine.md, "Static evaluation"). A read that fails
-     * for a reason that waits for nothing fails at load.
-     * @param {any} rules
-     * @returns {{failures: GencmuError[], waits: boolean}}
-     */
-    certificates(rules, readers = new Set(), valueReads = /** @type {any[]} */ ([])) {
-      void rules;
-      const definitions = this.definitions;
-      // The alternatives of each rule as they run. A name bound to an
-      // instance, as `%rule a = t(…)`, has the alternatives of that instance:
-      // each statement of its template and its own edits, with the actuals
-      // of its call in place.
-      /** @type {Map<string, import("./definitions.js").Entry[]>} */
-      const byName = new Map();
-      for (const name of [...definitions.ordinary.keys(), ...definitions.bindings.keys()]) byName.set(name, definitions.entries(name));
-      // A compound binding (docs/notation.md, "Rule bags") has the value of a termless splice
-      // of its operand: the defaults, or its primary or sole symbol.
-      for (const name of [...byName.keys()]) {
-        for (const { alternative, document } of /** @type {import("./definitions.js").Entry[]} */ (byName.get(name))) {
-          /** @param {any} node */
-          const each = node => {
-            if (!node || typeof node !== "object") return;
-            if (Array.isArray(node)) return node.forEach(each);
-            if (isCompoundCapture50(node)) {
-              const key = compoundKey(name, node.capture);
-              if (!byName.has(key)) byName.set(key, []);
-              const operand = { expr: node.expr };
-              byName.get(key)?.push({ rule: { name: key, op: "define", alternatives: [operand] }, alternative: operand, document });
-            }
-            for (const value of Object.values(node)) if (value && typeof value === "object") each(value);
-          };
-          each(alternative.expr);
-        }
-      }
-      const joinsChildren = this.defaultsJoinChildren();
-      const joinsInput = this.defaultsJoinInput();
-      /** @type {Map<string, Proof>} the proof of each rule, which only weakens */
-      const status = new Map([...byName.keys()].map(name => [name, /** @type {Proof} */ (true)]));
-      /** @type {Map<string, Proof>} the proofs of template calls in bodies */
-      const callProofs = new Map();
-      /**
-       * @param {any} node
-       * @returns {Proof}
-       */
-      const symbolPasses = node => {
-        if (!node || typeof node !== "object") return true;
-        if (node.primary) return symbolPasses(node.primary);
-        if (node.capture !== undefined && node.expr) return symbolPasses(node.expr);
-        if (node.test !== undefined) return symbolPasses(node.expr);
-        if (node.ref !== undefined) return !/^[a-z]/.test(node.ref) || (status.get(node.ref) ?? false);
-        // A call of a template passes where each alternative of its instance
-        // passes. A call that is still being checked passes, as in the
-        // greatest fixed point of the certificate.
-        if (node.call !== undefined && Array.isArray(node.args)) {
-          if (!definitions.templates.has(node.call)) return false;
-          const key = definitions.intern(node);
-          if (callProofs.has(key)) return /** @type {Proof} */ (callProofs.get(key));
-          callProofs.set(key, true);
-          const entries = definitions.instance(key);
-          const passes = entries.length > 0 ? allProofs(entries.map(({ rule, alternative, document }) => alternativePasses(rule, alternative, document))) : false;
-          callProofs.set(key, passes);
-          return passes;
-        }
-        if (node.literal || node.range || node.wildcard || node.empty) return true;
-        // A splice adds its called rule's value.
-        if (node.splice) return symbolPasses(node.splice);
-        if (node.seq || node.choice || node.and || node.ranked) return allProofs((node.seq ?? node.choice ?? node.and ?? node.ranked).map(symbolPasses));
-        if (node.optional) return !node.elidable || !elidableDefault(node) ? symbolPasses(node.optional) : false;
-        if (node.repeat) return allProofs([symbolPasses(node.repeat), symbolPasses(node.separator)]);
-        return false;
-      };
-      /** @param {any} value */
-      const isInputJoin = value => value?.method === "join" && !value.args.length && value.receiver?.map?.method === "tokens" &&
-        value.receiver.by?.property === "value" && value.receiver.map.receiver?.method === "span" &&
-        value.receiver.map.receiver.receiver?.capture === "";
-      /** @type {Map<any, ValueWinners>} the winners of value in the node of each alternative, which the passes share */
-      const winners = new Map();
-      /**
-       * The proof of an alternative from the possible winners of its value.
-       * @param {any} rule
-       * @param {any} alternative
-       * @param {string} [document]
-       * @returns {Proof}
-       */
-      const alternativePasses = (rule, alternative, document) => {
-        void document;
-        // An erased rule has the empty string as its value, which is not the
-        // join of a consuming window, whatever its terms write.
-        if (rule.erased) return false;
-        const terms = [rule.term, alternative.term].filter(Boolean);
-        // The possible winners of value, by the transfer of the static
-        // evaluator: a gate or a guard that fails drops its entry, and one
-        // that the load cannot decide keeps the writers before it.
-        if (!winners.has(alternative)) winners.set(alternative, valueWinners(this.nodeBag(rule, alternative), terms));
-        const won = /** @type {ValueWinners} */ (winners.get(alternative));
-        // A writer that waits can win, so the proof waits.
-        if (won.staged) return WAITS;
-        if (won.lost || won.entries.some(entry => !(entry.kind === "write" && isInputJoin(entry.value)))) return false;
-        if (!won.outside) return won.entries.length > 0;
-        // A value from the defaults or the symbol of the body needs the
-        // proof of the body.
-        return bodyProof(terms.length > 0, alternative);
-      };
-      /**
-       * The proof of the value that an alternative takes from its body: its
-       * primary or sole symbol, or the stage defaults.
-       * @param {boolean} termed whether the rule or the alternative has a term
-       * @param {any} alternative
-       * @returns {Proof}
-       */
-      const bodyProof = (termed, alternative) => {
-        // A compound binding of the body is no sole symbol, and a primary
-        // inside it is the primary of the rule.
-        let body = alternative.expr;
-        while (isCompoundCapture50(body)) body = body.expr;
-        if (body.primary) return symbolPasses(body.primary);
-        if (body.seq?.some((/** @type {any} */ item) => item.primary || hasPrimary(item))) return false;
-        const compound = isCompoundCapture50(alternative.expr);
-        if (!compound && !termed && plainSymbol(body)) return symbolPasses(body);
-        return anyProof([joinsInput, joinsChildren === false ? false : allProofs([joinsChildren, symbolPasses(body)])]);
-      };
-      const reasons = new Map();
-      for (let changed = true; changed;) {
-        changed = false;
-        // The proofs of calls read the proofs of the rules, which weaken.
-        callProofs.clear();
-        for (const name of byName.keys()) {
-          if (status.get(name) === WAITS) continue;
-          const entries = /** @type {import("./definitions.js").Entry[]} */ (byName.get(name));
-          const proofs = entries.map(({ rule, alternative, document }) => alternativePasses(rule, alternative, document));
-          const proof = allProofs(proofs);
-          if (proof === status.get(name)) continue;
-          status.set(name, proof);
-          changed = true;
-          if (proof === false) {
-            // The first supplier that breaks the proof, for the message.
-            const index = proofs.indexOf(false);
-            const alternative = entries[index].alternative;
-            /** @type {any[]} */
-            const refs = [];
-            /** @param {any} node */
-            const collect = node => {
-              if (!node || typeof node !== "object") return;
-              if (node.ref !== undefined && /^[a-z]/.test(node.ref)) refs.push(node.ref);
-              for (const value of Object.values(node)) if (value && typeof value === "object") collect(value);
-            };
-            collect(alternative.expr);
-            const child = refs.find(ref => byName.has(ref) && status.get(ref) === false);
-            reasons.set(name, child ? `alternative ${index + 1} reads ${child}, ${reasons.get(child) ?? "which has no certificate"}` :
-              `alternative ${index + 1} writes or keeps a value that is not the join of its input`);
-          }
-        }
-      }
-      /**
-       * Whether a target of a value read has the certificate, or the reason
-       * why not.
-       * @param {any} target
-       * @param {string | undefined} template the template whose parameters the read names
-       * @returns {string | null | typeof WAITS}
-       */
-      const proof = (target, template, seen = new Set()) => {
-        if (target.leaf || target.ref !== undefined && /^[A-Z_]/.test(target.ref)) return null;
-        if (target.unknown) return "the capture binds a form that has no certificate";
-        if (target.ref !== undefined && definitions.templates.has(target.ref)) {
-          // A family atom matches every live instance of its template, each
-          // with the actuals of its call in place.
-          let waits = false;
-          for (const call of definitions.instancesOf(target.ref)) {
-            const passes = symbolPasses(call);
-            if (passes === false) return `${target.ref}: the instance of the call at ${call.at?.join(":") ?? "?"} is not the join of its input`;
-            if (passes === WAITS) waits = true;
-          }
-          return waits ? WAITS : null;
-        }
-        if (target.ref !== undefined) {
-          const shown = target.ref.startsWith(COMPOUND_PREFIX) ? `the compound binding $${target.ref.split(":").at(-1)}` : target.ref;
-          if (!byName.has(target.ref)) return `${shown}: the stage has no definition of it`;
-          const passes = status.get(target.ref);
-          return passes === true ? null : passes === WAITS ? WAITS : `${shown}: ${reasons.get(target.ref) ?? "it has no certificate"}`;
-        }
-        if (target.param !== undefined) {
-          // A parameter stands for the actual of each live instance of the
-          // template, at its place in each statement that names it.
-          const events = template ? definitions.templates.get(template) ?? [] : [];
-          const indexes = new Set(events.map(({ rule }) => rule.params.indexOf(target.param)).filter((/** @type {number} */ index) => index >= 0));
-          const key = `${template}@${target.param}`;
-          if (!indexes.size || seen.has(key)) return null;
-          let waits = false;
-          for (const call of definitions.instancesOf(/** @type {string} */ (template))) {
-            for (const index of indexes) {
-              const actual = actualBody(call.args[index]);
-              const failed = actual && proof(actual, undefined, new Set([...seen, key]));
-              if (failed === WAITS) waits = true;
-              else if (failed) return `the actual of @${target.param} in a call of ${template}: ${failed}`;
-            }
-          }
-          return waits ? WAITS : null;
-        }
-        const passes = symbolPasses(target);
-        return passes === true ? null : passes === WAITS ? WAITS : "a supplier of its value is not the join of its input";
-      };
-      /** @type {GencmuError[]} */
-      const failures = [];
-      let waits = false;
-      for (const read of valueReads) {
-        // A read inside a tag term runs where a recognizer test reads the
-        // keys of its rule.
-        if (read.term !== null && !readers.has(read.term)) continue;
-        // A target that waits makes the read wait, even beside one that
-        // fails. Otherwise the first target that fails decides the read.
-        const found = read.targets.map((/** @type {any} */ target) => proof(target, read.template));
-        if (found.includes(WAITS)) waits = true;
-        else {
-          const failed = found.find((/** @type {any} */ reason) => reason);
-          if (failed) failures.push(located(`${read.shown} has no proof that the value equals the join of its input: ${failed}`, read.document, read.at));
-        }
-      }
-      return { failures, waits };
-    }
-
-    /**
-     * Refuses a condition that reads a key, other than value and image, that
-     * the stage defaults can write. Recognition reads the tags of a node from
-     * its primary, its sole symbol and its terms, not from the defaults. The
-     * loader refuses the other recognition reads of such a key, a body filter
-     * on a rule and a read of a compound binding (docs/notation.md, "Rule
-     * bags").
-     * @param {{rule: any, document: string}[]} rules
-     */
-    defaultKeyReads(rules) {
-      const writes = this.defaultsWrites();
-      if (!writes) return;
-      const { written, open } = writes;
-      /** @param {any} node @returns {string | null} the key that a test reads, "*" for all keys */
-      const read = node => {
-        if (node.property !== undefined && node.receiver && node.property !== "value" && node.property !== "image") return node.property;
-        if ((node.method === "has" || node.method === "has-value") && node.args?.[0]?.key !== undefined) return node.args[0].key;
-        if (["keys", "flags", "classes"].includes(node.method)) return "*";
-        return null;
-      };
-      for (const { rule, document } of rules) {
-        /** @param {any} node */
-        const visit = node => {
-          if (!node || typeof node !== "object") return;
-          if (Array.isArray(node)) return node.forEach(visit);
-          const key = read(node);
-          if (key !== null && (key === "*" ? written.size || open : written.has(key) || open)) {
-            throw refused(`the format 50 recognizer cannot yet read ${key === "*" ? "the keys" : `the key ${key}`} that the stage defaults give a node`, document, node.at);
-          }
-          for (const item of Object.values(node)) if (item && typeof item === "object") visit(item);
-        };
-        visit(rule.conditions);
-      }
-    }
-
-    /**
-     * The keys other than value and image that the stage defaults can write,
-     * and whether a splat of the defaults can write any key, or null where
-     * they write none.
-     * @returns {{written: Set<string>, open: boolean} | null}
-     */
-    defaultsWrites() {
-      const value = this.defaultsValue();
-      if (!value) return null;
-      const bag = value.lambda !== undefined ? value.body?.bag : undefined;
-      // Defaults of another form, such as an alias, a call or a conditional,
-      // can write any key, so every key counts as written.
-      if (!bag) return { written: new Set(), open: true };
-      /** @type {Set<string>} */
-      const written = new Set();
-      let open = false;
-      for (const entry of bag) {
-        if (entry.kind === "write") for (const key of entry.keys) written.add(key);
-        else if (entry.kind === "bare" || entry.kind === "copy") written.add(entry.key);
-        else if (entry.kind === "splat") open = true;
-      }
-      for (const key of ["value", "image"]) written.delete(key);
-      return written.size || open ? { written, open } : null;
-    }
-
-    /**
-     * Whether the stage defaults give each node the join of the values of
-     * its input tokens, as `value: $n.span.tokens!'value.join()`.
-     */
-    defaultsJoinInput() {
-      return this.defaultsJoin((join, node) => join.receiver?.map?.method === "tokens" && join.receiver.by?.property === "value" &&
-        join.receiver.map.receiver?.method === "span" && join.receiver.map.receiver.receiver?.capture === node);
-    }
-
-    /**
-     * Whether the stage defaults give each node the join of the values of
-     * its children, as `value: $n.children!'value.join()`.
-     */
-    defaultsJoinChildren() {
-      return this.defaultsJoin((join, node) => join.receiver?.map?.method === "children" && join.receiver.map.receiver?.capture === node &&
-        join.receiver.by?.property === "value");
-    }
-
-    /**
-     * Whether every possible winner of value in the final stage defaults is a
-     * join of one form, by the transfer of the static evaluator, or WAITS
-     * where a winner depends on the invocation.
-     * @param {(join: any, node: string) => boolean} form whether the receiver of a .join() is the form, for the parameter of the defaults
-     * @returns {Proof}
-     */
-    defaultsJoin(form) {
-      const value = this.defaultsValue();
-      if (!value || value.lambda === undefined || !value.body?.bag) return false;
-      const node = [{ kind: /** @type {const} */ ("node"), bag: () => openBag() }];
-      const bag = this.evaluator.bagOfValue(this.evaluator.applyFunction(this.evaluator.evaluate({ const: "DEFAULTS" }, { self: null }), node));
-      const won = valueWinners(bag, [value.body]);
-      if (won.staged) return WAITS;
-      if (won.lost || won.outside || !won.entries.length) return false;
-      return won.entries.every(entry => entry.kind === "write" && entry.value?.method === "join" && !entry.value.args.length && form(entry.value, value.lambda));
-    }
-
-    // A shared statement term reads a capture of some alternatives only
-    // behind a presence guard. An alternative term reads only its own
-    // captures. Every capture name must be known to the statement.
-    /**
-     * @param {any} term
-     * @param {any} rule
-     * @param {any} statementKinds
-     * @param {any} document
-     * @param {any} sharedTerm
-     * @param {any} [own]
-     */
-    scope(term, rule, statementKinds, document, sharedTerm, own) {
-      /**
-       * @param {any} node
-       * @param {any} guarded
-       * @param {any} found
-       */
-      const reads = (node, guarded, found, bound = new Set()) => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) {
-          for (const item of node) reads(item, guarded, found, bound);
-          return;
-        }
-        // A function binder is no capture of the rule.
-        if (node.lambda !== undefined) {
-          reads(node.body, guarded, found, node.lambda ? new Set([...bound, node.lambda]) : bound);
-          return;
-        }
-        // An operation that an empty constant empties reads no capture.
-        if (this.emptied(node)) return;
-        if (node.capture !== undefined && node.capture !== "" && !node.expr && !bound.has(node.capture)) found.push({ name: node.capture, guarded, at: node.at });
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") reads(value, guarded, found, bound);
-      };
-      const routes = rule.alternatives.map((/** @type {any} */ alternative) => captureKinds(alternative.expr));
-      for (const entry of term.bag) {
-        /** @type {any[]} */
-        const found = [];
-        if (entry.guard) reads(entry.guard, true, found);
-        reads(entry.value ?? entry.source, false, found);
-        for (const { name, guarded } of found) {
-          if (!statementKinds.has(name)) throw located(`the statement does not declare the capture $${name}`, document, entry.at);
-          if (sharedTerm) {
-            if (!guarded && !entry.guard && routes.some((/** @type {any} */ route) => !route.has(name))) {
-              throw located(`the shared statement entry reads $${name}, which an alternative does not declare`, document, entry.at);
-            }
-          } else if (!own.has(name)) {
-            throw located(`the alternative term reads $${name}, which only another alternative declares`, document, entry.at);
-          }
-        }
-      }
-    }
-    // A rule term writes no engine key, and copies no permission set into a
-    // node.
-    /**
-     * @param {any} term
-     * @param {any} document
-     */
-    termChecks(term, document) {
-      for (const entry of term.bag) if (entry.guard) neighborGuard(entry.guard, document);
-      for (const entry of term.bag) {
-        const keys = entry.kind === "write" ? entry.keys : entry.kind === "bare" ? [entry.key] : [];
-        for (const key of keys) {
-          if (key.startsWith("_")) throw located(`a constructor cannot write the engine key ${key}`, document, entry.at);
-        }
-      }
-    }
-
-    /**
-     * A stored number must stay within 0 through 255 on every route
-     * (docs/notation.md, "Numbers"). The interval of each key of a rule bag
-     * comes from its possible writers, recursive steps included. A key whose
-     * interval passes 255, or has no bound, fails at its writer.
-     * @param {{rule: any, document: string}[]} rules
-     */
-    storedNumbers(rules) {
-      let waits = false;
-      for (const { id, records } of this.definitions.definitions()) {
-        if (this.definitions.calls.has(id)) continue;
-        for (const { rule, document } of records) {
-          for (const made of this.constructorsOf(rule, document)) {
-            const run = this.constructorRuns(made);
-            if (!run) continue;
-            const found = numberFault(made.build(this));
-            if (!found) continue;
-            // A constructor under a gate, and a writer that reads the
-            // invocation, get this check before recognition, with the exact
-            // gates.
-            if (run.staged || found.staged) {
-              waits = true;
-              continue;
-            }
-            const { key, high, state } = found;
-            throw located(high === Infinity ? `the stored number ${key} can grow without a bound` : `the stored number ${key} can pass 255`,
-              state.document ?? document, state.entry?.at ?? state.at ?? made.at);
-          }
-        }
-      }
-      if (waits) this.waitingRoots.push(checker => {
-        checker.ruleBags(rules);
-        checker.storedNumbers(rules);
-      });
-    }
-
-    /**
-     * The string requirement of a node (docs/notation.md, "Emission"): the
-     * effective value and image of each node that an alternative builds,
-     * after its defaults, its primary or sole symbol and its terms, are
-     * strings. A braced item applies it to its projection or insertion. The
-     * check fails where every route gives the key another kind, at the entry
-     * that gives it. A route that the loader cannot tell, or that can give a
-     * string, leaves the requirement to the stage.
-     * @param {any} rule a written record
-     * @param {string} document
-     */
-    nodeStrings(rule, document) {
-      for (const made of this.constructorsOf(rule, document)) {
-        // A node with no term of its own has the strings of its symbol.
-        if (made.kind === "node" && !made.terms.length) continue;
-        const run = this.constructorRuns(made);
-        if (!run) continue;
-        // A token has both strings on every route (docs/notation.md,
-        // "Stage interfaces").
-        const token = made.publishes ? this.definitions.shownName(rule.name) : null;
-        /** @param {StageCheck} checker */
-        const check = checker => checker.stringKeys(made.build(checker), made.terms, document, token, made.at);
-        if (!run.staged) check(this);
-        else this.waitingRoots.push(checker => {
-          if (checker.constructorRuns(made)) check(checker);
-        });
-      }
-    }
-
-    /**
-     * Fails where a possible winning state of the value or the image of a node
-     * bag is known to be no string: a bare state, or a payload of another
-     * kind (docs/engine.md, "Static evaluation"). A state that the loader cannot tell
-     * takes no part.
-     * @param {import("./static.js").StaticBag} bag
-     * @param {any[]} terms the terms that build the bag, whose entries name the fault
-     * @param {string} document
-     * @param {string | null} [token] the rule whose token the bag is, which needs both strings on every route
-     * @param {any} [at] the place of the constructor
-     */
-    stringKeys(bag, terms, document, token = null, at = undefined) {
-      const own = new Set(terms.flatMap(term => term.bag));
-      for (const key of ["value", "image"]) {
-        const known = bag.keys.get(key);
-        if (token !== null && (known ? known.absent || !known.states.length : !bag.open)) {
-          const deletion = [...own].find(entry => entry.kind === "delete" && (entry.key === key || entry.keys?.includes(key)));
-          throw located(`the token of ${token} can have no ${key}`, document, deletion?.at ?? at);
-        }
-        if (!known?.states.length) continue;
-        const state = known.states.find(candidate => {
-          if (candidate.kind === "bare") return true;
-          if (candidate.kind !== "valued" || !candidate.payload) return false;
-          return [...kinds(candidate.payload())].some(kind => kind !== "string" && kind !== "unknown");
-        });
-        if (!state) continue;
-        const entry = state?.entry && own.has(state.entry) ? state.entry : undefined;
-        if (entry?.kind === "splat") throw located(`the splat gives the node's string key ${key} a value that is not a string`, document, entry.at);
-        throw located("a value or image needs a string", entry ? document : state?.document ?? document, entry?.at ?? state?.at);
-      }
-    }
-
-    /**
-     * The engine memberships that a node can hold without evidence
-     * (docs/engine.md, "Static evaluation"): a possible winning entry of an
-     * engine key after all the layers of the constructor. A literal name, a
-     * permission set and closed data give no evidence. An input token and a
-     * node give it, and a copy, a splat, a key view and a selection keep the
-     * evidence of their source. The first such entry, or the remainder of the
-     * bag where a permission set can stand there.
-     * @param {import("./static.js").StaticBag} bag the bag after all the layers
-     * @returns {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean} | null}
-     */
-    withoutEvidence(bag) {
-      for (const [key, known] of bag.keys) {
-        if (!key.startsWith("_")) continue;
-        const state = known.states.find(each => each.kind === "bare" && each.unevidenced);
-        if (state) return { key, state, untold: false };
-      }
-      if (!bag.open || bag.names && !bag.names("_Script_Latin")) return null;
-      if (bag.permission === HELD) return { key: null, state: null, untold: false };
-      if (bag.permission === UNTOLD) return { key: null, state: null, untold: true };
-      return null;
-    }
-
-    /**
-     * Checks the installations of a constructor: the node of a rule
-     * alternative, a braced item or an insertion. An installation whose source
-     * reads $INPUTS, a gate, or in a later stage a payload of an input token,
-     * waits for the invocation, where the stage checks it again.
-     * @param {(checker: StageCheck) => import("./static.js").StaticBag | null} build the bag after all the layers, which the checker of the load or of an invocation builds, or null where the constructor does not run there
-     * @param {string | undefined} document
-     * @param {any} at the place of the constructor
-     * @param {boolean} [staged] whether the constructor runs only where the invocation decides, as under a gate
-     */
-    installations(build, document, at, staged = false) {
-      if (hooks.skipInstallations50) return;
-      const built = this.evaluator.tracked(() => build(this));
-      const found = built.value && this.withoutEvidence(built.value);
-      if (!found) return;
-      // The phase of the installation is that of its winning state: a state
-      // under a gate, under a guard that reads the invocation or from a
-      // source that reads it waits for the invocation. So does a remainder
-      // that a read of the invocation gives, and a constructor under a gate
-      // that waits (docs/engine.md, "Static evaluation").
-      if (staged || (found.state ? found.state.staged : built.staged || built.value?.stagedRemainder)) {
-        this.waitingRoots.push(checker => {
-          const bag = build(checker);
-          const again = bag && checker.withoutEvidence(bag);
-          if (again) throw checker.installationError(again, document, at);
-        });
-        return;
-      }
-      throw this.installationError(found, document, at);
-    }
-
-    /**
-     * @param {{key: string | null, state: import("./static.js").KeyState | null, untold: boolean}} found
-     * @param {string | undefined} document
-     * @param {any} at
-     */
-    installationError(found, document, at) {
-      if (found.untold) return refused("the format 50 loader cannot yet tell whether this value holds an engine membership that no node gives", document, at);
-      const place = found.state?.entry?.at ?? at;
-      return located("a permission set such as $INPUTS cannot supply stored engine memberships", document, place);
-    }
-
-    /**
-     * Checks the installations of the nodes of a rule: each alternative, with
-     * its defaults, its primary or sole symbol and its terms, and each braced
-     * item or insertion of its emission.
-     * @param {any} rule
-     * @param {string} document
-     */
-    memberships(rule, document) {
-      for (const made of this.constructorsOf(rule, document)) {
-        const run = this.constructorRuns(made);
-        if (!run) continue;
-        this.installations(checker => checker.constructorRuns(made) ? made.build(checker) : null, document, made.at, run.staged);
-      }
-    }
-
-
-    // The cycles of constant versions, which the static evaluator finds
-    // before it follows any name.
-    constantGraph() {
-      if (this.evaluator.cycleError) throw this.evaluator.cycleError;
-    }
-
-    // Each receiver of .classify has a table and a vocabulary (docs/engine.md,
-    // "Classification"). The vocabulary holds each name that a possible
-    // supplier of the receiver gives, over all the versions that it reads
-    // (StaticEvaluator.supplies). A closed receiver has its exact table, by
-    // the runtime operators, so its gates, guards and deletions act as they do
-    // at run time. Each class entry holds a string, a list of strings or a key
-    // set, and each reference names a class of the vocabulary. A table that
-    // reads $INPUTS or a gate gets this check at the invocation. A receiver
-    // that a parse occurrence gives is refused. One that reads a parameter of
-    // a function gets its check where the index of its table runs.
-    /**
-     * Checks one receiver of .classify, where the static evaluator reaches it
-     * (docs/engine.md, "Classification"). A receiver that a call binds is
-     * its actual, with the environment of the call, so each call gets the
-     * check of its own table. A parameter with no actual gets it at each
-     * call. A receiver that a parse occurrence gives is refused. A closed
-     * table gets the check of its exact entries, class by class, in the phase
-     * of the writer that wins each class. One that reads $INPUTS or a gate
-     * waits for the invocation.
-     * @param {any} receiver the written receiver
-     * @param {import("./static.js").Value} value
-     * @param {import("./static.js").Env} env
-     * @param {any} node the method
-     */
-    classifierAt(receiver, value, env, node) {
-      void value;
-      const evaluator = this.evaluator;
-      const resolved = evaluator.resolveActual(receiver, env);
-      if (!resolved) return;
-      const target = resolved.node;
-      const document = resolved.env.document ?? env.document;
-      const self = resolved.env.self ?? null;
-      if (target?.const !== undefined && evaluator.follow(target.const, self)?.cyclic) return;
-      if (!isClosedData(target)) {
-        evaluator.failure(refused("the format 50 loader cannot yet classify by a table that a parse occurrence gives", document, target?.at ?? node.at), env);
-        return;
-      }
-      const where = { self, document };
-      const label = tableLabel(target);
-      const read = evaluator.tracked(() => evaluator.lazyValue(target, where));
-      const outcome = read.value;
-      if (outcome && "staged" in outcome) {
-        evaluator.pending(target, env);
-        return;
-      }
-      try {
-        const checked = outcome ? this.exactTable(target, where, label, outcome.value) : null;
-        if (checked === WAITS) evaluator.pending(target, env);
-        else if (checked === null) {
-          // An evaluation that fails keeps its failure for the demand that
-          // reaches it, and the symbolic value gives the types now.
-          const symbolic = evaluator.evaluate(target, where);
-          if (symbolic.every(possibility => possibility.kind === "bag" && !possibility.bag.open)) {
-            this.tableEntries(symbolic, label, name => this.supplied(target, document, name), document, target.at ?? node.at);
-          }
-        }
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        // The fault of a class takes the phase of the writer that wins it,
-        // which exactTable decides, and of the gates and guards around.
-        evaluator.failure(error, env, read.staged, false);
-      }
-    }
-
-    /**
-     * Whether a possible supplier of a receiver gives a name.
-     * @param {any} receiver
-     * @param {string | undefined} document
-     * @param {string} name
-     */
-    supplied(receiver, document, name) {
-      return this.evaluator.supplies(receiver, { document, names: new Map() }, name);
-    }
-
-    /**
-     * Checks the exact table of a closed receiver: each effective class holds a
-     * string, a list of strings or a key set of bare references, and each
-     * reference names a class of the vocabulary of the receiver. True where
-     * the table passes, and WAITS where a class reads $INPUTS or a gate, which
-     * the stage then checks at the invocation. A class whose evaluation fails
-     * keeps its failure for the demand that reaches it.
-     * @param {any} receiver
-     * @param {{self: VersionSite | null, document: string | undefined}} env
-     * @param {{name: string, scope: string}} label
-     * @param {any} table the lazy runtime value
-     * @returns {true | typeof WAITS}
-     */
-    exactTable(receiver, env, label, table) {
-      const document = env.document;
-      if (!(table instanceof Bag)) throw located(`${label.name} is not a bag, so it cannot classify`, document, receiver.at);
-      // Each class takes the phase of the writer that wins it. The runtime bag
-      // is lazy, so a query of one class reads $INPUTS or a gate only where
-      // that class depends on it. The classes that the symbolic value lists
-      // come first, in their order.
-      const listed = this.evaluator.evaluate(receiver, env).flatMap(possibility => possibility.kind === "bag" ? [...possibility.bag.keys.keys()] : []);
-      /** @type {string[]} */
-      let all = [];
-      let waits = this.evaluator.settled(() => {
-        all = table.keys();
-      }) === WAITS;
-      for (const key of new Set([...listed, ...all])) {
-        /** @type {GencmuError | null} */
-        let failure = null;
-        const step = this.evaluator.settled(() => {
-          failure = this.classFault(receiver, document, label, table, key);
-        });
-        if (failure) throw failure;
-        if (step === WAITS) waits = true;
-      }
-      return waits ? WAITS : true;
-    }
-
-    /**
-     * The fault of one class of an exact table, or null: a bare class, a
-     * list of other than strings, a payload of another kind, a valued
-     * reference, or a reference outside the vocabulary of the receiver.
-     * @param {any} receiver
-     * @param {string | undefined} document
-     * @param {{name: string, scope: string}} label
-     * @param {Bag} table
-     * @param {string} key
-     * @returns {GencmuError | null}
-     */
-    classFault(receiver, document, label, table, key) {
-      const won = table.winner(key);
-      if (!won) return null;
-      const at = won.site?.at ?? receiver.at;
-      const where = won.site?.document ?? document;
-      if (won.entry === BARE) return located(`the class ${key} of ${label.name} has no value: an effective classifier entry cannot be bare`, where, at);
-      const payload = /** @type {any} */ (won.entry).deferred.force();
-      if (typeof payload === "string") return null;
-      if (Array.isArray(payload)) return payload.every(item => typeof item === "string") ? null : located(`a classifier list of ${label.name} requires string elements`, where, at);
-      if (!(payload instanceof Bag)) return located(`the class ${key} of ${label.name} needs a string, a list of strings or a key set of classes`, where, at);
-      for (const target of payload.keys()) {
-        const reference = /** @type {{entry: any, site: any}} */ (payload.winner(target));
-        const place = reference.site ?? won.site;
-        if (reference.entry !== BARE) {
-          return located(`the class ${key} of ${label.name} needs a string, a list of strings or a key set of classes, and ${target} has a value`, place?.document ?? where, place?.at ?? at);
-        }
-        if (!this.supplied(receiver, document, target)) return located(`${target} has no supplier in ${label.scope}`, place?.document ?? where, place?.at ?? at);
-      }
-      return null;
-    }
-
-    /**
-     * Checks the effective entries of a classifier table that the symbolic
-     * value gives, and its references against the vocabulary of its receiver.
-     * @param {import("./static.js").Value} value
-     * @param {{name: string, scope: string}} names how a message names the table
-     * @param {(name: string) => boolean} supplied whether the vocabulary holds a name
-     * @param {string | undefined} versionDocument
-     * @param {any} versionAt
-     */
-    tableEntries(value, names, supplied, versionDocument, versionAt) {
-      const label = names.name;
-      const version = { document: versionDocument, record: { at: versionAt } };
-      /** @param {string} what */
-      const refuse = what => refused(`the format 50 loader cannot yet tell ${what}`, version.document, version.record.at);
-      if (value.every(possibility => possibility.kind !== "bag" && possibility.kind !== "unknown")) {
-        throw located(`${label} is not a bag, so it cannot classify`, version.document, version.record.at);
-      }
-      if (!value.every(possibility => possibility.kind === "bag")) throw refuse(`the classes of the classifier ${label}`);
-      const table = this.evaluator.bagOfValue(value);
-      if (table.open) throw refuse(`the classes of the classifier ${label}`);
-      for (const [key, known] of table.keys) {
-        if (!known.states.length) continue;
-        // An unconditional bare class entry fails, and a gated one fails only
-        // in a specialization that keeps it, which the index finds.
-        if (!known.absent && known.states.every(state => state.kind === "bare")) {
-          const place = placeOf(/** @type {any} */ (known.states.at(-1)));
-          throw located(`the class ${key} of ${label} has no value: an effective classifier entry cannot be bare`, place.document ?? version.document, place.at);
-        }
-        for (const state of known.states) {
-          if (state.kind === "bare") continue;
-          const place = placeOf(state);
-          const document = place.document ?? version.document;
-          if (state.kind !== "valued" || !state.payload) throw refused(`the format 50 loader cannot yet tell the class ${key} of ${label}`, document, place.at);
-          for (const payload of state.payload()) {
-            if (payload.kind === "string") continue;
-            if (payload.kind === "list") {
-              // An item of a class list is a string by its type.
-              const elements = payload.items ?? [payload.element];
-              if (elements.some(element => !kinds(element).has("string") && !kinds(element).has("unknown"))) {
-                throw located(`a classifier list of ${label} requires string elements`, document, place.at);
-              }
-              continue;
-            }
-            if (payload.kind === "unknown") throw refused(`the format 50 loader cannot yet tell the classes that the class ${key} of ${label} names`, document, place.at);
-            if (payload.kind !== "bag") {
-              throw located(`the class ${key} of ${label} needs a string, a list of strings or a key set of classes`, document, place.at);
-            }
-            // The classes that the effective key set of the entry names. A
-            // reference stands at the use that brings its class entry.
-            const references = payload.bag;
-            for (const [target, entry] of references.keys) {
-              const valued = entry.states.find(reference => reference.kind === "valued");
-              if (!valued) continue;
-              const at = state.via ?? placeOf(valued);
-              throw located(`the class ${key} of ${label} needs a string, a list of strings or a key set of classes, and ${target} has a value`, at.document ?? document, at.at ?? place.at);
-            }
-            if (references.open) throw refused(`the format 50 loader cannot yet tell the classes that the class ${key} of ${label} names`, document, place.at);
-            for (const [target, entry] of references.keys) {
-              if (!entry.states.length || supplied(target)) continue;
-              const at = state.via ?? placeOf(entry.states[0]);
-              throw located(`${target} has no supplier in ${names.scope}`, at.document ?? document, at.at ?? place.at);
-            }
-          }
-        }
-      }
-    }
-
-    /**
-     * The checks of the stage over the static evaluator of one invocation,
-     * which give the proofs that wait for it.
-     * @param {StaticEvaluator} evaluator
-     * @returns {StageCheck}
-     */
-    specialized(evaluator) {
-      const out = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
-      out.evaluator = evaluator;
-      out.waitingRoots = [];
-      evaluator.classifierCheck = (receiver, value, env, node) => out.classifierAt(receiver, value, env, node);
-      return out;
-    }
-
-    /**
-     * The checks of a %features condition that need the constants of the
-     * stage: the types that a constant gives an operand.
-     * @param {any} condition
-     * @param {string} document
-     */
-    featureCondition(condition, document) {
-      this.walk(condition, { captures: new Map(), document }, document);
-      this.checkTruth(condition, { captures: new Map(), document });
-    }
-
-    /**
-     * The scope checks of the rules whose simplification needs the value of a
-     * constant: an intersection or a difference with a constant operand. A
-     * document alone defers them (validate.js, emptyOperation50). The stage
-     * runs them again with the final values, so that an empty constant
-     * removes the reads of the other operands (docs/engine.md §3.6). A value
-     * that the loader cannot know, such as one with gates, counts as not
-     * empty. If the check then fails, the loader refuses the form precisely.
-     * @param {{rule: any, document: string}[]} rules
-     */
-    constantScopes(rules) {
-      for (const { rule, document } of rules) {
-        if (rule.instance || rule.params || !rule.alternatives?.length || !waitsForConstant(rule)) continue;
-        /** @type {string[]} */
-        const unknown = [];
-        const emptiness = (/** @type {any} */ node) => {
-          const keys = this.knownKeys(node, null);
-          if (keys === null) unknown.push(node.const);
-          return keys !== null && keys.size === 0;
-        };
-        const fail = documentFault50(document);
-        const locate = withOwner50(rule, fail, rule, "rules");
-        const none = () => {};
-        try {
-          withConstantEmptiness50(emptiness, () => {
-            const slots = rule.alternatives.map((/** @type {any} */ alternative) => captureSlots50(alternative.expr));
-            for (const [index, alternative] of rule.alternatives.entries()) validateDefinitionExpansion50(rule, alternative, slots[index], locate, none, none);
-            validateDefinitionConditions50(rule, slots, locate, none);
-          });
-        } catch (error) {
-          if (!(error instanceof GencmuError) || !unknown.length) throw error;
-          const where = /** @type {any} */ (error).where ?? {};
-          throw refused(`the format 50 loader cannot yet decide whether $${unknown[0]} is empty, which decides the scope of this read: ${error.message.replace(/^.*?:\d+:\d+: /, "")}`,
-            document, where.line !== undefined ? [where.line, where.column] : rule.at);
-        }
-      }
-    }
-
-    /**
-     * Whether simplification with the final values of the constants empties
-     * a set operation, so that it reads none of its operands
-     * (validate.js, emptyOperation50). A value that the loader cannot know
-     * counts as not empty.
-     * @param {any} node
-     */
-    emptied(node) {
-      if (!Array.isArray(node?.intersection) && !Array.isArray(node?.difference)) return false;
-      const emptiness = (/** @type {any} */ operand) => this.knownKeys(operand, null)?.size === 0;
-      return withConstantEmptiness50(emptiness, () => emptyOperation50(node)) === "empty";
-    }
-
-    /**
-     * The keys of a key set that the loader knows without the input or the
-     * features, as the static evaluator gives them: a bag that holds each of
-     * its keys on every route and no other key. Null for any other value.
-     * @param {any} node
-     * @param {{name: string, index: number} | null} self the constant version that holds the node
-     * @returns {Set<string> | null}
-     */
-    knownKeys(node, self) {
-      const value = this.evaluator.evaluate(node, { self });
-      if (value.length !== 1 || value[0].kind !== "bag") return null;
-      const keys = definiteKeys(value[0].bag);
-      return keys ? new Set(keys) : null;
-    }
-
-    /**
-     * The resolved depth of each pattern of the stage: in each version of a
-     * constant, and in each clause of a rule (docs/engine.md, "Depth limits"). Each
-     * pattern expression adds one level before its pattern, adjacent unions
-     * and intersections flatten, and a bound constant gives its pattern
-     * without another level. A redefinition reads the version before it.
-     * @param {{rule: any, document: string}[]} rules
-     */
-    patternDepths(rules) {
-      for (const [name, versions] of this.constants) {
-        versions.forEach((/** @type {any} */ version, /** @type {number} */ index) => {
-          // Only a pattern or a set of patterns has a resolved depth.
-          const value = version.record.value;
-          if (!(value?.pattern !== undefined || isPatternSet(value))) return;
-          const at = this.resolvedDepthProblem(value, { name, index });
-          if (at !== null) throw located("a resolved pattern is nested more than 256 deep", version.document, at ?? version.record.at);
-        });
-      }
-      for (const { rule, document } of rules) {
-        /** @type {any[]} */
-        const pending = [[rule.conditions, rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term),
-          (rule.emit?.items ?? []).map((/** @type {any} */ item) => [item.guard, item.term])]];
-        while (pending.length) {
-          const node = pending.pop();
-          if (!node || typeof node !== "object") continue;
-          if (Array.isArray(node)) {
-            for (const item of node) pending.push(item);
-            continue;
-          }
-          if ((node.op === "≅" || node.op === "≇") && node.right) {
-            const at = this.resolvedDepthProblem(node.right, null);
-            if (at !== null) throw located("a resolved pattern is nested more than 256 deep", document, at ?? node.at);
-            continue;
-          }
-          for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-        }
-      }
-    }
-
-    /**
-     * The place of the first reference past the depth limit in a pattern
-     * term, undefined for a fault with no reference, or null for none.
-     * @param {any} term
-     * @param {{name: string, index: number} | null} self the constant version that holds the term
-     * @returns {any}
-     */
-    resolvedDepthProblem(term, self) {
-      const all = { any: true, children: [{ siblings: true }] };
-      const empty = { difference: [all, all] };
-      /** @type {{node: any, depth: number, parent: string, term: boolean, at: any, self: any}[]} */
-      const pending = [{ node: term, depth: 1, parent: "", term: true, at: undefined, self }];
-      /** @type {WeakMap<object, Map<string, number>>} */
-      const seen = new WeakMap();
-      while (pending.length) {
-        const entry = /** @type {any} */ (pending.pop());
-        const { node, depth, parent, at } = entry;
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (let index = node.length - 1; index >= 0; index--) pending.push({ ...entry, node: node[index] });
-          continue;
-        }
-        const name = entry.term ? node.const : node.constant;
-        if (typeof name === "string") {
-          const found = this.evaluator.follow(name, entry.self);
-          if (!found || found.cyclic) continue;
-          const value = found.value;
-          const next = found.site;
-          if (value.pattern !== undefined) pending.push({ ...entry, node: value.pattern, term: false, at: at ?? node.at, self: next });
-          else if (value.emptySet || value.union || value.intersection || value.difference) pending.push({ ...entry, node: value, term: true, at: at ?? node.at, self: next });
-          else if (depth > 256) return at ?? node.at;
-          continue;
-        }
-        if (entry.term && node.emptySet) {
-          pending.push({ ...entry, node: empty, term: false });
-          continue;
-        }
-        if (entry.term && node.pattern !== undefined) {
-          pending.push({ ...entry, node: node.pattern, term: false });
-          continue;
-        }
-        const operation = ["union", "intersection", "difference"].find(key => Array.isArray(node[key]));
-        const flat = operation !== undefined && operation !== "difference" && operation === parent;
-        if (!flat && depth > 256) return at;
-        let visits = seen.get(node);
-        if (!visits) seen.set(node, visits = new Map());
-        const context = `${entry.term}:${parent}:${entry.self?.name ?? ""}:${entry.self?.index ?? ""}`;
-        if ((visits.get(context) ?? -1) >= depth) continue;
-        visits.set(context, depth);
-        if (operation) pending.push({ ...entry, node: node[operation], depth: depth + (flat ? 0 : 1), parent: operation });
-        else if (!entry.term) pending.push({ ...entry, node: node.path ? [node.pattern] : patternParts(node), depth: depth + 1, parent: "" });
-      }
-      return null;
-    }
-
-    // $OUTPUTS is a key set of bare members (docs/engine.md, "Stages").
-    // Publication reads the final version, so the check reads it, by its
-    // exact value in the stitched stage. A member that its value gives fails
-    // at the writer that wins. Where that writer depends on $INPUTS or a
-    // gate, the stage checks the member at the invocation, before
-    // recognition. Earlier versions get the ordinary checks of their
-    // expressions, and a use of one meets the needs of that use. Where the
-    // evaluator cannot tell whether a member is valued, the loader refuses
-    // the form precisely.
-    outputs() {
-      const mask = this.maskValue();
-      if (!mask) return;
-      const { version, site, value } = mask;
-      const written = version.record.value;
-      const notKeySet = () => located("$OUTPUTS must be a key set", version.document, version.record.at);
-      if (isClosedData(written)) {
-        // The keys that the symbolic value lists come first, in their order.
-        const listed = value.flatMap(possibility => possibility.kind === "bag" ? [...possibility.bag.keys.keys()] : []);
-        const exact = this.evaluator.exactMembers(written, { self: site, document: version.document }, listed);
-        // A mask that reads $INPUTS or a gate gets this check before
-        // recognition, in each invocation (docs/engine.md, "Stages").
-        if (exact && "staged" in exact) {
-          this.waitingRoots.push(checker => checker.outputs());
-          return;
-        }
-        if (exact && "other" in exact) throw notKeySet();
-        if (exact && "members" in exact) {
-          const winner = exact.members.find(member => member.valued);
-          if (winner) throw located(`$OUTPUTS cannot give the key ${winner.key} a value`, winner.site?.document ?? version.document, winner.site?.at ?? version.record.at);
-          // A member whose winner reads the invocation gets its check there.
-          if (!exact.complete) this.waitingRoots.push(checker => checker.outputs());
-          return;
-        }
-      }
-      const refuse = () => refused("the format 50 loader cannot yet tell whether this gives the output mask a valued entry", version.document, version.record.at);
-      for (const possibility of value) {
-        if (deferred(possibility)) continue;
-        if (possibility.kind === "unknown") throw refuse();
-        if (possibility.kind !== "bag") throw notKeySet();
-        const bag = possibility.bag;
-        for (const [key, known] of bag.keys) {
-          const winner = known.states.find(state => state.kind === "valued");
-          if (winner) throw located(`$OUTPUTS cannot give the key ${key} a value`, winner.document ?? version.document, winner.at ?? version.record.at);
-          if (known.states.some(state => state.kind === "unknown")) throw refuse();
-        }
-        if (bag.open && !bag.bare) throw refuse();
-      }
-    }
-  }
-
-  /**
-   * Whether a version of the stage defaults constructs rule nodes: the final
-   * version, and each earlier version that a constructing version reads
-   * through its own name, which selects the version before it.
-   * @param {{record: any}[]} versions
-   * @param {number} index
-   */
-  function constructs(versions, index) {
-    for (let at = versions.length - 1; at > index; at--) {
-      if (!readsOrCalls(versions[at].record.value, "DEFAULTS")) return false;
-    }
-    return true;
-  }
-
-  /**
-   * @typedef {{kind: "node" | "projection" | "insertion", gates: any[], guard: any, ctx: any, terms: any[], at: any, publishes: boolean,
-   *   build: (checker: StageCheck) => import("./static.js").StaticBag}} Constructor
-   *   a constructor of a record: a node, a braced item or an insertion, with its gates and guard, the context of its guard,
-   *   its terms, its place, whether it publishes a token, and the builder of its bag
-   */
-
-  /**
-   * A bag with the two strings of a node or a token.
-   * @param {import("./static.js").StaticBag} bag
-   * @returns {import("./static.js").StaticBag}
-   */
-  function withStrings(bag) {
-    for (const key of ["value", "image"]) bag.keys.set(key, { states: [{ kind: "valued", payload: () => [{ kind: "string" }], document: undefined, at: undefined }], absent: false });
-    return bag;
-  }
-
-  /**
-   * The expression actuals of the template calls in a record, at any depth.
-   * @param {any} node
-   * @param {any[]} [into]
-   * @returns {any[]}
-   */
-  function expressionActuals(node, into = []) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) expressionActuals(item, into);
-      return into;
-    }
-    if (typeof node.call === "string" && Array.isArray(node.args)) {
-      for (const arg of node.args) if (arg?.expression) into.push(arg.expression);
-    }
-    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") expressionActuals(value, into);
-    return into;
-  }
-
-  /**
-   * Whether an interface depends on the invocation: a state or a remainder
-   * that reads it.
-   * @param {import("./static.js").StaticBag} shape
-   * @returns {boolean}
-   */
-  function dependsOnInvocation(shape) {
-    if (shape.open && shape.stagedRemainder) return true;
-    for (const known of shape.keys.values()) if (known.states.some(state => state.staged)) return true;
-    return false;
-  }
-
-  /**
-   * The rule names that an expression of a body names, in its symbols and in
-   * the arguments of its calls.
-   * @param {any} node
-   * @param {Set<string>} [into]
-   * @returns {Set<string>}
-   */
-  function bodyRuleNames(node, into = new Set()) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) bodyRuleNames(item, into);
-      return into;
-    }
-    if (typeof node.ref === "string" && /^[a-z]/.test(node.ref)) into.add(node.ref);
-    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") bodyRuleNames(value, into);
-    return into;
-  }
-
-  /**
-   * The context of a statement: each capture that an alternative binds, as
-   * one node where some alternative binds it so, and the rules that it
-   * binds, with the names that alternatives bind both as one node and as a
-   * list.
-   * @param {any} rule
-   * @param {string} document
-   * @returns {{shared: {captures: Map<string, string>, captureRules: Map<string, Set<string>>, document: string}, mixed: Set<string>}}
-   */
-  function statementContext(rule, document) {
-    /** @type {Map<string, string>} */
-    const statementKinds = new Map();
-    /** @type {Map<string, Set<string>>} */
-    const statementRules = new Map();
-    /** @type {Set<string>} */
-    const mixed = new Set();
-    for (const alternative of rule.alternatives ?? []) {
-      for (const [name, kind] of captureKinds(alternative.expr)) {
-        if (statementKinds.has(name) && statementKinds.get(name) !== kind) mixed.add(name);
-        statementKinds.set(name, statementKinds.has(name) && statementKinds.get(name) === "one" || kind === "one" ? "one" : "list");
-      }
-      captureRuleSets(alternative.expr, statementRules);
-    }
-    return { shared: { captures: statementKinds, captureRules: statementRules, document }, mixed };
-  }
-
-  /**
-   * @typedef {{entries: any[], outside: boolean, staged: boolean, lost: boolean}} ValueWinners
-   *   the possible winners of value in a bag: the entries of its terms that can win, whether a winner comes from
-   *   outside the terms, as from the defaults or a symbol, whether a winner depends on the invocation, and whether
-   *   value can be lost, as to a deletion or to an entry that the loader cannot tell
-   */
-
-  /**
-   * The possible winners of the value of a bag (docs/engine.md, "Proof for a
-   * rule value"), from the states that the static evaluator gives the key:
-   * each state names the entry that writes it, and the transfer of entries
-   * drops an entry whose gate or guard fails.
-   * @param {import("./static.js").StaticBag} bag
-   * @param {any[]} terms the terms whose entries can win
-   * @returns {ValueWinners}
-   */
-  function valueWinners(bag, terms) {
-    const own = new Set(terms.flatMap(term => term.bag));
-    const known = bag.keys.get("value");
-    /** @type {ValueWinners} */
-    const out = { entries: [], outside: false, staged: false, lost: false };
-    if (!known) {
-      // A key that the bag does not list is absent from a closed bag. In an
-      // open bag it comes from the remainder of the defaults or a symbol,
-      // or from a splat of the terms, which the loader cannot tell.
-      if (bag.open && ![...own].some(entry => entry.kind === "splat")) out.outside = true;
-      else out.lost = true;
-      return out;
-    }
-    for (const state of known.states) {
-      if (state.staged) out.staged = true;
-      if (state.entry && own.has(state.entry)) {
-        if (state.kind === "unknown") out.lost = true;
-        else if (!out.entries.includes(state.entry)) out.entries.push(state.entry);
-      } else out.outside = true;
-    }
-    // A deletion in the terms that can win leaves no value.
-    if ((known.absent || !known.states.length) && [...own].some(entry => entry.kind === "delete" && (entry.key === "value" || entry.keys?.includes("value")))) out.lost = true;
-    if (!known.states.length) out.lost = true;
-    return out;
-  }
-
-  /** The bag of a capture that binds an input token: a literal, a range, a wildcard or a tag test. */
-  const TOKEN_CAPTURE = "\u0000token";
-
-  /**
-   * Whether a symbol matches one input token.
-   * @param {any} node
-   */
-  function isTokenForm(node) {
-    return node.literal !== undefined || node.range !== undefined || node.wildcard !== undefined || typeof node.ref === "string" && /^[A-Z_]/.test(node.ref);
-  }
-
-  /**
-   * How messages name the table of a receiver of .classify: its name, and the
-   * scope of its vocabulary.
-   * @param {any} receiver
-   * @returns {{name: string, scope: string}}
-   */
-  function tableLabel(receiver) {
-    if (receiver.const !== undefined) return { name: `$${receiver.const}`, scope: `any version of the classifier $${receiver.const}` };
-    const name = receiver.apply !== undefined ? `$${receiver.apply}(…)`
-      : receiver.property !== undefined && receiver.receiver?.const !== undefined ? `$${receiver.receiver.const}'${receiver.property}` : "a computed table";
-    return { name, scope: name.startsWith("$") ? `the classifier ${name}` : name };
-  }
-
-  /**
-   * A proof that can wait for the invocation: true where it holds, false
-   * where it fails, and WAITS where it reads $INPUTS or a gate.
-   * @typedef {boolean | typeof WAITS} Proof
-   */
-
-  /**
-   * The conjunction of proofs. The phase of a proof follows its written
-   * dependencies, before any simplification, so a part that waits makes the
-   * whole wait, even beside a part that fails (docs/engine.md, "Static
-   * evaluation"). Otherwise a part that fails makes the whole fail.
-   * @param {Proof[]} proofs
-   * @returns {Proof}
-   */
-  function allProofs(proofs) {
-    if (proofs.includes(WAITS)) return WAITS;
-    return !proofs.includes(false);
-  }
-
-  /**
-   * The disjunction of proofs: WAITS where one waits, as for the
-   * conjunction, and otherwise whether one holds.
-   * @param {Proof[]} proofs
-   * @returns {Proof}
-   */
-  function anyProof(proofs) {
-    if (proofs.includes(WAITS)) return WAITS;
-    return proofs.includes(true);
-  }
-
-  /**
-   * The possibility of a value that a type name of a bag type stands for.
-   * @param {string} type
-   * @returns {import("./static.js").Possibility}
-   */
-  function typePossibility(type) {
-    if (type === "list") return { kind: "list", items: null, element: [{ kind: "unknown", reason: "element" }] };
-    if (type === "bag") return { kind: "bag", bag: openBag() };
-    if (type === "node") return { kind: "node", bag: () => openBag() };
-    if (["string", "number", "truth", "span", "forest"].includes(type)) return /** @type {any} */ ({ kind: type });
-    if (type === "pattern") return { kind: "pattern", meaning: null };
-    return { kind: "unknown", reason: type };
-  }
-
-  /** The most passes of the fixed point of the rule bags of a stage. */
-  const PASS_LIMIT = 4096;
-
-  /**
-   * Whether an expression reads a name of a constant or a function.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function mentionsName(node) {
-    if (!node || typeof node !== "object") return false;
-    if (Array.isArray(node)) return node.some(mentionsName);
-    if (typeof node.const === "string" || typeof node.apply === "string") return true;
-    return Object.entries(node).some(([key, value]) => key !== "at" && value && typeof value === "object" && mentionsName(value));
-  }
-
-  /**
-   * Refuses a read of a capture that the alternatives bind as one node and as
-   * a list, other than its presence: the name in a truth position, or the
-   * receiver of .present or .absent.
-   * @param {any} clause
-   * @param {Set<string>} mixed
-   * @param {any} document
-   */
-  function mixedReads(clause, mixed, document) {
-    /** @type {[any, boolean][]} */
-    const pending = [[clause, true]];
-    while (pending.length) {
-      const [node, truth] = /** @type {[any, boolean]} */ (pending.pop());
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) pending.push([item, false]);
-        continue;
-      }
-      if (node.lambda !== undefined && mixed.has(node.lambda)) continue;
-      if (typeof node.capture === "string" && mixed.has(node.capture) && !truth) {
-        throw located("the alternatives bind $" + node.capture + " as one node and as a list, so a shared clause can test only its presence", document, node.at ?? clause.at);
-      }
-      if ((node.method === "present" || node.method === "absent") && node.receiver?.capture !== undefined && mixed.has(node.receiver.capture)) continue;
-      if (node.not !== undefined) pending.push([node.not, truth]);
-      else if (Array.isArray(node.all) || Array.isArray(node.any)) for (const item of node.all ?? node.any) pending.push([item, truth]);
-      else if (node.if !== undefined) {
-        pending.push([node.if, truth]);
-        pending.push([node.then, truth]);
-        if (node.else !== undefined) pending.push([node.else, truth]);
-      } else {
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push([value, false]);
-      }
-    }
-  }
-
-  /**
-   * Whether an elidable optional gives its omitted leaf a value: a written
-   * nonempty default, or a positive value test on its head.
-   * @param {any} node
-   */
-  function elidableDefault(node) {
-    if (node.default !== undefined) return node.default.string !== "";
-    let head = node.optional;
-    while (head?.seq) head = head.seq[0];
-    while (head && (head.capture !== undefined && head.expr || head.primary)) head = head.expr ?? head.primary;
-    for (let test = head; test?.test !== undefined; test = test.expr) {
-      if (test.test === "=" && test.value?.string !== "") return true;
-    }
-    return false;
-  }
-
-  /**
-   * Whether a body is one plain symbol, or a choice of plain symbols, whose
-   * one child gives its bag (docs/notation.md, "Rule bags").
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function plainSymbol(node) {
-    if (node.capture !== undefined && node.expr) return plainSymbol(node.expr);
-    if (node.test !== undefined) return plainSymbol(node.expr);
-    if (node.choice) return node.choice.every(plainSymbol);
-    return node.ref !== undefined || node.literal !== undefined || Boolean(node.range) || Boolean(node.wildcard) ||
-      Boolean(node.splice) || node.call !== undefined;
-  }
-
-
-  /**
-   * Whether a value takes its keys from a node: a capture, $, the item of a
-   * predicate, or a key set or a selection of one of these.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function fromNode(node) {
-    if (!node || typeof node !== "object") return false;
-    if (node.capture !== undefined || node.item) return true;
-    // The roots of a forest are nodes that recognition makes from the input.
-    if (node.method === "parse" || node.method === "error-free") return true;
-    // A list of nodes, mapped to their key sets, and the union of such a list.
-    // The mapped expression reads the item without a receiver.
-    if (node.map !== undefined) {
-      const by = node.by;
-      return fromNode(node.map) && (by === undefined || by.item === true || fromNode(by) ||
-        by.receiver === undefined && ["select", "keys", "flags", "classes", "tags"].includes(by.method));
-    }
-    // A span of a node, a token of it, and a property of a node.
-    if (["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens"].includes(node.method)) return fromNode(node.receiver);
-    if (node.property !== undefined) return fromNode(node.receiver);
-    if (["select", "keys", "flags", "classes", "tags", "union"].includes(node.method)) return fromNode(node.receiver);
-    return false;
-  }
-
-  /** The boundary methods of a neighbor guard. */
-  const BOUNDARY = new Set(["followed-by", "preceded-by"]);
-
-  /**
-   * Checks the form of a guard of a rule term that tests a neighbor: one
-   * boundary atom on $, with optional negation (docs/engine.md, "Neighbor
-   * guards").
-   * @param {any} guard
-   * @param {any} document
-   */
-  function neighborGuard(guard, document) {
-    /** @param {any} node @returns {boolean} */
-    const mentions = node => !!node && typeof node === "object" &&
-      (BOUNDARY.has(node.method) || Object.values(node).some(value => value && typeof value === "object" && mentions(value)));
-    if (!mentions(guard)) return;
-    const atom = guard.not ?? guard;
-    if (BOUNDARY.has(atom.method)) {
-      if (atom.receiver?.capture !== "") throw located("a neighbor guard in a term tests $ itself", document, atom.at ?? guard.at);
-      return;
-    }
-    throw located("a neighbor guard in a term uses one boundary atom on $, with optional negation", document, atom.at ?? guard.at);
-  }
-
-  /**
-   * The uses that a compound binding cannot have (docs/notation.md, "Captures"): the part of
-   * a braced item, and an operand of node equality, also through the item of
-   * a predicate or a map over such bindings. A name that any route of the
-   * rule binds as a compound binding counts. A pattern can read the binding
-   * on the left of a comparison, but not the item of a predicate yet. Around
-   * a ranked choice, a condition reads only what the options share.
-   * @param {any} rule
-   * @param {string} document
-   * @param {StaticEvaluator} evaluator the static evaluator of the stage
-   */
-  function compoundUses(rule, document, evaluator) {
-    /** @type {Set<string>} */
-    const names = new Set();
-    /** @param {any} node */
-    const collect = node => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(collect);
-      if (isCompoundCapture50(node)) names.add(node.capture);
-      for (const value of Object.values(node)) if (value && typeof value === "object") collect(value);
-    };
-    for (const alternative of rule.alternatives ?? []) collect(alternative.expr);
-    if (!names.size) return;
-    for (const item of rule.emit?.items ?? []) {
-      if (item.term !== undefined && names.has(item.capture)) {
-        throw located(`a braced item cannot take the compound binding $${item.capture} as its part`, document, item.at);
-      }
-    }
-    // Whether an operand denotes a compound binding, with the binders and
-    // the implicit item that range over such bindings.
-    /** @param {any} node @param {Set<string>} scope @param {boolean} item */
-    const compound = (node, scope, item) => node?.item ? item : typeof node?.capture === "string" && scope.has(node.capture);
-    /** @type {Set<string>} the versions of functions whose bodies the walk is in */
-    const inlined = new Set();
-    /**
-     * @param {any} node @param {Set<string>} scope @param {boolean} item @param {any} [site] the call that holds the body, if any
-     * @param {VersionSite | null} [self] the version of a function whose body the walk reads
-     */
-    const walk = (node, scope, item, site, self = null) => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(each => walk(each, scope, item, site, self));
-      // A call compares what the body of its function compares, with its
-      // binder bound to the argument. A fault in the body stands at the call.
-      const called = typeof node.apply === "string" ? evaluator.calledBody(node, { self }) : null;
-      if (called && !inlined.has(called.key)) {
-        inlined.add(called.key);
-        walk(called.body, scope, item, site ?? node.at, called.site);
-        inlined.delete(called.key);
-      }
-      const at = site ?? node.at;
-      if ((node.op === "≅" || node.op === "≇") && (compound(node.left, scope, item) || compound(node.right, scope, item))) {
-        const side = compound(node.left, scope, item) ? node.left : node.right;
-        const shown = side.item ? "an item that is a compound binding" : `the compound binding $${side.capture}`;
-        // A pattern reads the anonymous structure of the binding.
-        const pattern = node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right);
-        if (!pattern || side !== node.left) throw located(`node equality cannot compare ${shown}`, document, at);
-        if (side.item) throw refused(`the format 50 engine cannot yet compare ${shown} with a pattern`, document, at);
-        // The recognizer cannot yet match a list of the children of a
-        // compound binding. The check reads the pattern that the operand
-        // means, through constants and sets of patterns. A pattern that a
-        // parameter supplies is not known until an instance binds it.
-        if (JSON.stringify(node.right).includes('"param"')) {
-          throw refused(`the format 50 recognizer cannot yet compare ${shown} with a pattern that a parameter supplies`, document, at);
-        }
-        const meaning = evaluator.meaning(node.right, { self });
-        if (JSON.stringify(meaning).includes('"children":')) {
-          throw refused(`the format 50 recognizer cannot yet compare ${shown} with a pattern that lists children`, document, at);
-        }
-        // A pattern that the loader cannot resolve gives no proof that it
-        // lists no children.
-        if (readsUnresolved(meaning)) {
-          throw refused(`the format 50 recognizer cannot yet compare ${shown} with a pattern that the loader cannot resolve`, document, at);
-        }
-        return;
-      }
-      // The restoration of a compound binding needs the close observations
-      // of its operand, which the recognizer does not yet keep.
-      if ((node.method === "without-elision" || node.method === "without-elision-except") && compound(node.receiver, scope, item)) {
-        const shown = node.receiver.item ? "an item that is a compound binding" : `the compound binding $${node.receiver.capture}`;
-        throw refused(`the format 50 engine cannot yet restore ${shown}`, document, node.at);
-      }
-      // A predicate or a map over compound bindings binds its item to one.
-      const over = node.method === "all" || node.method === "any" ? node.receiver : node.map;
-      const fn = node.method === "all" || node.method === "any" ? node.args?.[0] : node.by;
-      const ranges = !!over && (compound(over, scope, item) || Array.isArray(over.list) && over.list.some((/** @type {any} */ entry) => compound(entry.value, scope, item)));
-      if (ranges && fn?.lambda !== undefined) {
-        walk(over, scope, item, site, self);
-        walk(fn.body, fn.lambda ? new Set([...scope, fn.lambda]) : scope, true, site, self);
-        return;
-      }
-      if (node.lambda !== undefined) {
-        walk(node.body, node.lambda ? new Set([...scope].filter(name => name !== node.lambda)) : scope, false, site, self);
-        return;
-      }
-      for (const value of Object.values(node)) if (value && typeof value === "object") walk(value, scope, item, site, self);
-    };
-    walk([rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term), rule.conditions,
-      rule.error, rule.warning, (rule.emit?.items ?? []).map((/** @type {any} */ entry) => [entry.guard, entry.term])], names, false);
-    // A compound binding that holds a ranked choice exports only what its
-    // options share during recognition (docs/notation.md, "Ranked choices"): its presence, its span
-    // and its certified value. A condition reads nothing else of it, also
-    // through the item of a predicate over such bindings.
-    /** @type {Set<string>} */
-    const ranked = new Set();
-    /** @param {any} node @returns {boolean} */
-    const holdsRanked = node => {
-      if (!node || typeof node !== "object") return false;
-      if (Array.isArray(node)) return node.some(holdsRanked);
-      if (Array.isArray(node.ranked)) return true;
-      return Object.values(node).some(value => !!value && typeof value === "object" && holdsRanked(value));
-    };
-    /** @param {any} node */
-    const rankedLabels = node => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(rankedLabels);
-      if (isCompoundCapture50(node) && holdsRanked(node.expr)) ranked.add(node.capture);
-      for (const value of Object.values(node)) if (value && typeof value === "object") rankedLabels(value);
-    };
-    for (const alternative of rule.alternatives ?? []) rankedLabels(alternative.expr);
-    if (!ranked.size) return;
-    // The versions of function constants that the walk is inside.
-    /** @type {Set<string>} */
-    const entered = new Set();
-    /**
-     * @param {any} node @param {Set<string>} scope @param {boolean} item @param {any} parent
-     * @param {VersionSite | null} [self] the version of a function whose body the walk reads
-     */
-    const early = (node, scope, item, parent, self = null) => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(each => early(each, scope, item, parent, self));
-      const bound = node.item ? item : typeof node.capture === "string" && !node.expr && scope.has(node.capture);
-      if (bound) {
-        // A function constant reads its argument as its body reads its
-        // parameter.
-        const fn = parent?.apply !== undefined && parent.arg === node ? evaluator.follow(parent.apply, self) : undefined;
-        if (fn && !fn.cyclic && fn.value?.lambda && !entered.has(versionKey(fn.site))) {
-          entered.add(versionKey(fn.site));
-          early(fn.value.body, new Set([fn.value.lambda]), false, null, fn.site);
-          entered.delete(versionKey(fn.site));
-          return;
-        }
-        // A pattern sees one seal at the ranked choice, so it reads only what
-        // the options share.
-        const shared = parent === null || parent.not !== undefined || Array.isArray(parent.all) || Array.isArray(parent.any) ||
-          parent.if !== undefined || parent.property === "value" || COMMON_READS.has(parent.method) ||
-          (parent.op === "≅" || parent.op === "≇") && parent.left === node;
-        if (!shared) {
-          const shown = node.item ? "an item that is a compound binding" : `the compound binding $${node.capture}`;
-          throw located(`a condition cannot read ${shown} beyond what the options of its ranked choice share`, document, parent.at ?? node.at);
-        }
-        return;
-      }
-      const over = node.method === "all" || node.method === "any" ? node.receiver : node.map;
-      const fn = node.method === "all" || node.method === "any" ? node.args?.[0] : node.by;
-      if (over && fn?.lambda !== undefined && compound(over, scope, item)) {
-        early(fn.body, fn.lambda ? new Set([...scope, fn.lambda]) : scope, true, null, self);
-        return;
-      }
-      for (const value of Object.values(node)) if (value && typeof value === "object") early(value, scope, item, node, self);
-    };
-    for (const condition of rule.conditions ?? []) early(condition, ranked, false, null);
-  }
-
-  // The reads of a compound binding that do not tell the options of a ranked
-  // choice apart: its presence and the reads of its span.
-  const COMMON_READS = new Set(["present", "span", "following-tokens", "preceding-tokens", "onward", "first-token", "last-token",
-    "tokens-after-first", "starts-input", "ends-input", "followed-by", "preceded-by", "source-text", "decomposed-source-text"]);
-
-  /**
-   * @typedef {{shape: import("./static.js").StaticBag, reached: boolean, signature: string}} RuleBag
-   *   the shape of the nodes of a rule, whether a node of it exists yet in the fixed point, and the text of its shape
-   * The type of a bag: for each key, its possible states and payload types.
-   */
-
-  // The rules that each capture of a body can bind. A capture of a token,
-  // a call or a parameter names that symbol, which has an open bag.
-  /**
-   * @param {any} node
-   * @param {Map<string, Set<string>>} into
-   */
-  function captureRuleSets(node, into) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      for (const item of node) captureRuleSets(item, into);
-      return;
-    }
-    if (node.capture !== undefined && node.expr) {
-      let base = node.expr;
-      while (base.test !== undefined || base.primary) base = base.expr ?? base.primary;
-      const name = typeof base.ref === "string" && /^[a-z]/.test(base.ref) ? base.ref : isTokenForm(base) ? TOKEN_CAPTURE : "\u0000open";
-      if (!into.has(node.capture)) into.set(node.capture, new Set());
-      into.get(node.capture)?.add(name);
-    }
-    for (const value of Object.values(node)) if (value && typeof value === "object") captureRuleSets(value, into);
-  }
-
-  // The symbols that the primaries of an alternative mark. A choice can mark
-  // one on each route.
-  /** @param {any} node @param {any[]} [into] @returns {any[]} */
-  function primarySymbols(node, into = []) {
-    if (!node || typeof node !== "object") return into;
-    if (Array.isArray(node)) {
-      for (const item of node) primarySymbols(item, into);
-      return into;
-    }
-    if (node.primary) {
-      let base = node.primary;
-      while (base.capture !== undefined && base.expr || base.test !== undefined) base = base.expr;
-      into.push(base);
-      return into;
-    }
-    for (const value of Object.values(node)) if (value && typeof value === "object") primarySymbols(value, into);
-    return into;
-  }
-
-  // The plain symbols that supply the bag of an alternative where neither
-  // term stands (notation, "Rule bags"): one plain mandatory symbol, or one
-  // on each route of an unranked choice. Null where the alternative has no
-  // such symbol, and undefined where this check cannot tell.
-  /** @param {any} node @returns {any[] | null | undefined} */
-  function soleSymbols(node) {
-    let base = node;
-    while (base && (base.capture !== undefined && base.expr || base.test !== undefined)) base = base.expr;
-    if (!base || base.seq || base.and || base.optional || base.repeat || base.ranked || base.empty) return null;
-    if (base.choice) {
-      const routes = base.choice.map(soleSymbols);
-      return routes.every((/** @type {any} */ route) => Array.isArray(route)) ? routes.flat() : undefined;
-    }
-    return base.ref !== undefined || base.call !== undefined || base.literal !== undefined || base.splice !== undefined ||
-      base.range !== undefined || base.wildcard || base.param !== undefined ? [base] : undefined;
-  }
-
-  // The name of the termless rule that a compound binding stands for in the
-  // value certificate.
-  const COMPOUND_PREFIX = "\u0000compound:";
-  /** @param {string} rule @param {string} capture */
-  const compoundKey = (rule, capture) => `${COMPOUND_PREFIX}${rule}:${capture}`;
-
-  // The methods that read the bag of a node, not its place.
-  const BAG_READS = new Set(["keys", "flags", "classes", "select", "has", "has-value"]);
-
-  /**
-   * @typedef {import("./versions.js").VersionSite} VersionSite
-   */
-
-  // A term builds the bag of `$`, so it cannot read that bag (docs/notation.md, "Rule bags"). Its
-  // place, span and children stay readable. A function binder named `$`
-  // does not exist, so every bare `$` in a term is the rule occurrence.
-  // The check reads the meaning of each operand: a constant, a pattern
-  // constant and a set of patterns by their values, and a call of a function
-  // by its body, with its binder bound to the argument. A read in the body
-  // stands at the call.
-  /**
-   * @param {any} term
-   * @param {any} document
-   * @param {string} rule the name of the rule or template that holds the term
-   * @param {StaticEvaluator} evaluator the static evaluator of the stage
-   */
-  function ownBagReads(term, document, rule, evaluator) {
-    /**
-     * Whether a pattern tests the keys of the root node itself: a test of
-     * keys at the root, in any operand of a set of patterns, on an atom that
-     * names the rule or its template. A test of a terminal or of another
-     * rule follows a child, whose bag is finished. A value test reads the
-     * join of the input, not the bag.
-     * @param {any} pattern
-     * @returns {boolean}
-     */
-    const rootReadsBag = pattern => {
-      if (!pattern || typeof pattern !== "object") return false;
-      if (pattern.pattern !== undefined) return rootReadsBag(pattern.pattern);
-      for (const field of ["union", "intersection", "difference", "choice"]) {
-        if (Array.isArray(pattern[field])) return pattern[field].some(rootReadsBag);
-      }
-      if (pattern.test === "tags") {
-        let base = pattern.expr;
-        while (base && base.test !== undefined) base = base.expr;
-        return base?.name === rule || base?.call === rule || rootReadsBag(pattern.expr);
-      }
-      return pattern.test !== undefined && rootReadsBag(pattern.expr);
-    };
-    /** @type {Set<string>} the versions of functions whose bodies the walk is in */
-    const inlined = new Set();
-    /**
-     * @param {any} node @param {any} [site] the call that holds the body, if any
-     * @param {VersionSite | null} [self] the version of a function whose body the walk reads
-     */
-    const visit = (node, site, self = null) => {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(item => visit(item, site, self));
-      const at = site ?? node.at;
-      const own = node.receiver?.capture === "" && !node.receiver.expr;
-      if (own && (node.property !== undefined || BAG_READS.has(node.method))) {
-        throw located("a term cannot read the bag of $, which the term builds", document, at);
-      }
-      if (node.kind === "splat" && node.value?.capture === "") throw located("a term cannot read the bag of $, which the term builds", document, at);
-      if (node.kind === "copy" && node.source?.capture === "") throw located("a term cannot read the bag of $, which the term builds", document, at);
-      // A comparison of $ with a pattern that tests the keys of the root
-      // itself reads the bag too, whatever an operand beside it decides.
-      if ((node.op === "≅" || node.op === "≇") && node.left?.capture === "" && !node.left.expr) {
-        const meaning = evaluator.meaning(node.right, { self });
-        if (rootReadsBag(meaning)) throw located("a term cannot read the bag of $, which the term builds", document, at);
-        // A pattern that the loader cannot resolve gives no proof that it
-        // reads no bag of $.
-        if (readsUnresolved(meaning)) throw refused("the format 50 loader cannot yet tell whether this comparison of $ reads the bag that the term builds", document, at);
-      }
-      // A call reads what the body of its function reads.
-      const called = typeof node.apply === "string" ? evaluator.calledBody(node, { self }) : null;
-      if (called && !inlined.has(called.key)) {
-        inlined.add(called.key);
-        visit(called.body, at, called.site);
-        inlined.delete(called.key);
-      }
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") visit(value, site, self);
-    };
-    visit(term);
   }
 
   /**
@@ -46384,265 +40113,6 @@
     }
   }
 
-  /**
-   * The covers of each emission list stand in the input order of their parts,
-   * and no two overlap (docs/engine.md, "Emission overlap"). The check reads
-   * the definitions that run: each rule and each instance, with the actual
-   * arguments of its call in place, and each alternative with the emission
-   * of the record that wrote it. A part can consume input by the least fixed
-   * point over these definitions. Its selection is a cover where it can hand
-   * on a token that consumes input. A pair fails only where both covers have
-   * such a producer. Where the check cannot tell a producer, it refuses the
-   * form precisely.
-   * @param {Definitions} definitions
-   */
-  function emissionCovers(definitions) {
-    const all = definitions.definitions();
-    const known = new Set(all.map(({ id }) => id));
-    /** @type {Set<any>} the symbols whose definition the check cannot tell */
-    const doubt = new Set();
-    /** @param {any} node @returns {string | null} */
-    const idOf = node => {
-      const id = typeof node.call === "string" && Array.isArray(node.args) ? definitions.intern(node) : definitions.idOfName(node.ref);
-      if (id === undefined || !known.has(id)) {
-        doubt.add(node);
-        return null;
-      }
-      return id;
-    };
-    /** @param {any} node */
-    const named = node => typeof node.ref === "string" || typeof node.call === "string" && Array.isArray(node.args);
-    /** @type {Set<string>} */
-    const consuming = new Set();
-    /** @param {any} node @returns {boolean} */
-    const consumes = node => {
-      if (!node || typeof node !== "object") return false;
-      if (Array.isArray(node)) return node.some(consumes);
-      if (node.literal !== undefined || node.range !== undefined || node.wildcard !== undefined || node.remainder) return true;
-      if (node.empty) return false;
-      if (typeof node.ref === "string" && /^[A-Z_]/.test(node.ref)) return true;
-      if (named(node)) {
-        const id = idOf(node);
-        return id === null || consuming.has(id);
-      }
-      if (node.splice !== undefined) return consumes(node.splice.ref !== undefined || node.splice.call !== undefined ? node.splice : node.splice.target ?? node.splice);
-      return ["seq", "choice", "ranked", "and", "expr", "primary", "optional", "repeat", "separator"].some(key => consumes(node[key]));
-    };
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const { id } of all) {
-        if (consuming.has(id) || !definitions.entries(id).some(entry => consumes(entry.alternative.expr))) continue;
-        consuming.add(id);
-        changed = true;
-      }
-    }
-    // The definitions whose output holds a token that consumes input: an
-    // alternative that emits its node and can consume, one with an unguarded
-    // item that selects a consuming part or forwards a part that hands on
-    // such a token, or one with no emission whose body can hand on such a
-    // token. A leaf and an erased rule forward no token (docs/notation.md,
-    // "Emission").
-    /** @type {Set<string>} */
-    const handing = new Set();
-    /** @type {WeakMap<any, Map<string, any[]>>} */
-    const occurrencesOf = new WeakMap();
-    /** @param {any} alternative @param {string} name */
-    const partsOf = (alternative, name) => {
-      if (!occurrencesOf.has(alternative)) occurrencesOf.set(alternative, captureOccurrences(alternative.expr));
-      return (occurrencesOf.get(alternative)?.get(name) ?? []).map((/** @type {any} */ place) => place.node.expr);
-    };
-    /** @param {any} node @returns {boolean} */
-    const hands = node => {
-      if (!node || typeof node !== "object") return false;
-      if (Array.isArray(node)) return node.some(hands);
-      if (typeof node.ref === "string" && /^[A-Z_]/.test(node.ref)) return false;
-      if (named(node)) {
-        const id = idOf(node);
-        return id === null || handing.has(id);
-      }
-      return ["seq", "choice", "ranked", "and", "expr", "primary", "optional", "repeat", "separator", "splice"].some(key => hands(node[key]));
-    };
-    /** @param {any} alternative @param {any} item @returns {boolean} */
-    const itemHands = (alternative, item) => {
-      if (item.insert) return false;
-      if (item.capture === "") return item.term !== undefined ? consumes(alternative.expr) : hands(alternative.expr);
-      const parts = partsOf(alternative, item.capture);
-      return item.term !== undefined ? parts.some(consumes) : parts.some(hands);
-    };
-    // Only an unguarded writer is a certain producer (docs/engine.md,
-    // "Emission overlap"). An item with a guard or a gate is a possible one,
-    // and the stage checks the order of what it publishes.
-    /** @param {import("./definitions.js").Entry} entry @returns {boolean} */
-    const entryHands = ({ rule, alternative }) => {
-      if (rule.erased) return false;
-      if (!rule.emit) return hands(alternative.expr);
-      if (!rule.emit.items.length) return consumes(alternative.expr);
-      return rule.emit.items.some((/** @type {any} */ item) => !item.guard && !item.gates?.length && itemHands(alternative, item));
-    };
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const { id } of all) {
-        if (handing.has(id) || !definitions.entries(id).some(entryHands)) continue;
-        handing.add(id);
-        changed = true;
-      }
-    }
-    for (const { id } of all) {
-      const shown = definitions.shownName(id);
-      for (const { rule, alternative, document } of definitions.entries(id)) {
-        const items = rule.emit?.items ?? [];
-        if (items.length < 2) continue;
-        // The proof holds for any number of routes, with no limit. Two
-        // occurrences of captures stand on one route of one visit exactly
-        // where the deepest node that holds both is no choice. There, the
-        // child of that node that holds each of them gives their order, and
-        // one that holds the other overlaps it. A repetition above both
-        // visits them again, in any order of its visits.
-        const occurrences = captureOccurrences(alternative.expr);
-        const bodyConsumes = consumes(alternative.expr);
-        /** @type {{item: any, whole: boolean, places: any[]}[]} */
-        const covers = [];
-        for (const item of items) {
-          if (item.insert || item.guard || item.gates?.length) continue;
-          if (item.capture === "") {
-            if (item.term !== undefined && bodyConsumes) covers.push({ item, whole: true, places: [] });
-            continue;
-          }
-          const places = (occurrences.get(item.capture) ?? []).filter(place =>
-            item.term !== undefined ? consumes(place.node.expr) : hands(place.node.expr));
-          if (places.length) covers.push({ item, whole: false, places });
-        }
-        /** @param {string} fault @param {any} item */
-        const fail = (fault, item) => {
-          // A fault needs an actual pair of producers. A cover whose producer
-          // the check cannot tell gives no proof either way.
-          if (doubt.size) {
-            throw refused(`the format 50 loader cannot yet tell the producers of the emission of ${shown}`, document, item.at);
-          }
-          throw located(fault, document, item.at);
-        };
-        for (let right = 1; right < covers.length; right++) {
-          for (let left = 0; left < right; left++) {
-            const a = covers[left], b = covers[right];
-            // A whole-node item covers every part that consumes input.
-            if (a.whole || b.whole) fail(`the emission of ${shown} covers input that another of its items covers`, b.item);
-            for (const pa of a.places) for (const pb of b.places) {
-              const relation = occurrenceRelation(pa, pb);
-              if (relation === "nested") fail(`the emission of ${shown} covers input that another of its items covers`, b.item);
-              if (relation === "after") fail(`the emission of ${shown} lists its covers out of the input order of their parts`, b.item);
-              if (relation === "interleaved") {
-                fail(`the emission of ${shown} lists its covers out of the input order of their parts on two visits of a repetition`, b.item);
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // The operand fields of a body record, in the order of the input that
-  // they read. A repetition reads an item before its separator.
-  const OCCURRENCE_FIELDS = ["seq", "and", "choice", "ranked", "expr", "primary", "optional", "repeat", "separator"];
-
-  /**
-   * Each occurrence of each capture of a body, with its path from the root:
-   * for each node above it, the field and the index of the child that holds
-   * it.
-   * @param {any} body
-   * @returns {Map<string, {node: any, path: {node: any, field: string, index: number}[]}[]>}
-   */
-  function captureOccurrences(body) {
-    /** @type {Map<string, {node: any, path: {node: any, field: string, index: number}[]}[]>} */
-    const places = new Map();
-    /** @type {[any, {node: any, field: string, index: number}[]][]} */
-    const pending = [[body, []]];
-    while (pending.length) {
-      const [node, path] = /** @type {[any, any[]]} */ (pending.pop());
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        node.forEach((item, index) => pending.push([item, [...path, { node, field: "", index }]]));
-        continue;
-      }
-      if (node.capture !== undefined && node.expr) {
-        if (!places.has(node.capture)) places.set(node.capture, []);
-        /** @type {any[]} */ (places.get(node.capture)).push({ node, path });
-      }
-      for (const field of OCCURRENCE_FIELDS) {
-        const child = node[field];
-        if (child === undefined) continue;
-        if (Array.isArray(child)) child.forEach((item, index) => pending.push([item, [...path, { node, field, index }]]));
-        else pending.push([child, [...path, { node, field, index: 0 }]]);
-      }
-    }
-    return places;
-  }
-
-  /**
-   * How two occurrences of captures stand on the routes of a body: never on
-   * one route ("exclusive"), one inside the other or the same ("nested"), the
-   * first before the second ("before"), the first after it ("after"), or in
-   * either order on two visits of a repetition ("interleaved"). A choice
-   * excludes and a sequence orders only within one visit. Each pair takes
-   * time linear in the depth of the body, which the depth limit bounds.
-   * @param {{node: any, path: {node: any, field: string, index: number}[]}} a
-   * @param {{node: any, path: {node: any, field: string, index: number}[]}} b
-   * @returns {"exclusive" | "nested" | "before" | "after" | "interleaved"}
-   */
-  function occurrenceRelation(a, b) {
-    if (a.node === b.node) return "nested";
-    // The paths share the nodes down to the deepest node that holds both.
-    let depth = 0;
-    while (depth < a.path.length && depth < b.path.length && a.path[depth].node === b.path[depth].node &&
-      a.path[depth].field === b.path[depth].field && a.path[depth].index === b.path[depth].index) depth++;
-    // One occurrence lies on the path of the other: it holds the other.
-    if (a.path.slice(depth).some(step => step.node === b.node) || b.path.slice(depth).some(step => step.node === a.node)) return "nested";
-    if (depth >= a.path.length || depth >= b.path.length) {
-      // One path ends inside the operand of the other occurrence.
-      return "nested";
-    }
-    // A repetition that holds both visits each of them again.
-    const repeated = (/** @type {{field: string}} */ step) => step.field === "repeat" || step.field === "separator";
-    if (a.path.slice(0, depth).some(repeated)) return "interleaved";
-    const sa = a.path[depth], sb = b.path[depth];
-    if (sa.node !== sb.node) return "nested";
-    // An item and a separator of one repetition alternate across its visits.
-    if (repeated(sa) && repeated(sb)) return "interleaved";
-    const choice = sa.field === "choice" || sa.field === "ranked";
-    if (choice && sb.field === sa.field) return "exclusive";
-    const fa = OCCURRENCE_FIELDS.indexOf(sa.field), fb = OCCURRENCE_FIELDS.indexOf(sb.field);
-    if (fa !== fb) return fa < fb ? "before" : "after";
-    return sa.index < sb.index ? "before" : "after";
-  }
-
-  /**
-   * Whether a body holds a primary outside a nested rule.
-   * @param {any} node
-   * @returns {boolean}
-   */
-  function hasPrimary(node) {
-    if (!node || typeof node !== "object") return false;
-    if (Array.isArray(node)) return node.some(hasPrimary);
-    if (node.primary) return true;
-    return ["seq", "choice", "ranked", "and", "expr", "optional", "repeat", "separator"].some(key => hasPrimary(node[key]));
-  }
-
-  /**
-   * The body form of an actual of a call.
-   * @param {any} arg
-   * @returns {any}
-   */
-  function actualBody(arg) {
-    if (!arg || typeof arg !== "object") return null;
-    // A refined symbol, as t(uncert<K>), supplies the value of its symbol, and
-    // a parameter passed on stands for the actuals of its own template.
-    if (arg.test !== undefined || arg.param !== undefined) return arg;
-    if (arg.rule !== undefined) return { ref: arg.rule };
-    if (arg.tag !== undefined) return { ref: arg.tag };
-    if (arg.body !== undefined) return arg.body;
-    if (arg.call !== undefined || arg.splice !== undefined) return arg;
-    return null;
-  }
-
 
   // ---- format50/render.js
   // The bracket and tree renderings of a format 50 tree (docs/output.md,
@@ -46734,8 +40204,6 @@
   // ---- format50/loader.js
   // The format 50 loader: the bundle of notation 50, its bootstrap, the
   // reader of grammar documents, and pipelines that parse text.
-
-
 
 
 
@@ -47062,10 +40530,6 @@
         for (const record of [...dom.rules, ...dom.constants, ...dom.directives]) owners.set(record, dom);
         return { format: dom.format, rules: dom.rules, directives: dom.directives, constants: dom.constants, classifiers: [], implications: [] };
       });
-      /** @type {import("./static.js").StaticBag | null} the interface of the stage before, which its tokens give the next stage */
-      let previousInterface = null;
-      /** @type {((name: string) => boolean) | null} the names that the final mask of the stage before can hold */
-      let previousMask = null;
       const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
       const stages = spliced.stages.map(({ stage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
@@ -47098,29 +40562,8 @@
         const stageDirectives = [...new Set(stage.documents.map(run => run.path))]
           .flatMap(document => (doms.get(document)?.directives ?? []).map((/** @type {any} */ directive) => ({ directive, document })));
         expressionArguments(written, [...stageConstants.values()].flat(), stageDirectives);
-        // The definitions of the stage as they run, which every static check
-        // reads: the stitched rules, the instances and the constant versions.
-        const definitions = new Definitions(written, stageConstants, stageDirectives.map(({ directive }) => directive));
-        const checker = new StageCheck(stageConstants, definitions);
-        checker.inputShape = previousInterface;
-        // A name of $INPUTS: a caller key or a supported engine membership in
-        // the first stage, and a key of the final mask of the stage before
-        // in a later one.
-        definitions.evaluator.inputNames = previousMask ?? (name => name !== "value" && name !== "image" && isTag(name, this.unicode));
-        checker.check(written);
-        const inputInterface = previousInterface;
-        // A rule is a key reader where a test reads its keys, or where its keys
-        // flow into the keys of a key reader.
-        const readers = new Set(documents.flatMap(document => [...document.keyReaders]));
-        /** @type {Map<string, Set<string>>} */
-        const sources = new Map();
-        for (const document of documents) {
-          for (const [rule, names] of document.tagSources) sources.set(rule, new Set([...(sources.get(rule) ?? []), ...names]));
-        }
-        // A key read through a parameter, the marker @template:param, reads the
-        // rules that the actual of that parameter binds in each call. Each
-        // statement of a template names its own parameters, and binding is by
-        // position, so a name stands for each position that a statement gives it.
+        // The positions of each parameter of each template, and the actuals
+        // of each call, which carry value statuses through templates.
         /** @type {Map<string, Map<string, Set<number>>>} */
         const params = new Map();
         for (const { rule } of written) {
@@ -47140,74 +40583,27 @@
             calls.get(template)?.push(actuals);
           }
         }
-        /** @param {string} name */
-        const reached = name => {
-          const marker = /^@(.+):([^:]+)$/.exec(name);
-          if (!marker) return [...sources.get(name) ?? []];
-          const indexes = [...params.get(marker[1])?.get(marker[2]) ?? []];
-          return (calls.get(marker[1]) ?? []).flatMap(actuals => indexes.flatMap(index => actuals[index] ?? []));
-        };
-        const pending = [...readers];
-        while (pending.length) {
-          for (const source of reached(/** @type {string} */ (pending.pop()))) {
-            if (!readers.has(source)) {
-              readers.add(source);
-              pending.push(source);
-            }
-          }
-        }
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
-        // The tags of a node do not hold the keys of the stage defaults, so a
-        // recognizer test cannot read the keys of a node whose bag starts with
-        // defaults that write a key other than value and image, whatever form
-        // reads them (observations.js, "rule-key").
         for (const document of documents) if (document.deferred.length) throw document.deferred[0];
-        const constants = new Map();
-        for (const run of stage.documents) {
-          for (const placeholder of run.dom.constants) {
-            const { constant, document } = origins.get(/** @type {any} */ (placeholder).origin50);
-            if (!constants.has(constant.name)) constants.set(constant.name, []);
-            constants.get(constant.name).push({ record: constant, document });
-          }
-        }
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
-        const made = new Stage50(stage.name, stage.documents, origins, constants, grammar);
-        // The recognizer has expanded the templates now and refused an
-        // unbounded instantiation, so the checks below read every instance.
-        definitions.nameInstances(made.probe?.instances, origins);
-        // The interface that the tokens of the stage give the next stage, at
-        // load and in each invocation (docs/engine.md, §10).
-        const possible = checker.tokenInterface();
-        previousInterface = possible;
-        previousMask = checker.maskNames();
-        made.interfaceOf = evaluator => checker.specialized(evaluator).invocationInterface(written, possible);
-        // The reads of constants that only the stage evaluates, and the forms
-        // of its emission lists that it cannot yet run.
-        undefinedConstants(written, constants, stage.name);
-        lateEmissionForms(written, definitions.evaluator);
-        rankedPrivateReads(written);
-        emissionNeighborTargets(written, made.probe);
-        // The covers of the emission lists, after the stitching that the
-        // stage did with its first grammar.
-        emissionCovers(definitions);
-        made.staticEvaluator = definitions.evaluator;
-        // The roots whose checks read the invocation get them again before
-        // recognition, with the exact gates and permissions.
-        if (checker.waitingRoots.length) made.specializedChecks.push(evaluator => checker.specialized(evaluator).rootFailures(checker.waitingRoots));
+        const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
+        // Each constant that a rule or a constant reads has a definition in
+        // the stage (the binding rule).
+        undefinedConstants(written, stageConstants, stage.name);
+        definedConstantReads(stageConstants);
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
           .filter(directive => directive.name === "features")
           .map(directive => ({ directive, document: run.path })));
-        checkConstants(constants, definitions.evaluator);
         for (const { directive, document } of made.featureDeclarations) {
           validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
-          for (const condition of directive.conditions50 ?? []) {
-            checkFeatureCondition(condition, constants, document, definitions.evaluator);
-            checker.featureCondition(condition, document);
-          }
+          for (const condition of directive.conditions50 ?? []) featureConditionNames(condition, stageConstants, document);
         }
+        // An obligatory closed role fails at load where its evaluation fails
+        // (closedRoles).
+        closedRoles(stage.name, stageConstants, this.unicode);
         for (const document of documents) {
           for (const [name, read] of document.reads50) made.reads50.set(name, read);
           for (const [name, text] of document.suppliers50) made.suppliers50.set(name, text);
@@ -47218,6 +40614,12 @@
         }
         return made;
       });
+      // A stage that a later stage reads declares $OUTPUTS (the binding rule).
+      for (const stage of stages.slice(0, -1)) {
+        if (stage.publishes) continue;
+        const document = stage.runs[0]?.path;
+        throw new GencmuError("grammar", `the ${stage.name} stage has no $OUTPUTS, so it must be last`, { ...(document ? { document } : {}), stage: stage.name });
+      }
       checkFeatures(stages, spliced.features);
       return new Pipeline50(path, stages, this, spliced.features);
     }
@@ -47347,7 +40749,6 @@
       let inputKeys = new Set([...originKeys(unicode),
         ...origin.flatMap(token => token.props.keys().filter(key => key !== "value" && key !== "image"))]);
       /** @type {import("./static.js").StaticBag | null} the interface that the invocation of the stage before gives */
-      let inputInterface = null;
       for (let index = 0; index <= last; index++) {
         const stage = this.stages[index];
         const conflict = stage.declareFeatures(tokens, sourceText, features, off, inputKeys);
@@ -47357,7 +40758,7 @@
         /** @type {number} */
         const stageErrors = stages.reduce((/** @type {number} */ total, /** @type {any} */ earlier) => total + (earlier.errors?.length ?? 0), 0);
         /** @type {any} */
-        const report = conflict ?? stage.run(tokens, sourceText, unicode, { features, inputKeys, inputInterface, elisionOnly, stageErrors });
+        const report = conflict ?? stage.run(tokens, sourceText, unicode, { features, inputKeys, elisionOnly, stageErrors });
         report.input = tokens;
         report.inputIndex = index - 1;
         stages.push(report);
@@ -47370,7 +40771,6 @@
         }
         tokens = report.output;
         inputKeys = new Set([...report.outputKeys].filter(key => key !== "value" && key !== "image"));
-        inputInterface = report.outputInterface ?? null;
       }
       // The reports that reach the reporting stage: those that its input
       // tokens carry through its live leaves, its own, and those that earlier
@@ -47694,38 +41094,17 @@
     for (const name of [...declared, ...local]) if (kinds.get(name) === "error") throw new GencmuError("grammar", `%features cannot name error code ${name}`);
   }
 
-  // The methods that a %features condition cannot use: queries, neighbors,
-  // context beyond the input, restoration, verbatim text and classifiers.
-  const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input",
-    "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except", "classify"]);
-
   /**
-   * A %features condition reads the whole input once (docs/notation.md, "Feature gates"). It can
-   * read input strings, source, token slices, key sets, token bags and pure
-   * functions of these and of closed constants. The check covers branches
-   * that cannot run too.
+   * Each constant that a %features condition reads has a definition in the
+   * stage (the binding rule). What the condition reads is checked where the
+   * stage decides its features (stage.js, declareFeatures).
    * @param {any} condition
    * @param {Map<string, any[]>} constants the constants of the stage
    * @param {string} document
-   * @param {import("./static.js").StaticEvaluator} evaluator the static evaluator of the stage
    */
-  function checkFeatureCondition(condition, constants, document, evaluator) {
-    /**
-     * @param {string} description
-     * @param {any} node
-     * @returns {never}
-     */
-    const fail = (description, node) => {
-      const at = node?.at;
-      const place = at ? document + ":" + at[0] + ":" + at[1] : document;
-      throw new GencmuError("grammar", place + ": a %features condition cannot " + description,
-        { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-    };
-    const closedString = (/** @type {any} */ node) => knownString(node, evaluator, null);
+  function featureConditionNames(condition, constants, document) {
     /** @type {any[]} */
     const stack = [condition];
-    /** @type {Set<string>} */
-    const bound = new Set();
     while (stack.length) {
       const node = stack.pop();
       if (!node || typeof node !== "object") continue;
@@ -47733,85 +41112,22 @@
         for (const item of node) stack.push(item);
         continue;
       }
-      if (node.method !== undefined && FEATURE_FORBIDDEN.has(node.method)) fail("use ." + node.method, node);
-      if (node.op === "≅" || node.op === "≇") fail("compare with " + node.op, node);
-      if (node.capture !== undefined && node.capture !== "" && !bound.has(node.capture)) fail("read the capture $" + node.capture, node);
-      if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) fail("read $" + node.const + ", which is not defined", node);
-      if (node.method === "split" && closedString(node.args?.[0]) === "") fail("split with an empty delimiter", node);
-      if (node.lambda !== undefined && node.lambda !== "") bound.add(node.lambda);
+      if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) {
+        const at = node.at;
+        throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": a %features condition cannot read $" + node.const + ", which is not defined",
+          { document, ...(at ? { line: at[0], column: at[1] } : {}) });
+      }
       for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
     }
-    // The stage decides its features before it reads any gate, so a
-    // condition reads no gate of its own stage, even in a branch that does
-    // not run (docs/engine.md, "Static evaluation").
-    const gate = conditionGate(condition, constants);
-    if (gate) fail(`read the gate ${gate.gate.feature} of its own stage${gate.through ? `, which $${gate.through} reads` : ""}`, gate.reference ?? condition);
   }
 
   /**
-   * The first gate that a %features condition reads, in the condition or in
-   * a version of a constant that it reads, with the constant and the place
-   * of its reference.
-   * @param {any} condition
-   * @param {Map<string, {record: any}[]>} constants
-   * @returns {{gate: any, through: string | null, reference: any} | null}
-   */
-  function conditionGate(condition, constants) {
-    /** @type {{node: any, through: string | null, reference: any}[]} */
-    const pending = [{ node: condition, through: null, reference: null }];
-    const seen = new Set();
-    while (pending.length) {
-      const { node, through, reference } = /** @type {any} */ (pending.pop());
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (let index = node.length - 1; index >= 0; index--) pending.push({ node: node[index], through, reference });
-        continue;
-      }
-      if (Array.isArray(node.gates) && node.gates.length) return { gate: node.gates[0], through, reference };
-      for (const field of ["const", "apply"]) {
-        const name = node[field];
-        if (typeof name !== "string" || seen.has(name)) continue;
-        seen.add(name);
-        for (const version of constants.get(name) ?? []) pending.push({ node: version.record.value, through: through ?? name, reference: reference ?? node });
-      }
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push({ node: value, through, reference });
-    }
-    return null;
-  }
-
-  /**
-   * The string that an expression gives where the static evaluator knows it,
-   * or undefined.
-   * @param {any} node
-   * @param {import("./static.js").StaticEvaluator} evaluator
-   * @param {{name: string, index: number} | null} self the version of a constant that holds the expression
-   * @returns {string | undefined}
-   */
-  function knownString(node, evaluator, self) {
-    if (!node || typeof node !== "object") return undefined;
-    const value = evaluator.evaluate(node, { self });
-    return value.length === 1 && value[0].kind === "string" && typeof value[0].value === "string" ? value[0].value : undefined;
-  }
-
-  /**
-   * The checks of the constants of a stage at load (docs/notation.md, "Constants"): each
-   * constant that a constant reads exists, and a split of a closed
-   * expression has a delimiter that is not empty.
+   * Each constant that a constant reads has a definition in the stage (the
+   * binding rule).
    * @param {Map<string, any[]>} constants
-   * @param {import("./static.js").StaticEvaluator} evaluator the static evaluator of the stage
    */
-  function checkConstants(constants, evaluator) {
-    for (const [name, versions] of constants) for (const [index, version] of versions.entries()) {
-      const { record, document } = version;
-      /**
-       * @param {string} description
-       * @param {any} at
-       * @returns {never}
-       */
-      const fail = (description, at) => {
-        throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": " + description,
-          { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-      };
+  function definedConstantReads(constants) {
+    for (const versions of constants.values()) for (const { record, document } of versions) {
       /** @type {any[]} */
       const stack = [record.value];
       while (stack.length) {
@@ -47821,11 +41137,68 @@
           for (const item of node) stack.push(item);
           continue;
         }
-        if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) fail("the constant $" + node.const + " is not defined", node.at);
-        if (node.method === "split" && knownString(node.args?.[0], evaluator, { name, index }) === "") fail(".split() has an empty delimiter", record.at);
+        if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) {
+          const at = node.at;
+          throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": the constant $" + node.const + " is not defined",
+            { document, ...(at ? { line: at[0], column: at[1] } : {}) });
+        }
         for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
       }
     }
+  }
+
+  /**
+   * The load rule of obligatory closed roles (docs/engine.md, "Load rules"):
+   * the final $OUTPUTS and the final $DEFAULTS of a stage, where the written
+   * expression of the role is closed. The ordinary evaluator evaluates it,
+   * and the role test of specialization checks it, so a failure fails the
+   * pipeline at load. A role that is not closed waits for specialization.
+   * @param {string} stage
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {UnicodeTable} unicode
+   */
+  function closedRoles(stage, constants, unicode) {
+    const roles = ["OUTPUTS", "DEFAULTS"].filter(name => {
+      const value = constants.get(name)?.at(-1)?.record.value;
+      return value !== undefined && closedRole(value);
+    });
+    if (!roles.length) return;
+    const probe = new Stage50(stage, [], new Map(), constants, () => null);
+    const data = probe.stageData([], [], { features: new Set(), inputKeys: new Set(), unicode });
+    if (roles.includes("OUTPUTS")) probe.maskKeys(data);
+    if (roles.includes("DEFAULTS")) probe.defaultsRole(data);
+  }
+
+  /**
+   * Whether the written expression of a role is closed (docs/engine.md,
+   * "Load rules"): literals, groups, lists, bags with ungated entries, closed
+   * operators, conditionals and closed methods on these. A literal function
+   * is closed as a function, whatever its body. A name of a constant, a call,
+   * a parameter, a gate, an occurrence, a span, a pattern, a forest, a
+   * classification and $INPUTS are not closed.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function closedRole(node) {
+    if (node.lambda !== undefined) return true;
+    const open = new Set(["const", "apply", "param", "capture", "item", "inputs", "pattern", "gates50"]);
+    const methods = new Set(["keys", "flags", "classes", "select", "has", "has-value", "overlaps", "present", "join", "union", "all", "any", "split", "ngrams", "at-most"]);
+    /** @type {any[]} */
+    const stack = [node];
+    while (stack.length) {
+      const item = stack.pop();
+      if (!item || typeof item !== "object") continue;
+      if (Array.isArray(item)) {
+        for (const each of item) stack.push(each);
+        continue;
+      }
+      if ([...open].some(key => item[key] !== undefined)) return false;
+      if (Array.isArray(item.gates) && item.gates.length) return false;
+      if (item.method !== undefined && !methods.has(item.method)) return false;
+      if (item.lambda !== undefined) return false;
+      for (const [key, value] of Object.entries(item)) if (key !== "at" && value && typeof value === "object") stack.push(value);
+    }
+    return true;
   }
 
   /**

@@ -62,23 +62,14 @@ export declare class Stage50 {
     staged: string[];
     /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */
     placeholders: Map<string, any>;
-    /** @type {Map<string, GencmuError>} the refusal of a recognizer read of each constant, where its value can have no literal */
-    constantReads: Map<string, GencmuError>;
     /** @type {any[] | undefined} the %features directives, with their documents */
     featureDeclarations: any[] | undefined;
-    /** @type {import("./static.js").StaticEvaluator | undefined} the static evaluator of the stitched stage */
-    staticEvaluator: import("./static.js").StaticEvaluator | undefined;
-    /** @type {((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[]} the checks that wait for the invocation */
-    specializedChecks: ((evaluator: import("./static.js").StaticEvaluator) => GencmuError[])[];
-    /** @type {Map<string, {evaluator: import("./static.js").StaticEvaluator | undefined, failure: GencmuError | null, mask: Set<string> | null, interface: import("./static.js").StaticBag | null}>} the answers of each interface and gate vector */
+    /** @type {Map<string, {failure: GencmuError | null, mask: Set<string> | null, constants?: any}>} the specialization of each input interface and gate vector */
     specializations: Map<string, {
-        evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
         mask: Set<string> | null;
-        interface: import("./static.js").StaticBag | null;
+        constants?: any;
     }>;
-    /** @type {((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null} the interface that the tokens of an invocation give the next stage */
-    interfaceOf: ((evaluator: import("./static.js").StaticEvaluator) => import("./static.js").StaticBag | null) | null;
     /** @type {Map<string, {shown: string, document?: string, at?: any}>} each early read of a value, by its name */
     reads50: Map<string, {
         shown: string;
@@ -160,29 +151,44 @@ export declare class Stage50 {
         };
     } | null;
     /**
-     * The static answers of one invocation (docs/engine.md, "Static
-     * evaluation"): the static evaluator with the exact permissions and gates,
-     * and the first failure of the checks that wait for them. The stage keeps
-     * them by the interface and the gates, so another batch with the same
-     * names reuses them.
+     * The specialization of one invocation (docs/engine.md, "Specialization"):
+     * the final roles of the stage, evaluated with the features and the
+     * permission set of the invocation. The defaults are a function, and the
+     * output mask is a key set, whose keys and the two strings the stage
+     * publishes. A failure fails the stage before recognition, even on empty
+     * input. The answers depend only on the features and the input keys, so
+     * another invocation with the same ones reuses them.
      * @param {any} data
      */
     specialize(data: any): {
-        evaluator: import("./static.js").StaticEvaluator | undefined;
         failure: GencmuError | null;
         mask: Set<string> | null;
-        interface: import("./static.js").StaticBag | null;
+        constants?: any;
     };
+    /**
+     * The written place of the final version of a constant.
+     * @param {string} name
+     * @returns {{document?: string, line?: number, column?: number}}
+     */
+    finalPlace(name: string): {
+        document?: string;
+        line?: number;
+        column?: number;
+    };
+    /**
+     * Checks the role of the final version of $DEFAULTS: a function of a node.
+     * Its result is checked where the stage applies it.
+     * @param {any} data
+     */
+    defaultsRole(data: any): void;
     /**
      * The recognizer grammar, with each closed condition replaced by its
      * truth for these features and this input interface, and each constant
      * version that waits replaced by its exact value.
      * @param {any} data
-     * @param {{evaluator: import("./static.js").StaticEvaluator | undefined}} special the static answers of the invocation
+     * @param {any} special the specialization of the invocation
      */
-    grammarFor(data: any, special: {
-        evaluator: import("./static.js").StaticEvaluator | undefined;
-    }): any;
+    grammarFor(data: any, special: any): any;
     /**
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this
@@ -202,12 +208,11 @@ export declare class Stage50 {
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
      * @param {any} unicode
-     * @param {{features: Set<string>, inputKeys: Set<string>, inputInterface?: import("./static.js").StaticBag | null, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
      */
     run(tokens: Token50[], sourceText: string[], unicode: any, options: {
         features: Set<string>;
         inputKeys: Set<string>;
-        inputInterface?: import("./static.js").StaticBag | null;
         elisionOnly?: boolean;
         stageErrors?: number;
     }): any;
@@ -368,13 +373,14 @@ export declare class Stage50 {
     })[];
     /**
      * The keys of the effective output mask of an invocation: the members of
-     * the final version of $OUTPUTS, by the runtime operators with the exact
-     * gates and permissions, and the two strings. The checks of the stage
-     * validate the mask (check.js, outputs).
-     * @param {import("./static.js").StaticEvaluator} evaluator the static evaluator of the invocation
+     * the final version of $OUTPUTS, which the runtime evaluator computes with
+     * the features and the permission set of the invocation, and the two
+     * strings. The mask is a key set: a valued entry fails at its writer,
+     * whose payload stays dormant.
+     * @param {any} data
      * @returns {Set<string>}
      */
-    maskKeys(evaluator: import("./static.js").StaticEvaluator): Set<string>;
+    maskKeys(data: any): Set<string>;
     /**
      * @param {any} node
      * @param {any} place

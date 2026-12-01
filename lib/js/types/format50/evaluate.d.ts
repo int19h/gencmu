@@ -108,6 +108,10 @@ export declare class Evaluator {
     constantValues: Map<any, any>;
     /** @type {() => Bag} the bag of the input keys of the stage */
     inputs: () => Bag;
+    /** Whether the evaluator runs a message, which reads no query. */
+    message: boolean;
+    /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Specialization"). */
+    deciding: boolean;
     /** @param {StageData} stage */
     constructor(stage: StageData);
     /**
@@ -167,6 +171,14 @@ export declare class Evaluator {
      * @returns {any}
      */
     evaluate(node: any, scope: any, truthPosition?: boolean): any;
+    /**
+     * Whether the gates of an entry or an item hold. A feature decision
+     * reads no gate of its own stage, so it fails at the gate that it reaches.
+     * @param {any[]} gates
+     * @param {any} node
+     * @param {any} scope
+     */
+    gatesHold(gates: any[], node: any, scope: any): boolean;
     /**
      * @param {any} node
      * @param {any} scope
