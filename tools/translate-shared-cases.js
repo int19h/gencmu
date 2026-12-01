@@ -165,7 +165,8 @@ function recordedNegative(id, testCase, documents, entry) {
   if (retired) return { id, status: "retired", oldPath: true, reason: retired, section };
   // A record can give the tokens of an input that reaches the fault, and
   // the options of a parse that runs the stage of the fault.
-  const input = { ...testCase, ...(tokens && { tokens }), ...(options && { options }) };
+  // The tokens of a record replace the input text of the case.
+  const input = { ...testCase, ...(tokens && { tokens, input: undefined }), ...(options && { options }) };
   const fixture = replacement || documents ? { ...caseInput(input),
     pipelineDocument: replacementEntry ?? entry, documents: { ...documents, ...replacement } } : undefined;
   return { id, status: native ? "native-pending" : "retained-negative", oldPath: true,
@@ -210,9 +211,9 @@ const OTHER_FAULT = {
   "engine/ranked-recipe-export-cycle-and-inserted-item-value.json": [3, 30, "The rule's value term reads the bag of $, which it builds."],
   "engine/ranked-recipe-export-cycle-and-item-image.json": [3, 23, "The rule's image term reads the bag of $, which it builds."],
   "engine/ranked-recipe-export-cycle-and-item-value.json": [3, 30, "The rule's value term reads the bag of $, which it builds."],
-  "engine/ranked-recipe-export-innermost-group.json": [4, 46, "The alternative term reads $x unguarded on the route D C, where the outer choice leaves it absent."],
-  "engine/ranked-recipe-export-pruned-item-image.json": [6, 24, "The emission of the alternative $c:C reads $x, which that alternative does not bind."],
-  "engine/ranked-recipe-export-pruned-item-value.json": [6, 31, "The emission of the alternative $c:C reads $x, which that alternative does not bind."],
+  "engine/ranked-recipe-export-innermost-group.json": [4, 46, "The alternative term reads $x unguarded on the route D C, where the outer choice leaves it absent.", [{ text: "d", props: { D: true } }, { text: "c", props: { C: true } }]],
+  "engine/ranked-recipe-export-pruned-item-image.json": [6, 24, "The emission of the alternative $c:C reads $x, which that alternative does not bind.", [{ text: "c", props: { C: true } }]],
+  "engine/ranked-recipe-export-pruned-item-value.json": [6, 31, "The emission of the alternative $c:C reads $x, which that alternative does not bind.", [{ text: "c", props: { C: true } }]],
 };
 
 export function translateSharedCase(family, file, testCase) {
@@ -220,9 +221,12 @@ export function translateSharedCase(family, file, testCase) {
   const expected = [testCase.expect, ...(testCase.parses ?? []).map(run => run.expect)];
   const other = OTHER_FAULT[`${family}/${file}`];
   if (outcome.status === "translated" && other) {
-    const [line, column, reason] = other;
+    // An entry can give the tokens of an input that reaches its fault, and
+    // documents that publish the node whose term has the fault.
+    const [line, column, reason, tokens, documents] = other;
     return { ...outcome, status: "native-pending", oldPath: true, section: "Engine §4, late reads of ranked captures",
-      expected: { kind: "grammar", document: "main.md", line, column }, reason };
+      expected: { kind: "grammar", document: "main.md", line, column }, reason,
+      ...(tokens && outcome.fixture && { fixture: { ...outcome.fixture, input: undefined, tokens, ...(documents && { documents }) } }) };
   }
   if (outcome.status === "translated" && expected.some(expect => LATE_RANKED.has(expect?.diagnostic))) {
     return { ...outcome, status: "native-pending", load: true, section: "Engine §4, late reads of ranked captures",

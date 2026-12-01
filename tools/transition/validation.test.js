@@ -695,7 +695,8 @@ for (const [source, message, anchor, input] of [
   ['%const $V (1=1 ∨ 2=2) + 1', /^\+ requires number operands$/, "+ 1"],
   ['%const $V (¬(1=2)).split("x")', /^a method has the wrong receiver or arguments$/, ".split"],
   ['%const $V 1 = (¬(1=2))', /^= requires comparable operands of one type$/, "= ("],
-  ['%rule text A → {value: ¬(1=2)}\n%emit', /^a value or image needs a string$/, "¬", [{ A: true }]],
+  // A node string fails at the writer that wins the key.
+  ['%rule text A → {value: ¬(1=2)}\n%emit', /^a value or image needs a string$/, "value: ¬", [{ A: true }]],
   ['%rule text → {value: 1}\n  | "a" → {({})\'value}\n%emit', /^a value or image needs a string$/, "value: 1", "a"],
   ['%rule text "a" → {value: 1, *{value: "ok", ¬value}}\n%emit', /^a value or image needs a string$/, "value: 1", "a"],
   ['%rule text → {value: "ok"}\n  | "a" → {*{value: 1}}\n%emit', /^the splat gives the node's string key value a value that is not a string$/, "*", "a"],

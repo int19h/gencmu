@@ -409,12 +409,14 @@ export declare function storeFault(value: any): "number" | "type" | null;
 /**
  * Forces the payload of one of the two strings of a node. A payload that no
  * store can hold, such as a truth or a large number, is not a string
- * either, so it fails as a node string where the store check found it
+ * either, so it fails as a node string at the writer that wins the key
  * (docs/engine.md, "Node strings").
- * @param {any} entry
+ * @param {Bag} bag the bag of the node
+ * @param {string} key "value" or "image"
+ * @param {any} entry the winning entry of the key
  * @returns {any}
  */
-export declare function forceNodeString(entry: any): any;
+export declare function forceNodeString(bag: Bag, key: string, entry: any): any;
 /**
  * The error of a node string that is not a string, at the writer that
  * wins it (docs/engine.md, "Node strings"). A splat in the node's own term

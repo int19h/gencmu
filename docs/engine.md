@@ -1153,7 +1153,7 @@ Neither operation writes a stored membership. Reject a path that installs a rese
 
 A neighbor guard in a rule term uses one boundary atom on `$`, with optional negation. It guards a visible bare entry or a splat of a closed visible key set. Combine statement and alternative terms in their normal order. Normalize atoms by target set and direction. Negation shares the same Boolean assignment.
 
-Retain the link between each variant and its obligations. Prune covered contradictory assignments and merge equivalent bags with equal obligations. More than eight variants per effective production receive an audit note. More than sixteen cause a load error.
+Retain the link between each variant and its obligations. Prune covered contradictory assignments and merge equivalent bags with equal obligations. More than eight variants per effective production receive an audit note. More than sixteen fail where recognition completes the production. A guard that is not one atom on `$` also fails there. A consequent that is not a closed visible key set fails where recognition reads it with the guard holding.
 
 ### 3.8 Elidable optionals
 

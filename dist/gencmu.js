@@ -30470,6 +30470,7 @@
 
 
 
+
   /** A function value: one parameter and a body, closed over its scope. */
   /**
    * Whether two arguments of a call are the same demand: one object, or two
@@ -30782,8 +30783,19 @@
      * @returns {any}
      */
     evaluate(node, scope, truthPosition = false) {
-      if (node.at !== undefined && node.at !== this.ownerAt) return this.owned(node.at, () => this.evaluateHere(node, scope, truthPosition));
-      return this.evaluateHere(node, scope, truthPosition);
+      try {
+        if (node.at !== undefined && node.at !== this.ownerAt) return this.owned(node.at, () => this.evaluateHere(node, scope, truthPosition));
+        return this.evaluateHere(node, scope, truthPosition);
+      } catch (error) {
+        // A fault that a bag or a value raises has no place of its own. The
+        // innermost read that reaches it is the reader, whose place it takes
+        // (docs/engine.md, "Reached errors").
+        const at = node.at ?? this.ownerAt;
+        if (error instanceof GencmuError && error.kind === "grammar" && error.where?.line === undefined && at) {
+          throw error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
+        }
+        throw error;
+      }
     }
 
     /**
@@ -30854,6 +30866,10 @@
         // A query has the receiver of its kind: .error-free a forest, .parse
         // a span or a node, and a neighbor test a node (docs/engine.md,
         // "Types").
+        // A part or suffix query needs an ordinary span (docs/engine.md,
+        // "Queries").
+        const shape = node.method === "parse" ? methodShapeProblem("parse", node.receiver, node.args) : null;
+        if (shape === "suffix parse requires an ordinary span, not a restored span") this.fail(shape, node, scope);
         if (node.receiver) {
           /** @type {any} */
           const receiver = this.receiverOf(node, scope);
@@ -31201,7 +31217,7 @@
       // The two strings of a node need strings (docs/engine.md, "Node
       // strings"). A bag that is data can hold anything there.
       const nodeString = receiver instanceof Occurrence && (key === "value" || key === "image");
-      const payload = nodeString ? forceNodeString(entry) : entry.deferred.force();
+      const payload = nodeString ? forceNodeString(bag, key, entry) : entry.deferred.force();
       if (nodeString && typeof payload !== "string") throw nodeStringError(bag, key);
       return payload;
     }
@@ -31630,16 +31646,18 @@
   /**
    * Forces the payload of one of the two strings of a node. A payload that no
    * store can hold, such as a truth or a large number, is not a string
-   * either, so it fails as a node string where the store check found it
+   * either, so it fails as a node string at the writer that wins the key
    * (docs/engine.md, "Node strings").
-   * @param {any} entry
+   * @param {Bag} bag the bag of the node
+   * @param {string} key "value" or "image"
+   * @param {any} entry the winning entry of the key
    * @returns {any}
    */
-  function forceNodeString(entry) {
+  function forceNodeString(bag, key, entry) {
     try {
       return entry.deferred.force();
     } catch (error) {
-      if (error instanceof GencmuError && STORE_FAULTS.has(error)) throw new GencmuError("grammar", "a value or image needs a string", error.where);
+      if (error instanceof GencmuError && STORE_FAULTS.has(error)) throw nodeStringError(bag, key);
       throw error;
     }
   }
@@ -32137,6 +32155,9 @@
    * and `image`, the rules at the root of a forest whose predicate reads that
    * key of the root.
    */
+
+  /** The diagnostic of a part or suffix query on a restored span. */
+  const RESTORED_QUERY50 = "suffix parse requires an ordinary span, not a restored span";
 
   /**
    * The operands of an expression record that every evaluation of the record
@@ -33967,6 +33988,12 @@
       // a fault of one of them comes first (docs/engine.md, "Errors"). A
       // lowering can take an operand as it is, so its fault is raised here.
       for (const operand of firstOperands50(node)) this.checkTypes(operand);
+      // A part or suffix query needs an ordinary span, which a restored span
+      // is not. The query fails where it runs (docs/engine.md, "Queries").
+      if (node?.method === "parse" && methodShapeProblem("parse", node.receiver, node.args) === RESTORED_QUERY50) {
+        const at = node.at ?? this.ownerAt;
+        throw new GencmuError("grammar", RESTORED_QUERY50, { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
+      }
       const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
       if (fault === undefined) return;
       // A node with no place of its own stands at the place of the record
@@ -40221,7 +40248,7 @@
           const where = deletion?.at ? deletion : constructorSite(node);
           throw evaluationError(`the token of ${node.rule ?? node.producer?.rule ?? "a node"} can have no ${key}`, where?.at, where?.document);
         }
-        if (entry === BARE || typeof forceNodeString(entry) !== "string") throw nodeStringError(bag, key);
+        if (entry === BARE || typeof forceNodeString(bag, key, entry) !== "string") throw nodeStringError(bag, key);
       }
       /** @type {[string, import("./bag.js").Entry][]} */
       const entries = [];

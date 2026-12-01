@@ -1156,13 +1156,20 @@
     "section": "Engine §§9.3, 11.1"
   },
   "engine/ranked-recipe-export-absent-option-image.json": {
-    "reason": "The late value expression still reads the private slot unguarded. Its B route has no binding.",
+    "reason": "The late value expression still reads the private slot unguarded. Its B route has no binding. The token B takes that route, with the node of text published.",
     "fixture": {
-      "source": [
-        "%stage main",
-        "%ambiguity-resolution greedy",
-        "%rule text ($x:A ≻ B)",
-        "%emit ${image: $x.span.tokens!'image.join()}"
+      "input": null,
+      "documents": {
+        "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text ($x:A ≻ B)\n%emit ${image: $x.span.tokens!'image.join()}\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B}\n```\n"
+      },
+      "pipelineDocument": "p.md",
+      "tokens": [
+        {
+          "text": "b",
+          "props": {
+            "B": true
+          }
+        }
       ]
     },
     "expected": {
@@ -1193,13 +1200,20 @@
     "section": "Engine §§3.7, 9.3"
   },
   "engine/ranked-recipe-export-absent-option-value.json": {
-    "reason": "The late value expression still reads the private slot unguarded. Its B route has no binding.",
+    "reason": "The late value expression still reads the private slot unguarded. Its B route has no binding. The token B takes that route, with the node of text published.",
     "fixture": {
-      "source": [
-        "%stage main",
-        "%ambiguity-resolution greedy",
-        "%rule text ($x:A ≻ B)",
-        "%emit ${value: $x.span.tokens!'value.join()}"
+      "input": null,
+      "documents": {
+        "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text ($x:A ≻ B)\n%emit ${value: $x.span.tokens!'value.join()}\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, B}\n```\n"
+      },
+      "pipelineDocument": "p.md",
+      "tokens": [
+        {
+          "text": "b",
+          "props": {
+            "B": true
+          }
+        }
       ]
     },
     "expected": {
