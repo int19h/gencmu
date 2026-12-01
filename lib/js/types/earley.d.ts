@@ -513,6 +513,7 @@ declare class ChartScope implements Scope {
     status50: number;
     /** @type {string | null} */
     ownStatus50: string | null;
+    termDepth: number;
     /**
      * @param {ParseContext} context
      * @param {Production} production

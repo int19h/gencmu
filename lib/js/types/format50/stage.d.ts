@@ -29,8 +29,11 @@ export declare class Token50 {
         node?: Occurrence | null;
         insertedBy?: string;
     });
-    /** The token as the recognizer reads it: its visible keys and its value. */
-    recognizerToken(): Token;
+    /**
+     * The token as the recognizer reads it: its visible keys and its value.
+     * @param {(key: string, value: any) => string | null} [unread] the failure of a payload that the recognizer cannot read, by its name
+     */
+    recognizerToken(unread?: (key: string, value: any) => string | null): Token;
 }
 /**
  * The capture slots of an alternative: whether each capture is one node or
@@ -84,6 +87,10 @@ export declare class Stage50 {
     }>;
     /** @type {Map<string, string>} each supplier of a value status, by its name */
     suppliers50: Map<string, string>;
+    /** @type {Map<string, GencmuError>} the failure of each part of a clause that the bridge did not lower, by its name */
+    failures50: Map<string, GencmuError>;
+    /** @type {Map<string, any[]>} the values that the writes of the stage give each key whose values a recognizer test enumerates */
+    domains50: Map<string, any[]>;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
     probe: any;
     instanceNames: {
@@ -106,6 +113,16 @@ export declare class Stage50 {
      * @returns {any}
      */
     folded(truth: any, literals?: Map<string, any>): any;
+    /**
+     * The failure of a payload of an input token that the recognizer cannot
+     * read, by its name, or null: a payload that is not a string or a number,
+     * or a value that the writes of the stage do not list where a test
+     * enumerates the values of the key.
+     * @param {string} key
+     * @param {any} value
+     * @returns {string | null}
+     */
+    unreadPayload(key: string, value: any): string | null;
     /**
      * The stage-local %features declarations, in their order (engine §13).
      * A declaration with conditions turns its features on where every

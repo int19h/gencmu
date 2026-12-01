@@ -29,15 +29,17 @@ export type StageContext = {
         gates: any[];
         form: string;
     }[];
+    defaultsKeys?: string | null;
 };
 export type HiddenKeys = {
     demanded: Set<string>;
     valued?: Set<string>;
     domains: Map<string, any[]>;
     roots: Map<string, Set<string>>;
+    instances?: Set<string>;
 };
 /**
- * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
+ * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>, instances?: Set<string>}} HiddenKeys
  * The keys that are not visible and that recognizer tests read, with the
  * finite set of values of each key that has one. `roots` gives, for `value`
  * and `image`, the rules at the root of a forest whose predicate reads that
@@ -62,6 +64,10 @@ export declare class Bridge {
     forestRootRule: string | undefined;
     /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
     rootValueReads: string[] | undefined;
+    /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
+    failures50: Map<string, GencmuError>;
+    /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
+    dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
     /** @type {Set<string>} the compound labels of the rule being lowered */
@@ -224,6 +230,8 @@ export declare class Bridge {
             wrap: boolean;
             symbols: string[];
         }[];
+        failures50: Map<string, GencmuError>;
+        domains: Map<string, any[]>;
         reads50: Map<string, {
             shown: string;
             document: string;
@@ -295,6 +303,8 @@ export declare class Bridge {
             wrap: boolean;
             symbols: string[];
         }[];
+        failures50: Map<string, GencmuError>;
+        domains: Map<string, any[]>;
         reads50: Map<string, {
             shown: string;
             document: string;
@@ -630,6 +640,26 @@ export declare class Bridge {
      * @returns {any}
      */
     truth(node: any): any;
+    /**
+     * The private fact of a node whose keys have no tag form here: a reader
+     * of its tags raises the error (methods.js, refuseFact).
+     * @param {GencmuError} error
+     */
+    refuseTag(error: GencmuError): string;
+    /**
+     * A condition that raises a failure where the recognizer reaches it. It
+     * reads the free captures of its written part, so it becomes ready where
+     * the part would, and a shared clause applies where the part would.
+     * @param {GencmuError} error
+     * @param {any} node the written part
+     * @returns {any}
+     */
+    failing(error: GencmuError, node: any): any;
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    truthOf(node: any): any;
     /**
      * The key set of a captured node by .classes, as a tag term.
      * @param {string} method

@@ -4905,6 +4905,18 @@
     return false;
   }
 
+  /**
+   * Whether a local node test reads the tags of its node.
+   * @param {any} pattern
+   * @returns {boolean}
+   */
+  function readsTags(pattern) {
+    if (pattern.union || pattern.intersection) return (pattern.union ?? pattern.intersection).some(readsTags);
+    if (pattern.difference) return pattern.difference.some(readsTags);
+    if (pattern.test) return pattern.test === "tags" || readsTags(pattern.expr);
+    return false;
+  }
+
   /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
   function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value) {
     if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
@@ -5062,6 +5074,7 @@
       /** @type {Map<string,number>} */ this.stateIds = new Map();
       /** @type {Map<string,number>} */ this.transitions = new Map();
       /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
+      /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
       this.nodeTags = roots.some(machineReadsNodeTags);
       this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
       roots.forEach(n => this.compile(n));
@@ -5147,6 +5160,8 @@
     /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
     node(name,children,leaf=null,tags=new Set(),value=leaf?.value) {
       const unread = value instanceof UnreadValue ? value : null;
+      // A rule node whose keys have no tag form poisons each test of its tags.
+      const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
       const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
       const old=this.transitions.get(key);if(old!==undefined)return old;
       const s=this.states[children];let bits=0n;
@@ -5164,6 +5179,10 @@
         else if(p.test && unread && readsUnread(p,unread)) {
           poison|=bit;
           error??=unread.error(p);
+        }
+        else if(p.test && refused !== undefined && readsTags(p)) {
+          poison|=bit;
+          error??=/** @type {(tag: string) => Error} */ (this.refusalOf)(refused);
         }
         else if(p.test) holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value);
         else if(p.any || p.children) holds=p.any ? name!==null || leaf!==null : true;
@@ -5713,7 +5732,7 @@
   /**
    * @internal The parts of a private fact, or null for any other tag.
    * @param {string} tag
-   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | null}
+   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse", key: string} | null}
    */
   function privateFact(tag) {
     if (!isPrivateTag(tag)) return null;
@@ -5722,7 +5741,30 @@
     if (rest.length || !/^[0-9a-f]*$/.test(key ?? "x") || value !== undefined && !/^[0-9a-f]*$/.test(value)) return null;
     if (kind === "present" && value === undefined) return { kind, key };
     if (kind === "payload") return value === undefined ? { kind, key } : { kind, key, value };
+    if (kind === "refuse" && value === undefined) return { kind, key };
     return null;
+  }
+
+  /**
+   * @internal The private fact of a payload of a key that the recognizer
+   * cannot read on this node: its value has no tag form, or its computation
+   * failed. It stands in the group of its key, as a payload fact whose value
+   * starts with the hex of "!", which no JSON text starts with. A reader of a
+   * payload of the key raises the failure that it names.
+   * @param {string} key the hex of the key's name
+   * @param {string} name the name of the failure
+   */
+  function unreadPayloadFact(key, name) {
+    return payloadFact(key, `21${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`);
+  }
+
+  /**
+   * @internal The private fact of a node whose keys the bridge cannot give
+   * the recognizer: a reader of its tags raises the failure that it names.
+   * @param {string} name the name of the failure
+   */
+  function refuseFact(name) {
+    return `${PRIVATE_TAG}refuse:${[...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
   }
 
   /**
@@ -13390,6 +13432,9 @@
 
 
 
+  /** The prefix of the private fact of a node whose keys have no form (methods.js, refuseFact). */
+  const REFUSE_PREFIX = "native50:refuse:";
+
 
 
 
@@ -13846,6 +13891,10 @@
       this.emissionBoundaries = null;
       const patterns = demandedPatterns(lowered.productions);
       this.patterns = patterns.length ? new PatternMachine(patterns) : null;
+      // A tag test of a pattern on a node whose keys have no tag form fails
+      // where a reader reads it (patterns.js).
+      if (this.patterns) this.patterns.refusalOf = tag => /** @type {any} */ (lowered).failures50?.get(textOfHex(tag.slice(REFUSE_PREFIX.length))) ??
+        new GencmuError("grammar", "the keys of a node have no form in recognition");
       this.closeRules = closeDemands(lowered);
       /** @type {CloseObservations|null} */
       this.closes = this.closeRules.size ? new CloseObservations() : null;
@@ -15375,6 +15424,7 @@
     // equal the join of its input (docs/engine.md, "Recognition reads of a
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
+    if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
     if (child === null) {
       const synthetic = context.synthetic !== null && context.synthetic[from];
       if (synthetic && fault("F11", "test")) return true;
@@ -15788,6 +15838,8 @@
       this.status50 = 0;
       /** @type {string | null} */
       this.ownStatus50 = null;
+      // How deep the scope evaluates its own tag term, which copies tags.
+      this.termDepth = 0;
     }
     /**
      * The constituent's tags, from its production's tag term, evaluated at
@@ -15799,7 +15851,13 @@
       // A tag term cannot read `$`'s own tags (engine §9).
       const term = this.production.tags;
       if (!term) return (this.tagSet = tagSet());
-      const value = evaluate(this.observing, term, this);
+      this.termDepth++;
+      let value;
+      try {
+        value = evaluate(this.observing, term, this);
+      } finally {
+        this.termDepth--;
+      }
       if (value === HALT) return pause((/** @type {TermValue} */ found) => (this.tagSet = this.ownTags(asSet(found))));
       return (this.tagSet = this.ownTags(asSet(value)));
     }
@@ -16338,10 +16396,20 @@
         }
         case NATIVE_PAYLOAD: {
           // The tag of a payload value of format 50, computed from the string.
+          // A computation that fails gives the fact of an unread payload, so
+          // only a reader of the payload raises the failure.
           const prefix = /** @type {{string: string}} */ (args[0]).string;
           /** @param {TermValue} found */
           const tag = found => ({ set: tagSet([prefix + [...new TextEncoder().encode(JSON.stringify(asString(found)))].map(byte => byte.toString(16).padStart(2, "0")).join("")]) });
-          const value = evaluate(context, receiver, scope);
+          let value;
+          try {
+            value = evaluate(context, receiver, scope);
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+            const failures = statusFailures(context);
+            const index = failures.push(error) - 1;
+            return { set: tagSet([prefix + "21" + hexOf(`#${index}`)]) };
+          }
           return value === HALT ? pause(tag) : tag(value);
         }
         case NATIVE_VISIBLE: {
@@ -16379,7 +16447,12 @@
           const span = spanOf(context, receiver, scope);
           if ("capture" in receiver) {
             const tags = /** @type {TagSet | Halt} */ (span.tags);
-            return tags === HALT ? pause(asSetValue) : { set: tags };
+            // A condition reads the keys, and a tag term copies them.
+            const read = (/** @type {TagSet} */ found) => {
+              if (!(/** @type {any} */ (scope).termDepth > 0)) checkRefusals(context, found);
+              return { set: found };
+            };
+            return tags === HALT ? pause(read) : read(tags);
           }
           return { set: observedTokenTags(observe(context, span, scope, "tags"), scope) };
         }
@@ -16387,7 +16460,11 @@
           const span = spanOf(context, receiver, scope);
           if (!("capture" in receiver)) return classesAmong(observedTokenTags(observe(context, span, scope, "classes"), scope));
           const tags = /** @type {TagSet | Halt} */ (span.tags);
-          return tags === HALT ? pause(classesAmong) : classesAmong(tags);
+          const read = (/** @type {TagSet} */ found) => {
+            if (!(/** @type {any} */ (scope).termDepth > 0)) checkRefusals(context, found);
+            return classesAmong(found);
+          };
+          return tags === HALT ? pause(read) : read(tags);
         }
         default: throw new GencmuError("grammar", `unknown method ${term.method}`);
       }
@@ -16486,7 +16563,22 @@
    */
   function hiddenKeyOf(tag) {
     const fact = privateFact(tag);
-    return fact && fact.kind !== "written" ? fact.key : null;
+    return fact && fact.kind !== "written" && fact.kind !== "refuse" ? fact.key : null;
+  }
+
+  /**
+   * Raises the failure of a node whose keys the bridge could not give the
+   * recognizer, where a reader reads its tags (methods.js, refuseFact). A
+   * tag term that copies the tags keeps the fact, and raises nothing.
+   * @param {ParseContext} context
+   * @param {TagSet} tags
+   */
+  function checkRefusals(context, tags) {
+    for (const tag of tags) {
+      if (!tag.startsWith(REFUSE_PREFIX)) continue;
+      const name = textOfHex(tag.slice(REFUSE_PREFIX.length));
+      throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "the keys of a node have no form in recognition");
+    }
   }
 
   /**
@@ -16748,8 +16840,8 @@
    */
   function compareWith(context, condition, left, scope) {
     const right = evaluate(context, condition.right, scope);
-    if (right === HALT) return pause((/** @type {TermValue} */ value) => compared(condition, left, value));
-    return compared(condition, left, right);
+    if (right === HALT) return pause((/** @type {TermValue} */ value) => compared(condition, left, value, context));
+    return compared(condition, left, right, context);
   }
 
   /**
@@ -16760,9 +16852,10 @@
    * @param {Comparison} condition
    * @param {TermValue} left
    * @param {TermValue} right
+   * @param {ParseContext} [context]
    * @returns {boolean}
    */
-  function compared(condition, left, right) {
+  function compared(condition, left, right, context) {
     const op = condition.op;
     switch (op) {
       case "=":
@@ -16777,6 +16870,7 @@
         return asSet(right).has(asString(left)) === (op === "∈");
       case "⊆":
       case "⊈":
+        if (context) checkPayloadRead(context, asSet(left), asSet(right));
         return isSubset(asSet(left), asSet(right)) === (op === "⊆");
       default:
         throw new GencmuError("grammar", `unknown comparison ${op}`);
@@ -17687,6 +17781,27 @@
       if (status.kind === "none") return refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet compute the stored value for ${shown}: ${supplierText(context, status.supplier)}`, location));
       return new GencmuError("grammar", `${shown} has no proof that the value equals the join of its input: ${supplierText(context, status.supplier)}`, location);
     });
+  }
+
+  /**
+   * Raises the failure of an unread payload, where a test of a payload value
+   * of a key reads tags that hold one for that key (methods.js,
+   * unreadPayloadFact).
+   * @param {ParseContext} context
+   * @param {TagSet} wanted
+   * @param {TagSet} tags
+   */
+  function checkPayloadRead(context, wanted, tags) {
+    if (wanted.size !== 1) return;
+    const fact = privateFact(/** @type {string} */ ([...wanted][0]));
+    if (fact?.kind !== "payload" || fact.value === undefined) return;
+    const prefix = `native50:payload:${fact.key}:21`;
+    for (const tag of tags) {
+      if (!tag.startsWith(prefix)) continue;
+      const name = textOfHex(tag.slice(prefix.length));
+      if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
+      throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
+    }
   }
 
   // ---- competitor-rejection.js
@@ -34015,7 +34130,7 @@
   }
 
   /**
-   * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[]}} StageContext
+   * @typedef {{evaluator: StaticEvaluator, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null}} StageContext
    * The stitched stage that a document is lowered in (docs/engine.md, "Static evaluation"):
    * its one static evaluator, the version of each constant record, and how
    * the final stage defaults write value (loader.js, defaultsForm).
@@ -34025,7 +34140,7 @@
   let valueNames = 0;
 
   /**
-   * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
+   * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>, instances?: Set<string>}} HiddenKeys
    * The keys that are not visible and that recognizer tests read, with the
    * finite set of values of each key that has one. `roots` gives, for `value`
    * and `image`, the rules at the root of a forest whose predicate reads that
@@ -34059,6 +34174,10 @@
       this.forestRootRule = undefined;
       /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
       this.rootValueReads = undefined;
+      /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
+      this.failures50 = new Map();
+      /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
+      this.dormant = false;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
       this.bodies = undefined;
       /** @type {Set<string>} the compound labels of the rule being lowered */
@@ -34237,6 +34356,8 @@
         domainReads: this.domainReads.map(read => ({ ...read, document: this.path })),
         valueReads: this.valueReads.map(read => ({ ...read, document: this.path })),
         valueStatuses: this.valueStatuses,
+        failures50: this.failures50,
+        domains: this.hidden.domains,
         reads50: this.reads50,
         suppliers50: this.suppliers50,
         instances50: this.instances50,
@@ -34648,9 +34769,6 @@
         // The stage checks read the format 50 actuals, which stay beside the
         // document that the recognizer reads.
         this.instances50.push({ name: rule.name, op: rule.op, at: rule.at, instance: rule.instance, conditions: [] });
-        for (const [key, rules] of this.hidden.roots) {
-          if (rules.has(rule.name)) this.deferFault(`read the ${key} of a root of a forest that the instance binding ${rule.name} gives`, rule.at);
-        }
         return { ...rule, instance: { ...rule.instance, args: rule.instance.args.map((/** @type {any} */ arg) => this.argument(arg)) } };
       }
       /** @type {any} */
@@ -34689,14 +34807,28 @@
       // A forest predicate reads the value or image of a root of this rule
       // through a hidden tag, which only a write in the terms of each
       // alternative gives. The stage defaults and the symbols give no tag.
+      // An alternative that does not write the key last in its term gives the
+      // fact of an unread payload, so a predicate that reads the key of such a
+      // root refuses there.
       for (const [key, rules] of this.hidden.roots) {
         if (!rules.has(rule.name)) continue;
-        const silent = rule.alternatives.find((/** @type {any} */ alternative) =>
-          !writesLast([...rule.term?.bag ?? [], ...alternative.term?.bag ?? []], key));
-        if (silent) this.deferFault(`read the ${key} of a root of a forest, which an alternative of ${rule.name} does not write in its term`, silent.term?.at ?? rule.at);
+        rule.alternatives.forEach((/** @type {any} */ alternative, /** @type {number} */ index) => {
+          if (writesLast([...rule.term?.bag ?? [], ...alternative.term?.bag ?? []], key)) return;
+          const name = `${this.path}!${this.failures50.size}`;
+          this.failures50.set(name, refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet read the ${key} of a root of a forest, which an alternative of ${rule.name} does not write in its term`,
+            { document: this.path, ...(alternative.term?.at ?? rule.at ? { line: (alternative.term?.at ?? rule.at)[0], column: (alternative.term?.at ?? rule.at)[1] } : {}) })));
+          const fact = { tag: unreadPayloadFact(hex(key), name) };
+          const lowered = copy.alternatives[index];
+          lowered.tags = lowered.tags === undefined ? fact : { union: [lowered.tags, fact] };
+        });
       }
       try {
-        copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauses(node));
+        this.dormant = true;
+        try {
+          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauses(node));
+        } finally {
+          this.dormant = false;
+        }
         // A condition that is always false removes the production, and one
         // that is always true adds nothing.
         if (copy.conditions.includes(DOM_FALSE)) copy.conditions = [DOM_FALSE];
@@ -34853,9 +34985,11 @@
         .flatMap((/** @type {any} */ term) => termCaptures(term)).find((/** @type {any} */ read) => privateNames.has(read.capture));
       if (privateRead) {
         const at = privateRead.at ?? alternative.term?.at ?? rule.at;
-        this.untranslated.set(rule.name, new GencmuError("grammar", `${this.path}: ranked-choice-export: A tag term cannot read a private ranked capture.`,
-          { document: this.path, code: "ranked-choice-export", ...(at ? { line: at[0], column: at[1] } : {}) }));
-        copy.tags = { emptySet: true };
+        const error = new GencmuError("grammar", `${this.path}: ranked-choice-export: A tag term cannot read a private ranked capture.`,
+          { document: this.path, code: "ranked-choice-export", ...(at ? { line: at[0], column: at[1] } : {}) });
+        this.untranslated.set(rule.name, error);
+        // A reader of the keys of the node raises the error (methods.js, refuseFact).
+        copy.tags = { tag: this.refuseTag(error) };
         /** @type {any} */ (statusEntry).copy = copy;
         return copy;
       }
@@ -34869,9 +35003,23 @@
         // the term that was lowered leaves no record.
         this.restoreRecords(before);
         this.untranslated.set(rule.name, error);
-        tags = { emptySet: true };
+        tags = { tag: this.refuseTag(error) };
       }
       if (tags !== undefined) copy.tags = tags;
+      // The tags of a node do not hold the keys that the stage defaults give
+      // it, so a reader of its keys refuses where it reads them.
+      const keys = this.stage.defaultsKeys;
+      if (keys && !rule.erased) {
+        const error = refusal(new GencmuError("grammar", `${this.path}: the format 50 recognizer cannot yet read the keys of ${rule.name}, ` +
+          `because the stage defaults can give it ${keys}, which its tags in recognition do not hold`,
+          { document: this.path, ...(rule.at ? { line: rule.at[0], column: rule.at[1] } : {}) }));
+        const refuse = { tag: this.refuseTag(error) };
+        if (copy.tags === undefined && sole !== null) {
+          if (single && sole !== written.capture) copy.expr = { capture: sole, expr: copy.expr };
+          /** @type {any} */ (statusEntry).wrap = false;
+          copy.tags = { union: [refuse, { method: "tags", receiver: { capture: sole }, args: [] }] };
+        } else copy.tags = copy.tags === undefined ? refuse : { union: [refuse, copy.tags] };
+      }
       /** @type {any} */ (statusEntry).copy = copy;
       return copy;
     }
@@ -35134,11 +35282,18 @@
       const domain = this.hidden.domains.get(key);
       if (!domain) {
         // A string with no finite domain gets the tag of its value at run time.
+        // A value that the recognizer cannot compute gives the fact of an
+        // unread payload, and a reader of the payload refuses there.
+        const before = this.snapshot();
         try {
           parts.push(nativePayload(key, this.string(value)));
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
+          this.restoreRecords(before);
           this.untaggedPayloads.add(key);
+          const name = `${this.path}!${this.failures50.size}`;
+          this.failures50.set(name, error);
+          parts.push({ tag: unreadPayloadFact(hex(key), name) });
         }
         return { union: parts };
       }
@@ -35604,12 +35759,60 @@
       return node?.apply !== undefined ? inlineFunction(node, this.evaluator, false, this.definingSite) : null;
     }
 
-    // A condition: an expression in a truth position.
+    // A condition: an expression in a truth position. In a clause of a rule,
+    // a part that the bridge cannot lower, or whose written form is wrong,
+    // fails where the recognizer reaches it, and not at load (docs/engine.md,
+    // "Reached errors"). The smallest truth position around the fault fails,
+    // so a short circuit still skips it.
     /**
      * @param {any} node
      * @returns {any}
      */
     truth(node) {
+      if (!this.dormant) return this.truthOf(node);
+      try {
+        return this.truthOf(node);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return this.failing(error, node);
+      }
+    }
+
+    /**
+     * The private fact of a node whose keys have no tag form here: a reader
+     * of its tags raises the error (methods.js, refuseFact).
+     * @param {GencmuError} error
+     */
+    refuseTag(error) {
+      const name = `${this.path}!${this.failures50.size}`;
+      this.failures50.set(name, error);
+      return refuseFact(name);
+    }
+
+    /**
+     * A condition that raises a failure where the recognizer reaches it. It
+     * reads the free captures of its written part, so it becomes ready where
+     * the part would, and a shared clause applies where the part would.
+     * @param {GencmuError} error
+     * @param {any} node the written part
+     * @returns {any}
+     */
+    failing(error, node) {
+      const name = `${this.path}!${this.failures50.size}`;
+      this.failures50.set(name, error);
+      const reads = [...freeCaptures(node)].map(capture => {
+        const term = { method: "tags", receiver: { capture }, args: [] };
+        this.observed.add(term);
+        return term;
+      });
+      return { method: NATIVE_FAILS, receiver: reads.length === 0 ? { emptySet: true } : reads.length === 1 ? reads[0] : { union: reads }, args: [{ string: name }] };
+    }
+
+    /**
+     * @param {any} node
+     * @returns {any}
+     */
+    truthOf(node) {
       const inlined = this.inline(node);
       if (inlined) return this.truth(inlined);
       // A closed expression reads only constants and literals. The stage
@@ -36024,8 +36227,12 @@
     /** @param {string} capture */
     capturedTags(capture) {
       this.notForestRoot(capture);
-      // The bag of a compound binding starts with the stage defaults.
-      if (this.compounds.has(capture)) this.compoundKeyReads.push({ capture, rule: this.currentRule });
+      // The bag of a compound binding starts with the stage defaults, whose
+      // keys its tags do not hold.
+      if (this.compounds.has(capture)) {
+        this.compoundKeyReads.push({ capture, rule: this.currentRule });
+        if (this.stage.defaultsKeys) this.fail(`read the keys of the compound binding $${capture}, because the stage defaults can give it ${this.stage.defaultsKeys}, which its tags in recognition do not hold`, undefined);
+      }
       const names = capture === "" ? [this.currentRule] : [...(this.captureRules.get(capture) ?? [])];
       for (const name of names) this.readKeysOf(name);
       const kind = this.receiverKind({ capture });
@@ -36051,6 +36258,11 @@
       const rootRead = side => (side?.property === "value" || side?.property === "image") && this.forestRoot !== undefined &&
         this.forestRoot !== null && (side.receiver?.capture === this.forestRoot || side.receiver?.item) &&
         this.forestRootRule !== undefined && !!this.hidden.roots.get(side.property)?.has(this.forestRootRule);
+      for (const side of [node.left, node.right]) {
+        if (rootRead(side) && this.hidden.instances?.has(/** @type {string} */ (this.forestRootRule))) {
+          this.fail(`read the ${side.property} of a root of a forest that the instance binding ${this.forestRootRule} gives`, node.at);
+        }
+      }
       /** @param {any} side */
       const read = side => rootRead(side) || side?.property !== undefined && side.property !== "value" && side.property !== "image" &&
         (!isVisibleKey(side.property) && (side.receiver?.capture !== undefined || side.receiver?.item) || tokenCapture(side.receiver)) ? side : null;
@@ -36548,6 +36760,8 @@
       for (const value of Object.values(node)) if (value && typeof value === "object") forests(value);
     };
     for (const dom of doms) forests([dom.rules, dom.constants]);
+    // The instance bindings, whose tags hold no payload of a root key.
+    const instances = new Set(doms.flatMap(dom => (dom.rules ?? []).filter((/** @type {any} */ rule) => rule.instance).map((/** @type {any} */ rule) => rule.name)));
     // The keys that the writer of a key whose value recognition reads reads
     // are read too.
     for (let size = -1; size !== demanded.size + valued.size;) {
@@ -36584,7 +36798,7 @@
       }
     }
     for (const domain of domains.values()) domain.sort((a, b) => typeof a === typeof b ? (a < b ? -1 : a > b ? 1 : 0) : typeof a === "number" ? -1 : 1);
-    return { demanded, valued, domains, roots };
+    return { demanded, valued, domains, roots, instances };
   }
 
   /**
@@ -37738,6 +37952,26 @@
       for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
     }
     return [...names];
+  }
+
+  /**
+   * The captures that a written part reads and that no function of the part
+   * binds.
+   * @param {any} node
+   * @param {Set<string>} [bound]
+   * @param {Set<string>} [into]
+   * @returns {Set<string>}
+   */
+  function freeCaptures(node, bound = new Set(), into = new Set()) {
+    if (!node || typeof node !== "object") return into;
+    if (Array.isArray(node)) {
+      for (const item of node) freeCaptures(item, bound, into);
+      return into;
+    }
+    if (typeof node.capture === "string" && !bound.has(node.capture)) into.add(node.capture);
+    const inner = node.lambda !== undefined && node.lambda !== "" ? new Set([...bound, node.lambda]) : bound;
+    for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") freeCaptures(value, inner, into);
+    return into;
   }
 
   // ---- format50/oracle.js
@@ -39310,6 +39544,7 @@
 
 
 
+
   /**
    * The ranker of a chart, configured as the format 49 stage configures it.
    * @param {any} chart
@@ -39354,8 +39589,11 @@
       this.image = props.value("image");
     }
 
-    /** The token as the recognizer reads it: its visible keys and its value. */
-    recognizerToken() {
+    /**
+     * The token as the recognizer reads it: its visible keys and its value.
+     * @param {(key: string, value: any) => string | null} [unread] the failure of a payload that the recognizer cannot read, by its name
+     */
+    recognizerToken(unread) {
       const tags = new Set(this.props.keys().filter(isVisibleKey));
       tags.add(WRITTEN);
       // A recognizer test reads the keys of an input token through hidden
@@ -39368,7 +39606,11 @@
         tags.add(payloadTag(key));
         if (key === "value" || key === "image") continue;
         const value = this.props.value(key);
-        if (typeof value === "string" || typeof value === "number") tags.add(payloadTag(key, value));
+        // A payload that the recognizer cannot read gives the fact of an
+        // unread payload, and a reader of it refuses there.
+        const name = unread?.(key, value) ?? null;
+        if (name !== null) tags.add(unreadPayloadFact(hexOfKey(key), name));
+        else if (typeof value === "string" || typeof value === "number") tags.add(payloadTag(key, value));
       }
       const token = new Token(tags, this.span, this.source, this.text, this.value, this.insertedBy, this.image);
       // A query such as .error-free reads the reports that a token carries.
@@ -39495,6 +39737,10 @@
       this.reads50 = new Map();
       /** @type {Map<string, string>} each supplier of a value status, by its name */
       this.suppliers50 = new Map();
+      /** @type {Map<string, GencmuError>} the failure of each part of a clause that the bridge did not lower, by its name */
+      this.failures50 = new Map();
+      /** @type {Map<string, any[]>} the values that the writes of the stage give each key whose values a recognizer test enumerates */
+      this.domains50 = new Map();
       // Bridged records share subtrees, so each object is visited once.
       const seen = new WeakSet();
       /** @param {any} node */
@@ -39612,6 +39858,28 @@
     }
 
     /**
+     * The failure of a payload of an input token that the recognizer cannot
+     * read, by its name, or null: a payload that is not a string or a number,
+     * or a value that the writes of the stage do not list where a test
+     * enumerates the values of the key.
+     * @param {string} key
+     * @param {any} value
+     * @returns {string | null}
+     */
+    unreadPayload(key, value) {
+      const string = typeof value === "string" || typeof value === "number";
+      const domain = this.domains50.get(key);
+      if (string && (!domain || domain.includes(value))) return null;
+      const name = `input:${key}:${string ? "domain" : "kind"}`;
+      if (!this.failures50.has(name)) {
+        this.failures50.set(name, refusal(new GencmuError("grammar", string
+          ? `the format 50 recognizer cannot yet order or combine the payload ${key}, which the stage input carries with a value that the writes of the stage do not list`
+          : `the format 50 recognizer cannot yet compare the payload ${key} of an input token, which is not a string or a number`)));
+      }
+      return name;
+    }
+
+    /**
      * The stage-local %features declarations, in their order (engine §13).
      * A declaration with conditions turns its features on where every
      * condition holds on the input span. A declaration without conditions
@@ -39706,8 +39974,8 @@
         else if (this.constantReads.has(constant.name)) throw this.constantReads.get(constant.name);
       }
       const values = new Map();
-      /** @type {Map<string, GencmuError>} the failure of each closed part that the recognizer raises where it reaches the part */
-      const failures = new Map();
+      /** @type {Map<string, GencmuError>} the failure of each closed part, and of each part of a clause that the bridge did not lower, which the recognizer raises where it reaches the part */
+      const failures = new Map(this.failures50);
       for (const id of this.closed) {
         const { closed, lowered, document } = this.origins.get(id);
         try {
@@ -39748,7 +40016,7 @@
       /** @type {any} */
       let context;
       let chart, roots;
-      const recognizerTokens = tokens.map(token => token.recognizerToken());
+      const recognizerTokens = tokens.map(token => token.recognizerToken((key, value) => this.unreadPayload(key, value)));
       try {
         data = this.stageData(tokens, sourceText, { ...options, unicode });
         // The phases of the stage before recognition: the static answers of
@@ -39764,7 +40032,7 @@
           report.outputInterface = special.interface;
           data.grammar = this.grammarFor(data, special);
           const lowered = classifiersFor(data.grammar.lower(options.features), data);
-          lowered.failures50 = data.grammar.failures50 ?? new Map();
+          lowered.failures50 = data.grammar.failures50 ?? this.failures50;
           // The reads of values and the suppliers of their statuses, which a
           // message of a read names (earley.js, nodeValue).
           lowered.reads50 = this.reads50;
@@ -41309,6 +41577,11 @@
       }
     }
     return start;
+  }
+
+  /** @param {string} text */
+  function hexOfKey(text) {
+    return [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
   // ---- format50/walk.js
@@ -46779,22 +47052,7 @@
         // recognizer test cannot read the keys of a node whose bag starts with
         // defaults that write a key other than value and image, whatever form
         // reads them (observations.js, "rule-key").
-        const defaultsWrites = checker.defaultsWrites();
-        const compoundKeyReads = documents.flatMap(document => document.compoundKeyReads);
-        const reader = [...readers].find(name => !name.startsWith("@") && written.some(({ rule }) => rule.name === name && !rule.erased)) ??
-          (compoundKeyReads.length ? `the compound binding $${compoundKeyReads[0].capture} of ${compoundKeyReads[0].rule}` : undefined);
-        if (defaultsWrites && reader !== undefined) {
-          const key = defaultsWrites.written.size ? `the key ${[...defaultsWrites.written][0]}` : "keys through a splat";
-          const owner = written.find(({ rule }) => rule.name === reader);
-          const at = owner?.rule.at;
-          throw refusal(new GencmuError("grammar", `${owner?.document ?? stage.name}${at ? `:${at[0]}:${at[1]}` : ""}: the format 50 recognizer cannot yet read ` +
-            `the keys of ${reader}, because the stage defaults can give it ${key}, which its tags in recognition do not hold`,
-            { document: owner?.document, ...(at ? { line: at[0], column: at[1] } : {}) }));
-        }
         for (const document of documents) if (document.deferred.length) throw document.deferred[0];
-        for (const document of documents) {
-          for (const [rule, error] of document.untranslated) if (readers.has(rule)) throw error;
-        }
         // The recognizer reads the final version of a constant in the whole
         // stage, so a placeholder in one document hides it from every read.
         // A read of a constant reads each constant that its lowered value
@@ -46804,24 +47062,6 @@
         const deps = new Map();
         for (const document of documents) {
           for (const [name, names] of document.constantDeps) deps.set(name, new Set([...(deps.get(name) ?? []), ...names]));
-        }
-        // A read of the run-time value tag of a payload needs every write of
-        // the key in the stage to give that tag.
-        const untagged = new Set(documents.flatMap(document => [...document.untaggedPayloads]));
-        for (const document of documents) {
-          for (const [key, error] of document.nativeReads) if (untagged.has(key)) throw error;
-        }
-        // A read that enumerates the values of a payload key needs every value
-        // from the writes of the stage. A caller token carries no payload but
-        // its strings, and an earlier stage can hand on a key with a value.
-        for (const document of documents) {
-          for (const read of document.domainReads) {
-            if (!inputInterface?.keys.get(read.key)?.states.some(state => state.kind !== "bare")) continue;
-            const at = Array.isArray(read.at) ? { line: read.at[0], column: read.at[1] } : {};
-            throw refusal(new GencmuError("grammar", `${read.document}${at.line ? `:${at.line}:${at.column}` : ""}: the format 50 recognizer cannot yet ` +
-              `order or combine the payload ${read.key}, which the stage input can carry with values that the writes of the stage do not list`,
-              { document: read.document, ...at }));
-          }
         }
         for (const document of documents) {
           for (const [name, error] of document.constantReads) {
@@ -46915,6 +47155,10 @@
         for (const document of documents) {
           for (const [name, read] of document.reads50) made.reads50.set(name, read);
           for (const [name, text] of document.suppliers50) made.suppliers50.set(name, text);
+          for (const [name, error] of document.failures50) made.failures50.set(name, error);
+          // A test that enumerates the values of a key reads the values that
+          // the writes of the stage give it (stage.js, unreadPayload).
+          for (const read of document.domainReads) made.domains50.set(read.key, document.domains.get(read.key) ?? []);
         }
         return made;
       });
@@ -46946,7 +47190,7 @@
       }
     }
     const evaluator = new StaticEvaluator(constants);
-    const context = { evaluator, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants) };
+    const context = { evaluator, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
     const origins = new Map();
     /** @type {Map<any, string>} the DOM 50 of each run, with its path */
     const sources = new Map();
@@ -47547,6 +47791,7 @@
       domains: new Map([...table.domains].filter(([name]) => mentioned.has(name))),
       roots: new Map([...table.roots].map(([key, rules]) => /** @type {[string, Set<string>]} */ ([key, new Set([...rules].filter(name => defined.has(name)))]))
         .filter(([, rules]) => rules.size)),
+      instances: table.instances,
     };
   }
 
@@ -47588,6 +47833,30 @@
     // Defaults that write no value leave it absent.
     layers.push({ gates: [], form: "absent" });
     return layers;
+  }
+
+  /**
+   * The keys other than value and image that the final stage defaults can
+   * write, by their written form, or null where they write none. Defaults of
+   * another form than a bag, or a bag with a splat, can write any key.
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @returns {string | null} how a message names the keys
+   */
+  function defaultsKeys(constants) {
+    const value = constants.get("DEFAULTS")?.at(-1)?.record.value;
+    if (!value) return null;
+    const bag = value.lambda !== undefined ? value.body?.bag : undefined;
+    if (!bag) return "keys through its form";
+    /** @type {Set<string>} */
+    const written = new Set();
+    for (const entry of bag) {
+      if (entry.kind === "write") for (const key of entry.keys) written.add(key);
+      else if (entry.kind === "bare" || entry.kind === "copy") written.add(entry.key);
+      else if (entry.kind === "splat") return "keys through a splat";
+    }
+    written.delete("value");
+    written.delete("image");
+    return written.size ? `the key ${[...written][0]}` : null;
   }
 
   /**
