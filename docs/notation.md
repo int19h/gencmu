@@ -217,6 +217,7 @@ A body uses these operators:
 - `A & B` reads one or both parts: `A`, `B` or `A B`, but not `B A`. `A & B & C` is any non-empty subsequence in that order. An `&` expression has at most 16 items.
 - `( )` groups.
 - `ε` is the empty sequence.
+- `⊢` and `⊣` test the two edges of the available stage input.
 - `*name` is a splice, a transparent rule call (see "Splices").
 
 `&` binds tighter than either `|` or `≻`. Parentheses, brackets and braces each delimit what they hold, so they need no precedence.
@@ -226,6 +227,18 @@ A terminator is a token that closes a construct. Some languages let a writer eli
 In the notation, the terminator is a user tag, such as `KU`, never a string. The optional can hold more after the terminator, as in `[+KU 🆓]`. In Lojban, `KU` is the class of the word `ku`, which can close a description.
 
 The `+` after the bracket marks the optional as elidable, in its place (see "Elided terminators"). A plain optional, `[KU]`, is never elidable.
+
+### Position markers
+
+Number the gaps between the original tokens from 0 through n. Each stage uses its own tokens, even when two tokens overlap in source text. The ambient interval is the part of that stage input available for context. It starts as `[0,n)`. Only `.isolated` changes it.
+
+A bare `⊢` tests the left edge of the ambient interval. A bare `⊣` tests its right edge. Either marker succeeds without advancing the cursor. Markers work in bodies, template bodies and query targets. On empty input, `⊢ ⊣ ⊣` succeeds. The wildcard in `⊢ _ ⊣` still needs a token.
+
+A marker gives no child, capture, tag, value, source range, close, diagnostic or output. A named rule around a marker keeps its ordinary node and output. A marker counts as a written constituent. In `PAUSE | ⊣`, neither alternative copies a sole symbol's bag. In `⊢ ^A`, the primary A supplies the bag.
+
+A marker takes no test, primary mark, splice, direct label or elidable head. Parentheses around one marker keep these restrictions. A compound capture such as `$x:(⊢ A)` keeps its normal span and contains A. A reached repetition rejects a completed item that reads zero tokens. The marker in `{⊢ "a"}` adds no input to the item.
+
+A marker supplies no token for a wildcard, tag, range, pattern or string terminal. A quoted `"⊣"` reads an ordinary token with that value at any position. The glyphs in comments, source strings and messages keep their literal meaning.
 
 ## Repetition
 
@@ -641,7 +654,7 @@ A recognition or neighbor query must name one instance or an ordinary rule. A ba
 
 The loader rejects unbounded expansion through a static parameter-flow analysis. Passing a parameter unchanged creates an unchanged edge. Placing it inside another wrapping form creates a growing edge. A parenthesized single parameter adds no growth. A cycle containing a growing edge is an error, even in an uncalled template. Unchanged recursion, parameter permutations, and self-passing rule names remain valid.
 
-In format 50, `⊢` and `⊣` are position marks. A body or a call argument can contain either glyph. A neighbor target can contain a marker. A marker takes no label, primary mark, splice, or symbol test. Quoted glyphs are ordinary strings.
+A single marker actual supplies a body or a neighbor target of the correct direction. A bar choice can include a marker. After substitution, check the category and direction at each use. Neither marker supplies a token symbol, expression, pattern or key.
 
 Expansion precedes ordinary rule validation and lowering. Errors identify the template use and originating argument. Diagrams show each template once, with its parameters and call arguments. The audit records instances and their names, origins, edits, unused parameters, and uncalled templates.
 
@@ -1071,7 +1084,7 @@ A shared clause runs on each alternative that admits it. To decide, replace each
   $l.all(¬.preceding-tokens.parse(… Hyphen))
 ```
 
-A condition can read the bag of a ready node or its input span. Span methods such as `.onward`, `.preceding-tokens` and `.following-tokens` operate within the evaluating window. The engine manual lists [the method signatures](engine.md#method-signatures).
+A condition can read the bag of a ready node or its input span. Span methods such as `.onward`, `.preceding-tokens` and `.following-tokens` operate within the ambient interval. The engine manual lists [the method signatures](engine.md#method-signatures).
 
 A completed compound binding can serve as the receiver of a span or neighbor method. Its empty route still owns its endpoint. In `$p:[{postfix}]`, `$p.following-tokens` starts after the last consumed postfix, or at entry if none matched. A recognition read of the group's value compares it with the join of its input, as for a rule value. [Recognition reads of a rule value](engine.md#recognition-reads-of-a-rule-value) in the engine manual defines it.
 
@@ -1093,7 +1106,7 @@ The mark `…` denotes unread remainder at an outer edge of the argument. It can
 
 For example, `$.parse(… B …)` holds on tokens `A B C`. The witness reads only the `B` token.
 
-The remainder belongs to no witness. Alignment and filtering see the witness alone. A query with `…` at the start is a loading error on a restored view. A query with `…` only at the end is legal on a restored view.
+The remainder belongs to no witness. Alignment and filtering see the witness alone. A leading `…` on a restored receiver gives a grammar error where the query reaches it. A query with `…` only at the end is legal on a restored view.
 
 As a condition, a nonempty forest holds. `.error-free` keeps only witnesses with measure `(0,0,0)`. It includes carried errors in counted input parts, while errors inside erased or silent witness subtrees contribute zero. Repeated filtering changes nothing. A forest has no implicit string or set conversion.
 
@@ -1105,7 +1118,7 @@ A forest predicate tests every eligible root and can short-circuit within each p
 
 A forest root can supply only recognition observations, even inside a late expression. It cannot expose a private ranked winner, output properties or verbatim text.
 
-For an ordinary span, a query parses the captured span alone, with the same grammar. So a condition can ask whether a part also reads as something else. The word grammar of `lojban/cll` uses this for the slinku'i test of borrowed words (fu'ivla). A CV cmavo is a particle of one consonant and one vowel. The test says that such a particle before a borrowed word must not make a compound word (lujvo). That is `¬$f.parse(lujvo-after-cv)`, because the rule is the part of a lujvo after its first two letters.
+The receiver bounds what a witness can consume. The witness still sees the ambient input. For example, a whole query on Y in X Y Z can inspect X and Z through nested lookaheads. Its witness reads only Y. To ask whether a captured borrowing stands on its own, use `¬$f.isolated.parse(lujvo-after-cv)`.
 
 Inside such a parse, a condition can ask about the very span that is being parsed, as the same rule. Such a condition defines the rule in terms of itself over the same text, negated or not. The parser reports it as an error of the grammar.
 
@@ -1133,7 +1146,9 @@ The span keeps the captured words and the candidate's closes. It restores each c
 
 Inside the shared stretch, the witness of `.without-elision` cannot add, drop, move, or reorder closes. At its end, a prefix must match the complete group of closes at that boundary. The witness of `.without-elision-except` can also add the closes that its family permits, as the paragraphs below say. It still cannot drop, move or reorder a candidate close, so a prefix still ends after the candidate's complete group. A restored terminator cannot supply a bare terminal read. The witness must qualify on the original input before ranked admission.
 
-The witness's conditions and written-terminator priority can inspect following words beyond the capture.
+An ordinary query checks written-terminator priority within its receiver. A restored query checks it through the ambient right edge, even for a whole witness that ends earlier. The complete written optional must fit within the priority bounds. A synthetic token supplies no written blocker. The engine determines eligibility on the original input before it checks alignment.
+
+For example, B in A B C omits BOI before C. On `$x.without-elision` the gap before C is internal. On `$x.without-elision.isolated` it is the right edge. A marker never consumes or discharges a synthetic close. Even at the right edge, a zero-width target of only `⊣` or `ε` cannot match an omitted close.
 
 The structural seal of a ranked group hides its content. Common entry observations describe state before the ranked group. An outside restoration view keeps that group as an opaque block with its common entry observations. The witness must keep the same block and cannot end inside it. A private capture inside an option keeps its own closes for conditions ready within the group.
 
@@ -1141,7 +1156,7 @@ Erased and silent constituents add no opaque restoration blocks. They retain the
 
 Projection maps restored positions back to original input positions.
 
-`.onward` preserves the restoration view, including through repeated calls. Other span methods first project to original tokens and return ordinary spans. `$x.without-elision.following-tokens` therefore reads the raw suffix. `.first-token`, `.tokens-after-first`, and `.last-token` expose original tokens.
+`.onward` and `.isolated` preserve the restoration view. The token slice methods and both directional token spans return ordinary spans on the original input. `$x.without-elision.following-tokens` therefore reads the raw suffix. `.first-token`, `.tokens-after-first`, and `.last-token` expose original tokens.
 
 Span methods observe original input tokens. A restored span's `.flags` reads their visible keys. The forest's `.flags` unions the keys of the eligible roots.
 
@@ -1162,7 +1177,7 @@ For example, these rules hold an omitted BOI fixed:
 
 On one LETTER token with text `my`, the candidate omits BOI at its end. The restored view contains the original `my` token followed by a synthetic BOI token. The rival omits the same BOI at the same boundary, so the query holds. Changing the rival to `LETTER BOI` makes the query fail. The restored token cannot create a required written BOI on the original input.
 
-An ordinary nested query inside an aligned witness reads its original projected span with ordinary query rules. An explicit nested `$y.without-elision` or `$y.without-elision-except(family)` fixes the witness's own captured closes. The second form also permits the closes of its own family. Neither form receives a family from an outer query. It restores no token twice. Recursive queries give a grammar error across query forms and restoration views.
+An ordinary nested query inside an aligned witness reads its original projected span and inherits the ambient bounds. An explicit nested `$y.without-elision` or `$y.without-elision-except(family)` fixes the witness's own captured closes. The second form also permits the closes of its own family. Neither form receives a family from an outer query. It restores no token twice. Recursive queries give a grammar error across query forms and restoration views.
 
 Engine §4 gives the exact bounds, proof rules, and cache identity.
 
@@ -1201,27 +1216,34 @@ The receiver and composition rules of `.without-elision` apply unchanged. `$x.on
 
 ### Retired position selectors
 
-In format 50, `⊢` marks the start of the stage input and `⊣` marks the end. A body marker reads no token. A backward target can use `⊢`, and a forward target can use `⊣`.
+The format 50 loader rejects `.starts-input` and `.ends-input` at the dot in source and at the method position in supplied DOM. This includes maps, uncalled rules and gated expressions. It gives `format 50 retires .starts-input; use the ⊢ marker` or `format 50 retires .ends-input; use the ⊣ marker`. Format 49 retains both selectors.
 
-The format 50 loader rejects `.starts-input` and `.ends-input` at the dot. This applies to selectors inside maps and written expressions that a parse never uses. Format 49 retains both selectors.
+### Isolating a span
 
-The written form of the isolation method is `s.isolated`, with no parentheses. Isolation gives a span its own context bounds. A node forwards the method through its span.
+Write `s.isolated` without parentheses. A bound node forwards it through its span. It keeps the original tokens, positions, bags, diagnostics and restoration constraints. The ambient interval becomes the receiver's interval for markers, nested queries and directional token spans. For restored queries, this also limits the search for written terminators.
+
+On X Y Z, isolate X Y and query X. This query can see Y and the left marker at X. It cannot see Z or the right marker after X. Isolate X itself to make its end the right edge. Isolating an interval twice gives the same context. Isolation cannot extend the context past either inherited edge.
+
+For example, the ordinary receiver Y accepts `s.isolated.parse(⊢ "Y" ⊣)`. At an empty interior gap, an ordinary receiver accepts `s.isolated.parse(⊢ ⊣)`. A restored receiver also requires alignment. Isolation preserves `.verbatim-text` claims, including a claim to an uncovered comma beside the receiver.
 
 ### Fixed-window suffix queries
 
-A suffix query `s.parse(… R)` tests suffixes inside one fixed receiver window. Every candidate must finish at the same right edge. In format 50, every candidate inherits the same available input as context. Use `s.isolated.parse(… R)` to take context from the receiver window.
+A suffix query `s.parse(… C)` permits every start in one receiver and fixes the witness end at the receiver end. A part query permits both endpoints to vary inside that receiver. Each candidate inherits the same ambient interval. Changing the candidate start never changes the context.
 
-The next examples of the retired selectors describe format 49. In that format every candidate takes its context from the receiver window.
+On stage input X Y Z, use a receiver that covers only Y. Here are the four coverage modes:
 
-Conditions such as `.starts-input` and nested `.preceding-tokens` therefore see the whole window. A part query keeps the whole view as the context of every witness too. So `.starts-input` inside a witness of `parse(… C …)` sees the start of the view. The same holds for `.ends-input` and `.onward`.
+| Mode | Example on Y | Result |
+|---|---|---|
+| Whole | `s.parse("Y")` | Succeeds. Adding `⊢` or `⊣` fails at this interior span. |
+| Prefix | `s.parse("Y" "Z" …)` | Fails because Z lies outside the receiver. An inner lookahead can still see Z. |
+| Suffix | `s.parse(… ⊣)` | Fails because Y ends before Z. A nullable target can match at Y's end. |
+| Part | `s.parse(… ε …)` | Succeeds. Both markers fail everywhere in this receiver. |
 
-For example, a target that reads `"a"` and requires `$.starts-input` does not match the suffix of two tokens valued `b` and `a`. A nullable target can match the empty suffix. A tag target reads the last token and fails on an empty span.
+A suffix query on Y Z can read `"Z" ⊣`. A part query on X Y can read `⊢ "X"`. At physical end an empty ordinary receiver can read `⊣`. At an interior empty receiver only the target `ε` among these three can succeed.
 
-`$x.preceding-tokens.last-token` reads the token immediately before `$x`. Inside a nested query, it cannot reach before that query's input start. On a restored receiver, `.preceding-tokens` projects to ordinary input and drops close alignment.
+At an internal node, `$.following-tokens.parse(⊣ …)` fails. It tests the near edge of the remainder. `$.following-tokens.parse(… ⊣)` can succeed at the far edge. Use `$.preceding-tokens.parse(… ⊢)` to test the node's start. These queries also work on span receivers.
 
-A suffix query on a restored span is a grammar error where the query runs, including after `.onward`, which preserves restoration. This applies to both restoration methods. A query that the parse skips gives no error. [Engine §4.4](engine.md#44-backward-token-queries) defines the ordinary query and its sharing rules.
-
-With one target and window start, requests that read no window end share recognition. Its cost is one recognition starting the target at every position, plus constant work per request. That recognition includes any nested queries and can grow faster than linear for complex targets. A target that reads the window end requires separate recognition for each distinct end. Restored nested queries at any depth prevent this sharing. Use `parse(… C)` and `parse(… C …)` sparingly.
+`$x.preceding-tokens.last-token` reads the previous token within the ambient interval. On a restored receiver, `.preceding-tokens` drops close alignment. A reached leading remainder on a restored span is an error, including after `.onward` or `.isolated`. Both restoration methods follow this rule. [Engine §4.4](engine.md#44-backward-token-queries) defines coverage and sharing.
 
 ### Neighbors in the parse
 
@@ -1229,7 +1251,11 @@ With one target and window start, requests that read no window end share recogni
 
 `$x.followed-by(S)` holds when the parse has a node of a name in `S` whose first token is the token right after `$x`. `$x.preceded-by(S)` holds when the parse has such a node whose last token is the token right before `$x`. A node of a rule is its constituent, including each level of a chain. A node of a tag is one token that the terminal read. Optionals, braces and ranked groups make no node.
 
-A node that reads no token never counts, so an elided terminator never does. At the end of the input, nothing follows, so `followed-by` is false. At the start, `preceded-by` is false.
+A node that reads zero tokens supplies no tree offer. At the ambient edge, an atom with only tree targets finds no node outside that edge.
+
+On a bound node, `.preceded-by(⊢)` tests the start and `.followed-by(⊣)` tests the end. Both work on zero-width nodes. The opposite direction gives an error at the glyph, including after substitution. An outside token can satisfy a lookahead. A tree target still needs a node in the same proof.
+
+A mixed choice such as `$.followed-by(gihek | term | ⊣)` is one boundary atom. When the marker hits, the atom is true before negation. A lone marker settles false on a miss. On a mixed miss the tree targets run their usual trials with the same proof, obligations and reached errors.
 
 An empty receiver stands at one position. Then `followed-by` tests the node that starts at the token there, and `preceded-by` the node that ends just before it.
 

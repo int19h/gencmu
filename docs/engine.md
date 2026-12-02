@@ -1274,6 +1274,12 @@ The braces of a chain (§3.3) have no helper: they are lowered into the rule's o
 
 Every expansion of the alternative that goes through a helper's place shares that helper. So an item of `&`, or a place inside the item or the separator of braces, has one helper however many expansions use it.
 
+#### Position markers
+
+Format 50 lowers a marker to a zero-width position test. It compares the cursor's original token gap with the corresponding ambient bound. On a hit, advance the dot without advancing the cursor. The advance makes no token read, child, close, offer or emission.
+
+Count the marker as a written body constituent for sole-symbol copying. A choice with a marker alternative has no sole-symbol copy. A completed zero-width item still fails a reached consuming repetition. Marker advances obey the ordinary live recursion and selected-cover rules. An early rule value test compares the stored value to the original input join, which includes no marker.
+
 ### 3.10 Query helpers
 
 For each distinct user tag that a query names as a target, in any mode, stage lowering creates one query helper. Every occurrence of that terminal target shares the helper. Its single production reads one token through that terminal. The helper has no symbol tests, conditions, or written clauses. Its eligible roots expose the leaf's bag.
@@ -1282,7 +1288,7 @@ Query helpers follow every production from the written grammar, including its he
 
 `parse(C)` lowers its capture-free constituent to an anonymous query target. Its identity is structural, keyed by the lowered constituent after substitution and reference resolution. Grouping, source positions, and the remainder mark do not distinguish targets. The memo retains the query mode separately.
 
-An undecorated rule call reuses that rule's query target. An undecorated user-tag terminal reuses its helper, including a tag that only `parse` names. Every other constituent uses a structurally keyed anonymous target that retains its tests and decorations. This includes literals, ranges, wildcards, engine tags, and tested symbols.
+An undecorated rule call reuses that rule's query target. An undecorated user-tag terminal reuses its helper, including a tag that only `parse` names. Every other constituent uses a structurally keyed anonymous target that retains its tests and decorations. This includes literals, ranges, wildcards, engine tags, tested symbols and markers. A marker target has the anonymous zero-width forest rules of `ε`.
 
 Thus `parse(x)` and `parse(x …)` share their target and their recursive-query test. Lowering fixes only identity and target. Recognition uses the same whole, prefix, suffix, or part machinery as the query of that mode. An anonymous target's diagnostic name is its canonical constituent spelling, without remainder. A single nominal target keeps its public name.
 
@@ -1350,7 +1356,7 @@ An outer capture stays out of the helper frame unless a condition in the repetit
 
 A direct predicate on a repeated capture can run when its item and required outer bindings are ready. Until then, keep their observations on the same proof. A reached map still evaluates every demanded item before a later reduction.
 
-The recognizer evaluates a condition that uses no capture when it predicts the item. It does the same with a condition that uses only `$` in a production with no symbols, over the empty span there. So a rule whose only production has no symbols and the condition `$.starts-input` completes only at the start of the input. Anywhere else, the recognizer never advances an alternative that begins with that rule, and that alternative predicts nothing after the rule.
+The recognizer evaluates a condition that uses no capture when it predicts the item. For a production with no symbols, a condition on `$` can read the empty span at prediction. A format 50 rule with body `⊢` advances only at the ambient start.
 
 A step of the recognizer is an advance of one item, or the prediction of one production at one position. Each step evaluates its parts in this order, and it stops at the first part that drops the item:
 
@@ -1440,7 +1446,7 @@ Three cases use the prefix immediately before the elidable optional: production 
 
 For `%rule r B [c] [+T] D T`, capturing `c` changes no query answer. Both forms use the optional helper as the preceding logical symbol. Its absent and present routes take part in the same blocker search.
 
-The blocking advances come from the unfiltered query chart. The query's chart ends with its span. A bounded whole query sees no written continuation past that span. A prefix query with `.onward` or `.following-tokens` sees the remaining input.
+The blocking advances come from the unfiltered chart. For an ordinary query the priority window is the receiver `[a,b)`. For a restored query the priority window is `[a,R)`, where R is the ambient right edge. The whole optional must complete within that window. Compute original eligibility before filtering witnesses for their endpoints and alignment.
 
 The nonempty alternative is the whole content of the optional, not only its terminator. So a written terminator forbids an omission only where the whole optional can complete after it. For example, take `%rule r c [+T A] D` and `%rule c B | B D`. On `B D T`, a prefix parse of `r` holds. The longer `c` reaches the `T`, but `[+T A]` cannot complete. On `B D T A`, that parse is false, because the whole written optional completes.
 
@@ -1475,13 +1481,13 @@ A candidate is one constructed reading. A witness is a qualified reading that an
 
 Aligned readings preserve these groups through their shared interval.
 
-Let O be the current input with N tokens. Let `$x` cover `[a,b)` in O. Its restoration observation contains its own close records in leaf order, including records at both endpoints. An absent ordinary optional contributes no record. The caller's omissions contribute none. Ranked groups contribute opaque blocks as §4.1 specifies.
+Let O be the original stage input and `[L,R)` its current ambient interval. Let `$x` cover `[a,b)` in O. Its restoration observation contains its own close records in leaf order, including records at both endpoints. An absent ordinary optional contributes no record. The caller's omissions contribute none. Ranked groups contribute opaque blocks as §4.1 specifies.
 
-The logical view contains `O[a:b]` with those records restored, followed by the unchanged suffix `O[b:N]`. It uses the synthetic-token representation and original source mapping of §7.2 and §7.3. The captured endpoint follows every synthetic token at `b` and precedes original token `O[b]`. Morphology does not run again. Saved value and provenance remain available, but saved value is not an alignment field.
+The logical view contains `O[a:b]` with those records restored. Ambient context includes the unchanged original tokens on either side up to L and R. It uses the synthetic-token representation and original source mapping of §7.2 and §7.3. The captured endpoint follows every synthetic token at `b` and precedes original token `O[b]`. Morphology does not run again. Saved value and provenance remain available, but saved value is not an alignment field.
 
-The match bound limits a completed witness. The context bound limits input visible to conditions and written-terminator priority. An ordinary query uses its span end for both bounds. A restored query keeps context `[a,N)` even when its match bound is `b`.
+Coverage limits completed witnesses to the receiver. Ambient bounds limit contextual reads. Written-terminator priority for this restored receiver extends through R even if the witness must finish by b.
 
-`$x.without-elision.parse(R)` and `$x.without-elision.parse(R).flags` require a witness of R from `a` to `b`. The latter unions those witnesses' own tags. `$x.without-elision.parse(R …)` permits any end `c` through `b`. `.onward` extends the match window through N without changing the restoration observation. Thus `$x.without-elision.onward.parse(R …)` permits any end `c` through N. A whole query on that extended window requires end N.
+`$x.without-elision.parse(Rule)` requires a witness from a to b. `.flags` unions the keys on eligible roots. A prefix target can end before b. `.onward` extends the receiver to the ambient right edge and keeps the captured closes. `.isolated` keeps the receiver and closes and sets its ambient bounds to that receiver.
 
 Compare candidate and witness close groups through `min(b,c)`, including both boundaries. Equal omission counts alone are insufficient. Under `.without-elision`, every group must have the same terminals in the same order. The witness cannot add, remove, move, or reorder a close in that interval. Under `.without-elision-except(F)`, the witness can also hold the extra closes that the paragraphs below permit. It still cannot remove, move or reorder a candidate close.
 
@@ -1501,7 +1507,7 @@ The permission depends on ownership alone. A witness can close a member construc
 
 After original position `b`, an extended witness follows ordinary omission rules. It can read real written terminators in the raw suffix. Those tokens retain written status. The candidate supplies no restoration records after `b`.
 
-Qualification uses original eligible proofs before applying the alignment filter. The witness's tests and conditions must hold on O. Written-terminator priority retains the full context bound and cannot treat a restored token as a written blocker. A blocker with another internal division still belongs to original eligibility. Filtering alignment before computing eligibility changes this policy and is forbidden. Ranked admission and stage ranking do not run inside the query.
+Qualification uses original eligible proofs before applying the alignment filter. The witness's tests and conditions must hold on O. Written-terminator priority retains the ambient right bound and cannot treat a restored token as a written blocker. A blocker with another internal division still belongs to original eligibility. Filtering alignment before computing eligibility changes this policy and is forbidden. Ranked admission and stage ranking do not run inside the query.
 
 A terminal target has a witness with one original token and no close or block records. Restored queries apply the same alignment test to this witness. A retained candidate record in the comparison therefore prevents a terminal target from succeeding. With no such record, a matching original token supplies a positive terminal witness.
 
@@ -1518,41 +1524,23 @@ These four probes distinguish aligned queries from literal replay:
 
 If `F` permits U, the first probe holds under `.without-elision-except(F)`. U then stands between the original X and the kept T, inside the shared stretch. Under a family that does not permit U, and under `.without-elision`, the first answer stays false. The other three answers stay as the table shows for every family, because their rivals add no close.
 
-An aligned witness uses its own projected spans and structural observations. Input token methods read original tokens. An explicit nested restored span fixes its own captured closes, with its own family if supplied. An ordinary nested query inherits no alignment.
+An aligned witness uses its own projected spans and structural observations. Input token methods read original tokens. An explicit nested restored span fixes its own captured closes, with its own family if supplied. An ordinary nested query inherits the ambient bounds and drops close alignment.
 
 When `$y` extends into the suffix, its later omissions enter that additional constraint. No token is restored twice.
 
 Queries retain the caller's lowered grammar, effective constants, features and Unicode data. They run recognition without emission, messages or ranking.
 
-Aligned query answers need separate memo keys from ordinary queries. The keys include the original context and source observations, start, context end, match window, and whole or prefix mode. They include the ordered close groups, opaque blocks, common entry observations, lowered grammar, features, and family. They also include any cycle context on which a cached proof summary depends. A synthetic-token view keeps saved value where recognition values use it. Saved value never becomes part of close equality.
+#### Query context and memo keys
 
-The active-query identity remains the requested rule and projected context interval in O. The family is not part of the active-query identity. For aligned whole and extended-prefix requests, that interval is `[a,N)`. The whole endpoint is a witness filter and does not change that identity. Ordinary and restored views share the same active stack for every query. Another script, synthetic position, or query kind cannot evade the recursive-query grammar error.
+The stage starts with ambient interval `[0,n)` in the original token gaps. The receiver `[a,b)` bounds consumption. An eligible witness `[i,j)` lies inside it. Conditions, span extensions and markers see `[L,R)`. A nested query inherits that interval unless isolation changes it. Endpoints stay in original coordinates even when source ranges overlap.
 
-Answer keys distinguish constraints, while active keys detect self-definition.
+A prefix query uses one recognition over the receiver. A reached grammar error still fails the query after an eligible completion. Section 4.4 gives the corresponding suffix and part rules. Reconstruction uses the projected original receiver and the same context rules (§7.6).
 
-Aligned requests share qualification by rule, start, context end, and active query context. Family requests also retain the family, candidate end, and candidate observation in that key. Each request filters the qualified witnesses for its endpoint and alignment constraints. Reusable qualification stores completed observations and tags, without retaining the recognition chart or its proof edges.
+A memo stores earlier answers. A format 50 answer key distinguishes stage invocation, input, ambient bounds, receiver bounds, target and mode. Keep source, input and outer observations, features, and all existing proof and alignment constraints. For aligned queries these include ordered closes, opaque blocks, entry observations, family and cycle context.
 
-An ordinary query reads the tokens of its span alone. A whole query over a span does not look past the span's end, even where a written terminator stands after it. So the keys of the memo (below) fit its answer.
+Use these distinctions in retained suffix computations, forest qualifications, nested errors and chosen-neighbor answers. A grammar plan can share structure independently. Reusing an answer across inputs or bounds requires equivalent observations, including outside lookaheads. Equal receiver tokens alone do not establish this equivalence. A query over Y in X Y Z can observe Z, while the same query in X Y W can observe W. An isolated query on Y can see its right marker in either input.
 
-A prefix query is one recognition over the whole span, not a separate parse of each prefix. Conditions see the query's context end. For an ordinary span, that end equals the span end. A recognizer can stop at a set that holds no item, since no later set can then hold one. Otherwise it reads as far as it can. An error of the grammar that it meets is an error, even after `rule` completed once.
-
-For ordinary spans, an implementation can remember answers for the whole parse of a stage in a memo. A memo stores answers from earlier nested parses. This general memo is optional. Section 4.4 defines separate suffix sharing and its cost.
-
-If their nested parses observe the same things, two queries can share an answer. That is, the two queries are of the same kind and ask about the same rule. They also have the same span or the same content. The anonymous target of `parse` uses its structural identity (§3.10).
-
-The same span is the same start and end in the stage's input. Within one parse, the span fixes the tokens and the lowered grammar. A query that the check of §7 starts has its projected span here, never its span in the reconstructed input. Its grammar is the main parse's.
-
-A content memo includes original text, token bags, source bounds and all other observations it can expose. A position memo within one parse can identify that input by its windows.
-
-Tags alone are not enough, since a condition can read `.source-text`, which includes what lies between the tokens. Also, the source of each token decides what `.source-text` of a part of the span is. A key of content must keep its fields apart, so that no two different contents give the same key, whatever characters the fields hold. A key of content lets equal spans at different positions share an answer, and repeated words make this worth having.
-
-But such a key costs time in proportion to the span, and the span of `.onward` or `.following-tokens` runs to the end of the input. So a key of content suits short spans, and a key of position suits long ones. Both keys hold for the queries of §7, since those read the stage's own input. A position is a position of that input, never of the reconstructed input.
-
-The recognition of §7 is not a query and has no entry.
-
-Each mode needs its own entry, since its witnesses stand at other places. A `.flags` answer and a Boolean answer of one mode share that mode's entry. The key of a memo that outlives one stage parse must also include what differs between the parses that it serves. These are the tokens, the original text, and the inputs that select a shared memo. §4.3 specifies such a memo.
-
-An ordinary nested parse uses its span as the context for all position and surrounding-token methods. An aligned parse uses its context bounds above. It restores both when it ends, also when it fails with an error of the grammar.
+Before using any cached answer, look up the active recursion identity. Use the target and projected receiver in the same stage input. Mode, alignment, restoration, forest filters and isolation do not change that identity. Thus `$.isolated.parse(R)` inside R on its own extent gives the recursive-query error.
 
 A nested parse's own conditions and bag terms can start further queries, so queries nest. They nest to any depth, and no bound applies to it. The depth follows the input, as in a chain of `$.following-tokens.parse(x …)` across a long text. So an implementation keeps the active queries on a stack of its own, not on the call stack of its language.
 
@@ -1763,7 +1751,7 @@ An occurrence with demanded identity can require more chart items than an ordina
 
 ### 4.2 Boundary obligations
 
-`$x.followed-by(S)` and `$x.preceded-by(S)` are boundary atoms (§10). Their target `S` is one name or a choice of names, each a rule or a tag terminal. `🆓` is a rule name (§2), so it can be a target, and its node is its constituent. A forward target is a name in a recognition-time `followed-by` atom, including conditions appended by neighbor guard lowering (§3.7). A backward target is a name in such a `preceded-by` atom. An atom in a chosen output guard makes no target of either kind, because it reads the chosen derivation after the parse.
+`$x.followed-by(S)` and `$x.preceded-by(S)` are boundary atoms (§10). Their target `S` is a choice of rules, exact instances, tag terminals or a marker of the correct direction. `🆓` is a rule name (§2), so it can be a target, and its node is its constituent. A forward target is a name in a recognition-time `followed-by` atom, including conditions appended by neighbor guard lowering (§3.7). A backward target is a name in such a `preceded-by` atom. An atom in a chosen output guard makes no target of either kind, because it reads the chosen derivation after the parse.
 
 Only conditions in active lowered productions supply these targets. This includes the appended conditions of guarded bag variants. Feature selection, capture applicability and presence simplification determine which conditions remain (§3.6). A dropped condition supplies no target, including one that simplifies to true. Applicable conditions deferred to active ranked options also supply targets. Disabled alternatives supply none.
 
@@ -1773,13 +1761,15 @@ A counting node is a visible ordinary rule occurrence or terminal read (§12), o
 
 A rule node's name is its rule. A token node's name is the terminal that read it, without its test. For an atom, a counting node must have a nonempty span. Its first token and its last token are the first and last stage-input tokens of that span.
 
-Let the receiver span `[a,b)` in derivation D. `$x.followed-by(S)` is true when `b < N` and D has a counting node of a name in `S` whose first token is `b`. `$x.preceded-by(S)` is true when `a > 0` and D has a counting node of a name in `S` whose last token is `a−1`. Otherwise each is false.
+Let the receiver span `[a,b)` in derivation D. In format 50, `.preceded-by(⊢)` tests a = L and `.followed-by(⊣)` tests b = R. A tree alternative tests for a counting node in D. Its last token is a−1 for a backward target, or its first token is b for a forward target.
+
+At the receiver's ready step, a marker hit settles the entire atom true. A lone marker miss settles it false. In either case evaluate the clause with the known answer. A mixed miss leaves only the tree targets. Keep their obligations, same-proof offers and reached errors. Apply these rules in conditions, permitted term guards and chosen output guards.
 
 A condition item holds at most one atom (§9.3). The same rule applies to each condition appended by neighbor guard lowering. An `%error` rule can carry a boundary atom in its conditions.
 
 A choice of names is one atom. Its value in D is its value under §10, with the atom's value in D. If any condition item fails, that derivation does not count. This filter applies before ranked admission and ranking (§6). It applies to the counted derivations of a stage, to query witnesses, and to the derivations of §7.
 
-The recognizer cannot know the atom's value at the step that makes the item ready (§4). So the step evaluates the item twice under §10, once with the atom true and once with it false. Each evaluation stops where §10 stops. If either evaluation raises a grammar error, the step raises it, as any condition does. Otherwise the step reduces the item:
+If the remaining tree answer is unknown at the ready step (§4), the step evaluates the item with each possible answer under §10. Each evaluation stops where §10 stops. If either evaluation raises a grammar error, the step raises it, as any condition does. Otherwise the step reduces the item:
 
 - If both evaluations give true, the item holds, and no literal remains.
 - If both give false, the item fails.
@@ -1793,7 +1783,7 @@ In format 50, a fault at a call or splice belongs to the caller prefix that reac
 
 When ordinary recognition exhausts a request without a matching return, a diagnostic inquiry can inspect the continuation of that same request. The failed operation supplies no token, name, or value. The inquiry preserves earlier reads and the input window. It publishes nothing. If the reader cannot decide the obligations within its limits, it gives a marked refusal at the fault.
 
-Two literals are equal when their directions, targets and signs are equal. Each literal also carries an annotation, the set of rule and condition index pairs whose items produced it. The annotation is not part of the record. When two items merge, or a literal joins an equal one, their annotations join. The annotation serves only the `boundary` member of a rejection. A target is equal to another when it holds the same names.
+Two literals are equal when their directions, targets and signs are equal. Each literal also carries an annotation, the set of rule and condition index pairs whose items produced it. The annotation is not part of the record. When two items merge, or a literal joins an equal one, their annotations join. The annotation serves only the `boundary` member of a rejection. Two normalized targets are equal when their names and marker kinds agree. Positions do not distinguish them.
 
 Guarded bag variants keep their effective entries and appended literals apart until those literals settle. Contradictory assignments pruned by §3.7 never enter this recognition. Surviving variants retain one source occurrence, so settlement creates no duplicate diagnostic or charge.
 
@@ -1902,48 +1892,19 @@ An entry never changes after it enters the shared memo. Parses on several thread
 
 ### 4.4 Backward token queries
 
-Let the current input context be `[c,d)` and the receiver's projected span be `[a,b)`. `s.preceding-tokens` returns the ordinary span `[c,a)`. It is empty when `a=c`, including for an empty receiver there. A restored receiver first projects to original tokens and loses its restoration constraints.
+Let the format 50 ambient interval be `[L,R)` and the receiver be `[a,b)`. `.preceding-tokens` returns the ordinary span `[L,a)`. It drops restoration. A backward query inside a forward query can read the inherited prefix. Explicit isolation limits this prefix.
 
-The context is the stage input or the input window of the current nested query. A backward query inside a forward query cannot see tokens before that forward query's start. `.last-token` retains its ordinary meaning. Thus `$x.preceding-tokens.last-token` is the token immediately before `$x`, within that context.
+A suffix query `s.parse(… C)` fixes end b and permits each start from a through b. A part query permits both endpoints inside the same receiver. Each candidate inherits the same ambient bounds. No candidate start creates another left edge.
 
-An ordinary suffix query `s.parse(… R)` recognizes the fixed window `[a,b)`. It permits a target root at every boundary `k` with `a≤k≤b` and requires its completion at `b`. Conditions of every candidate use the same context `[a,b)`. No candidate receives `[k,b)` as a new context.
+For example, on X Y Z a receiver covering Y Z can match `s.parse(… "Z" ⊣)`. A receiver covering Y cannot match `s.parse(… ⊣)`. Isolating Y makes its original end the right edge. A nullable target can match the empty suffix. A terminal target still needs a token.
 
-A part query over `[a,b)` keeps that whole view as the context of every witness. So `.starts-input` inside a witness sees `a`, and `.ends-input` sees `b`. The same holds for `.onward` inside a witness.
+All target starts belong to one recognition computation. Written-terminator priority and finite eligible proofs follow §4. Neither ranked admission nor ranking runs on query proofs.
 
-The method holds when some permitted completion has an eligible proof tree. A nullable target can supply the empty suffix. A user-tag target tests the last original token and fails on an empty receiver. The user-tag test is its query helper's single production (§3.10). Suffix recognition retains that answer for the parse.
+A reached grammar error remains an error if another suffix succeeds. A restored span cannot take a leading remainder. This includes `.without-elision-except(F)` and restored receivers after `.onward` or `.isolated`. A skipped query gives no error. A method such as `.preceding-tokens` projects to an ordinary span and permits the suffix query.
 
-```jbogenbau
-%rule start-a
-  "a"
-%conditions
-  $.starts-input
-```
+An answer key keeps the receiver, ambient interval and mode as described above. Preserve the existing restrictions on sharing during active suffix and aligned queries. Share recognition across receiver ends only where end-dependent observations, priority and reached errors keep the same answers. Compare distinct ambient bounds separately, including an end made visible by isolation.
 
-On the two tokens with values `b` and `a`, `.parse(… start-a)` is false. The target starts after the fixed window's beginning. Parsing the final token alone with `.parse(start-a)` instead holds.
-
-All target starts belong to one recognition computation. Written-terminator priority and finite eligible proofs follow §4. Ranked admission, ranking steps, and stage preferences do not rank query proofs.
-
-The query selects no longest suffix. A grammar error that this computation reaches remains an error even when another suffix succeeds. Within one shared recognition, an error first raised at input boundary p fails its requests ending at p or later. It does not fail a request ending before p.
-
-A grammar error ends the stage. The shared recognition therefore serves no later request after that error.
-
-A suffix query requires a capture or ordinary span. A restored receiver is a grammar error where the query runs, including after `.onward`, which preserves restoration. This includes `.without-elision-except(F)` views.
-
-A span method that drops restoration can supply an ordinary receiver. For example, `$x.without-elision.preceding-tokens.parse(… R)` queries the raw prefix. It applies no suffix alignment constraint.
-
-Query answer keys distinguish suffix and part modes from whole and prefix modes. They include the target instance and fixed window. The active-query identity remains the target and projected context interval, across every `parse` of that target, in any mode. Changing direction cannot evade the recursive-query error.
-
-Requests outside active suffix queries share recognition when they have one lowered target and window start, and that target reads no window end. The shared recognition starts the target at every position from that window start. It retains one answer for each requested end boundary. The total cost is that recognition, including its nested queries, plus constant work per request. Complex targets can cost more than linear time even with sharing.
-
-A target reads the window end when its recognition evaluates `.onward`, `.following-tokens`, `.ends-input`, or `.followed-by`. This includes conditions and bag terms of rules reached through body references. A target also counts as reading the window end if its recognition contains a nested query with a restored receiver. This rule includes restored queries at any nesting depth. An ordinary nested query target uses its own window end. Its end-reading methods alone do not create this outer dependency.
-
-Dependency analysis groups ranked plans by production before visiting reachable productions. Each production supplies only its own plans.
-
-Written-terminator priority uses only blockers that complete within the requested window. Shared recognition therefore decides eligibility separately for each end boundary. A later blocker cannot change an earlier retained answer. Errors retain the boundary scope defined above.
-
-A retained suffix computation records whether its reached work depends on an aligned query. Each retained-answer hit propagates that dependency to its caller.
-
-A target that reads the window end requires separate recognition for each distinct end. Its errors retain the complete window identity and never propagate to a different window. Repeated requests for the same window can reuse its answer. Use suffix queries sparingly because complex targets can require more than linear work.
+Compute written-terminator priority separately for each receiver end. A blocker beyond that end cannot change an earlier retained answer. Preserve the error scope of each end. A retained answer also forwards any dependency on aligned queries to its caller.
 
 ## 5. Values, images and text
 
@@ -2346,6 +2307,8 @@ A terminal value test reads the leaf's value. A rule value test compares the sto
 
 Patterns compare omission origin and terminal identity independently of the default. A value pattern can inspect that default. Structural equality of two omitted leaves compares their terminals regardless of the defaults. Use `_Elided` only as an origin test.
 
+Format 50 markers compare the projected gap with the ambient bounds. A synthetic close at an interior gap creates no edge. On either side of a synthetic close at a real edge, the positional answer is the same. A marker never spends a close or changes its order.
+
 Neighbor offers use projected boundaries. A node counts only if its projected span is nonempty and both ends of its physical span are original tokens. A synthetic terminal alone supplies no offer.
 
 A candidate owns its projected closes and their order. Each synthetic terminal read supplies one close at its original boundary. A restored optional supplies one close in total, with no second close from its transparent helper. A ranked block hides the private closes within it. Nested aligned queries use this candidate's closes and original context.
@@ -2356,13 +2319,13 @@ An ordinary nested query that the check starts reads the tokens of `s′`, the p
 
 Written-terminator priority applies to the tokens that it reads. It does not rank its proof trees, and it emits nothing.
 
-Inside the query, `.starts-input`, `.onward`, `.preceding-tokens`, and `.following-tokens` read the query's span of O. Its start and end are positions of O.
+Inside the query, markers and directional span methods use the inherited ambient bounds in O. The receiver fixes coverage. Isolation sets the ambient bounds to the projected receiver. It applies to empty and erased occurrences as well.
 
 A query is about a rule and a span of O. For the recursive-query rule of §4, every `parse` of one rule and span, in any mode, is one query. The rule is unchanged. A query is an error of the grammar where a query about the same rule and span is active. Only queries are active.
 
 The reconstruction's recognition of R is not a query. This holds also where the span of `$` projects to all of O and the query asks about `text`. So a condition of the reconstruction can ask whether the original input parses as `text`. That query runs with G over O, and it is active while it runs. It is an error only where a query inside it asks about `text` over all of O.
 
-A whole, prefix, or tag query over an explicit restored span follows the aligned rules of §4. It fixes the current reconstruction candidate's projected closes, rather than inheriting the outer reconstruction script. Active-query errors still use the shared stack and projected original context. The mapped original witness preserves its candidate closes and query answers.
+A whole, prefix, or tag query over an explicit restored span follows the aligned rules of §4. It fixes the current reconstruction candidate's projected closes, rather than inheriting the outer reconstruction script. Active-query errors still use the shared stack and projected original receiver. The restored priority window ends at the ambient right edge. Use original eligibility before applying coverage and alignment. The mapped original witness preserves its candidate closes and query answers.
 
 `$x.flags` reads the visible keys of the capture. A query's `.flags` uses the union over its eligible roots.
 
@@ -3448,19 +3411,19 @@ The actual operand must support conversion where the read runs. A string, a numb
 
 ### Method signatures
 
-A node forwards span methods through its span. Its own `.flags` and `.classes` methods take precedence. A span carries original input tokens and excludes synthetic ones. Let p be an empty window within the evaluating window [L,R).
+A node forwards span methods through its span. Its own `.flags` and `.classes` methods take precedence. A span carries original input tokens and excludes synthetic ones. Let p be an empty gap within the ambient interval `[L,R)`.
 
 | Receiver | Methods and results |
 |---|---|
 | Node | `.span` returns its span. `.children` returns immediate working occurrences in body order. `.present` is true even at zero width. The bag methods below use its working bag. |
 | Node children | Expand ordinary groups, optionals and repetitions with their separators. Keep a spliced call as one working child with its own bag. Keep chain levels. An erased or silent child's two strings are empty. |
-| Bound node | `.without-elision` and `.without-elision-except(family)` return restored spans for this proof, even at zero width. `.followed-by(targets)` and `.preceded-by(targets)` return truth with boundary obligations (§4.2). |
+| Bound node | `.without-elision` and `.without-elision-except(family)` return restored spans for this proof, even at zero width. `.followed-by(targets)` and `.preceded-by(targets)` return truth with boundary obligations for tree targets. The positional targets are `⊣` and `⊢`, respectively (§4.2). |
 | Leaf | Node methods. Its children form an empty list. A written leaf reads its input bag. An omitted leaf has its default value, empty image and empty place. |
 | Span | A span has no `.present` method. `.tokens` returns the ordered original leaves, empty on an empty input window. |
 | Span | `.flags` and `.classes` union the corresponding key sets of tokens in the input window. Both give `{}` on empty input. |
 | Span | `.first-token` and `.last-token` return ordinary spans of zero or one token. `.tokens-after-first` drops at most one token. All three preserve p on an empty input window. |
-| Span | `.onward` extends from the start to R. `.following-tokens` extends from the end to R. `.preceding-tokens` extends from L to the start. On empty these give [p,R), [p,R) and [L,p). Only `.onward` preserves restoration constraints. |
-| Span | `.isolated` uses the receiver bounds as the context bounds. It preserves the span kind, including restoration. |
+| Span | `.onward` extends from the start to R. `.following-tokens` extends from the end to R. `.preceding-tokens` extends from L to the start. On empty these give [p,R), [p,R) and [L,p). Among these three methods, `.onward` preserves restoration constraints. |
+| Span | `.isolated` uses the receiver bounds as the context bounds. It takes no parentheses or arguments and preserves the span kind, including restoration. |
 | Span | `.source-text` and `.decomposed-source-text` return the original slice and its Unicode decomposition. `.verbatim-text` also claims eligible adjacent uncovered text in §11.2. Empty gives an empty string and makes no claim. |
 | Span | `.parse(query)` returns a forest. An eligible empty target can succeed at p. See [Forests and deterministic errors](#forests-and-deterministic-errors). |
 | Bag or node | `.has(k)` tests key presence. `.has-value(k)` tests for a payload without evaluating it. Both take a literal key. `.keys` gives all keys, `.flags` the capitalized keys, and `.classes` the class-shaped keys. Each result contains bare keys only. A class name starts and ends with an ASCII capital. Engine names are outside that class. |
@@ -3473,7 +3436,7 @@ A node forwards span methods through its span. Its own `.flags` and `.classes` m
 | Number | `.at-most(k)` caps the number at a decimal literal. |
 | Forest | `.any()` tests existence. With a predicate, `.any(predicate)` or `.all(predicate)` visits each eligible root. `.flags` gives a key set. `.error-free` filters by blame. |
 
-A span's data methods observe original tokens. A forest never supplies a scalar property read. `$` is the rule occurrence inside a rule and the input span inside a feature declaration.
+A span's data methods observe original tokens. Isolation leaves source text and verbatim claims intact. A reached isolation of a scalar, bag, list or forest fails at the method. Feature conditions treat isolation as a context operation. A forest never supplies a scalar property read. `$` is the rule occurrence inside a rule and the input span inside a feature declaration.
 
 During recognition a list of candidate bindings admits the following reductions. An ordered map includes a property selector, method selector, function literal or named function. Each step requires ready operands on the same proof.
 
