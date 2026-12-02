@@ -989,6 +989,9 @@
    */
   const NATIVE_VALUE_EQUAL = "native50:value-equal";
 
+  /** @internal Require the bound endpoint to lie within the bound receiver. */
+  const NATIVE_ENDPOINT = "native50:endpoint";
+
   /**
    * @internal The read of each value test of the format 50 bridge on a rule,
    * by its record, which a diagnostic of the test names.
@@ -1072,7 +1075,7 @@
   }
 
   /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
+  const BRIDGE_NATIVES = new Set([NATIVE_ENDPOINT, NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
 
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
@@ -1100,6 +1103,10 @@
       const key = args?.[0]?.string;
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
         (key === "value" || key === "image") ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_ENDPOINT) {
+      return typeof receiver?.capture === "string" && args?.length === 2 &&
+        typeof args[0]?.capture === "string" && typeof args[1]?.string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
     }
     if (name === NATIVE_FAILS) {
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
@@ -1162,7 +1169,7 @@
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
+    if (name === NATIVE_ENDPOINT || name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
     const span = type === "span";
     const string = type === "string" || type === "any" || span;
@@ -1214,7 +1221,7 @@
   function methodType(name) {
     if (name === "parse" || name === "error-free") return "forest";
     if (SPAN_METHODS.has(name)) return "span";
-    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
+    if (name === NATIVE_ENDPOINT || QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
     if (name === "emitted") return "emitted";
     if (name === "split" || name === "ngrams") return "strings";
     if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS || name === NATIVE_INSTALL) return "tags";
@@ -7334,7 +7341,7 @@
         if (!hasOneForm(value, [["method", "receiver", "args"], ["op", "left", "right"], ["not"], ["any"], ["all"], ["captured"], ["if", "then"], ["nonempty"]])) return "a malformed condition";
         if ("method" in value) {
           // A condition of the bridge stands where a document of it holds it.
-          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL))) return "a malformed query";
+          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_ENDPOINT || value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL))) return "a malformed query";
           push("term", value, depth, { query: true });
         }
         else if ("nonempty" in value) push("term", value.nonempty, depth + 1, {});
@@ -19157,6 +19164,15 @@
     if ("method" in condition) {
       // A closed part of the bridge whose early evaluation failed raises that
       // failure where the condition reaches it.
+      if (condition.method === NATIVE_ENDPOINT) {
+        const call = /** @type {any} */ (condition);
+        const receiver = scope.capture(call.receiver.capture);
+        const endpoint = scope.capture(call.args[0].capture);
+        if (endpoint.start < receiver.start || endpoint.end > receiver.end || endpoint.space !== receiver.space) {
+          throw /** @type {any} */ (context.lowered).failures50.get(call.args[1].string);
+        }
+        return true;
+      }
       if (condition.method === NATIVE_FAILS) {
         throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (condition.args[0]).string) ?? new GencmuError("grammar", "a closed part of a condition failed");
       }
@@ -21566,6 +21582,13 @@
    */
   const arity = (names, min, max) => names.map(name => [name, { min, max }]);
 
+  /** The receiver fault for a prefix predicate, at its dot. */
+  const prefixReceiverErrors = new Map([
+    ["live-prefix", "live-prefix needs an ordinary occurrence"],
+    ["waiting-for", "waiting-for needs an ordinary occurrence"],
+    ["caller-takes", "caller-takes needs a completed rule call"],
+  ]);
+
   const methods50 = new Map([
     ...arity(zero, 0, 0),
     ...arity(unary, 1, 1),
@@ -22923,6 +22946,7 @@
   const methodTypes = new Map([
     ["split", ["list", "string"]],
     ["ngrams", ["list", "string"]],
+    ...[...prefixReceiverErrors.keys()].map(name => /** @type {[string, string[]]} */ ([name, ["truth", "node"]])),
     ["parse", ["forest", ...spanTypes]],
     ["span", ["span", "node"]],
     ["children", ["list", "node"]],
@@ -23229,7 +23253,7 @@
       const signature = methodTypes.get(node.method);
       if (signature) {
         const [result, ...receivers] = signature;
-        const wrong = () => typed(node, "a method has the wrong receiver or arguments");
+        const wrong = () => typed(node, prefixReceiverErrors.get(node.method) ?? "a method has the wrong receiver or arguments");
         if (invalid(receiver, receivers)) wrong();
         const argumentType = methodArguments.get(node.method);
         if (argumentType && invalid(type(node.args[0]), [argumentType])) wrong();
@@ -32673,6 +32697,7 @@
 
 
 
+
   /** A function value: one parameter and a body, closed over its scope. */
   /**
    * Whether two arguments of a call are the same demand: one object, or two
@@ -33456,6 +33481,11 @@
     method(receiver, node, scope) {
       const name = node.method;
       const args = node.args;
+      const receiverFault = prefixReceiverErrors.get(name);
+      if (receiverFault && (!(receiver instanceof Occurrence) ||
+          name === "caller-takes" && receiver.kind !== "rule" && receiver.kind !== "splice")) {
+        this.fail(receiverFault, node, scope);
+      }
       // A classifier table is a bag (docs/engine.md, "Classification").
       if (name === "classify" && !(receiver instanceof Bag)) {
         this.fail(`${classifierLabel(node.receiver)} is not a bag, so it cannot classify`, node.receiver ?? node, scope);
@@ -37949,13 +37979,25 @@
       const outer = this.ownerAt;
       if (node?.at) this.ownerAt = node.at;
       try {
-        if (!this.dormant) return withWrittenAt50(node, this.truthOf(node));
+        let condition;
         try {
-          return withWrittenAt50(node, this.truthOf(node));
+          condition = withWrittenAt50(node, this.truthOf(node));
         } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-          return this.failing(error, node);
+          if (!this.dormant || !(error instanceof GencmuError)) throw error;
+          condition = this.failing(error, node);
         }
+        const endpoint = node.method === "live-prefix" ? node.args[1] : null;
+        if (!endpoint || !node.args[0].rule || node.receiver.capture === undefined || endpoint.capture === undefined ||
+            this.listSlots.has(node.receiver.capture) || this.listSlots.has(endpoint.capture)) return condition;
+        // Both captures belong to the same proof. Read their spans together
+        // after the last binding, before the query enters its named target.
+        const id = `${this.path}!${this.failures50.size}`;
+        this.failures50.set(id, new GencmuError("grammar", "invalid live-prefix endpoint", this.bodySite(endpoint.at ? endpoint : node)));
+        const bounds = this.observe("span", this.receiverKind(node.receiver), {
+          method: NATIVE_ENDPOINT, receiver: { capture: node.receiver.capture },
+          args: [{ capture: endpoint.capture }, { string: id }],
+        }, node.at);
+        return { all: [bounds, condition] };
       } finally {
         this.ownerAt = outer;
       }
@@ -38108,6 +38150,10 @@
       // A closed part runs in the evaluator, which checks each operation
       // after its operands, so a failing constant comes first (closed50).
       if (!isClosed(node) || this.loweringClosed) this.checkTypes(node);
+      if (node.method === "caller-takes" && node.receiver?.capture !== undefined &&
+          ["token", "omitted", "compound"].includes(this.receiverKind(node.receiver))) {
+        throw new GencmuError("grammar", "caller-takes needs a completed rule call", this.bodySite(node));
+      }
       const inlined = this.inline(node);
       if (inlined) return this.inlinedCall(node, () => this.truth(inlined));
       // A closed expression reads only constants and literals. The stage

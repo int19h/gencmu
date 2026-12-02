@@ -281,7 +281,7 @@ const textManifest = object({ grammar_commit: { pattern: /^[0-9a-f]{40}$/ }, sou
 // Text formats have their row rules below, next to the JSON descriptions.
 export const fixtureShapes = {
   "tree-emission/unit-recognition.json": { shape: caseList(object({
-    id: nonempty, lines: caseList(string), runs: caseList(object({ input: string, result: choice("accepted", "rejected", "growth", "refusal") }, { allowRefusal: boolean })),
+    id: nonempty, lines: caseList(string), runs: caseList(object({ input: string, result: choice("accepted", "rejected", "growth", "refusal", "grammar") }, { allowRefusal: boolean, message: nonempty, ...coordinates })),
   }, { pending: choice("nested reader fault return"), refusalSite: nonempty })), scalarStrings: true },
   "tree-emission/unit-readers.json": { shape: caseList(object({ id: nonempty, lines: caseList(string) }, {
     documents: map(strings), ordinary: string, error: nonempty, phase: choice("specialization"), ...coordinates,

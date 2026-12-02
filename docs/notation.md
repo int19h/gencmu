@@ -175,6 +175,10 @@ The method `$x.live-prefix(item, $end)` takes a rule target and an optional endp
 
 The method `$w.waiting-for(t, r)` takes two rule targets. It asks whether a prefix witness for t still waits for r at the end of w.
 
+Each predicate takes one bound occurrence as its receiver. A list or a derived span cannot supply that occurrence. The receiver of `caller-takes` must be a completed rule call.
+
+The endpoint of `live-prefix` must lie within its receiver on the same proof and input view. A reached endpoint outside the receiver reports `invalid live-prefix endpoint` at the endpoint.
+
 The rule clause `%diagnose wrong` names one diagnostic rule. A template call or a rule parameter can also supply that target. A rule takes at most one such clause.
 
 ## Tests
