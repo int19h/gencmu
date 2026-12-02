@@ -318,6 +318,10 @@
    * @property {number} closeSequences shared close sequence links interned
    * @property {number} structuralStates finite structural states interned
    * @property {number} structuralTransitions structural transitions computed
+   * @property {number} projectionWithAncestor subtraction rows with a matching ancestor
+   * @property {number} projectionWithoutAncestor subtraction rows without a matching ancestor
+   * @property {number} projectionCacheWithAncestor reused subtraction rows with a matching ancestor
+   * @property {number} projectionCacheWithoutAncestor reused subtraction rows without a matching ancestor
    * @property {number} packedEdges distinct packed forest edges
    * @property {number} summaryContexts summary results stored per traversal
    * @property {number} boundaryRecords distinct boundary records used in recognitions
@@ -382,10 +386,10 @@
    *   count that the work may reach
    */
 
-  /** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
+  /** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "projectionWithAncestor" | "projectionWithoutAncestor" | "projectionCacheWithAncestor" | "projectionCacheWithoutAncestor" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
 
   /** @type {readonly WorkKind[]} */
-  const WORK_KINDS = ["boundaryRecords","familySummaries", "familySteps", "closeStates", "closeSequences", "structuralStates", "structuralTransitions", "packedEdges", "summaryContexts", "items", "captures", "captureSteps", "captureLookups", "edgeChecks", "conditions", "visits", "valueSteps", "tags", "implications", "walkSteps", "lowering", "closures", "clauses", "groups", "traversal", "splice", "text", "splatPreparations", "splatWriters", "templateExpansions", "templateValidations", "entryDeliveries", "entryRequests", "entryInquiries", "entryMemoHits", "entryStates", "entryPeakSupports"];
+  const WORK_KINDS = ["boundaryRecords","familySummaries", "familySteps", "closeStates", "closeSequences", "structuralStates", "structuralTransitions", "projectionWithAncestor", "projectionWithoutAncestor", "projectionCacheWithAncestor", "projectionCacheWithoutAncestor", "packedEdges", "summaryContexts", "items", "captures", "captureSteps", "captureLookups", "edgeChecks", "conditions", "visits", "valueSteps", "tags", "implications", "walkSteps", "lowering", "closures", "clauses", "groups", "traversal", "splice", "text", "splatPreparations", "splatWriters", "templateExpansions", "templateValidations", "entryDeliveries", "entryRequests", "entryInquiries", "entryMemoHits", "entryStates", "entryPeakSupports"];
 
   /**
    * Counts of every kind at zero, for a test to set as `hooks.work`.
@@ -929,6 +933,10 @@
    * document of the bridge.
    */
   const NATIVE_FAILS = "native50:fails";
+  /** @internal */
+  const NATIVE_VIEW = "native50:view";
+  /** @internal */
+  const NATIVE_VIEW_PRESENT = "native50:view-present";
   /**
    * The failures of format 50 that a pending call or a splice raises where a
    * caller enters it. Recognition returns such a failure to the callers that
@@ -1072,7 +1080,7 @@
   }
 
   /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
+  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL, NATIVE_VIEW, NATIVE_VIEW_PRESENT]);
 
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
@@ -1101,6 +1109,9 @@
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
         (key === "value" || key === "image") ? null : METHOD_SIGNATURE_PROBLEM;
     }
+    if (name === NATIVE_VIEW || name === NATIVE_VIEW_PRESENT) {
+      return object(receiver) && Array.isArray(args) && args.length === (name === NATIVE_VIEW ? 1 : 0) ? null : METHOD_SIGNATURE_PROBLEM;
+    }
     if (name === NATIVE_FAILS) {
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
     }
@@ -1125,7 +1136,7 @@
     if (!METHODS.has(name)) return `unknown method ${name}`;
     if (!object(receiver) || !Array.isArray(args)) return "a malformed method";
     const bare = typeof receiver.capture === "string" && Object.keys(receiver).length === 1 || "param" in receiver || "call" in receiver;
-    const span = bare || SPAN_METHODS.has(receiver.method);
+    const span = bare || SPAN_METHODS.has(receiver.method) || receiver.method === NATIVE_VIEW;
     const named = (/** @type {any} */ arg, /** @type {string} */ key) => object(arg) && Object.keys(arg).length === 1 && typeof arg[key] === "string";
     const rule = (/** @type {any} */ arg) => named(arg,"rule") || object(arg) && ("param" in arg || "call" in arg);
     const term = (/** @type {any} */ arg) => object(arg) && !["rule", "classifier", "terminal", "integer"].some(key => key in arg);
@@ -1162,7 +1173,9 @@
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
+    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE ||
+        name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL ||
+        name === NATIVE_VIEW || name === NATIVE_VIEW_PRESENT) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
     const span = type === "span";
     const string = type === "string" || type === "any" || span;
@@ -1212,6 +1225,8 @@
 
   /** @param {string} name @returns {string} */
   function methodType(name) {
+    if (name === NATIVE_VIEW) return "span";
+    if (name === NATIVE_VIEW_PRESENT) return "condition";
     if (name === "parse" || name === "error-free") return "forest";
     if (SPAN_METHODS.has(name)) return "span";
     if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
@@ -4939,6 +4954,13 @@
 
 
 
+
+  /** @param {any} operand @returns {string|undefined} */
+  function capturedName(operand) {
+    while (operand?.method === NATIVE_VIEW) operand = operand.receiver;
+    return operand?.capture;
+  }
+
   /** @param {any} root @returns {any[]} */
   function constituentComparisons(root) {
     const result=[], pending=[root], seen=new Set();
@@ -4946,7 +4968,7 @@
       const node=pending.pop();
       if(!node || typeof node!=='object' || seen.has(node)) continue;
       seen.add(node);
-      if((node.op==='≅' || node.op==='≇') && typeof node.right?.capture==='string') result.push(node);
+      if((node.op==='≅' || node.op==='≇') && capturedName(node.right)!==undefined) result.push(node);
       else for (const child of clauseChildren(node).slice().reverse()) pending.push(child);
     }
     return result;
@@ -4991,7 +5013,7 @@
       if(byKey.has(key))return byKey.get(key);
       const bound=frame ? frames.production(p,frame) : p;
       const result={whole:false,parts:new Set(),names:new Set(),outer:new Set(),parentPrefix:false,prefixUntil:0};
-      for(const comparison of constituentComparisons([bound.conditions,bound.tags,bound.parentTags]))for(const name of [comparison.left.capture,comparison.right.capture]) {
+      for(const comparison of constituentComparisons([bound.conditions,bound.tags,bound.parentTags]).filter(c=>!lowered.viewFaults?.has(c)))for(const name of [capturedName(comparison.left),capturedName(comparison.right)]) {
         result.names.add(name);
         if(name==='') {result.whole=true;result.parentPrefix=!!p.helper&&!p.spliceOf;}
         else {
@@ -5140,7 +5162,7 @@
     }
     let identity=-1,sequence=prefix;
     if(sealed) {
-      sequence=m.append(0,sealIdentity(context,previous?.origin ?? end,end));
+      sequence=context.lowered.failures50 ? 0 : m.append(0,sealIdentity(context,previous?.origin ?? end,end));
       if(production.spliceOf) identity=m.anonymous(sequence);
       else { identity=m.rule(production.lhs,sequence);sequence=m.append(0,identity); }
     } else if(dot===production.rhs.length && production.walksTrees) {
@@ -5193,8 +5215,9 @@
     const ordinal=(/** @type {any} */ site)=>order.get(site.comparison)??hints.get(JSON.stringify([(site.production.logicalSource??site.production.source)?.document,boundaryLocations.get(site.comparison)?.at,site.comparison]))??nextOrder;
     sites.sort((a,b)=>ordinal(a)-ordinal(b)||a.production.id-b.production.id);
     for(const {comparison,production,bindings,prefix} of sites) {
+        if (lowered.viewFaults?.has(comparison)) continue;
         const roots=[];
-        for(const name of [comparison.left.capture,comparison.right.capture]) {
+        for(const name of [capturedName(comparison.left),capturedName(comparison.right)]) {
           if(name==='') {
             for (const name of prefix) roots.push(name);
             if(production.treeRoot) for (const symbol of production.rhs) if (!symbol.terminal && !seals.has(symbol.name)) roots.push(symbol.name);
@@ -5252,7 +5275,7 @@
         if(child) {pending.push(child);continue;}
       }
       let sequence=0;
-      if(sealed) sequence=m.append(0,seal(node));
+      if(sealed) sequence=context.lowered.failures50 ? 0 : m.append(0,seal(node));
       else node.children.forEach((/** @type {any} */ c,/** @type {number} */ i)=> {
         if(node.production.rhs[i]?.slot) sequence=m.append(sequence,seal(c));
         else sequence=m.concat(sequence,memo.get(c).sequence);
@@ -5744,6 +5767,11 @@
     return Object.fromEntries(fields);
   }
 
+  /** @internal @param {any[]} masks @param {any} test */
+  function projectionKey(masks,test) {
+    return JSON.stringify(patternKey([masks,test],true));
+  }
+
   /** @internal @param {any} pattern @returns {boolean} */
   function hasPathStep(pattern) {
     return !!pattern.step || patternParts(pattern).some(hasPathStep);
@@ -5770,12 +5798,13 @@
   }
 
   /** @typedef {{own:number, first:number, last:number, any:number, relation?:bigint[]}} PatternColumn */
-  /** @typedef {{count:number, columns:PatternColumn[][]}} ContextualPatternState */
+  /** @typedef {{state:number, fault:number, present:boolean}} ProjectionRow */
+  /** @typedef {{count:number, columns:PatternColumn[][], projections:ProjectionRow[][], sequence?:number, identity?:number}} ContextualPatternState */
   /** @typedef {(column:number) => number} AncestorContext */
 
   class PatternMachine {
-    /** @param {any[]} roots */
-    constructor(roots) {
+    /** @param {any[]} roots @param {any[][]} [plans] ordered masks for each projected read @param {boolean} [projected] */
+    constructor(roots, plans = [], projected = false) {
       /** @type {any[]} */ this.predicates = [];
       /** @type {any[]} */ this.machines = [];
       /** @type {Map<string,number>} */ this.ids = new Map();
@@ -5784,14 +5813,27 @@
       /** @type {Map<string,number>} */ this.transitions = new Map();
       // Each column tracks one test of the direct parent or of all ancestors.
       /** @internal @type {{predicate:number, above:boolean, width:number}[]} */ this.ancestors = [];
+      /** @internal @type {import("./tree-identities.js").TreeIdentities | null} */ this.trees = null;
       /** @type {Map<string,number>} */ this.faultIds = new Map();
       /** @type {Error[]} */ this.faults = [];
       /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
       /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
-      this.nodeTags = roots.some(machineReadsNodeTags);
-      this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
-      /** @internal */ this.contextual = roots.some(hasPathStep);
+      const observations = [...roots,...plans.flat()];
+      this.nodeTags = observations.some(machineReadsNodeTags);
+      this.nodeValues = observations.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
+      /** @internal */ this.contextual = projected || plans.length !== 0 || roots.some(hasPathStep);
       roots.forEach(n => this.compile(n));
+      /** @internal @type {{predicate:number, machine:PatternMachine}[]} */
+      this.projections = [];
+      /** @type {Map<number,any[][]>} */
+      const steps = new Map();
+      for (const [mask, ...after] of plans) {
+        const id = this.compile(mask);
+        const rest = steps.get(id) ?? [];
+        if (after.length) rest.push(after);
+        steps.set(id, rest);
+      }
+      for (const [predicate, after] of steps) this.projections.push({predicate, machine: new PatternMachine(roots, after, true)});
       this.empty = this.contextual ? this.contextualConstant(0)
         : this.intern({count:0, first:0n,last:0n,any:0n, poison:0n, relations:this.machines.map(m => m.epsilon)});
       // A seal contributes one nameless child even over an empty interval.
@@ -5886,7 +5928,8 @@
       const key=`c${left},${right}`;const old=this.transitions.get(key);if(old!==undefined)return old;
       const a=this.states[left],b=this.states[right];
       const count = Math.min(2,a.count+b.count);
-      const id = this.intern(this.contextual ? {count, columns: this.concatColumns(a,b)} :
+      const id = this.intern(this.contextual ? {count, columns: this.concatColumns(a,b), projections:this.concatProjections(a,b),
+        ...(this.trees && (a.sequence !== undefined || b.sequence !== undefined) && {sequence:this.trees.concat(a.sequence ?? 0,b.sequence ?? 0)}) } :
         {count,first:a.count?a.first:b.first,last:b.count?b.last:a.last,any:a.any|b.any,
           poison:(a.poison ?? 0n)|(b.poison ?? 0n),error:a.error ?? b.error,
           relations:a.relations.map((/** @type {bigint[]} */ r,/** @type {number} */ i) => this.compose(r,b.relations[i]))});
@@ -5914,7 +5957,40 @@
         own:0, first:0, last:0, any:0,
         relation: predicate.machine === undefined ? undefined : this.nodeRelation(this.machines[predicate.machine], 0n, count === 0),
       })));
-      return this.intern({count, columns});
+      const projections = this.projections.map(({predicate,machine}) => this.predicates[predicate].contexts.map(() =>
+        ({ state: count === 0 ? machine.empty : machine.seal, fault:0, present:false })));
+      return this.intern({count, columns, projections});
+    }
+
+    /** @internal @param {number} identity */
+    typedSeal(identity) {
+      const sequence = this.trees?.append(0,identity);
+      const base = this.states[this.seal];
+      const projections = this.projections.map(({predicate,machine}) => {
+        machine.trees = this.trees;
+        return this.predicates[predicate].contexts.map(() => ({state:machine.typedSeal(identity), fault:0, present:false}));
+      });
+      return this.intern({...base,projections,identity,sequence});
+    }
+
+    /** @internal @param {ContextualPatternState} left @param {ContextualPatternState} right */
+    concatProjections(left,right) {
+      return this.projections.map(({machine},i) => left.projections[i].map((a,j) => {
+        const b = right.projections[i][j];
+        const fault = a.fault || b.fault;
+        return {state: fault ? machine.empty : machine.concat(a.state,b.state), fault, present:false};
+      }));
+    }
+
+    /** @internal @param {number} state @param {any} mask */
+    projection(state, mask) {
+      const predicate = this.ids.get(this.predicateKey(mask));
+      const index = this.projections.findIndex(entry => entry.predicate === predicate);
+      if (index < 0) throw new Error("undemanded structural projection");
+      const row = this.states[state].projections[index][0];
+      if (row.fault) throw this.faults[row.fault-2];
+      const machine = this.projections[index].machine;
+      return {state:row.state, present:row.present, machine, identity:machine.states[row.state].identity};
     }
 
     /** @internal @param {number[]} columns @param {AncestorContext} incoming */
@@ -5944,15 +6020,18 @@
       return observation < 0 ? context(-observation - 1) : observation;
     }
 
-    /** @internal @param {number} state */
+    /** @internal @param {number} state @returns {any} */
     observationKey(state) {
       const found = this.states[state];
       if (!this.contextual) return found;
       // Restoration compares different machines. Use located causes in place
       // of their machine-local fault IDs.
       const cause = (/** @type {number} */ id) => id > 1 ? this.faultKey(this.faults[id-2]) : id;
-      return { count:found.count, columns: /** @type {PatternColumn[][]} */ (found.columns).map(rows =>
-        rows.map(row => [cause(row.own), cause(row.first), cause(row.last), cause(row.any), row.relation])) };
+      return { count:found.count, tree:this.trees?.semantic(found.identity), sequence:this.trees && found.sequence !== undefined ? this.trees.sequenceSemantic(found.sequence) : undefined, columns: /** @type {PatternColumn[][]} */ (found.columns).map(rows =>
+        rows.map(row => [cause(row.own), cause(row.first), cause(row.last), cause(row.any), row.relation])),
+        projections: this.projections.map(({machine}, i) => /** @type {ProjectionRow[]} */ (found.projections[i]).map(row =>
+          [row.present, cause(row.fault), machine.observationKey(row.state)])) };
+
     }
 
     /** @internal @param {any} machine @param {bigint} bits @param {boolean} empty */
@@ -5978,23 +6057,32 @@
       return this.intern({bits,empty,count:empty?0:1,first:empty?0n:bits,last:empty?0n:bits,any:empty?0n:bits,relations:empty?zero.relations:relations,
         poison,own:poison,...(poison ? {error} : {})});
     }
-    /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
-    node(name,children,leaf=null,tags=new Set(),value=leaf?.value) {
+    /** @param {string|null} name @param {number} children @param {any} [leaf] @param {Set<string>} [tags] @param {any} [value]
+     * @param {number|true} [typed] a leaf identity, or true for a named or anonymous root @returns {number} */
+    node(name,children,leaf=null,tags=new Set(),value=leaf?.value,typed=undefined) {
       const unread = value instanceof UnreadValue ? value : null;
       // A rule node whose keys have no tag form poisons each test of its tags.
       const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
-      const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
-      const old=this.transitions.get(key);if(old!==undefined)return old;
+      const key=`n${name}/${children}/${typed ?? ""}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
+      const old=this.transitions.get(key);
+      if (old !== undefined) {
+        if (hooks.work && this.projections.length) for (const {predicate} of this.projections) {
+          for (const row of this.predicates[predicate].contexts) {
+            countWork(hooks.work,row.includes(1) ? "projectionCacheWithAncestor" : "projectionCacheWithoutAncestor");
+          }
+        }
+        return old;
+      }
       const id = this.contextual
-        ? this.contextualNode(this.states[children],name,leaf,tags,value,unread,refused)
+        ? this.contextualNode(this.states[children],name,leaf,tags,value,unread,refused,typed)
         : this.scalarNode(this.states[children],name,leaf,tags,value,unread,refused);
       if (hooks.work) countWork(hooks.work, "structuralTransitions");
       this.transitions.set(key,id);return id;
     }
 
     /** @internal @param {ContextualPatternState} children @param {string|null} name @param {any} leaf @param {Set<string>} tags @param {any} value
-     * @param {UnreadValue|null} unread @param {string|undefined} refused */
-    contextualNode(children,name,leaf,tags,value,unread,refused) {
+     * @param {UnreadValue|null} unread @param {string|undefined} refused @param {number|true|undefined} typed */
+    contextualNode(children,name,leaf,tags,value,unread,refused,typed) {
       const count = Number(!!leaf || children.count !== 0);
       /** @type {Map<string,{answer:number,relation?:bigint[]}>} */
       const observations = new Map();
@@ -6055,12 +6143,38 @@
         return found;
       };
 
+      /** @param {any} predicate @param {number[]} row @returns {AncestorContext} */
+      const incoming = (predicate,row) => column => row[predicate.columns.indexOf(column)] ?? 0;
       const columns = this.predicates.map((p,id) => p.contexts.map((/** @type {number[]} */ row) => {
-        const {answer,relation} = test(id, column => row[p.columns.indexOf(column)] ?? 0);
+        const {answer,relation} = test(id, incoming(p,row));
         const visible = count ? answer : 0;
         return {own:answer, first:visible, last:visible, any:visible, relation};
       }));
-      return this.intern({count,columns});
+      const projections = this.projections.map(({predicate,machine},i) => {
+        const p = this.predicates[predicate];
+        machine.refusalOf = this.refusalOf;
+        machine.trees = this.trees;
+        return p.contexts.map((/** @type {number[]} */ row) => {
+          if (hooks.work) countWork(hooks.work,row.includes(1) ? "projectionWithAncestor" : "projectionWithoutAncestor");
+          const source = incoming(p,row);
+          const {answer} = test(predicate,source);
+          if (answer !== 0) return {state:machine.empty, fault:answer === 1 ? 0 : answer, present:false};
+          const next = (/** @type {number} */ column) => {
+            const {predicate,above} = this.ancestors[column];
+            const local = test(predicate,source).answer;
+            return above ? patternEither(local,source(column)) : local;
+          };
+          const projected = children.projections[i][this.contextIndex(p.columns,next)];
+          const fault = this.substituteFault(projected.fault,next);
+          if (fault) return {state:machine.empty, fault, present:false};
+          return {state:machine.node(name,projected.state,leaf,tags,value,typed), fault:0, present:true};
+        });
+      });
+      const trees = this.trees;
+      const identity = typed === undefined || !trees ? undefined : typed !== true ? typed :
+        name === null ? trees.anonymous(children.sequence ?? 0) : trees.rule(name,children.sequence ?? 0);
+      return this.intern({count,columns,projections,
+        ...(identity !== undefined && trees && {identity,sequence:trees.append(0,identity)})});
     }
 
     /** @internal @param {any} p @param {string|null} name @param {any} leaf @param {Set<string>} tags @param {any} value
@@ -7601,12 +7715,12 @@
         if (!hasOneForm(value, [["method", "receiver", "args"], ["op", "left", "right"], ["not"], ["any"], ["all"], ["captured"], ["if", "then"], ["nonempty"]])) return "a malformed condition";
         if ("method" in value) {
           // A condition of the bridge stands where a document of it holds it.
-          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL))) return "a malformed query";
+          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL || value.method === NATIVE_VIEW_PRESENT))) return "a malformed query";
           push("term", value, depth, { query: true });
         }
         else if ("nonempty" in value) push("term", value.nonempty, depth + 1, {});
         else if (value.op) {
-          if (!DOM_COMPARATORS.has(value.op) || ["≅", "≇"].includes(value.op) && !(typeof value.left?.capture === "string" && Object.keys(value.left).length === 1)) return "a malformed comparison";
+          if (!DOM_COMPARATORS.has(value.op) || ["≅", "≇"].includes(value.op) && !((typeof value.left?.capture === "string" && Object.keys(value.left).length === 1 || bridgeBuild() && value.left?.method === NATIVE_VIEW))) return "a malformed comparison";
           child("term", value.left); child("term", value.right);
         } else if ("captured" in value) { if (typeof value.captured !== "string" || value.captured !== "" && !CAPTURE_NAME.test(value.captured)) return "a malformed presence"; }
         else if (value.not) child("condition", value.not);
@@ -9758,6 +9872,8 @@
       if ("problem" in left) return left;
       const right = /** @type {{type: TermType} | TypeFault} */ (yield typing(condition.right, constants));
       if ("problem" in right) return right;
+      if ((condition.op === "≅" || condition.op === "≇") && bridgeBuild() &&
+          (condition.left.method === NATIVE_VIEW || condition.right.method === NATIVE_VIEW)) return null;
       if ((condition.op === "≅" || condition.op === "≇") && typeof condition.right.capture === "string") {
         return condition.left.capture === condition.right.capture ? {problem:"a tree comparison cannot compare a capture with itself",node:condition} : null;
       }
@@ -12882,7 +12998,7 @@
     resolvePatterns(node, path, at) {
       const patterns = new Map();
       for (const part of valueParts(node)) {
-        if ((part.node.op === "≅" || part.node.op === "≇") && typeof part.node.right?.capture === "string" && constituentComparisons([node.tags,node.conditions,...(node.alternatives ?? []).map((/** @type {any} */ alternative)=>alternative.tags)]).length) this.treeComparisons = true;
+        if ((part.node.op === "≅" || part.node.op === "≇") && constituentComparisons([node.tags,node.conditions,...(node.alternatives ?? []).map((/** @type {any} */ alternative)=>alternative.tags)]).length) this.treeComparisons = true;
         if (part.pattern && !hasUnresolved(part.node)) {
           // A pattern that reads a format 50 constant whose value failed stays
           // a read, which raises the failure where recognition reaches it.
@@ -13411,8 +13527,12 @@
       if (!node || typeof node !== "object" || node instanceof Set) continue;
       yield part;
       if (part.pattern || node.pattern) continue;
+      if (node.method === NATIVE_VIEW) {
+        pending.push({node:node.args[0],pattern:true},{node:node.receiver,pattern:false});
+        continue;
+      }
       if (node.op === "≅" || node.op === "≇") {
-        pending.push({node:node.right,pattern:!(typeof node.right?.capture === "string")},{node:node.left,pattern:false});
+        pending.push({node:node.right,pattern:!(typeof node.right?.capture === "string" || node.right?.method === NATIVE_VIEW)},{node:node.left,pattern:false});
         continue;
       }
       const expressions = expressionChildren(node);
@@ -13736,20 +13856,24 @@
       this.contextual = this.productions.some((production) => production.contextual);
       if(this.grammar.treeComparisons)this.treeSites=[];
       prepareRankedFrames(this,this.grammar.ranked);
+      /** @type {Map<any,GencmuError>} */
+      this.viewFaults = new Map();
       if(this.grammar.treeComparisons) {
-        prepareTreeDemands(this,rankedFrameTable({lowered:this}));
-        const cycle=treeIdentityCycle(this);
-        if(cycle) {
+        for (let cycle=treeIdentityCycle(this); cycle; cycle=treeIdentityCycle(this)) {
           const source=cycle.production.logicalSource ?? cycle.production.source;
-          const location=boundaryLocations.get(cycle.comparison)?.at;
+          const view = cycle.comparison.left?.method === NATIVE_VIEW || cycle.comparison.right?.method === NATIVE_VIEW;
+          const location=boundaryLocations.get(cycle.comparison)?.at ?? (view ? WRITTEN_AT50.get(cycle.comparison) : undefined);
           const at={...source.at,...(location ? {line:location[0],column:location[1]} : {})};
           const error = loweringError(at,`tree comparison demands a cycle ${cycle.cycle.join(" → ")} that can repeat a demanded rule over one span`);
           if (!location) boundaryDocumentErrors.set(error,{document:source.document,node:cycle.comparison});
-          throw error;
+          if (!view) throw error;
+          this.viewFaults.set(cycle.comparison,error);
         }
+        prepareTreeDemands(this,rankedFrameTable({lowered:this}));
       }
       return {
         productions: this.productions,
+        viewFaults:this.viewFaults,
         contextual: this.contextual || this.grammar.ranked.groups.length > 0,
         treeComparisons: !!this.grammar.treeComparisons,
         byLhs: this.byLhs,
@@ -15103,16 +15227,17 @@
     else index.set(previous, new Set([child]));
   }
 
-  /** @type {WeakMap<Production[], any[]>} */
+  /** @type {WeakMap<Production[], {patterns:any[], plans:any[][]}>} */
   const patternDemands = new WeakMap();
-  /** @param {Production[]} productions @returns {any[]} */
+  /** @param {Production[]} productions @returns {{patterns:any[],plans:any[][]}} */
   function demandedPatterns(productions) {
     const old = patternDemands.get(productions);
     if (old) return old;
     // Clauses share terms across expansions. Deduplicate only those terms,
     // never the productions, captures, logical symbols or their metadata.
     const seen = new WeakSet();
-    const found = [];
+    const patterns = [];
+    const plans = [];
     for (let index = productions.length - 1; index >= 0; index--) {
       const production = productions[index];
       const stack = [...productionClauses(production), production.value, production.image,
@@ -15121,10 +15246,23 @@
         const value = /** @type {any} */ (stack.pop());
         if (!value || typeof value !== "object" || seen.has(value)) continue;
         seen.add(value);
-        if (value.op === "≅" || value.op === "≇") { if (value.right.pattern) found.push(value.right.pattern); }
-        else for (const child of clauseChildren(value)) stack.push(child);
+        if (value.op === "≅" || value.op === "≇") {
+          if (value.right.pattern) patterns.push(value.right.pattern);
+        }
+        if (value.method === NATIVE_VIEW) {
+          const masks = [];
+          let operand = value;
+          while (operand.method === NATIVE_VIEW) {
+            if (!operand.args[0].pattern) break;
+            masks.unshift(operand.args[0].pattern);
+            operand = operand.receiver;
+          }
+          if (masks.length && operand.capture !== undefined) plans.push(masks);
+        }
+        for (const child of clauseChildren(value)) stack.push(child);
       }
     }
+    const found = {patterns,plans};
     patternDemands.set(productions, found);
     return found;
   }
@@ -15159,8 +15297,10 @@
   }
 
   /** @param {ParseContext} context @param {string|null} terminal @returns {number} */
-  function omittedState(context, terminal) {
-    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal, value: "", tags: new Set([terminal,"_Elided"]) }) : -1;
+  function omittedState(context, terminal, typed = false, value = "") {
+    const m = context.patterns;
+    return m ? m.node(null,m.empty,{terminal,value,tags:new Set([terminal,"_Elided"])},undefined,undefined,
+      typed ? context.trees?.omitted(/** @type {string} */ (terminal)) : undefined) : -1;
   }
 
   /** @param {ParseContext} context @param {string} terminal @param {number} at @returns {number} */
@@ -15186,22 +15326,28 @@
     const machine = context.patterns;
     if (!machine) return -1;
     if (context.synthetic?.[at] && !rawObservations(context)) {
-      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided);
+      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided,false,production.elidedValue ?? "");
       return machine.empty;
     }
     const token = context.tokens[at];
-    return machine.node(null, machine.empty, { terminal: production.rhs[dot].name, value: storedValue(context, at), tags: token.tags });
+    const name = production.rhs[dot].name;
+    const typed = machine.projections.length && context.trees &&
+      (production.walksTrees || dot < (production.treePrefixUntil ?? 0) || localTreeDemand(production).parts.has(dot));
+    return machine.node(null, machine.empty, { terminal:name, value:storedValue(context,at), tags:token.tags },
+      undefined,undefined,typed ? terminalIdentity(context,name,at) : undefined);
   }
 
   /** @param {ParseContext} context @param {Production} production @param {number} dot @param {Item|null} previous @param {Item|null} child @param {number} end @returns {{prefix:number,structure:number}} */
   function structuralStep(context, production, dot, previous, child, end) {
     const machine = context.patterns;
     if (!machine) return { prefix: -1, structure: -1 };
-    const prefix = previous ? machine.concat(previous.prefix, child ? production.rhs[dot - 1].slot ? machine.seal : child.structure : terminalState(context, production, dot - 1, end - 1)) : machine.empty;
+    const typed = machine.projections.length && context.trees && (production.walksTrees || dot <= (production.treePrefixUntil ?? -1));
+    const seal = child && typed && production.rhs[dot-1]?.slot ? machine.typedSeal(sealIdentity(context,child.origin,child.end)) : machine.seal;
+    const prefix = previous ? machine.concat(previous.prefix, child ? production.rhs[dot - 1].slot ? seal : child.structure : terminalState(context, production, dot - 1, end - 1)) : machine.empty;
     let structure = prefix;
     if (dot === production.rhs.length) {
-      if (!production.helper) structure = machine.node(production.lhs, prefix,null,undefined,machine.nodeValues ? patternValue(context,previous?.origin ?? end,end) : undefined);
-      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided);
+      if (!production.helper) structure = machine.node(production.lhs, prefix,null,undefined,machine.nodeValues ? patternValue(context,previous?.origin ?? end,end) : undefined,typed ? true : undefined);
+      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided,!!typed,production.elidedValue ?? "");
     }
     return { prefix, structure };
   }
@@ -15448,9 +15594,9 @@
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
       this.emissionBoundaries = null;
-      const patterns = [...demandedPatterns(lowered.productions),
-        ...(lowered.resolution?.steps ?? []).map(step => step.pattern).filter(hasPathStep)];
-      this.patterns = patterns.length ? new PatternMachine(patterns) : null;
+      const demands = demandedPatterns(lowered.productions);
+      const patterns = [...demands.patterns, ...(lowered.resolution?.steps ?? []).map(step => step.pattern).filter(hasPathStep)];
+      this.patterns = patterns.length || demands.plans.length ? new PatternMachine(patterns,demands.plans) : null;
       // A tag test of a pattern on a node whose keys have no tag form fails
       // where a reader reads it (patterns.js).
       if (this.patterns) this.patterns.refusalOf = tag => refusalOf(this, tag);
@@ -15458,6 +15604,7 @@
       /** @type {CloseObservations|null} */
       this.closes = this.closeRules.size ? new CloseObservations() : null;
       /** @type {TreeIdentities|null} */ this.trees = lowered.treeComparisons ? new TreeIdentities() : null;
+      if (this.patterns?.projections.length) this.patterns.trees = this.trees;
       /** @type {Map<string,number>|null} */ this.treeSeals = this.trees ? new Map() : null;
       this.tokens = tokens;
       /** Where each run of the tokens lies in the text (engine §1). */
@@ -16393,10 +16540,12 @@
         : production.helper && own === /** @type {any} */ (production).emptyError50 && production.elided !== null
           ? "omission" : "advance";
       const projected = structuralStep(context, production, dot, previous, child, set.position);
-      if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
+      if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined,context.patterns.projections.length && production.walksTrees ? true : undefined);
       // Local clauses already ran against structuralStep's working view (§4.1).
       if (context.patterns && production.erased && dot === production.rhs.length) {
-        projected.structure = production.helper ? context.patterns.seal : context.patterns.node(production.lhs,context.patterns.seal,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
+        const exported = /** @type {any} */ (context.lowered).failures50 ? context.patterns.empty : context.patterns.seal;
+        projected.structure = production.helper ? exported : context.patterns.node(production.lhs,exported,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined,
+          context.patterns.projections.length && production.treeRequested ? true : undefined);
       }
       const tree = context.trees ? treeStep(context,production,dot,previous,child,set.position,true) : null;
       const close = closeStep(context,production,dot,origin,previous,child,set.position);
@@ -16535,7 +16684,8 @@
       const test = production.elidedTest;
       if (test && !fault("F11", "restore") && !testHolds(context, test, position, position + 1, token.tags)) return;
       const target = setAt(position + 1);
-      const structure = omittedState(context, production.elided);
+      const structure = omittedState(context, production.elided,!!(context.patterns?.projections.length && production.treeRequested),
+        production.elidedValue ?? "");
       const tree = context.trees ? treeStep(context,production,0,null,null,position) : null;
       let key = itemKey((production.id * dots) * width + position - start, null);
       if (production.closeRequested || production.treeRequested) key = `${key}/observed${Number(production.closeRequested) | (production.treeRequested ? 2 : 0)}`;
@@ -16758,7 +16908,8 @@
         // keeps the value status of its child.
         const values = /** @type {any} */ (production).compoundValues;
         const value50 = values?.has(item.dot) ? internStatus(context, childStatus(context, "", from, to, child)) : undefined;
-        slots = captureAfter(context, slots, captureIndex, from, to, tags, structure, observation, identity, piece, value50);
+        slots = captureAfter(context, slots, captureIndex, from, to, tags, structure, observation, identity, piece, value50,
+          !!context.patterns?.projections.length && !!child?.production.spliceOf);
       }
       if (hooks.work) countWork(hooks.work, "captureLookups");
       // A format 50 production that joins the values of its children keeps
@@ -17442,13 +17593,15 @@
    * @param {number} [treeIdentity]
    * @param {number} [piece] what the part adds to the structure of a compound binding
    * @param {number} [value50] the value status of the child, for a compound binding that keeps it
+   * @param {boolean} [splice]
    * @returns {Captured}
    */
-  function captureAfter(context, parent, index, start, end, tags, structure, observation, treeIdentity, piece, value50) {
+  function captureAfter(context, parent, index, start, end, tags, structure, observation, treeIdentity, piece, value50, splice = false) {
     let key = (parent === null ? "" : parent.id) + ":" + index + ":" + start + ":" + end + ":" + tags + ":" + structure + ":" + (observation?.id ?? "");
     if(treeIdentity !== undefined)key += `/t${treeIdentity}`;
     if(piece !== undefined)key += `/p${piece}`;
     if(value50 !== undefined)key += `/v${value50}`;
+    if(splice)key += "/splice";
     let found = context.captured.get(key);
     if (!found) {
       // The jumps of a skew-binary list: a sequence jumps to its parent's
@@ -17464,6 +17617,7 @@
       // A piece and a value status stay out of the declared type of format 49.
       if(piece !== undefined)/** @type {any} */ (found).piece=piece;
       if(value50 !== undefined)/** @type {any} */ (found).value50=value50;
+      if(splice)found.splice=true;
       context.captured.set(key, found);
       if (hooks.work) countWork(hooks.work, "captures");
     }
@@ -17810,6 +17964,7 @@
           patternName:this.production.helper ? null : this.production.lhs,
           patternPrefix:this.prefix,
           treeIdentity:this.treeIdentity,
+          splice:!!this.production.spliceOf,
           observation: this.observation,
           structure: this.production.helper && this.context.patterns ? this.context.patterns.node(null,this.structure) : this.structure,
           patterns: this.context.patterns,
@@ -17827,7 +17982,7 @@
       // about twice at most.
       if ((!this.production.captureSlot.has(name) || this.production.lexicalFrame?.parentWhole) && this.production.lexicalFrame?.captures.has(name)) {
         const found = this.production.lexicalFrame.captures.get(name);
-        return {treeIdentity:found.treeIdentity,observation:found.observation,structure:found.structure,patterns:this.context.patterns,start:found.start,end:found.end,tags:this.context.interner.get(found.tags),space:this.space};
+        return {treeIdentity:found.treeIdentity,observation:found.observation,structure:found.structure,patterns:this.context.patterns,start:found.start,end:found.end,tags:this.context.interner.get(found.tags),space:this.space,splice:found.splice};
       }
       const last = /** @type {NonNullable<Captured>} */ (this.slots);
       const index = captureIndex(this.production, name);
@@ -17841,7 +17996,7 @@
       let found;
       if (this.parts !== null) found = this.parts[index];
       else found = capturedPart(last, index, this);
-      return { treeIdentity:found.treeIdentity,  observation:found.observation, structure: found.structure, patterns: this.context.patterns, start: found.start, end: found.end, tags: this.context.interner.get(found.tags), space: this.space };
+      return { treeIdentity:found.treeIdentity,  observation:found.observation, structure: found.structure, patterns: this.context.patterns, start: found.start, end: found.end, tags: this.context.interner.get(found.tags), space: this.space, splice:found.splice };
     }
   }
 
@@ -17875,6 +18030,11 @@
   function spanOf(context, span, scope) {
     if (hooks.work) countWork(hooks.work, "visits");
     if ("capture" in span) return scope.capture(span.capture);
+    if ("method" in span && span.method === NATIVE_VIEW) {
+      const view = readView(context,span,scope);
+      if (!view.present) throw new GencmuError("grammar","a method has the wrong receiver or arguments");
+      return view.span;
+    }
     if ("method" in span && (span.method === "without-elision" || span.method === "without-elision-except")) {
       const captured = scope.capture(/** @type {{capture:string}} */ (span.receiver).capture);
       const inner = projectedArgument(captured,scope,span.method);
@@ -19421,6 +19581,30 @@
   }
 
   /**
+   * @param {ParseContext} context @param {any} operand @param {Scope} scope
+   * @returns {{state:number, machine:PatternMachine, present:boolean, identity?:number, span:SpanValue}}
+   */
+  function readView(context,operand,scope) {
+    if (operand.method === NATIVE_VIEW) {
+      const source = readView(context,operand.receiver,scope);
+      const term = operand.args[0];
+      if (!term.pattern || source.span.splice) {
+        if (!term.pattern) evaluate(context,term,scope);
+        const at = patternLocations.get(operand);
+        throw new GencmuError("grammar","node subtraction needs a structural node and a pattern",
+          {document:patternDocuments.get(operand),...(at && {line:at[0],column:at[1]})});
+      }
+      return source.present ? { ...source.machine.projection(source.state,term.pattern), span:source.span } : source;
+    }
+    if (typeof operand.capture !== "string") {
+      evaluate(context,operand,scope);
+      throw new GencmuError("grammar","node equality cannot compare these operands");
+    }
+    const captured = scope.capture(operand.capture);
+    return {state:captured.structure ?? -1,machine:/** @type {PatternMachine} */ (captured.patterns),present:true,identity:captured.treeIdentity,span:captured};
+  }
+
+  /**
    * Whether a condition holds (engine §10). HALT where it halts for a
    * nested parse, and each part that has more to do saves a frame that goes
    * on after it (see Pending).
@@ -19452,6 +19636,7 @@
     if ("method" in condition) {
       // A closed part of the bridge whose early evaluation failed raises that
       // failure where the condition reaches it.
+      if (condition.method === NATIVE_VIEW_PRESENT) return readView(context,condition.receiver,scope).present;
       if (condition.method === NATIVE_FAILS) {
         throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (condition.args[0]).string) ?? new GencmuError("grammar", "a closed part of a condition failed");
       }
@@ -19498,6 +19683,24 @@
     }
     const comparison = condition;
     if (comparison.op === "≅" || comparison.op === "≇") {
+      const viewComparison = /** @type {any} */ (comparison);
+      if (viewComparison.left.method === NATIVE_VIEW || viewComparison.right.method === NATIVE_VIEW) {
+        const fault = /** @type {any} */ (context.lowered).viewFaults?.get(comparison);
+        if (fault) throw fault;
+        const left = readView(context,viewComparison.left,scope);
+        if (viewComparison.right.pattern) {
+          const match = left.present && left.machine.matches(left.state,viewComparison.right.pattern);
+          return match === (comparison.op === "≅");
+        }
+        const right = readView(context,viewComparison.right,scope);
+        if (left.present && right.present && (left.identity === undefined || right.identity === undefined || left.span.splice || right.span.splice)) {
+          const at = patternLocations.get(comparison);
+          throw new GencmuError("grammar","node equality cannot compare these operands",
+            {document:patternDocuments.get(comparison),...(at && {line:at[0],column:at[1]})});
+        }
+        const match = left.present && right.present && left.identity === right.identity;
+        return match === (comparison.op === "≅");
+      }
       const captured = scope.capture(/** @type {{capture:string}} */ (comparison.left).capture);
       if ("capture" in comparison.right) {
         const treeScope=/** @type {any} */ (scope);
@@ -23520,7 +23723,16 @@
       const group = node.union ?? node.intersection ?? node.difference;
       if (group && node.at) {
         const known = group.map(type).filter((/** @type {any} */ value) => !openType(value));
-        const listDifference = node.difference && kindOf(type(group[0])) === "list";
+        const leftType = type(group[0]);
+        const rightType = type(group[1]);
+        if (node.difference && (leftType === "node" || elementOf(leftType) === "node" || rightType === "pattern" && ["number","string","forest"].includes(leftType))) {
+          if (invalid(leftType, ["node"]) || invalid(rightType, ["pattern"])) {
+            typed(node, "node subtraction needs a structural node and a pattern");
+          }
+          remember(node,"node");
+          continue;
+        }
+        const listDifference = node.difference && kindOf(leftType) === "list";
         const openDifference = node.difference && openType(type(group[0]));
         if (listDifference) {
           const [left, right] = group.map(type);
@@ -23581,11 +23793,12 @@
         if (!sameElementType(left, elementOf(right))) typed(node, `${node.op} requires compatible operands`);
       }
       if (["≅", "≇"].includes(node.op)) {
-        if (node.left.capture === undefined && !node.left.item) {
+        if (node.left.capture === undefined && !node.left.item && !node.left.difference) {
           fail(node, "a structural comparison needs one capture or bound item on its left");
         }
         if (node.left.capture !== undefined && node.left.capture === node.right.capture ||
-            node.left.item && node.right.item) {
+            node.left.item && node.right.item ||
+            node.left.difference && node.right.difference && sameStructuralExpression(node.left,node.right)) {
           fail(node, "a structural comparison cannot compare a binding with itself");
         }
         if (invalid(left, ["node"])) typed(node, "a structural comparison needs a bound node on its left");
@@ -23983,6 +24196,16 @@
       }
     }
     return false;
+  }
+
+
+  /** @param {any} left @param {any} right @returns {boolean} */
+  function sameStructuralExpression(left,right) {
+    if (left === right) return true;
+    if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+    const keys = Object.keys(left).filter(key => key !== "at");
+    return keys.length === Object.keys(right).filter(key => key !== "at").length &&
+      keys.every(key => Object.hasOwn(right,key) && sameStructuralExpression(left[key],right[key]));
   }
 
   // ---- format50/versions.js
@@ -32863,6 +33086,111 @@
     return bag.keys().every(key => bag.entry(key) === BARE);
   }
 
+  // ---- format50/structural-views.js
+  // Values of a structural read on a chosen proof.
+
+
+
+  const EMPTY_PATTERN50 = {difference:[{terminal:"_",exact:true},{terminal:"_",exact:true}]};
+
+  class PatternValue {
+    /** @param {any} pattern */
+    constructor(pattern) {
+      this.pattern = pattern;
+    }
+  }
+
+  class StructuralView {
+    /** @param {any} occurrence @param {any[]} masks @param {boolean} present */
+    constructor(occurrence,masks,present) {
+      this.occurrence = occurrence;
+      this.masks = masks;
+      this.present = present;
+    }
+  }
+
+  /**
+   * Build the same summaries used in the chart on one chosen proof. A rank
+   * slot contributes one seal. A helper contributes only its child sequence.
+   * @param {any} data @param {any} occurrence @param {any[]} masks
+   * @param {any} [test]
+   */
+  function selectedStructure(data,occurrence,masks,test=undefined) {
+    data.views ??= new WeakMap();
+    const prior = data.views.get(occurrence) ?? new Map();
+    data.views.set(occurrence,prior);
+    const key = projectionKey(masks,test);
+    if (prior.has(key)) return prior.get(key);
+    const result = readSelectedStructure(data,occurrence,masks,test);
+    prior.set(key,result);
+    return result;
+  }
+
+  /** @param {any} data @param {any} occurrence @param {any[]} masks @param {any} test */
+  function readSelectedStructure(data,occurrence,masks,test) {
+    /** @type {TreeIdentities} */
+    const trees = data.viewTrees ??= new TreeIdentities();
+    const machine = new PatternMachine(test ? [test] : [],masks.length ? [masks] : [],true);
+    machine.trees = trees;
+    const root = data.viewDerivations.get(occurrence);
+    /** @type {Map<any,number>} */
+    const sequences = new Map();
+    /** @type {Map<any,number>} */
+    const states = new Map();
+    const isLeaf = (/** @type {any} */ proof) => proof.read ||
+      proof.production.elided !== null && proof.production.rhs.length === 0;
+    if (!root) throw new Error("a structural view needs a selected proof");
+    /** @type {[any,boolean][]} */
+    const pending = [[root,false]];
+    while (pending.length) {
+      const [proof,reduce] = /** @type {[any,boolean]} */ (pending.pop());
+      if (states.has(proof)) continue;
+      const node = occurrence.reading.made.get(proof);
+      if (isLeaf(proof)) {
+        const terminal = proof.read?.terminal ?? proof.production.elided;
+        const value = proof.read ? data.tokens[proof.read.token].value : proof.production.elidedValue ?? "";
+        const tags = proof.read ? new Set(data.tokens[proof.read.token].props.keys()) : new Set([terminal,"_Elided"]);
+        const identity = proof.read ? trees.written(terminal,value) : trees.omitted(terminal);
+        const state = machine.node(null,machine.empty,{terminal,value,tags},undefined,undefined,identity);
+        states.set(proof,state);
+        sequences.set(proof,state);
+        continue;
+      }
+      const production = proof.production;
+      const exported = production.erased;
+      if (!reduce && !exported) {
+        pending.push([proof,true]);
+        for (let i=proof.children.length-1; i>=0; i--) {
+          if (!production.rhs[i]?.slot) pending.push([proof.children[i],false]);
+        }
+        continue;
+      }
+      let prefix = machine.empty;
+      if (!exported) proof.children.forEach((/** @type {any} */ child,/** @type {number} */ index) => {
+        const part = production.rhs[index]?.slot ? machine.typedSeal(trees.seal(
+          data.tokens.slice(child.start,child.end).map((/** @type {any} */ token) => token.value))) :
+          /** @type {number} */ (sequences.get(child));
+        prefix = machine.concat(prefix,part);
+      });
+      const name = production.helper ? null : production.lhs;
+      const visibleKeys = machine.nodeTags ? new Set(node?.bag().keys() ?? []) : undefined;
+      const value = machine.nodeValues ? node?.bag().value("value") : undefined;
+      const state = !production.helper || production.spliceOf || proof === root
+        ? machine.node(name,prefix,null,visibleKeys,value,true) : prefix;
+      states.set(proof,state);
+      sequences.set(proof,production.helper ? prefix : state);
+    }
+    let reader = machine;
+    let state = /** @type {number} */ (states.get(root));
+    for (const mask of masks) {
+      const next = reader.projection(state,mask);
+      if (!next.present) return {present:false, identity:undefined, matches:false};
+      reader = next.machine;
+      state = next.state;
+    }
+    return {present:true, identity:reader.states[state].identity, matches:test ? reader.matches(state,test) : false};
+  }
+
   // ---- format50/naturals.js
   // The natural numbers of format 50, exact at any size (docs/engine.md,
   // "Number bounds"). A natural is a number up to Number.MAX_SAFE_INTEGER
@@ -32972,6 +33300,8 @@
 
 
 
+
+
   /** A function value: one parameter and a body, closed over its scope. */
   /**
    * Whether two arguments of a call are the same demand: one object, or two
@@ -33051,6 +33381,8 @@
    * @property {Set<string>} features the features that are on
    * @property {Map<string, any[]>} constants the versions of each constant
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
+   * @property {(occurrence:any,masks:any[],test?:any)=>any} [readStructure] reads structural summaries of a chosen proof
+   * @property {any} [unicode]
    * @property {string} [stageName] the name of the stage, which a report of the oracle names
    */
 
@@ -33265,6 +33597,7 @@
      */
     toTruth(value, node, scope) {
       if (typeof value === "boolean") return value;
+      if (value instanceof StructuralView) return value.present;
       if (value instanceof Occurrence) return true;
       if (Array.isArray(value)) return value.length > 0;
       if (value instanceof Bag) return value.size > 0;
@@ -33331,6 +33664,8 @@
       if (node.lambda !== undefined) return new Fn(node.lambda, node.body, scope, this.ownerAt);
       if (node.bag) return this.bag(node.bag, scope);
       if (node.list) return this.list(node.list, scope, node);
+      if (node.pattern !== undefined) return this.patternValue(node,scope);
+      if (node.emptySet) return new PatternValue(EMPTY_PATTERN50);
       if (node.not !== undefined) return !this.truth(node.not, scope);
       if (node.all) return node.all.every((/** @type {any} */ item) => this.truth(item, scope));
       if (node.any) return node.any.some((/** @type {any} */ item) => this.truth(item, scope));
@@ -33605,6 +33940,9 @@
       // A structural comparison of two captured nodes runs on the chosen
       // derivation, through the recognizer, which compares their trees.
       if (node.op === "≅" || node.op === "≇") {
+        if (node.left.difference || node.right.difference && !isPatternSet(node.right)) {
+          return this.compareViews(node,scope);
+        }
         // A captured operand is read first, so an absent one fails at the
         // read before any comparison (docs/engine.md, "Load and specialization").
         if (node.left.capture !== undefined) this.capture(node.left, scope, false);
@@ -33641,6 +33979,41 @@
       }
     }
 
+    /** @param {any} node @param {any} scope */
+    patternValue(node,scope) {
+      const constant = (/** @type {string} */ name, /** @type {any} */ at, /** @type {boolean} */ endpoint = false) => {
+        const value = this.constantReference(name,{at},scope);
+        if (value instanceof PatternValue) return {pattern:value.pattern};
+        if (typeof value === "string") return {string:value};
+        return this.fail(endpoint ? "path step needs two patterns" : "a pattern atom requires a string or pattern constant",{at},scope);
+      };
+      const problem = patternDepthProblem(node,constant);
+      if (problem) this.fail("a resolved pattern is nested more than 256 deep",problem,scope);
+      const term = (/** @type {any} */ operand, /** @type {any} */ atom) => {
+        const value = operand.tag ? keySet([operand.tag]) : this.evaluate(operand,scope);
+        if (typeof value === "string") return {string:value};
+        if (value instanceof Bag && isKeySet(value)) return {set:new Set(value.keys())};
+        return this.fail("a pattern test needs a string or key set",atom,scope);
+      };
+      return new PatternValue(resolvePattern(node.pattern,constant,term,this.stage.unicode));
+    }
+
+    /** @param {any} node @param {any} scope */
+    compareViews(node,scope) {
+      const left = this.evaluate(node.left,scope);
+      const right = this.evaluate(node.right,scope);
+      const view = (/** @type {any} */ value) => value instanceof StructuralView ? value :
+        value instanceof Occurrence && value.kind !== "splice" ? new StructuralView(value,[],true) : null;
+      const a = view(left), b = view(right);
+      if (!a || !b && !(right instanceof PatternValue)) this.fail("node equality cannot compare these operands",node,scope);
+      if (!a.present || b && !b.present) return node.op === "≇";
+      const read = this.stage.readStructure;
+      if (!read) this.fail("node equality cannot compare these operands",node,scope);
+      const same = b ? read(a.occurrence,a.masks).identity === read(b.occurrence,b.masks).identity :
+        read(a.occurrence,a.masks,right.pattern).matches;
+      return node.op === "≅" ? same : !same;
+    }
+
     /**
      * The keys of a key set: a bag whose present entries have no value.
      * @param {any} value
@@ -33675,6 +34048,9 @@
     setOperation(kind, operands, scope, node) {
       const message = `${kind === "union" ? "∪" : "∩"} requires compatible operands`;
       const bags = operands.map((/** @type {any} */ item) => this.evaluate(item, scope));
+      if (bags.every((/** @type {any} */ value) => value instanceof PatternValue)) {
+        return new PatternValue({[kind]:bags.map((/** @type {PatternValue} */ value) => value.pattern)});
+      }
       const sets = bags.map((/** @type {any} */ bag) => this.keys(bag, node, scope, message));
       const keys = kind === "union" ? sets.flat() : sets[0].filter((/** @type {any} */ key) => sets.slice(1).every((/** @type {any} */ set) => set.includes(key)));
       return evidencedKeySet(keys, key => bags.some((/** @type {any} */ bag) => bag.has(key) && bag.evidenceOf(key)));
@@ -33694,6 +34070,21 @@
       const left = this.evaluate(leftNode, scope);
       /** @type {any} */
       const right = this.evaluate(rightNode, scope);
+      if (left instanceof Occurrence || left instanceof StructuralView) {
+        if (!(right instanceof PatternValue) || left instanceof Occurrence && left.kind === "splice") {
+          this.fail("node subtraction needs a structural node and a pattern",node,scope);
+        }
+        const source = left instanceof StructuralView ? left.occurrence : left;
+        if (left instanceof StructuralView && !left.present) return left;
+        const masks = [...(left instanceof StructuralView ? left.masks : []),right.pattern];
+        const result = this.stage.readStructure?.(source,masks);
+        if (!result) this.fail("node subtraction needs a structural node and a pattern",node,scope);
+        return new StructuralView(source,masks,result.present);
+      }
+      if (left instanceof PatternValue && right instanceof PatternValue) {
+        return new PatternValue({difference:[left.pattern,right.pattern]});
+      }
+      if (right instanceof PatternValue) this.fail("node subtraction needs a structural node and a pattern",node,scope);
       const message = "∖ requires compatible operands";
       if (Array.isArray(left)) {
         const element = elementType(typeOf(left));
@@ -33717,6 +34108,7 @@
      * @param {any} scope
      */
     property(receiver, key, node, scope) {
+      if (receiver instanceof StructuralView && receiver.present) receiver = receiver.occurrence;
       const bag = receiver instanceof Occurrence ? receiver.bag() : receiver;
       if (!(bag instanceof Bag)) this.fail("a property read needs a node or bag", node, scope);
       const entry = bag.entry(key);
@@ -33758,6 +34150,11 @@
       // A classifier table is a bag (docs/engine.md, "Classification").
       if (name === "classify" && !(receiver instanceof Bag)) {
         this.fail(`${classifierLabel(node.receiver)} is not a bag, so it cannot classify`, node.receiver ?? node, scope);
+      }
+      if (receiver instanceof StructuralView) {
+        if (name === "present") return receiver.present;
+        if (!receiver.present || name === "children") this.fail("a method has the wrong receiver or arguments",node,scope);
+        receiver = receiver.occurrence;
       }
       if (receiver instanceof Occurrence) {
         switch (name) {
@@ -34308,6 +34705,8 @@
    * @returns {string}
    */
   function runtimeKind(value) {
+    if (value instanceof PatternValue) return "pattern";
+    if (value instanceof StructuralView) return "node";
     if (typeof value === "string") return "string";
     if (isNumber(value)) return "number";
     if (typeof value === "boolean") return "truth";
@@ -37536,6 +37935,7 @@
       const kind = recordKind50(arg, "argument");
       switch (kind) {
         case "expressionArgument": {
+          if (arg.expression.pattern !== undefined || isPatternSet(arg.expression)) return this.treeOperand(arg.expression);
           if (arg.expression.const !== undefined) this.noteConstantRead(arg.expression.const, arg.expression.at ?? at);
           const term = argumentTerm(arg.expression) ?? foldedArgument(arg.expression);
           if (term !== null) return term;
@@ -38353,6 +38753,11 @@
       if (node.capture !== undefined) return node.capture === "" ? DOM_TRUE : this.observe("presence", this.receiverKind(node), { captured: node.capture }, node.at);
       // .present says what the bare name says, on a node and on a list
       // (docs/notation.md, "Captures"). The item of a predicate is bound.
+      if (node.method === "present" && node.receiver?.difference && !isClosed(node.receiver)) {
+        const made = { method:NATIVE_VIEW_PRESENT, receiver:this.treeOperand(node.receiver), args:[] };
+        this.observed.add(made);
+        return made;
+      }
       if (isPresence(node)) return node.receiver.item ? DOM_TRUE : this.truth(node.receiver);
       // A predicate of presence holds of each item of a list.
       if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
@@ -38519,6 +38924,7 @@
      * @param {any} at
      */
     noteValueRead(receiver, at) {
+      while (receiver?.difference) receiver = receiver.difference[0];
       const kind = this.receiverKind(receiver);
       if (kind === "token" || kind === "span") return;
       if (kind === "omitted") return this.fail(`read the value of ${this.shownReceiver(receiver)}, which can be an omitted leaf with a default`, at);
@@ -38884,6 +39290,7 @@
      * @returns {string}
      */
     receiverKind(receiver) {
+      if (receiver?.difference) return this.receiverKind(receiver.difference[0]);
       if (receiver?.capture === undefined) return receiver?.item ? "item" : "span";
       if (receiver.capture === "") return "self";
       if (this.forestRoot !== undefined && this.forestRoot !== null && receiver.capture === this.forestRoot) return "root";
@@ -38906,6 +39313,7 @@
     // root of a forest predicate.
     /** @param {any} receiver */
     receiverTags(receiver) {
+      if (receiver?.difference) return { method:"tags", receiver:this.treeOperand(receiver), args:[] };
       if (receiver?.capture !== undefined && this.forestRoot && receiver.capture === this.forestRoot) return { forestRoot: true };
       if (receiver?.item && this.forestRoot) return { forestRoot: true };
       if (receiver?.capture !== undefined) return this.capturedTags(receiver.capture);
@@ -39200,9 +39608,47 @@
       return reads.length ? { all: [...reads.map(name => ({ method: NATIVE_VALUE_EQUAL, receiver: forest, args: [{ string: name }] })), found] } : found;
     }
 
+    /** @param {any} node @returns {any} */
+    treeOperand(node) {
+      if (node.pattern !== undefined) return {pattern:this.pattern(node.pattern)};
+      if (node.const !== undefined) return this.constantRead(node, "pattern");
+      if (node.param !== undefined) return { ...node };
+      if (node.emptySet || isPatternSet(node)) {
+        const pattern = patternSet(node);
+        if (pattern === EMPTY_PATTERN) return {pattern:{difference:[{terminal:"_",exact:true},{terminal:"_",exact:true}]}};
+        this.notePatternReaders(pattern);
+        return {pattern:this.patternCalls(pattern)};
+      }
+      if (node.capture !== undefined && (!node.capture || !this.listSlots.has(node.capture) || this.itemScope.has(node.capture))) {
+        return {capture:node.capture};
+      }
+      if (node.difference) {
+        const [source,mask] = node.difference;
+        const left = this.treeOperand(source);
+        const right = this.treeOperand(mask);
+        if ((left.capture !== undefined || left.method === NATIVE_VIEW) && (right.pattern || right.const || right.param)) {
+          const made = {method:NATIVE_VIEW, receiver:left, args:[right]};
+          this.observed.add(made);
+          patternDocuments.set(made,this.path);
+          if (node.at) patternLocations.set(made,node.at);
+          return made;
+        }
+      }
+      const at = node.at ?? this.ownerAt;
+      throw new GencmuError("grammar", "node subtraction needs a structural node and a pattern",
+        {document:this.path,...(at && {line:at[0],column:at[1]})});
+    }
+
     /** @param {any} node */
     comparison(node) {
       const op = node.op;
+      if ((op === "≅" || op === "≇") && (node.left.difference || node.right.difference && !isPatternSet(node.right))) {
+        const made = {op, left:this.treeOperand(node.left), right:this.treeOperand(node.right)};
+        this.observed.add(made);
+        patternDocuments.set(made,this.path);
+        if (node.at) patternLocations.set(made,node.at);
+        return made;
+      }
       // Node equality cannot compare a compound binding. Only a pattern on the
       // right can read its structure (docs/notation.md, "Captures"). The
       // comparison fails where it runs.
@@ -39358,6 +39804,7 @@
      */
     expression(node) {
       this.checkTypes(node);
+      if (node.difference) return this.treeOperand(node);
       if (node.capture !== undefined) {
         this.notForestRoot(node.capture);
         return { capture: node.capture };
@@ -40458,6 +40905,11 @@
         continue;
       }
       if ((node.op === "≅" || node.op === "≇") && typeof node.left?.capture === "string") names.add(node.left.capture);
+      if (node.difference) {
+        let base = node.difference[0];
+        while (base?.difference) base = base.difference[0];
+        if (typeof base?.capture === "string") names.add(base.capture);
+      }
       // A function can compare its argument, and its body can stand in
       // another document. So each capture that an argument reads counts.
       if (node.apply !== undefined) for (const name of capturesIn(node.arg ?? node.args)) names.add(name);
@@ -41275,7 +41727,7 @@
   });
   // The reasons of an undecided check, each a limit of the oracle.
   const UNDECIDED = Object.freeze({ origin: "no-origin", routes: "route-limit", form: "body-form", higher: "higher-undecided", group: "ranked-group" });
-  const ORACLE_REFUSAL = "the oracle does not evaluate a query, a neighbor test or a structural comparison, which only the recognizer runs";
+  const ORACLE_REFUSAL = "the oracle does not evaluate a query, a neighbor test or a structural read of the recognized proof";
 
   // The methods that only the recognizer decides, as the late path asks it.
   const RECOGNIZER_METHODS = new Set(["parse", "followed-by", "preceded-by", "without-elision", "without-elision-except"]);
@@ -41359,6 +41811,7 @@
     // runs, and it is the stage's evaluator in every other way.
     const evaluator = new Evaluator(Object.assign(Object.create(data), {
       lateQuery: () => { throw new OracleRefusal(REFUSED.recognizer, ORACLE_REFUSAL); },
+      readStructure: () => { throw new OracleRefusal(REFUSED.recognizer, ORACLE_REFUSAL); },
     }));
     evaluator.inputs = data.evaluator.inputs;
     const context = { data, evaluator, owner, stage, result, late: new WeakMap(), guards: new WeakMap() };
@@ -42804,6 +43257,7 @@
 
 
 
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -43859,6 +44313,7 @@
         },
       };
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
+      data.readStructure = (/** @type {any} */ occurrence, /** @type {any[]} */ masks, /** @type {any} */ test) => selectedStructure(data,occurrence,masks,test);
       data.evaluator = new Evaluator(data);
       data.evaluator.inputs = () => this.inputKeySet(data);
       // The permission set of the invocation is $INPUTS. A written document
@@ -43887,15 +44342,19 @@
       const made = new Map();
       // The oracle of the tests reads each occurrence by its derivation node.
       data.made = made;
+      data.viewDerivations ??= new WeakMap();
       // A late neighbor test reads the rules and terminals that start and end
       // at each place of the reading (engine §4).
-      data.reading = { root, first: null, last: null };
+      data.reading = { root, first: null, last: null, made };
       /** @type {[any, boolean][]} */
       const stack = [[root, false]];
       while (stack.length) {
         const [derivation, expanded] = /** @type {[any, boolean]} */ (stack.pop());
         if ("read" in derivation || isOmission(derivation)) {
-          made.set(derivation, this.leaf(derivation, data));
+          const node = this.leaf(derivation,data);
+          made.set(derivation,node);
+          node.reading = data.reading;
+          data.viewDerivations.set(node,derivation);
           continue;
         }
         const parts = expandHelpers(derivation);
@@ -43904,7 +44363,9 @@
           for (let index = parts.items.length - 1; index >= 0; index--) stack.push([parts.items[index], false]);
           continue;
         }
-        made.set(derivation, this.ruleOccurrence(derivation, parts, made, data));
+        const node = this.ruleOccurrence(derivation,parts,made,data);
+        made.set(derivation,node);
+        data.viewDerivations.set(node,derivation);
       }
       return made.get(root);
     }
@@ -45172,10 +45633,17 @@
           if (message) throw located(message, run.path, node.at);
         }
         for (const [, child, childSlot] of operandFields50(node, slot).reverse()) {
-          pending.push([child, childSlot, endpoint || kind === "patternStep"]);
+          const mask = kind === "difference" && Array.isArray(node.difference) && child === node.difference;
+          pending.push([child, childSlot, endpoint || kind === "patternStep" || mask && structuralSource(node.difference[0])]);
         }
       }
     }
+  }
+
+  /** @param {any} node @returns {boolean} */
+  function structuralSource(node) {
+    return node?.capture !== undefined || !!node?.item ||
+      !!node?.difference && structuralSource(node.difference[0]);
   }
 
   // The methods whose arguments are no expressions: a query body, neighbor
@@ -47808,6 +48276,7 @@
    * @property {Map<string,string>} queryTargets
    * @property {Map<string,string>} queryNames
    * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
+   * @property {Map<object, import("./errors.js").GencmuError>} [viewFaults] exact view comparisons that reach a same-span identity cycle
    * @property {boolean} treeComparisons
    * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
    * @property {Production[]} productions
@@ -47835,7 +48304,7 @@
    * tag set, after the parts before it. A context makes each sequence once,
    * with its number (engine §4). `depth` counts the parts, and `jump` is an
    * earlier sequence that a search for a part can skip to.
-   * @typedef {{parent: Captured, jump: Captured, depth: number, index: number, start: number, end: number, tags: number, structure: number, observation: import("./close-observations.js").CloseObservation|null, treeIdentity?:number, id: number} | null} Captured
+   * @typedef {{parent: Captured, jump: Captured, depth: number, index: number, start: number, end: number, tags: number, structure: number, observation: import("./close-observations.js").CloseObservation|null, treeIdentity?:number, splice?:boolean, id: number} | null} Captured
    */
 
   /**
@@ -47856,6 +48325,7 @@
    * whole capture.
    * @typedef {object} SpanValue
    * @property {number} [treeIdentity]
+   * @property {boolean} [splice]
    * @property {string|null} [patternName]
    * @property {number} [patternPrefix]
    * @property {import("./close-observations.js").CloseObservation|null} [observation]

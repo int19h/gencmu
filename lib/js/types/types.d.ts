@@ -816,6 +816,10 @@ export type LoweredGrammar = {
      * the failures of neighbour guards of format 50, which recognition raises where it reads them
      */
     guardFailures50?: Map<string, import("./errors.js").GencmuError>;
+    /**
+     * exact view comparisons that reach a same-span identity cycle
+     */
+    viewFaults?: Map<object, import("./errors.js").GencmuError>;
     treeComparisons: boolean;
     boundarySites: WeakMap<object, WeakMap<object, {
         rule: string;
@@ -861,6 +865,7 @@ export type Captured = {
     structure: number;
     observation: import("./close-observations.js").CloseObservation | null;
     treeIdentity?: number;
+    splice?: boolean;
     id: number;
 } | null;
 export type Edge = {
@@ -888,6 +893,7 @@ export type TermValue = {
 };
 export type SpanValue = {
     treeIdentity?: number;
+    splice?: boolean;
     patternName?: string | null;
     patternPrefix?: number;
     observation?: import("./close-observations.js").CloseObservation | null;
@@ -1540,6 +1546,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {Map<string,string>} queryTargets
  * @property {Map<string,string>} queryNames
  * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
+ * @property {Map<object, import("./errors.js").GencmuError>} [viewFaults] exact view comparisons that reach a same-span identity cycle
  * @property {boolean} treeComparisons
  * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
  * @property {Production[]} productions
@@ -1565,7 +1572,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * tag set, after the parts before it. A context makes each sequence once,
  * with its number (engine §4). `depth` counts the parts, and `jump` is an
  * earlier sequence that a search for a part can skip to.
- * @typedef {{parent: Captured, jump: Captured, depth: number, index: number, start: number, end: number, tags: number, structure: number, observation: import("./close-observations.js").CloseObservation|null, treeIdentity?:number, id: number} | null} Captured
+ * @typedef {{parent: Captured, jump: Captured, depth: number, index: number, start: number, end: number, tags: number, structure: number, observation: import("./close-observations.js").CloseObservation|null, treeIdentity?:number, splice?:boolean, id: number} | null} Captured
  */
 /**
  * How an item was built.
@@ -1583,6 +1590,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * whole capture.
  * @typedef {object} SpanValue
  * @property {number} [treeIdentity]
+ * @property {boolean} [splice]
  * @property {string|null} [patternName]
  * @property {number} [patternPrefix]
  * @property {import("./close-observations.js").CloseObservation|null} [observation]

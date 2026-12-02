@@ -1,3 +1,4 @@
+import { PatternValue } from "./structural-views.js";
 import { GencmuError } from "../errors.js";
 import { Bag } from "./bag.js";
 export declare class Fn {
@@ -65,6 +66,11 @@ export type StageData = {
      */
     lateQuery?: (kind: string, node: any, scope: any) => any;
     /**
+     * reads structural summaries of a chosen proof
+     */
+    readStructure?: (occurrence: any, masks: any[], test?: any) => any;
+    unicode?: any;
+    /**
      * the name of the stage, which a report of the oracle names
      */
     stageName?: string;
@@ -78,6 +84,8 @@ export type StageData = {
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
+ * @property {(occurrence:any,masks:any[],test?:any)=>any} [readStructure] reads structural summaries of a chosen proof
+ * @property {any} [unicode]
  * @property {string} [stageName] the name of the stage, which a report of the oracle names
  */
 /**
@@ -276,6 +284,10 @@ export declare class Evaluator {
      * @returns {any}
      */
     comparison(node: any, scope: any): any;
+    /** @param {any} node @param {any} scope */
+    patternValue(node: any, scope: any): PatternValue;
+    /** @param {any} node @param {any} scope */
+    compareViews(node: any, scope: any): any;
     /**
      * The keys of a key set: a bag whose present entries have no value.
      * @param {any} value
@@ -299,7 +311,7 @@ export declare class Evaluator {
      * @param {any} scope
      * @param {any} node
      */
-    setOperation(kind: any, operands: any, scope: any, node: any): Bag;
+    setOperation(kind: any, operands: any, scope: any, node: any): Bag | PatternValue;
     /**
      * The difference of two key sets, or of a list and the items to remove:
      * a list of them, or one item. Where both fit, the right operand is a

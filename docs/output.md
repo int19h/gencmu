@@ -618,7 +618,7 @@ Union and intersection require at least two operands. They flatten direct operan
 
 After substitution the loader flattens a pattern intersection that substitution nests inside another intersection. This step precedes expanded-pattern validation. Supplied or cached records cannot contain a nested pattern intersection.
 
-Unknown fields and overlapping constructors are malformed. Structural comparison uses the expression records above. The left operand can be a capture or the current function item. The right operand must resolve to a pattern or one bound node.
+Unknown fields and overlapping constructors are malformed. Structural comparison uses the expression records above. The left operand can be a capture, the current function item, or a subtraction. The right operand can resolve to a pattern, one bound node, or a subtraction.
 
 ### Ranked expressions
 

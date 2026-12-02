@@ -726,7 +726,7 @@ A map evaluates each reached item in order. A list predicate can stop at the fir
 
 `.ngrams(width)` lists adjacent runs of Unicode scalars in start order, with overlaps and duplicates. The width is a positive decimal literal with no leading zero. A width greater than the input length in Unicode scalars gives an empty list. The width has no machine-size limit. For example, `"a".ngrams(18446744073709551616)` gives `[]`.
 
-`∈` and `∉` test one comparable element against a list. List difference `∖` removes every item equal to the right operand or to an item in the right list. If both interpretations fit, the right operand is a list of exclusions. List element equality compares nested lists by length, order and element equality. It compares key sets by membership. Nodes and functions have no list element equality.
+`∈` and `∉` test one comparable element against a list. List difference `∖` removes every item equal to the right operand or to an item in the right list. If both interpretations fit, the right operand is a list of exclusions. List element equality compares nested lists by length, order and element equality. It compares key sets by membership. Nodes and functions have no list element equality. A list of nodes cannot stand on the left of difference. List difference never visits the trees of its items.
 
 Numbers are natural numbers. A literal count, a stored count and a cap must fit 0 through 255. Decimal literals use ASCII digits and only zero starts with zero. Addition computes the exact mathematical sum, even above 255. `.at-most(k)` caps the number at literal `k`. The loader proves the bound before a result can enter a bag.
 
@@ -736,7 +736,7 @@ A predicate is a test that holds or fails. A tree pattern is a predicate on one 
 
 `$x ≅ $y` compares two constituents instead (see "Comparing two constituents" below). `≇` negates the answer after the ordinary missing-capture simplification. Patterns never recognize the captured text again or inspect another reading.
 
-The left operand must be a bare capture or the current function item. In either case it must bind one node. The type of the right operand decides what the comparison does. [Engine §9](engine.md#9-from-notation-tree-to-dom) defines the diagnostic for a bare name in the right position.
+The left operand can be a bare capture, the current function item, or a view from node subtraction. The capture or item must bind one node. The type of the right operand decides what the comparison does. [Engine §9](engine.md#9-from-notation-tree-to-dom) defines the diagnostic for a bare name in the right position.
 
 ### The structural tree
 
@@ -888,9 +888,17 @@ Each decoration conflicts only with the same decoration on the argument. An exac
 
 The DOM accepts exactly the reader's shapes, apart from source coordinates. Reading any valid pattern's canonical spelling gives the same key under the same Unicode table and bindings. A name that reads back as a terminal under that table is invalid as a rule test. The ordinary reader decodes the printer's escapes. [Engine §2.3](engine.md#23-templates-and-instances) defines canonical spelling. [Output](output.md#pattern-values) defines the shapes.
 
+### Removing nodes from a tree
+
+In `$x ∖ #·aside`, the pattern removes each matching node and its descendants. The operation starts at the root of `$x`. Every test sees the tree before removal, including the parent paths and child lists. The next subtraction tests the result of the first.
+
+If removal empties a named child, the child drops from its parent's list. An unmatched named root keeps its name when it becomes empty. Removing the root gives an absent view, so its presence is false. Each survivor keeps its original span, tags, value, image, and source.
+
+A seal stays whole. An erased child contributes no structure. An elided or written leaf can match as a whole. Node subtraction preserves the source occurrence, including its published output. Use parentheses before a selector, as in `($x ∖ #·aside).present`.
+
 ### Comparing two constituents
 
-The left operand of `≅` or `≇` must name one bound node. It can be a bare capture, `$` or the current function item `'`. The right operand must be a pattern or another bound node. A test against `∅` never matches. A comparison of a binding with itself is an error.
+The left operand of `≅` or `≇` can be a bare capture, `$`, the current function item `'`, or a view from subtraction. The right operand can be a pattern, a bound node, or another view. A test against `∅` never matches. A comparison of identical operand expressions is an error. Equality with an absent view is false, even if both views are absent.
 
 The compared tree is the structural tree above. Helpers are flattened, chain levels are kept, and a ranked group is one seal. Equality compares the two trees from their roots, child by child in order. It does not follow a single child, as a node test does. Two trees are equal by these rules:
 
@@ -1223,7 +1231,7 @@ A bag holds named entries. A key can be absent, present with no value, or presen
 
 A key set is a bag of bare keys. `.keys` gives all keys of a bag or node. `.flags` gives its capitalized keys and `.classes` gives its class-shaped keys. Each view drops any payload. `.select(mask)` copies the entries named in a key set with their values. `.overlaps(mask)` tests whether two key sets share a key.
 
-`∪`, `∩` and `∖` combine two key sets or two patterns. `⊆` and `⊈` test key set inclusion. `=` and `≠` compare like strings, numbers, truths or key sets. `<`, `≤`, `>` and `≥` compare numbers. Use `{}` for an empty bag, `[]` for an empty list and `∅` for an empty pattern.
+`∪`, `∩` and `∖` combine two key sets or two patterns. With one node and a pattern, `∖` gives a structural view. `⊆` and `⊈` test key set inclusion. `=` and `≠` compare like strings, numbers, truths or key sets. `<`, `≤`, `>` and `≥` compare numbers. Use `{}` for an empty bag, `[]` for an empty list and `∅` for an empty pattern.
 
 ### Constructors
 
