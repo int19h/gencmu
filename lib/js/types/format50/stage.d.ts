@@ -151,7 +151,7 @@ export declare class Stage50 {
         };
     } | null;
     /**
-     * The specialization of one invocation (docs/engine.md, "Specialization"):
+     * The specialization of one invocation (docs/engine.md, "Load and specialization"):
      * the final roles of the stage, evaluated with the features and the
      * permission set of the invocation. The defaults are a function, and the
      * output mask is a key set, whose keys and the two strings the stage

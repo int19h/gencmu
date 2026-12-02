@@ -97,10 +97,10 @@ export declare function evaluationError(description: any, at: any, document: any
  */
 export declare function lateRefusal(description: string, at: any, document: any, reason?: "late-form" | "late-restoration"): GencmuError;
 /**
- * Whether an expression is a set of patterns with at least one operator,
- * such as `#A ∖ ∅` or `#⁅ a b ⁆ ∪ $P` (docs/notation.md, "Pattern forms and binding"). An operand can be a
- * constant, but one operand at least is a written pattern, so that a set
- * of key-set constants stays a key set.
+ * Whether an expression is a set of patterns with at least one operator, such
+ * as `#A ∖ ∅` or `#⁅ a b ⁆ ∪ $P` (docs/notation.md, "Pattern forms and
+ * binding"). An operand can be a constant, but one operand at least is a
+ * written pattern, so that a set of key-set constants stays a key set.
  * @param {any} node
  */
 export declare function isPatternSet(node: any, nested?: boolean): any;
@@ -121,7 +121,7 @@ export declare class Evaluator {
     inputs: () => Bag;
     /** Whether the evaluator runs a message, which reads no query. */
     message: boolean;
-    /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Specialization"). */
+    /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Load and specialization"). */
     deciding: boolean;
     /** @param {StageData} stage */
     constructor(stage: StageData);
@@ -234,7 +234,7 @@ export declare class Evaluator {
     bag(entries: any, scope: any, bag?: Bag): Bag;
     /**
      * The payload of a written entry, which the store checks when a reader
-     * forces it (docs/engine.md, "Stored values"): a string, a number up to
+     * forces it (docs/engine.md, "Load and specialization"): a string, a number up to
      * 255, a bag, or a list of these with one common type. A nested bag
      * checked its own entries at their own stores.
      * @param {any} node
@@ -251,7 +251,7 @@ export declare class Evaluator {
      */
     bagOf(value: any, node: any, scope: any, message?: string): Bag;
     /**
-     * A list whose elements have one common type (docs/engine.md, "Types").
+     * A list whose elements have one common type (docs/engine.md, "Operators and truth").
      * @param {any[]} list
      * @param {any} node
      * @param {any} scope
@@ -286,7 +286,7 @@ export declare class Evaluator {
     keys(value: any, node: any, scope: any, message: string): string[];
     /**
      * A key view of a bag: its keys of a class, bare, each with the evidence
-     * of its entry (docs/engine.md, "Engine memberships").
+     * of its entry (docs/engine.md, "Engine-tag provenance").
      * @param {Bag} bag
      * @param {(key: string) => boolean} keep
      */
@@ -303,7 +303,7 @@ export declare class Evaluator {
     /**
      * The difference of two key sets, or of a list and the items to remove:
      * a list of them, or one item. Where both fit, the right operand is a
-     * list of items (docs/engine.md, "Types").
+     * list of items (docs/engine.md, "Operators and truth").
      * @param {any} node
      * @param {any} scope
      * @returns {any}
@@ -399,9 +399,9 @@ export declare class ClassIndex {
     classes(spelling: string): string[];
 }
 /**
- * The fault of a value that an entry stores (docs/engine.md, "Stored
- * values"): "number" for a number past 255, "type" for a value that no
- * store holds, or null. A list needs one common type of its items.
+ * The fault of a value that an entry stores (docs/engine.md, "Load and
+ * specialization"): "number" for a number past 255, "type" for a value that
+ * no store holds, or null. A list needs one common type of its items.
  * @param {any} value
  * @returns {"number" | "type" | null}
  */
@@ -410,7 +410,7 @@ export declare function storeFault(value: any): "number" | "type" | null;
  * Forces the payload of one of the two strings of a node. A payload that no
  * store can hold, such as a truth or a large number, is not a string
  * either, so it fails as a node string at the writer that wins the key
- * (docs/engine.md, "Node strings").
+ * (docs/engine.md, "5. Values, images and text").
  * @param {Bag} bag the bag of the node
  * @param {string} key "value" or "image"
  * @param {any} entry the winning entry of the key
@@ -419,7 +419,7 @@ export declare function storeFault(value: any): "number" | "type" | null;
 export declare function forceNodeString(bag: Bag, key: string, entry: any): any;
 /**
  * The error of a node string that is not a string, at the writer that
- * wins it (docs/engine.md, "Node strings"). A splat in the node's own term
+ * wins it (docs/engine.md, "5. Values, images and text"). A splat in the node's own term
  * names itself.
  * @param {Bag} bag the bag of the node
  * @param {string} key "value" or "image"
@@ -430,7 +430,7 @@ export type ConcreteType = string | {
     list: ConcreteType | null;
 };
 /**
- * The concrete type of a value (docs/engine.md, "Types"): the name of its
+ * The concrete type of a value (docs/engine.md, "Operators and truth"): the name of its
  * kind, or a list with the common type of its items. The items of an empty
  * list have no type yet, which fits any type. A bag whose entries have no
  * value is a key set, which also fits a bag. A list whose items have no
@@ -450,7 +450,7 @@ export declare function typeOf(value: any): ConcreteType | undefined;
 export declare function unify(a: ConcreteType | null | undefined, b: ConcreteType | null | undefined): ConcreteType | null | undefined;
 /**
  * The fault of a comparison or a sum on its concrete operands, or
- * undefined where they fit its signature (docs/engine.md, "Types").
+ * undefined where they fit its signature (docs/engine.md, "Operators and truth").
  * @param {string} op
  * @param {any} left
  * @param {any} right
@@ -473,13 +473,12 @@ export declare function runtimeKind(value: any): string;
 /** @param {any} value */
 export declare function describe(value: any): "a bag" | "a function" | "a list" | "a node" | "a number" | "a span" | "a string" | "a truth value" | "a value";
 /**
- * Checks the installation of a node's bag (docs/engine.md, "Engine
- * memberships"). An engine membership is bare, and its winning entry has
- * evidence: it comes from an input token or a node, through copies,
- * splats, key views and selections. A literal, a permission set and a
- * classifier result give none. The two strings of a node are not bare.
- * The check reads only the entries of these keys, so other payloads stay
- * dormant.
+ * Checks the installation of a node's bag (docs/engine.md, "Engine-tag
+ * provenance"). An engine membership is bare, and its winning entry has
+ * evidence: it comes from an input token or a node, through copies, splats,
+ * key views and selections. A literal, a permission set and a classifier
+ * result give none. The two strings of a node are not bare. The check reads
+ * only the entries of these keys, so other payloads stay dormant.
  * @param {Bag} bag
  */
 export declare function checkInstallation(bag: Bag): void;
@@ -522,7 +521,7 @@ export declare class Occurrence {
     /**
      * The bag of the node. A node that the grammar builds installs its bag
      * here, which checks its engine memberships and its two strings before
-     * any reader sees its keys (docs/engine.md, "Engine memberships").
+     * any reader sees its keys (docs/engine.md, "Engine-tag provenance").
      * @returns {Bag}
      */
     bag(): Bag;

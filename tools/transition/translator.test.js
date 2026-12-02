@@ -253,7 +253,7 @@ test("the translator keeps a constant receiver in a native method counterpart", 
 });
 
 // The receiver fault waits for the parse, which the input of the case
-// reaches (docs/engine.md, "Errors").
+// reaches (docs/engine.md, "Load and specialization").
 test("a predicate receiver fails where its condition runs, at the migrated site", () => {
   const id = "notation-r2-ngrams-predicate.json";
   const { fixture, status, expected } = translateSharedCase("engine", id, legacyFixture("engine", id));

@@ -49,7 +49,7 @@ for (const { rule, section, inputs, readers: names = ["native", "compiler"] } of
   test(`${rule} (${section})`, () => {
     // Each pair names its two faults alone, then the input with both. A
     // fault that a parse reaches leaves its document loading, so the other
-    // fault decides the load (docs/engine.md, "Errors").
+    // fault decides the load (docs/engine.md, "Load and specialization").
     assert.equal(inputs.length, 3);
     assert.ok(inputs.slice(0, 2).some((/** @type {any} */ alone) => alone.fault?.reason === inputs[2].fault.reason));
     for (const { fault, loads, ...input } of inputs) {

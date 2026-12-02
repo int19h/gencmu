@@ -32,7 +32,7 @@ function replaceCondition(bootstrap, make) {
 }
 
 // The document check of the audit follows the load rules of the engine
-// (docs/engine.md, "Errors"). A wrong receiver or a property read of a span
+// (docs/engine.md, "Load and specialization"). A wrong receiver or a property read of a span
 // is a fault that a parse reaches, so the check accepts the document. The
 // sync check rebuilds the seed from its sources, so a changed seed differs.
 for (const [name, edit] of [

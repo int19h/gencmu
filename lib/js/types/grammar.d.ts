@@ -59,6 +59,8 @@ export type PendingHelper = {
     elidedTest: SymbolTest | null;
 };
 export declare class Grammar {
+    /** @type {Map<string, Error> | null} */
+    constantFailures50: Map<string, Error> | null;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */
@@ -255,6 +257,36 @@ export declare class Grammar {
      */
     faultError(path: string, node: unknown, item: [number, number], problem: string): GencmuError;
     /**
+     * The value of a constant for a closed read. A format 50 constant whose
+     * value failed for the invocation raises that failure.
+     * @param {string} name
+     * @returns {TermValue}
+     */
+    constantValue50(name: string): TermValue;
+    /**
+     * The name of the format 50 constant whose failure an error is, or null.
+     * A read of such a constant fails where recognition reaches the read, not
+     * where the build or a check reads it (docs/engine.md, "Load and specialization").
+     * @param {unknown} error
+     * @returns {string | null}
+     */
+    failedConstant50(error: unknown): string | null;
+    /**
+     * A test that raises the failure of a constant where it runs on a token
+     * (earley.js, symbolTestHolds). The stage names the failure by the
+     * constant (stage.js, grammarFor).
+     * @param {string} name
+     * @returns {SymbolTest}
+     */
+    failingTest50(name: string): SymbolTest;
+    /**
+     * Runs a build check of a closed value. A check whose value reads a
+     * format 50 constant that failed for the invocation does not run, since
+     * the read raises the failure where recognition reaches it.
+     * @param {() => void} check
+     */
+    checkReached50(check: () => void): void;
+    /**
      * The value of a closed term, with the constants' values now (engine §2,
      * §10). A joined empty delimiter errors at the definition. A direct
      * constant delimiter errors at its reference.
@@ -288,6 +320,31 @@ export declare class Grammar {
      * Clauses shared by alternatives stay shared (engine §2).
      */
     resolveConstants(): void;
+    /**
+     * The value of a closed term of a test, or the name of the format 50
+     * constant whose failure the read raises.
+     * @param {string} path
+     * @param {Term} term
+     * @param {ErrorLocation} at
+     * @returns {any}
+     */
+    closedOrFailing50(path: string, term: Term, at: ErrorLocation): any;
+    /**
+     * A test whose value reads a format 50 constant that failed for the
+     * invocation: it raises the failure where it runs on a token, after the
+     * test that it wraps, if any.
+     * @param {{test: TestOp, value?: Term, requirements?: import("./types.js").Requirement[], expr?:Expr}} test
+     * @param {string} name
+     * @param {string} path
+     * @param {ErrorLocation} at
+     * @returns {SymbolTest}
+     */
+    symbolTestFailing50(test: {
+        test: TestOp;
+        value?: Term;
+        requirements?: import("./types.js").Requirement[];
+        expr?: Expr;
+    }, name: string, path: string, at: ErrorLocation): SymbolTest;
     /**
      * A test of a body with its value, from the constants' final values
      * (engine §2, §4).
@@ -343,7 +400,7 @@ export declare function withConstantFailures<T>(failures: Map<string, Error>, bu
 /**
  * Builds the grammar that a format 50 stage stitches at load, whose
  * configured ranking patterns specialization checks on their actual values
- * (docs/engine.md, "Specialization").
+ * (docs/engine.md, "Load and specialization").
  * @template T
  * @param {() => T} build
  * @returns {T}

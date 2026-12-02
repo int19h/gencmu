@@ -144,7 +144,7 @@ export declare class Bag {
     keysWhere(test: (key: string) => boolean): string[];
     /**
      * Whether the entry that wins a key has evidence for an engine membership
-     * (docs/engine.md, "Engine memberships"). An entry with no written place
+     * (docs/engine.md, "Engine-tag provenance"). An entry with no written place
      * comes from an input token or a node, whose memberships the engine
      * checked. A written place has evidence only where it says so. A copy and
      * a splat keep the evidence of their source. An absent key needs none.

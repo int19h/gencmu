@@ -569,6 +569,19 @@ export declare class Bridge {
      */
     splatTags(value: any, at: any, hidden: (key: string) => boolean): any;
     /**
+     * The lowered form of a part of a bag entry or of a branch of a
+     * conditional splat. A part runs only where its guard holds or its test
+     * selects it (docs/engine.md, "Load and specialization"). So a part whose lowering
+     * fails gives the fact of its failure, which a reader of the tags raises
+     * (methods.js, refuseFact), and a part under a false guard gives nothing.
+     * A guard whose lowering fails raises its failure where the recognizer
+     * evaluates it.
+     * @param {() => any} lower
+     * @param {"tags" | "condition"} [kind]
+     * @returns {any}
+     */
+    loweredPart(lower: () => any, kind?: "tags" | "condition"): any;
+    /**
      * The keys of a mask that the stitched stage fixes, as its static
      * evaluator gives them: a key set whose keys stand on every route, through
      * constants by the version that each use selects. A cycle gives no keys.
@@ -806,7 +819,7 @@ export declare class Bridge {
     failing(error: GencmuError, node: any): any;
     /**
      * The lowered parts of a shared clause, marked with the alternatives that
-     * admit it (docs/engine.md, "Shared clauses"). An alternative admits the
+     * admit it (docs/engine.md, "3.6 Clauses"). An alternative admits the
      * clause where it declares every capture that the written clause reads,
      * after a binding test of a missing capture gives false. The decision
      * reads no constant. A clause that no alternative admits runs nowhere.
@@ -845,7 +858,7 @@ export declare class Bridge {
     truthOf(node: any): any;
     /**
      * The truth of a selector of a visible key of a captured node
-     * (docs/engine.md, "Types"): false where the key is absent, true where it
+     * (docs/engine.md, "Operators and truth"): false where the key is absent, true where it
      * is bare, and the truth of its payload where it has one. A list is true
      * where it has an item. A string or a number has no truth value, so it
      * fails at the selector. A payload that recognition cannot read refuses
@@ -1438,7 +1451,6 @@ export declare function followConstant(name: string, constants: Map<string, {
  * @param {any} node
  * @param {Map<string, {record: any, document: string}[]>} constants
  * @param {{name: string, index: number} | null} [self]
- * @param {Set<string>} [seen]
  * @returns {"string" | "strings" | "keys" | "pattern" | "other"}
  */
 export declare function formOf(node: any, constants: Map<string, {
@@ -1447,4 +1459,4 @@ export declare function formOf(node: any, constants: Map<string, {
 }[]>, self?: {
     name: string;
     index: number;
-} | null, seen?: Set<string>): "string" | "strings" | "keys" | "pattern" | "other";
+} | null): "string" | "strings" | "keys" | "pattern" | "other";

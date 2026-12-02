@@ -84,7 +84,7 @@ function runDom50(source, dom, input) {
 
 /**
  * Asserts that a document loads and that a parse that reaches its fault
- * reports the fault at its written place (docs/engine.md, "Errors").
+ * reports the fault at its written place (docs/engine.md, "Load and specialization").
  * @param {string} source
  * @param {string | object[]} input
  * @param {RegExp} message
@@ -159,7 +159,7 @@ test("requirement and target actuals have transparent wrappers at the depth limi
 
 // A read in the own term of an alternative that lacks the capture fails
 // the binding rule at load. A read in a shared term, message or emission
-// loads, and fails where a parse reaches it (docs/engine.md, "Errors").
+// loads, and fails where a parse reaches it (docs/engine.md, "Load and specialization").
 for (const [source, anchor, reach] of [
   ['%rule r\n  | [$b:"b"] → {$b? *$c.flags}\n  | $c:"c"', ".flags"],
   ['%rule r\n  | $b:"b" → {(1 = 1)? *$c.flags}\n  | $c:"c"', ".flags"],
@@ -186,7 +186,7 @@ for (const [source, anchor, reach] of [
 }
 
 // Each of these faults is a load error under its written form, its binding
-// or a duplicate direct entry (docs/engine.md, "Errors").
+// or a duplicate direct entry (docs/engine.md, "Load and specialization").
 for (const [source, message, column] of [
   ["%rule r A %conditions $.keys()", /omits parentheses/, 24],
   ['%const $A ["x"].join', /requires parentheses/, 16],
@@ -233,7 +233,7 @@ for (const [source, message, column] of [
 // Each of these documents loads. Its fault waits for the operation that
 // reaches it: a route that recognition completes, a ranking pattern that
 // specialization selects, or a read, conversion or output item that a parse
-// demands (docs/engine.md, "Errors").
+// demands (docs/engine.md, "Load and specialization").
 for (const [source, input, message, line, column] of [
   ["%rule r ^A ^B", [{ A: true }, { B: true }], /^a route has more than one primary$/, 2, 1],
   ["%rule r (^A | B)", [{ B: true }], /^each route must have one primary or every route must have none$/, 2, 1],
@@ -252,7 +252,7 @@ for (const [source, input, message, line, column] of [
 }
 
 // A conditional evaluates only the branch that its test selects, so the
-// other branch needs no compatible type (docs/engine.md, "Types").
+// other branch needs no compatible type (docs/engine.md, "Operators and truth").
 test("a conditional checks only its selected branch", () => {
   const source = '%const $K (1 = 1 ? "a" | 2)\n%rule r A %conditions $K = "a"';
   assert.ok(read(source));
@@ -456,7 +456,7 @@ const writtenOperands = [name, types, boundary];
 const steps = [shape, delimiter, ...writtenOperands, depth];
 // A constant that no parse reads stays dormant, and a zero-width error
 // production and a cover conflict fail where a parse reaches them. So none
-// of these decides the load (docs/engine.md, "Errors"). A read of one
+// of these decides the load (docs/engine.md, "Load and specialization"). A read of one
 // document does not stitch, so the stitching fault waits for the pipeline.
 const waiting = new Set([delimiter, types, ...native]);
 
@@ -783,7 +783,7 @@ for (const [head, first, after, capture, line, anchor, input] of [
 }
 
 // A bag applies its guards and splats in order, and a valued entry waits
-// until a reader forces it (docs/engine.md, "Bags").
+// until a reader forces it (docs/notation.md, "Bags").
 test("a bag applies its entries in order and forces a payload where it is read", () => {
   const head = '%rule text → {k: "x" + 1, (¬$b)? *$c.flags}';
   const source = head + "\n | [$b:B]\n | $c:C\n%emit";
@@ -821,7 +821,7 @@ for (const expr of [
 }
 
 // A comparison checks the operands that it gets. A predicate on an empty
-// list calls nothing, so it compares nothing (docs/engine.md, "Types").
+// list calls nothing, so it compares nothing (docs/engine.md, "Operators and truth").
 for (const [expr, anchor, empty] of [
   ['[1].all($x ↦ $x = "a")', " = "],
   ['[].all($x ↦ $x = [1])', " = ", '[[2]].all($x ↦ $x = [1])'],

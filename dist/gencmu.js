@@ -834,9 +834,9 @@
   /**
    * The condition of the bridge that stands for a closed part whose early
    * evaluation failed: the recognizer raises that failure where the condition
-   * reaches the part, as a short circuit asks (docs/engine.md, "Static
-   * evaluation"). Its argument names the part. It stands only in a document
-   * of the bridge.
+   * reaches the part, as a short circuit asks (docs/engine.md, "Load and
+   * specialization"). Its argument names the part. It stands only in a
+   * document of the bridge.
    */
   const NATIVE_FAILS = "native50:fails";
 
@@ -933,7 +933,7 @@
 
   /**
    * @internal The installation check of the tags of a completed item of the
-   * format 50 bridge (docs/engine.md, "Engine memberships"): its receiver
+   * format 50 bridge (docs/engine.md, "Engine-tag provenance"): its receiver
    * gives the tags, and its first argument the tags with evidence, the keys
    * that come from a node or an input token. An engine membership of the
    * tags without evidence adds the private fact of its second argument, a
@@ -8326,7 +8326,7 @@
         }
       }
       // A format 50 clause that no unit admits runs nowhere (docs/engine.md,
-      // "Shared clauses"), which the audit notes.
+      // "3.6 Clauses"), which the audit notes.
       if (!applies && !bridgeBuild()) return `a condition of ${rule.name} applies to no production`;
     }
     return null;
@@ -11464,6 +11464,13 @@
      */
     constructor(stageName, documents, unicode) {
       erasurePatternUses.set(this,[]);
+      // The failure of each format 50 constant whose value failed for the
+      // invocation, which a closed read of the constant raises
+      // (withConstantFailures).
+      // A version that reads such a constant fails the same way, and the
+      // build adds it here.
+      /** @type {Map<string, Error> | null} */
+      this.constantFailures50 = constantFailures ? new Map(constantFailures) : null;
       try {
         this.stageName = stageName;
         this.unicode = unicode;
@@ -11602,15 +11609,15 @@
         }
         this.boundaries = boundaryReachability(this);
         for (const {atom,alternative} of this.boundaries.atoms) for (const target of atom.args) {
-          // A rule target needs a declaration of the rule (docs/engine.md,
-          // "Neighbor tests").
+          // A rule target needs a declaration of the rule (docs/engine.md, "4.2
+          // Boundary obligations").
           if (bridgeBuild() && target.rule && !this.rules.has(target.rule)) {
             const at = boundaryLocations.get(target)?.at ?? (alternative.at?.line !== undefined ? [alternative.at.line, alternative.at.column] : undefined);
             throw new GencmuError("grammar",`${target.rule} is not a rule of stage ${this.stageName}`,
               {document:alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
           }
           // In format 50 an unreachable target has no neighbor, so its test is
-          // false, and the audit notes it (docs/engine.md, "Neighbor tests").
+          // false, and the audit notes it (docs/engine.md, "4.2 Boundary obligations").
           if (!bridgeBuild() && !(target.rule ? this.boundaries.all.rules.has(target.rule) : this.boundaries.all.terminals.has(target.terminal))) {
             const location = boundaryLocations.get(target);
             const at = location?.at;
@@ -11962,7 +11969,23 @@
         version.type = type;
         const lookup = (/** @type {string} */ name) => name === version.name && version.op === "redefine"
           ? version.previous : this.finalConstants.get(name);
-        version.result = this.evaluateClosed(version.path, version.value, version.at, name => lookup(name).result, type);
+        // A read of a format 50 constant whose value failed reads its final
+        // version (stage.js, constantLiterals).
+        const failures = this.constantFailures50;
+        const read = (/** @type {string} */ name) => {
+          const found = lookup(name);
+          if (failures?.has(name) && found === this.finalConstants.get(name)) throw failures.get(name);
+          return found.result;
+        };
+        try {
+          version.result = this.evaluateClosed(version.path, version.value, version.at, read, type);
+        } catch (error) {
+          if (!failures || this.failedConstant50(error) === null) throw error;
+          // The value reads a constant whose value failed, so a read of this
+          // version raises the same failure where recognition reaches it.
+          if (this.finalConstants.get(version.name) === version) failures.set(version.name, /** @type {Error} */ (error));
+          version.result = this.evaluateClosed(version.path, version.value, version.at, name => lookup(name).result, type);
+        }
       }
       for (const [name, version] of this.finalConstants) {
         this.constants.set(name, { value: version.result, type: version.type, document: version.path });
@@ -11984,6 +12007,55 @@
     }
 
     /**
+     * The value of a constant for a closed read. A format 50 constant whose
+     * value failed for the invocation raises that failure.
+     * @param {string} name
+     * @returns {TermValue}
+     */
+    constantValue50(name) {
+      const failure = this.constantFailures50?.get(name);
+      if (failure) throw failure;
+      return /** @type {StageConstant} */ (this.constants.get(name)).value;
+    }
+
+    /**
+     * The name of the format 50 constant whose failure an error is, or null.
+     * A read of such a constant fails where recognition reaches the read, not
+     * where the build or a check reads it (docs/engine.md, "Load and specialization").
+     * @param {unknown} error
+     * @returns {string | null}
+     */
+    failedConstant50(error) {
+      for (const [name, failure] of this.constantFailures50 ?? []) if (failure === error) return name;
+      return null;
+    }
+
+    /**
+     * A test that raises the failure of a constant where it runs on a token
+     * (earley.js, symbolTestHolds). The stage names the failure by the
+     * constant (stage.js, grammarFor).
+     * @param {string} name
+     * @returns {SymbolTest}
+     */
+    failingTest50(name) {
+      return /** @type {any} */ ({ op: "tags", positive: new Set(), negative: new Set(), written: `<$${name}>`, refuse50: refuseFact(`$${name}`) });
+    }
+
+    /**
+     * Runs a build check of a closed value. A check whose value reads a
+     * format 50 constant that failed for the invocation does not run, since
+     * the read raises the failure where recognition reaches it.
+     * @param {() => void} check
+     */
+    checkReached50(check) {
+      try {
+        check();
+      } catch (error) {
+        if (this.failedConstant50(error) === null) throw error;
+      }
+    }
+
+    /**
      * The value of a closed term, with the constants' values now (engine §2,
      * §10). A joined empty delimiter errors at the definition. A direct
      * constant delimiter errors at its reference.
@@ -11994,10 +12066,10 @@
      * @param {TermType} [expected]
      * @returns {TermValue}
      */
-    evaluateClosed(path, term, item, lookup = (name) => /** @type {StageConstant} */ (this.constants.get(name)).value, expected = undefined) {
+    evaluateClosed(path, term, item, lookup = (name) => this.constantValue50(name), expected = undefined) {
       // A constant of format 50 whose value failed for the invocation raises
       // that failure where the build reads it (withConstantFailures).
-      if ("const" in term && constantFailures?.has(term.const)) throw constantFailures.get(term.const);
+      if ("const" in term && this.constantFailures50?.has(term.const)) throw this.constantFailures50.get(term.const);
       const checkDepth = () => {
         const problem = patternDepthProblem(term,lookup);
         if (problem) throw this.documentError(path,problem.at ?? item,"a resolved pattern is nested more than 256 deep");
@@ -12090,7 +12162,9 @@
       for (const part of valueParts(node)) {
         if ((part.node.op === "≅" || part.node.op === "≇") && typeof part.node.right?.capture === "string" && constituentComparisons([node.tags,node.conditions,...(node.alternatives ?? []).map((/** @type {any} */ alternative)=>alternative.tags)]).length) this.treeComparisons = true;
         if (part.pattern && !hasUnresolved(part.node)) {
-        patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern"));
+          // A pattern that reads a format 50 constant whose value failed stays
+          // a read, which raises the failure where recognition reaches it.
+          this.checkReached50(() => patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern")));
         }
       }
       /** @param {any} source @returns {any} */
@@ -12145,11 +12219,13 @@
     /** @param {any} root @param {string} path @param {[number,number]} at @param {boolean} [computed] */
     checkValueUses(root, path, at, computed = false) {
       for (const {node:part,pattern} of valueParts(root)) {
-        if (pattern || part.pattern) this.checkPatternUses(part,path,at);
-        if (part.range) this.checkRangeUses(part.range,path,at);
+        if (pattern || part.pattern) this.checkReached50(() => this.checkPatternUses(part,path,at));
+        if (part.range) this.checkReached50(() => this.checkRangeUses(part.range,path,at));
         if (part.method === "split" && (computed ? !openPart(part.args[0]) : "string" in part.args[0] || "const" in part.args[0])) {
-          const delimiter = /** @type {{string:string}} */ (this.evaluateClosed(path,part.args[0],at));
-          if (delimiter.string === "") throw this.faultError(path,part.args[0],at,"split has an empty delimiter");
+          this.checkReached50(() => {
+            const delimiter = /** @type {{string:string}} */ (this.evaluateClosed(path,part.args[0],at));
+            if (delimiter.string === "") throw this.faultError(path,part.args[0],at,"split has an empty delimiter");
+          });
         }
       }
     }
@@ -12275,6 +12351,45 @@
     }
 
     /**
+     * The value of a closed term of a test, or the name of the format 50
+     * constant whose failure the read raises.
+     * @param {string} path
+     * @param {Term} term
+     * @param {ErrorLocation} at
+     * @returns {any}
+     */
+    closedOrFailing50(path, term, at) {
+      try {
+        return this.evaluateClosed(path, term, [at.line ?? 0, at.column ?? 0]);
+      } catch (error) {
+        const failed = this.failedConstant50(error);
+        if (failed === null) throw error;
+        return { failed };
+      }
+    }
+
+    /**
+     * A test whose value reads a format 50 constant that failed for the
+     * invocation: it raises the failure where it runs on a token, after the
+     * test that it wraps, if any.
+     * @param {{test: TestOp, value?: Term, requirements?: import("./types.js").Requirement[], expr?:Expr}} test
+     * @param {string} name
+     * @param {string} path
+     * @param {ErrorLocation} at
+     * @returns {SymbolTest}
+     */
+    symbolTestFailing50(test, name, path, at) {
+      /** @type {any} */
+      let found = this.failingTest50(name);
+      if (test.expr && "test" in test.expr) {
+        const inner = this.symbolTest(test.expr, path, at);
+        found = { ...found, inner, written: inner.written + found.written };
+      }
+      this.tests.set(test, found);
+      return found;
+    }
+
+    /**
      * A test of a body with its value, from the constants' final values
      * (engine §2, §4).
      * @param {{test: TestOp, value?: Term, requirements?: import("./types.js").Requirement[], expr?:Expr}} test
@@ -12289,7 +12404,8 @@
           const positive = new Set();
           const negative = new Set();
           for (const requirement of /** @type {import("./types.js").Requirement[]} */ (test.requirements)) {
-            const value = this.evaluateClosed(path, requirement.value, [at.line ?? 0, at.column ?? 0]);
+            const value = this.closedOrFailing50(path, requirement.value, at);
+            if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
             for (const name of /** @type {{set: TagSet}} */ (value).set) (requirement.negated ? negative : positive).add(name);
           }
           // A requirement of the format 50 bridge that refuses makes the test
@@ -12304,7 +12420,8 @@
           const ruleFault = [...negative].find(name => name.startsWith("native50:rulefault:"));
           if (ruleFault !== undefined) /** @type {any} */ (found).ruleFault50 = ruleFault;
         } else {
-          const value = /** @type {{string: string}} */ (this.evaluateClosed(path, /** @type {Term} */ (test.value), [at.line ?? 0, at.column ?? 0]));
+          const value = this.closedOrFailing50(path, /** @type {Term} */ (test.value), at);
+          if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
           found = { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
           // A value test of the format 50 bridge on a rule names its read.
           const read = VALUE_TEST_READS.get(test);
@@ -13533,13 +13650,30 @@
       if ("ref" in expr) return [[{ symbol: { name: expr.ref, terminal: isTerminalName(expr.ref) } }]];
       // A range or a property is a terminal whose name is its written form,
       // and which matches by its characters rather than by a tag (engine §4).
+      // A literal or range that reads a format 50 constant whose value failed
+      // for the invocation reads any token, and raises the failure there.
+      /** @param {() => any} read */
+      const closed = read => {
+        try {
+          return read();
+        } catch (error) {
+          const failed = this.grammar.failedConstant50(error);
+          if (failed === null) throw error;
+          return { failed };
+        }
+      };
+      /** @param {string} name */
+      const failing = name => [[{ symbol: { name: "_", terminal: true, wildcard: /** @type {true} */ (true), test: this.grammar.failingTest50(name) } }]];
       if ("literal" in expr) {
-        const value = /** @type {{string: string}} */ (this.grammar.evaluateClosed(where.rule.document, expr.literal, [where.rule.at.line ?? 0, where.rule.at.column ?? 0]));
+        const value = /** @type {any} */ (closed(() => this.grammar.evaluateClosed(where.rule.document, expr.literal, [where.rule.at.line ?? 0, where.rule.at.column ?? 0])));
+        if (value.failed !== undefined) return failing(value.failed);
         return [[{ symbol: { name: stringName(value.string, this.grammar.unicode), terminal: true, literal: value.string } }]];
       }
       if ("wildcard" in expr) return [[{ symbol: { name: "_", terminal: true, wildcard: true } }]];
       if ("range" in expr) {
-        const values = expr.range.map(end => this.grammar.evaluateClosed(where.rule.document, end, [where.rule.at.line ?? 0, where.rule.at.column ?? 0]));
+        const read = /** @type {any} */ (closed(() => expr.range.map(end => this.grammar.evaluateClosed(where.rule.document, end, [where.rule.at.line ?? 0, where.rule.at.column ?? 0]))));
+        if (read.failed !== undefined) return failing(read.failed);
+        const values = /** @type {TermValue[]} */ (read);
         const strings = values.map(value => /** @type {{string: string}} */ (value).string);
         const characters = { from: /** @type {number} */ (strings[0].codePointAt(0)), to: /** @type {number} */ (strings[1].codePointAt(0)) };
         const name = strings.map(value => stringName(value, this.grammar.unicode)).join("..");
@@ -13565,7 +13699,7 @@
         sequences = extendAll(sequences, this.expand(item, where));
         // A capturing optional doubles the routes of its body. A body of
         // format 50 with more routes than the limit refuses where it lowers,
-        // so that its work stays finite (docs/engine.md, "Limits").
+        // so that its work stays finite (docs/engine.md, "Load and specialization").
         if (sequences.length > ROUTE_LIMIT50 && BODY_MARKS50.has(where.alternative.expr)) {
           const at = where.alternative.at;
           throw refusal(this.grammar.documentError(where.alternative.document, [at?.line ?? 0, at?.column ?? 0],
@@ -13925,7 +14059,7 @@
   /**
    * Builds the grammar that a format 50 stage stitches at load, whose
    * configured ranking patterns specialization checks on their actual values
-   * (docs/engine.md, "Specialization").
+   * (docs/engine.md, "Load and specialization").
    * @template T
    * @param {() => T} build
    * @returns {T}
@@ -16434,8 +16568,7 @@
     constituent() {
       if (this.tagSet !== null) return this.tagSet;
       // A tag term cannot read `$`'s own tags (engine §9). A format 50 term
-      // that reaches its own bag fails at that read (docs/engine.md, "Reached
-      // errors").
+      // that reaches its own bag fails at that read (docs/engine.md, "Load and specialization").
       if (this.termDepth > 0 && /** @type {any} */ (this.context.lowered).failures50 !== undefined) {
         throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
       }
@@ -17392,6 +17525,13 @@
         const left=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(/** @type {{capture:string}} */ (comparison.left).capture) : captured.treeIdentity;
         const right=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(comparison.right.capture) : scope.capture(comparison.right.capture).treeIdentity;
         return (left === right) === (comparison.op === "≅");
+      }
+      // A pattern that reads a format 50 constant whose value failed stays a
+      // read of the constant, which raises the failure here (grammar.js,
+      // resolvePatterns).
+      if (!("pattern" in comparison.right)) {
+        evaluate(context, /** @type {any} */ (comparison.right), scope);
+        throw new GencmuError("grammar", "a tree comparison needs a pattern");
       }
       const pattern = /** @type {{pattern:any}} */ (comparison.right).pattern;
       const match = (/** @type {any} */ tags) => {
@@ -19909,9 +20049,9 @@
     validateRoutes50(parts.length === 1 ? parts[0] : { seq: parts }, fail);
   }
 
-  // The compound operands that a label can bind (docs/engine.md, "Body and directive validation"): a group of
-  // a sequence, a choice, a ranked choice or an ordered subset, an optional
-  // and a repetition that is not a chain.
+  // The compound operands that a label can bind (docs/engine.md, "Body and
+  // directive validation"): a group of a sequence, a choice, a ranked choice or
+  // an ordered subset, an optional and a repetition that is not a chain.
   const COMPOUND50 = new Set(["sequence", "choice", "ranked", "subset", "optional", "elidable", "repeat"]);
 
   /**
@@ -20680,7 +20820,7 @@
       return unknown ? undefined : !result;
     }
     // A set operation reads both operands, also where one is empty, and the
-    // decision reads no constant (docs/engine.md, "Shared clauses").
+    // decision reads no constant (docs/engine.md, "3.6 Clauses").
     for (const [key, child, childSlot] of operandFields50(root, slot)) {
       if (key !== "guard") yield walk(child, false, childSlot);
     }
@@ -21087,7 +21227,7 @@
   }
 
   // The rules of the walk that the language no longer has: a conditional
-  // evaluates only its selected branch (docs/engine.md, "Types").
+  // evaluates only its selected branch (docs/engine.md, "Operators and truth").
   const LIFTED_TYPE_RULES = /^(a conditional requires compatible branch types|the binder \$\S+ of an empty list needs one element type)$/;
 
   /**
@@ -21147,10 +21287,10 @@
   function validateClosedTypes(root, fail, { closed = false, slots = new Map(), truth = false, forwarding = false,
     message = false, nodeTerm = false, hiddenKeys = new Set(), hiddenStrings = new Set(), boundary, whole = "node",
     slot = "expression", faults = undefined, constantType = undefined } = {}) {
-    // The operation that reaches a value checks its type (docs/engine.md,
-    // "Reached errors"), so a fault of a type does nothing at load. The walk
-    // keeps the written checks. The bridge collects the faults whose types
-    // the walk knows, to raise each where recognition reaches it.
+    // The operation that reaches a value checks its type (docs/engine.md, "Load
+    // and specialization"), so a fault of a type does nothing at load. The walk
+    // keeps the written checks. The bridge collects the faults whose types the
+    // walk knows, to raise each where recognition reaches it.
     /** @param {any} node @param {string} description */
     const typed = (node, description) => {
       if (faults && !faults.has(node) && !LIFTED_TYPE_RULES.test(description)) faults.set(node, description);
@@ -21331,7 +21471,7 @@
       const mapped = maps.get(node);
       const receiver = type(node.receiver) ?? elementOf(type(mapped));
       if (node.property && invalid(receiver, bagTypes)) typed(node, "a property read needs a node or bag");
-      // The value and the image of a node are strings (docs/engine.md, "Types").
+      // The value and the image of a node are strings (docs/engine.md, "Operators and truth").
       if ((node.property === "value" || node.property === "image") && receiver === "node") remember(node, "string");
       const signature = methodTypes.get(node.method);
       if (signature) {
@@ -21359,8 +21499,11 @@
         if (node.else && result === incompatible) {
           typed(node, "a conditional requires compatible branch types");
         }
+        // A conditional evaluates only its selected branch, and its result
+        // has the type of that branch's value (docs/engine.md, "Operators
+        // and truth"). Branches of unlike types leave the type open.
         if (!node.else) remember(node, "truth");
-        else remember(node, result);
+        else if (result !== incompatible) remember(node, result);
       }
       const group = node.union ?? node.intersection ?? node.difference;
       if (group && node.at) {
@@ -21831,12 +21974,12 @@
   }
 
   // ---- format50/audit.js
-  // The notes that the audit gives a stage of format 50 (docs/engine.md,
-  // "Audit"). Each note names a form that the language accepts but that
-  // can be a mistake: a class reference with no written supplying key in
-  // the stage, a neighbor target that no body reaches, and a shared clause
-  // that no unit of its rule admits. A note changes no parse, ranking,
-  // diagnostic or output.
+  // The notes that the audit gives a stage of format 50 (docs/notation.md,
+  // "Errors before recognition"). Each note names a form that the language
+  // accepts but that can be a mistake: a class reference with no written
+  // supplying key in the stage, a neighbor target that no body reaches, and
+  // a shared clause that no unit of its rule admits. A note changes no
+  // parse, ranking, diagnostic or output.
 
 
 
@@ -21984,8 +22127,8 @@
 
   /**
    * A note for each shared clause of a rule that no unit of the rule admits:
-   * one alternative with one option of each ranked choice (docs/engine.md,
-   * "Shared clauses"). Such a clause runs nowhere.
+   * one alternative with one option of each ranked choice (docs/engine.md, "3.6
+   * Clauses"). Such a clause runs nowhere.
    * @param {any} stage
    * @returns {AuditNote50[]}
    */
@@ -30056,7 +30199,7 @@
       if (this.done) return this.payload;
       if (depth >= DEPTH) throw new TooDeep(this);
       // A value that its own computation reads is a term that reads the bag
-      // that it builds (docs/engine.md, "Reached errors").
+      // that it builds (docs/engine.md, "Load and specialization").
       if (this.computing) throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
       this.computing = true;
       depth++;
@@ -30290,7 +30433,7 @@
 
     /**
      * Whether the entry that wins a key has evidence for an engine membership
-     * (docs/engine.md, "Engine memberships"). An entry with no written place
+     * (docs/engine.md, "Engine-tag provenance"). An entry with no written place
      * comes from an input token or a node, whose memberships the engine
      * checked. A written place has evidence only where it says so. A copy and
      * a splat keep the evidence of their source. An absent key needs none.
@@ -30620,10 +30763,10 @@
   }
 
   /**
-   * Whether an expression is a set of patterns with at least one operator,
-   * such as `#A ∖ ∅` or `#⁅ a b ⁆ ∪ $P` (docs/notation.md, "Pattern forms and binding"). An operand can be a
-   * constant, but one operand at least is a written pattern, so that a set
-   * of key-set constants stays a key set.
+   * Whether an expression is a set of patterns with at least one operator, such
+   * as `#A ∖ ∅` or `#⁅ a b ⁆ ∪ $P` (docs/notation.md, "Pattern forms and
+   * binding"). An operand can be a constant, but one operand at least is a
+   * written pattern, so that a set of key-set constants stays a key set.
    * @param {any} node
    */
   function isPatternSet(node, nested = false) {
@@ -30652,7 +30795,7 @@
       this.inputs = () => new Bag();
       /** Whether the evaluator runs a message, which reads no query. */
       this.message = false;
-      /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Specialization"). */
+      /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Load and specialization"). */
       this.deciding = false;
     }
 
@@ -30755,7 +30898,7 @@
       } finally {
         this.applying.pop();
       }
-      // A call returns one value that is not a function (docs/engine.md, "Types").
+      // A call returns one value that is not a function (docs/engine.md, "Operators and truth").
       if (result instanceof Fn) this.fail("a function cannot return a function", node, fn.scope);
       return result;
     }
@@ -30779,7 +30922,7 @@
      * @returns {any}
      */
     truth(node, scope) {
-      // A pattern has no truth value (docs/engine.md, "Types"), and its
+      // A pattern has no truth value (docs/engine.md, "Operators and truth"), and its
       // written form says so before any evaluation.
       if (node.pattern !== undefined || isPatternSet(node)) this.fail("this operand does not have a truth value", node, scope);
       return this.toTruth(this.evaluate(node, scope, true), node, scope);
@@ -30799,7 +30942,7 @@
       if (value instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", value.node, value.scope);
       if (value === undefined) return false;
       // A string, a number, a pattern and a function have no truth value
-      // (docs/engine.md, "Types").
+      // (docs/engine.md, "Operators and truth").
       return this.fail("this operand does not have a truth value", node, scope);
     }
 
@@ -30817,7 +30960,7 @@
       } catch (error) {
         // A fault that a bag or a value raises has no place of its own. The
         // innermost read that reaches it is the reader, whose place it takes
-        // (docs/engine.md, "Reached errors").
+        // (docs/engine.md, "Load and specialization").
         const at = node.at ?? this.ownerAt;
         if (error instanceof GencmuError && error.kind === "grammar" && error.where?.line === undefined && at) {
           const placed = error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
@@ -30889,18 +31032,16 @@
       // no query, neighbor, restoration, verbatim text or classification.
       if (this.deciding && node.method !== undefined && FEATURE_FORBIDDEN.has(node.method)) this.fail(`a %features condition cannot use .${node.method}`, node, scope);
       if (this.deciding && (node.op === "≅" || node.op === "≇")) this.fail(`a %features condition cannot compare with ${node.op}`, node, scope);
-      // A message reads no query and claims no verbatim text (docs/engine.md,
-      // "Messages").
+      // A message reads no query and claims no verbatim text (docs/notation.md,
+      // "Errors and warnings").
       if (this.message && node.method === "parse") this.fail("a message cannot read a query", node, scope);
       if (this.message && node.method === "verbatim-text") this.fail("a message cannot claim verbatim text", node, scope);
       // A query runs on the chosen derivation, through the recognizer.
       if (node.method !== undefined && QUERIES.has(node.method)) {
         if (!this.stage.lateQuery) throw lateRefusal(`.${node.method} cannot run here`, node.at, scope?.document);
         // A query has the receiver of its kind: .error-free a forest, .parse
-        // a span or a node, and a neighbor test a node (docs/engine.md,
-        // "Types").
-        // A part or suffix query needs an ordinary span (docs/engine.md,
-        // "Queries").
+        // a span or a node, and a neighbor test a node (docs/engine.md, "Operators and truth").
+        // A part or suffix query needs an ordinary span (docs/engine.md, "3.10 Query helpers").
         const shape = node.method === "parse" ? methodShapeProblem("parse", node.receiver, node.args) : null;
         if (shape === "suffix parse requires an ordinary span, not a restored span") this.fail(shape, node, scope);
         if (node.receiver) {
@@ -31012,8 +31153,7 @@
         const written = entry.guard ? () => this.owned(entry.at, () => this.truth(entry.guard, scope)) : null;
         const guard = gates && written ? () => gates() && written() : gates ?? written;
         // The written place of the entry, which a diagnostic names. A written
-        // entry gives no evidence to an engine membership (docs/engine.md,
-        // "Engine memberships").
+        // entry gives no evidence to an engine membership (docs/engine.md, "Engine-tag provenance").
         const site = { document: scope?.document, at: entry.at, kind: entry.kind, value: entry.value, constant: scope?.constant ?? null };
         switch (entry.kind) {
           case "bare":
@@ -31040,7 +31180,7 @@
 
     /**
      * The payload of a written entry, which the store checks when a reader
-     * forces it (docs/engine.md, "Stored values"): a string, a number up to
+     * forces it (docs/engine.md, "Load and specialization"): a string, a number up to
      * 255, a bag, or a list of these with one common type. A nested bag
      * checked its own entries at their own stores.
      * @param {any} node
@@ -31052,8 +31192,7 @@
       const value = this.evaluate(node, scope);
       const fault = storeFault(value);
       if (!fault) return value;
-      // A function keeps the diagnostic of the written check (docs/engine.md,
-      // "Types").
+      // A function keeps the diagnostic of the written check (docs/engine.md, "Operators and truth").
       const error = fault === "number" ? evaluationError(`the stored number ${key} can pass 255`, (writer ?? node)?.at ?? this.ownerAt, scope?.document)
         : evaluationError(value instanceof Fn ? "a key cannot store a function" : "a key needs a stored value", node?.at ?? this.ownerAt, scope?.document);
       STORE_FAULTS.add(error);
@@ -31073,7 +31212,7 @@
     }
 
     /**
-     * A list whose elements have one common type (docs/engine.md, "Types").
+     * A list whose elements have one common type (docs/engine.md, "Operators and truth").
      * @param {any[]} list
      * @param {any} node
      * @param {any} scope
@@ -31131,7 +31270,7 @@
       // derivation, through the recognizer, which compares their trees.
       if (node.op === "≅" || node.op === "≇") {
         // A captured operand is read first, so an absent one fails at the
-        // read before any comparison (docs/engine.md, "Errors").
+        // read before any comparison (docs/engine.md, "Load and specialization").
         if (node.left.capture !== undefined) this.capture(node.left, scope, false);
         // No node is like the empty set of patterns.
         if (node.right.emptySet) return node.op === "≇";
@@ -31147,7 +31286,7 @@
       /** @type {any} */
       const right = this.evaluate(node.right, scope);
       // Each comparison checks the types of its concrete operands before it
-      // gives an answer (docs/engine.md, "Types").
+      // gives an answer (docs/engine.md, "Operators and truth").
       const fault = concreteFault(node.op, left, right);
       if (fault) this.fail(fault, node, scope);
       switch (node.op) {
@@ -31180,7 +31319,7 @@
 
     /**
      * A key view of a bag: its keys of a class, bare, each with the evidence
-     * of its entry (docs/engine.md, "Engine memberships").
+     * of its entry (docs/engine.md, "Engine-tag provenance").
      * @param {Bag} bag
      * @param {(key: string) => boolean} keep
      */
@@ -31208,7 +31347,7 @@
     /**
      * The difference of two key sets, or of a list and the items to remove:
      * a list of them, or one item. Where both fit, the right operand is a
-     * list of items (docs/engine.md, "Types").
+     * list of items (docs/engine.md, "Operators and truth").
      * @param {any} node
      * @param {any} scope
      * @returns {any}
@@ -31247,8 +31386,8 @@
       const entry = bag.entry(key);
       if (entry === null) return false;
       if (entry === BARE) return true;
-      // The two strings of a node need strings (docs/engine.md, "Node
-      // strings"). A bag that is data can hold anything there.
+      // The two strings of a node need strings (docs/engine.md, "5. Values,
+      // images and text"). A bag that is data can hold anything there.
       const nodeString = receiver instanceof Occurrence && (key === "value" || key === "image");
       const payload = nodeString ? forceNodeString(bag, key, entry) : entry.deferred.force();
       if (nodeString && typeof payload !== "string") throw nodeStringError(bag, key);
@@ -31296,7 +31435,7 @@
         }
       }
       if (receiver instanceof Span) {
-        // A span has only the methods of a span (docs/engine.md, "Types").
+        // A span has only the methods of a span (docs/engine.md, "Operators and truth").
         if (!SPAN_METHODS50.has(name)) this.fail("a method has the wrong receiver or arguments", node, scope);
         return this.spanMethod(receiver, node, scope);
       }
@@ -31345,7 +31484,7 @@
       }
       if (typeof receiver === "number" && name === "at-most") return Math.min(receiver, Number(args[0].integer));
       // A receiver of the wrong type has the diagnostic of the written check
-      // (docs/engine.md, "Types").
+      // (docs/engine.md, "Operators and truth").
       return this.fail("a method has the wrong receiver or arguments", node, scope);
     }
 
@@ -31648,9 +31787,9 @@
   }
 
   /**
-   * The fault of a value that an entry stores (docs/engine.md, "Stored
-   * values"): "number" for a number past 255, "type" for a value that no
-   * store holds, or null. A list needs one common type of its items.
+   * The fault of a value that an entry stores (docs/engine.md, "Load and
+   * specialization"): "number" for a number past 255, "type" for a value that
+   * no store holds, or null. A list needs one common type of its items.
    * @param {any} value
    * @returns {"number" | "type" | null}
    */
@@ -31680,7 +31819,7 @@
    * Forces the payload of one of the two strings of a node. A payload that no
    * store can hold, such as a truth or a large number, is not a string
    * either, so it fails as a node string at the writer that wins the key
-   * (docs/engine.md, "Node strings").
+   * (docs/engine.md, "5. Values, images and text").
    * @param {Bag} bag the bag of the node
    * @param {string} key "value" or "image"
    * @param {any} entry the winning entry of the key
@@ -31700,7 +31839,7 @@
 
   /**
    * The error of a node string that is not a string, at the writer that
-   * wins it (docs/engine.md, "Node strings"). A splat in the node's own term
+   * wins it (docs/engine.md, "5. Values, images and text"). A splat in the node's own term
    * names itself.
    * @param {Bag} bag the bag of the node
    * @param {string} key "value" or "image"
@@ -31716,7 +31855,7 @@
   }
 
   /**
-   * The concrete type of a value (docs/engine.md, "Types"): the name of its
+   * The concrete type of a value (docs/engine.md, "Operators and truth"): the name of its
    * kind, or a list with the common type of its items. The items of an empty
    * list have no type yet, which fits any type. A bag whose entries have no
    * value is a key set, which also fits a bag. A list whose items have no
@@ -31784,7 +31923,7 @@
 
   /**
    * The fault of a comparison or a sum on its concrete operands, or
-   * undefined where they fit its signature (docs/engine.md, "Types").
+   * undefined where they fit its signature (docs/engine.md, "Operators and truth").
    * @param {string} op
    * @param {any} left
    * @param {any} right
@@ -31860,13 +31999,12 @@
   const INSTALLED = new Set(["rule", "splice", "compound", "projection", "insertion"]);
 
   /**
-   * Checks the installation of a node's bag (docs/engine.md, "Engine
-   * memberships"). An engine membership is bare, and its winning entry has
-   * evidence: it comes from an input token or a node, through copies,
-   * splats, key views and selections. A literal, a permission set and a
-   * classifier result give none. The two strings of a node are not bare.
-   * The check reads only the entries of these keys, so other payloads stay
-   * dormant.
+   * Checks the installation of a node's bag (docs/engine.md, "Engine-tag
+   * provenance"). An engine membership is bare, and its winning entry has
+   * evidence: it comes from an input token or a node, through copies, splats,
+   * key views and selections. A literal, a permission set and a classifier
+   * result give none. The two strings of a node are not bare. The check reads
+   * only the entries of these keys, so other payloads stay dormant.
    * @param {Bag} bag
    */
   function checkInstallation(bag) {
@@ -31927,13 +32065,13 @@
     /**
      * The bag of the node. A node that the grammar builds installs its bag
      * here, which checks its engine memberships and its two strings before
-     * any reader sees its keys (docs/engine.md, "Engine memberships").
+     * any reader sees its keys (docs/engine.md, "Engine-tag provenance").
      * @returns {Bag}
      */
     bag() {
       if (this.bagCache === null) {
         // A term that reaches the bag that it builds fails there
-        // (docs/engine.md, "Reached errors").
+        // (docs/engine.md, "Load and specialization").
         if (this.computing) throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
         this.computing = true;
         try {
@@ -33280,9 +33418,10 @@
         if (entry.gates.length && this.entryReadsKeys(entry, hidden)) this.fail("gate an entry of a bag", entry.at);
         // The guard is lowered only for an entry that changes the tags. A
         // guard that the bridge decides adds no test, as the recognizer has
-        // no constant truth.
+        // no constant truth. A part runs only where its guard holds, so a
+        // part whose lowering fails raises the failure there (loweredPart).
         /** @param {any} part */
-        const guarded = part => entry.guard ? guardedPart(this.owned(entry.at, () => this.truth(entry.guard)), part, { emptySet: true }) : part;
+        const guarded = part => entry.guard ? guardedPart(this.loweredPart(() => this.owned(entry.at, () => this.truth(entry.guard)), "condition"), part, { emptySet: true }) : part;
         switch (entry.kind) {
           case "bare":
             if (isVisibleKey(entry.key)) tags = union(tags, guarded({ tag: entry.key }));
@@ -33291,13 +33430,21 @@
           case "write": {
             const visible = entry.keys.filter(isVisibleKey).map((/** @type {string} */ key) => ({ tag: key }));
             if (visible.length) tags = union(tags, guarded(visible.length === 1 ? visible[0] : { union: visible }));
-            for (const key of entry.keys) if (hidden(key)) tags = splat(guarded(this.hiddenWrite(key, entry.value, entry.guard, entry.at)));
+            for (const key of entry.keys) if (hidden(key)) tags = splat(guarded(this.loweredPart(() => this.hiddenWrite(key, entry.value, entry.guard, entry.at))));
             break;
           }
           case "copy": {
             if (!isVisibleKey(entry.key) && !hidden(entry.key)) break;
-            this.checkTypes(entry);
-            const source = this.tagsOf(entry.source, entry.at);
+            const source = this.loweredPart(() => {
+              this.checkTypes(entry);
+              return this.tagsOf(entry.source, entry.at);
+            });
+            // A source that fails gives the fact of its failure, which no
+            // selection of a key may drop.
+            if (typeof source.tag === "string" && source.tag.startsWith(refuseFact(""))) {
+              tags = union(tags, guarded(source));
+              break;
+            }
             // A copy from a source without the key writes nothing, so the
             // earlier tags of the key stay.
             if (isVisibleKey(entry.key)) tags = union(tags, guarded({ intersection: [source, { tag: entry.key }] }));
@@ -33305,8 +33452,10 @@
             break;
           }
           case "splat":
-            this.checkTypes(entry);
-            tags = splat(guarded(this.splatTags(entry.value, entry.at, hidden)));
+            tags = splat(guarded(this.loweredPart(() => {
+              this.checkTypes(entry);
+              return this.splatTags(entry.value, entry.at, hidden);
+            })));
             break;
           case "delete":
             if (tags === null) break;
@@ -33335,10 +33484,13 @@
      */
     splatTags(value, at, hidden) {
       if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
-      // A conditional splats the bag of the branch that its test selects.
+      // A conditional splats the bag of the branch that its test selects. A
+      // branch whose lowering fails raises the failure only where its test
+      // selects it (loweredPart).
       if (value?.if !== undefined && value.else !== undefined) {
         const test = this.truth(value.if);
-        return { union: [{ if: test, then: this.splatTags(value.then, at, hidden) }, { if: { not: test }, then: this.splatTags(value.else, at, hidden) }] };
+        return { union: [{ if: test, then: this.loweredPart(() => this.splatTags(value.then, at, hidden)) },
+          { if: { not: test }, then: this.loweredPart(() => this.splatTags(value.else, at, hidden)) }] };
       }
       // A constant whose selected version is a written bag or conditional
       // splats that form, with the reads inside it selecting from its own
@@ -33375,6 +33527,32 @@
         return { union: [visible, taken] };
       }
       return this.tagsOf(value, at);
+    }
+
+    /**
+     * The lowered form of a part of a bag entry or of a branch of a
+     * conditional splat. A part runs only where its guard holds or its test
+     * selects it (docs/engine.md, "Load and specialization"). So a part whose lowering
+     * fails gives the fact of its failure, which a reader of the tags raises
+     * (methods.js, refuseFact), and a part under a false guard gives nothing.
+     * A guard whose lowering fails raises its failure where the recognizer
+     * evaluates it.
+     * @param {() => any} lower
+     * @param {"tags" | "condition"} [kind]
+     * @returns {any}
+     */
+    loweredPart(lower, kind = "tags") {
+      const before = this.snapshot();
+      try {
+        return lower();
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        // The part that was lowered leaves no record.
+        this.restoreRecords(before);
+        const fact = this.refuseTag(error);
+        if (kind === "tags") return { tag: fact };
+        return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: [...this.failures50.keys()].at(-1) }] };
+      }
     }
 
     /**
@@ -33992,7 +34170,7 @@
         // A shared term can read a capture that this alternative does not
         // declare. The read fails where the term reaches it. In a truth
         // position, such a capture is false, as the evaluator gives it
-        // (docs/notation.md, "Shared terms").
+        // (docs/notation.md, "Rule bags").
         /** @type {[any, boolean][]} */
         const pending = [[term, false]];
         /** @param {any} node */
@@ -34046,11 +34224,11 @@
      */
     checkTypes(node) {
       // Evaluation reaches these operands before the check of the record, so
-      // a fault of one of them comes first (docs/engine.md, "Errors"). A
+      // a fault of one of them comes first (docs/engine.md, "Load and specialization"). A
       // lowering can take an operand as it is, so its fault is raised here.
       for (const operand of firstOperands50(node)) this.checkTypes(operand);
       // A part or suffix query needs an ordinary span, which a restored span
-      // is not. The query fails where it runs (docs/engine.md, "Queries").
+      // is not. The query fails where it runs (docs/engine.md, "3.10 Query helpers").
       if (node?.method === "parse" && methodShapeProblem("parse", node.receiver, node.args) === RESTORED_QUERY50) {
         const at = node.at ?? this.ownerAt;
         throw new GencmuError("grammar", RESTORED_QUERY50, { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
@@ -34301,10 +34479,10 @@
       }
     }
 
-    // A condition: an expression in a truth position. In a clause of a rule,
-    // a part that the bridge cannot lower, or whose written form is wrong,
-    // fails where the recognizer reaches it, and not at load (docs/engine.md,
-    // "Reached errors"). The smallest truth position around the fault fails,
+    // A condition: an expression in a truth position. In a clause of a rule, a
+    // part that the bridge cannot lower, or whose written form is wrong, fails
+    // where the recognizer reaches it, and not at load (docs/engine.md, "Load
+    // and specialization"). The smallest truth position around the fault fails,
     // so a short circuit still skips it.
     /**
      * @param {any} node
@@ -34387,7 +34565,7 @@
 
     /**
      * The lowered parts of a shared clause, marked with the alternatives that
-     * admit it (docs/engine.md, "Shared clauses"). An alternative admits the
+     * admit it (docs/engine.md, "3.6 Clauses"). An alternative admits the
      * clause where it declares every capture that the written clause reads,
      * after a binding test of a missing capture gives false. The decision
      * reads no constant. A clause that no alternative admits runs nowhere.
@@ -34616,7 +34794,7 @@
 
     /**
      * The truth of a selector of a visible key of a captured node
-     * (docs/engine.md, "Types"): false where the key is absent, true where it
+     * (docs/engine.md, "Operators and truth"): false where the key is absent, true where it
      * is bare, and the truth of its payload where it has one. A list is true
      * where it has an item. A string or a number has no truth value, so it
      * fails at the selector. A payload that recognition cannot read refuses
@@ -35060,9 +35238,9 @@
           tokenCapture(side.receiver)) ? side : null;
       const [left, right] = [read(node.left), read(node.right)];
       if (!left && !right) return null;
-      // A read of the value of a root in recognition compares the stored
-      // value of its rule with the join of its input, as any recognition read of a rule value does (docs/engine.md,
-      // "Recognition reads of a rule value").
+      // A read of the value of a root in recognition compares the stored value
+      // of its rule with the join of its input, as any recognition read of a
+      // rule value does (docs/engine.md, "Recognition reads of a rule value").
       for (const side of [left, right]) {
         if (side && side.property === "value" && rootRead(side)) {
           const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
@@ -35093,7 +35271,7 @@
         this.noteNativeRead(side.property, side.at ?? node.at);
         if (other !== undefined) test = tagTest(side, other);
         else test = { op: "⊆", left: nativePayload(side.property, this.string(left ? node.right : node.left)), right: tags };
-        // The operands of an equality have one type (docs/engine.md, "Types"):
+        // The operands of an equality have one type (docs/engine.md, "Operators and truth"):
         // an absent or bare key reads as a truth, and a payload of another
         // type than the other operand fails at the comparison.
         const kind = other === undefined ? "string" : typeof other;
@@ -35123,7 +35301,7 @@
       };
       let tests;
       // An order needs two numbers, and an equality two values of one type
-      // (docs/engine.md, "Types"). A payload of another type, or an absent or
+      // (docs/engine.md, "Operators and truth"). A payload of another type, or an absent or
       // bare key, fails at the comparison.
       const ordered = node.op !== "=" && node.op !== "≠";
       const message = ordered ? `${node.op} requires number operands` : `${node.op} requires comparable operands of one type`;
@@ -35562,10 +35740,11 @@
 
   /**
    * The body of a function constant applied to an argument, with the argument
-   * in place of the parameter, or null. A function is pure, so the argument
-   * can stand in each place of the parameter (docs/notation.md, "Lists, functions and numbers"). Where bagsOnly
-   * holds, only a function whose body is a bag constructor qualifies. The
-   * read follows the written versions of the name to a function.
+   * in place of the parameter, or null. A function is pure, so the argument can
+   * stand in each place of the parameter (docs/notation.md, "Lists, functions
+   * and numbers"). Where bagsOnly holds, only a function whose body is a bag
+   * constructor qualifies. The read follows the written versions of the name to
+   * a function.
    * @param {any} node
    * @param {Map<string, {record: any, document: string}[]>} constants the versions of each constant of the stitched stage
    * @param {boolean} [bagsOnly]
@@ -36662,8 +36841,7 @@
   /**
    * The recognizer methods that cannot fail where their operands cannot. A
    * split is safe only with a written delimiter that is not empty. Every
-   * other method and every call is unsafe to erase (docs/engine.md, "Static
-   * evaluation").
+   * other method and every call is unsafe to erase (docs/engine.md, "Load and specialization").
    */
   const SAFE_METHODS = new Set(["has", "has-value", "keys", "flags", "classes", "select", "join", "ngrams", "union", "length", "overlaps"]);
 
@@ -36904,7 +37082,7 @@
    * test is a bare capture in a truth position, or the receiver of
    * .present. It decides without a bound capture, since an absent capture
    * tests false. A part that the binding test of a capture guards reads that
-   * capture only where it is present (docs/engine.md, "Shared clauses").
+   * capture only where it is present (docs/engine.md, "3.6 Clauses").
    * @param {any} node
    * @param {boolean} [truth] whether the node stands in a truth position
    * @param {Set<string>} [bound] the names of function binders and of
@@ -36987,40 +37165,73 @@
    * @param {any} node
    * @param {Map<string, {record: any, document: string}[]>} constants
    * @param {{name: string, index: number} | null} [self]
-   * @param {Set<string>} [seen]
    * @returns {"string" | "strings" | "keys" | "pattern" | "other"}
    */
-  function formOf(node, constants, self = null, seen = new Set()) {
-    if (!node || typeof node !== "object") return "other";
-    if (node.string !== undefined || Array.isArray(node.concat)) return "string";
-    if (node.pattern !== undefined || node.emptySet || isPatternSet(node)) return "pattern";
-    if (Array.isArray(node.list)) return "strings";
-    if (Array.isArray(node.bag) || node.inputs) return "keys";
-    const operands = node.union ?? node.intersection ?? node.difference;
-    if (Array.isArray(operands)) {
-      const first = formOf(operands[0], constants, self, seen);
-      if (node.difference && first === "strings") return "strings";
-      return operands.every((/** @type {any} */ operand) => formOf(operand, constants, self, seen) === first) ? first : "other";
-    }
-    if (["keys", "flags", "classes", "select", "classify"].includes(node.method)) return "keys";
-    if (node.method === "union" && node.receiver?.map === undefined) return "keys";
-    if (node.method === "split" || node.method === "ngrams") return "strings";
-    if (node.method === "join" || node.method === "source-text" || node.method === "decomposed-source-text") return "string";
-    if (node.if !== undefined && node.else !== undefined) {
-      const then = formOf(node.then, constants, self, seen);
-      return formOf(node.else, constants, self, seen) === then ? then : "other";
-    }
-    if (node.const !== undefined) {
-      if (node.const === "INPUTS") return "keys";
-      const versions = constants.get(node.const);
-      if (!versions?.length) return "other";
-      const index = self?.name === node.const ? /** @type {any} */ (self).index - 1 : versions.length - 1;
-      const key = `${node.const}#${index}`;
-      // A cycle is on the path of the read, not across sibling operands.
-      if (index < 0 || seen.has(key)) return "other";
-      return formOf(versions[index].record.value, constants, { name: node.const, index }, new Set([...seen, key]));
-    }
-    return "other";
+  function formOf(node, constants, self = null) {
+    // The walk reads each operand once. A read of a constant version whose
+    // walk is known is not walked again, so a value that reads another
+    // constant twice at each of many levels costs work in proportion to its
+    // size. A version on the path of the read closes a cycle and has the
+    // form "other". So a known walk stands for a new read only when no
+    // version that it met is on the path of the new read.
+    /** @type {string[]} */
+    const path = [];
+    /** @type {Set<string>[]} */
+    const met = [];
+    /** @type {Map<string, {form: "string" | "strings" | "keys" | "pattern" | "other", met: Set<string>}>} */
+    const known = new Map();
+    /**
+     * @param {any} node
+     * @param {{name: string, index: number} | null} self
+     * @returns {"string" | "strings" | "keys" | "pattern" | "other"}
+     */
+    const walk = (node, self) => {
+      if (!node || typeof node !== "object") return "other";
+      if (node.string !== undefined || Array.isArray(node.concat)) return "string";
+      if (node.pattern !== undefined || node.emptySet || isPatternSet(node)) return "pattern";
+      if (Array.isArray(node.list)) return "strings";
+      if (Array.isArray(node.bag) || node.inputs) return "keys";
+      const operands = node.union ?? node.intersection ?? node.difference;
+      if (Array.isArray(operands)) {
+        const first = walk(operands[0], self);
+        if (node.difference && first === "strings") return "strings";
+        return operands.slice(1).every((/** @type {any} */ operand) => walk(operand, self) === first) ? first : "other";
+      }
+      if (["keys", "flags", "classes", "select", "classify"].includes(node.method)) return "keys";
+      if (node.method === "union" && node.receiver?.map === undefined) return "keys";
+      if (node.method === "split" || node.method === "ngrams") return "strings";
+      if (node.method === "join" || node.method === "source-text" || node.method === "decomposed-source-text") return "string";
+      if (node.if !== undefined && node.else !== undefined) {
+        const then = walk(node.then, self);
+        return walk(node.else, self) === then ? then : "other";
+      }
+      if (node.const !== undefined) {
+        if (node.const === "INPUTS") return "keys";
+        const versions = constants.get(node.const);
+        if (!versions?.length) return "other";
+        const index = self?.name === node.const ? /** @type {any} */ (self).index - 1 : versions.length - 1;
+        if (index < 0) return "other";
+        const key = `${node.const}#${index}`;
+        met.at(-1)?.add(key);
+        // A cycle is on the path of the read, not across sibling operands.
+        if (path.includes(key)) return "other";
+        const before = known.get(key);
+        if (before && !path.some((step) => before.met.has(step))) {
+          for (const step of before.met) met.at(-1)?.add(step);
+          return before.form;
+        }
+        path.push(key);
+        met.push(new Set([key]));
+        const form = walk(versions[index].record.value, { name: node.const, index });
+        path.pop();
+        const own = /** @type {Set<string>} */ (met.pop());
+        for (const step of own) met.at(-1)?.add(step);
+        if (!path.some((step) => own.has(step))) known.set(key, { form, met: own });
+        return form;
+      }
+      return "other";
+    };
+    return walk(node, self);
   }
 
   /**
@@ -37148,11 +37359,11 @@
   }
 
   /**
-   * The part of a tag term whose keys have evidence (docs/engine.md, "Engine
-   * memberships"): the tags of a captured node, a span or a forest keep the
-   * evidence of their nodes and tokens. A literal, a constant, a parameter
-   * and a classification give none. A union keeps the evidence of each
-   * operand, an intersection keeps a key that both operands hold where one
+   * The part of a tag term whose keys have evidence (docs/engine.md,
+   * "Engine-tag provenance"): the tags of a captured node, a span or a forest
+   * keep the evidence of their nodes and tokens. A literal, a constant, a
+   * parameter and a classification give none. A union keeps the evidence of
+   * each operand, an intersection keeps a key that both operands hold where one
    * has evidence for it, and a difference keeps the evidence of its left.
    * @param {any} term
    * @returns {any}
@@ -39146,7 +39357,7 @@
     }
 
     /**
-     * The specialization of one invocation (docs/engine.md, "Specialization"):
+     * The specialization of one invocation (docs/engine.md, "Load and specialization"):
      * the final roles of the stage, evaluated with the features and the
      * permission set of the invocation. The defaults are a function, and the
      * output mask is a key set, whose keys and the two strings the stage
@@ -39228,13 +39439,18 @@
           values.set(id, fallback ?? { method: NATIVE_FAILS, receiver: { string: "" }, args: [{ string: id }] });
         }
       }
-      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey;
+      const failed = [...constantFailures].map(([name, error]) => `${name}:${error.message}`).join("\n");
+      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey + (failed ? `\n${failed}` : "");
       if (!this.grammars.has(key)) {
         // A build of the grammar that reads a constant whose value failed
         // raises that failure (grammar.js, withConstantFailures).
         const grammar = withConstantFailures(constantFailures, () => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals)));
-        grammar.failures50 = failures;
-        grammar.constantFailures50 = constantFailures;
+        // A read of a constant whose value failed, or of one whose value
+        // reads it, raises the failure by its name where recognition reaches
+        // the read (grammar.js, failingTest50).
+        const own = /** @type {Map<string, GencmuError>} */ (grammar.constantFailures50 ?? new Map());
+        grammar.failures50 = new Map([...failures, ...[...own].map(([name, error]) => /** @type {[string, GencmuError]} */ ([`$${name}`, error]))]);
+        grammar.constantFailures50 = own;
         this.grammars.set(key, grammar);
       }
       return this.grammars.get(key);
@@ -39368,7 +39584,8 @@
           // last token at the end of the input, as in format 49.
           source: rejection.position < tokens.length ? [...tokens[rejection.position].source]
             : [tokens.at(-1)?.source[1] ?? 0, tokens.at(-1)?.source[1] ?? 0],
-          // A token with satellites points at the start of its core (docs/notation.md, "Decorated nodes").
+          // A token with satellites points at the start of its core
+          // (docs/notation.md, "Decorated nodes").
           ...lineAndColumn(sourceText, rejection.position < tokens.length ? coreStart(tokens[rejection.position]) : tokens.at(-1)?.source[1] ?? 0),
           expected: rejection.expected,
           ...(rejection.boundary ? { boundary: rejection.boundary } : {}),
@@ -39605,7 +39822,7 @@
         const kind = rule?.error ? "errors" : rule?.warning && data.features.has(code) && !suppressed.has("_") && !suppressed.has(code) ? "warnings" : null;
         if (kind) {
           const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document };
-          // A reached message needs a string (docs/engine.md, "Messages").
+          // A reached message needs a string (docs/notation.md, "Errors and warnings").
           const written = kind === "errors" ? rule.error : rule.warning;
           data.evaluator.message = true;
           let message;
@@ -40310,7 +40527,7 @@
       // The bag of the node installs its entries, which checks its engine
       // memberships before the mask (evaluate.js, checkInstallation).
       const bag = node.bag();
-      // A published token needs both strings (docs/engine.md, "Node strings").
+      // A published token needs both strings (docs/engine.md, "5. Values, images and text").
       for (const key of ["value", "image"]) {
         const entry = bag.entry(key);
         if (entry === null) {
@@ -40370,7 +40587,7 @@
 
   /**
    * A stored value with each payload inside it forced, which checks its
-   * store (docs/engine.md, "Stored values").
+   * store (docs/engine.md, "Load and specialization").
    * @param {any} value
    * @returns {any}
    */
@@ -42190,7 +42407,7 @@
   // ---- format50/written.js
   // The written checks of a stitched stage that the loader runs after it
   // lowers the stage: the binding of the names of constants, and the form of
-  // the arguments of the templates (docs/engine.md, "Load rules").
+  // the arguments of the templates (docs/engine.md, "Load and specialization").
 
 
 
@@ -42763,8 +42980,10 @@
     build(path, domOf) {
       /** @type {Map<string, any>} the DOM 50 of each document */
       const doms = new Map();
-      // The written records are stitched before any semantic fold (docs/engine.md, "Load and specialization"): the stages take the records of DOM 50, and each
-      // document is lowered afterwards in each stage that it serves.
+      // The written records are stitched before any semantic fold
+      // (docs/engine.md, "Load and specialization"): the stages take the
+      // records of DOM 50, and each document is lowered afterwards in each
+      // stage that it serves.
       /** @type {Map<any, any>} the DOM 50 that holds each written record */
       const owners = new Map();
       const written = splicePipeline(path, (document, inherited) => {
@@ -42873,10 +43092,11 @@
   }
 
   /**
-   * Lowers each document of a stitched stage in that stage (docs/engine.md, "Load and specialization"): the stage
-   * gives one static evaluator over its constants in stitched order, and the
-   * bridge reads every constant through it. The stage then holds the lowered
-   * records of its runs, in the same order.
+   * Lowers each document of a stitched stage in that stage (docs/engine.md,
+   * "Load and specialization"): the stage gives one static evaluator over its
+   * constants in stitched order, and the bridge reads every constant through
+   * it. The stage then holds the lowered records of its runs, in the same
+   * order.
    * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
    * @param {Map<any, any>} owners the DOM 50 that holds each written record
    * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
@@ -43408,7 +43628,7 @@
   }
 
   /**
-   * The load rule of obligatory closed roles (docs/engine.md, "Load rules"):
+   * The load rule of obligatory closed roles (docs/engine.md, "Load and specialization"):
    * the final $OUTPUTS and the final $DEFAULTS of a stage, where the written
    * expression of the role is closed. The ordinary evaluator evaluates it,
    * and the role test of specialization checks it, so a failure fails the
@@ -43430,11 +43650,11 @@
   }
 
   /**
-   * Whether the written expression of a role is closed (docs/engine.md,
-   * "Load rules"): literals, groups, lists, bags with ungated entries, closed
-   * operators, conditionals and closed methods on these. A literal function
-   * is closed as a function, whatever its body. A name of a constant, a call,
-   * a parameter, a gate, an occurrence, a span, a pattern, a forest, a
+   * Whether the written expression of a role is closed (docs/engine.md, "Load
+   * and specialization"): literals, groups, lists, bags with ungated entries,
+   * closed operators, conditionals and closed methods on these. A literal
+   * function is closed as a function, whatever its body. A name of a constant,
+   * a call, a parameter, a gate, an occurrence, a span, a pattern, a forest, a
    * classification and $INPUTS are not closed.
    * @param {any} node
    * @returns {boolean}
@@ -43566,7 +43786,7 @@
       }
     }
     // An instance binding gets its alternatives from its template, so a read
-    // of its value reaches the template (docs/notation.md, "Templates").
+    // of its value reaches the template (docs/notation.md, "Parameterized rules").
     /** @type {Map<string, string>} */
     const bindings = new Map();
     for (const document of documents) for (const binding of document.instances50 ?? []) bindings.set(binding.name, binding.instance.call);

@@ -3280,7 +3280,7 @@ Here K denotes a key set, B a bag, N a number, P a pattern and T an element type
 | Property read, property copy | Node or B and key. See [Expressions](notation.md#expressions). |
 | Bare key, key chain, deletion | Constructor entries. A chain accepts one stored value for every named key. |
 | Bag splat, list splat | B or node supplies entries. A list supplies its elements in order. |
-| Gate, guard, conditional | Gates read switches. Guards and conditional tests use truth conversion. A conditional requires compatible branch types. It joins their types and evaluates only the selected branch. |
+| Gate, guard, conditional | Read the gate first. A reached guard or conditional test converts to truth. Only the enabled entry or the selected branch runs. Its result has the type of its actual value. |
 | Function, application | One parameter and a body with a nonfunction result produce a unary function. Apply the named constant to one argument of its parameter type. |
 | Method, map, flatten | Dispatch by receiver. Mapping a function from T to U over `[T]` gives `[U]`. Postfix `↓` maps `[[T]]` to `[T]` by concatenating one level. |
 | `++`, `+` | Two strings give their concatenation. Two numbers give their exact sum. |
