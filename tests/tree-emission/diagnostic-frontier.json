@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D1",
+    "lines": [
+      "%rule text \"a\" need",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "a!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "wrong",
+        1,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "D2",
+    "lines": [
+      "%rule text \"a\" need | \"a\" \"!\"",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "a!",
+    "ok": true,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "F1",
+    "lines": [
+      "%rule text \"p\" need | \"p\" hidden \"r\" later",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\"",
+      "%rule hidden \"!\" \"!\"",
+      "%erased",
+      "%rule later \"c\"",
+      "%diagnose last",
+      "%rule last \"?\"",
+      "%error \"expected c\""
+    ],
+    "input": "p!!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "wrong",
+        1,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "F2",
+    "lines": [
+      "%rule text \"p\" need | \"p\" hidden \"r\" later",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\"",
+      "%rule hidden \"!\" \"!\"",
+      "%erased",
+      "%rule later \"c\"",
+      "%diagnose last",
+      "%rule last \"?\"",
+      "%error \"expected c\""
+    ],
+    "input": "p!!r?",
+    "ok": false,
+    "diagnostics": [
+      [
+        "last",
+        4,
+        5
+      ]
+    ],
+    "trials": [
+      "last"
+    ]
+  },
+  {
+    "id": "F3-wrapper",
+    "lines": [
+      "%rule text \"p\" need | \"p\" wrapper \"r\" later",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\"",
+      "%rule hidden \"!\" \"!\"",
+      "%erased",
+      "%rule later \"c\"",
+      "%diagnose last",
+      "%rule last \"?\"",
+      "%error \"expected c\"",
+      "%rule wrapper hidden"
+    ],
+    "input": "p!!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "wrong",
+        1,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "F3-wrapper-return",
+    "lines": [
+      "%rule text \"p\" need | \"p\" wrapper \"r\" later",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\"",
+      "%rule hidden \"!\" \"!\"",
+      "%erased",
+      "%rule later \"c\"",
+      "%diagnose last",
+      "%rule last \"?\"",
+      "%error \"expected c\"",
+      "%rule wrapper hidden"
+    ],
+    "input": "p!!r?",
+    "ok": false,
+    "diagnostics": [
+      [
+        "last",
+        4,
+        5
+      ]
+    ],
+    "trials": [
+      "last"
+    ]
+  },
+  {
+    "id": "F4",
+    "lines": [
+      "%rule text \"p\" need | \"p\" hidden \"r\" later | \"p\" open \"q\"",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\"",
+      "%rule hidden w w",
+      "%erased",
+      "%rule later \"c\"",
+      "%diagnose last",
+      "%rule last \"?\"",
+      "%error \"expected c\"",
+      "%rule w \"!\"",
+      "%rule open w"
+    ],
+    "input": "p!!",
+    "ok": false,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "F4-reversed",
+    "lines": [
+      "%rule text \"p\" open \"q\" | \"p\" hidden \"r\" later | \"p\" need",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\"",
+      "%rule hidden w w",
+      "%erased",
+      "%rule later \"c\"",
+      "%diagnose last",
+      "%rule last \"?\"",
+      "%error \"expected c\"",
+      "%rule w \"!\"",
+      "%rule open w"
+    ],
+    "input": "p!!",
+    "ok": false,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "F5-physical-end",
+    "lines": [
+      "%rule text note",
+      "%rule note \"(\" inner \")\" | \"(\" raw \"!\"",
+      "%diagnose open-note",
+      "%rule inner \"s\" spell",
+      "%rule spell \"c\" \"u\" \"e\"",
+      "%diagnose open-spell",
+      "%rule raw {_}",
+      "%rule open-spell \"c\" {_}",
+      "%conditions $.ends-input",
+      "%error \"missing e\"",
+      "%rule open-note \"(\" {_}",
+      "%conditions $.ends-input",
+      "%error \"missing )\""
+    ],
+    "input": "(scu",
+    "ok": false,
+    "diagnostics": [
+      [
+        "open-spell",
+        2,
+        4
+      ]
+    ],
+    "trials": [
+      "open-spell"
+    ]
+  },
+  {
+    "id": "F6-physical-end",
+    "lines": [
+      "%rule text note",
+      "%rule note \"(\" q \")\"",
+      "%diagnose open-note",
+      "%rule inner \"s\" spell",
+      "%rule spell \"c\" \"u\" \"e\"",
+      "%diagnose open-spell",
+      "%rule raw {_}",
+      "%rule open-spell \"c\" {_}",
+      "%conditions $.ends-input",
+      "%error \"missing e\"",
+      "%rule open-note \"(\" {_}",
+      "%conditions $.ends-input",
+      "%error \"missing )\"",
+      "%rule q inner | raw"
+    ],
+    "input": "(scu",
+    "ok": false,
+    "diagnostics": [
+      [
+        "open-note",
+        0,
+        4
+      ]
+    ],
+    "trials": [
+      "open-note"
+    ]
+  },
+  {
+    "id": "F7",
+    "lines": [
+      "%rule text q [\"u\"] \"x\"",
+      "%rule q \"s\" \"u\" spell | \"s\"",
+      "%rule spell \"e\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "su!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "wrong",
+        2,
+        3
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "F8",
+    "lines": [
+      "%rule text q \"x\"",
+      "%rule q \"s\" spell | \"s\"",
+      "%rule spell \"e\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "s!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "wrong",
+        1,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "F8-empty-trial",
+    "lines": [
+      "%rule text q \"x\"",
+      "%rule q \"s\" spell | \"s\"",
+      "%rule spell \"e\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "s",
+    "ok": false,
+    "diagnostics": [],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "F9",
+    "lines": [
+      "%rule text q \"x\"",
+      "%rule q spell | \"s\"",
+      "%rule spell \"s\" \"e\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "s",
+    "ok": false,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "F10",
+    "lines": [
+      "%rule text \"s\" missing \"x\"",
+      "%rule missing \"e\" | \u03b5",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "s!",
+    "ok": false,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "F10-wrapper",
+    "lines": [
+      "%rule text q \"x\"",
+      "%rule q \"s\" missing",
+      "%rule missing \"e\" | \u03b5",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "s!",
+    "ok": false,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "F11",
+    "lines": [
+      "%rule text q \"x\"",
+      "%rule q \"s\" missing | \"s\" other",
+      "%rule other \u03b5",
+      "%rule missing \"e\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"needed e\""
+    ],
+    "input": "s!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "wrong",
+        1,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ]
+  },
+  {
+    "id": "own-positive",
+    "lines": [
+      "%rule text need \"c\" | need \"x\"",
+      "%rule need \"b\" \"e\" | \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"b\" \"!\"",
+      "%error \"unexpected b\""
+    ],
+    "input": "b!",
+    "ok": false,
+    "diagnostics": [],
+    "trials": []
+  },
+  {
+    "id": "fallback",
+    "lines": [
+      "%rule text q",
+      "%rule q \"a\" need",
+      "%diagnose outer",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong \"x\"",
+      "%error \"unused\"",
+      "%rule outer \"a\" \"!\"",
+      "%error \"outer\""
+    ],
+    "input": "a!",
+    "ok": false,
+    "diagnostics": [
+      [
+        "outer",
+        0,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong",
+      "outer"
+    ]
+  },
+  {
+    "id": "trial-left-offer",
+    "lines": [
+      "%rule text lead need | other need",
+      "%rule lead \"p\"",
+      "%rule other \"q\"",
+      "%rule need \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%conditions $.preceded-by(lead)",
+      "%error \"wrong\""
+    ],
+    "input": "p!",
+    "ok": false,
+    "trials": [
+      "wrong"
+    ],
+    "diagnostics": [
+      [
+        "wrong",
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "id": "trial-left-absent",
+    "lines": [
+      "%rule text lead need | other need",
+      "%rule lead \"p\"",
+      "%rule other \"q\"",
+      "%rule need \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%conditions $.preceded-by(lead)",
+      "%error \"wrong\""
+    ],
+    "input": "q!",
+    "ok": false,
+    "trials": [
+      "wrong"
+    ],
+    "diagnostics": []
+  },
+  {
+    "id": "root-return",
+    "lines": [
+      "%rule text spell | \"s\"",
+      "%rule spell \"s\" \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"s\" \"!\"",
+      "%error \"wrong\""
+    ],
+    "input": "s!",
+    "ok": false,
+    "trials": [],
+    "diagnostics": []
+  }
+]

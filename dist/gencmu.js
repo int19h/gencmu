@@ -15224,6 +15224,8 @@
       this.qualified = new Map();
       /** @type {Set<string>} */
       this.inProgress = new Set();
+      /** @internal Collect failure paths for an ordinary stage with diagnostic clauses. */
+      this.diagnose50 = false;
       /** Where the input of the recognition now running begins. */
       this.inputStart = 0;
       /** Where it ends. */
@@ -15607,6 +15609,14 @@
     return drive(startRun(context, rule, start, end, null));
   }
 
+  /** @internal Read a diagnostic target at its original entry in the stage.
+   * @param {ParseContext} context @param {string} rule @param {number} start
+   * @param {number} end @param {any} frame
+   */
+  function recognizeTrial50(context, rule, start, end, frame) {
+    return drive(startRun(context, rule, start, end, null, null, {frame}));
+  }
+
   /**
    * Evaluates something outside any recognition, such as a tag term of an
    * emission (engine §11). A nested parse it needs runs first, and the
@@ -15921,9 +15931,10 @@
    * @param {number} end
    * @param {Pending | null} query the nested parse it answers, if any
    * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
+   * @param {{frame: any} | null} [trial] the entry of a demanded diagnostic target
    * @returns {Run}
    */
-  function startRun(context, rule, start, end, query, continuation = null) {
+  function startRun(context, rule, start, end, query, continuation = null, trial = null) {
     const suffix = query && isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     const contains = /** @type {string | undefined} */ (query?.kind) === "part" || /** @type {string | undefined} */ (query?.kind) === "part-tags";
     const scanning = suffix || contains;
@@ -15932,8 +15943,8 @@
     const closedRoot = (at, complete) => at === end || complete && prefixQuery;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
-    context.inputStart = continuation ? outerStart : start;
-    context.inputEnd = end;
+    context.inputStart = continuation || trial ? outerStart : start;
+    context.inputEnd = trial ? outerEnd : end;
     const { lowered, tokens } = context;
     const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
     /** @type {any[]} */
@@ -16018,11 +16029,13 @@
     const rootRequest = item => {
       if (item.production.lhs !== rule) return false;
       const key = completionKey(item.production);
-      return item.origin === start && key === demandKey(rule, null, !!query?.aligned) ||
+      return item.origin === start && key === demandKey(rule, trial?.frame ?? null, !!query?.aligned) ||
         !!scanning && key === demandKey(rule, null, false);
     };
     /** @param {Item} item @returns {Item[]} */
     const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? [];
+    /** @type {Item[] | null} */
+    const failures = context.diagnose50 && !query && !continuation && !trial ? [] : null;
     const trackEntries = () => {
       return entries50 ??= run.entries50 = new EntryRun50(context, callers, rootRequest, () => end, closedRoot, waiter => {
         const set = setAt(waiter.end);
@@ -16093,7 +16106,7 @@
       const boundary = bounded?.record ?? null;
       if (context.boundaries && !bounded) return;
       const root = dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end;
-      if (context.boundaries && !query && !continuation && root &&
+      if (context.boundaries && !query && !continuation && !trial && root &&
           !context.boundaries.accepts(boundary,literal => {
             const edge = boundary.start & literal.bit ? "start" : "end";
             fail(literal,edge === "start" ? origin : set.position,bounded?.annotations[edge].get(literal.bit));
@@ -16400,6 +16413,13 @@
         // The conditions run first, as they did when every prediction was
         // made an item, so that a trace shows the production as dropped.
         if (lookaheadSkips(context, production, next, set.position)) {
+          if (failures) {
+            const blocked = new Item(production, 0, set.position, null, null, null);
+            blocked.end = set.position;
+            const bounded = boundaryStep(context, production, 0, set.position, set.position, null, null, step.obligations ?? [], () => {});
+            blocked.boundary = bounded?.record ?? null;
+            if (!context.boundaries || bounded) failures.push(blocked);
+          }
           if (production.lexicalFrame || production.baseProduction) set.skipped.push(production);
           else predictSkipped = true;
           return;
@@ -16440,6 +16460,7 @@
         }
       }
       if (!held) {
+        failures?.push(item);
         const trace = context.trace;
         if (trace && trace.depth === 0 && to === trace.position) {
           trace.events.push({ kind: "dropped", production, dot: item.dot, origin: item.origin, test });
@@ -16593,7 +16614,7 @@
       for (const item of eligible) union.add(context.interner.get(item.tagId));
       suffixTags(suffix).set(set.position,union.result());
     } : null;
-    beginPredict(setAt(start), rule,false,null,!!query?.aligned);
+    beginPredict(setAt(start), rule,false,trial?.frame ?? null,!!query?.aligned);
 
     /** @type {Run} */
     const run = {
@@ -16736,7 +16757,10 @@
                     if (strictly && taken.dot + 1 === taken.production.rhs.length) continue;
                   }
                   kind = TERMINAL;
-                } else continue;
+                } else {
+                  failures?.push(taken);
+                  continue;
+                }
               }
             }
             const current = /** @type {Item} */ (entry);
@@ -16810,7 +16834,7 @@
           step = NEXT;
           /** @type {(position: number) => ChartSet} */
           const peek = (position) => sets[position - start] || new ChartSet(position);
-          return { sets, start, end, setAt: peek, furthest, context, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
+          return { sets, start, end, setAt: peek, furthest, context, failures, callers, rootRequest, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
         }
         step = kind;
         item = entry;
@@ -42818,6 +42842,8 @@
       this.name = name;
       this.runs = runs;
       this.origins = origins;
+      /** @internal Collect failed slots only for a stage that declares a trial. */
+      this.hasTrials = Array.from(origins.values()).some(origin => origin.rule?.diagnose);
       this.constants = constants;
       this.makeGrammar = makeGrammar;
       this.publishes = constants.has("OUTPUTS");
@@ -43246,6 +43272,7 @@
           return lowered;
         });
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
+        context.diagnose50 = this.hasTrials;
         chart = inPhase("recognition", this.name, () => recognize(context, "text", 0, recognizerTokens.length));
         roots = rootItems(chart, "text");
         data.context = context;
@@ -43278,6 +43305,48 @@
           message: `the ${this.name} stage could not continue at token ${rejection.position}` +
             (rejection.expected.length ? `; expected ${rejection.expected.map(item => item.terminal).join(", ")}` : ""),
         };
+        if (context.diagnose50) {
+          const sourceOf = (/** @type {any} */ p) => {
+            const source = p.logicalSource ?? p.source;
+            return this.writtenOrigin(p, source, data) ?? this.instanceOrigin(p, source, data);
+          };
+          const sites = diagnosticFrontier50(chart, sourceOf);
+          const covered = new Set();
+          try {
+            for (const site of sites) {
+              if (covered.has(site.request)) continue;
+              const clause = site.origin.rule.diagnose;
+              const target = clause.target.rule ?? (clause.target.call ? printCall(clause.target, data.unicode) : null);
+              if (!target) throw evaluationError("diagnose needs a rule", clause.target.at ?? clause.at, site.origin.document);
+              const instance = data.grammar.instances.find((/** @type {any} */ i) => i.canonical === target);
+              const rule = instance?.name ?? target;
+              if (clause.target.call && !lowered.byLhs.has(rule)) {
+                throw lateRefusal("the format 50 engine cannot yet enter this diagnostic instance", clause.target.at ?? clause.at, site.origin.document);
+              }
+              const trial = this.readDiagnosticTrial(data, rule, site);
+              const roots = trial.sets.flatMap(set => (set?.items ?? []).filter(item =>
+                item.complete && item.production.lhs === rule && item.production.lexicalFrame === site.frame && item.origin === site.start && item.end >= site.failure &&
+                (!context.boundaries || site.accepts(item.boundary))));
+              const ranker = rankerOf(trial, recognizerTokens, resolution.steps, resolution.lean);
+              const choice = roots.length ? ranker.rank(roots) : null;
+              if (!choice) continue;
+              if (choice.verdict === "tie") {
+                report.error = {kind:"ambiguous", stage:this.name, reason:"tie", message:`the diagnostic trial of ${target} has two best readings, a tie`};
+                break;
+              }
+              const inside = {...data, chart:trial};
+              const reading = this.tree(derivationTree(choice.first), inside, context);
+              const reports = this.diagnostics(reading, inside);
+              if (!reports.length) continue;
+              for (const ancestor of site.parentSites) covered.add(ancestor);
+              (report.trialOwn ??= []).push(...reports);
+            }
+            report.trialOwn?.sort((/** @type {any} */ a, /** @type {any} */ b) => a.diagnostic.source[0] - b.diagnostic.source[0]);
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+            report.error = runtimeGrammarError(error.withLocation({stage:undefined}), this.name);
+          }
+        }
         return report;
       }
       if (ranking.verdict === "tie") {
@@ -43476,6 +43545,13 @@
       }
       const condition = bridge.truth(rebase(node));
       return settled(() => holds(data.context, condition, recognizerScope));
+    }
+
+    /** @internal Read the diagnostic rule with the lexical bindings of its site.
+     * @param {any} data @param {string} target @param {any} site
+     */
+    readDiagnosticTrial(data, target, site) {
+      return recognizeTrial50(data.context, target, site.start, data.chart.end, site.frame);
     }
 
     /**
@@ -44984,6 +45060,155 @@
     }
   }
 
+  // Collect returns from the same proofs that determine diagnostic progress.
+  // Requests are local to this stage and input view.
+  /** @param {any} chart @param {(p: any) => any} sourceOf */
+  function diagnosticFrontier50(chart, sourceOf) {
+    const root = {parent: null, calls: new Map()};
+    /** @param {any} parent @param {any} waiter */
+    function requestAt(parent, waiter) {
+      let request = parent.calls.get(waiter);
+      if (!request) parent.calls.set(waiter, request = {parent, calls: new Map()});
+      return request;
+    }
+
+    // Compute the last ordinary read of each packed prefix. The ranker's
+    // traversal excludes a recursive return over the same span on one path.
+    const traversal = new Ranker(chart.context.tokens, [], "none");
+    traversal.configured = true;
+    traversal.groupRules(chart.sets.flatMap((/** @type {any} */ set) => set?.items ?? []));
+    const memo = {plain:new Map(), contextual:new Map()};
+    const impossible = -Infinity, empty = -1;
+    /** @param {any} item @param {any} [context] */
+    function progress(item, context) {
+      return traversal.traverse(item, memo, (current, dependency) => {
+        let best = impossible;
+        for (const edge of current.edges) {
+          if (edge.kind === "seed" || edge.kind === "restore") {
+            best = Math.max(best, empty);
+            continue;
+          }
+          const before = dependency(edge.previous);
+          const after = edge.kind === "complete" ? dependency(edge.child) : chart.context.synthetic?.[edge.token] ? empty : current.end;
+          if (before !== impossible && after !== impossible) {
+            best = Math.max(best, current.production.erased ? empty : Math.max(before, after));
+          }
+        }
+        return best;
+      }, impossible, null, context);
+    }
+
+    let greatest = -1;
+    /** @type {any[]} */
+    let frontier = [];
+    /** @param {any[]} chain */
+    function record(chain) {
+      let request = root, hidden = false, position = chart.start;
+      /** @type {any[]} */
+      const sites = [];
+      const steps = [];
+      const machine = chart.context.boundaries;
+      let boundary = machine?.empty;
+      for (const item of chain) {
+        const prefix = boundary;
+        if (machine && item.boundary) {
+          boundary = machine.advance(prefix, item.boundary, () => {});
+          if (!boundary) return;
+        }
+        hidden ||= item.production.erased;
+        const last = progress(item);
+        if (last === impossible) return;
+        const pos = hidden ? empty : last;
+        position = Math.max(position, pos);
+        const origin = sourceOf(item.production);
+        if (!hidden && origin?.rule?.diagnose) {
+          const accepts = (/** @type {any} */ child) => {
+            const combined = machine.advance(prefix, child, () => {});
+            return combined && machine.accepts(combined);
+          };
+          sites.push({request, start:item.origin, failure:chain.at(-1).end, frame:item.production.lexicalFrame,
+            origin, accepts, parentSites:sites.map(site => site.request)});
+        }
+        steps.push({item, request, pos});
+        request = requestAt(request, item);
+      }
+      if (position < greatest || machine && !machine.accepts(boundary)) return;
+      if (position > greatest) { greatest = position; frontier = []; }
+      frontier.push({steps, complete:chain.at(-1).complete, sites:chain.at(-1).complete ? [] : sites});
+    }
+    const ends = [...chart.failures];
+    for (const set of chart.sets) for (const item of set?.items ?? []) {
+      if (item.complete && chart.rootRequest(item) && item.end < chart.end) ends.push(item);
+    }
+    for (const end of ends) {
+      /** @type {any[]} */
+      const paths = [{item:end, child:null}];
+      while (paths.length) {
+        const path = paths.pop();
+        if (chart.rootRequest(path.item)) {
+          const chain = [];
+          for (let p = path; p; p = p.child) chain.push(p.item);
+          record(chain);
+        }
+        for (const caller of chart.callers(path.item)) {
+          let p = path;
+          while (p && p.item !== caller) p = p.child;
+          if (!p) paths.push({item:caller, child:path});
+        }
+      }
+    }
+    const returned = new Map(), demands = new Map();
+    /** @param {any} request @param {number} end */
+    const remember = (request, end) => returned.set(request, Math.max(returned.get(request) ?? -1, end));
+    /** @type {any[]} */
+    const pending = [];
+    for (const path of frontier) {
+      if (path.complete) remember(root, path.steps.at(-1).item.end);
+      const reached = path.steps.filter((/** @type {any} */ s) => s.pos === greatest).length;
+      for (const step of path.steps) pending.push({...step, context:new Set(), required:
+        greatest > chart.start && reached === 1 && step.pos === greatest});
+    }
+    // If another part can supply the last read, all finite proofs of this
+    // part can contribute returns. Otherwise this part must reach that read.
+    while (pending.length) {
+      const {item, request, context, required} = pending.pop();
+      const visits = request.visits ??= new Map();
+      if (!visits.has(item)) visits.set(item, new Set());
+      const key = Number(required) + "/" + traversal.contextKey(context);
+      if (visits.get(item).has(key)) continue;
+      visits.get(item).add(key);
+      for (const edge of item.edges) {
+        if (!edge.previous) continue;
+        const frame = {item,context};
+        const before = traversal.contextBelow(frame, edge.previous);
+        const first = progress(edge.previous, before);
+        if (first === impossible) continue;
+        const after = edge.child && traversal.contextBelow(frame, edge.child);
+        const last = edge.child ? progress(edge.child, after) : chart.context.synthetic?.[edge.token] ? empty : item.end;
+        if (last === impossible || required && Math.max(first, last) !== greatest) continue;
+        pending.push({item:edge.previous, request, context:before, required:required && last < greatest});
+        if (edge.child) {
+          // Only a prefix of an actual failed request can contain its site.
+          const call = request.calls.get(edge.previous);
+          if (!call) continue;
+          remember(call, edge.child.end);
+          pending.push({item:edge.child, request:call, context:after, required:required && first < greatest});
+        }
+      }
+    }
+    for (const path of frontier) for (const site of path.sites) {
+      if (returned.has(site.request)) continue;
+      let parent = site.request.parent;
+      while (parent && !(site.start < returned.get(parent))) parent = parent.parent;
+      if (parent) continue;
+      let failures = demands.get(site.request);
+      if (!failures) demands.set(site.request, failures = new Map());
+      failures.set(site.failure, site);
+    }
+    return [...demands.values()].flatMap(m => [...m.values()]).sort((a,b) =>
+      b.parentSites.length - a.parentSites.length || a.start - b.start || a.failure - b.failure);
+  }
+
   // ---- format50/written.js
   // The written checks of a stitched stage that the loader runs after it
   // lowers the stage: the binding of the names of constants, and the form of
@@ -46104,6 +46329,7 @@
       if (failedStage && failedStage.error.kind !== "ambiguous") {
         // A grammar failure after the choice of a parse gives the reports of
         // the stage that it evaluated, in preorder, before the carried ones.
+        for (const { kind, diagnostic } of failedStage.trialOwn ?? []) collected[kind].push(diagnostic);
         if (failedStage.error.kind === "grammar") for (const { kind, diagnostic } of failedStage.own ?? []) collected[kind].push(diagnostic);
         const end = failedStage.error.kind === "rejected" ? Math.min(failedStage.input.length, (failedStage.error.token ?? failedStage.input.length) + 1) : failedStage.input.length;
         for (const token of failedStage.input.slice(0, end)) {
