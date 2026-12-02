@@ -10517,6 +10517,7 @@
     if(n.range) return n.range.map(print).join('..');
     if(n.wildcard) return '_';
     if(n.empty) return 'ε';
+    if(n.marker) return n.marker;
     if(n.remainder) return '…';
     if(n.emptySet) return '∅';
     if(n.requirements && !n.test) return '<'+n.requirements.flatMap((/** @type {any} */ x)=>x.value.set instanceof Set ? [...x.value.set].sort().map(tag=>(x.negated?'¬':'')+tag) : [(x.negated?'¬':'')+print(x.value)]).join(' ')+'>';
@@ -21142,6 +21143,7 @@
     wildcard: form50("body", "wildcard", { wildcard: flag50 }),
     wildcardArgument: form50("argument", "wildcard", { wildcard: flag50, ...position50 }),
     empty: form50("body", "empty", { empty: flag50 }),
+    marker: form50("body argument target methodArgument", "marker", { marker: scalar50, ...position50 }),
     remainder: form50("body", "remainder", { remainder: flag50 }),
     splice: form50("body", "splice", { splice: "spliceTarget" }),
     spliceArgument: form50("argument", "splice", { splice: "spliceTarget", ...position50 }),
@@ -21320,7 +21322,7 @@
   // The atoms that a test in a pattern takes.
   const TEST_ATOM50 = ["patternTerminal", "patternLiteral", "patternRange", "patternWildcard", "patternConstant",
     "patternName", "patternCall", "patternParameter"];
-  const TARGET50 = ["ruleTarget", "terminalTarget", "call", "parameter"];
+  const TARGET50 = ["ruleTarget", "terminalTarget", "call", "parameter", "marker"];
   // The argument grammar of a method, chosen by its name (engine, "Expression
   // grammar"). Any other method takes ordinary expressions.
   /** @type {Record<string, string[]>} */
@@ -21371,6 +21373,7 @@
     subset: { min: { and: 2 } },
     range: { min: { range: 2 }, max: { range: 2 } },
     chain: { values: { chain: ["left", "right"] } },
+    marker: { required: ["at"], values: { marker: ["⊢", "⊣"] } },
     // A label binds one symbol or one compound operand (docs/output.md, "A grammar DOM").
     captureSymbol: { kinds: { expr: [...SYMBOL50, "sequence", "choice", "ranked", "subset", "optional", "elidable", "repeat"] } },
     primary: { kinds: { primary: [...SYMBOL50, "captureSymbol"] } },
@@ -21595,7 +21598,7 @@
    * @param {any} unicode
    */
   const validRule = (name, unicode) => ruleName50.test(name) ||
-    typeof name === "string" && (unicode ? unicode.isEmojiName(name) :
+    typeof name === "string" && name !== "⊢" && name !== "⊣" && (unicode ? unicode.isEmojiName(name) :
       name !== "#" && name !== "@" && [...name].length === 1 && !/^[\uD800-\uDFFF]$/.test(name));
   /**
    * @param {any} name
@@ -34786,6 +34789,8 @@
           return { wildcard: true };
         case "empty":
           return { empty: true };
+        case "marker":
+          return this.marker(node);
         case "splice": {
           const splice = { splice: yield expr() };
           DEFAULT_SITES50.set(splice, this.at(node));
@@ -34913,6 +34918,11 @@
       return { param: this.value(node).slice(1), at: this.at(node) };
     }
 
+    /** @param {any} node */
+    marker(node) {
+      return { marker: this.value(node), at: this.at(node) };
+    }
+
     /**
      * @param {any} node
      * @returns {Step}
@@ -34941,6 +34951,7 @@
       if (node.rule === "call") return yield this.call(node);
       if (node.rule === "parameter") return this.parameter(node);
       if (node.rule === "tag") return { terminal: this.name(node) };
+      if (node.rule === "marker") return this.marker(node);
       return { rule: this.value(node) };
     }
 
@@ -34961,7 +34972,8 @@
         if (recordKind50(body, "body") === "reference") {
           const key = /^[A-Z_]/.test(body.ref) ? "tag" : "rule";
           result = { [key]: body.ref, at };
-        } else if (isBodySymbol50(body)) result = { ...body, at: body.at ?? at };
+        } else if (recordKind50(body, "argument") === "marker") result = body;
+        else if (isBodySymbol50(body)) result = { ...body, at: body.at ?? at };
         else result = { body, at };
       }
       return result;
@@ -42347,7 +42359,7 @@
     const args = node.args.map((/** @type {any} */ arg) => {
       if (arg.key !== undefined) return arg.key;
       if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
-      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
+      if (arg.marker !== undefined || arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
       return printExpression(arg, unicode);
     });
     const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";

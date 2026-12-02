@@ -186,6 +186,11 @@ export declare class DomBuilder {
         param: any;
         at: any;
     };
+    /** @param {any} node */
+    marker(node: any): {
+        marker: any;
+        at: any;
+    };
     /**
      * @param {any} node
      * @returns {Step}

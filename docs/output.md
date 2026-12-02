@@ -331,9 +331,10 @@ Reduce an unmarked grouped single symbol, including a parameter, to its symbol a
 | Named rule, call or parameter | `{rule:name,at:P}`, `CALL` or `PARAM` |
 | Untested user terminal | `{tag:name,at:P}` |
 | Untested string literal | `{literal:S,at:P}` |
+| Single marker | `{marker:"⊢"\|"⊣",at:P}` |
 | Range, wildcard, splice or tested symbol | The corresponding body record below with a final `at:P`. A tested symbol keeps its test position. |
 | Body, targets or requirements | `{body:BODY,at:P}`, `{targets:[TARGET,TARGET,…],at:P}` or `{requirements:[REQ],at:P}` |
-| Target inside a target choice | `{rule:name}`, `{terminal:name}`, `CALL` or `PARAM` |
+| Target inside a target choice | `{rule:name}`, `{terminal:name}`, a marker, `CALL` or `PARAM` |
 
 For example, unmarked `@P` uses the parameter record. Marked `= @P` wraps it in `{"expression":E,"at":P}`. Both positions point to the at sign. In `split-y(= 0)` at column one, the wrapper points to column 11. Three more spaces before the zero move its position to column 14.
 
@@ -346,11 +347,14 @@ A body record has exactly one of these forms. `S` is a string literal expression
 {repeat:BODY,separator?:BODY,chain?:"left"|"right"}
 {ref:name}                {literal:S}              {range:[S,S]}
 {wildcard:true}           {empty:true}             {remainder:true}
+{marker:"⊢"|"⊣",at:P}
 {splice:TARGET_RULE}      {capture:name,expr:CAPTURE_TARGET}
 {primary:SYMBOL_OR_CAPTURE}                         CALL | PARAM
 {test:"tags",requirements:[REQ],expr:SYMBOL_BASE,at:P}
 {test:"="|"≠",value:S,expr:SYMBOL_OR_TAG_TEST,at:P}
 ```
+
+A marker uses the same record in a body, a call argument, or a neighbor target. Its position points to the glyph. A bar choice in a call uses the `targets` record. A quoted glyph keeps its literal record.
 
 Body records hold no resolved token classes or generated helpers. A `seq` keeps its order and nesting. An ordered subset keeps its written positions and permits at most sixteen operands. The optional's `elidable` member occurs only as `true`. A `splice` holds a rule reference or exact call.
 

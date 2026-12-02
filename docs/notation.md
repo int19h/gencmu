@@ -612,6 +612,8 @@ A recognition or neighbor query must name one instance or an ordinary rule. A ba
 
 The loader rejects unbounded expansion through a static parameter-flow analysis. Passing a parameter unchanged creates an unchanged edge. Placing it inside another wrapping form creates a growing edge. A parenthesized single parameter adds no growth. A cycle containing a growing edge is an error, even in an uncalled template. Unchanged recursion, parameter permutations, and self-passing rule names remain valid.
 
+In format 50, `⊢` and `⊣` are position marks. A body or a call argument can contain either glyph. A neighbor target can contain a marker. A marker takes no label, primary mark, splice, or symbol test. Quoted glyphs are ordinary strings.
+
 Expansion precedes ordinary rule validation and lowering. Errors identify the template use and originating argument. Diagrams show each template once, with its parameters and call arguments. The audit records instances and their names, origins, edits, unused parameters, and uncalled templates.
 
 ## Constants
