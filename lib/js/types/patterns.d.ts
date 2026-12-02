@@ -11,8 +11,8 @@ export declare class UnreadValue {
     /** @param {(test: any) => Error} error the error of a test that reads the value */
     constructor(error: (test: any) => Error);
 }
-/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
-export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined): boolean;
+/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined|DeferredPatternFields} [value] @returns {boolean} */
+export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined | DeferredPatternFields): boolean;
 /** @param {any} node @returns {any[]} */
 export declare function patternParts(node: any): any[];
 /**
@@ -72,7 +72,7 @@ export declare class PatternMachine {
     /** @internal @type {import("./tree-identities.js").TreeIdentities | null} */ trees: import("./tree-identities.js").TreeIdentities | null;
     /** @type {Map<string,number>} */ faultIds: Map<string, number>;
     /** @type {Error[]} */ faults: Error[];
-    /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue, number> | undefined;
+    /** @type {Map<UnreadValue|DeferredPatternFields,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue | DeferredPatternFields, number> | undefined;
     /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ refusalOf: ((tag: string) => Error) | null;
     nodeTags: boolean;
     nodeValues: boolean;
@@ -103,10 +103,10 @@ export declare class PatternMachine {
     node(name: string | null, children: number, leaf?: any, tags?: Set<string>, value?: any, typed?: number | true): number;
     /**
      * The name of an unread value in the keys of the states.
-     * @param {UnreadValue} value
+     * @param {UnreadValue|DeferredPatternFields} value
      * @returns {number}
      */
-    unread(value: UnreadValue): number;
+    unread(value: UnreadValue | DeferredPatternFields): number;
     /** @param {number} state @param {any} pattern @returns {boolean} */
     matches(state: number, pattern: any): boolean;
 }

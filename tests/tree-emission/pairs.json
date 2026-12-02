@@ -20343,5 +20343,122 @@
         }
       }
     ]
+  },
+  {
+    "id": "structural-observation-demand",
+    "description": "An empty source child supplies no observation to a mask.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Removing nodes from a tree"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $x:parent",
+        "%conditions ($x ∖ #·mark=\"bad\").present",
+        "%rule parent mark \"a\"",
+        "%rule mark ε → {value: \"bad\"}"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $x:mark \"a\"",
+        "%conditions ($x ∖ #·mark=\"bad\").present",
+        "%rule mark ε → {value: \"bad\"}"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "recognition",
+        "cause": "The value test needs a stored value that matches the input.",
+        "at": {
+          "line": 4,
+          "column": 25
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:parent",
+          "%conditions ($x ∖ #(parent↘mark=\"bad\")).present",
+          "%rule parent mark \"a\"",
+          "%rule mark ε → {value: \"bad\"}"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:wrap",
+          "%emit (¬($x ∖ #(·wrap ∪ ·bad=\"v\")).present)? $x{value: image: \"ok\", seen:\"yes\"}",
+          "%rule wrap bad → {value: image: \"a\"}",
+          "%rule bad \"a\" → {value: \"q\".split(\"\").join(), image: \"a\"}",
+          "%rule never \"z\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:wrap",
+          "%emit (($x ∖ #·never=\"v\").present)? $x{value: image: \"ok\", seen:\"yes\"}",
+          "%rule wrap bad → {value: image: \"a\"}",
+          "%rule bad \"a\" → {value: \"q\".split(\"\").join(), image: \"a\"}",
+          "%rule never \"z\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:parent",
+          "%conditions $x ≅ #(⋮ (parent↘mark=\"bad\"))",
+          "%rule parent mark \"a\"",
+          "%rule mark ε → {value: \"bad\"}"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   }
 ]

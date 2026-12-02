@@ -20,6 +20,6 @@ export declare class StructuralView {
  * Build the same summaries used in the chart on one chosen proof. A rank
  * slot contributes one seal. A helper contributes only its child sequence.
  * @param {any} data @param {any} occurrence @param {any[]} masks
- * @param {any} [test]
+ * @param {any} [test] @param {boolean} [exact]
  */
-export declare function selectedStructure(data: any, occurrence: any, masks: any[], test?: any): any;
+export declare function selectedStructure(data: any, occurrence: any, masks: any[], test?: any, exact?: boolean): any;

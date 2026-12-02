@@ -5595,6 +5595,27 @@
     }
   }
 
+  /** @internal The selected proof's fields wait until a matching atom needs them. */
+  class DeferredPatternFields {
+    /** @param {() => Set<string>} tags @param {() => string | undefined} value */
+    constructor(tags, value) {
+      this.tags = tags;
+      this.value = value;
+    }
+  }
+
+  /**
+   * @internal A field that the summary can need in one context. A reader
+   * forces it only if that context's answer reaches the consumer.
+   */
+  class PendingPatternField extends Error {
+    /** @param {number} id @param {() => void} force */
+    constructor(id,force) {
+      super(`pending structural field ${id}`);
+      this.force = force;
+    }
+  }
+
   /**
    * Whether a local node test reads the value of a node that it cannot read.
    * @param {any} pattern
@@ -5621,13 +5642,18 @@
     return false;
   }
 
-  /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
+  /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined|DeferredPatternFields} [value] @returns {boolean} */
   function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value) {
     if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
     if (pattern.intersection) return pattern.intersection.every((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
     if (pattern.difference) return localNodeMatches(pattern.difference[0],name,tags,leaf,value) && !localNodeMatches(pattern.difference[1],name,tags,leaf,value);
-    if (pattern.test) return localNodeMatches(pattern.expr,name,tags,leaf,value) &&
-      (pattern.test === 'tags' ? leafTest(pattern,'',tags) : value !== undefined && leafTest(pattern,value,tags));
+    if (pattern.test) {
+      if (!localNodeMatches(pattern.expr,name,tags,leaf,value)) return false;
+      const fields = value instanceof DeferredPatternFields ? value : null;
+      if (pattern.test === "tags") return leafTest(pattern, "", fields ? fields.tags() : tags);
+      const read = value instanceof DeferredPatternFields ? value.value() : value;
+      return read !== undefined && leafTest(pattern, read, tags);
+    }
     if (pattern.name) return name === pattern.name;
     if (pattern.terminal) return !!leaf && (pattern.terminal === '_' || leaf.terminal === pattern.terminal);
     return !!pattern.any && (name !== null || !!leaf);
@@ -5816,7 +5842,7 @@
       /** @internal @type {import("./tree-identities.js").TreeIdentities | null} */ this.trees = null;
       /** @type {Map<string,number>} */ this.faultIds = new Map();
       /** @type {Error[]} */ this.faults = [];
-      /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
+      /** @type {Map<UnreadValue|DeferredPatternFields,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
       /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
       const observations = [...roots,...plans.flat()];
       this.nodeTags = observations.some(machineReadsNodeTags);
@@ -5873,10 +5899,9 @@
           for (const column of this.predicates[left].columns) columns.add(column);
         }
         p.columns = [...columns].sort((a, b) => a - b);
-        p.contexts = p.columns.reduce((/** @type {number[][]} */ rows, /** @type {number} */ column) => {
-          const answers = this.ancestors[column].width === 2 ? [0, 1] : [0, 1, -column - 1];
-          return rows.flatMap(row => answers.map(value => [...row, value]));
-        }, [[]]);
+        p.contexts = this.contextRows(p.columns);
+        p.contextIds = new Map(p.contexts.map((/** @type {number[]} */ row, /** @type {number} */ index) =>
+          [this.contextKey(p.columns, (column, offset) => row[offset]), index]));
       }
       this.predicates.push(p); this.ids.set(key,id); return id;
     }
@@ -5977,8 +6002,9 @@
     concatProjections(left,right) {
       return this.projections.map(({machine},i) => left.projections[i].map((a,j) => {
         const b = right.projections[i][j];
-        const fault = a.fault || b.fault;
-        return {state: fault ? machine.empty : machine.concat(a.state,b.state), fault, present:false};
+        const fault = (left.count ? a.fault : 0) || (right.count ? b.fault : 0);
+        const state = fault ? machine.empty : machine.concat(left.count ? a.state : machine.empty, right.count ? b.state : machine.empty);
+        return {state, fault, present:false};
       }));
     }
 
@@ -5993,12 +6019,39 @@
       return {state:row.state, present:row.present, machine, identity:machine.states[row.state].identity};
     }
 
-    /** @internal @param {number[]} columns @param {AncestorContext} incoming */
-    contextIndex(columns, incoming) {
-      return columns.reduce((index, column) => {
-        const value = incoming(column);
-        return this.ancestors[column].width * index + (value === 0 ? 0 : value === 1 ? 1 : 2);
-      }, 0);
+    /**
+     * A direct parent is a strict ancestor. Only pair the two Boolean columns
+     * when their answers can hold together. Either column can carry a fault.
+     * @internal @param {number[]} columns @returns {number[][]}
+     */
+    contextRows(columns) {
+      /** @type {Map<number,number>} */
+      const prior = new Map();
+      /** @type {number[][]} */
+      let rows = [[]];
+      for (const [index,column] of columns.entries()) {
+        const {predicate,above,width} = this.ancestors[column];
+        const other = prior.get(predicate);
+        prior.set(predicate,index);
+        const answers = width === 2 ? [0, 1] : [0, 1, -column - 1];
+        rows = rows.flatMap(row => answers.filter(answer => other === undefined ||
+          (above ? !(row[other] === 1 && answer === 0) : !(answer === 1 && row[other] === 0)))
+          .map(answer => [...row, answer]));
+      }
+      return rows;
+    }
+
+    /** @internal @param {number[]} columns @param {(column:number,offset:number)=>number} incoming */
+    contextKey(columns, incoming) {
+      return columns.map((column, offset) => {
+        const value = incoming(column, offset);
+        return value === 0 ? 0 : value === 1 ? 1 : 2;
+      }).join("");
+    }
+    /** @internal @param {any} predicate @param {AncestorContext} incoming */
+    contextIndex(predicate, incoming) {
+      if (predicate.columns.length === 0) return 0;
+      return predicate.contextIds.get(this.contextKey(predicate.columns,incoming));
     }
     /** @internal @param {Error} error */
     fault(error) {
@@ -6061,9 +6114,10 @@
      * @param {number|true} [typed] a leaf identity, or true for a named or anonymous root @returns {number} */
     node(name,children,leaf=null,tags=new Set(),value=leaf?.value,typed=undefined) {
       const unread = value instanceof UnreadValue ? value : null;
+      const fields = unread ?? (value instanceof DeferredPatternFields ? value : null);
       // A rule node whose keys have no tag form poisons each test of its tags.
       const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
-      const key=`n${name}/${children}/${typed ?? ""}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
+      const key=`n${name}/${children}/${typed ?? ""}/${fields ? `u${this.unread(fields)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
       const old=this.transitions.get(key);
       if (old !== undefined) {
         if (hooks.work && this.projections.length) for (const {predicate} of this.projections) {
@@ -6089,7 +6143,7 @@
       /** @param {number} id @param {AncestorContext} incoming @returns {{answer:number,relation?:bigint[]}} */
       const test = (id, incoming) => {
         const p = this.predicates[id];
-        const index = this.contextIndex(p.columns, incoming);
+        const index = this.contextIndex(p, incoming);
         const key = `${id}/${index}`;
         // Only Boolean or symbolic contexts use the table. Actual faults in
         // child contexts are supplied separately when a child row is read.
@@ -6102,7 +6156,7 @@
           return above ? patternEither(local, incoming(column)) : local;
         };
         /** @param {number} child */
-        const below = child => children.columns[child][this.contextIndex(this.predicates[child].columns, next)];
+        const below = child => children.columns[child][this.contextIndex(this.predicates[child], next)];
         /** @param {number} child @param {"first"|"last"|"any"} place */
         const at = (child, place) => this.substituteFault(below(child)[place], next);
         /** @param {number} child */
@@ -6164,7 +6218,7 @@
             const local = test(predicate,source).answer;
             return above ? patternEither(local,source(column)) : local;
           };
-          const projected = children.projections[i][this.contextIndex(p.columns,next)];
+          const projected = children.projections[i][this.contextIndex(p,next)];
           const fault = this.substituteFault(projected.fault,next);
           if (fault) return {state:machine.empty, fault, present:false};
           return {state:machine.node(name,projected.state,leaf,tags,value,typed), fault:0, present:true};
@@ -6191,7 +6245,13 @@
         }
       }
       if (p.children && !p.any && !p.name) return 1;
-      return Number(localNodeMatches(p,name,leaf?.tags ?? tags,leaf,unread ? undefined : value));
+      try {
+        return Number(localNodeMatches(p,name,leaf?.tags ?? tags,leaf,unread ? undefined : value));
+      } catch (error) {
+        if (!(value instanceof DeferredPatternFields) ||
+            !(error instanceof PendingPatternField || error instanceof GencmuError)) throw error;
+        return this.fault(error);
+      }
     }
 
     /** @internal @param {any} s @param {string|null} name @param {any} leaf @param {Set<string>} tags @param {any} value
@@ -6244,7 +6304,7 @@
     }
     /**
      * The name of an unread value in the keys of the states.
-     * @param {UnreadValue} value
+     * @param {UnreadValue|DeferredPatternFields} value
      * @returns {number}
      */
     unread(value) {
@@ -33117,23 +33177,31 @@
    * Build the same summaries used in the chart on one chosen proof. A rank
    * slot contributes one seal. A helper contributes only its child sequence.
    * @param {any} data @param {any} occurrence @param {any[]} masks
-   * @param {any} [test]
+   * @param {any} [test] @param {boolean} [exact]
    */
-  function selectedStructure(data,occurrence,masks,test=undefined) {
+  function selectedStructure(data,occurrence,masks,test=undefined,exact=false) {
     data.views ??= new WeakMap();
     const prior = data.views.get(occurrence) ?? new Map();
     data.views.set(occurrence,prior);
-    const key = projectionKey(masks,test);
+    const key = exact ? "exact:" + projectionKey(masks,test) : projectionKey(masks,test);
     if (prior.has(key)) return prior.get(key);
-    const result = readSelectedStructure(data,occurrence,masks,test);
-    prior.set(key,result);
-    return result;
+    data.viewFields ??= new WeakMap();
+    for (;;) {
+      try {
+        const result = readSelectedStructure(data,occurrence,masks,test,exact);
+        prior.set(key,result);
+        return result;
+      } catch (error) {
+        if (!(error instanceof PendingPatternField)) throw error;
+        error.force();
+      }
+    }
   }
 
-  /** @param {any} data @param {any} occurrence @param {any[]} masks @param {any} test */
-  function readSelectedStructure(data,occurrence,masks,test) {
-    /** @type {TreeIdentities} */
-    const trees = data.viewTrees ??= new TreeIdentities();
+  /** @param {any} data @param {any} occurrence @param {any[]} masks @param {any} test @param {boolean} exact */
+  function readSelectedStructure(data,occurrence,masks,test,exact) {
+    /** @type {TreeIdentities|null} */
+    const trees = exact ? data.viewTrees ??= new TreeIdentities() : null;
     const machine = new PatternMachine(test ? [test] : [],masks.length ? [masks] : [],true);
     machine.trees = trees;
     const root = data.viewDerivations.get(occurrence);
@@ -33154,7 +33222,7 @@
         const terminal = proof.read?.terminal ?? proof.production.elided;
         const value = proof.read ? data.tokens[proof.read.token].value : proof.production.elidedValue ?? "";
         const tags = proof.read ? new Set(data.tokens[proof.read.token].props.keys()) : new Set([terminal,"_Elided"]);
-        const identity = proof.read ? trees.written(terminal,value) : trees.omitted(terminal);
+        const identity = proof.read ? trees?.written(terminal,value) : trees?.omitted(terminal);
         const state = machine.node(null,machine.empty,{terminal,value,tags},undefined,undefined,identity);
         states.set(proof,state);
         sequences.set(proof,state);
@@ -33171,16 +33239,15 @@
       }
       let prefix = machine.empty;
       if (!exported) proof.children.forEach((/** @type {any} */ child,/** @type {number} */ index) => {
-        const part = production.rhs[index]?.slot ? machine.typedSeal(trees.seal(
-          data.tokens.slice(child.start,child.end).map((/** @type {any} */ token) => token.value))) :
+        const part = production.rhs[index]?.slot ? trees ? machine.typedSeal(trees.seal(
+          data.tokens.slice(child.start,child.end).map((/** @type {any} */ token) => token.value))) : machine.seal :
           /** @type {number} */ (sequences.get(child));
         prefix = machine.concat(prefix,part);
       });
       const name = production.helper ? null : production.lhs;
-      const visibleKeys = machine.nodeTags ? new Set(node?.bag().keys() ?? []) : undefined;
-      const value = machine.nodeValues ? node?.bag().value("value") : undefined;
+      const fields = node && (machine.nodeTags || machine.nodeValues) ? selectedFields(data,node) : undefined;
       const state = !production.helper || production.spliceOf || proof === root
-        ? machine.node(name,prefix,null,visibleKeys,value,true) : prefix;
+        ? machine.node(name,prefix,null,undefined,fields,exact ? true : undefined) : prefix;
       states.set(proof,state);
       sequences.set(proof,production.helper ? prefix : state);
     }
@@ -33193,6 +33260,34 @@
       state = next.state;
     }
     return {present:true, identity:reader.states[state].identity, matches:test ? reader.matches(state,test) : false};
+  }
+
+
+  /** @param {any} data @param {any} node */
+  function selectedFields(data,node) {
+    let fields = data.viewFields.get(node);
+    if (fields) return fields;
+    /** @template T @param {() => T} read @returns {() => T} */
+    const field = read => {
+      /** @type {{value: T} | {error: unknown} | undefined} */
+      let answer;
+      data.viewFieldCount = (data.viewFieldCount ?? 0) + 1;
+      const pending = new PendingPatternField(data.viewFieldCount, () => {
+        try {
+          answer = {value: read()};
+        } catch (error) {
+          answer = {error};
+        }
+      });
+      return () => {
+        if (!answer) throw pending;
+        if ("error" in answer) throw answer.error;
+        return answer.value;
+      };
+    };
+    fields = new DeferredPatternFields(field(() => new Set(node.bag().keys())), field(() => node.bag().value("value")));
+    data.viewFields.set(node,fields);
+    return fields;
   }
 
   // ---- format50/naturals.js
@@ -33385,7 +33480,7 @@
    * @property {Set<string>} features the features that are on
    * @property {Map<string, any[]>} constants the versions of each constant
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
-   * @property {(occurrence:any,masks:any[],test?:any)=>any} [readStructure] reads structural summaries of a chosen proof
+   * @property {(occurrence:any,masks:any[],test?:any,exact?:boolean)=>any} [readStructure] reads structural summaries of a chosen proof
    * @property {any} [unicode]
    * @property {string} [stageName] the name of the stage, which a report of the oracle names
    */
@@ -34013,7 +34108,7 @@
       if (!a.present || b && !b.present) return node.op === "≇";
       const read = this.stage.readStructure;
       if (!read) this.fail("node equality cannot compare these operands",node,scope);
-      const same = b ? read(a.occurrence,a.masks).identity === read(b.occurrence,b.masks).identity :
+      const same = b ? read(a.occurrence,a.masks,undefined,true).identity === read(b.occurrence,b.masks,undefined,true).identity :
         read(a.occurrence,a.masks,right.pattern).matches;
       return node.op === "≅" ? same : !same;
     }
@@ -44317,7 +44412,7 @@
         },
       };
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
-      data.readStructure = (/** @type {any} */ occurrence, /** @type {any[]} */ masks, /** @type {any} */ test) => selectedStructure(data,occurrence,masks,test);
+      data.readStructure = (/** @type {any} */ occurrence, /** @type {any[]} */ masks, /** @type {any} */ test, /** @type {boolean} */ exact) => selectedStructure(data,occurrence,masks,test,exact);
       data.evaluator = new Evaluator(data);
       data.evaluator.inputs = () => this.inputKeySet(data);
       // The permission set of the invocation is $INPUTS. A written document

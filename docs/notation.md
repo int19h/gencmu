@@ -418,7 +418,7 @@ The call keeps its term, conditions, emission, erasure, diagnostic and suppressi
 
 A node-to-node comparison rejects a splice capture on either side. The restriction follows that capture through a list or function binding.
 
-A captured splice and a compound capture both expose a working bag, a span, and children. A named splice call occupies one working child in its parent. A compound label preserves the enclosing sequence. A pattern sees the anonymous structural sequence and respects ranked and erased seals. Node-to-node `≅` and `≇` reject either origin on either side, including through a list or function. An ordinary symbol capture keeps its own structural root.
+A captured splice and a compound capture both expose a working bag, a span, and children. A named splice call occupies one working child in its parent. A compound label preserves the enclosing sequence. A pattern sees the anonymous structural sequence with ranked seals and the exported views of erased children. Node-to-node `≅` and `≇` reject either origin on either side, including through a list or function. An ordinary symbol capture keeps its own structural root.
 
 The loader rejects a splice whose rule any stage ranking step, pattern, or neighbor target names. It resolves names through pattern constants, choices, template families, and instance keys. A query target does not forbid a splice, because a query parses its target independently.
 
@@ -748,15 +748,15 @@ A terminal leaf records the terminal that read it, rather than every tag on its 
 
 `_Elided` tests the leaf's origin outside its bag. The leaf's terminal key and default value remain observable.
 
-A structurally empty node contains no terminal read, omitted marker, or seal. Parent sequences remove structurally empty named children, including empty `🆓` nodes and empty wrappers. A seal from a ranked choice or erased constituent counts as a leaf here. A node that contains a seal remains in its parent sequence. A direct capture of an empty named rule retains its named root for a root-name test.
+A structurally empty node contains no terminal read, omitted marker, or seal. Parent sequences remove structurally empty named children, including empty `🆓` nodes and empty wrappers. A ranked seal counts as one leaf. A node that contains a seal remains in its parent sequence. A direct capture of an empty named rule retains its named root for a root-name test.
 
-An erased occurrence exports its named root with one seal as its only child. The root retains its effective keys and has empty strings for value and image. Its seal retains the original token values for structural comparison. When the occurrence reads no tokens, this rule still applies. Its seal and named root remain in parent sequences.
+In format 50, a named erased occurrence exports its root with an empty child list. The root keeps its effective keys and has empty strings for value and image. The occurrence contributes no children to the parent's sequence. In format 49, its root exports one seal with the original token values, even for an empty span.
 
-A spliced erased occurrence exports the seal without a named root. A structural pattern on the parent sees that seal at the splice. The splice does not expose the erased children.
+In format 50, a captured erased splice has an empty anonymous root. The splice contributes nothing to the parent sequence. In format 49, the captured splice and the parent sequence each receive the seal.
 
-The erased definition's own clauses use its ordinary structure before export. Its own `$` retains that working view, including its splice mode. Captures inside the definition retain the ordinary views of the occurrences that they bind. An erased child supplies its own sealed view. A chain level or recursive occurrence of an erased definition is an erased child, so its parent level sees it sealed.
+The erased definition's own clauses use its working structure before export. Its own `$` keeps that view and its splice mode. Captures inside it receive the ordinary views of the occurrences that they bind. A recursive occurrence or a chain level uses the erased export at its parent.
 
-An outside capture receives the exported view. Outside patterns can test the erased root's name, visible keys and child list. A value test on an erased rule still compares its stored value with the join of its input. Every node test fails at its only child, the seal. Every downward walk stops there. A sibling gap can consume it.
+An outside capture receives the exported view. A pattern can test the named erased root and its visible keys. Only the child list `⁅ ⋯ ⁆` can attach to a rule atom that names an erased rule. Recognition compares the stored value with the join of its input when it reaches an erased-rule value test.
 
 A node test first tests the candidate. If that test fails and the candidate has one structural child, the test follows that child. The search repeats this step. A branching node or seal stops it. A node test with a child list tests both parts at the same visited node.
 
@@ -832,7 +832,7 @@ A separate `⁅` or `·` requires whitespace or a comment after a node test, `�
 
 A bare list has no name test. `#⁅ a b ⁆` tests any observable node whose children match a then b. `#·⁅ a b ⁆` tests those children only at the candidate itself. `#⁅ a ⁆` requires one child and remains distinct from `#a`.
 
-A child list attaches only to a rule name, emoji rule, template family, exact call, or compatible parameter. Terminals, `_`, tested atoms, and string constants cannot carry child lists. A seal passes no node test, including a bare list. On an erased splice capture, `#⁅ ⋯ ⁆` fails at the seal, while `#·e⁅ ⋯ ⁆` holds on an ordinary erased `e` root.
+A child list attaches only to a rule name, emoji rule, template family, exact call, or compatible parameter. Terminals, `_`, tested atoms, and string constants cannot carry child lists. A seal passes no node test, including a bare list. In format 50, `#⁅ ⋯ ⁆` holds on the empty anonymous root of a captured erased splice. The seal of format 49 prevents that match. The pattern `#·e⁅ ⋯ ⁆` holds on a direct capture of an erased `e` rule.
 
 Take an atom that names a rule whose every definition carries `%erased`. An attached child list is a document error unless it contains only one sibling gap, `⁅ ⋯ ⁆`. That permitted list always holds on such a node.
 
@@ -894,6 +894,8 @@ In `$x ∖ #·aside`, the pattern removes each matching node and its descendants
 
 If removal empties a named child, the child drops from its parent's list. An unmatched named root keeps its name when it becomes empty. Removing the root gives an absent view, so its presence is false. Each survivor keeps its original span, tags, value, image, and source.
 
+A mask reads only observable nodes in the source tree. It can test a directly captured empty root. When a mask removes a node, reads inside its removed descendants do not affect the result.
+
 A seal stays whole. An erased child contributes no structure. An elided or written leaf can match as a whole. Node subtraction preserves the source occurrence, including its published output. Use parentheses before a selector, as in `($x ∖ #·aside).present`.
 
 ### Comparing two constituents
@@ -909,7 +911,7 @@ The compared tree is the structural tree above. Helpers are flattened, chain lev
 - If the token values of the spans of two seals are equal sequences, the seals are equal. The sequence has one value for each original token of the span, in order, and an empty value is an element. The chosen interior, private captures, tags and omissions take no part. A seal of an empty span is still a seal.
 - In reconstruction, a terminal that reads a synthetic token binds an omitted leaf. Its terminal identifies it in comparisons. Its default supplies its value. It contributes a child and no original input token. A restored optional keeps its written-only slot empty.
 
-An erased named constituent compares as its rule with one seal child over its span. When their ordered token-value sequences are equal, two erased occurrences of one rule compare equal. Their internal brackets do not distinguish them. In a parent comparison, the child sequence of an erased splice contains that seal. A splice capture or a compound capture cannot be an operand of node equality (see [Splices](#splices)).
+In format 50, a directly captured erased node compares by its rule and empty child list. Its original token values do not enter the comparison. In format 49, its one seal child compares by the original token-value sequence. A splice capture or a compound capture cannot be an operand of node equality (see [Splices](#splices)).
 
 The comparison uses structure and written leaf values. Source coordinates, other bag entries and emission take no part.
 
@@ -1104,7 +1106,7 @@ The witness's conditions and written-terminator priority can inspect following w
 
 The structural seal of a ranked group hides its content. Common entry observations describe state before the ranked group. An outside restoration view keeps that group as an opaque block with its common entry observations. The witness must keep the same block and cannot end inside it. A private capture inside an option keeps its own closes for conditions ready within the group.
 
-An erased constituent's structural seal adds no opaque restoration block. Its demanded close observations remain unchanged. Existing ranked groups inside it retain their blocks. A query using `.without-elision` still observes these closes and blocks.
+Erasure adds no opaque restoration block. Its demanded close observations remain in place. Existing ranked groups inside it retain their blocks. A query using `.without-elision` observes these closes and blocks.
 
 Projection maps restored positions back to original input positions.
 
@@ -1488,7 +1490,7 @@ Most steps count the occurrences of a node pattern (see "Tree patterns"). An occ
 
 Equal spans count separately, so nested occurrences count each. Each named chain level is a node of its rule, so it counts. Empty rule nodes, generated helpers, spliced roots, and seals count nothing in grammar key steps. The mandatory blame measure includes spliced error occurrences.
 
-Erasure resets its contribution to zero, and grammar steps see the erased root alone. An erased occurrence with an empty token span counts nothing, despite its seal. Names give no priority: two rules that one pattern matches pool their occurrences.
+Erasure resets its contribution to zero, and grammar steps see the erased root alone. Grammar key steps skip erased occurrences with empty spans. Names give no priority. Two rules that match one pattern pool their occurrences.
 
 A ranking pattern normally uses exact local node tests. The prefix `·` keeps a wrapper above the named node from counting through a single child. The pattern combines these tests with `∪`, `∩` and `∖`. It can name a pattern constant, as in `late $OMITTED` after `%const $OMITTED #·_<_Elided>`.
 
