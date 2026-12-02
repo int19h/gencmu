@@ -328,14 +328,16 @@
    *   of a pipeline checks or copies
    * @property {number} text the characters, words, lines and cells that the
    *   formatters of diagnostics and the tools' scans of a text read
+   * @property {number} templateExpansions the definitions of template instances that the build expands
+   * @property {number} templateValidations the definitions that the build expands to check template calls
    * @property {Partial<Record<WorkKind, number>>} [budget] the most of each
    *   count that the work may reach
    */
 
-  /** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text"} WorkKind */
+  /** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations"} WorkKind */
 
   /** @type {readonly WorkKind[]} */
-  const WORK_KINDS = ["boundaryRecords","familySummaries", "familySteps", "closeStates", "closeSequences", "structuralStates", "structuralTransitions", "packedEdges", "summaryContexts", "items", "captures", "captureSteps", "captureLookups", "edgeChecks", "conditions", "visits", "valueSteps", "tags", "implications", "walkSteps", "lowering", "closures", "clauses", "groups", "traversal", "splice", "text"];
+  const WORK_KINDS = ["boundaryRecords","familySummaries", "familySteps", "closeStates", "closeSequences", "structuralStates", "structuralTransitions", "packedEdges", "summaryContexts", "items", "captures", "captureSteps", "captureLookups", "edgeChecks", "conditions", "visits", "valueSteps", "tags", "implications", "walkSteps", "lowering", "closures", "clauses", "groups", "traversal", "splice", "text", "templateExpansions", "templateValidations"];
 
   /**
    * Counts of every kind at zero, for a test to set as `hooks.work`.
@@ -10392,6 +10394,7 @@
 
 
 
+
   /** @param {any} node @returns {string[]} */
   function orderedKeys(node) {
     const order = ['if', 'then', 'op', 'left', 'right', 'not', 'any', 'all', 'body', 'targets', 'requirements', 'negated', 'value', 'pattern', 'child', 'children', 'expr', 'repeat', 'separator', 'optional', 'seq', 'choice', 'ranked', 'and', 'union', 'intersection', 'difference', 'concat', 'items', 'tags', 'image', 'before', 'after'];
@@ -10577,10 +10580,32 @@
     /** @type {any[]} */ const extraEvents=[];
     /** @type {any[]} */ const sourceEvents=[];
     /** @type {(event:any,node:any,message:string)=>never} */
-    const fail=(event,node,message)=>{
+    /** @type {(event:any,node:any,message:string)=>GencmuError} */
+    const failure=(event,node,message)=>{
       const at=node?.at??event.rule.at;
       const context=event.origin ? `, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}` : '';
-      throw new GencmuError('grammar',`${event.path}:${at[0]}:${at[1]}: ${message}${context}`,{document:event.path,line:at[0],column:at[1],...(message.startsWith('unbounded-instantiation:')?{code:'unbounded-instantiation'}:{})});
+      return new GencmuError('grammar',`${event.path}:${at[0]}:${at[1]}: ${message}${context}`,{document:event.path,line:at[0],column:at[1],...(message.startsWith('unbounded-instantiation:')?{code:'unbounded-instantiation'}:{})});
+    };
+    const fail=(/** @type {any} */ event,/** @type {any} */ node,/** @type {string} */ message)=>{throw failure(event,node,message);};
+    // Format 50 prepares the instances that a finite expansion reaches, and
+    // leaves a pending reference where an expansion needs more: at a call on
+    // a growing cycle, at a family that a parameter passes to an exact target,
+    // and at a call to an instance whose expansion failed. Recognition raises
+    // the failure of a pending reference where the dot of its production
+    // reaches it (docs/engine.md, "Load and specialization").
+    const demand50=bridgeBuild();
+    /** @type {Map<string, GencmuError>} the growing calls of format 50, by the written place of the call */
+    const growing=new Map();
+    /** @type {(path:string, node:any)=>string} */
+    const siteKey=(path,node)=>`${path}:${node.at?.[0]}:${node.at?.[1]}:${node.call}`;
+    /** @type {Map<string, GencmuError>} the failure of each pending reference, by its name */
+    const pending=new Map();
+    /** @type {(error:GencmuError)=>string} */
+    const pendingName=(error)=>{
+      // The form of an instance name, which no written name takes.
+      const name=`\u0000pending(${pending.size})`;
+      pending.set(name,error);
+      return name;
     };
     let serial=0;
     for(const [inspectionRun, document] of documents.entries()) {
@@ -10644,7 +10669,12 @@
           steps.reverse();
           const cycle=[{from,edge},...steps];
           const trail=cycle.map(({from,edge})=>`${from} → ${edge.to} at ${edge.event.path}:${edge.node.at[0]}:${edge.node.at[1]}`).join(' then ');
-          fail(edge.event,edge.node,`unbounded-instantiation: ${trail}, growing argument ${canonicalArgument(edge.argument,unicode)}`);
+          const witness=failure(edge.event,edge.node,`unbounded-instantiation: ${trail}, growing argument ${canonicalArgument(edge.argument,unicode)}`);
+          if(!demand50) throw witness;
+          // The call that grows stops the expansion, and a demand of it
+          // fails with this witness.
+          if(!growing.has(siteKey(edge.event.path,edge.node))) growing.set(siteKey(edge.event.path,edge.node),witness);
+          break;
         }
         if(seen.has(state.to)) continue;
         seen.add(state.to);
@@ -10659,7 +10689,10 @@
       const normalized={call:call.call,args,at:call.at};
       const key=JSON.stringify(templateIdentity(normalized));
       if(!instances.has(key)) {
-        const item={key,call:normalized,canonical:canonicalArgument(normalized,unicode),name:null,origin:{document:event.path,at:call.at},locals:[],definitions:[]};
+        const item={key,call:normalized,canonical:canonicalArgument(normalized,unicode),name:null,origin:{document:event.path,at:call.at},locals:[],definitions:[],
+          // The written place of each actual that names a rule, where a
+          // format 50 reader of it fails (rewrite).
+          actuals:call.args.map((/** @type {any} */ arg)=>({name:arg?.rule ?? arg?.ref,at:arg?.at ?? (arg && typeof arg==='object' ? recipeLocations.get(arg) : undefined)}))};
         instances.set(key,item);
       }
       const instance=instances.get(key);
@@ -10687,7 +10720,7 @@
         for(const value of children) {
           if(Array.isArray(value)) value.forEach(visit);else if(value && typeof value==='object') visit(value);
         }
-        if(n.call && !templateNodes(n.args).some((/** @type {any} */ x)=>x.param)) record(n,event,true);
+        if(n.call && !templateNodes(n.args).some((/** @type {any} */ x)=>x.param) && !growing.has(siteKey(event.path,n))) record(n,event,true);
         if(n.call && n.children) visit(n.children);
       };
       visit(root);
@@ -10862,11 +10895,22 @@
         const body={...event.rule};delete body.params;delete body.args;delete body.instance;
         body.name=instance.name??instance.canonical;
         const templateConditions=(body.conditions??[]).map((/** @type {any} */ condition)=>mentionsParameter(condition)?condition:undefined);
-        const expanded=substitute(body,env,{...event,origin:instance.origin,instance:instance.canonical});
-        const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
-        if(problem) fail({...event,origin:instance.origin,instance:instance.canonical},expanded,`rule ${expanded.name}: ${problem}`);
-        instance.definitions.push({...event,origin:instance.origin,instance:instance.canonical,rule:expanded,templateConditions});
+        let expanded;
+        try {
+          expanded=substitute(body,env,{...event,origin:instance.origin,instance:instance.canonical});
+          const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
+          if(problem) fail({...event,origin:instance.origin,instance:instance.canonical},expanded,`rule ${expanded.name}: ${problem}`);
+        } catch (error) {
+          // A format 50 instance whose expansion fails fails where a call to
+          // it is demanded.
+          if(!demand50 || !(error instanceof GencmuError)) throw error;
+          instance.failure??=error;
+          continue;
+        }
+        if(hooks.work) countWork(hooks.work,'templateExpansions');
+        instance.definitions.push({...event,origin:instance.origin,instance:instance.canonical,rule:expanded,templateConditions,actuals:instance.actuals});
       }
+      if(instance.failure) continue;
       for(const event of retained(instance.definitions)) discover(event.rule,event);
     }
     const validationKeys=new Set(instances.keys());
@@ -10892,9 +10936,16 @@
         const body={...event.rule,name};delete body.params;
         const context={...event,origin,instance:name};
         const templateConditions=(body.conditions??[]).map((/** @type {any} */ condition)=>mentionsParameter(condition)?condition:undefined);
-        const expanded=substitute(body,env,context);
-        const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
-        if(problem) fail(context,expanded,`rule ${expanded.name}: ${problem}`);
+        let expanded;
+        try {
+          expanded=substitute(body,env,context);
+          const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
+          if(problem) fail(context,expanded,`rule ${expanded.name}: ${problem}`);
+        } catch (error) {
+          if(!demand50 || !(error instanceof GencmuError)) throw error;
+          continue;
+        }
+        if(hooks.work) countWork(hooks.work,'templateValidations');
         const definition={...context,rule:expanded,templateConditions};
         validationDefinitions.push(definition);
         discover(expanded,definition,validateCall);
@@ -10902,6 +10953,9 @@
     }
     /** @type {(instance:any)=>string} */
     const effective=(/** @type {any} */ instance)=>instance.name??instance.canonical;
+    // The instances of format 50 whose expansion failed, by name. A reference
+    // to one fails where recognition enters it, and it defines no rule.
+    const failedNames=new Map(queue.filter((/** @type {any} */ x)=>x.failure).map((/** @type {any} */ x)=>[effective(x),x.failure]));
     /** @type {(root:any,event:any,position?:string)=>any} */
     const rewrite=(root,event,position='term')=>{
       if(!root || typeof root!=='object') return root;
@@ -10916,6 +10970,9 @@
       if(root.name && !templates.has(root.name)) erasedCheck([root.name],root.name);
       if(root.call) {
         const instance=instances.get(JSON.stringify(templateIdentity(normalize({call:root.call,args:root.args,at:root.at}))));
+        // A pending call of format 50 fails where recognition enters it.
+        const waiting=demand50 && position==='expr' ? growing.get(siteKey(event.path,root)) ?? instance?.failure : undefined;
+        if(waiting) return {ref:pendingName(waiting)};
         const name=instance?effective(instance):canonicalArgument(root,unicode);
         erasedCheck([name],name);
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
@@ -10927,7 +10984,23 @@
         const members=instances.map((/** @type {any} */ x)=>({...root,name:effective(x),...(children?{children}: {})}));
         return members.length===1?members[0]:members.length?{union:members}:{difference:[{name:'text',at:root.at,...(root.exact?{exact:true}:{})},{name:'text',at:root.at,...(root.exact?{exact:true}:{})}]};
       }
-      if(root.ref && templates.has(root.ref) || root.rule && templates.has(root.rule)) fail(event,root,'a bare template reference must name one instance');
+      if(demand50 && position==='expr' && root.ref && failedNames.has(root.ref)) return {ref:pendingName(failedNames.get(root.ref))};
+      if(root.ref && templates.has(root.ref) || root.rule && templates.has(root.rule)) {
+        // A family that a parameter of format 50 passes to an exact target
+        // fails where its reader reads it. A directly written one failed at
+        // load (format50/loader.js, directTemplateTargets).
+        if(demand50 && position==='expr' && root.ref) {
+          // The failure stands at the written actual, in the document of the
+          // call, with the instance that reads it.
+          const actual=event.actuals?.find((/** @type {any} */ item)=>item.name===root.ref && item.at);
+          const error=actual && event.origin
+            ? new GencmuError('grammar',`${event.origin.document}:${actual.at[0]}:${actual.at[1]}: a bare template reference must name one instance, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}`,
+              {document:event.origin.document,line:actual.at[0],column:actual.at[1]})
+            : failure(event,root,'a bare template reference must name one instance');
+          return {ref:pendingName(error)};
+        }
+        fail(event,root,'a bare template reference must name one instance');
+      }
       /** @type {Record<string,any>} */
     const result={};
       for(const [key,value] of Object.entries(root)) {
@@ -10997,7 +11070,7 @@
     const expandedDocs=documents.map((/** @type {any} */ d,inspectionRun)=>({...d,inspectionRun,dom:{...d.dom,rules:[],...Object.fromEntries(['constants','directives','classifiers','implications'].map(key=>[key,d.dom[key].map((/** @type {any} */ item)=>rewrite(item,{path:d.path,rule:item}))]))}}));
     for(const event of output) expandedDocs.push({path:event.path,inspectionRun:event.inspectionRun,dom:{format:documents[0].dom.format,rules:[event.rule],directives:[],constants:[],classifiers:[],implications:[]}});
     const parameterRules=output.filter((/** @type {any} */ event)=>event.templateConditions).map((/** @type {any} */ event)=>({path:event.path,inspectionRun:event.inspectionRun,at:event.rule.at,name:event.rule.name,templateConditions:event.templateConditions}));
-    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,order:[...slots.filter((/** @type {any} */ n)=>current.has(n)||ordinary.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name).map(effective)],templates:[...templates.values()],instances:queue};
+    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,pending50:pending,order:[...slots.filter((/** @type {any} */ n)=>(current.has(n)||ordinary.has(n)) && !failedNames.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name && !x.failure).map(effective)],templates:[...templates.values()],instances:queue};
   }
 
   /** @param {any} grammar @returns {{templates:any[],instances:any[]}} */
@@ -11638,6 +11711,8 @@
       this.rankingFailures50 = [];
       /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
       this.erased50 = undefined;
+      /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (templates.js, demand50) */
+      this.pending50 = undefined;
       /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
       this.spliceConflicts50 = undefined;
       /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
@@ -11686,6 +11761,9 @@
           if (problem) throw this.documentError(path,rule.at,problem);
         }
         const expansion = expandTemplates(documents,unicode);
+        // The pending references of format 50 fail where recognition enters
+        // them (templates.js, demand50).
+        this.pending50 = new Map(expansion.pending50 ?? []);
         const argumentsBySite = new Map();
         for (const argument of expansion.argumentsToCheck ?? []) {
           const key = argumentSite(argument.inspectionRun,argument.path,argument.at);
@@ -12731,7 +12809,9 @@
             const key = queryIdentity(queryArg);
             if (!this.queryTargets.has(key)) {
               let name;
-              if (body.ref && !body.ref.startsWith("_")) name = isTerminalName(body.ref) ? "\u0000query:"+body.ref : body.ref;
+              // A pending reference of format 50 stands in a query rule, whose
+              // production fails where the query enters it (pending50).
+              if (body.ref && !body.ref.startsWith("_") && !this.pending50?.has(body.ref)) name = isTerminalName(body.ref) ? "\u0000query:"+body.ref : body.ref;
               else {
                 name = "\u0000parse:"+this.queryRules.size;
                 // A forest exposes no returned tags. Discarding the anonymous
@@ -12758,7 +12838,7 @@
       // definition that wrote the alternative.
       /** @type {(name: string, rule: StitchedRule, alternative: StitchedAlternative) => void} */
       const check = (name, rule, alternative) => {
-        if (!this.rules.has(name)) {
+        if (!this.rules.has(name) && !this.pending50?.has(name)) {
           throw new GencmuError("grammar", `${name} is not a rule of stage ${this.stageName}`, alternative.at);
         }
       };
@@ -13987,6 +14067,14 @@
         if (name===undefined) {name="\u0000splice:"+target;this.spliceNames.set(target,name);}
         const fault=this.spliceFault50(target,expr,where);
         return [[{symbol:{name,terminal:false},...(fault ? /** @type {any} */ ({spliceFault50:fault}) : {})}]];
+      }
+      // A pending reference of format 50 fails where the dot reaches it, and
+      // it has no production (Grammar, pending50).
+      const waiting = "ref" in expr ? this.grammar.pending50?.get(expr.ref) : undefined;
+      if (waiting && "ref" in expr) {
+        const name = `pending50:${this.guardFailures50.size}`;
+        this.guardFailures50.set(name, waiting);
+        return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false }, spliceFault50: { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] } })]];
       }
       if ("ref" in expr) return [[{ symbol: { name: expr.ref, terminal: isTerminalName(expr.ref) } }]];
       // A range or a property is a terminal whose name is its written form,
@@ -36216,8 +36304,12 @@
         case "targetsArgument": return { targets: rest.targets.map((/** @type {any} */ target) => this.target(target)) };
         case "requirementsArgument": return { requirements: rest.requirements.map((/** @type {any} */ item) => this.requirementItem(item)) };
         case "bodyTags": case "bodyTest": case "spliceArgument": return this.body(rest, { name: null });
-        // A rule, a tag, a wildcard and a parameter hold only names.
-        case "ruleArgument": case "tagArgument": case "wildcardArgument": case "parameter": return rest;
+        // A rule, a tag, a wildcard and a parameter hold only names. A rule
+        // keeps its written place beside the record, where a template that
+        // needs one instance fails on it (templates.js, rewrite).
+        case "ruleArgument": case "tagArgument": case "wildcardArgument": case "parameter":
+          if (kind === "ruleArgument" && at) recipeLocations.set(rest, at);
+          return rest;
         default: return this.fail(`pass ${kind === undefined ? "this argument" : `the argument form ${kind}`} to a template`, at);
       }
     }
@@ -44405,11 +44497,20 @@
         definedConstantReads(stageConstants);
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => {
+          const failures = documents.flatMap(document => [...document.failures50]);
+          let made;
           try {
-            return new Grammar(stage.name, runs, this.unicode);
+            made = new Grammar(stage.name, runs, this.unicode);
           } catch (error) {
-            throw argumentRefusal50(error, documents.flatMap(document => [...document.failures50])) ?? error;
+            throw argumentRefusal50(error, failures) ?? error;
           }
+          // A pending reference whose failure names the term of an argument
+          // that the bridge cannot pass fails with that argument's refusal.
+          for (const [name, error] of made.pending50 ?? []) {
+            const refused = argumentRefusal50(error, failures);
+            if (refused) made.pending50?.set(name, refused);
+          }
+          return made;
         });
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
