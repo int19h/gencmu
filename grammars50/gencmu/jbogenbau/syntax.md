@@ -13,7 +13,13 @@ The declarations contain the rule bodies and the clauses that belong to them. Th
   [{statement}]
 
 %rule statement
-  rule | ranking-directive | directive | constant-definition
+  | rule
+  | ranking-directive
+  | unit-declaration
+  | unit-clause
+  | diagnose-clause
+  | directive
+  | constant-definition
 
 %rule rule
   | rule-keyword (rule-name | call) "=" call
@@ -222,7 +228,10 @@ An equals sign before a call argument selects the expression grammar.
   target-option "|" {target-option / "|"}
 
 %rule target-option
-  rule-reference | tag | call | parameter
+  rule-reference | tag | call | parameter | filtered-target
+
+%rule filtered-target
+  (tag | wildcard) tag-test [value-test]
 
 %rule body-argument
   group | optional | repetition | empty
@@ -241,12 +250,13 @@ An equals sign before a call argument selects the expression grammar.
   String
 ```
 
-<details><summary>Railroad diagrams of the 10 rules from <code>call</code> to <code>string</code></summary>
+<details><summary>Railroad diagrams of the 11 rules from <code>call</code> to <code>string</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/call.svg" alt="Railroad diagram of the rule call"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/call-argument.svg" alt="Railroad diagram of the rule call-argument"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/requirement-argument.svg" alt="Railroad diagram of the rule requirement-argument"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/target-argument.svg" alt="Railroad diagram of the rule target-argument"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/target-option.svg" alt="Railroad diagram of the rule target-option"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/filtered-target.svg" alt="Railroad diagram of the rule filtered-target"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/body-argument.svg" alt="Railroad diagram of the rule body-argument"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/symbol-argument.svg" alt="Railroad diagram of the rule symbol-argument"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/parameter.svg" alt="Railroad diagram of the rule parameter"></p>
@@ -256,7 +266,7 @@ An equals sign before a call argument selects the expression grammar.
 
 ## Clauses and directives
 
-Clause keywords end the body. A resolution step can name a pattern.
+Clause keywords end the body. A resolution step can name a pattern. A unit declaration names its producer and can take a local order and a default clause. A diagnostic clause names one rule target.
 
 ```jbogenbau
 %rule conditions-clause
@@ -314,6 +324,19 @@ Clause keywords end the body. A resolution step can name a pattern.
   ¬($.onward.parse(String …) ∧
     $.first-token.tokens!'value.join() = $.span.tokens!'value.join())
 
+%rule unit-declaration
+  KW-UNIT [{declaration-operand}]
+
+%rule declaration-operand
+  target-option | String | Integer | Capture | Constant | "="
+
+%rule diagnose-clause
+  KW-DIAGNOSE [{declaration-operand}]
+
+%rule unit-clause
+  | KW-DEFAULT [{declaration-operand}]
+  | KW-ORDER [{ranking-step / ","}]
+
 %rule ranking-directive
   KW-AMBIGUITY-RESOLUTION {ranking-step / ","}
 
@@ -330,7 +353,7 @@ Clause keywords end the body. A resolution step can name a pattern.
   Constant
 ```
 
-<details><summary>Railroad diagrams of the 22 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
+<details><summary>Railroad diagrams of the 26 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/conditions-clause.svg" alt="Railroad diagram of the rule conditions-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/diagnostic-clause.svg" alt="Railroad diagram of the rule diagnostic-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/error-clause.svg" alt="Railroad diagram of the rule error-clause"></p>
@@ -348,6 +371,10 @@ Clause keywords end the body. A resolution step can name a pattern.
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/directive-string.svg" alt="Railroad diagram of the rule directive-string"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/directive-terminal.svg" alt="Railroad diagram of the rule directive-terminal"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/directive-expression.svg" alt="Railroad diagram of the rule directive-expression"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/unit-declaration.svg" alt="Railroad diagram of the rule unit-declaration"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/declaration-operand.svg" alt="Railroad diagram of the rule declaration-operand"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/diagnose-clause.svg" alt="Railroad diagram of the rule diagnose-clause"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/unit-clause.svg" alt="Railroad diagram of the rule unit-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/ranking-directive.svg" alt="Railroad diagram of the rule ranking-directive"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/ranking-step.svg" alt="Railroad diagram of the rule ranking-step"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/constant-definition.svg" alt="Railroad diagram of the rule constant-definition"></p>
@@ -357,7 +384,7 @@ Clause keywords end the body. A resolution step can name a pattern.
 
 ## Expressions
 
-Expression rules group operators by precedence. Method names select the syntax of their arguments.
+Expression rules group operators by precedence. Method names select the syntax of their arguments. A live prefix takes a rule target before its optional endpoint.
 
 ```jbogenbau
 %rule expr
@@ -406,6 +433,8 @@ Expression rules group operators by precedence. Method names select the syntax o
   | parse-selector
   | neighbor-selector
   | family-selector
+  | live-prefix-selector
+  | waiting-for-selector
   | key-selector
   | width-selector
   | predicate-selector
@@ -415,6 +444,8 @@ Expression rules group operators by precedence. Method names select the syntax o
 %conditions
   $.first-token.tokens!'value.join() ∉
     ["parse",
+     "live-prefix",
+     "waiting-for",
      "followed-by",
      "preceded-by",
      "without-elision-except",
@@ -439,6 +470,15 @@ Expression rules group operators by precedence. Method names select the syntax o
 
 %rule neighbor-target
   target-option | "(" target-option ")"
+
+%rule live-prefix-selector
+  "live-prefix" "(" [prefix-target [{"," expr}]] ")"
+
+%rule waiting-for-selector
+  "waiting-for" "(" [{prefix-target / ","}] ")"
+
+%rule prefix-target
+  rule-reference | call | tag | expr
 
 %rule family-selector
   "without-elision-except" "(" (rule-reference | call | parameter) ")"
@@ -483,7 +523,7 @@ Expression rules group operators by precedence. Method names select the syntax o
   Identifier | Engine-Tag
 ```
 
-<details><summary>Railroad diagrams of the 33 rules from <code>expr</code> to <code>key</code></summary>
+<details><summary>Railroad diagrams of the 36 rules from <code>expr</code> to <code>key</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/expr.svg" alt="Railroad diagram of the rule expr"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/function.svg" alt="Railroad diagram of the rule function"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/disj.svg" alt="Railroad diagram of the rule disj"></p>
@@ -504,6 +544,9 @@ Expression rules group operators by precedence. Method names select the syntax o
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/query-body.svg" alt="Railroad diagram of the rule query-body"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/neighbor-selector.svg" alt="Railroad diagram of the rule neighbor-selector"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/neighbor-target.svg" alt="Railroad diagram of the rule neighbor-target"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/live-prefix-selector.svg" alt="Railroad diagram of the rule live-prefix-selector"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/waiting-for-selector.svg" alt="Railroad diagram of the rule waiting-for-selector"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/prefix-target.svg" alt="Railroad diagram of the rule prefix-target"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/family-selector.svg" alt="Railroad diagram of the rule family-selector"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/key-selector.svg" alt="Railroad diagram of the rule key-selector"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/width-selector.svg" alt="Railroad diagram of the rule width-selector"></p>

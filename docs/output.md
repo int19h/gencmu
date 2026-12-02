@@ -226,6 +226,14 @@ kind, code, message, group, option, expression, inheritance
 
 Choose the shortest supplier path. Source traversal order breaks equal-length choices. Keep loading diagnostics outside document DOMs, cache envelopes, and parse-result warnings. The API exposes these members, and CLI JSON serialization preserves their order.
 
+### Format 50 unit families and rule targets
+
+The directives array holds a separate record for each unit declaration and local clause. A unit record has `name: "unit"`, a `family` name, a rule `target` and its source position `at`. An order record has `name: "order"`, `steps` and `at`. A default record has `name: "default"` and `at`.
+
+A rule can carry `diagnose` with a `target` and the clause position `at`. A reference to a family declared in the same document keeps the head position. A named rule target uses `rule`. An instance uses `call` and `args`. A target supplied by a formal parameter uses `param`.
+
+Both prefix and return predicates use method records with a receiver and an argument list. The first argument of `live-prefix` holds the rule target. The optional second argument holds the endpoint expression. Each argument keeps its own source position. The two arguments of `waiting-for` both hold rule targets.
+
 ### A grammar DOM
 
 A document stores written declarations and unresolved references. It contains no chart state, constant index, computed interface, gate result or lowered helper. Text conversion, cache reading and supplied-DOM reading use the same constructors and errors. Use the member order below. Brackets in the field notation indicate arrays.
@@ -275,7 +283,7 @@ Leaves add none. Count the normalized written DOM and substituted definitions at
 | Record | Canonical fields |
 |---|---|
 | Document | `format:50,rules:[RULE],directives:[DIRECTIVE],constants:[CONST]` |
-| Ordinary rule | `name,op,term?:E,alternatives:[ALT],emit?:EMIT,conditions:[E],error?:E,warning?:E,suppressWarnings?:[name],erased?:true,at:P` |
+| Ordinary rule | `name,op,term?:E,alternatives:[ALT],emit?:EMIT,conditions:[E],error?:E,warning?:E,suppressWarnings?:[name],erased?:true,at:P,diagnose?:DIAGNOSIS` |
 | Template | Ordinary rule fields with `params:[name]` immediately after `name`. |
 | Exact instance edit | Ordinary rule fields with `args:[ARG]` immediately after `name`. |
 | Instance binding | `name,op,instance:CALL,conditions:[],at:P` |
@@ -288,6 +296,11 @@ Leaves add none. Count the normalized written DOM and substituted definitions at
 | Elision policy | `name:"elision-only",args:[],at:P` |
 | Resolution policy | `name:"ambiguity-resolution",steps:[STEP,…],at:P` |
 | Resolution step | `step,pattern?:PATTERN_OR_CONST` |
+| Unit family | `name:"unit",family:name,target:RULE_TARGET,at:P` |
+| Local order | `name:"order",steps:[LOCAL_STEP,…],at:P` |
+| Local step | `step,pattern?:PATTERN_OR_CONST,at:P` |
+| Default family clause | `name:"default",at:P` |
+| Diagnosis | `target:RULE_TARGET,at:P` |
 | Emission | `items:[ITEM]` |
 | Forwarding item | `capture:name,gates:[GATE],guard?:E,at:P` |
 | Braced item | `capture:name,term:E,gates:[GATE],guard?:E,at:P` |
@@ -333,7 +346,7 @@ Reduce an unmarked grouped single symbol, including a parameter, to its symbol a
 | Untested string literal | `{literal:S,at:P}` |
 | Range, wildcard, splice or tested symbol | The corresponding body record below with a final `at:P`. A tested symbol keeps its test position. |
 | Body, targets or requirements | `{body:BODY,at:P}`, `{targets:[TARGET,TARGET,…],at:P}` or `{requirements:[REQ],at:P}` |
-| Target inside a target choice | `{rule:name}`, `{terminal:name}`, `CALL` or `PARAM` |
+| Target inside a target choice | `{rule:name}`, `{terminal:name}`, `CALL`, `PARAM` or a filtered terminal |
 
 For example, unmarked `@P` uses the parameter record. Marked `= @P` wraps it in `{"expression":E,"at":P}`. Both positions point to the at sign. In `split-y(= 0)` at column one, the wrapper points to column 11. Three more spaces before the zero move its position to column 14.
 
@@ -344,7 +357,7 @@ A body record has exactly one of these forms. `S` is a string literal expression
 {ranked:[BODY,BODY,…]}    {and:[BODY,BODY,…]}
 {optional:BODY}           {optional:BODY,elidable:true,default?:S}
 {repeat:BODY,separator?:BODY,chain?:"left"|"right"}
-{ref:name}                {literal:S}              {range:[S,S]}
+{ref:name,at?:P}          {literal:S}              {range:[S,S]}
 {wildcard:true}           {empty:true}             {remainder:true}
 {splice:TARGET_RULE}      {capture:name,expr:CAPTURE_TARGET}
 {primary:SYMBOL_OR_CAPTURE}                         CALL | PARAM

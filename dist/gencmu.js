@@ -11806,6 +11806,9 @@
   const erasurePatternUses = new WeakMap();
 
   class Grammar {
+    /** @internal @type {Map<string, Resolution>} local orders of format 50 unit families */
+    unitOrders50 = new Map();
+
     /**
      * @param {string} stageName
      * @param {{path: string, dom: GrammarDom}[]} documents
@@ -12109,26 +12112,29 @@
               this.validationItems.push({run:inspectionRun,at:directive.at,kind:1,check:() => Object.assign(item,this.resolveFeature(path,directive,inspectionRun))});
               break;
             case "ambiguity-resolution": {
-              if (this.resolution) {
+              const family = this.format50 && /** @type {any} */ (directive).unitFamily50;
+              if (!family && this.resolution) {
                 throw new GencmuError("grammar", "has a second %ambiguity-resolution", {...at, stage:this.stageName});
               }
               const steps = /** @type {import("./types.js").RankingStep[]} */ (directive.steps);
               const last = steps[steps.length - 1];
               const lean = last.step === "greedy" || last.step === "lazy" ? last.step : "none";
               const keySteps = /** @type {import("./types.js").KeyStep[]} */ ((lean === "none" ? steps : steps.slice(0, -1)).map(step=>({...step})));
-              this.resolution = {steps:keySteps, lean, elisionOnly:false};
+              if (family) this.unitOrders50.set(family, { steps: keySteps, lean, elisionOnly: false });
+              else this.resolution = {steps:keySteps, lean, elisionOnly:false};
               this.validationItems.push({run:inspectionRun,at:directive.at,kind:1,check:()=>{
                 for (const step of keySteps) {
                   const source=/** @type {any} */ (step.pattern);
                   const location=patternLocations.get(source) ?? source.at ?? directive.at;
+                  const stepAt = family && /** @type {any} */ (step).at || location;
                   let resolved;
                   try {
                     resolved=this.evaluateClosed(path,source.const?source:{pattern:source},location,undefined,'pattern');
-                    if (!("pattern" in resolved)) throw this.documentError(path,location,"a ranking step requires a pattern");
+                    if (!("pattern" in resolved)) throw this.documentError(path,stepAt,"a ranking step requires a pattern");
                     const problem=rankingPatternProblem(resolved.pattern);
-                    if(problem) throw this.documentError(path,location,bridgeBuild() ? "a key step needs an exact local pattern" : problem);
+                    if(problem) throw this.documentError(path,stepAt,bridgeBuild() ? "a key step needs an exact local pattern" : problem);
                     if(step.step === 'leftmost-longest' && requiresElided(resolved.pattern)) {
-                      throw this.documentError(path,location,bridgeBuild() ? "a leftmost-longest pattern cannot require _Elided" : 'leftmost-longest cannot require _Elided');
+                      throw this.documentError(path,stepAt,bridgeBuild() ? "a leftmost-longest pattern cannot require _Elided" : 'leftmost-longest cannot require _Elided');
                     }
                   } catch (error) {
                     if (!rankingDeferred || !(error instanceof GencmuError)) throw error;
@@ -21083,7 +21089,7 @@
   const ruleFields50 = {
     name: name50, op: scalar50, term: "expression", alternatives: "alternative[]",
     conditions: "expression[]", error: "expression", warning: "expression",
-    emit: "emission", suppressWarnings: name50, erased: flag50, at: scalar50,
+    diagnose: "diagnosis", emit: "emission", suppressWarnings: name50, erased: flag50, at: scalar50,
   };
   /** @type {Record<string, Field50>} */
   const entryPrefix50 = { kind: scalar50, gates: "gate[]", guard: "expression" };
@@ -21103,6 +21109,7 @@
     edit: form50("rules", "args", { args: "argument[]", ...ruleFields50 }),
     template: form50("rules", "params", { ...ruleFields50, params: name50 }),
     rule: form50("rules", "", ruleFields50),
+    diagnosis: form50("diagnosis", "target", { target: "target", at: scalar50 }),
     constant: form50("constants", "", { name: name50, op: scalar50, value: "expression", at: scalar50 }),
     stage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "stage", open: true }),
     extendStage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "extend-stage", open: true }),
@@ -21111,7 +21118,11 @@
     names: form50("directives", "name", pathFields50, { tag: "names", open: true }),
     features: form50("directives", "name", { ...pathFields50, args: name50, conditions: "expression[]" }, { tag: "features", open: true }),
     elisionPolicy: form50("directives", "name", pathFields50, { tag: "elision-only", open: true }),
+    unit: form50("directives", "name", { name: scalar50, family: name50, target: "target", at: scalar50 }, { tag: "unit", open: true }),
+    unitOrder: form50("directives", "name", { name: scalar50, steps: "unitStep[]", at: scalar50 }, { tag: "order", open: true }),
+    unitDefault: form50("directives", "name", { name: scalar50, at: scalar50 }, { tag: "default", open: true }),
     resolution: form50("directives", "name", { name: scalar50, steps: "step[]", at: scalar50 }, { tag: "ambiguity-resolution", open: true }),
+    unitStep: form50("unitStep", "step", { step: name50, pattern: "resolutionPattern", at: scalar50 }),
     step: form50("step", "step", { step: name50, pattern: "resolutionPattern" }),
     alternative: form50("alternative", "expr gates", { gates: "gate[]", expr: "body", term: "expression" }),
     emission: form50("emission", "items", { items: "output[]" }),
@@ -21134,7 +21145,7 @@
     optional: form50("body", "optional", { optional: "body" }),
     chain: form50("body", "repeat chain", { repeat: "body", separator: "body", chain: scalar50 }),
     repeat: form50("body", "repeat", { repeat: "body", separator: "body" }),
-    reference: form50("body spliceTarget", "ref", { ref: name50 }),
+    reference: form50("body spliceTarget", "ref", { ref: name50, ...position50 }),
     literal: form50("body", "literal", { literal: "stringTerm" }),
     literalArgument: form50("argument", "literal", { literal: "stringTerm", ...position50 }),
     range: form50("body", "range", { range: "stringTerm[]" }),
@@ -21147,16 +21158,16 @@
     spliceArgument: form50("argument", "splice", { splice: "spliceTarget", ...position50 }),
     captureSymbol: form50("body", "capture expr", { capture: name50, expr: "body" }),
     primary: form50("body", "primary", { primary: "body" }),
-    bodyTags: form50("body argument", "test", { test: scalar50, expr: "body", requirements: "requirement[]", at: scalar50 }, { tag: "tags" }),
-    bodyTest: form50("body argument", "test", { test: scalar50, expr: "body", value: "stringTerm", at: scalar50 }),
+    bodyTags: form50("body argument target methodArgument", "test", { test: scalar50, expr: "body", requirements: "requirement[]", at: scalar50 }, { tag: "tags" }),
+    bodyTest: form50("body argument target methodArgument", "test", { test: scalar50, expr: "body", value: "stringTerm", at: scalar50 }),
     call: form50("body argument target methodArgument instance spliceTarget", "call", { call: name50, args: "argument[]", at: scalar50 }),
     parameter: form50("body argument target methodArgument expression selector stringTerm requirementValue", "param", { param: name50, at: scalar50 }),
     expressionArgument: form50("argument", "expression", { expression: "expression", at: scalar50 }),
     ruleArgument: form50("argument", "rule", { rule: name50, ...position50 }),
-    ruleTarget: form50("target methodArgument", "rule", { rule: name50 }),
+    ruleTarget: form50("target methodArgument", "rule", { rule: name50, ...position50 }),
     tagArgument: form50("argument", "tag", { tag: name50, ...position50 }),
     tagRequirement: form50("requirementValue", "tag", { tag: name50 }),
-    terminalTarget: form50("target methodArgument", "terminal", { terminal: name50 }),
+    terminalTarget: form50("target methodArgument", "terminal", { terminal: name50, ...position50 }),
     bodyArgument: form50("argument", "body", { body: "body", ...position50 }),
     query: form50("methodArgument", "body", { body: "body" }),
     targetsArgument: form50("argument", "targets", { targets: "target[]", at: scalar50 }),
@@ -21238,6 +21249,8 @@
         members.delete("exact");
         members.delete("children");
         records.push({ ...record, members, operands: record.operands.filter(([key]) => key !== "children") });
+      } else if (slot === "methodArgument" && form.slots.includes("expression")) {
+        records.push({ ...record, members: new Set([...record.members, "at"]) });
       } else records.push(record);
       recordSlots50.set(slot, records);
     }
@@ -21326,8 +21339,8 @@
   /** @type {Record<string, string[]>} */
   const METHOD_ARGUMENTS50 = {
     parse: ["query"],
-    "followed-by": TARGET50,
-    "preceded-by": TARGET50,
+    "followed-by": [...TARGET50, "bodyTags", "bodyTest"],
+    "preceded-by": [...TARGET50, "bodyTags", "bodyTest"],
     "without-elision-except": ["ruleTarget", "call", "parameter"],
     has: ["keyArgument"],
     "has-value": ["keyArgument"],
@@ -21341,6 +21354,20 @@
   /** @param {any} node @param {(child: any, slot: string) => string | undefined} kindOf */
   function methodArgumentFault50(node, kindOf) {
     if (!Array.isArray(node.args)) return undefined;
+    if (node.method === "waiting-for") {
+      if (node.args.length !== 2) return "waiting-for needs two arguments";
+      if (node.args.some((/** @type {any} */ arg) => !["ruleTarget", "call", "parameter"].includes(kindOf(arg, "methodArgument") ?? ""))) {
+        return "expected a rule target";
+      }
+      return undefined;
+    }
+    if (node.method === "live-prefix") {
+      if (node.args.length < 1 || node.args.length > 2) return "live-prefix needs one or two arguments";
+      if (!["ruleTarget", "call", "parameter"].includes(kindOf(node.args[0], "methodArgument") ?? "")) return "expected a rule target";
+      if (node.args.length === 2 && !ORDINARY50.has(kindOf(node.args[1], "methodArgument") ?? "")) return "expected an endpoint expression";
+      return undefined;
+    }
+    if (node.method === "caller-takes" && node.args.length !== 1) return "caller-takes needs one argument";
     for (const arg of node.args) {
       const kind = kindOf(arg, "methodArgument");
       const allowed = METHOD_ARGUMENTS50[node.method];
@@ -21358,6 +21385,13 @@
     template: { ...RULE50, min: { alternatives: 1, params: 1 } },
     edit: { ...RULE50, min: { alternatives: 1, args: 1 } },
     binding: { required: ["name", "op", "instance", "conditions", "at"], max: { conditions: 0 } },
+    diagnosis: { required: ["target", "at"], check: (node, kind) =>
+      ["ruleTarget", "call", "parameter"].includes(kind(node.target, "target") ?? "") ? undefined : "expected one diagnostic rule" },
+    unit: { required: ["name", "family", "target", "at"], check: (node, kind) =>
+      ["ruleTarget", "call"].includes(kind(node.target, "target") ?? "") ? undefined : "invalid unit declaration" },
+    unitOrder: { required: ["name", "steps", "at"] },
+    unitStep: AT50,
+    unitDefault: { required: ["name", "at"] },
     constant: { required: ["name", "op", "value", "at"], values: { op: ["define", "redefine"] } },
     alternative: { required: ["gates", "expr"], kinds: { term: ["bag"] } },
     insert: { required: ["gates", "insert", "term", "at"], kinds: { term: ["bag"] } },
@@ -21478,6 +21512,10 @@
     if (!node || typeof node !== "object" || Array.isArray(node)) return `a ${slot} needs a record`;
     const record = describeRecord50(node, slot);
     if (!record) return `invalid ${slot} record`;
+    if ((slot === "target" || slot === "methodArgument") && (record.kind === "bodyTags" || record.kind === "bodyTest")) {
+      const base = node.test === "tags" ? node : node.expr;
+      if (base?.test !== "tags" || !(base.expr?.wildcard || /^[A-Z]/.test(base.expr?.ref ?? ""))) return "invalid unit use";
+    }
     if (!record.open) {
       let extra;
       for (const key of Object.keys(node)) {
@@ -21515,7 +21553,7 @@
     "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
   ];
   const unary = [
-    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
+    "caller-takes", "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
     "classify", "all", "split", "ngrams", "at-most",
   ];
 
@@ -21531,6 +21569,8 @@
   const methods50 = new Map([
     ...arity(zero, 0, 0),
     ...arity(unary, 1, 1),
+    ...arity(["live-prefix"], 1, 2),
+    ...arity(["waiting-for"], 2, 2),
     ...arity(["any", "join"], 0, 1),
     ...arity(["followed-by", "preceded-by"], 1, Infinity),
   ]);
@@ -21668,7 +21708,11 @@
       }
       if (checkMembers && !holdsFault(node, kind)) {
         const fault = memberFault50(node, kind);
-        if (fault) fail(site, fault);
+        if (fault) {
+          const target = fault === "expected a rule target" ? node.args?.find((/** @type {any} */ arg) =>
+            !["ruleTarget", "call", "parameter"].includes(recordKind50(arg, "methodArgument"))) : null;
+          fail(Array.isArray(target?.at) ? target : site, fault);
+        }
       }
       if (!node || typeof node !== "object") continue;
       sites.set(node, site);
@@ -23295,6 +23339,9 @@
     if (message && invalid(type(root), ["string"])) typed(root, "a message needs a string");
   }
 
+  /** @internal Declarations that bind a producer, diagnostic rule or prefix target. */
+  const hasRuleTarget50 = new WeakSet();
+
   const stageDirectives = new Set(["stage", "extend-stage", "redefine-stage"]);
 
   /**
@@ -23340,12 +23387,18 @@
     } else if (stageDirectives.has(name)) {
       const { args } = declaration;
       if (args?.length !== 1 || !ruleName50.test(args[0])) fail(declaration, `%${name} takes one stage name`);
-    } else if (name === "ambiguity-resolution") {
+    } else if (name === "unit") {
+      if (typeof declaration.family !== "string" || !userTag.test(declaration.family)) fail(declaration, "invalid unit declaration");
+    } else if (name === "ambiguity-resolution" || name === "order") {
       const { steps } = declaration;
       for (const step of steps ?? []) {
         if (Boolean(step.pattern) !== KEY_STEPS.has(step.step)) fail(step, "invalid resolution step operand");
+        if (name === "order") {
+          const plain = step.pattern ? { step: step.step, pattern: step.pattern } : { step: step.step };
+          if (!validSteps([plain]) || !step.pattern && step !== steps.at(-1)) fail(step, "invalid resolution policy");
+        }
       }
-      if (!validSteps(steps)) fail(declaration, "invalid resolution policy");
+      if (name === "order" ? !steps.length : !validSteps(steps)) fail(declaration, "invalid resolution policy");
     }
   }
 
@@ -23359,6 +23412,9 @@
   function validateDeclarationShape50(category, declaration, fail, unicode, emptyDelimiters = []) {
     const locate = withOwner50(declaration, fail, declaration, category, true);
     validateHeader(category, declaration, locate, unicode);
+    if (category === "directives" && declaration.name === "unit" || category === "rules" && declaration.diagnose) {
+      hasRuleTarget50.add(declaration);
+    }
     if (category === "constants" && declaration.name === "INPUTS") fail(declaration, "$INPUTS is supplied by the engine");
     const resolution = category === "directives" && declaration.name === "ambiguity-resolution";
     for (const step of resolution ? declaration.steps ?? [] : []) {
@@ -23449,6 +23505,7 @@
         if (typeof key === "string" && !validProperty50(key, unicode)) locate(node, "invalid key name");
       }
       if (node.method) {
+        if (node.method === "live-prefix" || node.method === "waiting-for") hasRuleTarget50.add(declaration);
         const sig = /** @type {{min: number, max: number}} */ (methods50.get(node.method));
         if (!sig) locate(node, `unknown method .${node.method}`);
         if (!node.args || node.args.length < sig.min || node.args.length > sig.max) {
@@ -23559,7 +23616,7 @@
         // conditions of the surviving declarations after stitching
         // (validateFeatureDeclaration50).
         if (!configuration.stitched) featureConditionChecks50(declaration, document);
-      } else if (category === "directives" && declaration.name === "ambiguity-resolution") {
+      } else if (category === "directives" && ["ambiguity-resolution", "order"].includes(declaration.name)) {
         for (const step of declaration.steps) {
           validateClosedTypes(step.pattern, locate, { slot: "resolutionPattern" });
         }
@@ -30895,6 +30952,17 @@
    * @returns {{stages: SplicedStage[], features: string[]}}
    */
   function splicePipeline(path, domOf) {
+    return spliceWithInspection(path, domOf);
+  }
+
+  /**
+   * @internal
+   * @param {string} path
+   * @param {(path: string, names: string[]) => GrammarDom | undefined} domOf
+   * @param {(item: Item, path: string) => void} [inspect]
+   * @returns {{stages: SplicedStage[], features: string[]}}
+   */
+  function spliceWithInspection(path, domOf, inspect) {
     /** @type {SplicedStage[]} */
     const stages = [];
     /** @type {string[]} */
@@ -30915,6 +30983,7 @@
       for (const { frame, item } of walkIncludes(path, domOf)) {
         if (item === null) { run = null; continue; }
         const { path: documentPath, dom } = frame;
+        inspect?.(item, documentPath);
         const where = itemAt(item);
         const at = { document: documentPath, line: where[0], column: where[1] };
         if ("directive" in item && item.directive.name === "features" && !selected) {
@@ -34337,6 +34406,9 @@
   const DEFAULT_SITES50 = new WeakMap();
 
   class DomBuilder {
+    /** @internal Family names with a declaration in this document. */
+    localFamilies = new Set();
+
     /**
      * @param {any} tokens
      * @param {any} position
@@ -34455,8 +34527,13 @@
     /** @param {any} tree */
     *declarations(tree) {
       let preamble = true;
-      for (const statement of parts(tree, "statement")) {
-        const node = rules(statement)[0];
+      const statements = parts(tree, "statement").map((/** @type {any} */ statement) => rules(statement)[0]);
+      for (const statement of statements) {
+        const [head] = statement.rule === "unit-declaration" ? rules(statement) : [];
+        if (head) this.localFamilies.add(this.value(head));
+      }
+      for (let index = 0; index < statements.length; index++) {
+        const node = statements[index];
         this.faults = [];
         const names = node.rule === "directive" && this.value(node) === "%names";
         const misplaced = names && !preamble;
@@ -34466,6 +34543,16 @@
           case "rule":
             category = "rules";
             record = run(this.rule(node));
+            while (statements[index + 1]?.rule === "diagnose-clause") {
+              const clause = statements[++index];
+              const operands = rules(clause);
+              if (record.diagnose) this.fail(clause, "duplicate diagnose clause");
+              if (record.instance || operands.length !== 1) this.fail(clause, "expected one diagnostic rule");
+              record.diagnose = { target: run(this.declaredTarget(operands[0], clause, "expected one diagnostic rule", true)), at: this.at(clause) };
+            }
+            break;
+          case "diagnose-clause":
+            this.fail(node, "expected one diagnostic rule");
             break;
           case "constant-definition":
             {
@@ -34479,6 +34566,24 @@
             category = "directives";
             record = run(misplaced ? this.misplacedNames(node) : this.directive(node));
             break;
+          case "unit-declaration": {
+            category = "directives";
+            const operands = rules(node);
+            if (operands.length !== 3 || !tokenHas(this.token(operands[0]), "Uppercase-Name") ||
+                operands[0].span[1] !== operands[0].span[0] + 1 ||
+                this.value(operands[1]) !== "=") this.fail(node, "invalid unit declaration");
+            record = { name: "unit", family: this.value(operands[0]),
+              target: run(this.declaredTarget(operands[2], node, "invalid unit declaration", false)), at: this.at(node) };
+            break;
+          }
+          case "unit-clause":
+            category = "directives";
+            if (this.value(node) === "%order") record = run(this.ranking(node));
+            else {
+              if (rules(node).length) this.fail(node, "invalid unit clause");
+              record = { name: "default", at: this.at(node) };
+            }
+            break;
           case "ranking-directive":
             category = "directives";
             record = run(this.ranking(node));
@@ -34488,6 +34593,16 @@
         }
         yield [category, record, this.faults];
       }
+    }
+
+    /** @internal @param {any} operand @param {any} clause @param {string} message @param {boolean} parameter @returns {Step} */
+    *declaredTarget(operand, clause, message, parameter) {
+      const option = part(operand, "target-option");
+      const target = option && rules(option)[0];
+      if (!target || !(target.rule === "rule-reference" || target.rule === "call" || parameter && target.rule === "parameter")) {
+        this.fail(clause, message);
+      }
+      return { ...(yield this.target(target)), at: this.at(target) };
     }
 
     // A misplaced %names fails at its placement before its operands (engine
@@ -34541,20 +34656,21 @@
      */
     *ranking(node) {
       const steps = [];
+      const local = this.value(node) === "%order";
       for (const stepNode of parts(node, "ranking-step")) {
         const step = this.value(stepNode);
         const patternNode = rules(stepNode)[0];
-        if (Boolean(patternNode) !== KEY_STEPS.has(step)) this.fail(node, "invalid resolution step operand");
+        if (Boolean(patternNode) !== KEY_STEPS.has(step)) this.fail(local ? stepNode : node, "invalid resolution step operand");
         if (!patternNode) {
-          steps.push({ step });
+          steps.push({ step, ...(local && { at: this.at(stepNode) }) });
           continue;
         }
         const pattern = yield patternNode.rule === "constant-reference" ?
           this.expression(patternNode) : this.pattern(patternNode);
-        steps.push({ step, pattern });
+        steps.push({ step, pattern, ...(local && { at: this.at(stepNode) }) });
       }
-      if (!validSteps(steps)) this.fail(node, "invalid resolution policy");
-      return { name: "ambiguity-resolution", steps, at: this.at(node) };
+      if (!local && !validSteps(steps)) this.fail(node, "invalid resolution policy");
+      return { name: this.value(node).slice(1), steps, at: this.at(node) };
     }
 
     /**
@@ -34643,6 +34759,15 @@
       const expr = yield this.ownedBody(source, owner, true);
       const term = part(node, "alternative-term");
       return { gates, expr, ...(term && { term: yield this.expression(part(term, "bag")) }) };
+    }
+
+    /** @internal @param {any} node @param {string} key */
+    terminalHead(node, key) {
+      const name = this.name(node);
+      const at = this.at(node);
+      const head = { [key]: name, ...(this.localFamilies.has(name) && { at }) };
+      DEFAULT_SITES50.set(head, at);
+      return head;
     }
 
     /** @param {any} node */
@@ -34777,7 +34902,7 @@
         case "rule-reference":
           return { ref: this.value(node) };
         case "tag":
-          return { ref: this.name(node) };
+          return this.terminalHead(node, "ref");
         case "range":
           return { range: yield this.each(children, (/** @type {any} */ child) => this.stringOperand(rules(child)[0])) };
         case "string-terminal":
@@ -34938,9 +35063,13 @@
     *targetRecord(node) {
       const first = rules(node)[0];
       if (node.rule === "neighbor-target" || node.rule === "target-option") return yield this.target(first);
+      if (node.rule === "filtered-target") {
+        const [head, ...tests] = rules(node);
+        return yield this.tests(head.rule === "wildcard" ? { wildcard: true } : { ref: this.name(head) }, tests);
+      }
       if (node.rule === "call") return yield this.call(node);
       if (node.rule === "parameter") return this.parameter(node);
-      if (node.rule === "tag") return { terminal: this.name(node) };
+      if (node.rule === "tag") return this.terminalHead(node, "terminal");
       return { rule: this.value(node) };
     }
 
@@ -35139,8 +35268,26 @@
       const args = [];
       switch (selector.rule) {
         case "named-selector":
-          for (const arg of parts(selector, "expr")) args.push(yield this.expression(arg));
+          for (const arg of parts(selector, "expr")) {
+            const value = yield this.expression(arg);
+            args.push(method === "caller-takes" ? { at: this.at(arg), ...value } : value);
+          }
           break;
+        case "waiting-for-selector":
+        case "live-prefix-selector": {
+          const targets = parts(selector, "prefix-target");
+          const endpoints = parts(selector, "expr");
+          if (method === "waiting-for" && targets.length !== 2) this.fail(node, "waiting-for needs two arguments");
+          if (method === "live-prefix" && (!targets.length || endpoints.length > 1)) this.fail(node, "live-prefix needs one or two arguments");
+          for (const operand of targets) {
+            const target = rules(operand)[0];
+            const arg = target.rule === "expr" ? yield this.expression(target) : yield this.target(target);
+            if (arg.param ? target.span[1] !== target.span[0] + 1 : !arg.rule && !arg.call) this.fail(operand, "expected a rule target");
+            args.push({ ...arg, at: this.at(operand) });
+          }
+          for (const arg of endpoints) args.push({ at: this.at(arg), ...(yield this.expression(arg)) });
+          break;
+        }
         case "key-selector":
           args.push({ key: this.name(part(selector, "key")) });
           break;
@@ -36190,7 +36337,11 @@
         copy.conditions = [];
         Object.defineProperty(copy, "conditions50", { value: directive.conditions, enumerable: false });
       }
-      if (directive.steps) copy.steps = directive.steps.map((/** @type {any} */ step) => step.pattern ? { ...step, pattern: this.pattern(step.pattern) } : step);
+      if (directive.name === "order" || directive.name === "ambiguity-resolution") {
+        const steps = directive.steps.map((/** @type {any} */ step) =>
+          step.pattern ? { ...step, pattern: this.pattern(step.pattern) } : step);
+        return { name: directive.name, steps, at: directive.at };
+      }
       return copy;
     }
 
@@ -37207,6 +37358,7 @@
       const kind = recordKind50(target, "target");
       switch (kind) {
         case "ruleTarget": case "terminalTarget": case "parameter": return { ...target };
+        case "bodyTags": case "bodyTest": return this.body(target, { name: null });
         case "call": return { ...target, args: target.args.map((/** @type {any} */ item) => this.argument(item)) };
         default: return this.fail(`read ${kind === undefined ? "this target" : `the target form ${kind}`}`, target.at);
       }
@@ -37327,8 +37479,9 @@
         }
         // The composite forms hold only bodies, and the other leaves hold
         // only names, so each keeps its form.
+        case "reference": return { ref: node.ref };
         case "sequence": case "choice": case "ranked": case "subset": case "optional": case "chain": case "repeat":
-        case "reference": case "wildcard": case "empty": case "remainder": case "splice": case "parameter": {
+        case "wildcard": case "empty": case "remainder": case "splice": case "parameter": {
           /** @type {Record<string, any>} */
           const copy = {};
           for (const [key, value] of Object.entries(node)) copy[key] = this.body(value, primary);
@@ -42345,9 +42498,11 @@
     const takes = (methods50.get(node.method)?.max ?? 0) > 0;
     if (!takes) return node.method;
     const args = node.args.map((/** @type {any} */ arg) => {
+      if (arg.test) return templateBodyText(arg, unicode);
       if (arg.key !== undefined) return arg.key;
       if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
-      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
+      if (arg.call !== undefined) return printCall(arg, unicode);
+      if (arg.rule !== undefined || arg.terminal !== undefined) return canonicalArgument(arg, unicode);
       return printExpression(arg, unicode);
     });
     const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
@@ -42589,6 +42744,9 @@
   }
 
   class Stage50 {
+    /** @internal @type {Map<string, any>} bindings of the unit declarations in the stitched stage */
+    units = new Map();
+
     /**
      * @param {string} name
      * @param {any} runs the bridged runs of the stage
@@ -44748,7 +44906,7 @@
 
   // The methods whose arguments are no expressions: a query body, neighbor
   // targets, a family and a literal key.
-  const NON_EXPRESSION_ARGUMENTS = new Set(["parse", "followed-by", "preceded-by", "without-elision-except", "has", "has-value"]);
+  const NON_EXPRESSION_ARGUMENTS = new Set(["parse", "waiting-for", "followed-by", "preceded-by", "without-elision-except", "has", "has-value"]);
 
   /**
    * The parameters that stand in an expression in one clause (docs/engine.md, "Arguments and
@@ -44768,6 +44926,10 @@
       }
       if (typeof node.param === "string") out.add(node.param);
       for (const [key, value] of Object.entries(node)) {
+        if (node.method === "live-prefix" && key === "args") {
+          for (const endpoint of node.args.slice(1)) pending.push(endpoint);
+          continue;
+        }
         if (key === "at" || key === "pattern" || key === "args" && NON_EXPRESSION_ARGUMENTS.has(node.method)) continue;
         if (value && typeof value === "object") pending.push(value);
       }
@@ -44829,12 +44991,15 @@
     };
     for (const { rule, document } of rules) {
       const own = rule.params ? rule.name : undefined;
-      find([rule.alternatives, rule.term, rule.conditions, rule.message, rule.emit, rule.instance], document, own, rule.params ?? []);
+      find([rule.alternatives, rule.term, rule.conditions, rule.message, rule.emit, rule.instance, rule.diagnose], document, own, rule.params ?? []);
       // An edit head of one instance names its call.
       if (rule.args && !rule.params) find({ call: rule.name, args: rule.args, at: rule.at }, document, undefined, []);
     }
     for (const { record, document } of constants) find(record.value, document, undefined, []);
-    for (const { directive, document } of directives) find(directive.steps, document, undefined, []);
+    for (const { directive, document } of directives) {
+      const operand = directive.name === "unit" ? directive.target : directive.steps;
+      if (operand) find(operand, document, undefined, []);
+    }
     // A parameter that a template passes to a position in an expression
     // stands in an expression of that template too, at its own position.
     let changed = true;
@@ -44956,6 +45121,7 @@
   // ---- format50/loader.js
   // The format 50 loader: the bundle of notation 50, its bootstrap, the
   // reader of grammar documents, and pipelines that parse text.
+
 
 
 
@@ -45322,27 +45488,34 @@
      * @returns {Pipeline50}
      */
     build(path, domOf) {
-      /** @type {Map<string, any>} the DOM 50 of each document */
-      const doms = new Map();
       // The written records are stitched before any semantic fold
       // (docs/engine.md, "Load and specialization"): the stages take the
       // records of DOM 50, and each document is lowered afterwards in each
       // stage that it serves.
       /** @type {Map<any, any>} the DOM 50 that holds each written record */
       const owners = new Map();
-      const written = splicePipeline(path, (document, inherited) => {
+      let clauses = /** @type {Set<string> | null} */ (null);
+      const written = spliceWithInspection(path, (document, inherited) => {
         const dom = domOf(document, inherited);
         if (!dom) return undefined;
-        doms.set(document, dom);
         // A document that two includes read with other inherited names has
         // a DOM for each read, so each record names its own.
         for (const record of [...dom.rules, ...dom.constants, ...dom.directives]) owners.set(record, dom);
         return { format: dom.format, rules: dom.rules, directives: dom.directives, constants: dom.constants, classifiers: [], implications: [] };
+      }, (item, document) => {
+        const directive = "directive" in item ? item.directive : null;
+        if (directive?.name === "order" || directive?.name === "default") {
+          if (!clauses || clauses.has(directive.name)) {
+            const [line, column] = directive.at;
+            throw new GencmuError("grammar", "invalid unit clause", { document, line, column });
+          }
+          clauses.add(directive.name);
+        } else clauses = directive?.name === "unit" ? new Set() : null;
       });
-      const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
       /** @type {(() => void)[]} the checks of the obligatory closed roles, in stage order */
       const roles = [];
-      const stages = spliced.stages.map(({ stage, bridged, origins }) => {
+      const stages = written.stages.map(writtenStage => {
+        const { stage, bridged, origins, units } = lowerStage(writtenStage, owners);
         // A bag term whose keys have no tag term is legal only where no
         // recognizer test of the stage reads the keys of its rule.
         const documents = [...new Set(stage.documents.map(run => run.path))].map(document => bridged.get(document));
@@ -45370,8 +45543,8 @@
         }
         // An argument fits each position of its parameter. The steps of the
         // resolution directives can call templates in their patterns.
-        const stageDirectives = [...new Set(stage.documents.map(run => run.path))]
-          .flatMap(document => (doms.get(document)?.directives ?? []).map((/** @type {any} */ directive) => ({ directive, document })));
+        const stageDirectives = writtenStage.documents.flatMap(run =>
+          run.dom.directives.map(directive => ({ directive, document: run.path })));
         expressionArguments(written, [...stageConstants.values()].flat(), stageDirectives);
         // A body symbol or a target that names a template family directly is
         // the wrong written category (directTemplateTargets).
@@ -45423,6 +45596,7 @@
           return made;
         });
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
+        made.units = units.families;
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
           .filter(directive => directive.name === "features")
           .map(directive => ({ directive, document: run.path })));
@@ -45449,12 +45623,111 @@
         const document = stage.runs[0]?.path;
         throw new GencmuError("grammar", `the ${stage.name} stage has no $OUTPUTS, so it must be last`, { ...(document ? { document } : {}), stage: stage.name });
       }
-      checkFeatures(stages, spliced.features);
+      checkFeatures(stages, written.features);
       // The written checks of the whole pipeline come first, and then the
       // closed roles in stage order (docs/engine.md, "Load and specialization").
       for (const check of roles) check();
-      return new Pipeline50(path, stages, this, spliced.features);
+      return new Pipeline50(path, stages, this, written.features);
     }
+  }
+
+  /**
+   * Attach the clauses of unit declarations across stitched document runs.
+   * @param {any} stage
+   */
+  function unitBindings50(stage) {
+    const families = new Map();
+    const orders = new Map();
+    const categories = ["rules", "constants", "directives"];
+    const needsBindings = stage.documents.some((/** @type {any} */ run) =>
+      categories.some(category => run.dom[category].some((/** @type {any} */ record) => hasRuleTarget50.has(record))));
+    if (!needsBindings) return { families, orders };
+
+    const rules = new Map();
+    const constants = new Set(["INPUTS"]);
+    const names = new Set();
+    const entries = stage.documents.flatMap((/** @type {any} */ run) =>
+      categories.flatMap(category => run.dom[category].map((/** @type {any} */ record) => ({ category, record, run })))
+        .sort((a, b) => a.record.at[0] - b.record.at[0] || a.record.at[1] - b.record.at[1]));
+    for (const { category, record } of entries) {
+      if (category === "rules" && record.op !== "extend" && !record.args) rules.set(record.name, record);
+      if (category === "constants") constants.add(record.name);
+      if (category === "directives" && record.name === "unit") names.add(record.family);
+    }
+    let current;
+    let defaultFamily;
+    for (const { category, record, run } of entries) {
+      const document = run.path;
+      /** @param {any} node @param {string} message */
+      const fail = (node, message) => {
+        const [line, column] = Array.isArray(node?.at) ? node.at : record.at;
+        throw new GencmuError("grammar", message, { document, line, column, stage: stage.name });
+      };
+      if (category === "directives" && record.name === "unit") {
+        if (families.has(record.family)) fail(record, `duplicate unit family ${record.family}`);
+        current = { declaration: record, document, order: null, default: false };
+        families.set(record.family, current);
+      } else if (category === "directives" && (record.name === "order" || record.name === "default")) {
+        if (!current) throw new GencmuError("grammar", "invalid unit clause", { document, line: record.at[0], column: record.at[1], stage: stage.name });
+        if (record.name === "order") {
+          current.order = record;
+          if (!orders.has(run)) orders.set(run, new Map());
+          orders.get(run).set(record, current.declaration.family);
+        } else {
+          if (defaultFamily) fail(record, "duplicate default unit family");
+          defaultFamily = current;
+          current.default = true;
+        }
+      } else current = undefined;
+
+      // Directive extension fields carry no grammar operands. Start with the
+      // fields of the written form and carry the nearest source position.
+      const pending = operandFields50(record, category).reverse().map(([key, node, slot]) => ({
+        node, slot, target: key === "target" ? "invalid unit declaration" : "", argument: false, qualified: false, owner: record,
+      }));
+      while (pending.length) {
+        const { node, slot, target, argument, qualified, owner } = /** @type {any} */ (pending.pop());
+        if (!node || typeof node !== "object") continue;
+        const site = Array.isArray(node.at) ? node : owner;
+        if (target) {
+          const name = node.rule ?? node.call ?? (node.ref && !isTag(node.ref) ? node.ref : undefined);
+          if (name !== undefined) {
+            const definition = rules.get(name);
+            if (!definition) fail(site, node.call ? `unknown template ${name}` : `${name} is not a rule of stage ${stage.name}`);
+            const categorySite = target === "expected a rule target" ? site : owner;
+            if (node.call && !definition.params) fail(argument ? site : categorySite, argument ? `unknown template ${name}` : target);
+            if (node.call && node.args.length !== definition.params.length) {
+              fail(site, `template ${name} expects ${definition.params.length} arguments`);
+            }
+            if (!argument && node.rule && definition.params) fail(categorySite, target);
+          }
+          for (const constant of [node.const, node.constant, node.apply]) {
+            if (typeof constant === "string" && !constants.has(constant)) fail(site, `$${constant} is not defined in stage ${stage.name}`);
+          }
+        }
+        if (!qualified && names.has(node.ref ?? node.terminal ?? (slot === "argument" ? node.tag : undefined))) {
+          fail({ at: node.at ?? DEFAULT_SITES50.get(node) ?? site.at }, "invalid unit use");
+        }
+        const family = node.test === "tags" && names.has(node.expr.ref ?? node.expr.terminal);
+        if (family && (!node.requirements.length || node.requirements[0].negated ||
+            node.requirements[0].value.tag?.startsWith("_"))) fail(site, "invalid unit use");
+        const fields = operandFields50(node, slot);
+        for (const [key, child, childSlot] of fields.reverse()) {
+          let reader = target;
+          if (key === "target" && slot === "diagnosis") reader = "expected one diagnostic rule";
+          if ((node.method === "live-prefix" || node.method === "waiting-for") && key === "args") {
+            for (let i = child.length - 1; i >= 0; i--) {
+              pending.push({ node: child[i], slot: "methodArgument", target: i === 0 || node.method === "waiting-for" ? "expected a rule target" : "",
+                argument: false, qualified: false, owner: site });
+            }
+            continue;
+          }
+          pending.push({ node: child, slot: childSlot, target: reader, argument: argument || slot === "argument[]",
+            qualified: family && key === "expr", owner: site });
+        }
+      }
+    }
+    return { families, orders };
   }
 
   /**
@@ -45465,9 +45738,10 @@
    * order.
    * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
    * @param {Map<any, any>} owners the DOM 50 that holds each written record
-   * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
+   * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>, units: ReturnType<typeof unitBindings50>}}
    */
   function lowerStage(stage, owners) {
+    const units = unitBindings50(stage);
     /** @type {Map<string, {record: any, document: string}[]>} */
     const constants = new Map();
     /** @type {Map<any, import("./versions.js").VersionSite>} */
@@ -45506,6 +45780,11 @@
     /** @type {Set<string>} */
     const declared = new Set();
     const documents = stage.documents.map((/** @type {any} */ run) => {
+      const orders = units.orders.get(run);
+      /** @param {any} directive */
+      const lowerDirective = directive => orders?.has(directive)
+        ? { ...lowered.get(directive), name: "ambiguity-resolution", unitFamily50: orders.get(directive) }
+        : lowered.get(directive);
       /** @type {any[]} */
       const classifiers = [];
       // The classifiers that the records of the stage in a document read
@@ -45520,7 +45799,8 @@
         }
       }
       return { path: run.path, dom: { format: 49, rules: run.dom.rules.map((/** @type {any} */ rule) => lowered.get(rule)),
-        directives: run.dom.directives.map((/** @type {any} */ directive) => lowered.get(directive)),
+        directives: run.dom.directives.filter((/** @type {any} */ directive) => !["unit", "default"].includes(directive.name))
+          .map(lowerDirective),
         constants: run.dom.constants.map((/** @type {any} */ constant) => lowered.get(constant)), classifiers, implications: [] } };
     });
     // The recognizer reads $INPUTS as a constant whose value specialization
@@ -45531,7 +45811,7 @@
       origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
       documents[0].dom.constants.unshift({ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id });
     }
-    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins };
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, units };
   }
 
   /**

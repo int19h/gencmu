@@ -153,6 +153,30 @@ Either terminal can take a test. Neither a range nor an engine tag can mark an e
 
 A string uses straight double quotes, such as `"la"`. It can be a terminal, a condition operand or part of a diagnostic message. Strings accept `‹…›` escapes, and backslashes and dollar signs are plain characters. String terms can join with `++`. [String literals and escapes](#string-literals-and-escapes) defines exact scalars and names.
 
+### Unit declarations and rule targets
+
+A unit family gives a name to units from one producer rule. The family name starts with a capital letter. The producer is an ordinary rule or a template call with its arguments.
+
+```jbogenbau
+%unit W = item
+%order leftmost-longest #·item, lazy
+%default
+%rule item
+  "a" → {Letter}
+%rule text
+  W<Letter>
+```
+
+A family can take one `%order` and one `%default`, in either order. Another declaration ends the list. A Markdown fence or an include boundary preserves the list. Each stage can have one default family. The order uses the same steps as `%ambiguity-resolution` and applies to that family.
+
+Write a family with a positive terminal tag, as in `W<Letter>`. Further signed tags and a value test can follow. A neighbor target can use the same filter.
+
+The method `$x.live-prefix(item, $end)` takes a rule target and an optional endpoint. The method `$x.caller-takes($head)` takes one head expression. A rule parameter can supply the target of `live-prefix`.
+
+The method `$w.waiting-for(t, r)` takes two rule targets. It asks whether a prefix witness for t still waits for r at the end of w.
+
+The rule clause `%diagnose wrong` names one diagnostic rule. A template call or a rule parameter can also supply that target. A rule takes at most one such clause.
+
 ## Tests
 
 A span is a half-open range between input token boundaries. A reference or terminal can carry one key filter and one value test. The filter comes first, and both must hold.

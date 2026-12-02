@@ -4,6 +4,8 @@
 
 Each pair names public manuals and headings that define its outcomes. The shape checker reads this file separately from the engine and notation fixtures. No library runs these cases. The checks cover fixture structure, and the outcomes await a runner.
 
+`unit-readers.json` covers the format 50 declarations for unit families, prefix tests and diagnostic rules. Each case gives grammar lines after the main stage and its resolution policy. A case with `documents` supplies the lines in each included document. An error gives its description, line and optional column. A specialization error also gives its phase. The JavaScript tests run these cases against source and serialized documents.
+
 ## Inputs
 
 - `source` gives grammar lines. Wrap the lines in one jbogenbau code fence and preserve their order. Each stage supplies its own resolution policy.
