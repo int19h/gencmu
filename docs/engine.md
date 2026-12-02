@@ -996,6 +996,10 @@ The loader binds directly named rules, parameters and captures in unit declarati
 
 Specialization resolves each local ranking pattern with the stage constants. A unit order and the stage order have separate lists of steps.
 
+A unit producer ranks complete proofs at all ends in one comparison. Each resolution of its external facts uses a fresh ranking. A ranked choice considers every option at its entry, even if the caller cannot complete through that option.
+
+A resolution tests each option against the adjacent reads on that proof. A positive sibling supplies its first or last read. An empty sibling preserves the surrounding edge. The dominance test compares the original open requirements and offers of the eligible options.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.

@@ -1,0 +1,369 @@
+[
+  {
+    "id": "U17 ranks the admitted options",
+    "lines": [
+      "%unit W = i",
+      "%order fewest #·p, lazy",
+      "%rule i body",
+      "%rule body p ≻ q → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "q"
+      ]
+    ],
+    "masks": [
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "U18 keeps both eligible proofs with b",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body p ≻ q → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "p",
+        "q"
+      ]
+    ],
+    "masks": [
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "U19 keeps the unconditional first option",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body q ≻ p → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "q"
+      ]
+    ],
+    "masks": [
+      [
+        0
+      ],
+      [
+        0
+      ]
+    ]
+  },
+  {
+    "id": "U20 tests Q on the enclosing body",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body<Q>",
+      "%rule body p ≻ q → {K, (¬$.followed-by(b))? Q}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "U20 admits local options before the Q filter",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body<Q>",
+      "%rule body p ≻ q → {K, (¬$.followed-by(b))? Q}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "body",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "p",
+        "q"
+      ]
+    ],
+    "masks": [
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "U21 keeps the ranked body without Q",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body<Q>",
+      "%rule body p ≻ q",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [],
+      []
+    ]
+  },
+  {
+    "id": "A single q root still demands both local options",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body<Q>",
+      "%rule body p ≻ q → {K, Q}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": true,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "q"
+      ]
+    ],
+    "masks": [
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "A request at the second gap uses the same group",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body p ≻ q → {K, Q}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 1,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "p",
+        "q"
+      ]
+    ],
+    "masks": [
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "A named inner read supplies b within a longer producer",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body b",
+      "%rule body p ≻ q → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "p",
+        "q"
+      ],
+      [
+        "p",
+        "q"
+      ]
+    ]
+  },
+  {
+    "id": "A literal inner read supplies no named b",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body \"b\"",
+      "%rule body p ≻ q → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\""
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "q"
+      ],
+      [
+        "q"
+      ]
+    ]
+  },
+  {
+    "id": "An empty sibling preserves followed-by at the wrapper",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body z \"a\" pad → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\"",
+      "%rule z ε",
+      "%conditions $.followed-by(body)",
+      "%rule pad ε"
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "z"
+      ],
+      [
+        "z"
+      ]
+    ]
+  },
+  {
+    "id": "An empty sibling preserves preceded-by at the wrapper",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body \"a\" z pad → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K, Q}",
+      "%rule b \"b\"",
+      "%rule z ε",
+      "%conditions $.preceded-by(body)",
+      "%rule pad ε"
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "z"
+      ],
+      [
+        "z"
+      ]
+    ]
+  },
+  {
+    "id": "An internal literal keeps its read identity beside a shorter producer end",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i x \"b\" | x",
+      "%rule x \"a\" → {K}",
+      "%conditions ¬$.followed-by(B)"
+    ],
+    "start": 0,
+    "target": "i",
+    "onlyQ": false,
+    "winners": [
+      [
+        "x"
+      ],
+      [
+        "x"
+      ]
+    ]
+  }
+]
