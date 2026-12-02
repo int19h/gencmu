@@ -57,12 +57,18 @@ export type PendingHelper = {
     elided: string | null;
     elidedValue?: string;
     elidedTest: SymbolTest | null;
+    /**
+     * the failure of an omission whose default fails its head test
+     */
+    elidedFault50?: GencmuError;
 };
 export declare class Grammar {
     /** @type {Map<string, Error> | null} */
     constantFailures50: Map<string, Error> | null;
     /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
     buildFailures50: Map<string, GencmuError>;
+    /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
+    format50: boolean;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */
