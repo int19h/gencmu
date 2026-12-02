@@ -1,0 +1,10 @@
+[
+  {"id":"U22 specific and general", "tests":["V<K2 P>","V<K2>"], "masks":[0,2,3]},
+  {"id":"U23 complementary tags", "tests":["V<K2 P>","V<K2 ¬P>"], "masks":[0,1,2]},
+  {"id":"U24 a possible face without P", "tests":["V<K2>","V<K2 P>"], "masks":[0,1,3]},
+  {"id":"U25 one terminal key per read", "tests":["V<K2 K3>","V<K3 K2>"], "masks":[0,1,2]},
+  {"id":"One family per read", "tests":["V<K2>","W<K2>"], "masks":[0,1,2]},
+  {"id":"One origin per read", "tests":["V<K2 _Elided>","V<K2 ¬_Elided>","V<K2>"], "masks":[0,5,6]},
+  {"id":"One value per read", "tests":["V<K2>=\"a\"","V<K2>=\"b\"","V<K2>≠\"a\""], "masks":[0,1,4,6]},
+  {"id":"A value and a tag on one face", "tests":["V<K2 P>=\"a\"","V<K2 P>","V<K2>=\"a\""], "masks":[0,2,4,7]}
+]

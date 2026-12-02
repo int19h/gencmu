@@ -1000,6 +1000,8 @@ A unit producer ranks complete proofs at all ends in one comparison. Each resolu
 
 A resolution tests each option against the adjacent reads on that proof. A positive sibling supplies its first or last read. An empty sibling preserves the surrounding edge. The dominance test compares the original open requirements and offers of the eligible options.
 
+At an exposed edge, the neighboring unit read can be absent. A present read has one family, one terminal key, one origin and one bag. All filters test that same read. A value test compares its string operand with the stored payload. The filters determine the possible results without a call to the neighboring producer.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.
