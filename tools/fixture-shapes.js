@@ -92,7 +92,7 @@ const treeEmissionCaller = object({ text: string, props: map(either(string, choi
 const treeEmissionCase = object({ expect: treeEmissionExpectation }, {
   source: caseList(string), document: string, pipeline: nonempty, overlay: caseList(string),
   resultJson: string, domJson: string, domPaths: treeEmissionDomPaths, input: string, options: treeEmissionOptions,
-  tokens: list(treeEmissionCaller),
+  tokens: list(treeEmissionCaller), pending: nonempty,
 }, [
   exactly("source", "document", "pipeline", "resultJson", "domJson"),
   (v) => has(v, "overlay") && !has(v, "pipeline") ? ["an overlay requires a bundled pipeline"] : [],

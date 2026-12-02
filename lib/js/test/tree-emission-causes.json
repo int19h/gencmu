@@ -108,5 +108,10 @@
   "pattern-step-written/control/25": "unknown parameter @X",
   "pattern-step-written/control/26": "unknown template bad",
   "structural-subtraction/control/31": "absent is not a rule of stage main",
-  "structural-subtraction/control/32": "stage syntax"
+  "structural-subtraction/control/32": "stage syntax",
+  "pattern-binding-and-ranking/malformed": "missing is not a rule of stage main",
+  "pattern-binding-and-ranking/control/0": "missing is not a rule of stage main",
+  "pattern-binding-and-ranking/control/1": "missing is not a rule of stage main",
+  "pattern-binding-and-ranking/control/2": "missing is not a rule of stage main",
+  "pattern-binding-and-ranking/control/3": "missing is not a rule of stage main"
 }

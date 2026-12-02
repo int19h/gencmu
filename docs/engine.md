@@ -1585,6 +1585,8 @@ This rule uses no semantic minimization. Implementation bookkeeping does not dis
 
 Patterns observe the structural tree defined in `docs/notation.md`. Rule names, terminal identities and demanded test answers form a finite alphabet for a lowered stage. A leaf transition records terminal identity and demanded value-test and tag-test answers. A named completion records the answers of the tag tests and value tests that a demanded pattern asks of that node.
 
+Bind directly written pattern names in stage order with the body references. This includes constants, template bodies and actuals, masks and emitted expressions. Resolve values and faulting reads where each reader needs them.
+
 For a pattern with a path step, each structural state holds answers for the possible ancestor contexts. A context records the left endpoint tests that the predicate reads. Each test records an answer for the parent, the strict ancestors, or both. A node computes these answers for its children from its own context and its complete child list. It computes inner endpoints first.
 
 The chart shares states when all their context answers agree. It retains the proof edges that support each state. A reader at a walk root uses the context with no ancestors. An inherited fault propagates through a step as it does through an intersection. The reader reports a fault only when it reaches that test on a supporting proof.
