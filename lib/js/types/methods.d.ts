@@ -15,6 +15,13 @@ export type Reach = {
  */
 export declare const NATIVE_FAILS = "native50:fails";
 /**
+ * The failures of format 50 that a pending call or a splice raises where a
+ * caller enters it. Recognition returns such a failure to the callers that
+ * request the entry (docs/engine.md, "4.2 Boundary obligations").
+ * @type {WeakSet<object>}
+ */
+export declare const ENTRY_FAULTS50: WeakSet<object>;
+/**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
  * actual literal (bridge.js, stagedPlaceholder).

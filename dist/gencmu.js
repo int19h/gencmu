@@ -97,6 +97,39 @@
     }
   }
 
+  // ---- format50/refusals.js
+  // The precise refusals of format 50: errors for a valid form that the
+  // engine cannot yet load or run. Each one carries a mark of its kind, so a
+  // test or a tool tells a refusal from another error by the mark, never by
+  // the text of its message. A copy of an error with a new location keeps the
+  // mark through its cause.
+
+  /** @type {WeakSet<Error>} */
+  const marked = new WeakSet();
+
+  /**
+   * Marks an error as a precise refusal of a valid form.
+   * @template {Error} E
+   * @param {E} error
+   * @returns {E}
+   */
+  function refusal(error) {
+    marked.add(error);
+    return error;
+  }
+
+  /**
+   * Whether an error, or an error that it copies, is a precise refusal.
+   * @param {unknown} error
+   * @returns {boolean}
+   */
+  function isRefusal(error) {
+    for (let current = error; current instanceof Error; current = /** @type {any} */ (current).cause) {
+      if (marked.has(current)) return true;
+    }
+    return false;
+  }
+
   // ---- testing.js
   // Switches and hooks for the library's own tests. Nothing here is part of
   // the API, and index.js does not export it.
@@ -185,6 +218,8 @@
   // the step. A loop that rescanned or copied a growing list would count
   // the square of the input, so the tests that read these kinds fail on it.
   // Tools outside the library count through the same hook.
+
+
 
   // The faults, one switch each. F1 has two per observer,
   // one for the tokens of R behind its argument and one for positions, except
@@ -330,14 +365,25 @@
    *   formatters of diagnostics and the tools' scans of a text read
    * @property {number} templateExpansions the definitions of template instances that the build expands
    * @property {number} templateValidations the definitions that the build expands to check template calls
+   * @property {number} entryRequests the supports of entry faults that a
+   *   recognition records: callers that wait for a failed entry with open
+   *   neighbour obligations
+   * @property {number} entryDeliveries distinct ordinary returns offered to a marked waiting edge
+   * @property {number} entryInquiries the supports that settle by an inquiry
+   *   of their continuation, after their run
+   * @property {number} entryMemoHits the inquiries of a continuation symbol
+   *   that an earlier inquiry answers
+   * @property {number} entryStates the chart items that the inquiries examine
+   * @property {number} entryPeakSupports the most supports that wait for an
+   *   inquiry at one time
    * @property {Partial<Record<WorkKind, number>>} [budget] the most of each
    *   count that the work may reach
    */
 
-  /** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations"} WorkKind */
+  /** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
 
   /** @type {readonly WorkKind[]} */
-  const WORK_KINDS = ["boundaryRecords","familySummaries", "familySteps", "closeStates", "closeSequences", "structuralStates", "structuralTransitions", "packedEdges", "summaryContexts", "items", "captures", "captureSteps", "captureLookups", "edgeChecks", "conditions", "visits", "valueSteps", "tags", "implications", "walkSteps", "lowering", "closures", "clauses", "groups", "traversal", "splice", "text", "templateExpansions", "templateValidations"];
+  const WORK_KINDS = ["boundaryRecords","familySummaries", "familySteps", "closeStates", "closeSequences", "structuralStates", "structuralTransitions", "packedEdges", "summaryContexts", "items", "captures", "captureSteps", "captureLookups", "edgeChecks", "conditions", "visits", "valueSteps", "tags", "implications", "walkSteps", "lowering", "closures", "clauses", "groups", "traversal", "splice", "text", "templateExpansions", "templateValidations", "entryDeliveries", "entryRequests", "entryInquiries", "entryMemoHits", "entryStates", "entryPeakSupports"];
 
   /**
    * Counts of every kind at zero, for a test to set as `hooks.work`.
@@ -401,8 +447,8 @@
   }
 
   /**
-   * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean}} PhaseEvent
-   *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed
+   * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean, refused?: boolean}} PhaseEvent
+   *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed, and whether it failed with a precise refusal
    */
 
   /**
@@ -422,12 +468,16 @@
     if (!watch) return run();
     watch({ phase, stage, edge: "enter" });
     let outcome = true;
+    let refused = false;
     try {
       const value = run();
       outcome = failed(value);
       return value;
+    } catch (error) {
+      refused = isRefusal(error);
+      throw error;
     } finally {
-      watch({ phase, stage, edge: "exit", failed: outcome });
+      watch({ phase, stage, edge: "exit", failed: outcome, ...(refused ? { refused } : {}) });
     }
   }
 
@@ -877,6 +927,13 @@
    * document of the bridge.
    */
   const NATIVE_FAILS = "native50:fails";
+  /**
+   * The failures of format 50 that a pending call or a splice raises where a
+   * caller enters it. Recognition returns such a failure to the callers that
+   * request the entry (docs/engine.md, "4.2 Boundary obligations").
+   * @type {WeakSet<object>}
+   */
+  const ENTRY_FAULTS50 = new WeakSet();
 
   /**
    * @internal Whether a term stands for a template argument that the bridge
@@ -4787,7 +4844,10 @@
       let empty = true;
       for (const symbol of production.rhs) {
         if (symbol.terminal) { here.first.add(symbol); empty = false; break; }
-        const child = /** @type {QueryPrefix} */ (table.get(symbol.name));
+        const child = table.get(symbol.name);
+        // A symbol with no production, as a pending call of format 50, never
+        // completes: the prefix ends there (grammar.js, pending50).
+        if (!child) { empty = false; break; }
         for (const terminal of child.first) here.first.add(terminal);
         here.leadingClose ||= child.leadingClose;
         if (!child.nullable) { empty = false; break; }
@@ -6151,39 +6211,6 @@
       return end === this.start ? !!(this.image(summary.relation, 1n) & accepting)
         : !!(summary.first & 1n) && (end > this.end || !!(summary.last & accepting));
     }
-  }
-
-  // ---- format50/refusals.js
-  // The precise refusals of format 50: errors for a valid form that the
-  // engine cannot yet load or run. Each one carries a mark of its kind, so a
-  // test or a tool tells a refusal from another error by the mark, never by
-  // the text of its message. A copy of an error with a new location keeps the
-  // mark through its cause.
-
-  /** @type {WeakSet<Error>} */
-  const marked = new WeakSet();
-
-  /**
-   * Marks an error as a precise refusal of a valid form.
-   * @template {Error} E
-   * @param {E} error
-   * @returns {E}
-   */
-  function refusal(error) {
-    marked.add(error);
-    return error;
-  }
-
-  /**
-   * Whether an error, or an error that it copies, is a precise refusal.
-   * @param {unknown} error
-   * @returns {boolean}
-   */
-  function isRefusal(error) {
-    for (let current = error; current instanceof Error; current = /** @type {any} */ (current).cause) {
-      if (marked.has(current)) return true;
-    }
-    return false;
   }
 
   // ---- tokens.js
@@ -10594,6 +10621,12 @@
     // the failure of a pending reference where the dot of its production
     // reaches it (docs/engine.md, "Load and specialization").
     const demand50=bridgeBuild();
+    /** @type {WeakMap<GencmuError, number>} formal whose actual cannot be captured as one symbol */
+    const captureActual = new WeakMap();
+    /** @param {any} instance @param {any} doc @param {any} callAt @param {any} at */
+    const badCapture = (instance, doc, callAt, at) => new GencmuError("grammar",
+      `rule ${instance}: a malformed capture, in ${instance} called at ${doc}:${callAt[0]}:${callAt[1]}`,
+      { document: doc, line: at[0], column: at[1] });
     /** @type {Map<string, GencmuError>} the growing calls of format 50, by the written place of the call */
     const growing=new Map();
     /** @type {(path:string, node:any)=>string} */
@@ -10864,6 +10897,14 @@
         if(key==='pattern' || key==='child') next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
         result[key]=substitute(value,env,event,next);
+        if (demand50 && key === "expr" && root.capture !== undefined && value.param &&
+            (result.expr.choice || result.expr.seq || result.expr.optional || result.expr.repeat || result.expr.ranked || result.expr.and)) {
+          const index = event.rule.params.indexOf(value.param);
+          const at = event.actuals?.[index]?.at ?? event.origin.at;
+          const error = badCapture(event.instance, event.origin.document, event.origin.at, at);
+          captureActual.set(error, index);
+          throw error;
+        }
         if(key==='default') {
           result[key]={...result[key]};
           copyRecipeLocation(value,result[key]);
@@ -10897,7 +10938,7 @@
         const templateConditions=(body.conditions??[]).map((/** @type {any} */ condition)=>mentionsParameter(condition)?condition:undefined);
         let expanded;
         try {
-          expanded=substitute(body,env,{...event,origin:instance.origin,instance:instance.canonical});
+          expanded=substitute(body,env,{...event,origin:instance.origin,instance:instance.canonical,actuals:instance.actuals});
           const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
           if(problem) fail({...event,origin:instance.origin,instance:instance.canonical},expanded,`rule ${expanded.name}: ${problem}`);
         } catch (error) {
@@ -10972,7 +11013,15 @@
         const instance=instances.get(JSON.stringify(templateIdentity(normalize({call:root.call,args:root.args,at:root.at}))));
         // A pending call of format 50 fails where recognition enters it.
         const waiting=demand50 && position==='expr' ? growing.get(siteKey(event.path,root)) ?? instance?.failure : undefined;
-        if(waiting) return {ref:pendingName(waiting)};
+        if(waiting) {
+          const index = captureActual.get(waiting);
+          if (index !== undefined) {
+            const arg = root.args[index];
+            const at = recipeLocations.get(arg) ?? arg.at ?? root.at;
+            return {ref:pendingName(badCapture(instance.canonical, event.path, root.at, at))};
+          }
+          return {ref:pendingName(waiting)};
+        }
         const name=instance?effective(instance):canonicalArgument(root,unicode);
         erasedCheck([name],name);
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
@@ -12003,24 +12052,19 @@
                   let resolved;
                   try {
                     resolved=this.evaluateClosed(path,source.const?source:{pattern:source},location,undefined,'pattern');
+                    if (!("pattern" in resolved)) throw this.documentError(path,location,"a ranking step requires a pattern");
+                    const problem=rankingPatternProblem(resolved.pattern);
+                    if(problem) throw this.documentError(path,location,bridgeBuild() ? "a key step needs an exact local pattern" : problem);
+                    if(step.step === 'leftmost-longest' && requiresElided(resolved.pattern)) {
+                      throw this.documentError(path,location,bridgeBuild() ? "a leftmost-longest pattern cannot require _Elided" : 'leftmost-longest cannot require _Elided');
+                    }
                   } catch (error) {
-                    // A format 50 ranking pattern that fails, such as one that
-                    // is nested too deeply, fails at specialization, where the
-                    // stage builds its grammar again (withRankingDeferred).
                     if (!rankingDeferred || !(error instanceof GencmuError)) throw error;
                     this.rankingFailures50.push(error);
                     this.patternUncertain50 = true;
                     continue;
                   }
-                  if (!("pattern" in resolved)) throw this.documentError(path,location,"a ranking step requires a pattern");
                   const pattern=resolved.pattern;
-                  // Format 50 checks the configured patterns of ranking at
-                  // specialization, on their actual values (withRankingDeferred).
-                  const problem=rankingDeferred ? null : rankingPatternProblem(pattern);
-                  if(problem) throw this.documentError(path,location,bridgeBuild() ? "a key step needs an exact local pattern" : problem);
-                  if(!rankingDeferred && step.step === 'leftmost-longest' && requiresElided(pattern)) {
-                    throw this.documentError(path,location,bridgeBuild() ? "a leftmost-longest pattern cannot require _Elided" : 'leftmost-longest cannot require _Elided');
-                  }
                   const pending=[pattern];
                   while(pending.length) {
                     const node=pending.pop();
@@ -13843,6 +13887,7 @@
         ? new GencmuError("grammar", `a splice of ${target} conflicts with a pattern or neighbour target`, site)
         : refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet decide whether a failed pattern names ${target}, which this splice splices`, site));
       const name = `splice50:${this.guardFailures50.size}`;
+      ENTRY_FAULTS50.add(error);
       this.guardFailures50.set(name, error);
       return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
     }
@@ -14073,6 +14118,7 @@
       const waiting = "ref" in expr ? this.grammar.pending50?.get(expr.ref) : undefined;
       if (waiting && "ref" in expr) {
         const name = `pending50:${this.guardFailures50.size}`;
+        ENTRY_FAULTS50.add(waiting);
         this.guardFailures50.set(name, waiting);
         return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false }, spliceFault50: { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] } })]];
       }
@@ -14187,7 +14233,7 @@
         const holds = (t) => !t || (!t.inner || holds(t.inner)) && (t.op === "tags" ? [...t.positive ?? []].every(tag => tag === name) && !t.negative?.has(name) : (value === t.value) === (t.op === "="));
         if (!holds(test)) {
           const at = recipeLocations.get(defaultValue) ?? /** @type {any} */ (defaultValue).at;
-          const error = new GencmuError("grammar", "a default fails its head test", {document:where.rule.document,...(at ? {line:at[0],column:at[1]} : {})});
+          const error = new GencmuError("grammar", "a default fails its head test", {...where.alternative.at, document:where.alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
           // In format 50 the default fails where an omission takes it, as a
           // fault of the empty production of the optional (earley.js, add).
           if (!this.grammar.format50) throw error;
@@ -15421,6 +15467,8 @@
    * @property {number} outerStart the bounds of the context's input before
    *   the run, which it restores when it ends
    * @property {number} outerEnd
+   * @property {EntryRun50 | null} [entries50] the supports of entry faults
+   *   that the run reached
    */
 
   /**
@@ -15479,11 +15527,17 @@
           runs.push(startQuery(chart));
           continue;
         }
+        run.entries50?.settle(true);
         runs.pop();
         endRun(run);
         if (run.query !== null) answer = settle(run.query, chart);
         if (runs.length === 0) return chart;
       }
+    } catch (error) {
+      if (error instanceof GencmuError) {
+        for (const run of runs) run.entries50?.settle(false);
+      }
+      throw error;
     } finally {
       // A parse that failed frees its place and its bounds, as one that
       // finished does, the innermost first.
@@ -15702,15 +15756,16 @@
    * @param {number} start
    * @param {number} end
    * @param {Pending | null} query the nested parse it answers, if any
+   * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
    * @returns {Run}
    */
-  function startRun(context, rule, start, end, query) {
+  function startRun(context, rule, start, end, query, continuation = null) {
     const suffix = query && isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     const contains = /** @type {string | undefined} */ (query?.kind) === "part" || /** @type {string | undefined} */ (query?.kind) === "part-tags";
     const scanning = suffix || contains;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
-    context.inputStart = start;
+    context.inputStart = continuation ? outerStart : start;
     context.inputEnd = end;
     const { lowered, tokens } = context;
     /** @type {any[]} */
@@ -15789,6 +15844,27 @@
     /** @param {Production} production */
     const completionKey = production => demandKey(production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0));
 
+    /** @type {EntryRun50 | null} */
+    let entries50 = null;
+    /** @param {Item} item */
+    const rootRequest = item => {
+      if (item.production.lhs !== rule) return false;
+      const key = completionKey(item.production);
+      return item.origin === start && key === demandKey(rule, null, !!query?.aligned) ||
+        !!scanning && key === demandKey(rule, null, false);
+    };
+    /** @param {Item} item @returns {Item[]} */
+    const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? [];
+    /** @param {Item} item @param {GencmuError} error */
+    const entryAt = (item, error) => {
+      if (!entries50) run.entries50 = entries50 = new EntryRun50(context, callers, rootRequest, () => end, waiter => {
+        const set = setAt(waiter.end);
+        const key = waitingKey(waiter);
+        return set.items.filter(item => item.dot === 0 && item.origin === waiter.end && completionKey(item.production) === key);
+      });
+      entries50.request(item, error);
+    };
+
     // The reconstruction mode of engine §7.4, or the old contract's
     // mandatory optionals (a fault); null for the ordinary mode of §4.
     const mode = context.mode;
@@ -15811,13 +15887,13 @@
       if (part && dot === production.rhs.length && emptyItemPart(previous, dot, origin, set.position, part.from, part.to)) own ??= part.error;
       // Without neighbor tests, a fault of a completion has no obligation to
       // wait for, and it fails at once.
-      if (own && !context.boundaries) throw own;
+      if (own && (!context.boundaries || continuation)) throw own;
       const fail = (/** @type {any} */ literal, /** @type {number} */ at, /** @type {import("./boundary-annotations.js").BoundarySource|undefined} */ annotation) => boundaryFailures.push({literal,at,end:set.position,annotation});
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
       const boundary = bounded?.record ?? null;
       if (context.boundaries && !bounded) return;
       const root = dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end;
-      if (context.boundaries && !query && root &&
+      if (context.boundaries && !query && !continuation && root &&
           !context.boundaries.accepts(boundary,literal => {
             const edge = boundary.start & literal.bit ? "start" : "end";
             fail(literal,edge === "start" ? origin : set.position,bounded?.annotations[edge].get(literal.bit));
@@ -15827,7 +15903,10 @@
       // on a root that the boundaries accept. A proof whose obligations fail
       // drops the item, and the fault with it (docs/engine.md, "4.2 Boundary
       // obligations").
-      const faults50 = pendingFaults50(previous, child, own, boundary, root, !!own && production.helper && own === /** @type {any} */ (production).emptyError50 && production.elided !== null);
+      const entry = own && ENTRY_FAULTS50.has(own) ? own : null;
+      const marked = entry || entries50 && (entries50.marked.has(previous) || entries50.marked.has(child));
+      const faults50 = pendingFaults50(previous, child, entry ? null : own, boundary, root,
+        !!own && production.helper && own === /** @type {any} */ (production).emptyError50 && production.elided !== null);
       const projected = structuralStep(context, production, dot, previous, child, set.position);
       if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
       // Local clauses already ran against structuralStep's working view (§4.1).
@@ -15847,10 +15926,13 @@
       if (close) key = `${key}/c${close.prefix.id}/${close.observation.id}`;
       if (summary) key = `${key}/family${summary.id}`;
       if (boundary) key = `${key}/b${boundary.id}`;
+      if (marked) key += "/entry";
       if (faults50) key = `${key}/x${faults50.map(pending => faultId50(pending.error)).join(",")}`;
       if (twoItems && strict) key = "strict" + key;
       let item = set.index.get(key);
       if (item) {
+        if (entry) entryAt(item, entry);
+        entries50?.advanced(item, previous, child, !!marked);
         if (bounded) item.boundaryAnnotations?.merge(bounded.annotations);
         // One ordinary step makes an item ordinary. It is then processed
         // again, for what strictness held back (engine §7.4), unless a fault
@@ -15931,6 +16013,8 @@
       }
       item.tagId = tagId;
       item.status50 = status50;
+      if (entry) entryAt(item, entry);
+      entries50?.advanced(item, previous, child, !!marked);
       set.items.push(item);
       set.index.set(key, item);
       set.queue.push(item);
@@ -15938,9 +16022,11 @@
       if (next && !next.terminal) {
         // Most lists hold one item, and an array made with its first element
         // is a fraction of the size an empty one grows to on its first push.
-        const waiting = set.waiting.get(waitingKey(item));
+        const waitKey = waitingKey(item);
+        const waiting = set.waiting.get(waitKey);
         if (waiting) waiting.push(item);
-        else set.waiting.set(waitingKey(item), [item]);
+        else set.waiting.set(waitKey, [item]);
+
       }
       if (dot === production.rhs.length && origin === set.position) {
         let nullable = set.nullable.get(completionKey(production));
@@ -16052,6 +16138,10 @@
       const next = set.position < end ? tokens[set.position] : null;
       for (; predictIndex < productions.length; predictIndex++) {
         const base = productions[predictIndex];
+        if (continuation) {
+          continuation();
+          if (predictFrame || lexical?.contextual.has(base.lhs)) throw ENTRY_UNSUPPORTED50;
+        }
         const production = variant(predictFrame ? /** @type {NonNullable<typeof lexical>} */ (lexical).production(base,predictFrame) : base, predictCloses);
         // An omission whose default fails its head test is not skipped: it
         // fails where recognition takes it (grammar.js, elidedTerminal).
@@ -16132,9 +16222,11 @@
     // saves a frame that does the rest, through advanceFrom.
     /** @type {(item: Item, from: number, to: number, child: Item | null) => Advanced | null | Halt} */
     const advance = (item, from, to, child) => {
+      if (continuation) continuation();
       const production = item.production;
       const route=production.rhs[item.dot].optionalRoute;
       if (child && route && (child.production.rhs.length===0)!==(route==="empty")) return null;
+      if (entries50 && child) entries50.delivery(item, child);
       // A tested symbol's test must hold of its own span and tags, which is
       // checked before any condition the advance makes ready (engine §4).
       const test = production.rhs[item.dot].test;
@@ -16293,6 +16385,7 @@
       query,
       outerStart,
       outerEnd,
+      entries50: null,
       resume(answer) {
         let kind = step;
         let entry = item;
@@ -17881,6 +17974,383 @@
     const faults = [...merged].map(([error, bits]) => ({ error, bits, ...(inherited.has(error) ? { inherit: true } : {}) }));
     for (const pending of faults) if (root || pending.bits === 0n && !pending.inherit) throw pending.error;
     return faults.length ? faults : null;
+  }
+
+  /** @typedef {import("./boundary.js").BoundaryRecord} EntryBoundary50 */
+  /** @typedef {{item: Item, record: EntryBoundary50, position: number, next: number, virtual: boolean, blocked: boolean}} EntryPath50 */
+  /** @typedef {{record: EntryBoundary50, production: Production, next: number, position: number, run: EntryRun50, root: boolean, accepts: (record: EntryBoundary50, end: number) => boolean | string}} EntrySupport50 */
+
+  const ENTRY_DROPS = 0;
+  const ENTRY_HOLDS = 1;
+
+  const ENTRY_UNSUPPORTED50 = Symbol("unsupported entry continuation");
+  const ENTRY_LIMIT50 = 65536;
+
+  // Each ordinary join retains its receipt even when a condition or boundary
+  // drops the result. A receipt belongs to one waiting edge and one actual
+  // child. Its outputs are the chart items that this particular join added.
+  class EntryRun50 {
+    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(item: Item) => Item[]} predicted */
+    constructor(context, callers, root, end, predicted) {
+      this.context = context;
+      this.callers = callers;
+      this.predicted = predicted;
+      this.root = root;
+      this.end = end;
+      /** @type {Map<Item, Map<Item, Set<Item>>>} */
+      this.receipts = new Map();
+      /** @type {Map<Item, Set<Item>>} */
+      this.forward = new Map();
+      /** @type {WeakSet<any>} */
+      this.marked = new WeakSet();
+      /** @type {Map<Item, Set<GencmuError>>} */
+      this.seeds = new Map();
+      this.settled = false;
+      this.work = 0;
+      this.edges = 0;
+      this.live = 0;
+      /** @type {Map<string, {record: EntryBoundary50, end: number}[]>} */
+      this.memo = new Map();
+    }
+
+    /** @param {Item} item @param {GencmuError} error */
+    request(item, error) {
+      let errors = this.seeds.get(item);
+      if (!errors) this.seeds.set(item, errors = new Set());
+      if (errors.has(error)) return;
+      errors.add(error);
+      this.marked.add(item);
+      if (hooks.work) {
+        countWork(hooks.work, "entryRequests");
+        hooks.work.entryPeakSupports = Math.max(hooks.work.entryPeakSupports, ++this.live);
+      }
+    }
+
+    /** @param {Item} waiter @param {Item} child */
+    delivery(waiter, child) {
+      let returns = this.receipts.get(waiter);
+      if (!returns) this.receipts.set(waiter, returns = new Map());
+      if (!returns.has(child)) {
+        this.charge();
+        returns.set(child, new Set());
+        if (hooks.work) countWork(hooks.work, "entryDeliveries");
+      }
+    }
+
+    /** @param {Item} item @param {Item | null} previous @param {Item | null} child @param {boolean} marked */
+    advanced(item, previous, child, marked) {
+      if (marked) this.marked.add(item);
+      if (!previous) return;
+      if (child) this.receipts.get(previous)?.get(child)?.add(item);
+      let successors = this.forward.get(previous);
+      if (!successors) this.forward.set(previous, successors = new Set());
+      if (!successors.has(item)) {
+        this.charge();
+        successors.add(item);
+      }
+    }
+
+    charge() {
+      if (++this.edges > ENTRY_LIMIT50) {
+        const first = this.seeds.values().next().value;
+        throw entryRefusal50(/** @type {GencmuError} */ (first?.values().next().value), "the request graph exceeds its work limit");
+      }
+    }
+
+    /** @param {Item} start @returns {Set<Item>} */
+    extensions(start) {
+      const seen = new Set([start]), work = [start];
+      while (work.length) {
+        const item = /** @type {Item} */ (work.pop());
+        for (const next of this.forward.get(item) ?? []) {
+          this.charge();
+          if (seen.has(next)) continue;
+          seen.add(next);
+          work.push(next);
+        }
+      }
+      return seen;
+    }
+
+    /** @param {Item} start @returns {Set<Item> | string} */
+    firstReads(start) {
+      const result = new Set(), seen = new Set(), work = [start];
+      while (work.length) {
+        const item = /** @type {Item} */ (work.pop());
+        if (seen.has(item)) continue;
+        if (++this.work > ENTRY_LIMIT50) return "the prefix search exceeds its work limit";
+        seen.add(item);
+        if (!item.boundary.empty) {
+          result.add(item);
+          continue;
+        }
+        if (item.boundary.end) return "an empty prefix has another neighbour obligation";
+        const next = this.forward.get(item);
+        if (next?.size) {
+          for (const advanced of next) work.push(advanced);
+          continue;
+        }
+        const symbol = item.production.rhs[item.dot];
+        if (!symbol || symbol.terminal || this.receipts.get(item)?.size) continue;
+        if (symbol.test || symbol.optionalRoute || item.production.lexicalFrame) return "a partial call has a test or a ranked frame";
+        for (const predicted of this.predicted(item)) work.push(predicted);
+      }
+      return result;
+    }
+
+    /** @param {boolean} exhausted */
+    settle(exhausted) {
+      if (this.settled) return;
+      this.settled = true;
+      /** @type {{error: GencmuError, reason: string} | null} */
+      let pending = null;
+      for (const [item, errors] of this.seeds) {
+        const error = /** @type {GencmuError} */ (errors.values().next().value);
+        if (hooks.work) this.live -= errors.size;
+        const result = this.prove(item, exhausted);
+        if (result === true) {
+          if (pending && !errors.has(pending.error)) throw entryRefusal50(pending.error, pending.reason);
+          throw pending?.error ?? error;
+        }
+        if (typeof result === "string") pending ??= { error, reason: result };
+      }
+      if (pending) throw entryRefusal50(pending.error, pending.reason);
+    }
+
+    /** @param {Item} seed @param {boolean} exhausted @returns {boolean | string} */
+    prove(seed, exhausted) {
+      const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (this.context.boundaries);
+      /** @type {EntryPath50[]} */
+      const work = [];
+      /** @param {EntryPath50} path */
+      const queue = path => {
+        work.push(path);
+        if (hooks.work) {
+          countWork(hooks.work, "entryRequests");
+          hooks.work.entryPeakSupports = Math.max(hooks.work.entryPeakSupports, this.live + work.length);
+        }
+      };
+      /** @param {Item} item */
+      const real = item => queue({ item, record: item.boundary, position: item.end, next: item.dot, virtual: false, blocked: false });
+      // No later failure can erase an unconditional demand from the root.
+      const roots = [seed], visited = new Set();
+      while (roots.length) {
+        const item = /** @type {Item} */ (roots.pop());
+        if (visited.has(item) || item.boundary.start || item.boundary.end) continue;
+        if (this.root(item)) return true;
+        visited.add(item);
+        for (const caller of this.callers(item)) { this.charge(); roots.push(caller); }
+      }
+      const actual = this.receipts.get(seed);
+      if (actual?.size) {
+        for (const results of actual.values()) for (const item of results) real(item);
+      } else {
+        if (!exhausted) return "ordinary recognition stopped before the request settled";
+        queue({ item: seed, record: seed.boundary, position: seed.end, next: seed.dot + 1, virtual: true, blocked: false });
+      }
+      let uncertain = false;
+      let reason = "";
+      /** @type {Map<Item, Set<string>>} */
+      const visitedPaths = new Map();
+      while (work.length) {
+        if (++this.work > ENTRY_LIMIT50) return "the request graph exceeds its work limit";
+        const path = /** @type {EntryPath50} */ (work.pop());
+        const { item, record, position, next, virtual, blocked } = path;
+        let visited = visitedPaths.get(item);
+        if (!visited) visitedPaths.set(item, visited = new Set());
+        const key = [record.id, position, next, virtual, blocked].join("/");
+        if (visited.has(key)) continue;
+        visited.add(key);
+        const root = this.root(item);
+        const extensions = virtual ? null : this.extensions(item);
+        const waiting = this.callers(item);
+        /** @type {Item[]} */
+        const stuck = [];
+        for (const waiter of waiting) {
+          let returned = false;
+          const receipts = this.receipts.get(waiter);
+          if (extensions && receipts) for (const [child, outputs] of receipts) {
+            this.charge();
+            if (!extensions.has(child)) continue;
+            returned = true;
+            for (const output of outputs) real(output);
+          }
+          if (!returned) stuck.push(waiter);
+        }
+        if (!root && !stuck.length) continue;
+        if (!exhausted && stuck.length) {
+          uncertain = true;
+          continue;
+        }
+        /** @param {EntryBoundary50} prefix @param {number} at */
+        const outward = (prefix, at) => {
+          if (root && !(prefix.start | prefix.end)) return true;
+          for (const waiter of stuck) {
+            const combined = machine.advance(waiter.boundary, prefix, () => {});
+            if (!combined) continue;
+            queue({ item: waiter, record: combined, position: at, next: waiter.dot + 1, virtual: true,
+              blocked: blocked || next < item.production.rhs.length });
+          }
+          return false;
+        };
+        if (!(record.start | record.end)) {
+          if (!root && !virtual && record.empty) {
+            const reads = this.firstReads(item);
+            if (typeof reads === "string") { reason = reads; continue; }
+            if (reads.size) {
+              for (const read of reads) if (outward(read.boundary, read.end)) return true;
+              continue;
+            }
+          }
+          if (outward(record, position)) return true;
+        } else if (extensions) {
+          for (const extension of extensions) {
+            const remaining = extension.boundary;
+            if (!(remaining.start | remaining.end) && outward(remaining, extension.end)) return true;
+            if (root && extension.complete && extension.end === this.end() && machine.accepts(remaining)) return true;
+          }
+        } else {
+          if (blocked || record.empty || record.start || item.production.lexicalFrame) {
+            reason = blocked ? "a callee reads on after the failed operation" : "the caller has an unresolved boundary or frame";
+            continue;
+          }
+          const outcome = inquireEntry50({ run: this, production: item.production, record, position, next, root, accepts: outward });
+          if (outcome === ENTRY_HOLDS) return true;
+          if (typeof outcome === "string") reason = outcome;
+        }
+      }
+      return reason || (uncertain ? "ordinary recognition stopped before the request settled" : false);
+    }
+  }
+
+  /** @param {GencmuError} error @param {string} reason */
+  function entryRefusal50(error, reason) {
+    return refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet decide the neighbour obligations of this failed entry: ${reason}`, error.where));
+  }
+
+  /**
+   * Settles one support whose operation never returned. The failed operation
+   * gives no token, name or offer. The prefix meets the first nonempty
+   * constituent of the rest of the caller's production, which a recognition
+   * of its own reads whole from the end of the prefix. One constituent that
+   * meets every obligation makes the fault hold. The edge of the window
+   * meets the negative obligations and breaks the positive ones.
+   * @param {EntrySupport50} support
+   * @returns {number | string} ENTRY_HOLDS, ENTRY_DROPS, or why the inquiry
+   *   cannot read the continuation
+   */
+  function inquireEntry50(support) {
+    const context = support.run.context;
+    const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (context.boundaries);
+    const end = support.run.end();
+    const rhs = support.production.rhs;
+    if (hooks.work) countWork(hooks.work, "entryInquiries");
+    /** @type {Set<string>} */
+    const seen = new Set();
+    const frontier = [{ record: support.record, next: support.next, position: support.position }];
+    while (frontier.length) {
+      const state = /** @type {{record: import("./boundary.js").BoundaryRecord, next: number, position: number}} */ (frontier.pop());
+      if (state.position === end) {
+        if (machine.accepts(state.record)) {
+          const closed = machine.intern(state.record.empty, state.record.start, state.record.first, 0n, state.record.last);
+          const accepted = support.accepts(closed, state.position);
+          if (accepted === true) return ENTRY_HOLDS;
+          if (typeof accepted === "string") return accepted;
+        }
+        continue;
+      }
+      // The root of the run ends before its window does: no proof. Past the
+      // end of another caller, the obligations go to its callers, which the
+      // inquiry does not follow.
+      if (state.next === rhs.length) {
+        if (support.root) continue;
+        return "the obligations pass to the callers of the caller";
+      }
+      const symbol = rhs[state.next];
+      if (support.production.conditionsAt[state.next + 1]?.length) return "the continuation needs a condition on the advanced item";
+      if (symbol.test !== undefined || symbol.optionalRoute) return "a symbol after the operation has a test";
+      const candidates = entryCandidates50(support.run, symbol, state.position, end);
+      if (candidates === null) return "the recognition of a symbol after the operation fails";
+      for (const candidate of candidates) {
+        const advanced = machine.advance(state.record, candidate.record, () => {});
+        if (!advanced) continue;
+        if (!candidate.record.empty) {
+          if (advanced.start || advanced.end) return "the continuation leaves another neighbour obligation open";
+          const accepted = support.accepts(advanced, candidate.end);
+          if (accepted === true) return ENTRY_HOLDS;
+          if (typeof accepted === "string") return accepted;
+          continue;
+        }
+        const key = `${state.next + 1}/${candidate.end}/${advanced.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        frontier.push({ record: advanced, next: state.next + 1, position: candidate.end });
+      }
+    }
+    return ENTRY_DROPS;
+  }
+
+  /**
+   * The occurrences of a symbol from a position, for an inquiry
+   * (inquireEntry50), each with its boundary record and its end. A rule is
+   * read whole, in a recognition of its own over the window. Null where the
+   * inquiry cannot read the symbol: its recognition fails, or reaches the
+   * same inquiry again.
+   * @param {EntryRun50} run
+   * @param {GrammarSymbol} symbol
+   * @param {number} position
+   * @param {number} end
+   * @returns {{record: import("./boundary.js").BoundaryRecord, end: number}[] | null}
+   */
+  function entryCandidates50(run, symbol, position, end) {
+    const { context } = run;
+    const key = JSON.stringify([context.inputStart, context.mode, symbol.terminal, symbol.name, position, end]);
+    const known = run.memo.get(key);
+    if (known !== undefined) {
+      if (hooks.work) countWork(hooks.work, "entryMemoHits");
+      return known;
+    }
+    const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (context.boundaries);
+    /** @type {{record: import("./boundary.js").BoundaryRecord, end: number}[] | null} */
+    let found = [];
+    if (symbol.terminal) {
+      if (reads(context, symbol, context.tokens[position], position)) {
+        found.push({ record: machine.leaf(symbol.name, originalPosition(context, position) === originalPosition(context, position + 1)), end: position + 1 });
+      }
+    } else {
+      // The inquiry can observe the invocation but owns its query answers,
+      // ranked observations and trace. Its chart never enters the caller.
+      const local = Object.assign(Object.create(Object.getPrototypeOf(context)), context, {
+        nested: new Map(), qualified: new Map(), inProgress: new Set(context.inProgress), trace: null,
+      });
+      const replay = startRun(local, symbol.name, position, end, null, () => {
+        if (++run.work > ENTRY_LIMIT50) throw ENTRY_UNSUPPORTED50;
+      });
+      try {
+        const chart = replay.resume();
+        if (chart instanceof Pending) return null;
+        /** @type {Set<string>} */
+        const ids = new Set();
+        for (const set of chart.sets) {
+          if (!set) continue;
+          for (const item of set.items) {
+            if (hooks.work) countWork(hooks.work, "entryStates");
+            if (!item.complete || item.origin !== position || item.production.lhs !== symbol.name || item.production.closeRequested || !item.boundary) continue;
+            const id = `${item.boundary.id}/${item.end}`;
+            if (ids.has(id)) continue;
+            ids.add(id);
+            found.push({ record: item.boundary, end: item.end });
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof GencmuError) && error !== ENTRY_UNSUPPORTED50) throw error;
+        found = null;
+      } finally {
+        endRun(replay);
+      }
+    }
+    if (found !== null) run.memo.set(key, found);
+    return found;
   }
 
   /**
@@ -36295,13 +36765,17 @@
         }
         case "literalArgument": return this.stringOperand(rest.literal);
         case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
-        case "bodyArgument": return { body: this.body(rest.body, { name: null }) };
+        case "bodyArgument": case "targetsArgument": {
+          const value = kind === "bodyArgument" ? { body: this.body(rest.body, { name: null }) }
+            : { targets: rest.targets.map((/** @type {any} */ target) => this.target(target)) };
+          if (at) recipeLocations.set(value, at);
+          return value;
+        }
         // A call keeps its own position, which the recognizer needs where the
         // call stands in a body after substitution.
         case "call":
           this.noteCall(rest);
           return { ...rest, args: rest.args.map((/** @type {any} */ item) => this.argument(item)), ...(at ? { at } : {}) };
-        case "targetsArgument": return { targets: rest.targets.map((/** @type {any} */ target) => this.target(target)) };
         case "requirementsArgument": return { requirements: rest.requirements.map((/** @type {any} */ item) => this.requirementItem(item)) };
         case "bodyTags": case "bodyTest": case "spliceArgument": return this.body(rest, { name: null });
         // A rule, a tag, a wildcard and a parameter hold only names. A rule
@@ -36447,7 +36921,7 @@
           for (const [key, value] of Object.entries(node)) copy[key] = this.body(value, primary);
           // A splice keeps its written place, where it fails (grammar.js,
           // spliceFault50).
-          const site = kind === "splice" ? DEFAULT_SITES50.get(node) : undefined;
+          const site = kind === "splice" ? DEFAULT_SITES50.get(node) ?? node.splice?.at ?? node.at : undefined;
           if (site) recipeLocations.set(copy, site);
           return copy;
         }
@@ -42000,7 +42474,7 @@
       if (!this.grammars.has(key)) {
         // A build of the grammar that reads a constant whose value failed
         // raises that failure (grammar.js, withConstantFailures).
-        const grammar = withConstantFailures(constantFailures, () => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals)));
+        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals))));
         // A read of a constant whose value failed, or of one whose value
         // reads it, raises the failure by its name where recognition reaches
         // the read (grammar.js, failingTest50).
@@ -42095,15 +42569,16 @@
         // the invocation, then the recognizer grammar (docs/engine.md,
         // "Failure order").
         lowered = inPhase("lowering", this.name, () => {
-          inPhase("specialization", this.name, () => {
-            const special = this.specialize(data);
-            if (special.failure) throw special.failure;
-            data.mask = special.mask;
-            // The grammar of the invocation reads the configured ranking
-            // patterns, whose checks belong to specialization (docs/engine.md,
-            // "Load and specialization").
-            data.grammar = this.grammarFor(data, special);
+          const special = inPhase("specialization", this.name, () => {
+            const result = this.specialize(data);
+            if (result.failure) throw result.failure;
+            return result;
           });
+          data.mask = special.mask;
+          data.grammar = this.grammarFor(data, special);
+          if (data.grammar.rankingFailures50.length) {
+            inPhase("specialization", this.name, () => { throw data.grammar.rankingFailures50[0]; });
+          }
           const lowered = classifiersFor(data.grammar.lower(options.features), data);
           const failures = data.grammar.failures50 ?? this.failures50;
           // The neighbour guards that fail where recognition reads them

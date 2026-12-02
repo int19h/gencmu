@@ -191,12 +191,41 @@ export type WorkCounts = {
      */
     templateValidations: number;
     /**
+     * the supports of entry faults that a
+     * recognition records: callers that wait for a failed entry with open
+     * neighbour obligations
+     */
+    entryRequests: number;
+    /**
+     * distinct ordinary returns offered to a marked waiting edge
+     */
+    entryDeliveries: number;
+    /**
+     * the supports that settle by an inquiry
+     * of their continuation, after their run
+     */
+    entryInquiries: number;
+    /**
+     * the inquiries of a continuation symbol
+     * that an earlier inquiry answers
+     */
+    entryMemoHits: number;
+    /**
+     * the chart items that the inquiries examine
+     */
+    entryStates: number;
+    /**
+     * the most supports that wait for an
+     * inquiry at one time
+     */
+    entryPeakSupports: number;
+    /**
      * the most of each
      * count that the work may reach
      */
     budget?: Partial<Record<WorkKind, number>>;
 };
-export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations";
+export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports";
 /**
  * What the check of engine §7 hands its test hook.
  * @typedef {object} ElisionCheckRun
@@ -273,10 +302,21 @@ export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "
  *   formatters of diagnostics and the tools' scans of a text read
  * @property {number} templateExpansions the definitions of template instances that the build expands
  * @property {number} templateValidations the definitions that the build expands to check template calls
+ * @property {number} entryRequests the supports of entry faults that a
+ *   recognition records: callers that wait for a failed entry with open
+ *   neighbour obligations
+ * @property {number} entryDeliveries distinct ordinary returns offered to a marked waiting edge
+ * @property {number} entryInquiries the supports that settle by an inquiry
+ *   of their continuation, after their run
+ * @property {number} entryMemoHits the inquiries of a continuation symbol
+ *   that an earlier inquiry answers
+ * @property {number} entryStates the chart items that the inquiries examine
+ * @property {number} entryPeakSupports the most supports that wait for an
+ *   inquiry at one time
  * @property {Partial<Record<WorkKind, number>>} [budget] the most of each
  *   count that the work may reach
  */
-/** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations"} WorkKind */
+/** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
 /** @type {readonly WorkKind[]} */
 export declare const WORK_KINDS: readonly WorkKind[];
 /**
@@ -333,10 +373,11 @@ export type PhaseEvent = {
     stage: string | null;
     edge: "enter" | "exit";
     failed?: boolean;
+    refused?: boolean;
 };
 /**
- * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean}} PhaseEvent
- *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed
+ * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean, refused?: boolean}} PhaseEvent
+ *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed, and whether it failed with a precise refusal
  */
 /**
  * Runs one phase of the format 50 engine, and reports its entry and its

@@ -3,6 +3,7 @@ import { BoundaryAnnotations } from "./boundary-annotations.js";
 import { PatternMachine } from "./patterns.js";
 import { CloseObservations } from "./close-observations.js";
 import { FamilySummaries } from "./family-summaries.js";
+import { GencmuError } from "./errors.js";
 import { Sources } from "./tokens.js";
 import { rankedFrameTable } from "./ranked-frame.js";
 import type { Argument, Condition, Edge, Expectation, LoweredGrammar, Production, Scope, Captured, SpanValue, SymbolTest, TagSet, TermValue } from "./types.js";
@@ -394,6 +395,11 @@ export type Run = {
      */
     outerStart: number;
     outerEnd: number;
+    /**
+     * the supports of entry faults
+     * that the run reached
+     */
+    entries50?: EntryRun50 | null;
 };
 /**
  * One recognition in progress, and the nested parse it answers, if it is
@@ -407,6 +413,8 @@ export type Run = {
  * @property {number} outerStart the bounds of the context's input before
  *   the run, which it restores when it ends
  * @property {number} outerEnd
+ * @property {EntryRun50 | null} [entries50] the supports of entry faults
+ *   that the run reached
  */
 /**
  * Runs the recognizer over tokens[start, end) with `rule` as the start rule.
@@ -564,6 +572,65 @@ export declare function textOf(context: ParseContext, start: number, end: number
  * @returns {TermValue | Halt}
  */
 export declare function evaluate(context: ParseContext, term: Argument, scope: Scope): TermValue | Halt;
+export type EntryBoundary50 = import("./boundary.js").BoundaryRecord;
+export type EntryPath50 = {
+    item: Item;
+    record: EntryBoundary50;
+    position: number;
+    next: number;
+    virtual: boolean;
+    blocked: boolean;
+};
+export type EntrySupport50 = {
+    record: EntryBoundary50;
+    production: Production;
+    next: number;
+    position: number;
+    run: EntryRun50;
+    root: boolean;
+    accepts: (record: EntryBoundary50, end: number) => boolean | string;
+};
+declare class EntryRun50 {
+    context: ParseContext;
+    callers: (item: Item) => Item[];
+    predicted: (item: Item) => Item[];
+    root: (item: Item) => boolean;
+    end: () => number;
+    /** @type {Map<Item, Map<Item, Set<Item>>>} */
+    receipts: Map<Item, Map<Item, Set<Item>>>;
+    /** @type {Map<Item, Set<Item>>} */
+    forward: Map<Item, Set<Item>>;
+    /** @type {WeakSet<any>} */
+    marked: WeakSet<any>;
+    /** @type {Map<Item, Set<GencmuError>>} */
+    seeds: Map<Item, Set<GencmuError>>;
+    settled: boolean;
+    work: number;
+    edges: number;
+    live: number;
+    /** @type {Map<string, {record: EntryBoundary50, end: number}[]>} */
+    memo: Map<string, {
+        record: EntryBoundary50;
+        end: number;
+    }[]>;
+    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(item: Item) => Item[]} predicted */
+    constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, predicted: (item: Item) => Item[]);
+    /** @param {Item} item @param {GencmuError} error */
+    request(item: Item, error: GencmuError): void;
+    /** @param {Item} waiter @param {Item} child */
+    delivery(waiter: Item, child: Item): void;
+    /** @param {Item} item @param {Item | null} previous @param {Item | null} child @param {boolean} marked */
+    advanced(item: Item, previous: Item | null, child: Item | null, marked: boolean): void;
+    charge(): void;
+    /** @param {Item} start @returns {Set<Item>} */
+    extensions(start: Item): Set<Item>;
+    /** @param {Item} start @returns {Set<Item> | string} */
+    firstReads(start: Item): Set<Item> | string;
+    /** @param {boolean} exhausted */
+    settle(exhausted: boolean): void;
+    /** @param {Item} seed @param {boolean} exhausted @returns {boolean | string} */
+    prove(seed: Item, exhausted: boolean): boolean | string;
+}
 /**
  * @param {TermValue} value
  * @returns {Set<string>}

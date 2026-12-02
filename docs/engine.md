@@ -1691,6 +1691,10 @@ An evaluation that reaches an invalid restored observation is false for that ass
 
 A pending literal counts as holding for the rest of its step. So the step evaluates its later condition items and demanded observations in the order of §4. A failure there drops the resulting item with its obligations. A grammar error there is raised at the step. A later step over the resulting item runs as usual, and its grammar errors are raised too. Errors therefore follow the steps that run, not the order of D.
 
+In format 50, a fault at a call or splice belongs to the caller prefix that reached it. An open neighbor obligation delays the fault until one support satisfies all its obligations. Each caller meets an actual return with its full span and offers. A return that contradicts the caller's guard closes that branch.
+
+When ordinary recognition exhausts a request without a matching return, a diagnostic inquiry can inspect the continuation of that same request. The failed operation supplies no token, name, or value. The inquiry preserves earlier reads and the input window. It publishes nothing. If the reader cannot decide the obligations within its limits, it gives a marked refusal at the fault.
+
 Two literals are equal when their directions, targets and signs are equal. Each literal also carries an annotation, the set of rule and condition index pairs whose items produced it. The annotation is not part of the record. When two items merge, or a literal joins an equal one, their annotations join. The annotation serves only the `boundary` member of a rejection. A target is equal to another when it holds the same names.
 
 Guarded bag variants keep their effective entries and appended literals apart until those literals settle. Contradictory assignments pruned by §3.7 never enter this recognition. Surviving variants retain one source occurrence, so settlement creates no duplicate diagnostic or charge.
