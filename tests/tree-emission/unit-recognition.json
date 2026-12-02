@@ -1,0 +1,402 @@
+[
+  {
+    "id": "C12",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule pair(@Policy) $x:u $y:u",
+      "%conditions @Policy = \"form\" ∨ $x ≅ $y",
+      "%rule text $w:letters",
+      "%conditions ¬$w.parse(pair(\"form\")).error-free",
+      "%rule letters {_}"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected"
+      },
+      {
+        "input": "abb",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "C12-form-before-strict",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule pair(@Policy) $x:u $y:u",
+      "%conditions @Policy = \"form\" ∨ $x ≅ $y",
+      "%rule text $w:letters",
+      "%conditions $w.parse(pair(\"form\")).error-free, ¬$w.parse(pair(\"strict\")).error-free",
+      "%rule letters {_}"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      },
+      {
+        "input": "aa",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "C14",
+    "lines": [
+      "%rule text head member | alias",
+      "%rule head \"a\"",
+      "%conditions $.followed-by(alias)",
+      "%rule alias member",
+      "%rule member \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "C14-member",
+    "lines": [
+      "%rule text head member | alias",
+      "%rule head \"a\"",
+      "%conditions $.followed-by(member)",
+      "%rule alias member",
+      "%rule member \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "C14-alias",
+    "lines": [
+      "%rule text head alias | alias",
+      "%rule head \"a\"",
+      "%conditions $.followed-by(alias)",
+      "%rule alias member",
+      "%rule member \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "N1",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text W<K> b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "growth"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N1-ordinary",
+    "lines": [
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text i b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "growth"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N2",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text W<K> b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ac",
+        "result": "accepted"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N2-ordinary",
+    "lines": [
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text i b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ac",
+        "result": "accepted"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N3",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text W<K> b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "aa",
+        "result": "rejected"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N3-ordinary",
+    "lines": [
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text i b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "aa",
+        "result": "rejected"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N4",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text W<K> b | W<K> \"b\" | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "growth"
+      },
+      {
+        "input": "ac",
+        "result": "accepted"
+      },
+      {
+        "input": "ab",
+        "result": "growth"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N4-reversed",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text W<K> \"b\" | W<K> b | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "growth"
+      },
+      {
+        "input": "ac",
+        "result": "accepted"
+      },
+      {
+        "input": "ab",
+        "result": "growth"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N4-literal-only",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule text W<K> \"b\" | \"a\" \"b\" | \"a\" \"c\"",
+      "%rule b \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      },
+      {
+        "input": "ac",
+        "result": "accepted"
+      },
+      {
+        "input": "ab",
+        "result": "accepted"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N5",
+    "lines": [
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\"",
+      "%rule c \"c\"",
+      "%rule text $w:\"a\" (b | c)",
+      "%conditions $w.live-prefix(t)",
+      "%rule t $x:x zz(A) c",
+      "%conditions $x'Q"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "N6",
+    "lines": [
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\" \"d\"",
+      "%rule c \"c\"",
+      "%rule text $w:head _",
+      "%conditions ¬$w.live-prefix(t)",
+      "%rule head \"a\" \"b\"",
+      "%rule t $x:x zz(A) (b | c)",
+      "%conditions $x'Q"
+    ],
+    "runs": [
+      {
+        "input": "abd",
+        "result": "growth",
+        "allowRefusal": true
+      },
+      {
+        "input": "abc",
+        "result": "accepted",
+        "allowRefusal": true
+      }
+    ],
+    "pending": "nested reader fault return",
+    "refusalSite": ".live-prefix"
+  },
+  {
+    "id": "N7",
+    "lines": [
+      "%unit W = i",
+      "%rule i $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule yy(@X) yy((@X @X))",
+      "%rule b \"b\" yy(A)",
+      "%rule text W<K> b | \"a\" \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "refusal"
+      }
+    ],
+    "pending": "nested reader fault return",
+    "refusalSite": "W<K>"
+  },
+  {
+    "id": "N8",
+    "lines": [
+      "%unit W = i",
+      "%rule i good | bad",
+      "%rule good \"a\" → {K}",
+      "%rule bad $x:x zz(A)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\"",
+      "%rule text W<K> b | \"a\" \"c\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "growth"
+      },
+      {
+        "input": "ac",
+        "result": "accepted"
+      }
+    ],
+    "pending": "nested reader fault return"
+  },
+  {
+    "id": "trial-at-stage-failure",
+    "lines": [
+      "%rule text need | erased \"r\"",
+      "%rule need \"b\"",
+      "%diagnose wrong",
+      "%rule wrong zz(A)",
+      "%error \"expected b\"",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule erased \"!\"",
+      "%erased"
+    ],
+    "runs": [
+      {
+        "input": "!",
+        "result": "growth"
+      },
+      {
+        "input": "!r",
+        "result": "accepted"
+      }
+    ],
+    "pending": "nested reader fault return"
+  }
+]
