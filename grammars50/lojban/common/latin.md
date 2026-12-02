@@ -410,27 +410,27 @@ A period between two digits is the decimal point in a foreign run too, so it bel
   ${Consonant, image: value: @A},
   ε{Vowel, image: value: @B}
 
-%rule digit-0 = digit-phonemes("0", = "n", = "o")
+%rule digit-0 = digit-phonemes("0", "n", "o")
 
-%rule digit-1 = digit-phonemes("1", = "p", = "a")
+%rule digit-1 = digit-phonemes("1", "p", "a")
 
-%rule digit-2 = digit-phonemes("2", = "r", = "e")
+%rule digit-2 = digit-phonemes("2", "r", "e")
 
-%rule digit-3 = digit-phonemes("3", = "c", = "i")
+%rule digit-3 = digit-phonemes("3", "c", "i")
 
-%rule digit-4 = digit-phonemes("4", = "v", = "o")
+%rule digit-4 = digit-phonemes("4", "v", "o")
 
-%rule digit-5 = digit-phonemes("5", = "m", = "u")
+%rule digit-5 = digit-phonemes("5", "m", "u")
 
-%rule digit-6 = digit-phonemes("6", = "x", = "a")
+%rule digit-6 = digit-phonemes("6", "x", "a")
 
-%rule digit-7 = digit-phonemes("7", = "z", = "e")
+%rule digit-7 = digit-phonemes("7", "z", "e")
 
-%rule digit-8 = digit-phonemes("8", = "b", = "i")
+%rule digit-8 = digit-phonemes("8", "b", "i")
 
-%rule digit-9 = digit-phonemes("9", = "s", = "o")
+%rule digit-9 = digit-phonemes("9", "s", "o")
 
-%rule decimal-point = digit-phonemes(".", = "p", = "i")
+%rule decimal-point = digit-phonemes(".", "p", "i")
 ```
 
 <details><summary>Railroad diagrams of the 19 rules from <code>items</code> to <code>decimal-point</code></summary>

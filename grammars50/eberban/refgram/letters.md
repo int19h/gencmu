@@ -98,112 +98,112 @@ The book says that any character other than its 25 symbols and the digits is a s
 %rule i-chars
   "i" | "I"
 
-%rule i = letter-of(i-chars, = "i", = {Vowel})
+%rule i = letter-of(i-chars, "i", = {Vowel})
 
 %rule e-chars
   "e" | "E"
 
-%rule e = letter-of(e-chars, = "e", = {Vowel})
+%rule e = letter-of(e-chars, "e", = {Vowel})
 
 %rule a-chars
   "a" | "A"
 
-%rule a = letter-of(a-chars, = "a", = {Vowel})
+%rule a = letter-of(a-chars, "a", = {Vowel})
 
 %rule o-chars
   "o" | "O"
 
-%rule o = letter-of(o-chars, = "o", = {Vowel})
+%rule o = letter-of(o-chars, "o", = {Vowel})
 
 %rule u-chars
   "u" | "U"
 
-%rule u = letter-of(u-chars, = "u", = {Vowel})
+%rule u = letter-of(u-chars, "u", = {Vowel})
 
 %rule h-chars
   "h" | "H"
 
-%rule h = letter-of(h-chars, = "h", = {H})
+%rule h = letter-of(h-chars, "h", = {H})
 
 %rule n-chars
   "n" | "N"
 
-%rule n = letter-of(n-chars, = "n", = $NASAL-SONORANT)
+%rule n = letter-of(n-chars, "n", = $NASAL-SONORANT)
 
 %rule r-chars
   "r" | "R"
 
-%rule r = letter-of(r-chars, = "r", = $LIQUID)
+%rule r = letter-of(r-chars, "r", = $LIQUID)
 
 %rule l-chars
   "l" | "L"
 
-%rule l = letter-of(l-chars, = "l", = $LIQUID)
+%rule l = letter-of(l-chars, "l", = $LIQUID)
 
 %rule m-chars
   "m" | "M"
 
-%rule m = letter-of(m-chars, = "m", = $M)
+%rule m = letter-of(m-chars, "m", = $M)
 
 %rule p-chars
   "p" | "P"
 
-%rule p = letter-of(p-chars, = "p", = $UNVOICED-PLOSIVE)
+%rule p = letter-of(p-chars, "p", = $UNVOICED-PLOSIVE)
 
 %rule b-chars
   "b" | "B"
 
-%rule b = letter-of(b-chars, = "b", = $VOICED-PLOSIVE)
+%rule b = letter-of(b-chars, "b", = $VOICED-PLOSIVE)
 
 %rule f-chars
   "f" | "F"
 
-%rule f = letter-of(f-chars, = "f", = $UNVOICED-OTHER)
+%rule f = letter-of(f-chars, "f", = $UNVOICED-OTHER)
 
 %rule v-chars
   "v" | "V"
 
-%rule v = letter-of(v-chars, = "v", = $VOICED-OTHER)
+%rule v = letter-of(v-chars, "v", = $VOICED-OTHER)
 
 %rule t-chars
   "t" | "T"
 
-%rule t = letter-of(t-chars, = "t", = $UNVOICED-PLOSIVE)
+%rule t = letter-of(t-chars, "t", = $UNVOICED-PLOSIVE)
 
 %rule d-chars
   "d" | "D"
 
-%rule d = letter-of(d-chars, = "d", = $VOICED-PLOSIVE)
+%rule d = letter-of(d-chars, "d", = $VOICED-PLOSIVE)
 
 %rule s-chars
   "s" | "S"
 
-%rule s = letter-of(s-chars, = "s", = $UNVOICED-SIBILANT)
+%rule s = letter-of(s-chars, "s", = $UNVOICED-SIBILANT)
 
 %rule z-chars
   "z" | "Z"
 
-%rule z = letter-of(z-chars, = "z", = $VOICED-SIBILANT)
+%rule z = letter-of(z-chars, "z", = $VOICED-SIBILANT)
 
 %rule c-chars
   "c" | "C"
 
-%rule c = letter-of(c-chars, = "c", = $UNVOICED-SIBILANT)
+%rule c = letter-of(c-chars, "c", = $UNVOICED-SIBILANT)
 
 %rule j-chars
   "j" | "J"
 
-%rule j = letter-of(j-chars, = "j", = $VOICED-SIBILANT)
+%rule j = letter-of(j-chars, "j", = $VOICED-SIBILANT)
 
 %rule k-chars
   "k" | "K"
 
-%rule k = letter-of(k-chars, = "k", = $UNVOICED-PLOSIVE)
+%rule k = letter-of(k-chars, "k", = $UNVOICED-PLOSIVE)
 
 %rule g-chars
   "g" | "G"
 
-%rule g = letter-of(g-chars, = "g", = $VOICED-PLOSIVE)
+%rule g = letter-of(g-chars, "g", = $VOICED-PLOSIVE)
 ```
 
 <details><summary>Railroad diagrams of the 47 rules from <code>letter</code> to <code>g</code></summary>

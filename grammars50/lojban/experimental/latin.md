@@ -305,11 +305,11 @@ The `Vowel` tag marks the five full vowels and not `y`. So `latin-full-vowel` ho
   | @Upper [letter-marks<¬Accent @Excluded>] → {Folded, Capital, image: value: @Value}
 
 %rule latin-full-vowel → {Vowel}
-  | ^vowel-readings("a", "A", = "a", = "A", <¬Ogonek ¬Caron>)
-  | ^vowel-readings("e", "E", = "e", = "E", <¬Ogonek>)
-  | ^vowel-readings("i", "I", = "i", = "I", <¬Breve>)
-  | ^vowel-readings("o", "O", = "o", = "O", <¬Ogonek>)
-  | ^vowel-readings("u", "U", = "u", = "U", <¬Breve>)
+  | ^vowel-readings("a", "A", "a", "A", <¬Ogonek ¬Caron>)
+  | ^vowel-readings("e", "E", "e", "E", <¬Ogonek>)
+  | ^vowel-readings("i", "I", "i", "I", <¬Breve>)
+  | ^vowel-readings("o", "O", "o", "O", <¬Ogonek>)
+  | ^vowel-readings("u", "U", "u", "U", <¬Breve>)
 
 %rule latin-non-y-vowel → {$.parse(… named-mark<Dieresis> …)? Dieresis}
   | ^latin-full-vowel
@@ -317,7 +317,7 @@ The `Vowel` tag marks the five full vowels and not `y`. So `latin-full-vowel` ho
 %emit
 
 %rule latin-y-vowel
-  ^vowel-readings("y", "Y", = "y", = "Y", <>) → {$.parse(… named-mark<Dieresis> …)? Dieresis}
+  ^vowel-readings("y", "Y", "y", "Y", <>) → {$.parse(… named-mark<Dieresis> …)? Dieresis}
 %emit
 
 %rule latin-vowel
@@ -413,16 +413,16 @@ An ogonek and a caron together on `a` give no reading, so the run is foreign. On
   | @Upper letter-marks<¬Accent @Marks> → {Folded, Capital, image: value: @Value}
 
 %rule latin-diphthong-i → {$.parse(… named-mark<Dieresis> …)? Dieresis}
-  | ^diphthong-readings("a", "A", = "a", = "A", <Ogonek ¬Caron>)
-  | ^diphthong-readings("e", "E", = "e", = "E", <Ogonek>)
-  | ^diphthong-readings("o", "O", = "o", = "O", <Ogonek>)
+  | ^diphthong-readings("a", "A", "a", "A", <Ogonek ¬Caron>)
+  | ^diphthong-readings("e", "E", "e", "E", <Ogonek>)
+  | ^diphthong-readings("o", "O", "o", "O", <Ogonek>)
 %emit
   ${Vowel, $'Stressed},
   ε{Vowel, image: value: "i"}
 
 %rule latin-diphthong-u → {$.parse(… named-mark<Dieresis> …)? Dieresis}
-  | ^diphthong-readings("a", "A", = "a", = "A", <Caron ¬Ogonek>)
-  | ^vowel-readings("ꜷ", "Ꜷ", = "a", = "A", <>)
+  | ^diphthong-readings("a", "A", "a", "A", <Caron ¬Ogonek>)
+  | ^vowel-readings("ꜷ", "Ꜷ", "a", "A", <>)
 %emit
   ${Vowel, $'Stressed},
   ε{Vowel, image: value: "u"}

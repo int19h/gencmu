@@ -370,45 +370,45 @@ The shape of a particle gives its family. The first consonant gives the family, 
 
 
 ```jbogenbau
-%rule mi-particle = particle-cv(= "m", = {MI})
-%rule fi-particle = particle-cv(= "f", = {FI})
-%rule vi-particle = particle-cv-except(= "v", = "ei", = {VI})
-%rule vei-particle = particle-exact(= "v", = "ei", = {VEI})
-%rule ti-particle = particle-cv(= "t", = {TI})
-%rule si-particle = particle-cv(= "s", = {SI})
-%rule zi-particle = particle-cv(= "z", = {ZI})
-%rule ki-particle = particle-cv(= "k", = {KI})
-%rule gi-particle = particle-cv(= "g", = {GI})
-%rule pi-particle = particle-cvv(= "p", = "i", = {PI})
-%rule pe-particle = particle-cvv-except(= "p", = "e", = "ei", = {PE})
-%rule pei-particle = particle-exact(= "p", = "ei", = {PEI})
-%rule pa-particle = particle-cvv(= "p", = "a", = {PA})
-%rule po-particle = particle-cvv(= "p", = "o", = {PO})
-%rule pu-particle = particle-cvv(= "p", = "u", = {PU})
-%rule bi-particle = particle-cvv(= "b", = "i", = {BI})
-%rule be-particle = particle-cvv(= "b", = "e", = {BE})
-%rule ba-particle = particle-cvv(= "b", = "a", = {BA})
-%rule bo-particle = particle-cvv(= "b", = "o", = {BO})
-%rule bu-particle = particle-cvv(= "b", = "u", = {BU})
-%rule di-particle = particle-cvv(= "d", = "i", = {DI})
-%rule de-particle = particle-cvv(= "d", = "e", = {DE})
-%rule da-particle = particle-cvv-except(= "d", = "a", = "ai", = {DA})
-%rule dai-particle = particle-exact(= "d", = "ai", = {DAI})
-%rule do-particle = particle-cvv(= "d", = "o", = {DO})
-%rule du-particle = particle-cvv(= "d", = "u", = {DU})
-%rule ci-particle = particle-cvv(= "c", = "i", = {CI})
-%rule ce-particle = particle-cvv-except(= "c", = "e", = "ei", = {CE})
-%rule cei-particle = particle-exact(= "c", = "ei", = {CEI})
-%rule ca-particle = particle-cvv-except(= "c", = "a", = "ai", = {CA})
-%rule cai-particle = particle-exact(= "c", = "ai", = {CAI})
-%rule co-particle = particle-cvv-except(= "c", = "o", = "oi", = {CO})
-%rule coi-particle = particle-exact(= "c", = "oi", = {COI})
-%rule cu-particle = particle-cvv(= "c", = "u", = {CU})
-%rule ji-particle = particle-cvv(= "j", = "i", = {JI})
-%rule je-particle = particle-cvv(= "j", = "e", = {JE})
-%rule ja-particle = particle-cvv(= "j", = "a", = {JA})
-%rule jo-particle = particle-cvv(= "j", = "o", = {JO})
-%rule ju-particle = particle-cvv(= "j", = "u", = {JU})
+%rule mi-particle = particle-cv("m", = {MI})
+%rule fi-particle = particle-cv("f", = {FI})
+%rule vi-particle = particle-cv-except("v", "ei", = {VI})
+%rule vei-particle = particle-exact("v", "ei", = {VEI})
+%rule ti-particle = particle-cv("t", = {TI})
+%rule si-particle = particle-cv("s", = {SI})
+%rule zi-particle = particle-cv("z", = {ZI})
+%rule ki-particle = particle-cv("k", = {KI})
+%rule gi-particle = particle-cv("g", = {GI})
+%rule pi-particle = particle-cvv("p", "i", = {PI})
+%rule pe-particle = particle-cvv-except("p", "e", "ei", = {PE})
+%rule pei-particle = particle-exact("p", "ei", = {PEI})
+%rule pa-particle = particle-cvv("p", "a", = {PA})
+%rule po-particle = particle-cvv("p", "o", = {PO})
+%rule pu-particle = particle-cvv("p", "u", = {PU})
+%rule bi-particle = particle-cvv("b", "i", = {BI})
+%rule be-particle = particle-cvv("b", "e", = {BE})
+%rule ba-particle = particle-cvv("b", "a", = {BA})
+%rule bo-particle = particle-cvv("b", "o", = {BO})
+%rule bu-particle = particle-cvv("b", "u", = {BU})
+%rule di-particle = particle-cvv("d", "i", = {DI})
+%rule de-particle = particle-cvv("d", "e", = {DE})
+%rule da-particle = particle-cvv-except("d", "a", "ai", = {DA})
+%rule dai-particle = particle-exact("d", "ai", = {DAI})
+%rule do-particle = particle-cvv("d", "o", = {DO})
+%rule du-particle = particle-cvv("d", "u", = {DU})
+%rule ci-particle = particle-cvv("c", "i", = {CI})
+%rule ce-particle = particle-cvv-except("c", "e", "ei", = {CE})
+%rule cei-particle = particle-exact("c", "ei", = {CEI})
+%rule ca-particle = particle-cvv-except("c", "a", "ai", = {CA})
+%rule cai-particle = particle-exact("c", "ai", = {CAI})
+%rule co-particle = particle-cvv-except("c", "o", "oi", = {CO})
+%rule coi-particle = particle-exact("c", "oi", = {COI})
+%rule cu-particle = particle-cvv("c", "u", = {CU})
+%rule ji-particle = particle-cvv("j", "i", = {JI})
+%rule je-particle = particle-cvv("j", "e", = {JE})
+%rule ja-particle = particle-cvv("j", "a", = {JA})
+%rule jo-particle = particle-cvv("j", "o", = {JO})
+%rule ju-particle = particle-cvv("j", "u", = {JU})
 ```
 
 <details><summary>Railroad diagrams of the 39 rules from <code>mi-particle</code> to <code>ju-particle</code></summary>
@@ -680,8 +680,8 @@ The PEG warns about a hyphen before or after the prefix, and about content that 
   ¬$p.preceding-tokens.parse(… after-digit)
 %emit
 
-%rule borrowing = prefix-content-word(= "u", = {Borrowing})
-%rule freeform-variable = prefix-content-word(= "i", = {Freeform})
+%rule borrowing = prefix-content-word("u", = {Borrowing})
+%rule freeform-variable = prefix-content-word("i", = {Freeform})
 
 %rule prefix-gap-of(@Prefix)
   [freeform-gap] [$h:hyphen-misplaced]
@@ -1160,7 +1160,7 @@ An empty `er e` retains its closing `e` as `Stray-Prefix`, without a second erro
 
 -- The tail of a spaced i compound is a gap, an i letter and the content after it.
 %rule spaced-i-tail
-  gap [Hyphen] Letter="i" prefix-gap-of(= "i") content
+  gap [Hyphen] Letter="i" prefix-gap-of("i") content
 
 %rule spaced-i-prefix
   $p:compound-prefix
@@ -1363,10 +1363,10 @@ The morphology chapter allows a hyphen at a syllable boundary. A consonant unit 
 %conditions
   $v.parse(vowel=@Vowel …)
 
-%rule strict-ce = strict-family(= "e", = "ei")
-%rule strict-cei = strict-marker(= "ei")
-%rule strict-co = strict-family(= "o", = "oi")
-%rule strict-ci = strict-open-family(= "i")
+%rule strict-ce = strict-family("e", "ei")
+%rule strict-cei = strict-marker("ei")
+%rule strict-co = strict-family("o", "oi")
+%rule strict-ci = strict-open-family("i")
 
 -- The clean markers that a word condition tests.
 %rule ce-marker
