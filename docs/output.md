@@ -354,7 +354,7 @@ A body record has exactly one of these forms. `S` is a string literal expression
 {test:"="|"≠",value:S,expr:SYMBOL_OR_TAG_TEST,at:P}
 ```
 
-A marker uses the same record in a body, a call argument, or a neighbor target. Its position points to the glyph. A bar choice in a call uses the `targets` record. A quoted glyph keeps its literal record.
+A marker uses the same record in a body, a call argument, or a neighbor target. Its position points to the glyph. A bar choice in a call uses the `targets` record. Use U+22A2 or U+22A3 and require a positive line and column. Reserve the unquoted glyphs for marker positions. A quoted glyph keeps its literal record.
 
 Body records hold no resolved token classes or generated helpers. A `seq` keeps its order and nesting. An ordered subset keeps its written positions and permits at most sixteen operands. The optional's `elidable` member occurs only as `true`. A `splice` holds a rule reference or exact call.
 
@@ -432,7 +432,7 @@ Flatten nested unions and concatenations in order, without removing duplicate or
 
 A leading Boolean operator used for layout adds no operand or position to a run. A typed pattern intersection uses the pattern normalization for instance keys. Retain other binary nesting, including the left operand of a second difference.
 
-Format 50 rejects the retired selectors `.starts-input` and `.ends-input` in supplied records and source text. The diagnostic uses the method position.
+Format 50 rejects the retired selectors `.starts-input` and `.ends-input` in supplied records and source text. The diagnostic uses the dot in source and the method position in supplied DOM. This written rule includes map selectors, uncalled rules and gated expressions.
 
 ### Entries and host records
 
@@ -461,7 +461,7 @@ Every bag entry and list item has a kind, a gates array, an optional guard and a
 | Width in `.ngrams` | `{"integer":S}` with the positive digits of the notation. |
 | Query | One `{"body":BODY}` with its outer remainder nodes. |
 | Close family | One `{"rule":N}`, template call or unresolved rule parameter. |
-| Neighbor targets | The target records directly in the array, in source order. A target choice can contribute several elements. |
+| Neighbor targets | The target records directly in the array, in source order. A target choice can contribute several elements. A marker uses its positioned marker record. Compare normalized sets by name and marker kind, without positions. |
 
 In `split-y(= 0)` at the start of line one, the argument is `{"expression":{"integer":"0"},"at":[1,11]}`. Three more spaces before the zero move the wrapper position to `[1,14]`.
 
