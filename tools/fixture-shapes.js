@@ -280,6 +280,9 @@ const textManifest = object({ grammar_commit: { pattern: /^[0-9a-f]{40}$/ }, sou
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
 export const fixtureShapes = {
+  "tree-emission/unit-winning-proofs.json": { shape: caseList(object({
+    id: nonempty, rules: caseList(string), tokens: caseList(caseList(nonempty)), lean: choice("greedy", "lazy", "none"), closes: strings,
+  })), scalarStrings: true },
   "tree-emission/diagnostic-frontier.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), input: string, ok: boolean, trials: strings,
     diagnostics: list({tuple: [nonempty, natural, natural]}),

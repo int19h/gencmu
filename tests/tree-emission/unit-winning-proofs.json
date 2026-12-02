@@ -1,0 +1,30 @@
+[
+  {
+    "id": "U12 eligible third proof",
+    "rules": ["%rule text p | q | short", "%rule p A", "%rule q A", "%rule short A"],
+    "tokens": [["A"]],
+    "lean": "none",
+    "closes": ["p", "q", "short"]
+  },
+  {
+    "id": "U13 common tie",
+    "rules": ["%rule text both", "%rule both p | q", "%rule p A", "%rule q A"],
+    "tokens": [["A"]],
+    "lean": "none",
+    "closes": ["p both", "q both"]
+  },
+  {
+    "id": "U14 all routes eligible",
+    "rules": ["%rule text A C D | p D | B q", "%rule p B C", "%rule q C D"],
+    "tokens": [["A", "B"], ["C"], ["D"]],
+    "lean": "greedy",
+    "closes": ["", "q"]
+  },
+  {
+    "id": "U14 losing route absent",
+    "rules": ["%rule text A C D | B q", "%rule q C D"],
+    "tokens": [["A", "B"], ["C"], ["D"]],
+    "lean": "greedy",
+    "closes": ["", "q"]
+  }
+]
