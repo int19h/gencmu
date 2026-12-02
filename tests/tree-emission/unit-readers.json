@@ -1,0 +1,727 @@
+[
+  {
+    "id": "U2-written",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ]
+  },
+  {
+    "id": "C9-fence",
+    "lines": [
+      "%unit W = i",
+      "```",
+      "A separate block supplies both clauses.",
+      "```jbogenbau",
+      "%order lazy",
+      "%default",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ]
+  },
+  {
+    "id": "C10-both-orders",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%order greedy",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ]
+  },
+  {
+    "id": "C10-repeated-order",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%order lazy",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "invalid unit clause",
+    "line": 6
+  },
+  {
+    "id": "C10-orphan-order",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%order lazy",
+      "%rule text W<K>"
+    ],
+    "error": "invalid unit clause",
+    "line": 6
+  },
+  {
+    "id": "C10-repeated-default",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%default",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "invalid unit clause",
+    "line": 6
+  },
+  {
+    "id": "C10-two-defaults",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%unit V = i",
+      "%default",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "duplicate default unit family",
+    "line": 7
+  },
+  {
+    "id": "U2-duplicate-family",
+    "lines": [
+      "%unit W = i",
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "duplicate unit family W",
+    "line": 5
+  },
+  {
+    "id": "U2-unbound-producer",
+    "lines": [
+      "%unit W = absent",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "absent is not a rule of stage main",
+    "line": 4
+  },
+  {
+    "id": "U2-terminal-producer",
+    "lines": [
+      "%unit W = A",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "invalid unit declaration",
+    "line": 4
+  },
+  {
+    "id": "U2-bad-declaration",
+    "lines": [
+      "%unit w i",
+      "%rule i \"a\"",
+      "%rule text W<K>"
+    ],
+    "error": "invalid unit declaration",
+    "line": 4
+  },
+  {
+    "id": "U2-bare-family",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text W"
+    ],
+    "error": "invalid unit use",
+    "line": 6,
+    "column": 12
+  },
+  {
+    "id": "U2-negative-first",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text W<¬T>"
+    ],
+    "error": "invalid unit use",
+    "line": 6
+  },
+  {
+    "id": "U2-pattern-negative-first",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text \"a\"",
+      "%conditions $ ≅ #·W<¬T>"
+    ],
+    "error": "invalid unit use",
+    "line": 7
+  },
+  {
+    "id": "C5-omission",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text [+W<K _Elided>]"
+    ]
+  },
+  {
+    "id": "U-order-specialization",
+    "lines": [
+      "%unit W = i",
+      "%order fewest #i",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "error": "a key step needs an exact local pattern",
+    "phase": "specialization",
+    "line": 5,
+    "column": 8
+  },
+  {
+    "id": "U-exact-producer",
+    "lines": [
+      "%unit W = word(A)",
+      "%rule word(@X) @X",
+      "%rule text W<K>"
+    ]
+  },
+  {
+    "id": "P4-prefix-endpoint",
+    "lines": [
+      "%rule t \"a\" \"b\"",
+      "%rule text $e:\"a\" \"!\"",
+      "%conditions $.live-prefix(t, $e)"
+    ]
+  },
+  {
+    "id": "C1-return",
+    "lines": [
+      "%rule t \"a\"",
+      "%rule text $d:t $h:\"b\"",
+      "%conditions $d.caller-takes($h), $.live-prefix(t, $h)"
+    ]
+  },
+  {
+    "id": "P5-outside-endpoint-loads",
+    "lines": [
+      "%rule text $x:\"a\" $y:\"b\"",
+      "%conditions $x.live-prefix(text, $y)"
+    ]
+  },
+  {
+    "id": "P4-dormant-receiver",
+    "lines": [
+      "%rule text \"a\"",
+      "%rule dormant \"x\"",
+      "%conditions \"s\".live-prefix(text)"
+    ]
+  },
+  {
+    "id": "P4-too-many",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(text, $, $)"
+    ],
+    "error": "live-prefix needs one or two arguments",
+    "line": 5
+  },
+  {
+    "id": "P4-no-target",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix()"
+    ],
+    "error": "live-prefix needs one or two arguments",
+    "line": 5
+  },
+  {
+    "id": "P4-wrong-target",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(A)"
+    ],
+    "error": "expected a rule target",
+    "line": 5
+  },
+  {
+    "id": "P4-unbound-rule",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(absent)"
+    ],
+    "error": "absent is not a rule of stage main",
+    "line": 5
+  },
+  {
+    "id": "P4-unbound-endpoint",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(text, $absent)"
+    ],
+    "error": "$absent is captured by no alternative of text",
+    "line": 5
+  },
+  {
+    "id": "P4-parameter",
+    "lines": [
+      "%rule use(@R) \"a\"",
+      "%conditions $.live-prefix(@R)",
+      "%rule text use(t)",
+      "%rule t \"a\""
+    ]
+  },
+  {
+    "id": "C1-wrong-arity",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.caller-takes($, $)"
+    ],
+    "error": "caller-takes needs one argument",
+    "line": 5
+  },
+  {
+    "id": "D1-diagnose",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"expected a\""
+    ]
+  },
+  {
+    "id": "D1-duplicate",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose wrong",
+      "%diagnose absent",
+      "%rule wrong \"!\""
+    ],
+    "error": "duplicate diagnose clause",
+    "line": 6
+  },
+  {
+    "id": "D1-detached",
+    "lines": [
+      "%diagnose wrong",
+      "%rule text \"a\""
+    ],
+    "error": "expected one diagnostic rule",
+    "line": 4
+  },
+  {
+    "id": "D1-no-target",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose"
+    ],
+    "error": "expected one diagnostic rule",
+    "line": 5
+  },
+  {
+    "id": "D1-extra-target",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose wrong other"
+    ],
+    "error": "expected one diagnostic rule",
+    "line": 5
+  },
+  {
+    "id": "D1-terminal",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose K"
+    ],
+    "error": "expected one diagnostic rule",
+    "line": 5
+  },
+  {
+    "id": "D1-unbound",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose absent"
+    ],
+    "error": "absent is not a rule of stage main",
+    "line": 5
+  },
+  {
+    "id": "D1-unbound-parameter",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose @X"
+    ],
+    "error": "unknown parameter @X",
+    "line": 5
+  },
+  {
+    "id": "D1-parameter",
+    "lines": [
+      "%rule use(@R) \"a\"",
+      "%diagnose @R",
+      "%rule text use(wrong)",
+      "%rule wrong \"!\""
+    ]
+  },
+  {
+    "id": "D1-exact",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose wrong(A)",
+      "%rule wrong(@X) @X"
+    ]
+  },
+  {
+    "id": "C9-included-order",
+    "lines": [
+      "%unit W = i",
+      "%include \"order.md\"",
+      "%default",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "documents": {
+      "order.md": [
+        "%order greedy"
+      ]
+    }
+  },
+  {
+    "id": "C10-stage-reentry",
+    "lines": [
+      "%unit W = i",
+      "%extend-stage main",
+      "%default",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "error": "invalid unit clause",
+    "line": 6
+  },
+  {
+    "id": "C10-stage-order-separate",
+    "lines": [
+      "%unit W = i",
+      "%order greedy",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "ordinary": "a"
+  },
+  {
+    "id": "U-qualified-neighbor",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text \"a\"",
+      "%conditions $.followed-by(W<K>)"
+    ]
+  },
+  {
+    "id": "U-qualified-target-list",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule probe(@R) \"a\"",
+      "%conditions $.followed-by(@R)",
+      "%rule text probe(W<K> | A)"
+    ]
+  },
+  {
+    "id": "U-empty-filter",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\"",
+      "%rule text W<>"
+    ],
+    "error": "invalid unit use",
+    "line": 6
+  },
+  {
+    "id": "U-unbound-actual",
+    "lines": [
+      "%unit W = i(absent)",
+      "%rule i(@X) \"a\"",
+      "%rule text \"a\""
+    ],
+    "error": "absent is not a rule of stage main",
+    "line": 4
+  },
+  {
+    "id": "U-filtered-declaration",
+    "lines": [
+      "%unit W<K> = i",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "error": "invalid unit declaration",
+    "line": 4
+  },
+  {
+    "id": "U-order-constant",
+    "lines": [
+      "%const $P #i",
+      "%unit W = i",
+      "%order fewest $P",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "error": "a key step needs an exact local pattern",
+    "phase": "specialization",
+    "line": 6,
+    "column": 8
+  },
+  {
+    "id": "C10-empty-order",
+    "lines": [
+      "%unit W = i",
+      "%order",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "line": 5,
+    "error": "invalid resolution policy"
+  },
+  {
+    "id": "C10-earlier-lean",
+    "lines": [
+      "%unit W = i",
+      "%order lazy, greedy",
+      "%rule i \"a\"",
+      "%rule text \"a\""
+    ],
+    "line": 5,
+    "column": 8,
+    "error": "invalid resolution policy"
+  },
+  {
+    "id": "P4-exact-target",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(pair(A))",
+      "%rule pair(@R) @R"
+    ]
+  },
+  {
+    "id": "P4-bare-template",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(pair)",
+      "%rule pair(@R) @R"
+    ],
+    "error": "expected a rule target",
+    "line": 5
+  },
+  {
+    "id": "P4-unbound-formal",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.live-prefix(@R)"
+    ],
+    "error": "unknown parameter @R",
+    "line": 5
+  },
+  {
+    "id": "D1-substitution-dormant",
+    "lines": [
+      "%rule use(@R) \"a\"",
+      "%diagnose @R",
+      "%rule text use(A)"
+    ]
+  },
+  {
+    "id": "C9-physical-control",
+    "lines": [
+      "%rule text A<K>"
+    ]
+  },
+  {
+    "id": "D1-capture-target",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose $x"
+    ],
+    "error": "expected one diagnostic rule",
+    "line": 5
+  },
+  {
+    "id": "C10-default-operand",
+    "lines": [
+      "%unit W = text",
+      "%default A",
+      "%rule text \"a\""
+    ],
+    "error": "invalid unit clause",
+    "line": 5
+  },
+  {
+    "id": "U-producer-arity",
+    "lines": [
+      "%unit W = pair(A)",
+      "%rule pair(@A, @B) @A @B",
+      "%rule text \"a\""
+    ],
+    "error": "template pair expects 2 arguments",
+    "line": 4,
+    "column": 11
+  },
+  {
+    "id": "D1-call-of-ordinary-rule",
+    "lines": [
+      "%rule text \"a\"",
+      "%diagnose wrong(A)",
+      "%rule wrong \"!\""
+    ],
+    "error": "expected one diagnostic rule",
+    "line": 5
+  },
+  {
+    "id": "W1-written",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule raw {_}",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule s \"a\" F<K>"
+    ]
+  },
+  {
+    "id": "W2-written",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule raw {_}",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule s \"a\" n",
+      "%rule n \"(\" F<K> \")\""
+    ]
+  },
+  {
+    "id": "W3-written-named-neighbor",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule raw {_}",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule s no F<K> | \"a\" \"[\" \"x\"",
+      "%rule no \"a\"",
+      "%conditions $.preceded-by(z)",
+      "%rule z \"z\""
+    ]
+  },
+  {
+    "id": "W4-written-named-neighbor",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule raw {_}",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s1, close), $w.waiting-for(s2, close)",
+      "%rule s1 \"a\" F<K>",
+      "%rule s2 no F<K> | \"a\" \"[\" \"x\"",
+      "%rule no \"a\"",
+      "%conditions $.preceded-by(z)",
+      "%rule z \"z\""
+    ]
+  },
+  {
+    "id": "W1-no-args",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for()"
+    ],
+    "error": "waiting-for needs two arguments",
+    "line": 5
+  },
+  {
+    "id": "W1-one-arg",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(text)"
+    ],
+    "error": "waiting-for needs two arguments",
+    "line": 5
+  },
+  {
+    "id": "W1-three-args",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(text, text, text)"
+    ],
+    "error": "waiting-for needs two arguments",
+    "line": 5
+  },
+  {
+    "id": "W1-bad-first",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(A, text)"
+    ],
+    "error": "expected a rule target",
+    "line": 5
+  },
+  {
+    "id": "W1-bad-second",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(text, A)"
+    ],
+    "error": "expected a rule target",
+    "line": 5
+  },
+  {
+    "id": "W1-family",
+    "lines": [
+      "%unit W = text",
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(text, W)"
+    ],
+    "error": "expected a rule target",
+    "line": 6
+  },
+  {
+    "id": "W1-unbound-first",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(absent, text)"
+    ],
+    "error": "absent is not a rule of stage main",
+    "line": 5
+  },
+  {
+    "id": "W1-unbound-second",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(text, absent)"
+    ],
+    "error": "absent is not a rule of stage main",
+    "line": 5
+  },
+  {
+    "id": "W1-formal",
+    "lines": [
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(text, @X)"
+    ],
+    "error": "unknown parameter @X",
+    "line": 5
+  },
+  {
+    "id": "W1-parameter-targets",
+    "lines": [
+      "%rule probe(@T, @R) \"a\"",
+      "%conditions $.waiting-for(@T, @R)",
+      "%rule text probe(text, text)"
+    ]
+  },
+  {
+    "id": "W1-exact-targets",
+    "lines": [
+      "%rule target(@X) @X",
+      "%rule text \"a\"",
+      "%conditions $.waiting-for(target(A), target(B))"
+    ]
+  }
+]

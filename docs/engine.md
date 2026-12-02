@@ -988,6 +988,14 @@ The expanded grammar first lists ordinary rules and named instances in declarati
 
 Production numbering, reference checks, rule traversal for diagnostics, and the audit use this expanded order. Expected entries still sort their `rules` by code point. Template declarations have no runtime rule slot. Within a rule, alternatives and applicable edits retain their existing order.
 
+### Loading unit families and rule targets
+
+The loader binds family names within each stage. It attaches local clauses in stitched source order. It reports a repeated family or default at the second binding. It reports a repeated local clause at the clause itself.
+
+The loader binds directly named rules, parameters and captures in unit declarations, prefix methods and diagnostic clauses. It checks written argument counts and target forms. A substituted target takes its role from the operation that reads it.
+
+Specialization resolves each local ranking pattern with the stage constants. A unit order and the stage order have separate lists of steps.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.
@@ -2781,7 +2789,7 @@ Recognition productions:
 
 ```text
 text = [statement {statement}]
-statement = rule | ranking-directive | directive | constant-definition
+statement = rule | ranking-directive | unit-declaration | unit-clause | diagnose-clause | directive | constant-definition
 rule = rule-keyword (rule-name | call) "=" call | rule-keyword (rule-name | call) (body | (statement-term headed-body)) [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [output-clause]
 rule-keyword = KW-RULE | KW-EXTEND-RULE | KW-REDEFINE-RULE
 rule-name = Identifier | Emoji-Name
@@ -2829,7 +2837,8 @@ call = Call-Name "(" call-argument {"," call-argument} ")"
 call-argument = "=" expr | requirement-argument | target-argument | body-argument | symbol-argument
 requirement-argument = "<" [tag-requirement {tag-requirement}] ">"
 target-argument = target-option "|" target-option {"|" target-option}
-target-option = rule-reference | tag | call | parameter
+target-option = rule-reference | tag | call | parameter | filtered-target
+filtered-target = (tag | wildcard) tag-test [value-test]
 body-argument = group | optional | repetition | empty
 symbol-argument = tested-factor | range | wildcard | splice | rule-reference | call | parameter | tag | string-terminal
 parameter = Parameter
@@ -2853,6 +2862,10 @@ directive-string = String | Resource-Path
 directive-terminal = Engine-Tag | range
 directive-expression = expr | Emoji-Name | "_"
   assert ¬(($.onward.parse(String …) ∧ ($.first-token.tokens!'value.join() = $.span.tokens!'value.join())))
+unit-declaration = KW-UNIT [declaration-operand {declaration-operand}]
+declaration-operand = target-option | String | Integer | Capture | Constant | "="
+diagnose-clause = KW-DIAGNOSE [declaration-operand {declaration-operand}]
+unit-clause = KW-DEFAULT [declaration-operand {declaration-operand}] | KW-ORDER [ranking-step {"," ranking-step}]
 ranking-directive = KW-AMBIGUITY-RESOLUTION ranking-step {"," ranking-step}
 ranking-step = Identifier [pattern-literal | constant-reference]
 constant-definition = constant-keyword constant-name expr
@@ -2871,14 +2884,17 @@ sum = post {("++" | "+") post}
 post = atom [(prop | method | map | flatten) {(prop | method | map | flatten)}]
 prop = "'" key
 method = "." selector
-selector = named-selector | parse-selector | neighbor-selector | family-selector | key-selector | width-selector | predicate-selector
+selector = named-selector | parse-selector | neighbor-selector | family-selector | live-prefix-selector | waiting-for-selector | key-selector | width-selector | predicate-selector
 named-selector = method-name ["(" [expr {"," expr}] ")"]
-  assert ($.first-token.tokens!'value.join() ∉ ["parse", "followed-by", "preceded-by", "without-elision-except", "has", "has-value", "ngrams", "at-most", "any", "all"])
+  assert ($.first-token.tokens!'value.join() ∉ ["parse", "live-prefix", "waiting-for", "followed-by", "preceded-by", "without-elision-except", "has", "has-value", "ngrams", "at-most", "any", "all"])
 method-name = Identifier | Call-Name
 parse-selector = "parse" "(" query-body ")"
 query-body = ["…"] choice ["…"]
 neighbor-selector = ("followed-by" | "preceded-by") "(" neighbor-target {"|" neighbor-target} ")"
 neighbor-target = target-option | "(" target-option ")"
+live-prefix-selector = "live-prefix" "(" [prefix-target [("," expr) {("," expr)}]] ")"
+waiting-for-selector = "waiting-for" "(" [prefix-target {"," prefix-target}] ")"
+prefix-target = rule-reference | call | tag | expr
 family-selector = "without-elision-except" "(" (rule-reference | call | parameter) ")"
 key-selector = ("has" | "has-value") "(" key ")"
 width-selector = ("ngrams" | "at-most") "(" integer ")"
