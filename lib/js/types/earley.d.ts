@@ -162,6 +162,8 @@ export declare class ParseContext {
     qualified: Map<string, QualifiedObservation[]>;
     /** @type {Set<string>} */
     inProgress: Set<string>;
+    /** @internal Collect failure paths for an ordinary stage with diagnostic clauses. */
+    diagnose50: boolean;
     /** Where the input of the recognition now running begins. */
     inputStart: number;
     /** Where it ends. */

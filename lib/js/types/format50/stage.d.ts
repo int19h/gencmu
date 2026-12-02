@@ -51,6 +51,8 @@ export declare class Stage50 {
     name: string;
     runs: any;
     origins: Map<string, any>;
+    /** @internal Collect failed slots only for a stage that declares a trial. */
+    hasTrials: boolean;
     constants: Map<string, any[]>;
     makeGrammar: any;
     publishes: boolean;
