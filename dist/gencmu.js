@@ -13342,6 +13342,28 @@
       }
       return lowered;
     }
+    /**
+     * Lower the written arm for a private return entry. The ordinary
+     * prediction index keeps its active alternatives.
+     * @internal
+     * @param {Set<string>} features @param {string} owner @param {number} arm
+     * @param {string | undefined} gate
+     */
+    lowerReturnSite50(features, owner, arm, gate) {
+      const rule = this.rules.get(owner);
+      const alternative = rule?.alternatives[arm];
+      if (!alternative) return null;
+      const blocked = alternative.gates.filter(test => features.has(test.feature) === test.negated);
+      if (blocked.length && (blocked.length !== 1 || gate !== undefined && blocked[0].feature !== gate)) return null;
+      const lowering = new Lowering(this, features);
+      const lowered = lowering.run(blocked.length ? alternative : null);
+      const entry = (lowered.byLhs.get(owner) ?? []).filter(production => production.source === alternative || production.logicalSource === alternative);
+      if (blocked.length) {
+        lowered.byLhs.set(owner, (lowered.byLhs.get(owner) ?? []).filter(production => !entry.includes(production)));
+      }
+      return {lowered,entry};
+    }
+
   }
 
   /** The value-bearing parts of a definition, in written order.
@@ -13603,11 +13625,11 @@
       this.partProductions = [];
     }
 
-    /** @returns {Omit<LoweredGrammar, "classifiers" | "implications">} */
-    run() {
+    /** @param {StitchedAlternative | null} [privateArm] @returns {Omit<LoweredGrammar, "classifiers" | "implications">} */
+    run(privateArm = null) {
       for (const rule of this.grammar.rules.values()) {
         // Only gates drop an alternative; a warning keeps it (engine §3.1).
-        const enabled = rule.alternatives.filter((alternative) => alternative.gates.every(
+        const enabled = rule.alternatives.filter((alternative) => alternative === privateArm || alternative.gates.every(
           (gate) => this.features.has(gate.feature) !== gate.negated));
         // A chain is the only alternative of its rule that the gates leave
         // (engine §3.3); a %extend-rule can add another.
@@ -15471,6 +15493,8 @@
       this.inProgress = new Set();
       /** @internal Collect failure paths for an ordinary stage with diagnostic clauses. */
       this.diagnose50 = false;
+      /** @internal A query reached only by a private ordinary return. */
+      this.privateReturn50 = false;
       /** Where the input of the recognition now running begins. */
       this.inputStart = 0;
       /** Where it ends. */
@@ -15868,6 +15892,25 @@
     return drive(startRun(context, rule, start, end, null, null, {frame}));
   }
 
+  /** @internal Read the failed sites of a strict target on a retained episode.
+   * @param {ParseContext} outer @param {string} rule @param {number} start @param {number} end @param {any} frame */
+  function recognizeStrict50(outer, rule, start, end, frame) {
+    const context = Object.assign(Object.create(Object.getPrototypeOf(outer)), outer, {
+      nested:new Map(), qualified:new Map(), inProgress:new Set(outer.inProgress), trace:null,
+    });
+    return drive(startRun(context,rule,start,end,null,null,{frame,collect:true}));
+  }
+
+  /**
+   * Enter the designated written alternative in a private context.
+   * @internal
+   * @param {ParseContext} context @param {string} rule @param {number} start
+   * @param {number} end @param {any} frame @param {Production[]} entry @param {{position:number,at:number}} call
+   */
+  function recognizePrivate50(context, rule, start, end, frame, entry, call) {
+    return drive(startRun(context, rule, start, end, null, null, {frame,entry,call}));
+  }
+
   /**
    * Resume one ordinary waiting edge with the strict or query completion
    * supplied by its caller. The original chart keeps its selected return.
@@ -16202,7 +16245,7 @@
    * @param {number} end
    * @param {Pending | null} query the nested parse it answers, if any
    * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
-   * @param {{frame: any, transfer?: {waiter:Item, child:Item}} | null} [trial] the entry of a demanded diagnostic target
+   * @param {{frame: any, transfer?: {waiter:Item, child:Item}, entry?: Production[], call?:{position:number,at:number}, collect?:boolean } | null} [trial] the entry of a demanded diagnostic target
    * @param {boolean} [unitRun]
    * @returns {Run}
    */
@@ -16306,6 +16349,7 @@
     /** @param {Item} item */
     const rootRequest = item => {
       if (trial?.transfer) return item.production === trial.transfer.waiter.production && item.origin === start;
+      if (trial?.entry) return trial.entry.includes(item.production.baseProduction ?? item.production) && item.origin === start;
       if (item.production.lhs !== rule) return false;
       const key = completionKey(item.production);
       return item.origin === start && key === demandKey(rule, trial?.frame ?? null, !!query?.aligned) ||
@@ -16314,7 +16358,7 @@
     /** @param {Item} item @returns {Item[]} */
     const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? [];
     /** @type {Item[] | null} */
-    const failures = (trial?.transfer || context.diagnose50 && !query && !continuation && !trial) ? [] : null;
+    const failures = (trial?.transfer || trial?.entry || trial?.collect || context.diagnose50 && !query && !continuation && !trial) ? [] : null;
     /** @type {Map<Item,Chart> | null} */
     const unitFailures = failures && context.unitFamilies50 ? new Map() : null;
     const trackEntries = () => {
@@ -16325,13 +16369,15 @@
       });
     };
     /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} [step] */
-    const entryAt = (item, error, step = "entry") => trackEntries().request(item, error, step);
+    const entryAt = (item, error, step = "entry") => {
+      if (!context.privateReturn50) trackEntries().request(item, error, step);
+    };
 
     /** @type {Set<Item>|null} */
     let growthRequests = null;
     /** @param {Item} item @param {GrammarSymbol} symbol */
     const templateRequest = (item, symbol) => {
-      if (!symbol.flow50) return;
+      if (context.privateReturn50 || !symbol.flow50) return;
       if (continuation) {
         if (symbol.pendingCall50 || !growingReturns50(item, callers).next().done) throw ENTRY_UNSUPPORTED50;
         return;
@@ -16381,6 +16427,7 @@
       if (part && dot === production.rhs.length && emptyItemPart(previous, dot, origin, set.position, part.from, part.to)) own ??= part.error;
       // Without neighbor tests, a fault of a completion has no obligation to
       // wait for, and it fails at once.
+      if (own && context.privateReturn50) return;
       if (own && (!context.boundaries || continuation)) throw own;
       const fail = (/** @type {any} */ literal, /** @type {number} */ at, /** @type {import("./boundary-annotations.js").BoundarySource|undefined} */ annotation) => boundaryFailures.push({literal,at,end:set.position,annotation});
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
@@ -16600,6 +16647,7 @@
     /** @type {ChartSet} */
     let predictSet = /** @type {any} */ (null);
     let predictName = "";
+    let predictPrivate = false;
     let predictLeft=0n;
     let predictCloses = 0;
     let predictStrict = false;
@@ -16624,6 +16672,7 @@
       if (before === false || (before === true && (strict || fault("F32:predict")))) return false;
       set.predicted.set(key, strict);
       predictLeft=left;
+      predictPrivate = false;
       predictFrame = frame;
       predictCloses = Number(requested);
       predictSet = set;
@@ -16646,7 +16695,7 @@
     const predictRest = () => {
       const set = predictSet;
       const strict = predictStrict;
-      const productions = lowered.byLhs.get(predictName) || [];
+      const productions = (predictPrivate && trial?.entry) || lowered.byLhs.get(predictName) || [];
       const next = set.position < end ? tokens[set.position] : null;
       for (; predictIndex < productions.length; predictIndex++) {
         const base = productions[predictIndex];
@@ -16925,7 +16974,13 @@
       item = child;
       list = [waiter];
       step = WAITERS;
-    } else beginPredict(setAt(start), rule,false,trial?.frame ?? null,!!query?.aligned);
+    } else {
+      beginPredict(setAt(start), rule,false,trial?.frame ?? null,!!query?.aligned);
+      if (trial?.entry) {
+        predictPrivate = true;
+        setAt(start).predicted.delete(demandKey(rule,trial.frame,!!query?.aligned));
+      }
+    }
 
     /** @type {Run} */
     const run = {
@@ -17039,6 +17094,7 @@
                 taken.queued = false;
                 entry = taken;
                 const symbol = taken.production.rhs[taken.dot];
+                if (trial?.call && rootRequest(taken) && taken.dot === trial.call.position && at !== trial.call.at) continue;
                 if (!symbol) {
                   waiting = setAt(taken.origin).waiting.get(completionKey(taken.production)) || [];
                   next = 0;
@@ -17113,6 +17169,7 @@
               case TERMINAL: {
                 const failure = current.production.rhs[current.dot].scanFailure50;
                 if (failure) {
+                  if (context.privateReturn50) break;
                   if (continuation) throw ENTRY_UNSUPPORTED50;
                   if (!context.boundaries) throw scanSites50(current, failure, callers)[0].error;
                   entryAt(current, failure);
@@ -44195,7 +44252,15 @@
       const evaluated = [];
       let own;
       try {
-        own = inPhase("messages", this.name, () => this.diagnostics(root, data, evaluated));
+        own = inPhase("messages", this.name, () => {
+          data.episodeReasons = new Map();
+          for (const opening of report.retainedOpenings ?? []) {
+            const episode = this.retainedTrials(opening, data);
+            (report.trials ??= []).push(...episode.trials);
+            if (episode.reason) data.episodeReasons.set(made.get(opening.bearer), episode.reason);
+          }
+          return this.diagnostics(root, data, evaluated);
+        });
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
         // A message failure keeps the reports before it (engine §12.1).
@@ -44231,6 +44296,121 @@
       // A test can check the chosen tree on the real bags (oracle.js).
       if (hooks.oracle50) hooks.oracle50(checkChosenTree(root, data, this.name, this));
       return report;
+    }
+
+    /**
+     * Use the named ordinary arm to replay the selected request. Only a
+     * reached site on its frontier can demand a diagnostic.
+     * @param {any} opening @param {any} data
+     */
+    retainedTrials(opening, data) {
+      const {role,bearer,request} = opening;
+      const context = data.context;
+      const sourceOf = (/** @type {any} */ production) => {
+        const source = production.logicalSource ?? production.source;
+        return this.writtenOrigin(production, source, data) ?? this.instanceOrigin(production, source, data);
+      };
+      /** @type {any[]} */
+      const trials = [];
+      /** @type {{position:number,sites:any[]}} */
+      let frontier = {position:-1,sites:[]};
+      const owner = request.owner;
+      const privateSite = role.ordinary;
+      /** @type {ParseContext} */
+      let replay = context;
+      let entered = false;
+      if (privateSite) {
+        /** @type {any[]} */
+        const continuations = [];
+        let covered = false;
+        try {
+          const built = data.grammar.lowerReturnSite50(data.features, owner.production.lhs, privateSite.alternative, privateSite.gate);
+          const entries = built?.entry.filter((/** @type {any} */ production) =>
+            production.rhs[privateSite.position]?.name === role.strict);
+          if (entries?.length) {
+            const lowered = {...built.lowered, classifiers:context.lowered.classifiers, implications:context.lowered.implications};
+            lowered.failures50 = new Map([...context.lowered.failures50, ...lowered.guardFailures50]);
+            lowered.constantFailures50 = context.lowered.constantFailures50;
+            lowered.reads50 = context.lowered.reads50;
+            lowered.suppliers50 = context.lowered.suppliers50;
+            replay = new ParseContext(lowered, context.tokens, context.sourceText, context.unicode, context.interner);
+            replay.diagnose50 = true;
+            replay.privateReturn50 = true;
+            replay.boundaries ??= new BoundaryRecords(lowered.productions);
+            if (this.units.size) this.prepareUnits(replay, data);
+            // The selected occurrence fixes the owner instance and start.
+            // A private entry gets its own conditions and capture layout.
+            const first = recognizePrivate50(replay, owner.production.lhs, owner.start, role.exit,
+              owner.production.lexicalFrame, entries, {position:privateSite.position,at:bearer.start});
+            entered = true;
+            continuations.push(first);
+            const complete = (/** @type {any} */ chart) => chart.sets.flatMap((/** @type {any} */ set) => set?.items.filter(
+              (/** @type {any} */ item) => item.complete && chart.rootRequest(item) && !item.production.erased) ?? []);
+            const accepts = (/** @type {any} */ item, /** @type {any} */ chart) => !chart.context.boundaries || chart.context.boundaries.accepts(item.boundary);
+            const covers = (/** @type {any} */ chart) => chart.setAt(role.exit).items.some((/** @type {any} */ item) =>
+              chart.rootRequest(item) && !item.production.erased && accepts(item,chart));
+            let returned = complete(first);
+            covered = covers(first);
+            for (let link = request.parent; link && returned.length && !covered; link = link.parent) {
+              const next = new Set();
+              for (const child of returned) for (const {waiter} of link.edges) {
+                if (waiter.end !== child.origin) continue;
+                const chart = recognizeReturn50(replay, waiter, child, role.exit);
+                continuations.push(chart);
+                covered ||= covers(chart);
+                for (const item of complete(chart)) next.add(item);
+              }
+              returned = [...next];
+            }
+          }
+        } catch (error) {
+          // Only this private entry supplied the fault. The strict attempt
+          // below can still demand its ordinary sites.
+          if (!(error instanceof GencmuError)) throw error;
+        }
+        if (covered) return {trials};
+        for (const chart of continuations) {
+          const found = diagnosticFrontier50(chart, sourceOf);
+          if (found.position > frontier.position) frontier = found;
+          else if (found.position === frontier.position) frontier.sites.push(...found.sites);
+        }
+      }
+      // Older adapter roles have no designated return site. Their strict
+      // attempt supplies failed sites but makes no ordinary continuation.
+      if (!privateSite) {
+        /** @type {any} */
+        const strict = recognizeStrict50(context, role.strict, bearer.start, role.exit,
+          data.chart.frames?.entry(request.edges[0].waiter,role.strict));
+        frontier = diagnosticFrontier50(strict, sourceOf);
+      } else if (!entered) return {trials};
+      const seen = new Set();
+      for (const site of frontier.sites) {
+        const clause = site.origin.rule.diagnose, target = clause.target.rule ?? printCall(clause.target,data.unicode);
+        const key = JSON.stringify([target,site.start,site.failure,site.frame?.id]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const entryContext = Object.assign(Object.create(Object.getPrototypeOf(site.context ?? context)), site.context ?? context, {
+          privateReturn50:false, nested:new Map(), qualified:new Map(), inProgress:new Set(),
+        });
+        const instance = data.grammar.instances.find((/** @type {any} */ item) => item.canonical === target);
+        const bound = instance?.name ?? target;
+        const trial = recognizeTrial50(entryContext,bound,site.start,role.exit,site.frame);
+        const roots = trial.sets.flatMap(set => set?.items.filter(item =>
+          item.complete && item.production.lhs === bound && item.origin === site.start && item.end >= site.failure &&
+          (!entryContext.boundaries || site.accepts(item.boundary))) ?? []);
+        const {steps,lean} = data.context.lowered.resolution;
+        const winner = roots.length ? rankerOf(trial, context.tokens, steps, lean).rank(roots) : null;
+        trials.push({owner:owner.production.lhs,target,gap:site.failure,verdict:winner?.verdict});
+        if (!winner) continue;
+        if (winner.verdict === "tie") {
+          throw new GencmuError("grammar", `the diagnostic trial of ${target} has two best readings, a tie`, {code:"ambiguous-trial"});
+        }
+        const inside = {...data,context:entryContext,chart:trial};
+        const tree = this.tree(derivationTree(winner.first), inside, entryContext);
+        const reason = this.diagnostics(tree, inside)[0]?.diagnostic;
+        if (reason) return {trials,reason};
+      }
+      return {trials};
     }
 
     /**
@@ -44416,7 +44596,9 @@
             data.evaluator.message = false;
           }
           if (typeof message !== "string") throw evaluationError("a message needs a string", written.at, node.origin.document);
-          const diagnostic = { stage: this.name, code, rule: code, span: [...node.span], source: [...node.source], message };
+          const reason = kind === "warnings" ? data.episodeReasons?.get(node) : undefined;
+          const diagnostic = { stage:this.name, code, rule:code, span:[...reason?.span ?? node.span],
+            source:[...reason?.source ?? node.source], message:reason?.message ?? message };
           recordDiagnostic(diagnostic, kind === "errors" && measures ? measures.own(node.span[0], node.span[1]) : ZERO_MEASURE,
             { scope: identityScope, stage: this.name, ordinal: occurrence, rule: code });
           found.push({ kind, node, ancestry: { node, up }, diagnostic });
@@ -45968,7 +46150,7 @@
             const combined = machine.advance(prefix, child, () => {});
             return combined && machine.accepts(combined);
           };
-          sites.push({request, start:item.origin, failure:chain.at(-1).end, frame:item.production.lexicalFrame,
+          sites.push({request, start:item.origin, failure:chain.at(-1).end, frame:item.production.lexicalFrame, context:chart.context,
             origin, accepts, parentSites:sites.map(site => site.request)});
         }
         steps.push({item, request, pos});

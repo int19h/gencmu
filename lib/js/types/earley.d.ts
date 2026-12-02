@@ -180,6 +180,8 @@ export declare class ParseContext {
     inProgress: Set<string>;
     /** @internal Collect failure paths for an ordinary stage with diagnostic clauses. */
     diagnose50: boolean;
+    /** @internal A query reached only by a private ordinary return. */
+    privateReturn50: boolean;
     /** Where the input of the recognition now running begins. */
     inputStart: number;
     /** Where it ends. */

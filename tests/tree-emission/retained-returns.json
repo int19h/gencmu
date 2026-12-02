@@ -1,0 +1,240 @@
+[
+  {
+    "id": "Short return, covered",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot → {Q}",
+      "  | normal? need",
+      "  | debris",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [],
+    "warning": "outer"
+  },
+  {
+    "id": "Short return, open",
+    "lines": [
+      "%rule text slot<Q> [\"x\"]",
+      "%rule slot → {Q}",
+      "  | normal? need",
+      "  | debris",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "wrong"
+    ],
+    "warning": "spelling"
+  },
+  {
+    "id": "Ordinary face, common term",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot → {Q}",
+      "  | normal? need",
+      "  | debris",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [],
+    "warning": "outer"
+  },
+  {
+    "id": "Ordinary face, bearer term",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? need",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "wrong"
+    ],
+    "warning": "spelling"
+  },
+  {
+    "id": "Named site False False",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? need → {Q}",
+      "  | normal? need",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 1,
+    "input": "a!",
+    "trials": [
+      "wrong"
+    ],
+    "warning": "spelling"
+  },
+  {
+    "id": "Named site False True",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? need → {Q}",
+      "  | normal? need",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [],
+    "warning": "outer"
+  },
+  {
+    "id": "Named site True False",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? need",
+      "  | normal? need → {Q}",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "wrong"
+    ],
+    "warning": "spelling"
+  },
+  {
+    "id": "Named site True True",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? need",
+      "  | normal? need → {Q}",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 1,
+    "input": "a!",
+    "trials": [],
+    "warning": "outer"
+  },
+  {
+    "id": "Dormant fault",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot → {Q}",
+      "  | normal? need boom",
+      "  | debris",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\"",
+      "%rule boom zz(A)",
+      "%rule zz(@X) zz((@X @X))"
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "wrong"
+    ],
+    "warning": "spelling"
+  },
+  {
+    "id": "Ordinary capture term",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? $n:need → {($n.source-text = \"a\")? Q}",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [],
+    "warning": "outer"
+  },
+  {
+    "id": "Ordinary capture term, long image",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot",
+      "  | normal? $n:need → {($n.source-text = \"a!\")? Q}",
+      "  | debris → {Q}",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "wrong"
+    ],
+    "warning": "spelling"
+  }
+]
