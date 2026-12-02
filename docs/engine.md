@@ -1767,6 +1767,9 @@ A second note names each target that no derivation of `text` can build, only a q
 
 ### 4.3 The shared memo
 
+A span query can depend on the caller of its target. The dependency walk follows ordinary calls and query bodies in conditions, filters and tag expressions. It reads existing instances and marks a site with an unbound target. When an ordinary demand adds an instance, its callers inherit its dependencies. The walk creates no instance and evaluates no condition.
+
+
 A shared memo keeps ordinary query answers across parses. This cache is optional. Section 4.4 describes suffix sharing within one parse.
 
 One shared memo serves one stage of a loaded pipeline. Its identity includes the effective constants, Unicode table, input interface and relevant gate outcomes. Query entries identify the target, input and required outer observations. A feature with no reachable gate does not by itself change that identity.

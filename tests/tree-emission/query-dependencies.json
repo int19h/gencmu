@@ -1,0 +1,24 @@
+[
+  {
+    "id": "S6 through a query body and an ordinary wrapper",
+    "lines": [
+      "%rule text \"z\" | s \"b\" \"?\" | s end", "%rule end ε", "%rule s t | probe", "%rule t \"a\"",
+      "%rule probe $w:both", "%conditions ¬$w.parse(wrapper ε)", "%rule wrapper q", "%rule both \"a\" \"b\"",
+      "%rule q $d:t $h:\"b\"", "%conditions $d.caller-takes($h)"
+    ],
+    "input": "z", "marked": ["text", "s", "probe", "wrapper", "q"], "independent": ["both", "t", "end"]
+  },
+  {
+    "id": "S7 through an empty probe",
+    "lines": [
+      "%rule text \"z\" | lead probe \"b\" \"c\" | other probe \"b\" \"d\"", "%rule lead \"a\"",
+      "%rule other \"a\"", "%rule probe ε", "%conditions $.live-prefix(gate)", "%rule gate ε", "%conditions $.preceded-by(lead)"
+    ],
+    "input": "z", "marked": ["probe", "text"], "independent": ["other", "lead"]
+  },
+  {
+    "id": "S9 dormant query",
+    "lines": ["%rule text \"a\" | probe", "%rule probe $w:\"z\"", "%conditions $w.parse(zz(A))", "%rule zz(@X) zz((@X @X))"],
+    "input": "a", "marked": ["text", "probe"], "independent": []
+  }
+]
