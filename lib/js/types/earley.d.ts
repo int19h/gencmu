@@ -174,6 +174,8 @@ export declare class ParseContext {
     dots: number;
     /** @type {Map<string, QueryAnswer>} */
     nested: Map<string, QueryAnswer>;
+    /** @type {Map<string, boolean>} */
+    prefixAnswers50: Map<string, boolean>;
     /** @type {Map<string, QualifiedObservation[]>} */
     qualified: Map<string, QualifiedObservation[]>;
     /** @type {Set<string>} */

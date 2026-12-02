@@ -17818,6 +17818,8 @@
       this.dots = lowered.productions.reduce((most, production) => Math.max(most, production.rhs.length + 1), 1);
       /** @type {Map<string, QueryAnswer>} */
       this.nested = new Map();
+      /** @type {Map<string, boolean>} */
+      this.prefixAnswers50 = new Map();
       /** @type {Map<string, QualifiedObservation[]>} */
       this.qualified = new Map();
       /** @type {Set<string>} */
@@ -22424,26 +22426,33 @@
     if (context.inProgress.has(key)) throw fault("recursive prefix inquiry",dot);
     const machine = context.boundaries;
     const entries = scope.slotRequest?.prefixEntries(machine,start) ?? [{record:machine?.empty,left:0n}];
+    const memoKey = JSON.stringify([key,context.inputStart,context.inputEnd,bound.end,waiting.rule,
+      scope.slotRequest ? slotIdentity(scope.slotRequest) : null,
+      entries.map((/** @type {any} */ entry) => [entry.record?.id,String(entry.left)])]);
+    const answer = context.prefixAnswers50.get(memoKey);
+    if (answer !== undefined) return answer;
     context.inProgress.add(key);
     try {
+      const positive = () => (context.prefixAnswers50.set(memoKey,true), true);
       for (const {record,left} of entries) {
         const prefixes = machine ? [record] : [];
         /** @type {any} */
         const probe = {reads:[],blocked:[],waits:[],units:[],waiting:waiting.rule,prefixes,left};
         const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
         if (waiting.rule) {
-          for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return true;
+          for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return positive();
           for (const use of probe.units) {
             const pending = use.chart.setAt(end).items.filter((/** @type {Item} */ item) =>
               item.production.rhs[item.dot]?.name === waiting.rule);
             if (pending.some((/** @type {Item} */ item) => supportsPrefix50(use.chart,item,item.boundary,machine ? [machine.empty] : [])) &&
-                supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return true;
+                supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return positive();
           }
         } else if (start === end) {
           if (chart.setAt(end).items.some((/** @type {Item} */ item) =>
-            item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes))) return true;
-        } else if (readAtCut50(chart,probe)) return true;
+            item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes))) return positive();
+        } else if (readAtCut50(chart,probe)) return positive();
       }
+      context.prefixAnswers50.set(memoKey,false);
       return false;
     } finally {
       context.inProgress.delete(key);
@@ -44039,16 +44048,24 @@
       context.unitAt50 = (family, start, left, purpose) => {
         const entry = JSON.stringify([family,start,context.inputStart,context.inputEnd,String(left)]);
         const key = purpose + ":" + entry;
-        if (selected.has(key)) return selected.get(key);
         if (active.has(entry)) {
           const path = [...active.values(), family].join(" -> ");
           throw new GencmuError("grammar", `cyclic unit selection: ${path}`);
         }
-        active.set(key, family);
+        if (selected.has(key)) {
+          const answer = selected.get(key);
+          if (answer instanceof GencmuError) throw answer;
+          return answer;
+        }
+        active.set(entry, family);
         try {
           const unit = this.selectUnit(context, data, family, start, left, lateRight);
           selected.set(key, unit);
           return unit;
+        } catch (error) {
+          if (error instanceof GencmuError &&
+              (error.code === "ambiguous-unit" || error.code === "unit-caller-obligation")) selected.set(key, error);
+          throw error;
         } finally {
           active.delete(entry);
         }
@@ -44132,7 +44149,11 @@
         });
         const winners = new Set();
         const counted = ranked?.profile?.slice(0,3).some(count => count !== 0) ?? false;
-        if (ranked) ranker.visitWinningProofs(rope => {
+        if (ranked && !compareBags && ranked.verdict === "tie") {
+          throw new GencmuError("grammar", "the unit family " + family + " has two best readings", {code:"ambiguous-unit"});
+        }
+        /** @param {any} rope */
+        const save = rope => {
           const lexical = {...data,context,chart};
           lexical.lateQuery = (/** @type {any} */ k, /** @type {any} */ n, /** @type {any} */ s) => this.lateQuery(lexical,k,n,s);
           lexical.evaluator = new Evaluator(lexical);
@@ -44165,9 +44186,13 @@
             samples.push({producer,core,end:producer.span[1],lexical,counted});
           }
           winners.add(id);
-        }, charge);
+        };
+        if (ranked) {
+          if (compareBags) ranker.visitWinningProofs(save, charge);
+          else save(ranked.first);
+        }
         if (signature && (signature.size !== winners.size || [...signature].some(id => !winners.has(id)))) {
-          throw new GencmuError("grammar", "unit selection needs a caller obligation");
+          throw new GencmuError("grammar", "unit selection needs a caller obligation", {code:"unit-caller-obligation"});
         }
         signature = winners;
         let pos = 0;
@@ -44604,7 +44629,7 @@
             const source = p.logicalSource ?? p.source;
             return this.writtenOrigin(p, source, data) ?? this.instanceOrigin(p, source, data);
           };
-          const {sites} = diagnosticFrontier50(chart, sourceOf);
+          const sites = hasDiagnosticSite50(chart, sourceOf) ? diagnosticFrontier50(chart, sourceOf).sites : [];
           const covered = new Set();
           try {
             for (const site of sites) {
@@ -46600,6 +46625,26 @@
   // Collect returns from the same proofs that determine diagnostic progress.
   // Requests are local to this stage and input view.
   /** @param {any} chart @param {(p: any) => any} sourceOf */
+  function hasDiagnosticSite50(chart, sourceOf) {
+    const charts = new Set([chart]);
+    const origins = new Map();
+    for (const next of charts) {
+      const items = new Set(next.failures);
+      for (const item of items) {
+        if (!item.production.erased) {
+          const production = item.production;
+          if (!origins.has(production)) origins.set(production, !!sourceOf(production)?.rule?.diagnose);
+          if (origins.get(production)) return true;
+          const unit = next.unitFailures?.get(item);
+          if (unit) charts.add(unit);
+        }
+        for (const caller of next.callers(item)) items.add(caller);
+      }
+    }
+    return false;
+  }
+
+  /** @param {any} chart @param {(p: any) => any} sourceOf */
   function diagnosticFrontier50(chart, sourceOf) {
     const root = {parent: null, calls: new Map()};
     /** @param {any} parent @param {any} waiter */
@@ -46615,6 +46660,7 @@
     traversal.configured = true;
     traversal.groupRules(chart.sets.flatMap((/** @type {any} */ set) => set?.items ?? []));
     const memo = {plain:new Map(), contextual:new Map()};
+    const nestedFrontiers = new Map(), origins = new Map();
     const impossible = -Infinity, empty = -1;
     /** @param {any} item @param {any} [context] */
     function progress(item, context) {
@@ -46658,10 +46704,12 @@
         // A failed unit is entered on this waiter. Its producer can make
         // ordinary progress before it reaches the failed slot.
         const unit = !hidden && chart.unitFailures?.get(item);
-        const nested = unit && diagnosticFrontier50(unit, sourceOf);
+        if (unit && !nestedFrontiers.has(unit)) nestedFrontiers.set(unit, diagnosticFrontier50(unit, sourceOf));
+        const nested = unit && nestedFrontiers.get(unit);
         const pos = hidden ? empty : Math.max(last,nested?.position ?? empty);
         position = Math.max(position, pos);
-        const origin = sourceOf(item.production);
+        if (!origins.has(item.production)) origins.set(item.production, sourceOf(item.production));
+        const origin = origins.get(item.production);
         if (!hidden && origin?.rule?.diagnose) {
           const accepts = (/** @type {any} */ child) => {
             const combined = machine.advance(prefix, child, () => {});
