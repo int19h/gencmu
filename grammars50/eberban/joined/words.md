@@ -17,14 +17,24 @@ Each selected word advances over its trailing layout. Its primary supplies the w
 
 %rule plain-item
   ^plain-core [external-gap]
+%conditions
+  ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
 %rule operand-item
   ^operand-core [external-gap]
+%conditions
+  ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
 %rule compound-item
-  ^compound [external-gap]
+  [hyphen-misplaced] ^compound [external-gap]
+%conditions
+  ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
 %rule foreign-item
   ^foreign-form [external-gap]
+%conditions
+  ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
 %rule spelling-item
   ^spelling-form [external-gap]
+%conditions
+  ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
 ```
 
 Word values join the values of their parts. Particle tags identify the grammatical family of each word.
@@ -139,7 +149,8 @@ A free bracket separates words. A bracket inside a foreign word belongs to its p
   {raw-gap-token | hesitation}
 %conditions
   ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
-%rule leading-gap = external-gap
+%rule leading-gap
+  *external-gap
 %rule recovery-pause
   | space-before
   | raw-pause
@@ -453,21 +464,21 @@ A run starts at a word boundary. Inside a run, only a consonant can start the ne
 %conditions
   ¬$.following-tokens.parse(Letter<H> …) ∨ $.preceding-tokens.parse(… after-digit)
 %rule ni-word
-  $p:ni-particle [hyphen-misplaced]
+  $p:ni-particle [hyphen-misplaced] vowel-end word-boundary
       → {Word, Particle, *$p.flags}
 %conditions
   ¬$.preceding-tokens.parse(… after-digit)
 
 %rule vowel-particle-word
-  $p:vowel-particle [hyphen-misplaced]
+  $p:vowel-particle [hyphen-misplaced] vowel-end word-boundary
       → {Word, Particle, *$p.flags}
 %conditions
   ¬$.preceding-tokens.parse(… after-digit)
 
 %rule root-word
-  root-form [hyphen-misplaced] → {Word, Root}
+  root-form [hyphen-misplaced] vowel-end word-boundary → {Word, Root}
 %rule after-digit
-  Digit [Hyphen]
+  _<Digit> [Hyphen]
 ```
 
 Borrowings start with u. Freeform variables start with i. A prefix can own a gap before the rest of its word.
@@ -528,7 +539,7 @@ A digit takes its spoken value from the letters stage. Each eraser needs physica
 
 ```jbogenbau
 %rule digit-word
-  [$l:hyphen-misplaced] ^$d:Digit [$t:hyphen-misplaced] digit-math → {Word, Particle, TI}
+  [$l:hyphen-misplaced] ^$d:_<Digit> [$t:hyphen-misplaced] digit-math → {Word, Particle, TI}
 %conditions
   $l.all(¬.preceding-tokens.parse(… Hyphen)),
   $t.all(¬.following-tokens.parse(Hyphen …))
@@ -550,7 +561,7 @@ A digit takes its spoken value from the letters stage. Each eraser needs physica
   space-before Letter="n" space-after
 %erased
 %rule eraser-core
-  | space-before {ra-word} space-after → {Word, RA}
+  | recovery-pause {ra-word} space-after → {Word, RA}
   | space-before ^ri-word space-after
 
 %rule spaced-ra
@@ -631,10 +642,12 @@ Each slot selects its own component. A join advances the reader to that componen
   | ^digit-word
   | ^borrowing
   | [hyphen-misplaced] gap ^spaced-component
+%diagnose component-fault
 
 %rule later-slot
   | ^attached-later
   | gap ^spaced-later
+%diagnose component-fault
 
 %rule prefix-join
   [hyphen-misplaced] [gap [hyphen-misplaced]]
@@ -645,11 +658,11 @@ Each slot selects its own component. A join advances the reader to that componen
   | root-word
 
 %rule attached-later
-  | run-continues ^(component-particle | root-word)
+  | run-continues ^consonant-word
   | digit-word
 
 %rule spaced-component
-  | [hyphen-misplaced] ^(component-particle | root-word | vowel-particle-word | ni-word)
+  | [hyphen-misplaced] ^first-word
   | digit-word
   | borrowing
 
@@ -658,7 +671,7 @@ Each slot selects its own component. A join advances the reader to that componen
   | [hyphen-misplaced] ^compound
 
 %rule component-particle
-  $p:consonant-particle [hyphen-misplaced]
+  $p:consonant-particle [hyphen-misplaced] vowel-end word-boundary
       → {Word, Particle, *$p.flags}
 ```
 
@@ -674,6 +687,8 @@ Compound values record the component words and their order. A standalone e close
           image: value: "e" ++ $t'value,
           $t.has-value(attached)? attached: "e" ++ $t'attached
         }
+
+%diagnose stray-compound
 
 %rule compound-tail
   | fixed-tail

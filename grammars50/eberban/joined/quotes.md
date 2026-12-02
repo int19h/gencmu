@@ -156,7 +156,7 @@ A native delimiter must end at a word boundary. A digit keeps its source image w
   $v.parse((vowel="a" | vowel="o") …)
 
 %rule digit-form
-  [$l:hyphen-misplaced] Digit [$t:hyphen-misplaced]
+  [$l:hyphen-misplaced] _<Digit> [$t:hyphen-misplaced]
 %conditions
   $l.all(¬.preceding-tokens.parse(… Hyphen)),
   $t.all(¬.following-tokens.parse(Hyphen …))
@@ -172,7 +172,7 @@ A native delimiter must end at a word boundary. A digit keeps its source image w
 %rule word-boundary
   ε
 %conditions
-  $.following-tokens.parse((⊣ | ns-consonant | Digit | _<Space> | Open | Close) …)
+  $.following-tokens.parse((⊣ | ns-consonant | _<Digit> | _<Space> | Open | Close) …)
 ```
 
 ## Differences from the staged grammar
