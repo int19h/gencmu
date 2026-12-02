@@ -1,0 +1,169 @@
+[
+  {
+    "id": "Naked warning",
+    "lines": [
+      "%rule text need | ordinary",
+      "%rule need \"b\"",
+      "%diagnose trial",
+      "%rule trial \"!\"",
+      "%error \"slot reason\"",
+      "%rule ordinary \"!\"",
+      "%warning \"outside warning\""
+    ],
+    "roles": [],
+    "runs": [
+      {
+        "input": "!",
+        "targets": []
+      }
+    ]
+  },
+  {
+    "id": "Stated role",
+    "lines": [
+      "%rule text need | ordinary",
+      "%rule need \"b\"",
+      "%diagnose trial",
+      "%rule trial \"!\"",
+      "%error \"slot reason\"",
+      "%rule ordinary \"!\"",
+      "%warning \"outside warning\""
+    ],
+    "roles": [
+      {
+        "owner": "text",
+        "position": 0,
+        "bearer": "ordinary",
+        "strict": "need"
+      }
+    ],
+    "runs": [
+      {
+        "input": "!",
+        "targets": [
+          "need"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Two owners",
+    "lines": [
+      "%rule text left \"c\" | right \"d\"",
+      "%rule left normal? need-left | bearer",
+      "%rule right normal? need-right | bearer",
+      "%rule need-left \"b\"",
+      "%diagnose why-left",
+      "%rule need-right \"b\"",
+      "%diagnose why-right",
+      "%rule why-left \"!\"",
+      "%error \"left reason\"",
+      "%rule why-right \"!\"",
+      "%error \"right reason\"",
+      "%rule bearer \"!\"",
+      "%warning \"kept\""
+    ],
+    "roles": [
+      {
+        "owner": "left",
+        "position": 0,
+        "bearer": "bearer",
+        "strict": "need-left"
+      },
+      {
+        "owner": "right",
+        "position": 0,
+        "bearer": "bearer",
+        "strict": "need-right"
+      }
+    ],
+    "runs": [
+      {
+        "input": "!c",
+        "targets": [
+          "need-left"
+        ]
+      },
+      {
+        "input": "!d",
+        "targets": [
+          "need-right"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Two owners reversed",
+    "lines": [
+      "%rule text right \"d\" | left \"c\"",
+      "%rule left normal? need-left | bearer",
+      "%rule right normal? need-right | bearer",
+      "%rule need-left \"b\"",
+      "%diagnose why-left",
+      "%rule need-right \"b\"",
+      "%diagnose why-right",
+      "%rule why-left \"!\"",
+      "%error \"left reason\"",
+      "%rule why-right \"!\"",
+      "%error \"right reason\"",
+      "%rule bearer \"!\"",
+      "%warning \"kept\""
+    ],
+    "roles": [
+      {
+        "owner": "left",
+        "position": 0,
+        "bearer": "bearer",
+        "strict": "need-left"
+      },
+      {
+        "owner": "right",
+        "position": 0,
+        "bearer": "bearer",
+        "strict": "need-right"
+      }
+    ],
+    "runs": [
+      {
+        "input": "!d",
+        "targets": [
+          "need-right"
+        ]
+      },
+      {
+        "input": "!c",
+        "targets": [
+          "need-left"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Erased owner",
+    "lines": [
+      "%rule text cover",
+      "%rule cover ordinary",
+      "%erased",
+      "%rule need \"b\"",
+      "%diagnose trial",
+      "%rule trial \"!\"",
+      "%error \"slot reason\"",
+      "%rule ordinary \"!\"",
+      "%warning \"outside warning\""
+    ],
+    "roles": [
+      {
+        "owner": "cover",
+        "position": 0,
+        "bearer": "ordinary",
+        "strict": "need"
+      }
+    ],
+    "runs": [
+      {
+        "input": "!",
+        "targets": []
+      }
+    ]
+  }
+]

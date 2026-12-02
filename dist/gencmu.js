@@ -42804,6 +42804,9 @@
     /** @internal @type {Map<string, any>} bindings of the unit declarations in the stitched stage */
     units = new Map();
 
+    /** @internal @type {Parameters<typeof retainedOpenings>[1] | null} */
+    damageRoleAt = null;
+
     /**
      * @param {string} name
      * @param {any} runs the bridged runs of the stage
@@ -43297,6 +43300,9 @@
       }
       report.verdict = ranking.verdict;
       const derivation = derivationTree(ranking.first);
+      if (this.damageRoleAt && "item" in derivation) {
+        report.retainedOpenings = [...retainedOpenings(derivation, this.damageRoleAt)];
+      }
       const root = this.tree(derivation, data, context);
       const made = data.made;
       report.root = root;
@@ -44906,6 +44912,76 @@
       return keys.length === 0 ? empty : keys.length === 1 ? { tag: keys[0] } : { union: keys.map(key => ({ tag: key })) };
     }
     return null;
+  }
+
+  // A damage role identifies a call in the written grammar. The selected
+  // derivation still contains its helper calls, including nullable calls.
+
+  /**
+   * Bind each retained bearer to its opening on one selected reading. The
+   * adapter resolves the strict instance and exit from the grammar positions.
+   * @template T
+   * @param {import("../types.js").DerivationRule} root
+   * @param {(bearer: import("../types.js").DerivationRule, request: any) => T | null} roleAt
+   * @returns {Generator<{bearer: import("../types.js").DerivationRule, request: any, role: T}>}
+   */
+  function* retainedOpenings(root, roleAt) {
+    /** @internal @typedef {import("../types.js").DerivationRule} SelectedRule50 */
+    /** @internal @typedef {import("../types.js").Item} SelectedItem50 */
+    /** @internal @typedef {{waiter: SelectedItem50, returned: SelectedItem50}} SelectedEdge50 */
+    /** @internal @typedef {{owner: SelectedRule50, position: number, edges: SelectedEdge50[], parent: SelectedRequest50 | null}} SelectedRequest50 */
+
+    /**
+     * Recover the edges that built this sequence of selected children.
+     * Walk backwards from the return, then discard prefixes with no matching
+     * path from the prediction. A shared chart item can hold either kind.
+     * @param {SelectedRule50} owner
+     */
+    function selectedEdges(owner) {
+      /** @type {SelectedEdge50[][]} */
+      const levels = Array.from(owner.children, () => []);
+      let returns = new Set([owner.item]);
+      for (let position = levels.length - 1; position >= 0; position--) {
+        const child = owner.children[position];
+        /** @type {Set<SelectedItem50>} */
+        const before = new Set();
+        for (const returned of returns) {
+          for (const edge of returned.edges) {
+            if (edge.kind === "seed" || edge.kind === "restore") continue;
+            if (edge.kind === "complete") {
+              if (!("item" in child) || edge.child !== child.item) continue;
+            } else if (!("read" in child) || edge.token !== child.read.token || edge.terminal !== child.read.terminal) continue;
+            levels[position].push({waiter: edge.previous, returned});
+            before.add(edge.previous);
+          }
+        }
+        returns = before;
+      }
+      let valid = returns;
+      for (let position = 0; position < levels.length; position++) {
+        const edges = levels[position].filter(edge => valid.has(edge.waiter));
+        levels[position] = edges;
+        valid = new Set(edges.map(edge => edge.returned));
+      }
+      return levels;
+    }
+
+    /** @type {{node: SelectedRule50, request: SelectedRequest50 | null}[]} */
+    const stack = [{node: root, request: null}];
+    while (stack.length) {
+      const {node, request} = /** @type {typeof stack[number]} */ (stack.pop());
+      if (node.production.erased) continue;
+      if (request) {
+        const role = roleAt(node, request);
+        if (role !== null) yield {bearer: node, request, role};
+      }
+      if (!node.children.some(child => "item" in child)) continue;
+      const levels = selectedEdges(node);
+      for (let position = node.children.length - 1; position >= 0; position--) {
+        const child = node.children[position];
+        if ("item" in child) stack.push({node: child, request: {owner: node, position, edges: levels[position], parent: request}});
+      }
+    }
   }
 
   // ---- format50/written.js
