@@ -11,6 +11,14 @@ export declare const SYMBOL_KEYS: string[];
  */
 export declare function isVisibleKey(key: any): boolean;
 /**
+ * The refusals of template arguments that the recognizer cannot pass. The
+ * term that stands for such an argument fails where the template reads it.
+ * The shared builder rejects it where the template needs another form, and
+ * the loader then gives this refusal (loader.js, argumentRefusal50).
+ * @type {WeakSet<GencmuError>}
+ */
+export declare const ARGUMENT_REFUSALS50: WeakSet<GencmuError>;
+/**
  * The format 49 records of one DOM 50 document, for recognition.
  * @param {any} dom a valid DOM 50
  * @param {string} path the document
@@ -61,6 +69,8 @@ export declare class Bridge {
     rootValueReads: string[] | undefined;
     /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
     failures50: Map<string, GencmuError>;
+    /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
+    argumentTerms50: Map<string, any>;
     /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */

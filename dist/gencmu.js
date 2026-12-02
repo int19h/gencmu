@@ -841,6 +841,17 @@
   const NATIVE_FAILS = "native50:fails";
 
   /**
+   * @internal Whether a term stands for a template argument that the bridge
+   * cannot pass. The term fails where the template reads it, and it has every
+   * type, as a parameter has (format50/bridge.js, argument).
+   * @param {any} term
+   * @returns {boolean}
+   */
+  function isArgumentPlaceholder50(term) {
+    return term?.method === NATIVE_FAILS && /!argument[0-9]+$/.test(term.args?.[0]?.string ?? "");
+  }
+
+  /**
    * @internal The value status of a completed item of the format 50 bridge:
    * whether the stored value of the node equals the join of the original
    * input values of its window (docs/engine.md, "Recognition reads of a rule
@@ -9253,7 +9264,7 @@
    * @returns {Generator<Step, {type: TermType} | TypeFault, any>}
    */
   function* typingOnce(term, constants) {
-    if (term.param) return {type:"any"};
+    if (term.param || isArgumentPlaceholder50(term)) return {type:"any"};
     if (term.call) return {type:"any"};
     if ("pattern" in term) {
       const pending = [term.pattern];
@@ -9680,8 +9691,13 @@
 
 
 
+
+
   /** @typedef {{document?:string, at?:[number,number], rule:string, alternative:number, path:string}} GroupSite */
-  /** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>}} RankedGroup */
+  /** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>, fault50?:GencmuError}} RankedGroup */
+
+  /** The signal that ends the checks of a ranked group of format 50 whose failure waits for recognition. */
+  const RANKED_DEFERRED50 = Symbol("ranked failure of format 50");
   /** @typedef {{productive:boolean,nonempty:boolean}} Span */
   /** @typedef {{length:number,span:Span,captures:Map<string,{owner:RankedGroup|null,at:number}>,ends:Map<RankedGroup,{start:Span,at:number,option:number}>,bindings:Map<string,RankedGroup>}} ProjectedPath */
 
@@ -9692,6 +9708,30 @@
   const writtenOrigins = new WeakMap();
   /** @type {WeakMap<GencmuError,object>} */
   const rankedFailures = new WeakMap();
+  /**
+   * The conditions of format 50 that recognition refuses where it reads them,
+   * with their refusals (ranked-frame.js).
+   * @type {WeakMap<object,GencmuError>}
+   */
+  const rankedRefusals50 = new WeakMap();
+
+  /**
+   * The written position of a lowered node of format 50, or of the first part
+   * of it that has one.
+   * @param {any} node
+   * @returns {[number,number]|undefined}
+   */
+  function writtenAt50(node) {
+    const pending = [node];
+    while (pending.length) {
+      const next = pending.shift();
+      if (!next || typeof next !== "object") continue;
+      const at = WRITTEN_AT50.get(next);
+      if (at) return at;
+      for (const value of Array.isArray(next) ? next : Object.values(next)) if (value && typeof value === "object") pending.push(value);
+    }
+    return undefined;
+  }
 
   /** @param {object} source @param {object} target */
   function copyRankedLocation(source,target) {
@@ -9804,7 +9844,40 @@
         ...(fields.inheritance === undefined ? {} : {inheritance:fields.inheritance}),
       });
       rankedFailures.set(error,writtenOrigins.get(group.expr) ?? group.expr);
+      // In format 50 no check of a ranked choice rejects the grammar at load
+      // (docs/engine.md, "Load and specialization"). The recognizer refuses
+      // the choice where an option completes, because it cannot yet prove the
+      // common tags of its options.
+      if (bridgeBuild()) {
+        group.fault50 ??= refusal(new GencmuError("grammar", `${location}the format 50 recognizer cannot yet prove the common tags of the options of this ranked choice`,
+          { ...(document === undefined ? {} : { document }), ...(at === undefined ? {} : { line: at[0], column: at[1] }) }));
+        throw RANKED_DEFERRED50;
+      }
       throw error;
+    }
+
+    /**
+     * In format 50, a condition that reads a private capture of a ranked
+     * choice outside its option fails where recognition reads it, and only
+     * where the read tells the options apart (docs/engine.md, "Load and
+     * specialization"). The recognizer cannot yet decide that, so it refuses
+     * the read. The refusal names the condition.
+     * @param {RankedGroup} group
+     * @param {any} condition
+     * @param {string} message
+     * @param {any} [site] the written part that the refusal names, if not the condition
+     * @returns {boolean} whether the condition waits for recognition
+     */
+    refuseCondition50(group, condition, message, site = condition) {
+      if (!bridgeBuild()) return false;
+      if (rankedRefusals50.has(condition)) return true;
+      const document = group.site.document;
+      const at = writtenAt50(site) ?? writtenAt50(condition) ?? group.site.at ??
+        (group.source?.at?.line === undefined ? undefined : /** @type {[number,number]} */ ([group.source.at.line, group.source.at.column ?? 0]));
+      const location = document === undefined ? "" : at === undefined ? `${document}: ` : `${document}:${at[0]}:${at[1]}: `;
+      rankedRefusals50.set(condition, refusal(new GencmuError("grammar", `${location}${message}`,
+        { ...(document === undefined ? {} : { document }), ...(at === undefined ? {} : { line: at[0], column: at[1] }) })));
+      return true;
     }
 
     /** @param {RankedGroup} group */
@@ -9846,10 +9919,12 @@
             // Missing captures remove ordinary conditions under §3.6.
             if (variables.some(name => !has(name))) continue;
             if (variables.some(name => name === "" ? !group.final : /** @type {{at:number}} */ (path.captures.get(name)).at > end.at)) {
+              if (this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
               this.fail(group, "ranked-choice-continuation", "A private capture requires a condition ready when its ranked choice closes.", {option:end.option,expression:condition});
             }
             const atom = boundaryAtoms(effective).find(atom => atom.method === "preceded-by" && atom.receiver.capture === "");
             if (atom && end.start.nonempty) {
+              if (this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet test what precedes the rule in an option of its ranked choice that can start later", atom)) continue;
               const test = `$.preceded-by(${atom.args.map((/** @type {any} */ target) => target.rule ?? target.terminal).join(" | ")})`;
               this.fail(group,"ranked-choice-boundary",
                 `Condition ${index+1} of ${group.parent} combines ${test} with a private capture in option ${end.option+1}. `+
@@ -9858,6 +9933,11 @@
                 {option:end.option,expression:condition});
             }
           }
+          // In format 50 a late expression can read the private binding of
+          // the option that wins. The stage refuses a message that reads one,
+          // and the bridge fails a term where an early reader reads its keys
+          // (docs/engine.md, "Load and specialization").
+          if (bridgeBuild()) continue;
           for (const term of [source.tags, source.clauses.tags]) {
             if (term === undefined) continue;
             if (privateRead(term)) this.fail(group, "ranked-choice-export", "A tag term cannot read a private ranked capture.", {option:end.option,expression:term});
@@ -9888,7 +9968,7 @@
       for (let i=0;i<pending.length;i++) for (const parent of users.get(pending[i]) ?? []) {
         if (!unsafe.has(parent)) { unsafe.add(parent); pending.push(parent); }
       }
-      for (const group of this.groups) {
+      for (const group of this.groups) try {
         this.validateClauses(group);
         const helper = graph.groups.get(group);
         if (!unsafe.has(helper)) continue;
@@ -9917,6 +9997,8 @@
           }
         }
         this.fail(group,"ranked-choice-tags","A ranked choice must discard its returned tags or return provably empty tags.",{expression:group.expr,...witness});
+      } catch (signal) {
+        if (signal !== RANKED_DEFERRED50) throw signal;
       }
     }
   }
@@ -11014,6 +11096,7 @@
 
 
 
+
   /** @param {any} lowered @param {any} ranked */
   function prepareRankedFrames(lowered, ranked) {
     if (!ranked.groups.length) {
@@ -11021,6 +11104,8 @@
       return;
     }
     const helpers = new Map(lowered.productions.filter((/** @type {any} */ p) => p.helper).map((/** @type {any} */ p) => [p.lhs, p]));
+    /** @type {Map<object, number>} */
+    const refusalNames = new Map();
     const groups = new Map(ranked.groups.map((/** @type {any} */ g) => [g.helper, g]));
     const privateNames = new Map(ranked.groups.map((/** @type {any} */ group) => [group,group.captures]));
     const descendants = (/** @type {any} */ name) => {
@@ -11050,6 +11135,16 @@
         const common = clauses.filter((/** @type {any} */ c) => !p.rankedDeferred.includes(c));
         const present = new Set(['', ...boundNames(p)]);
         p.conditions = [...frameConditions(common, present, p),...p.guardConditions ?? []];
+        // A condition of format 50 that the ranked checks refuse fails when
+        // the production completes, which is at or after its read (ranked.js,
+        // refuseCondition50).
+        for (const c of p.rankedDeferred) {
+          const error = rankedRefusals50.get(c);
+          if (!error) continue;
+          const name = `ranked50:${refusalNames.get(c) ?? refusalNames.set(c, refusalNames.size).get(c)}`;
+          lowered.guardFailures50?.set(name, error);
+          p.conditions.push({condition:{method:NATIVE_FAILS,receiver:{emptySet:true},args:[{string:name}]},readyAt:p.rhs.length-1});
+        }
         p.conditionsAt = Array.from({length:p.rhs.length+1}, () => []);
         for (const c of p.conditions) p.conditionsAt[c.readyAt+1].push(c);
       }
@@ -11128,10 +11223,13 @@
   function sourceConditions(production) {
     const source = production.source;
     if (!source) return [];
-    if (!holdsCompound(source.expr)) return source.clauses.conditions;
+    // A refused condition of format 50 runs in no option (ranked.js,
+    // refuseCondition50), so a helper never decides it.
+    const conditions = production.helper ? source.clauses.conditions.filter((/** @type {any} */ c) => !rankedRefusals50.has(c)) : source.clauses.conditions;
+    if (!holdsCompound(source.expr)) return conditions;
     const items = new Set(itemCaptures(source.expr).keys());
-    if (!items.size) return source.clauses.conditions;
-    return source.clauses.conditions.filter((/** @type {any} */ c) => !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
+    if (!items.size) return conditions;
+    return conditions.filter((/** @type {any} */ c) => !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
   }
 
   /** @type {WeakMap<object, boolean>} */
@@ -13249,6 +13347,9 @@
             emit: null,
             erased: false,
             ...(ranked ? {rankedGroup:ranked.group,rankedOption:ranked.option} : {}),
+            // A failure of the ranked group's checks fails where an option
+            // completes (ranked.js).
+            ...(ranked?.group.fault50 ? /** @type {any} */ ({ rankedFault50: ranked.group.fault50 }) : {}),
             // Every helper of an alternative with item captures is contextual,
             // so that a frame reaches the braces' helper through the helpers
             // around it, and its item conditions read the enclosing item's
@@ -16561,7 +16662,7 @@
     // rule fails where it completes, and so does an error production that
     // completes at zero width (grammar.js, routeFault50).
     const marked = /** @type {any} */ (production);
-    const fault = marked.routeFault50 ?? marked.guardFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
+    const fault = marked.routeFault50 ?? marked.guardFault50 ?? marked.rankedFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
     if (fault) {
       if (!context.boundaries) throw fault;
       // The fault waits for the neighbor obligations of the step (add). A
@@ -31462,6 +31563,11 @@
       }
       if (scope.names.has(name)) return scope.names.get(name);
       if (this.deciding) this.fail(`a %features condition cannot read the capture $${name}`, node, scope);
+      if (this.message && scope.privateNames?.has(name)) {
+        const at = node?.at ?? this.ownerAt;
+        throw new GencmuError("grammar", `a message cannot read $${name}, a private capture of a ranked option`,
+          { ...(scope.document ? { document: scope.document } : {}), ...(at ? { line: at[0], column: at[1] } : {}), code: "ranked-choice-export" });
+      }
       if (scope.captures?.has(name)) return scope.captures.get(name);
       if (truthPosition && scope.declared?.has(name)) return false;
       if (truthPosition && scope.shared) return false;
@@ -32642,6 +32748,15 @@
   }
 
   /**
+   * The refusals of template arguments that the recognizer cannot pass. The
+   * term that stands for such an argument fails where the template reads it.
+   * The shared builder rejects it where the template needs another form, and
+   * the loader then gives this refusal (loader.js, argumentRefusal50).
+   * @type {WeakSet<GencmuError>}
+   */
+  const ARGUMENT_REFUSALS50 = new WeakSet();
+
+  /**
    * The format 49 records of one DOM 50 document, for recognition.
    * @param {any} dom a valid DOM 50
    * @param {string} path the document
@@ -32754,6 +32869,8 @@
       this.rootValueReads = undefined;
       /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
       this.failures50 = new Map();
+      /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
+      this.argumentTerms50 = new Map();
       /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
       this.dormant = false;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
@@ -34313,8 +34430,24 @@
         case "expressionArgument": {
           if (arg.expression.const !== undefined) this.noteConstantRead(arg.expression.const, arg.expression.at ?? at);
           const term = argumentTerm(arg.expression) ?? foldedArgument(arg.expression);
-          if (term === null) this.fail("pass this expression to a template", at);
-          return term;
+          if (term !== null) return term;
+          // The template reads the argument where it needs it, so the refusal
+          // waits for that read, and an unused argument never fails
+          // (docs/engine.md, "Load and specialization").
+          // Equal written arguments keep one term, so that they name one
+          // instance of the template.
+          const written = JSON.stringify(arg.expression, (key, value) => key === "at" ? undefined : value);
+          const known = this.argumentTerms50.get(written);
+          if (known) return known;
+          const site = at ?? this.ownerAt;
+          const name = `${this.path}!argument${this.argumentTerms50.size}`;
+          const failure = refusal(new GencmuError("grammar", "the format 50 recognizer cannot yet pass this expression to a template",
+            { document: this.path, ...(site ? { line: site[0], column: site[1] } : {}) }));
+          ARGUMENT_REFUSALS50.add(failure);
+          this.failures50.set(name, failure);
+          const placeholder = { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
+          this.argumentTerms50.set(written, placeholder);
+          return placeholder;
         }
         case "literalArgument": return this.stringOperand(rest.literal);
         case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
@@ -40383,7 +40516,10 @@
         const code = node.rule;
         const kind = rule?.error ? "errors" : rule?.warning && data.features.has(code) && !suppressed.has("_") && !suppressed.has(code) ? "warnings" : null;
         if (kind) {
-          const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document };
+          // A message cannot read a private capture of a ranked option
+          // (docs/engine.md, "Load and specialization"), so it fails at that read.
+          const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document,
+            privateNames: rankedOnlyNames(node.origin.alternative.expr) };
           // A reached message needs a string (docs/notation.md, "Errors and warnings").
           const written = kind === "errors" ? rule.error : rule.warning;
           data.evaluator.message = true;
@@ -43305,6 +43441,23 @@
     validateDocument50(dom, { document: path, unicode, stitched });
   }
 
+  /**
+   * The refusal of a template argument that the shared builder rejects. The
+   * argument stands as a term that fails where it is read. Where the template
+   * needs another form, such as a pattern, the builder names that term in its
+   * message, and the argument's own refusal replaces the message.
+   * @param {unknown} error
+   * @param {[string, GencmuError][]} failures
+   * @returns {GencmuError | undefined}
+   */
+  function argumentRefusal50(error, failures) {
+    if (!(error instanceof GencmuError)) return undefined;
+    for (const [name, failure] of failures) {
+      if (ARGUMENT_REFUSALS50.has(failure) && error.message.includes(`(${JSON.stringify(name)})`)) return failure;
+    }
+    return undefined;
+  }
+
   class Loader50 {
     /**
      * @param {(path: string) => string | undefined} read
@@ -43619,7 +43772,13 @@
         undefinedConstants(written, stageConstants, stage.name);
         definedConstantReads(stageConstants);
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
+        const grammar = runs => withNativeMethods(() => {
+          try {
+            return new Grammar(stage.name, runs, this.unicode);
+          } catch (error) {
+            throw argumentRefusal50(error, documents.flatMap(document => [...document.failures50])) ?? error;
+          }
+        });
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
           .filter(directive => directive.name === "features")
