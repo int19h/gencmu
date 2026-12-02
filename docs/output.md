@@ -20,7 +20,9 @@ Stored Unicode memberships and printed terminals use canonical long names. This 
 
 ### A parse result
 
-The result has `format:18`. On success `error` is null. The result's `input` holds the original text and the complete origin token table. Grammar stages follow in execution order.
+The JavaScript library writes `format:19` for every format 50 parse, including a failure or a parse without unit families. The decoder also reads stored format 18 results. It preserves their format and adds no word or event data.
+
+On success `error` is null. The `input` field holds the original text and the complete origin token table. Grammar stages follow in execution order.
 
 | Record | Fields in canonical order |
 |---|---|
