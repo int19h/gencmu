@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { operandFields50, recordKind50, recordKinds50 } from "../../lib/js/src/format50/records.js";
 import { validateDocument50 } from "../../lib/js/src/format50/validate.js";
+import { loaderForNotation } from "../../lib/js/src/node.js";
 import { createDifferential } from "./differential.js";
 
 const differential = createDifferential();
@@ -86,16 +87,17 @@ test("source and supplied DOM cover every written record form", () => {
     }
   }
 
-  for (const source of sources) {
-    const fence = "```";
-    const dom = compiler.compileDocument(`${fence}jbogenbau
-${source}
-${fence}`, "forms.md");
+  const fence = source => ["```jbogenbau", source, "```"].join("\n");
+  const documents = sources.map(source => compiler.compileDocument(fence(source), "forms.md"));
+  const reader = loaderForNotation(50).loaderFromDirectory(".");
+  const units = ['%unit W = text', '%order lazy', '%default', '%rule text "a"', '%diagnose text'];
+  documents.push(reader.readDocument(fence(units.join("\n")), "units.md").dom);
+  for (const dom of documents) {
     walk(dom, visited[0]);
     const supplied = JSON.parse(JSON.stringify(dom));
     assert.equal(validateDocument50(supplied, { unicode: compiler.unicode }), supplied);
     walk(supplied, visited[1], true);
   }
   for (const kinds of visited) assert.deepEqual([...kinds].sort(), [...recordKinds50].sort());
-  console.log(JSON.stringify({ recordForms: recordKinds50.length, sourceDocuments: sources.length }));
+  console.log(JSON.stringify({ recordForms: recordKinds50.length, sourceDocuments: documents.length }));
 });
