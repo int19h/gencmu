@@ -577,9 +577,11 @@ PATTERN is a node test, a bare child list, or one of these compound forms:
 {"path":"descendant","pattern":PATTERN}
 {"path":"first","pattern":PATTERN}
 {"path":"last","pattern":PATTERN}
+{"step":"child","left":PATTERN,"right":PATTERN,"at":P}
+{"step":"below","left":PATTERN,"right":PATTERN,"at":P}
 ```
 
-An undecorated `constant` can instead denote a whole pattern. An undecorated `param` can substitute one whole pattern. A compound form cannot carry `exact`, `children` or tests. Set operations require `at`. A pattern-valued constant cannot carry node decorations or terminal tests. A parameter with `children` must become a rule test or call without existing children.
+An undecorated `constant` can instead denote a whole pattern. An undecorated `param` can substitute one whole pattern. A compound form cannot carry `exact`, `children` or tests. Set operations require `at`. A path step requires `at` at its ↘ sign. The `left` and `right` fields retain the written order. A pattern-valued constant cannot carry node decorations or terminal tests. A parameter with `children` must become a rule test or call without existing children.
 
 ITEM has exactly one of these shapes:
 

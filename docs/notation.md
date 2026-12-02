@@ -883,6 +883,12 @@ An omitted terminator is a child like a written one. When it is the last child, 
 
 Outside child lists, binding starts with a node test and its child list, grouping, path, intersection, then union or difference, from strongest to weakest. Union and difference share precedence and associate left. First-path `⋰` follows one pattern atom, while descendant `⋮` and last-path `⋱` precede one. A path operand is a whole pattern. Chained paths require parentheses.
 
+At the current node, `P↘Q` tests Q here and P at the direct structural parent. The form `P↘⋮Q` tests P at any strict ancestor. Both endpoints test their own nodes exactly. Explicit paths and child lists inside them retain their searches.
+
+A comparison, tag test, or ranking starts at its candidate. Neither step matches at this root. Each visited occurrence uses its path within the same walk. A step in a child list consumes one child.
+
+Keep the signs in `↘⋮` adjacent. Write `P↘(⋮ Q)` for a direct step whose right endpoint searches downward.
+
 Parentheses only group. They never introduce a child list or a subtree boundary. Juxtaposition, optional brackets, braces, gaps, and `|` require a child list. A nested `#` cannot act as a pattern atom or child item. `#(a b)` is invalid, and its child-list spelling is `#⁅ a b ⁆`.
 
 A call's arguments retain their own grammar, including pattern literals and grouped body expressions. For a template with pattern and symbol parameters, `#checked(= #a, "b")` names one instance. The inner `#a` belongs to the marked argument.

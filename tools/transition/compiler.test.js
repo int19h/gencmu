@@ -46,6 +46,8 @@ function selected(record, pointer) {
 // These cases fail during source reading. The remaining grammar errors need
 // the format 50 loader to validate the DOM, stitch the stage or run the parse.
 const sourceErrors = new Map([
+  ...["malformed", "control/4", "control/5", "control/6", "control/7", "control/8", "control/9", "control/10", "control/25"]
+    .map(name => [`pattern-step-written/${name}`, new RegExp(causes[`pattern-step-written/${name}`])]),
   ["bare-and-zero/malformed", /duplicate direct write/],
   ["singleton-repetition/malformed", /primary must mark a mandatory child/],
   ["ordered-deletion/malformed", /stage syntax/],

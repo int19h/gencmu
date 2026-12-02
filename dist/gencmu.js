@@ -5029,6 +5029,11 @@
     return inspectPattern(root, inspect, false);
   }
 
+  /** @internal @param {any} root @param {Parameters<typeof layeredPatternProblem>[1]} inspect */
+  function bridgePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false, true);
+  }
+
   /**
    * @internal
    * @param {any} root
@@ -5042,10 +5047,11 @@
   /**
    * @param {any} root
    * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
+   * @param {boolean} [steps] whether the format 50 bridge admits a path step
    * @param {boolean} deferGroups
    * @returns {string|null}
    */
-  function inspectPattern(root, inspect, deferGroups) {
+  function inspectPattern(root, inspect, deferGroups, steps = false) {
     const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
     const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
     const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
@@ -5093,6 +5099,12 @@
         if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
         if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
         for (const node of operands) push(node,false,false);
+        continue;
+      }
+      if (steps && 'step' in n) {
+        if (!exact(['step','left','right','at']) || !['child','below'].includes(n.step) || !position(n.at)) return 'a malformed pattern step';
+        push(n.right,false,false);
+        push(n.left,false,false);
         continue;
       }
       if ('path' in n) {
@@ -5158,7 +5170,7 @@
    * @returns {string}
    */
   function layeredPatternText(root, term, literal = true) {
-    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path'].some(k => k in n);
+    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path','step'].some(k => k in n);
     const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
     /** @type {(items:any[])=>string} */
     const items = array => array.map(n => {
@@ -5173,8 +5185,10 @@
     const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
     /** @type {(n:any)=>string} */
     const pattern = n => {
+      const operandText = (/** @type {any} */ child) => atom(child) ? pattern(child) : '('+pattern(child)+')';
+      if (n.step) return operandText(n.left)+(n.step === 'below' ? '↘⋮' : '↘')+operandText(n.right);
       if (n.path) {
-        const operand = atom(n.pattern) ? pattern(n.pattern) : '('+pattern(n.pattern)+')';
+        const operand = operandText(n.pattern);
         return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
       }
       if (set(n)) {
@@ -9954,7 +9968,8 @@
       const child = (kind, value, context = {}) => push(kind, value, depth + 1, {params:task.params,...context});
       const fields = Object.keys(value);
       if (kind === "pattern") {
-        const problem = layeredPatternProblem(value, {depth, name:name=>ruleName(name) && !tag(name), terminal:name=>name === "_Elided" || tag(name)});
+        const inspect = bridgeBuild() ? bridgePatternProblem : layeredPatternProblem;
+        const problem = inspect(value, {depth, name:name=>ruleName(name) && !tag(name), terminal:name=>name === "_Elided" || tag(name)});
         if (problem) return problem;
         push("pattern-part",value,depth,{params:task.params});
         continue;
@@ -9981,6 +9996,10 @@
         if (value.test === "tags") for (const requirement of value.requirements) child("term",requirement.value,{patternTag:true});
         else if (value.test) child("term",value.value);
         if (value.expr) child("pattern-part",value.expr);
+        if (value.step) {
+          child("pattern-part",value.right);
+          child("pattern-part",value.left);
+        }
         if (value.path) child("pattern-part",value.pattern);
         for (const key of ["union","intersection","difference"]) if (value[key]) for (const operand of value[key]) child("pattern-part",operand);
         if (value.children) for (const item of value.children) child("pattern-item",item);
@@ -13667,7 +13686,7 @@
       if(root.param) {
         const converted=convert(env.get(root.param),position,event,root);
         if(position!=='pattern' || !root.exact && !('children' in root)) return converted;
-        if(['union','intersection','difference','path'].some(key=>key in converted)) fail(event,root,'a compound pattern cannot carry node decorations');
+        if(['union','intersection','difference','path','step'].some(key=>key in converted)) fail(event,root,'a compound pattern cannot carry node decorations');
         const result={...converted};
         if(root.exact) {
           if(converted.exact) fail(event,root,'an exact prefix conflicts with an argument prefix');
@@ -13731,7 +13750,7 @@
         if(['alternatives','conditions','error','warning','emit','tags','value','image','default','requirements','range','literal','concat','union','intersection','difference','left','right','receiver','if','then','not','all','any'].includes(key) && !(position==='pattern' && ['union','intersection','difference'].includes(key))) next='term';
         if(['seq','choice','ranked','and','optional','repeat','separator','splice'].includes(key) && position!=='pattern') next='expr';
         if(key==='expr') next=position==='pattern'?'pattern':'expr';
-        if(key==='pattern' || key==='child') next='pattern';
+        if(key==='pattern' || key==='child' || root.step && (key==='left' || key==='right')) next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
         result[key]=substitute(value,env,event,next);
         if (demand50 && key === "range") {
@@ -13915,7 +13934,7 @@
         let next=position;
         if(['alternatives','conditions','error','warning','emit','tags','value','image','default','left','right','receiver','range','literal','args'].includes(key)) next='term';
         if(['seq','choice','ranked','and','optional','repeat','separator','expr','splice','body'].includes(key) && position!=='pattern') next='expr';
-        if(key==='pattern' || key==='child') next='pattern';
+        if(key==='pattern' || key==='child' || root.step && (key==='left' || key==='right')) next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
         result[key]=key==='at'?value:rewrite(value,event,next);
       }
@@ -25113,6 +25132,7 @@
     patternUnion: form50("pattern resolutionPattern", "union", { union: "pattern[]", ...position50 }),
     patternIntersection: form50("pattern resolutionPattern", "intersection", { intersection: "pattern[]", ...position50 }),
     patternDifference: form50("pattern resolutionPattern", "difference", { difference: "pattern[]", ...position50 }),
+    patternStep: form50("pattern resolutionPattern", "step left right", { step: scalar50, left: "pattern", right: "pattern", ...position50 }),
     patternPath: form50("pattern resolutionPattern", "path pattern", { path: scalar50, pattern: "pattern" }),
     child: form50("childItem", "child", { child: "pattern" }),
     siblings: form50("childItem", "siblings", { siblings: flag50 }),
@@ -25332,6 +25352,7 @@
     patternLiteral: { required: ["at"], kinds: { literal: ["string"] } },
     patternTags: { required: ["at"], kinds: { expr: TEST_ATOM50 } },
     patternTest: { required: ["at"], values: { test: ["=", "≠"] }, kinds: { expr: [...TEST_ATOM50, "patternTags"] } },
+    patternStep: { required: ["at"], values: { step: ["child", "below"] } },
     patternPath: { values: { path: ["descendant", "first", "last"] } },
     // The reader flattens unions and intersections of patterns.
     patternUnion: { required: ["at"], min: { union: 2 }, notKinds: { union: ["patternUnion"] } },
@@ -37434,6 +37455,8 @@
       const first = children[0];
       const operators = leaves(node);
       switch (node.rule) {
+        case "pattern-path":
+          return this.patternStep(operators[0], yield this.pattern(first), yield this.pattern(children[1]));
         case "pattern-union":
         case "pattern-intersection":
           return yield this.binary(node, (/** @type {any} */ child) => this.pattern(child), true);
@@ -37500,6 +37523,11 @@
       return mark ? { path: names[this.value(mark)], pattern } : pattern;
     }
 
+    /** @internal @param {any} mark @param {any} left @param {any} right */
+    patternStep(mark, left, right) {
+      return { step: this.value(mark) === "↘" ? "child" : "below", left, right, at: this.at(mark) };
+    }
+
     /**
      * @param {any} node
      * @returns {Step}
@@ -37543,6 +37571,11 @@
         case "child-sequence":
           return (yield this.each(children, (/** @type {any} */ item) => this.items(item))).flat();
         case "child-path":
+          if (children.length === 2) {
+            const left = yield this.singlePattern(first);
+            const right = yield this.singlePattern(children[1]);
+            return [{ child: this.patternStep(leaves(node)[0], left, right) }];
+          }
           return leaves(node).length ? [{ child: this.patternPath(node, yield this.singlePattern(first)) }] : yield this.items(first);
         case "child-set-operation":
         case "child-intersection":
@@ -48256,6 +48289,7 @@
 
 
 
+
   /**
    * @param {string} description
    * @param {any} document
@@ -48299,6 +48333,44 @@
       const position = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
       unknown.sort((left, right) => position(left.at) - position(right.at));
       throw located(`$${unknown[0].name} is not defined in stage ${stage}`, document, unknown[0].at);
+    }
+  }
+
+  /**
+   * Bind the written endpoints against the declarations of this stage.
+   * A pattern constant has its own declaration and binds its own references.
+   * @internal
+   * @param {any} stage
+   * @param {Map<string, any>} constants
+   */
+  function bindStepEndpoints(stage, constants) {
+    const rules = new Map();
+    for (const run of stage.documents) for (const rule of run.dom.rules) {
+      if (rule.op === "define") rules.set(rule.name, rule);
+    }
+    for (const run of stage.documents) {
+      /** @type {[any, string | undefined, boolean][]} */
+      const pending = [[run.dom, "document", false]];
+      while (pending.length) {
+        const [node, slot, endpoint] = /** @type {[any, string | undefined, boolean]} */ (pending.pop());
+        const kind = recordKind50(node, slot);
+        if (endpoint) {
+          let message;
+          if (kind === "patternName" && !rules.has(node.name)) message = `${node.name} is not a rule of stage ${stage.name}`;
+          if (node.constant && node.constant !== "INPUTS" && !constants.has(node.constant)) {
+            message = `$${node.constant} is not defined in stage ${stage.name}`;
+          }
+          if (node.call) {
+            const params = rules.get(node.call)?.params;
+            if (!params) message = `unknown template ${node.call}`;
+            else if (params.length !== node.args.length) message = `template ${node.call} expects ${params.length} arguments`;
+          }
+          if (message) throw located(message, run.path, node.at);
+        }
+        for (const [, child, childSlot] of operandFields50(node, slot).reverse()) {
+          pending.push([child, childSlot, endpoint || kind === "patternStep"]);
+        }
+      }
     }
   }
 
@@ -49153,6 +49225,7 @@
         versions.push({ record: constant, document: run.path });
       }
     }
+    bindStepEndpoints(stage, constants);
     const context = { constants, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
     const origins = new Map();
     /** @type {Map<any, string>} the DOM 50 of each run, with its path */

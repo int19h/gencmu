@@ -18535,5 +18535,527 @@
         }
       }
     ]
+  },
+  {
+    "id": "pattern-step-written",
+    "description": "A path step keeps two ordered patterns and the position of its sign.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Tree patterns"
+      },
+      {
+        "file": "docs/output.md",
+        "heading": "Pattern values"
+      }
+    ],
+    "valid": {
+      "document": "```jbogenbau\n%const $P #(A↘B)\n```\n",
+      "expect": {
+        "outcome": "dom",
+        "assertions": [
+          {
+            "path": "/constants/0/value/pattern",
+            "equals": {
+              "step": "child",
+              "left": {
+                "terminal": "A",
+                "at": [
+                  2,
+                  13
+                ]
+              },
+              "right": {
+                "terminal": "B",
+                "at": [
+                  2,
+                  15
+                ]
+              },
+              "at": [
+                2,
+                14
+              ]
+            }
+          }
+        ]
+      },
+      "domPaths": {
+        "json": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[2,14]}},\"at\":[2,1]}]}",
+        "cache": "hit"
+      }
+    },
+    "malformed": {
+      "document": "```jbogenbau\n%const $P #(A↘ ⋮ B)\n```\n",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "The ungrouped prefix follows a direct step.",
+        "at": {
+          "line": 2,
+          "column": 16
+        }
+      }
+    },
+    "controls": [
+      {
+        "document": "```jbogenbau\n%const $P #(A ↘⋮ B)\n```\n",
+        "expect": {
+          "outcome": "dom",
+          "assertions": [
+            {
+              "path": "/constants/0/value/pattern",
+              "equals": {
+                "step": "below",
+                "left": {
+                  "terminal": "A",
+                  "at": [
+                    2,
+                    13
+                  ]
+                },
+                "right": {
+                  "terminal": "B",
+                  "at": [
+                    2,
+                    18
+                  ]
+                },
+                "at": [
+                  2,
+                  15
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(A↘(⋮ B))\n```\n",
+        "expect": {
+          "outcome": "dom",
+          "assertions": [
+            {
+              "path": "/constants/0/value/pattern",
+              "equals": {
+                "step": "child",
+                "left": {
+                  "terminal": "A",
+                  "at": [
+                    2,
+                    13
+                  ]
+                },
+                "right": {
+                  "path": "descendant",
+                  "pattern": {
+                    "terminal": "B",
+                    "at": [
+                      2,
+                      18
+                    ]
+                  }
+                },
+                "at": [
+                  2,
+                  14
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #⁅ (A↘B) ⁆\n```\n",
+        "expect": {
+          "outcome": "dom",
+          "assertions": [
+            {
+              "path": "/constants/0/value/pattern",
+              "equals": {
+                "any": true,
+                "children": [
+                  {
+                    "child": {
+                      "step": "child",
+                      "left": {
+                        "terminal": "A",
+                        "at": [
+                          2,
+                          15
+                        ]
+                      },
+                      "right": {
+                        "terminal": "B",
+                        "at": [
+                          2,
+                          17
+                        ]
+                      },
+                      "at": [
+                        2,
+                        16
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(A ∪ B↘C ∩ D)\n```\n",
+        "expect": {
+          "outcome": "dom",
+          "assertions": [
+            {
+              "path": "/constants/0/value/pattern",
+              "equals": {
+                "union": [
+                  {
+                    "terminal": "A",
+                    "at": [
+                      2,
+                      13
+                    ]
+                  },
+                  {
+                    "intersection": [
+                      {
+                        "step": "child",
+                        "left": {
+                          "terminal": "B",
+                          "at": [
+                            2,
+                            17
+                          ]
+                        },
+                        "right": {
+                          "terminal": "C",
+                          "at": [
+                            2,
+                            19
+                          ]
+                        },
+                        "at": [
+                          2,
+                          18
+                        ]
+                      },
+                      {
+                        "terminal": "D",
+                        "at": [
+                          2,
+                          23
+                        ]
+                      }
+                    ],
+                    "at": [
+                      2,
+                      21
+                    ]
+                  }
+                ],
+                "at": [
+                  2,
+                  15
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(↘B)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 13
+          }
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(A↘)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 15
+          }
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(A↘B↘C)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 16
+          }
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(⋮ A↘B)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 16
+          }
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(A↘B⋰)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 16
+          }
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P \"a\"↘\"b\"\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 14
+          }
+        }
+      },
+      {
+        "document": "```jbogenbau\n%const $P #(·(A↘B))\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The written path violates the syntax.",
+          "at": {
+            "line": 2,
+            "column": 14
+          }
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"sideways\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[2,14]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "Unknown step kind."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":{\"terminal\":\"B\",\"at\":[2,15]}}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The step has no position."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[0,1]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The position must use positive coordinates."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[2,14]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The step has no left operand."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"at\":[2,14]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The step has no right operand."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"integer\":1},\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[2,14]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The left operand is an expression."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":[],\"at\":[2,14]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The right operand is a list."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[2,14],\"exact\":true}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "A compound cannot carry the exact prefix."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[],\"constants\":[{\"name\":\"P\",\"op\":\"define\",\"value\":{\"pattern\":{\"step\":\"child\",\"left\":{\"terminal\":\"A\",\"at\":[2,13]},\"right\":{\"terminal\":\"B\",\"at\":[2,15]},\"at\":[2,14],\"children\":[]}},\"at\":[2,1]}]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "A compound cannot carry a child list."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #(foo↘bar)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #(missing↘bar)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "missing has no declaration.",
+          "at": {
+            "line": 3,
+            "column": 13
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #(foo↘missing)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "missing has no declaration.",
+          "at": {
+            "line": 3,
+            "column": 17
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #($NONE↘bar)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "$NONE has no declaration.",
+          "at": {
+            "line": 3,
+            "column": 13
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #(foo↘$NONE)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "$NONE has no declaration.",
+          "at": {
+            "line": 3,
+            "column": 17
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #(foo↘@X)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "@X has no declaration.",
+          "at": {
+            "line": 3,
+            "column": 17
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $P #(bad(A)↘bar)",
+          "%rule text \"a\"",
+          "%rule foo A",
+          "%rule bar B"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "bad has no declaration.",
+          "at": {
+            "line": 3,
+            "column": 13
+          }
+        }
+      }
+    ]
   }
 ]
