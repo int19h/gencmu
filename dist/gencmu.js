@@ -43799,6 +43799,44 @@
   }
 
   /**
+   * The written category of a directly named target (docs/engine.md, "Load
+   * and specialization"). A body symbol, a query target or a neighbor target
+   * that names a template family, and not one instance of it, fails at load.
+   * The final definition of each name in the stitched stage decides whether
+   * it is a template. A name that an argument passes is checked where the
+   * template uses it. The error stands at the nearest written place around
+   * the name.
+   * @param {{rule: any, document: string}[]} written the written rules of the stage, in stitched order
+   * @param {string} stageName
+   */
+  function directTemplateTargets(written, stageName) {
+    /** @type {Map<string, boolean>} */
+    const templates = new Map();
+    for (const { rule } of written) if (rule.op !== "extend") templates.set(rule.name, !!rule.params);
+    for (const { rule, document } of written) {
+      /** @type {[any, [number, number] | undefined][]} */
+      const pending = [[rule, rule.at]];
+      while (pending.length) {
+        const [node, site] = /** @type {[any, [number, number] | undefined]} */ (pending.pop());
+        if (!node || typeof node !== "object") continue;
+        const at = Array.isArray(node.at) ? node.at : site;
+        if (Array.isArray(node)) {
+          for (let index = node.length - 1; index >= 0; index--) pending.push([node[index], at]);
+          continue;
+        }
+        const name = typeof node.ref === "string" ? node.ref : typeof node.rule === "string" && !node.call ? node.rule : undefined;
+        if (name !== undefined && templates.get(name)) {
+          throw new GencmuError("grammar", "a bare template reference must name one instance",
+            { document, ...(at ? { line: at[0], column: at[1] } : {}), stage: stageName });
+        }
+        // An argument of a call passes its name to the template.
+        const keys = Object.keys(node).filter(key => key !== "at" && !(key === "args" && node.call));
+        for (let index = keys.length - 1; index >= 0; index--) pending.push([node[keys[index]], at]);
+      }
+    }
+  }
+
+  /**
    * The refusal of a template argument that the shared builder rejects. The
    * argument stands as a term that fails where it is read. Where the template
    * needs another form, such as a pattern, the builder names that term in its
@@ -44101,6 +44139,9 @@
         const stageDirectives = [...new Set(stage.documents.map(run => run.path))]
           .flatMap(document => (doms.get(document)?.directives ?? []).map((/** @type {any} */ directive) => ({ directive, document })));
         expressionArguments(written, [...stageConstants.values()].flat(), stageDirectives);
+        // A body symbol or a target that names a template family directly is
+        // the wrong written category (directTemplateTargets).
+        directTemplateTargets(written, stage.name);
         // The positions of each parameter of each template, and the actuals
         // of each call, which carry value statuses through templates.
         /** @type {Map<string, Map<string, Set<number>>>} */
