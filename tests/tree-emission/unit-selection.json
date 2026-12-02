@@ -796,5 +796,60 @@
         "result": "ok"
       }
     ]
+  },
+  {
+    "id": "Astra 12 direct unit cycle",
+    "lines": [
+      "%unit W = i",
+      "%rule text W<K> | \"b\"",
+      "%rule i W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "grammar",
+        "detail": "cyclic unit selection: W -> W"
+      },
+      {
+        "input": "b",
+        "result": "grammar",
+        "detail": "cyclic unit selection: W -> W"
+      }
+    ]
+  },
+  {
+    "id": "Astra 12 indirect unit cycle",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule text W<K>",
+      "%rule i V<J>",
+      "%rule j W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "grammar",
+        "detail": "cyclic unit selection: W -> V -> W"
+      }
+    ]
+  },
+  {
+    "id": "Astra 13 packed unit tie",
+    "lines": [
+      "%unit W = i",
+      "%rule text W<K>",
+      "%rule i x x x x x x x x x x x x x x → {K}",
+      "%rule x p | q",
+      "%rule p \"a\"",
+      "%rule q \"a\""
+    ],
+    "runs": [
+      {
+        "input": "aaaaaaaaaaaaaa",
+        "result": "ambiguous",
+        "detail": "has two best readings"
+      }
+    ]
   }
 ]

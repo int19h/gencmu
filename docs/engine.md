@@ -2161,7 +2161,9 @@ The export proof follows every demanded early dependency through the active opti
 
 ### Winning proofs in a unit selection
 
-A unit compares the complete set of winning proofs under each resolution of its open tests. First, the ranker keeps the best profiles across all eligible ends. It groups their proofs by each successive visible action. When reads and closes both follow a shared prefix, greedy keeps the reads and lazy keeps the closes. A proof ending at that prefix also survives. Each survivor keeps its full sequence of actions, including transparent closes, for comparison of its final observations.
+If a unit has one resolution, the ranker gives its reading or the two witnesses of its tie. With several resolutions, the reader compares complete sets of winning proofs. The ranker keeps the best profiles across all eligible ends. It groups their proofs by each successive visible action. When reads and closes both follow a shared prefix, greedy keeps the reads and lazy keeps the closes.
+
+A proof ending at that prefix also survives. Each survivor keeps its full sequence of actions, including transparent closes, for comparison of its final observations. A settled tie or caller obligation can serve another demand for the same selection. Each demand keeps its own support and source site. A unit call that enters the same active selection reports the path of unit families.
 
 ## 7. Elision-only
 
@@ -3521,6 +3523,8 @@ A tie collection starts with pending stage-level diagnostics once, then the firs
 A rule can name a diagnostic trial with `%diagnose`. When a stage fails, compare the last ordinary read on each supported path. A read inside an erased rule leaves this position unchanged. An ordinary read after its return can move the position again. A prediction, an empty return and a synthetic read leave the position unchanged.
 
 The frontier consists of the paths that reached the greatest such position. If a slot failed at its entry and its own request returned empty on the frontier, omit the slot. A positive return of its own request leaves the trial eligible. A completed enclosing request also excludes the slot when its return interval contains the slot entry. This interval includes its start and excludes its end. The caller's next read does not extend it. Both tests use the actual request and its entry support.
+
+The reader first walks the failed items and their caller links. It only builds frontier paths when one of those items can demand a trial. The walk also checks failures inside an entered unit producer.
 
 Try each remaining diagnostic rule at the entry of its failed slot. Prefer a site inside another applicable site. If the inner trial gives a diagnosis, skip the enclosing trial for that request. A successful stage demands no frontier trial. A trial supplies diagnostic evidence and leaves the ordinary verdict and expected tokens intact unless the trial itself fails or ties.
 
