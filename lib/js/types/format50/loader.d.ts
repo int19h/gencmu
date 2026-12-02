@@ -157,6 +157,7 @@ export declare class Pipeline50 {
         tree: number | null;
         error: any;
         warnings: any[];
+        wordView?: any;
         features: any[];
     };
     /**
@@ -173,6 +174,7 @@ export declare class Pipeline50 {
         tree: number | null;
         error: any;
         warnings: any[];
+        wordView?: any;
         features: any[];
     };
 }

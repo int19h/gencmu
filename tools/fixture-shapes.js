@@ -322,6 +322,9 @@ export const fixtureShapes = {
     id: nonempty, lines: caseList(string), roles: list(object({owner: nonempty, position: natural, bearer: nonempty, strict: nonempty})),
     runs: caseList(object({input: string, targets: strings})),
   })), scalarStrings: true },
+  "tree-emission/word-view.json": { shape: caseList(object({
+    id: nonempty, lines: caseList(string), input: nonempty, result: choice("ok", "rejected", "ambiguous"),
+  })), scalarStrings: true },
   "tree-emission/result-format.json": { shape: object({
     grammar: caseList(string), cases: caseList(object({ input: string, ok: boolean, format: positive })), stored: record,
   }), scalarStrings: true },

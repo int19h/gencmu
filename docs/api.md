@@ -74,6 +74,12 @@ Ranked-choice loading errors carry `code` and any available `group`, `option` an
 
 The JavaScript library writes result format 19 for notation 50. Its result decoder accepts formats 18 and 19. See [Output formats](output.md). All bundled, disk and source-map entry points select notation 50. Includes inherit that selection.
 
+A chosen unit stage gives a `wordView`. The result also gives that view when it selects the reporting stage. A displayed tie gives one view for each reading. Each word gives its family, terminal key, tags, value, image, core span, advance span and producer occurrence.
+
+The core span covers the word. The advance span also covers layout that the producer reads with the word. A capture of the unit gives the core. A capture of the surrounding rule can include the attached layout.
+
+Layout, erasure and retained damage can give events. Each event names its interval and the occurrence that owns it. A unit inside another unit appears in the producer tree. An omitted unit appears as a syntax leaf with an empty span. Neither appears as another word in the view.
+
 Use `loaderForNotation(50)` in JavaScript, `LoaderForNotation(50)` in Go or `loader_for_notation(50)` in Python and Rust to select it explicitly. The factory selects the loader for bundled, disk and source-map inputs. A request for an unsupported notation version returns a `usage` error.
 
 The loader reads each source with the selected reader. A mismatched supplied DOM or mandatory bootstrap fails. An obsolete optional cache misses and the loader reads the source again. An invalid record in a selected current cache reports the same error and location as a supplied DOM.

@@ -978,5 +978,64 @@
         "result": "ok"
       }
     ]
+  },
+  {
+    "id": "A unit prefix inherits its caller's entry",
+    "lines": [
+      "%unit W = i",
+      "%rule text lead $w:\"b\" \"c\" | other $w:\"b\" \"d\"",
+      "%conditions $w.live-prefix(target)",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule target W<K>",
+      "%rule i \"b\" → {($.preceded-by(lead))? K}"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok",
+        "route": "lead"
+      },
+      {
+        "input": "abd",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Return through unit head K1",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"b\" → {K1,K2}",
+      "%rule text s [W<K1>]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $d:t $h:W<K1>",
+      "%conditions ¬$d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Return through unit head K2",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"b\" → {K1,K2}",
+      "%rule text s [W<K2>]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $d:t $h:W<K1>",
+      "%conditions ¬$d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ambiguous"
+      }
+    ]
   }
 ]

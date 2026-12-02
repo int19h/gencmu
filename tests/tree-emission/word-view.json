@@ -1,0 +1,110 @@
+[
+  {
+    "id": "V1",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^k \" \"",
+      "%rule k \"a\" → {K, value: \"v\", image: \"a\"}",
+      "%rule text $x:W<K>",
+      "%conditions $x ≅ #·W<K>"
+    ],
+    "input": "a ",
+    "result": "ok"
+  },
+  {
+    "id": "V2",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"3\" → {TI,value:\"to\"} | \"t\" → {TI,value:\"to\"}",
+      "%rule text $a:W<TI> $b:W<TI>",
+      "%conditions $a ≅ $b"
+    ],
+    "input": "3t",
+    "result": "ok"
+  },
+  {
+    "id": "V3",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"3\" → {TI,value:\"to\"} | \"t\" → {TI,value:\"to\"}",
+      "%rule head [+W<TI>]",
+      "%rule text $a:head $b:head",
+      "%conditions $a ≅ $b"
+    ],
+    "input": "3",
+    "result": "rejected"
+  },
+  {
+    "id": "V4",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^k \" \"",
+      "%rule k \"a\" → {K, value: \"v\", image: \"a\"}",
+      "%rule text $a:W<K>",
+      "%conditions $a.span.parse(\"a\"), ¬$a.span.parse(\"a\" \" \")"
+    ],
+    "input": "a ",
+    "result": "ok"
+  },
+  {
+    "id": "C8",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\",image:\"a\"}",
+      "%rule text leading W<K> erasure",
+      "%rule leading \" \"",
+      "%rule erasure raw \"r\"",
+      "%rule raw \"!\"",
+      "%erased"
+    ],
+    "input": " a!r",
+    "result": "ok"
+  },
+  {
+    "id": "Tie",
+    "lines": [
+      "%unit W = i",
+      "%unit V = i",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule text W<K> | V<K>"
+    ],
+    "input": "a",
+    "result": "ambiguous"
+  },
+  {
+    "id": "Lexical diagnostics",
+    "lines": [
+      "%unit W = i",
+      "%rule i bad | good",
+      "%rule bad \"a\" → {K}",
+      "%error \"bad word\"",
+      "%rule good \"a\" → {K,Good}",
+      "%warning \"selected word\"",
+      "%rule text W<K>"
+    ],
+    "input": "a",
+    "result": "ok"
+  },
+  {
+    "id": "Counted lexical error",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%error \"bad word\"",
+      "%rule text W<K>"
+    ],
+    "input": "a",
+    "result": "rejected"
+  },
+  {
+    "id": "V3 omitted control",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"3\" → {TI,value:\"to\"} | \"t\" → {TI,value:\"to\"}",
+      "%rule head [+W<TI>]",
+      "%rule text $a:head $b:head"
+    ],
+    "input": "3",
+    "result": "ambiguous"
+  }
+]
