@@ -386,18 +386,29 @@
     ]
   },
   {
-    "id": "own-positive",
+    "id": "F12",
     "lines": [
-      "%rule text need \"c\" | need \"x\"",
-      "%rule need \"b\" \"e\" | \"b\"",
+      "%rule text need \"x\"",
+      "%rule need \"b\" \"c\" | \"b\"",
       "%diagnose wrong",
       "%rule wrong \"b\" \"!\"",
-      "%error \"unexpected b\""
+      "%error \"needed c\""
     ],
     "input": "b!",
     "ok": false,
-    "diagnostics": [],
-    "trials": []
+    "diagnostics": [
+      [
+        "wrong",
+        0,
+        2
+      ]
+    ],
+    "trials": [
+      "wrong"
+    ],
+    "messages": [
+      "needed c"
+    ]
   },
   {
     "id": "fallback",
