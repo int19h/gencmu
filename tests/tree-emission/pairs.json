@@ -19057,5 +19057,444 @@
         }
       }
     ]
+  },
+  {
+    "id": "pattern-step-recognition",
+    "description": "A path step reads the ancestor context of each occurrence in the proof.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Tree patterns"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "4.1 Shared candidate observations"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $x:route",
+        "%conditions $x ≅ #(⋮ (foo↘bar))",
+        "%rule route foo \"x\" | other \"y\"",
+        "%rule foo bar",
+        "%rule other bar",
+        "%rule bar \"a\""
+      ],
+      "input": "ax",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $BAD [1]",
+        "%rule text $x:foo | \"b\"",
+        "%conditions $x ≅ #($BAD↘bar)",
+        "%rule route foo \"x\" | other \"y\"",
+        "%rule foo bar",
+        "%rule other bar",
+        "%rule bar \"a\""
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "recognition",
+        "cause": "The left endpoint needs a pattern.",
+        "at": {
+          "line": 5,
+          "column": 20
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ay",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo bar",
+          "%rule other separate",
+          "%rule separate \"a\"",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo bar",
+          "%rule other separate",
+          "%rule separate \"a\"",
+          "%rule bar \"a\""
+        ],
+        "input": "ay",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text foo \"x\" | other \"y\"",
+          "%rule foo $x:bar",
+          "%conditions $x ≅ #(foo↘bar)",
+          "%rule other $x:bar",
+          "%conditions $x ≅ #(foo↘bar)",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text foo \"x\" | other \"y\"",
+          "%rule foo $x:bar",
+          "%conditions $x ≅ #(foo↘bar)",
+          "%rule other $x:bar",
+          "%conditions $x ≅ #(foo↘bar)",
+          "%rule bar \"a\""
+        ],
+        "input": "ay",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo wrapped",
+          "%rule wrapped bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo wrapped",
+          "%rule wrapped bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ay",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘⋮bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo wrapped",
+          "%rule wrapped bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:foo",
+          "%conditions $x ≅ #foo⁅ (foo↘bar) ⁆",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:foo",
+          "%conditions $x ≅ #foo⁅ (foo↘\"a\") ⁆",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo | other",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘bar))",
+          "%rule route other | foo",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text leaf",
+          "%rule leaf $x:s",
+          "%conditions $x ≅ #(⋮ (s↘s))",
+          "%rule s \"a\" | s"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"a\"",
+          "%conditions $.parse(leaf)",
+          "%rule leaf $x:s",
+          "%conditions $x ≅ #(⋮ (s↘s))",
+          "%rule s \"a\" | s"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:top",
+          "%conditions $x ≅ #(⋮ ((top↘foo⁅ (foo↘bar) tail ⁆)↘bar))",
+          "%rule top foo",
+          "%rule foo bar [tail]",
+          "%rule bar \"a\"",
+          "%rule tail \"t\""
+        ],
+        "input": "at",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:top",
+          "%conditions $x ≅ #(⋮ ((top↘foo⁅ (foo↘bar) tail ⁆)↘bar))",
+          "%rule top foo",
+          "%rule foo bar [tail]",
+          "%rule bar \"a\"",
+          "%rule tail \"t\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:foo",
+          "%conditions $x ≅ #(⋮ (foo⁅ bar tail ⁆↘bar))",
+          "%rule foo bar junk | other tail",
+          "%rule bar \"a\"",
+          "%rule other \"a\"",
+          "%rule junk \"b\"",
+          "%rule tail \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $BAD [1]",
+          "%rule text $x:foo | \"b\"",
+          "%conditions $x ≅ #($BAD↘bar)",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘⋮bar)), $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘⋮bar)), $x ≅ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo wrapped",
+          "%rule wrapped bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions $x ≅ #(⋮ (foo↘⋮bar)), $x ≇ #(⋮ (foo↘bar))",
+          "%rule route foo \"x\" | other \"y\"",
+          "%rule foo wrapped",
+          "%rule wrapped bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution fewest #(foo↘bar)",
+          "%rule text foo | other",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "ambiguous"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution fewest #(⋮ (foo↘bar))",
+          "%rule text foo | other",
+          "%rule foo bar",
+          "%rule other bar",
+          "%rule bar \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
   }
 ]

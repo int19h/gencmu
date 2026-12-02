@@ -374,6 +374,8 @@ export declare class Profiles {
     /** @type {WeakMap<object,number>} */ tagIds: WeakMap<object, number>;
     nextTag: number;
     valueTests: boolean[];
+    /** @internal */ structuralTests: boolean[];
+    /** @internal @type {import("./earley.js").ParseContext|null} */ context: import("./earley.js").ParseContext | null;
     /** @type {Map<string,string>|null} */ spanValues: Map<string, string> | null;
     /** @type {Map<string,number>} */ tagKeys: Map<string, number>;
     /** @type {Profile} */
