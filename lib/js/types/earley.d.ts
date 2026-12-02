@@ -346,6 +346,8 @@ declare class Pending {
     key: string;
     unseen: boolean;
     errorFree: boolean;
+    /** @type {((error: GencmuError) => void) | null} */
+    failedRequest: ((error: GencmuError) => void) | null;
     /** The count of aligned queries when the query halted (engine §4.3). */
     asked: number;
     /** @type {import("./types.js").AlignedSpan|null} */
@@ -387,7 +389,7 @@ export type Run = {
      * goes
      * on, with the answer of the nested parse it halted for, if it did
      */
-    resume: (answer?: boolean | TagSet) => Chart | Pending;
+    resume: (answer?: boolean | TagSet | GencmuError) => Chart | Pending;
     query: Pending | null;
     /**
      * the bounds of the context's input before
@@ -407,7 +409,7 @@ export type Run = {
  * nested parse, which it returns.
  * @typedef {object} Run
  * @property {ParseContext} context
- * @property {(answer?: boolean | TagSet) => Chart | Pending} resume goes
+ * @property {(answer?: boolean | TagSet | GencmuError) => Chart | Pending} resume goes
  *   on, with the answer of the nested parse it halted for, if it did
  * @property {Pending | null} query
  * @property {number} outerStart the bounds of the context's input before
@@ -587,8 +589,7 @@ export type EntrySupport50 = {
     next: number;
     position: number;
     run: EntryRun50;
-    root: boolean;
-    accepts: (record: EntryBoundary50, end: number) => boolean | string;
+    accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string;
 };
 declare class EntryRun50 {
     context: ParseContext;
@@ -596,6 +597,7 @@ declare class EntryRun50 {
     predicted: (item: Item) => Item[];
     root: (item: Item) => boolean;
     end: () => number;
+    closedRoot: (at: number, complete: boolean) => boolean;
     /** @type {Map<Item, Map<Item, Set<Item>>>} */
     receipts: Map<Item, Map<Item, Set<Item>>>;
     /** @type {Map<Item, Set<Item>>} */
@@ -604,6 +606,8 @@ declare class EntryRun50 {
     marked: WeakSet<any>;
     /** @type {Map<Item, Set<GencmuError>>} */
     seeds: Map<Item, Set<GencmuError>>;
+    /** @type {WeakSet<Item>} A query fails at its dot, between symbols. */
+    querySteps: WeakSet<Item>;
     settled: boolean;
     work: number;
     edges: number;
@@ -613,8 +617,8 @@ declare class EntryRun50 {
         record: EntryBoundary50;
         end: number;
     }[]>;
-    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(item: Item) => Item[]} predicted */
-    constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, predicted: (item: Item) => Item[]);
+    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
     /** @param {Item} item @param {GencmuError} error */
     request(item: Item, error: GencmuError): void;
     /** @param {Item} waiter @param {Item} child */

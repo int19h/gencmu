@@ -15376,6 +15376,8 @@
       this.key = key;
       this.unseen = unseen;
       this.errorFree = false;
+      /** @type {((error: GencmuError) => void) | null} */
+      this.failedRequest = null;
       /** The count of aligned queries when the query halted (engine §4.3). */
       this.asked = 0;
       /** @type {import("./types.js").AlignedSpan|null} */
@@ -15524,7 +15526,7 @@
    * nested parse, which it returns.
    * @typedef {object} Run
    * @property {ParseContext} context
-   * @property {(answer?: boolean | TagSet) => Chart | Pending} resume goes
+   * @property {(answer?: boolean | TagSet | GencmuError) => Chart | Pending} resume goes
    *   on, with the answer of the nested parse it halted for, if it did
    * @property {Pending | null} query
    * @property {number} outerStart the bounds of the context's input before
@@ -15565,6 +15567,15 @@
     return value;
   }
 
+  // A query failure keeps its own view, bounds and active query chain. Two
+  // predicates can then test the same failure against different callers.
+  /** @param {Pending} query */
+  function failedQueryKey(query) {
+    const context = query.context;
+    return JSON.stringify([query.key, query.start, query.end, context.inputStart, context.inputEnd,
+      context.mode, [...context.inProgress]]);
+  }
+
   /**
    * Runs a recognition and the nested parses it needs, each on a stack of
    * runs, not of calls. A run that halts for a nested parse waits below the
@@ -15579,22 +15590,53 @@
   function drive(root) {
     /** @type {Run[]} */
     const runs = [root];
-    /** @type {boolean | TagSet | undefined} */
+    /** @type {WeakMap<ParseContext,Map<string,GencmuError>>} */
+    const failures = new WeakMap();
+    /** @type {boolean | TagSet | GencmuError | undefined} */
     let answer;
     try {
       for (;;) {
         const run = runs[runs.length - 1];
-        const chart = run.resume(answer);
-        answer = undefined;
-        if (chart instanceof Pending) {
-          runs.push(startQuery(chart));
-          continue;
+        try {
+          const chart = run.resume(answer);
+          answer = undefined;
+          if (chart instanceof Pending) {
+            const known = failures.get(chart.context);
+            if (known && chart.failedRequest) answer = known.get(failedQueryKey(chart));
+            if (!answer) runs.push(startQuery(chart));
+            continue;
+          }
+          run.entries50?.settle(true);
+          runs.pop();
+          endRun(run);
+          if (run.query !== null) {
+            answer = settle(run.query, chart);
+            // Only this query limit settled these seeds. An extension needs
+            // its own chart. The exact answer already has its normal memo.
+            if (run.entries50) discardSuffixRun(run.query);
+          }
+          if (runs.length === 0) return chart;
+        } catch (error) {
+          const query = run.query;
+          if (!(error instanceof GencmuError) || !query?.failedRequest) throw error;
+          // A witness settles its own boundary. Its fault returns to the
+          // predicate at the requester's position, even for a negative test.
+          if (runs[runs.length - 1] === run) {
+            try {
+              run.entries50?.settle(false);
+            } catch (prior) {
+              if (!(prior instanceof GencmuError)) throw prior;
+              error = prior;
+            }
+            runs.pop();
+            endRun(run);
+          }
+          discardSuffixRun(query);
+          answer = /** @type {GencmuError} */ (error);
+          let known = failures.get(query.context);
+          if (!known) failures.set(query.context, known = new Map());
+          known.set(failedQueryKey(query), answer);
         }
-        run.entries50?.settle(true);
-        runs.pop();
-        endRun(run);
-        if (run.query !== null) answer = settle(run.query, chart);
-        if (runs.length === 0) return chart;
       }
     } catch (error) {
       if (error instanceof GencmuError) {
@@ -15826,6 +15868,9 @@
     const suffix = query && isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     const contains = /** @type {string | undefined} */ (query?.kind) === "part" || /** @type {string | undefined} */ (query?.kind) === "part-tags";
     const scanning = suffix || contains;
+    const prefixQuery = contains || query?.kind === "prefix" || /** @type {string|undefined} */ (query?.kind) === "prefix-tags";
+    /** @param {number} at @param {boolean} complete */
+    const closedRoot = (at, complete) => at === end || complete && prefixQuery;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
     context.inputStart = continuation ? outerStart : start;
@@ -15918,14 +15963,31 @@
     };
     /** @param {Item} item @returns {Item[]} */
     const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? [];
-    /** @param {Item} item @param {GencmuError} error */
-    const entryAt = (item, error) => {
-      if (!entries50) run.entries50 = entries50 = new EntryRun50(context, callers, rootRequest, () => end, waiter => {
+    /** @param {Item} item @param {GencmuError} error @param {boolean} [queryStep] */
+    const entryAt = (item, error, queryStep = false) => {
+      if (!entries50) run.entries50 = entries50 = new EntryRun50(context, callers, rootRequest, () => end, closedRoot, waiter => {
         const set = setAt(waiter.end);
         const key = waitingKey(waiter);
         return set.items.filter(item => item.dot === 0 && item.origin === waiter.end && completionKey(item.production) === key);
       });
+      if (queryStep) entries50.querySteps.add(item);
       entries50.request(item, error);
+    };
+
+    // Save the actual step that suspended. A failed predicate cannot add an
+    // item to the chart or advance its requester through the witness input.
+    /** @param {Production} production @param {number} dot @param {number} origin @param {number} at @param {Captured} slots @param {Item|null} previous @param {Item|null} child @param {StepScope} scope */
+    const saveQueryRequest = (production, dot, origin, at, slots, previous, child, scope) => {
+      if (!context.boundaries || !/** @type {any} */ (lowered).failures50) return;
+      const request = /** @type {Pending} */ (halting);
+      request.failedRequest = error => {
+        const prefix = boundaryStep(context, production, dot, origin, at, previous, child, scope.obligations ?? [], () => {}, true);
+        if (!prefix) return;
+        const item = new Item(production, dot, origin, slots, previous, child);
+        item.end = at;
+        item.boundary = prefix.record;
+        entryAt(item, error, true);
+      };
     };
 
     // The reconstruction mode of engine §7.4, or the old contract's
@@ -15968,7 +16030,11 @@
       // obligations").
       const entry = own && ENTRY_FAULTS50.has(own) ? own : null;
       const marked = entry || entries50 && (entries50.marked.has(previous) || entries50.marked.has(child));
-      const faults50 = pendingFaults50(previous, child, entry ? null : own, boundary, root,
+      const witness = query && context.boundaries && /** @type {any} */ (lowered).failures50
+        ? dot === production.rhs.length && production.lhs === rule && (scanning || origin === start) &&
+          closedRoot(set.position, true) && context.boundaries.accepts(boundary)
+        : root;
+      const faults50 = pendingFaults50(previous, child, entry ? null : own, boundary, !!witness,
         !!own && production.helper && own === /** @type {any} */ (production).emptyError50 && production.elided !== null);
       const projected = structuralStep(context, production, dot, previous, child, set.position);
       if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
@@ -16231,7 +16297,10 @@
             return pause(() => predictFrom(set, production, strict, next, step, PART_CONDITIONS, null));
           }
         }
-        if (predictFrom(set, production, strict, next, step, PART_CONDITIONS, null) === HALT) return HALT;
+        if (predictFrom(set, production, strict, next, step, PART_CONDITIONS, null) === HALT) {
+          saveQueryRequest(production, 0, set.position, set.position, null, null, null, step);
+          return HALT;
+        }
       }
       if (predictSkipped && predictBefore === undefined) set.skipped.push(predictName);
     };
@@ -16338,7 +16407,9 @@
           return pause(() => advanceFrom(item, to, slots, step, PART_CONDITIONS, null));
         }
       }
-      return advanceFrom(item, to, slots, step, PART_CONDITIONS, null);
+      const advanced = advanceFrom(item, to, slots, step, PART_CONDITIONS, null);
+      if (advanced === HALT) saveQueryRequest(production, item.dot + 1, item.origin, to, slots, item, child, step);
+      return advanced;
     };
 
     // An advance from one of its parts on, as predictFrom.
@@ -16463,10 +16534,19 @@
           if (halted !== null) {
             // The part of the step that halted goes on with the answer. Then
             // the step goes on after it, as the loop below would have.
-            const frames = halted.frames;
+            const request = halted;
             halted = null;
-            const value = proceed(frames, answer);
-            if (value === HALT) break pausing;
+            let value;
+            if (answer instanceof GencmuError) {
+              if (!request.failedRequest) throw answer;
+              request.failedRequest(answer);
+            } else {
+              value = proceed(request.frames, answer);
+              if (value === HALT) {
+                /** @type {Pending} */ (halting).failedRequest = request.failedRequest;
+                break pausing;
+              }
+            }
             const current = /** @type {Item} */ (entry);
             if (kind === PREDICT) predictIndex++;
             else if (kind === EMPTIES) {
@@ -18048,7 +18128,7 @@
 
   /** @typedef {import("./boundary.js").BoundaryRecord} EntryBoundary50 */
   /** @typedef {{item: Item, record: EntryBoundary50, position: number, next: number, virtual: boolean, blocked: boolean}} EntryPath50 */
-  /** @typedef {{record: EntryBoundary50, production: Production, next: number, position: number, run: EntryRun50, root: boolean, accepts: (record: EntryBoundary50, end: number) => boolean | string}} EntrySupport50 */
+  /** @typedef {{record: EntryBoundary50, production: Production, next: number, position: number, run: EntryRun50, accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string}} EntrySupport50 */
 
   const ENTRY_DROPS = 0;
   const ENTRY_HOLDS = 1;
@@ -18096,13 +18176,14 @@
   // drops the result. A receipt belongs to one waiting edge and one actual
   // child. Its outputs are the chart items that this particular join added.
   class EntryRun50 {
-    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(item: Item) => Item[]} predicted */
-    constructor(context, callers, root, end, predicted) {
+    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context, callers, root, end, closedRoot, predicted) {
       this.context = context;
       this.callers = callers;
       this.predicted = predicted;
       this.root = root;
       this.end = end;
+      this.closedRoot = closedRoot;
       /** @type {Map<Item, Map<Item, Set<Item>>>} */
       this.receipts = new Map();
       /** @type {Map<Item, Set<Item>>} */
@@ -18111,6 +18192,8 @@
       this.marked = new WeakSet();
       /** @type {Map<Item, Set<GencmuError>>} */
       this.seeds = new Map();
+      /** @type {WeakSet<Item>} A query fails at its dot, between symbols. */
+      this.querySteps = new WeakSet();
       this.settled = false;
       this.work = 0;
       this.edges = 0;
@@ -18259,7 +18342,7 @@
         for (const results of actual.values()) for (const item of results) real(item);
       } else {
         if (!exhausted) return "ordinary recognition stopped before the request settled";
-        queue({ item: seed, record: seed.boundary, position: seed.end, next: seed.dot + 1, virtual: true, blocked: false });
+        queue({ item: seed, record: seed.boundary, position: seed.end, next: this.querySteps.has(seed) ? seed.dot : seed.dot + 1, virtual: true, blocked: false });
       }
       let uncertain = false;
       let reason = "";
@@ -18296,13 +18379,13 @@
           continue;
         }
         /** @param {EntryBoundary50} prefix @param {number} at */
-        const outward = (prefix, at) => {
-          if (root && !(prefix.start | prefix.end)) return true;
+        const outward = (prefix, at, complete = next >= item.production.rhs.length) => {
+          if (root && (!(prefix.start | prefix.end) || this.closedRoot(at, complete) && machine.accepts(prefix))) return true;
           for (const waiter of stuck) {
             const combined = machine.advance(waiter.boundary, prefix, () => {});
             if (!combined) continue;
             queue({ item: waiter, record: combined, position: at, next: waiter.dot + 1, virtual: true,
-              blocked: blocked || next < item.production.rhs.length });
+              blocked: blocked || !complete });
           }
           return false;
         };
@@ -18319,15 +18402,15 @@
         } else if (extensions) {
           for (const extension of extensions) {
             const remaining = extension.boundary;
-            if (!(remaining.start | remaining.end) && outward(remaining, extension.end)) return true;
-            if (root && extension.complete && extension.end === this.end() && machine.accepts(remaining)) return true;
+            if (!(remaining.start | remaining.end) && outward(remaining, extension.end, extension.complete)) return true;
+            if (root && extension.complete && this.closedRoot(extension.end, true) && machine.accepts(remaining)) return true;
           }
         } else {
-          if (blocked || record.empty || record.start || item.production.lexicalFrame) {
+          if (blocked || next < item.production.rhs.length && (record.empty || record.start || item.production.lexicalFrame)) {
             reason = blocked ? "a callee reads on after the failed operation" : "the caller has an unresolved boundary or frame";
             continue;
           }
-          const outcome = inquireEntry50({ run: this, production: item.production, record, position, next, root, accepts: outward });
+          const outcome = inquireEntry50({ run: this, production: item.production, record, position, next, accepts: outward });
           if (outcome === ENTRY_HOLDS) return true;
           if (typeof outcome === "string") reason = outcome;
         }
@@ -18363,21 +18446,13 @@
     const frontier = [{ record: support.record, next: support.next, position: support.position }];
     while (frontier.length) {
       const state = /** @type {{record: import("./boundary.js").BoundaryRecord, next: number, position: number}} */ (frontier.pop());
-      if (state.position === end) {
-        if (machine.accepts(state.record)) {
-          const closed = machine.intern(state.record.empty, state.record.start, state.record.first, 0n, state.record.last);
-          const accepted = support.accepts(closed, state.position);
-          if (accepted === true) return ENTRY_HOLDS;
-          if (typeof accepted === "string") return accepted;
-        }
+      // An exhausted production returns the same gaps and obligations to
+      // each saved waiter. Only the root owns the edge of this window.
+      if (state.next >= rhs.length || state.position === end) {
+        const accepted = support.accepts(state.record, state.position, state.next >= rhs.length);
+        if (accepted === true) return ENTRY_HOLDS;
+        if (typeof accepted === "string") return accepted;
         continue;
-      }
-      // The root of the run ends before its window does: no proof. Past the
-      // end of another caller, the obligations go to its callers, which the
-      // inquiry does not follow.
-      if (state.next === rhs.length) {
-        if (support.root) continue;
-        return "the obligations pass to the callers of the caller";
       }
       const symbol = rhs[state.next];
       if (support.production.conditionsAt[state.next + 1]?.length) return "the continuation needs a condition on the advanced item";
@@ -18389,7 +18464,7 @@
         if (!advanced) continue;
         if (!candidate.record.empty) {
           if (advanced.start || advanced.end) return "the continuation leaves another neighbour obligation open";
-          const accepted = support.accepts(advanced, candidate.end);
+          const accepted = support.accepts(advanced, candidate.end, state.next + 1 === rhs.length);
           if (accepted === true) return ENTRY_HOLDS;
           if (typeof accepted === "string") return accepted;
           continue;
@@ -19242,6 +19317,16 @@
   const NO_SUFFIX_SCANS = [];
   /** @type {WeakMap<Pending,SuffixState>} */
   const suffixRequests = new WeakMap();
+
+  /** @param {Pending} query */
+  function discardSuffixRun(query) {
+    const suffix = suffixRequests.get(query);
+    if (!suffix) return;
+    suffix.run = null;
+    suffix.extend = null;
+    suffix.answers.clear();
+    suffixTags(suffix).clear();
+  }
   /** @type {WeakMap<LoweredGrammar,Map<string,boolean>>} */
   const suffixDependencies = new WeakMap();
 
@@ -19596,8 +19681,8 @@
     };
     return yes === HALT ? pause(withYes) : withYes(yes);
   }
-  /** @param {any} context @param {any} production @param {number} dot @param {number} origin @param {number} end @param {any} previous @param {any} child @param {any[]} obligations @param {(literal:any,at:number,annotation:import("./boundary-annotations.js").BoundarySource|undefined)=>void} fail */
-  function boundaryStep(context,production,dot,origin,end,previous,child,obligations,fail) {
+  /** @param {any} context @param {any} production @param {number} dot @param {number} origin @param {number} end @param {any} previous @param {any} child @param {any[]} obligations @param {(literal:any,at:number,annotation:import("./boundary-annotations.js").BoundarySource|undefined)=>void} fail @param {boolean} [failedQuery] */
+  function boundaryStep(context,production,dot,origin,end,previous,child,obligations,fail,failedQuery = false) {
     const machine = context.boundaries;
     if (!machine) return null;
     let record = previous?.boundary ?? machine.empty;
@@ -19621,7 +19706,7 @@
       for (const {atom,literal,site} of obligations) if (atom.receiver.capture !== "" && literal.direction === "f") annotations.add("end",literal.bit,site);
     }
     if (dot === production.rhs.length) {
-      const completed = machine.complete(record,production.helper ? null : production.lhs,ownBack,ownForward,(/** @type {any} */ literal) => {
+      const completed = machine.complete(record,production.helper || failedQuery ? null : production.lhs,ownBack,ownForward,(/** @type {any} */ literal) => {
         const edge = literal.direction === "f" ? "start" : "end";
         fail(literal,edge === "start" ? origin : end,annotations[edge].get(literal.bit));
       });
