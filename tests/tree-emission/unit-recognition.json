@@ -1,5 +1,89 @@
 [
   {
+    "id": "C1-token-receiver",
+    "lines": [
+      "%rule text site | \"q\"",
+      "%rule site $x:\"a\" $y:\"b\"",
+      "%conditions $x.caller-takes($y)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "line": 6,
+        "column": 15,
+        "message": "caller-takes needs a completed rule call"
+      },
+      {
+        "input": "q",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "waiting-span-receiver",
+    "lines": [
+      "%rule text site | \"q\"",
+      "%rule site $x:\"a\"",
+      "%conditions $x.span.waiting-for(text, site)"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "grammar",
+        "line": 6,
+        "column": 20,
+        "message": "waiting-for needs an ordinary occurrence"
+      },
+      {
+        "input": "q",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "P4-string-receiver",
+    "lines": [
+      "%rule text \"p\" site | \"q\"",
+      "%rule site \"a\"",
+      "%conditions \"s\".live-prefix(text)"
+    ],
+    "runs": [
+      {
+        "input": "pa",
+        "result": "grammar",
+        "line": 6,
+        "column": 16,
+        "message": "live-prefix needs an ordinary occurrence"
+      },
+      {
+        "input": "q",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "P5",
+    "lines": [
+      "%rule text site | \"q\"",
+      "%rule site $x:\"a\" $y:\"b\"",
+      "%conditions $x.live-prefix(text, $y)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "line": 6,
+        "column": 34,
+        "message": "invalid live-prefix endpoint"
+      },
+      {
+        "input": "q",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
     "id": "C15-form-completion",
     "lines": [
       "%rule u \"a\" | \"b\"",
