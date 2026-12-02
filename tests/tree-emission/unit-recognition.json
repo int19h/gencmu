@@ -1,5 +1,55 @@
 [
   {
+    "id": "C15-form-completion",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule seq(@Policy) $v:u {$e:u}",
+      "%conditions @Policy = \"form\" ∨ $e.all($x ↦ $x ≅ $v)",
+      "%rule text seq(\"form\")"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      },
+      {
+        "input": "abb",
+        "result": "accepted"
+      },
+      {
+        "input": "aab",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "C15-strict-completion",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule seq(@Policy) $v:u {$e:u}",
+      "%conditions @Policy = \"form\" ∨ $e.all($x ↦ $x ≅ $v)",
+      "%rule text seq(\"strict\")"
+    ],
+    "runs": [
+      {
+        "input": "aa",
+        "result": "accepted"
+      },
+      {
+        "input": "ab",
+        "result": "rejected"
+      },
+      {
+        "input": "abb",
+        "result": "rejected"
+      },
+      {
+        "input": "aab",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
     "id": "C12",
     "lines": [
       "%rule u \"a\" | \"b\"",

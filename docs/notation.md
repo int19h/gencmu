@@ -744,6 +744,9 @@ A function takes one argument. Write an explicit binder as `$row ↦ $row'prefix
 
 A map evaluates each reached item in order. A list predicate can stop at the first deciding item. A later predicate cannot hide an error from an earlier map. For an empty list, `.all` gives true and `.any` gives false.
 
+A string policy can waive a test on every item of a required repetition. For example, `@Policy = "form" ∨ $e.all($x ↦ $x ≅ $v)` accepts any item under `"form"`. Otherwise each item must equal the earlier capture `$v` before the next item can advance.
+
+
 `.join()` concatenates strings. `.join(separator)` puts the separator between successive items. An empty list gives the empty string. `.union` combines a list of key sets and gives `{}` for an empty list.
 
 `.split(delimiter)` reads left to right and keeps the nonempty pieces between exact, nonoverlapping matches. A split with an empty delimiter is a grammar error at the split, where a parse reaches it. The same rule covers literal, named and computed delimiters.
