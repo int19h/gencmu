@@ -1008,6 +1008,10 @@ The request carries the names of the last read for late reads of the producer ba
 
 Keep a failed producer on the caller that entered it. If that caller reaches the stage failure frontier, progress inside the producer can contribute a site for diagnosis.
 
+A retained damage role can name a written ordinary arm and its strict call. The replay enters that arm on the selected owner and at the saved call position. It passes only the designated feature gate. It rebuilds the ordinary captures and bag before it resumes the selected outer request.
+
+A private return drops a fault that only that entry reaches. A demanded trial keeps its own error. A return that covers the episode keeps the original warning. Otherwise the eligible trial can supply the warning's reason and span. The trial runs with the warning enabled or disabled.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.

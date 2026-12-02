@@ -305,6 +305,9 @@ export const fixtureShapes = {
     id: nonempty, lines: caseList(string), input: string, ok: boolean, trials: strings,
     diagnostics: list({tuple: [nonempty, natural, natural]}),
   }, {messages: strings})), scalarStrings: true },
+  "tree-emission/retained-returns.json": { shape: caseList(object({
+    id: nonempty, lines: caseList(string), arm: natural, input: nonempty, trials: strings, warning: nonempty,
+  })), scalarStrings: true },
   "tree-emission/retained-openings.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), roles: list(object({owner: nonempty, position: natural, bearer: nonempty, strict: nonempty})),
     runs: caseList(object({input: string, targets: strings})),
