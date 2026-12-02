@@ -15932,7 +15932,7 @@
     run(privateArm = null) {
       for (const rule of this.grammar.rules.values()) {
         // Only gates drop an alternative; a warning keeps it (engine §3.1).
-        const enabled = rule.alternatives.filter((alternative) => alternative === privateArm || alternative.gates.every(
+        const enabled = rule.alternatives.filter((alternative) => alternative.gates.every(
           (gate) => this.features.has(gate.feature) !== gate.negated));
         // A chain is the only alternative of its rule that the gates leave
         // (engine §3.3); a %extend-rule can add another.
@@ -15941,6 +15941,9 @@
           throw loweringError(chain.at, `${rule.name} is a chain, which is the whole of its rule, but another alternative stands beside it`);
         }
         for (const alternative of enabled) this.lowerAlternative(rule, alternative);
+        if (privateArm && rule.alternatives.includes(privateArm) && !enabled.includes(privateArm)) {
+          this.lowerAlternative(rule, privateArm);
+        }
       }
       const terminals = new Set();
       /** @type {any[]} */
@@ -18212,7 +18215,7 @@
    * Enter the designated written alternative in a private context.
    * @internal
    * @param {ParseContext} context @param {string} rule @param {number} start
-   * @param {number} end @param {any} frame @param {Production[]} entry @param {{position:number,at:number}} call
+   * @param {number} end @param {any} frame @param {Production[]} entry @param {{path:number[],target:string,at:number}} call
    */
   function recognizePrivate50(context, rule, start, end, frame, entry, call) {
     return drive(startRun(context, rule, start, end, null, null, {frame,entry,call}));
@@ -18552,7 +18555,7 @@
    * @param {number} end
    * @param {Pending | null} query the nested parse it answers, if any
    * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
-   * @param {{frame: any, transfer?: {waiter:Item, child:Item}, entry?: Production[], call?:{position:number,at:number}, collect?:boolean } | null} [trial] the entry of a demanded diagnostic target
+   * @param {{frame: any, transfer?: {waiter:Item, child:Item}, entry?: Production[], call?:{path:number[],target:string,at:number}, collect?:boolean } | null} [trial] the entry of a demanded diagnostic target
    * @param {boolean} [unitRun]
    * @param {any} [probe]
    * @returns {Run}
@@ -18617,13 +18620,13 @@
     }
     /** @type {Map<string,Production>} */
     const variants = new Map();
-    /** @param {Production} production @param {number|boolean} requested @param {bigint} left @param {any} request @returns {Production} */
-    const variant = (production, requested, left, request) => {
-      if (!context.closes && !context.trees && !left && !request) return production;
-      const key = `${production.id}/${production.lexicalFrame?.id ?? -1}/${requested}/${left}/${request?.id ?? 0}`;
+    /** @param {Production} production @param {number|boolean} requested @param {bigint} left @param {any} request @param {number} privatePath @returns {Production} */
+    const variant = (production, requested, left, request, privatePath) => {
+      if (!context.closes && !context.trees && !left && !request && privatePath < 0) return production;
+      const key = `${production.id}/${production.lexicalFrame?.id ?? -1}/${requested}/${left}/${request?.id ?? 0}/${privatePath}`;
       let found = variants.get(key);
       if (found) return found;
-      found = {...production, unitLeft:left, request, baseProduction:production.baseProduction ?? production,
+      found = {...production, unitLeft:left, request, privatePath, baseProduction:production.baseProduction ?? production,
         closeRequested:!!(Number(requested)&1),
         treeRequested:!!(Number(requested)&2),
         walksTrees:!!context.trees && (!!(Number(requested)&2) && !production.erased || production.treeRoot && localTreeDemand(production).whole),
@@ -18669,14 +18672,22 @@
     const leftKey = left => left ? "/left" + left : "";
     /** @param {any} request */
     const slotKey = request => request ? "/slot" + request.id : "";
+    /** @param {number | undefined} depth */
+    const privateKey = depth => depth === undefined || depth < 0 ? "" : "/private" + depth;
+    /** @param {Item | null} waiter */
+    const privateChild = waiter => {
+      const depth = waiter?.production.privatePath ?? -1;
+      const path = trial?.call?.path;
+      return path && depth >= 0 && depth + 1 < path.length && path[depth] === waiter?.dot ? depth + 1 : -1;
+    };
     /** @param {Item} item */
     const waitingKey = item => {
       const name = item.production.rhs[item.dot].name;
       const frame = lexical?.entry(item,name);
-      return demandKey(name,frame,requestChild(item))+leftKey(sensitive?.has(name) ? entryLeft(item) : undefined) + slotKey(lookup(item));
+      return demandKey(name,frame,requestChild(item))+leftKey(sensitive?.has(name) ? entryLeft(item) : undefined) + slotKey(lookup(item)) + privateKey(privateChild(item));
     };
     /** @param {Production} production */
-    const completionKey = production => demandKey(production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0))+leftKey(production.unitLeft) + slotKey(production.request);
+    const completionKey = production => demandKey(production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0))+leftKey(production.unitLeft) + slotKey(production.request) + privateKey(production.privatePath);
 
     /** @type {EntryRun50 | null} */
     let entries50 = null;
@@ -18832,6 +18843,7 @@
       // Two prefixes whose children give different stored values stay apart.
       if (production.unitLeft) key += leftKey(production.unitLeft);
       if (production.request) key += slotKey(production.request);
+      key += privateKey(production.privatePath);
       if (unitLast) key += `/unit-last${unitLast}`;
       if (status50) key += `/v${status50}`;
       if (tree) key += `/t${tree.treePrefix}/${tree.treeIdentity}`;
@@ -19006,6 +19018,7 @@
     let predictSet = /** @type {any} */ (null);
     let predictName = "";
     let predictPrivate = false;
+    let predictPath = -1;
     let predictLeft=0n;
     /** @type {any} */
     let predictRequest;
@@ -19022,7 +19035,8 @@
     /** @type {(set: ChartSet, name: string, strict?: boolean, frame?: any, requested?: number|boolean, left?: bigint, waiter?:Item | null) => boolean} */
     const beginPredict = (set, name, strict = false, frame = null, requested = 0, left=0n, waiter=null) => {
       const request = lookup(waiter);
-      const key = demandKey(name,frame,requested)+leftKey(left)+slotKey(request);
+      const path = privateChild(waiter);
+      const key = demandKey(name,frame,requested)+leftKey(left)+slotKey(request)+privateKey(path);
       // A rule's productions are the same at every prediction in one set:
       // predicting them again would only rebuild items that already exist. A
       // strict prediction (engine §7.4) leaves some out, so an ordinary one
@@ -19034,6 +19048,7 @@
       set.predicted.set(key, strict);
       predictLeft=left;
       predictPrivate = false;
+      predictPath = path;
       predictRequest = request;
       predictFrame = frame;
       predictCloses = Number(requested);
@@ -19061,11 +19076,16 @@
       const next = set.position < end ? tokens[set.position] : null;
       for (; predictIndex < productions.length; predictIndex++) {
         const base = productions[predictIndex];
+        if (predictPath >= 0 && trial?.call) {
+          const {path,target} = trial.call;
+          const call = base.rhs[path[predictPath]];
+          if (!call || call.terminal || predictPath === path.length - 1 && call.name !== target) continue;
+        }
         if (continuation) {
           continuation();
           if (predictFrame || lexical?.contextual.has(base.lhs)) throw ENTRY_UNSUPPORTED50;
         }
-        const production = variant(predictFrame ? /** @type {NonNullable<typeof lexical>} */ (lexical).production(base,predictFrame) : base, predictCloses,predictLeft,predictRequest);
+        const production = variant(predictFrame ? /** @type {NonNullable<typeof lexical>} */ (lexical).production(base,predictFrame) : base, predictCloses,predictLeft,predictRequest,predictPath);
         // An omission whose default fails its head test is not skipped: it
         // fails where recognition takes it (grammar.js, elidedTerminal).
         if (production.helper && production.elided !== null && production.rhs.length === 0 && !fault("omission:skip") && !/** @type {any} */ (production).emptyError50 && !omissionAllowed(production)) continue;
@@ -19365,6 +19385,7 @@
         probe?.left ?? 0n);
       if (trial?.entry) {
         predictPrivate = true;
+        predictPath = 0;
         setAt(start).predicted.delete(demandKey(rule,trial.frame,!!query?.aligned));
       }
     }
@@ -19481,7 +19502,9 @@
                 taken.queued = false;
                 entry = taken;
                 const symbol = taken.production.rhs[taken.dot];
-                if (trial?.call && rootRequest(taken) && taken.dot === trial.call.position && at !== trial.call.at) continue;
+                const depth = taken.production.privatePath ?? -1;
+                if (trial?.call && depth === trial.call.path.length - 1 &&
+                    taken.dot === trial.call.path[depth] && at !== trial.call.at) continue;
                 if (!symbol) {
                   waiting = callers(taken);
                   next = 0;
@@ -44609,10 +44632,27 @@
       try {
         own = inPhase("messages", this.name, () => {
           data.episodeReasons = new Map();
-          for (const opening of report.retainedOpenings ?? []) {
-            const episode = this.retainedTrials(opening, data);
+          data.childReasons = new Map();
+          const pending = (report.retainedOpenings ?? []).map((/** @type {any} */ opening) => ({opening,data,node:made.get(opening.bearer)}));
+          const entered = new Map();
+          for (const entry of pending) {
+            const {opening, data:reading, node} = entry;
+            const key = JSON.stringify([opening.bearer.production.lhs,opening.bearer.start,opening.role.strict,opening.role.exit]);
+            let seen = entered.get(node);
+            if (!seen) entered.set(node,seen = new Set());
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const episode = this.retainedTrials(opening, reading);
             (report.trials ??= []).push(...episode.trials);
-            if (episode.reason) data.episodeReasons.set(made.get(opening.bearer), episode.reason);
+            for (const child of episode.children ?? []) pending.push({opening:child,data:child.data,node,child:true});
+            if (!episode.reason) continue;
+            if (!entry.child) data.episodeReasons.set(node, episode.reason);
+            else {
+              const owner = this.effectiveName(opening.bearer.production.lhs,reading);
+              const reasons = data.childReasons.get(node) ?? [];
+              reasons.push({...episode.reason,code:owner,rule:owner});
+              data.childReasons.set(node,reasons);
+            }
           }
           return this.diagnostics(root, data, evaluated);
         });
@@ -44620,7 +44660,9 @@
         if (!(error instanceof GencmuError)) throw error;
         // A message failure keeps the reports before it (engine §12.1).
         report.own = evaluated;
-        report.error = runtimeGrammarError(error.withLocation({ stage: undefined }), this.name);
+        report.error = error.code === "ambiguous-trial"
+          ? {kind:"ambiguous",stage:this.name,reason:"tie",message:error.message}
+          : runtimeGrammarError(error.withLocation({ stage: undefined }), this.name);
         return report;
       }
       report.own = own;
@@ -44657,6 +44699,7 @@
      * Use the named ordinary arm to replay the selected request. Only a
      * reached site on its frontier can demand a diagnostic.
      * @param {any} opening @param {any} data
+     * @returns {{trials:any[], reason?:any, children?:any[]}}
      */
     retainedTrials(opening, data) {
       const {role,bearer,request} = opening;
@@ -44667,8 +44710,8 @@
       };
       /** @type {any[]} */
       const trials = [];
-      /** @type {{position:number,sites:any[]}} */
-      let frontier = {position:-1,sites:[]};
+      /** @type {{position:number,sites:any[],paths:any[]}} */
+      let frontier = {position:-1,sites:[],paths:[]};
       const owner = request.owner;
       const privateSite = role.ordinary;
       /** @type {ParseContext} */
@@ -44680,8 +44723,7 @@
         let covered = false;
         try {
           const built = data.grammar.lowerReturnSite50(data.features, owner.production.lhs, privateSite.alternative, privateSite.gate);
-          const entries = built?.entry.filter((/** @type {any} */ production) =>
-            production.rhs[privateSite.position]?.name === role.strict);
+          const entries = built?.entry;
           if (entries?.length) {
             const lowered = {...built.lowered, classifiers:context.lowered.classifiers, implications:context.lowered.implications};
             lowered.failures50 = new Map([...context.lowered.failures50, ...lowered.guardFailures50]);
@@ -44696,7 +44738,7 @@
             // The selected occurrence fixes the owner instance and start.
             // A private entry gets its own conditions and capture layout.
             const first = recognizePrivate50(replay, owner.production.lhs, owner.start, role.exit,
-              owner.production.lexicalFrame, entries, {position:privateSite.position,at:bearer.start});
+              owner.production.lexicalFrame, entries, {path:privateSite.path ?? [privateSite.position],target:role.strict,at:bearer.start});
             entered = true;
             continuations.push(first);
             const complete = (/** @type {any} */ chart) => chart.sets.flatMap((/** @type {any} */ set) => set?.items.filter(
@@ -44727,7 +44769,10 @@
         for (const chart of continuations) {
           const found = diagnosticFrontier50(chart, sourceOf);
           if (found.position > frontier.position) frontier = found;
-          else if (found.position === frontier.position) frontier.sites.push(...found.sites);
+          else if (found.position === frontier.position) {
+            frontier.sites.push(...found.sites);
+            frontier.paths.push(...found.paths);
+          }
         }
       }
       // Older adapter roles have no designated return site. Their strict
@@ -44738,8 +44783,33 @@
           data.chart.frames?.entry(request.edges[0].waiter,role.strict));
         frontier = diagnosticFrontier50(strict, sourceOf);
       } else if (!entered) return {trials};
+      const children = [];
+      const childRequests = new Set();
+      if (this.damageRoleAt) for (const {steps, chart} of frontier.paths) {
+        let parent = request;
+        for (let i = 1; i < steps.length; i++) {
+          const waiter = steps[i - 1].item, failed = steps[i].item;
+          if (steps[i].hidden) break;
+          const owner = {production:waiter.production,start:waiter.origin,end:waiter.end,children:[],item:waiter};
+          const next = {owner,position:waiter.dot,edges:[{waiter}],parent};
+          const child = {production:failed.production,start:failed.origin,end:failed.end,children:[],item:failed};
+          const role = /** @type {any} */ (this.damageRoleAt(child,next));
+          if (role && role.exit <= opening.role.exit && failed !== opening.bearer.item) {
+            const link = steps[i].request;
+            if (!childRequests.has(link)) {
+              childRequests.add(link);
+              children.push({bearer:child,request:next,role,data:{...data,context:chart.context,chart}});
+            }
+            break;
+          }
+          parent = next;
+        }
+      }
       const seen = new Set();
       for (const site of frontier.sites) {
+        let requestOfSite = site.request;
+        while (requestOfSite && !childRequests.has(requestOfSite)) requestOfSite = requestOfSite.parent;
+        if (requestOfSite) continue;
         const clause = site.origin.rule.diagnose, target = clause.target.rule ?? printCall(clause.target,data.unicode);
         const key = JSON.stringify([target,site.start,site.failure,site.frame?.id]);
         if (seen.has(key)) continue;
@@ -44763,9 +44833,9 @@
         const inside = {...data,context:entryContext,chart:trial};
         const tree = this.tree(derivationTree(winner.first), inside, entryContext);
         const reason = this.diagnostics(tree, inside)[0]?.diagnostic;
-        if (reason) return {trials,reason};
+        if (reason) return {trials,reason,children};
       }
-      return {trials};
+      return {trials,children};
     }
 
     /**
@@ -44957,6 +45027,11 @@
           recordDiagnostic(diagnostic, kind === "errors" && measures ? measures.own(node.span[0], node.span[1]) : ZERO_MEASURE,
             { scope: identityScope, stage: this.name, ordinal: occurrence, rule: code });
           found.push({ kind, node, ancestry: { node, up }, diagnostic });
+        }
+        for (const diagnostic of data.childReasons?.get(node) ?? []) {
+          if (!data.features.has(diagnostic.code) || suppressed.has("_") || suppressed.has(diagnostic.code)) continue;
+          recordDiagnostic(diagnostic,ZERO_MEASURE,{scope:identityScope,stage:this.name,ordinal:ordinal++,rule:diagnostic.code});
+          found.push({kind:"warnings",node,ancestry:{node,up},diagnostic});
         }
         const ancestry = { node, up };
         for (let index = node.children.length - 1; index >= 0; index--) stack.push({ node: node.children[index], suppressed, up: ancestry });
@@ -46495,9 +46570,6 @@
         const unit = !hidden && chart.unitFailures?.get(item);
         const nested = unit && diagnosticFrontier50(unit, sourceOf);
         const pos = hidden ? empty : Math.max(last,nested?.position ?? empty);
-        for (const site of nested?.sites ?? []) {
-          sites.push({...site,parentSites:sites.map(outer => outer.request).concat(site.parentSites)});
-        }
         position = Math.max(position, pos);
         const origin = sourceOf(item.production);
         if (!hidden && origin?.rule?.diagnose) {
@@ -46508,12 +46580,15 @@
           sites.push({request, start:item.origin, failure:chain.at(-1).end, frame:item.production.lexicalFrame, context:chart.context,
             origin, accepts, parentSites:sites.map(site => site.request)});
         }
-        steps.push({item, request, pos});
+        for (const site of nested?.sites ?? []) {
+          sites.push({...site,parentSites:sites.map(outer => outer.request).concat(site.parentSites)});
+        }
+        steps.push({item, request, pos, hidden});
         request = requestAt(request, item);
       }
       if (position < greatest || machine && !machine.accepts(boundary)) return;
       if (position > greatest) { greatest = position; frontier = []; }
-      frontier.push({steps, complete:chain.at(-1).complete, sites:chain.at(-1).complete ? [] : sites});
+      frontier.push({steps, chart, complete:chain.at(-1).complete, sites:chain.at(-1).complete ? [] : sites});
     }
     const ends = [...chart.failures];
     for (const set of chart.sets) for (const item of set?.items ?? []) {
@@ -46589,7 +46664,7 @@
     }
     const sites = [...demands.values()].flatMap(m => [...m.values()]).sort((a,b) =>
       b.parentSites.length - a.parentSites.length || a.start - b.start || a.failure - b.failure);
-    return {sites,position:greatest};
+    return {sites,position:greatest,paths:frontier};
   }
 
   // ---- format50/written.js
@@ -49321,6 +49396,7 @@
   /**
    * A production of a lowered grammar (engine §3).
    * @typedef {object} Production
+   * @property {number} [privatePath] the depth in a replay call path
    * @property {any} [request] the request variant of a caller-sensitive rule
    * @property {bigint} [unitLeft] the left offers of the request for this variant
    * @property {boolean} [treeRequested]

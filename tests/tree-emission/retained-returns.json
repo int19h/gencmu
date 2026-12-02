@@ -236,5 +236,29 @@
       "wrong"
     ],
     "warning": "spelling"
+  },
+  {
+    "id": "Ordinary helper path",
+    "lines": [
+      "%rule text slot<Q> [\"!\"]",
+      "%rule slot → {Q}",
+      "  | normal? [need]",
+      "  | debris",
+      "%rule need \"a\" | \"a\" spell",
+      "%rule spell \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"!\"",
+      "%error \"spelling\"",
+      "%rule debris \"a\" \"!\"",
+      "%warning \"outer\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [],
+    "warning": "outer",
+    "path": [
+      0,
+      0
+    ]
   }
 ]
