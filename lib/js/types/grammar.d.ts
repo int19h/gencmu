@@ -61,6 +61,8 @@ export type PendingHelper = {
 export declare class Grammar {
     /** @type {Map<string, Error> | null} */
     constantFailures50: Map<string, Error> | null;
+    /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
+    buildFailures50: Map<string, GencmuError>;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */
@@ -271,6 +273,13 @@ export declare class Grammar {
      * @returns {string | null}
      */
     failedConstant50(error: unknown): string | null;
+    /**
+     * A term of format 50 that raises a failure where an operation reads it.
+     * Lowering gives the failure its name (Lowering, guardFailures50).
+     * @param {GencmuError} error
+     * @returns {any}
+     */
+    failingTerm50(error: GencmuError): any;
     /**
      * A test that raises the failure of a constant where it runs on a token
      * (earley.js, symbolTestHolds). The stage names the failure by the

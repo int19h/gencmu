@@ -11626,7 +11626,11 @@
       // A version that reads such a constant fails the same way, and the
       // build adds it here.
       /** @type {Map<string, Error> | null} */
-      this.constantFailures50 = constantFailures ? new Map(constantFailures) : null;
+      // A format 50 build keeps the failures of constants, which reads raise
+      // where they run (bindConstants).
+      this.constantFailures50 = constantFailures ? new Map(constantFailures) : bridgeBuild() ? new Map() : null;
+      /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
+      this.buildFailures50 = new Map();
       try {
         this.stageName = stageName;
         this.unicode = unicode;
@@ -12109,7 +12113,14 @@
         // recognizer reads only the final version, through its placeholder.
         if (bridgeBuild() && this.finalConstants.get(version.name) !== version) continue;
         const found = constantValueType(version.value, version.op === "redefine", name => kinds.get(name) ?? "any");
-        if ("problem" in found) throw this.faultError(version.path, found.node, version.at, found.problem);
+        if ("problem" in found) {
+          const error = this.faultError(version.path, found.node, version.at, found.problem);
+          // A format 50 constant whose operands have the wrong types fails
+          // where an operation demands it (docs/engine.md, "Load and specialization").
+          if (!bridgeBuild()) throw error;
+          version.failure ??= error;
+          continue;
+        }
         if (found.type === "any" || found.type === "set") continue;
         const previous = kinds.get(version.name);
         if (previous && previous !== found.type) throw this.documentError(version.path, version.at,
@@ -12120,7 +12131,7 @@
         }
       }
       for (const version of ordered) {
-        const type = kinds.get(version.name);
+        const type = kinds.get(version.name) ?? (bridgeBuild() ? "any" : undefined);
         if (!type) throw this.documentError(version.path, version.at, `the kind of the value of $${version.name} is not given`);
         version.type = type;
         const lookup = (/** @type {string} */ name) => name === version.name && version.op === "redefine"
@@ -12130,17 +12141,26 @@
         const failures = this.constantFailures50;
         const read = (/** @type {string} */ name) => {
           const found = lookup(name);
+          if (found.failure) throw found.failure;
           if (failures?.has(name) && found === this.finalConstants.get(name)) throw failures.get(name);
           return found.result;
         };
         try {
+          if (version.failure) throw version.failure;
           version.result = this.evaluateClosed(version.path, version.value, version.at, read, type);
         } catch (error) {
-          if (!failures || this.failedConstant50(error) === null) throw error;
-          // The value reads a constant whose value failed, so a read of this
-          // version raises the same failure where recognition reaches it.
+          // In format 50 a version whose value fails, or reads a constant whose
+          // value failed, keeps that failure. A read of the version raises it
+          // where an operation demands it (docs/engine.md, "Load and specialization").
+          if (!(error instanceof GencmuError) || !failures || !bridgeBuild() && this.failedConstant50(error) === null) throw error;
+          version.failure = error;
           if (this.finalConstants.get(version.name) === version) failures.set(version.name, /** @type {Error} */ (error));
-          version.result = this.evaluateClosed(version.path, version.value, version.at, name => lookup(name).result, type);
+          try {
+            version.result = this.evaluateClosed(version.path, version.value, version.at, name => lookup(name).result ?? { set: tagSet() }, type);
+          } catch (inner) {
+            if (!(inner instanceof GencmuError)) throw inner;
+            version.result = { set: tagSet() };
+          }
         }
       }
       for (const [name, version] of this.finalConstants) {
@@ -12184,6 +12204,18 @@
     failedConstant50(error) {
       for (const [name, failure] of this.constantFailures50 ?? []) if (failure === error) return name;
       return null;
+    }
+
+    /**
+     * A term of format 50 that raises a failure where an operation reads it.
+     * Lowering gives the failure its name (Lowering, guardFailures50).
+     * @param {GencmuError} error
+     * @returns {any}
+     */
+    failingTerm50(error) {
+      const name = `build50:${this.buildFailures50.size}`;
+      this.buildFailures50.set(name, error);
+      return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
     }
 
     /**
@@ -12263,7 +12295,13 @@
                 throw this.faultError(path,wide >= 0 ? atom.range[wide] : atom.range,atom.at ?? item,problem);
               }
             }
-            return this.evaluateClosed(path,value,atom.at ?? item,lookup);
+            const found = this.evaluateClosed(path,value,atom.at ?? item,lookup);
+            // A requirement of a format 50 filter needs a key set, which its
+            // reader checks (docs/engine.md, "Load and specialization").
+            if (bridgeBuild() && atom.test === "tags" && !("set" in found)) {
+              throw this.faultError(path,value,atom.at ?? item,expectedProblem("string" in found ? "string" : "pattern" in found ? "pattern" : "any","tags") ?? "a tag set is needed here");
+            }
+            return found;
           }, this.unicode);
           erasurePatternUses.get(this)?.push({pattern,where:{document:path,line:item[0],column:item[1]}});
           return {pattern};
@@ -12320,7 +12358,19 @@
         if (part.pattern && !hasUnresolved(part.node)) {
           // A pattern that reads a format 50 constant whose value failed stays
           // a read, which raises the failure where recognition reaches it.
-          this.checkReached50(() => patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern")));
+          // Another failure of a format 50 pattern stands in its place, so the
+          // comparison that reads the pattern raises it where it runs
+          // (docs/engine.md, "Load and specialization").
+          if (!bridgeBuild()) {
+            this.checkReached50(() => patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern")));
+            continue;
+          }
+          try {
+            patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern"));
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+            if (this.failedConstant50(error) === null) patterns.set(part.node, this.failingTerm50(error));
+          }
         }
       }
       /** @param {any} source @returns {any} */
@@ -12353,9 +12403,14 @@
           throw this.documentError(path,reference.at,`$${reference.const} is not defined in stage ${this.stageName}`);
         }
         resolvedRule=resolveNode(rule,this.constants);
-        const fault=ruleTypeFault(resolvedRule,types);
-        if (fault) throw this.faultError(path,fault.node,rule.at,fault.problem);
-        this.checkValueUses(rule,path,rule.at);
+        // A format 50 rule checks the types and the closed values of its
+        // operands where an operation demands them (docs/engine.md, "Load and
+        // specialization"). Its written operands pass the format 50 checks.
+        if (!bridgeBuild()) {
+          const fault=ruleTypeFault(resolvedRule,types);
+          if (fault) throw this.faultError(path,fault.node,rule.at,fault.problem);
+          this.checkValueUses(rule,path,rule.at);
+        }
       }
       const checked = this.resolvePatterns(resolvedRule,path,rule.at);
       for(const term of [checked.tags,...(checked.alternatives??[]).map((/** @type {any} */ a)=>a.tags)]) {
@@ -12986,8 +13041,8 @@
       this.helperCount = 0;
       /** @type {Set<string>} the item captures of the alternative being lowered (engine §3.5) */
       this.itemNames = new Set();
-      /** @type {Map<string, GencmuError>} the failures of neighbour guards of format 50, by name (guardFailure50) */
-      this.guardFailures50 = new Map();
+      /** @type {Map<string, GencmuError>} the failures of neighbour guards of format 50, by name (guardFailure50), and those of the build (Grammar.failingTerm50) */
+      this.guardFailures50 = new Map(grammar.buildFailures50);
       this.validation = false;
       this.helperExpressions = new Map();
       /** @type {Map<string, SequenceItem[][]>} */
