@@ -1241,12 +1241,16 @@ test("a marked actual starts its own binding and type scope", () => {
   assert.throws(() => read(header + "%const $P $x ↦ #f(= $x)"),
     /an argument cannot read or declare captures/);
   // The callback result is a truth where the pattern reads it. The
-  // recognizer cannot yet pass this actual to a template, so a parse that
-  // reaches it refuses, as it does for the valid predicate.
+  // recognizer cannot yet pass this actual to a template. No recognition
+  // read reaches the guard, and the stage evaluates it where it publishes
+  // the node. A parse that enters the template refuses where the template
+  // reads the actual, at its condition, as it does for the valid predicate.
   for (const callback of ['$x ↦ "a"', '$x ↦ $x = "a"']) {
     const source = header + `%rule text $x:A → {($ ≅ #f(= ["a"].all(${callback})))? K}\n%emit`;
     assert.ok(read(source));
-    assert.match(run50(source, [{ A: true }]), /^grammar: probe\.md:3:30: the format 50 recognizer cannot yet pass this expression to a template$/);
+    assert.equal(run50(source, [{ A: true }]), "ok");
+    const entered = header + `%rule text f(= ["a"].all(${callback}))\n%emit`;
+    assert.equal(run50(entered, [{ A: true }]), "grammar: probe.md:2:27: the format 50 recognizer cannot yet test this expression");
   }
 });
 
