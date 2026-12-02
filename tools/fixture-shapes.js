@@ -280,6 +280,11 @@ const textManifest = object({ grammar_commit: { pattern: /^[0-9a-f]{40}$/ }, sou
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
 export const fixtureShapes = {
+  "tree-emission/prefix-requests.json": { shape: caseList(object({
+    id: nonempty, lines: caseList(string), runs: caseList(object({
+      input: nonempty, result: choice("ok", "rejected", "ambiguous"),
+    }, {route: string, both: boolean})),
+  }, {audit: boolean})), scalarStrings: true },
   "tree-emission/query-dependencies.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), input: string, marked: strings, independent: strings,
   })), scalarStrings: true },

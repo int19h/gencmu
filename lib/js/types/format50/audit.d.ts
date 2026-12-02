@@ -12,6 +12,14 @@ export type AuditNote50 = {
     line?: number;
     column?: number;
 } | {
+    kind: "unreachable-wait";
+    target: string;
+    waiting: string;
+    rule: string;
+    document: string;
+    line?: number;
+    column?: number;
+} | {
     kind: "inert-clause";
     rule: string;
     document: string;
@@ -21,6 +29,7 @@ export type AuditNote50 = {
 /**
  * @typedef {{kind: "class-reference", name: string, document: string, line?: number, column?: number}
  *   | {kind: "unreachable-target", target: string, rule: string, document: string, line?: number, column?: number}
+ *   | {kind: "unreachable-wait", target: string, waiting: string, rule: string, document: string, line?: number, column?: number}
  *   | {kind: "inert-clause", rule: string, document: string, line?: number, column?: number}} AuditNote50
  */
 /**

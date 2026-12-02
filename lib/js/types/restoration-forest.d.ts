@@ -5,6 +5,17 @@ export type Edge = import('./types.js').Edge;
 /** @param {import('./earley.js').Chart} chart */
 export declare function restorationForest(chart: import('./earley.js').Chart): {
     chart: {
+        sets: {
+            items: Item[];
+            position: number;
+            index: Map<number | string, import("./earley.js").Item>;
+            queue: import("./earley.js").Item[];
+            head: number;
+            waiting: Map<string, import("./earley.js").Item[]>;
+            nullable: Map<string, import("./earley.js").Item[]>;
+            predicted: Map<string, boolean>;
+            skipped: (string | import("./types.js").Production)[];
+        }[];
         start: number;
         end: number;
         setAt: (position: number) => import("./earley.js").ChartSet;
@@ -18,17 +29,6 @@ export declare function restorationForest(chart: import('./earley.js').Chart): {
             event: import("./close-observations.js").CloseEvent;
             permitted: boolean;
         }[]> | null;
-        sets: {
-            position: number;
-            index: Map<number | string, import("./earley.js").Item>;
-            queue: import("./earley.js").Item[];
-            head: number;
-            waiting: Map<string, import("./earley.js").Item[]>;
-            nullable: Map<string, import("./earley.js").Item[]>;
-            predicted: Map<string, boolean>;
-            skipped: (string | import("./types.js").Production)[];
-            items: Item[];
-        }[];
     };
     plain: Map<import("./types.js").Item, import("./types.js").Item>;
     indices: Map<import("./types.js").Item, number[]>;

@@ -357,6 +357,8 @@ export declare class ChartSet {
  * the parts before the halt once for each query, the square of their number.
  */
 declare class Pending {
+    /** @type {any} */
+    slot: any;
     context: ParseContext;
     kind: "prefix" | "suffix" | "tags" | "whole";
     rule: string;
@@ -520,6 +522,9 @@ export type StepScope = {
     obligations?: any[];
     status50?: number;
     fault50?: any;
+    slotRequest?: any;
+    returnHead?: any;
+    blockedRead?: () => void;
 };
 /** @implements {Scope} */
 declare class ChartScope implements Scope {
@@ -547,6 +552,10 @@ declare class ChartScope implements Scope {
     /** @type {string | null} */
     ownStatus50: string | null;
     termDepth: number;
+    /** @type {any} */
+    slotRequest: any;
+    /** @type {any} */
+    returnHead: any;
     /**
      * @param {ParseContext} context
      * @param {Production} production

@@ -1,0 +1,982 @@
+[
+  {
+    "id": "C1 return",
+    "lines": [
+      "%rule text s [\"b\"]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $d:t $h:\"b\"",
+      "%conditions ¬$d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "C1 cut",
+    "lines": [
+      "%rule text s [\"b\"]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $d:t $h:\"b\"",
+      "%conditions $.live-prefix(t, $h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "C1 nullable helper",
+    "lines": [
+      "%rule text s [\"b\"]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe nil $d:t $h:\"b\"",
+      "%conditions ¬$d.caller-takes($h)",
+      "%rule nil ε"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "C2",
+    "lines": [
+      "%rule text outer | rival",
+      "%rule outer \"a\" inner \"b\"",
+      "%rule inner good | fix",
+      "%rule good \"x\"",
+      "%rule fix $e:bad \"r\"",
+      "%conditions ¬$e.live-prefix(good)",
+      "%rule bad \"!\"",
+      "%rule rival $w:through \"b\"",
+      "%conditions ¬$w.live-prefix(outer)",
+      "%rule through \"a\" \"!\" \"r\""
+    ],
+    "runs": [
+      {
+        "input": "a!rb",
+        "result": "ok",
+        "route": "outer"
+      }
+    ]
+  },
+  {
+    "id": "C3 return",
+    "lines": [
+      "%rule text s [\"b\"]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" \"b\"",
+      "%rule q $d:t $h:\"b\"",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "C3 no return",
+    "lines": [
+      "%rule text s [\"x\"]",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" \"b\"",
+      "%rule q $d:t $h:\"b\"",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "probe"
+      }
+    ]
+  },
+  {
+    "id": "C11 shared head",
+    "lines": [
+      "%rule text s [\"b\"]",
+      "%rule s t | probe",
+      "%rule t \"a\" | \"a\" \"b\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" \"b\"",
+      "%rule q $d:t $h:\"b\"",
+      "%conditions $d.caller-takes($h) ∧ ¬$.live-prefix(t, $h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ambiguous"
+      }
+    ]
+  },
+  {
+    "id": "C13 form return",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule pair(@Policy) $a:u $b:u",
+      "%conditions @Policy = \"form\" ∨ $a ≅ $b",
+      "%rule text s [\"b\"]",
+      "%rule s pair(\"strict\") | probe",
+      "%rule probe $w:three",
+      "%conditions $w.parse(q)",
+      "%rule three \"a\" \"b\" \"b\"",
+      "%rule q $d:pair(\"form\") $h:\"b\"",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "abb",
+        "result": "ok",
+        "route": "probe"
+      }
+    ]
+  },
+  {
+    "id": "C13 with no return",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule pair(@Policy) $a:u $b:u",
+      "%conditions @Policy = \"form\" ∨ $a ≅ $b",
+      "%rule text s [\"x\"]",
+      "%rule s pair(\"strict\") | probe",
+      "%rule probe $w:three",
+      "%conditions $w.parse(q)",
+      "%rule three \"a\" \"b\" \"b\"",
+      "%rule q $d:pair(\"form\") $h:\"b\"",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "abb",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "C15",
+    "lines": [
+      "%rule u \"a\" | \"b\"",
+      "%rule seq(@Policy) $v:u {$e:u}",
+      "%conditions @Policy = \"form\" ∨ $e.all($x ↦ $x ≅ $v)",
+      "%rule text u $m:u $n:u",
+      "%conditions $.live-prefix(seq(\"strict\"), $m), $.live-prefix(seq(\"form\"), $m), $.live-prefix(seq(\"form\"), $n), ¬$.live-prefix(seq(\"strict\"), $n)"
+    ],
+    "runs": [
+      {
+        "input": "abb",
+        "result": "ok"
+      },
+      {
+        "input": "aab",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "P1",
+    "lines": [
+      "%rule t \"[\" \"x\" \"]\"",
+      "%rule text $w:chunk",
+      "%conditions $w.live-prefix(t)",
+      "%rule chunk \"[\" \"x\""
+    ],
+    "runs": [
+      {
+        "input": "[x",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "P2",
+    "lines": [
+      "%rule t \"[\" \"x\" \"]\"",
+      "%rule text $w:chunk",
+      "%conditions $w.live-prefix(t)",
+      "%rule chunk \"[\" \"!\""
+    ],
+    "runs": [
+      {
+        "input": "[!",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "P3",
+    "lines": [
+      "%rule t \"a\" \"b\"",
+      "%rule text $w:all",
+      "%conditions $w.live-prefix(t)",
+      "%rule all \"a\" \"b\" \"c\""
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "P4",
+    "lines": [
+      "%rule t \"a\" \"b\"",
+      "%rule text $e:\"a\" \"!\"",
+      "%conditions $.live-prefix(t, $e)"
+    ],
+    "runs": [
+      {
+        "input": "a!",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "W1",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule raw {_}",
+      "%rule s \"a\" F<K>"
+    ],
+    "runs": [
+      {
+        "input": "a[x",
+        "result": "ok"
+      },
+      {
+        "input": "a[x]",
+        "result": "rejected"
+      },
+      {
+        "input": "b[x",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "W1 closed past cut",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw \"]\"",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule raw \"a\" \"[\" \"x\"",
+      "%rule s \"a\" F<K>"
+    ],
+    "runs": [
+      {
+        "input": "a[x]",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "W2",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule raw {_}",
+      "%rule s \"a\" n",
+      "%rule n \"(\" F<K> \")\""
+    ],
+    "runs": [
+      {
+        "input": "a([x",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "W3",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close)",
+      "%rule raw {_}",
+      "%rule s no F<K> | \"a\" \"[\" \"x\"",
+      "%rule no \"a\"",
+      "%conditions $.preceded-by(z)",
+      "%rule z \"z\""
+    ],
+    "runs": [
+      {
+        "input": "a[x",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "W4",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, close), ¬$w.waiting-for(s2, close)",
+      "%rule raw {_}",
+      "%rule s \"a\" F<K>",
+      "%rule s2 no F<K> | \"a\" \"[\" \"x\"",
+      "%rule no \"a\"",
+      "%conditions $.preceded-by(z)",
+      "%rule z \"z\""
+    ],
+    "runs": [
+      {
+        "input": "a[x",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "W4 reversed",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions ¬$w.waiting-for(s2, close), $w.waiting-for(s, close)",
+      "%rule raw {_}",
+      "%rule s \"a\" F<K>",
+      "%rule s2 no F<K> | \"a\" \"[\" \"x\"",
+      "%rule no \"a\"",
+      "%conditions $.preceded-by(z)",
+      "%rule z \"z\""
+    ],
+    "runs": [
+      {
+        "input": "a[x",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "S10",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail other ≻ wanted",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions $w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S10 negative",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail other ≻ wanted",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ambiguous",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S11",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail wanted ≻ other",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions $w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ambiguous",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S11 negative",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail wanted ≻ other",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S12",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail other ≻ wanted",
+      "%rule wanted B X",
+      "%rule other C X",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions $w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S12 negative",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail other ≻ wanted",
+      "%rule wanted B X",
+      "%rule other C X",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S13 other first",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail pick X",
+      "%rule pick other ≻ wanted",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions $w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S13 other first negative",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail pick X",
+      "%rule pick other ≻ wanted",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S13 wanted first",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail pick X",
+      "%rule pick wanted ≻ other",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions $w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S13 wanted first negative",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail pick X",
+      "%rule pick wanted ≻ other",
+      "%rule wanted B",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected",
+        "route": "",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S14",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail other ≻ wanted",
+      "%rule wanted B [\"x\"]",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions $w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ambiguous",
+        "route": "",
+        "both": true
+      },
+      {
+        "input": "abx",
+        "result": "ok",
+        "route": "wanted",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S14 negative",
+    "lines": [
+      "%rule text s [tail]",
+      "%rule tail other ≻ wanted",
+      "%rule wanted B [\"x\"]",
+      "%rule other C",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(q)",
+      "%rule both \"a\" B",
+      "%rule q $d:t $h:B",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "",
+        "both": true
+      },
+      {
+        "input": "abx",
+        "result": "ok",
+        "route": "wanted",
+        "both": true
+      }
+    ]
+  },
+  {
+    "id": "S6 inherited caller",
+    "lines": [
+      "%rule text s \"b\" \"?\" | s end",
+      "%rule end ε",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(wrapper)",
+      "%rule both \"a\" \"b\"",
+      "%rule q $d:t $h:\"b\"",
+      "%conditions $d.caller-takes($h)",
+      "%rule wrapper q"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "probe"
+      },
+      {
+        "input": "ab?",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "S6 other caller first",
+    "lines": [
+      "%rule text s end | s \"b\" \"?\"",
+      "%rule end ε",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:both",
+      "%conditions ¬$w.parse(wrapper)",
+      "%rule both \"a\" \"b\"",
+      "%rule q $d:t $h:\"b\"",
+      "%conditions $d.caller-takes($h)",
+      "%rule wrapper q"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "probe"
+      },
+      {
+        "input": "ab?",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "W1 unused rule",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" [{\"x\"}] close → {K}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(s, unused)",
+      "%rule raw {_}",
+      "%rule s \"a\" F<K>",
+      "%rule unused \"z\""
+    ],
+    "runs": [
+      {
+        "input": "a[x",
+        "result": "rejected"
+      }
+    ],
+    "audit": true
+  },
+  {
+    "id": "S1",
+    "lines": [
+      "%rule text lead slot \"c\" | other slot \"d\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule t gate \"b\"",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)",
+      "%rule slot $w:\"b\"",
+      "%conditions $w.live-prefix(t)"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok"
+      },
+      {
+        "input": "abd",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "S1 reversed",
+    "lines": [
+      "%rule text other slot \"d\" | lead slot \"c\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule t gate \"b\"",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)",
+      "%rule slot $w:\"b\"",
+      "%conditions $w.live-prefix(t)"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok"
+      },
+      {
+        "input": "abd",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "S2",
+    "lines": [
+      "%rule text lead shell \"c\" | other shell \"d\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule t gate \"b\"",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)",
+      "%rule slot $w:\"b\"",
+      "%conditions $w.live-prefix(t)",
+      "%rule shell slot pad | shell \"x\"",
+      "%rule pad ε"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok"
+      },
+      {
+        "input": "abd",
+        "result": "rejected"
+      },
+      {
+        "input": "abxc",
+        "result": "ok"
+      },
+      {
+        "input": "abxd",
+        "result": "rejected"
+      },
+      {
+        "input": "abxxc",
+        "result": "ok"
+      },
+      {
+        "input": "abxxd",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "S3",
+    "lines": [
+      "%rule text lead slot \"c\" | other slot \"d\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule t gate \"b\"",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)",
+      "%rule slot $w:\"b\"",
+      "%conditions ¬$w.live-prefix(t)"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "rejected"
+      },
+      {
+        "input": "abd",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "S4",
+    "lines": [
+      "%rule text s \"b\" \"?\" | s end",
+      "%rule end ε",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $d:t $h:\"b\"",
+      "%conditions ¬$d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "route": "probe"
+      },
+      {
+        "input": "ab?",
+        "result": "ok",
+        "route": "t"
+      }
+    ]
+  },
+  {
+    "id": "S5",
+    "lines": [
+      "%rule text lead slot \"c\" | other slot \"d\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule t gate \"b\"",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)",
+      "%rule slot one ≻ two",
+      "%rule one $w:\"b\"",
+      "%conditions $w.live-prefix(t)",
+      "%rule two \"b\""
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok",
+        "route": "one"
+      },
+      {
+        "input": "abd",
+        "result": "ok",
+        "route": "two"
+      }
+    ]
+  },
+  {
+    "id": "S7",
+    "lines": [
+      "%rule text lead probe \"b\" \"c\" | other probe \"b\" \"d\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule probe ε",
+      "%conditions $.live-prefix(gate)",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok"
+      },
+      {
+        "input": "abd",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "S8",
+    "lines": [
+      "%rule text lead probe \"b\" \"c\" | other probe \"b\" \"d\"",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule probe ε",
+      "%conditions ¬$.live-prefix(gate)",
+      "%rule gate ε",
+      "%conditions $.preceded-by(lead)"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "rejected"
+      },
+      {
+        "input": "abd",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "S9",
+    "lines": [
+      "%rule text \"a\" | probe",
+      "%rule probe $w:\"z\"",
+      "%conditions $w.parse(zz(A))",
+      "%rule zz(@X) zz((@X @X))"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok"
+      }
+    ]
+  }
+]

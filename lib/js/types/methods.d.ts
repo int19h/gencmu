@@ -21,6 +21,7 @@ export declare const NATIVE_FAILS = "native50:fails";
  * @type {WeakSet<object>}
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
+export declare const NATIVE_PREFIX = "native50:prefix";
 /**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
