@@ -1,0 +1,15 @@
+{
+  "grammar": ["%stage main", "%ambiguity-resolution lazy", "%rule text \"a\""],
+  "cases": [
+    {"input": "a", "ok": true, "format": 19},
+    {"input": "b", "ok": false, "format": 19}
+  ],
+  "stored": {
+    "format": 18,
+    "ok": true,
+    "input": {"text": "", "tokens": []},
+    "stages": [{"name": "main", "verdict": "unique", "input": -1, "root": 0, "nodes": [{"id": 0, "kind": "rule", "rule": "text", "span": [0, 0], "source": [0, 0]}]}],
+    "tree": [0, 0, 0],
+    "error": null
+  }
+}

@@ -72,7 +72,7 @@ A diagnostic copies its location fields, including independent copies of `group`
 
 Ranked-choice loading errors carry `code` and any available `group`, `option` and `expression` fields. A `ranked-choice-tags` error can also carry a supplier path in `inheritance`. `docs/output.md` defines their schema and canonical member order. These members remain outside parse-result warnings and document caches.
 
-[Output formats](output.md) defines the format-50 grammar DOM and format-18 result. All bundled, disk and source-map entry points select notation 50. Includes inherit that selection.
+The JavaScript library writes result format 19 for notation 50. Its result decoder accepts formats 18 and 19. See [Output formats](output.md). All bundled, disk and source-map entry points select notation 50. Includes inherit that selection.
 
 Use `loaderForNotation(50)` in JavaScript, `LoaderForNotation(50)` in Go or `loader_for_notation(50)` in Python and Rust to select it explicitly. The factory selects the loader for bundled, disk and source-map inputs. A request for an unsupported notation version returns a `usage` error.
 

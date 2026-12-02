@@ -46041,7 +46041,7 @@
       }
       const failed = stages.find(stage => stage.error);
       const result = {
-        format: 18,
+        format: 19,
         stageTrees: stageTrees ?? "compact",
         ok: !failed && stages.length === last + 1,
         text,
@@ -46563,7 +46563,7 @@
   }
 
   // ---- format50/result.js
-  // Result 18: the canonical JSON of a format 50 parse (docs/output.md).
+  // The canonical JSON of a format 50 parse (docs/output.md).
   // Occurrence IDs number the body of each tree in preorder, then the
   // synthetic occurrences by producer, item and binding. Earlier stages keep
   // compact records: their roots, the nodes of their tokens, and the targets
@@ -46753,7 +46753,7 @@
     }
     /** @type {any} */
     const record = {
-      format: 18,
+      format: result.format,
       ok: result.ok,
       input: { text: result.text, tokens: result.origin.map((/** @type {any} */ token) => tokenRecord(token, null)) },
       stages: stages.map((/** @type {any} */ stage, /** @type {any} */ index) => {
@@ -46877,7 +46877,7 @@
     }
     /** @param {any} description */
     const fail = description => { throw new GencmuError("usage", `the result is malformed: ${description}`); };
-    if (!data || data.format !== 18) fail("it requires format 18");
+    if (data?.format !== 18 && data?.format !== 19) fail("it requires format 18 or 19");
     if (!Array.isArray(data.stages) || !data.input || !Array.isArray(data.input.tokens)) fail("it requires input and stages");
     const tables = data.stages.map((/** @type {any} */ stage) => new Map((stage.nodes ?? []).map((/** @type {any} */ node) => [node.id, node])));
     const readingTables = data.stages.map((/** @type {any} */ stage) => (stage.readings ?? []).map((/** @type {any} */ reading) => new Map(reading.nodes.map((/** @type {any} */ node) => [node.id, node]))));
