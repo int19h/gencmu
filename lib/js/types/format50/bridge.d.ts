@@ -622,9 +622,10 @@ export declare class Bridge {
      * evaluates it.
      * @param {() => any} lower
      * @param {"tags" | "condition"} [kind]
+     * @param {import("../methods.js").Reach} [reach] the keys whose reads the fact of a part of a bag concerns (methods.js, keyedRefuseFact)
      * @returns {any}
      */
-    loweredPart(lower: () => any, kind?: "tags" | "condition"): any;
+    loweredPart(lower: () => any, kind?: "tags" | "condition", reach?: import("../methods.js").Reach): any;
     /**
      * The keys of a mask that the stitched stage fixes, as its static
      * evaluator gives them: a key set whose keys stand on every route, through
@@ -850,8 +851,9 @@ export declare class Bridge {
      * The private fact of a node whose keys have no tag form here: a reader
      * of its tags raises the error (methods.js, refuseFact).
      * @param {GencmuError} error
+     * @param {import("../methods.js").Reach} [reach] the keys whose reads raise it, where not every key
      */
-    refuseTag(error: GencmuError): string;
+    refuseTag(error: GencmuError, reach?: import("../methods.js").Reach): string;
     /**
      * A condition that raises a failure where the recognizer reaches it. It
      * reads the free captures of its written part, so it becomes ready where

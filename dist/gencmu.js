@@ -765,7 +765,7 @@
   /**
    * @internal The parts of a private fact, or null for any other tag.
    * @param {string} tag
-   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse" | "rulefault", key: string} | null}
+   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse", key: string, value?: string} | {kind: "rulefault", key: string} | null}
    */
   function privateFact(tag) {
     if (!isPrivateTag(tag)) return null;
@@ -774,8 +774,44 @@
     if (rest.length || !/^[0-9a-f]*$/.test(key ?? "x") || value !== undefined && !/^[0-9a-f]*$/.test(value)) return null;
     if (kind === "present" && value === undefined) return { kind, key };
     if (kind === "payload") return value === undefined ? { kind, key } : { kind, key, value };
-    if ((kind === "refuse" || kind === "rulefault") && value === undefined) return { kind, key };
+    if (kind === "refuse") return value === undefined ? { kind, key } : { kind, key, value };
+    if (kind === "rulefault" && value === undefined) return { kind, key };
     return null;
+  }
+
+  /**
+   * @typedef {{all: boolean, keys: Set<string>}} Reach the keys, as the hex
+   * of their names, whose reads a fact concerns, or with `all` every key but
+   * these
+   */
+
+  /**
+   * @internal The fact of a failure that only a read of a key in its reach
+   * raises. A part of a bag that fails gives it for the keys that the part
+   * writes, so a read of another key never meets it (docs/engine.md, "Load
+   * and specialization").
+   * @param {string} name the name of the failure
+   * @param {Reach} reach
+   * @returns {string}
+   */
+  function keyedRefuseFact(name, reach) {
+    const text = `${reach.all ? "*" : ""}${[...reach.keys].sort().join(",")}`;
+    return `${refuseFact(name)}:${[...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  /**
+   * @internal The reach of a refuse fact, or null for a fact that every read
+   * raises.
+   * @param {string} tag
+   * @returns {Reach | null}
+   */
+  function refuseReach(tag) {
+    const fact = privateFact(tag);
+    if (fact?.kind !== "refuse" || fact.value === undefined) return null;
+    const text = new TextDecoder().decode(Uint8Array.from((fact.value.match(/../g) ?? []).map(byte => Number.parseInt(byte, 16))));
+    const all = text.startsWith("*");
+    const rest = all ? text.slice(1) : text;
+    return { all, keys: new Set(rest ? rest.split(",") : []) };
   }
 
   /**
@@ -15006,6 +15042,11 @@
     return halt;
   }
 
+  /** The keys that a status of a value reads. */
+  const VALUE_KEYS50 = new Set(["value", "image"].map(name => [...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")));
+  /** The reads of the tags of a capture that a test of some keys makes (compareWith). */
+  const KEYED_READS50 = new WeakSet();
+
   // Invalid restoration ends the current step or Boolean boundary assignment.
   const INVALID_RESTORATION = Symbol("invalid restoration");
   /** @type {WeakMap<(value:any)=>any, ()=>any>} */
@@ -16766,15 +16807,14 @@
       this.termDepth++;
       let value;
       try {
-        value = evaluate(this.observing, term, this);
+        value = /** @type {any} */ (this.context.lowered).failures50 !== undefined ? evaluateBag50(this.observing, term, this) : evaluate(this.observing, term, this);
       } catch (error) {
         // A format 50 term that fails gives the fact of its failure, which a
         // reader of the tags raises (methods.js, refuseFact). A term of
         // format 49 fails where it runs.
         if (!(error instanceof GencmuError) || /** @type {any} */ (this.context.lowered).failures50 === undefined) throw error;
-        const failures = statusFailures(this.context);
-        const name = `#${failures.push(error) - 1}`;
-        value = { set: tagSet([REFUSE_PREFIX + [...new TextEncoder().encode(name)].map(byte => byte.toString(16).padStart(2, "0")).join("")]) };
+        // The fact holds for the keys that the term can write.
+        value = { set: tagSet([keyedRefuse(this.context, error, reachOf50(term))]) };
       } finally {
         this.termDepth--;
       }
@@ -17291,12 +17331,7 @@
           // installation error, which a reader of the tags raises.
           const fact = /** @type {{string: string}} */ (args[1]).string;
           /** @param {TermValue} found @param {TermValue} evidenced */
-          const checked = (found, evidenced) => {
-            const tags = asSet(found);
-            const backed = asSet(evidenced);
-            for (const tag of tags) if (tag.startsWith("_") && !backed.has(tag)) return { set: tagSet([...tags, fact]) };
-            return { set: tags };
-          };
+          const checked = (found, evidenced) => installed50(found, evidenced, fact);
           const found = evaluate(context, receiver, scope);
           if (found === HALT) return pause((/** @type {TermValue} */ value) => {
             const evidenced = evaluate(context, /** @type {any} */ (args[0]), scope);
@@ -17396,9 +17431,11 @@
           const span = spanOf(context, receiver, scope);
           if ("capture" in receiver) {
             const tags = /** @type {TagSet | Halt} */ (span.tags);
-            // A condition reads the keys, and a tag term copies them.
+            // A condition reads the keys, and a tag term copies them. A test
+            // of some keys checks the failures for those keys (compareWith).
+            const keyed = KEYED_READS50.has(term);
             const read = (/** @type {TagSet} */ found) => {
-              if (!(/** @type {any} */ (scope).termDepth > 0)) checkRefusals(context, found);
+              if (!(/** @type {any} */ (scope).termDepth > 0) && !keyed) checkRefusals(context, found);
               return { set: found };
             };
             return tags === HALT ? pause(read) : read(tags);
@@ -17560,9 +17597,316 @@
    * tag term that copies the tags keeps the fact, and raises nothing.
    * @param {ParseContext} context
    * @param {TagSet} tags
+   * @param {Set<string> | null} [keys] the keys, as the hex of their names, that a read reads, or null for every key
    */
-  function checkRefusals(context, tags) {
-    for (const tag of tags) if (tag.startsWith(REFUSE_PREFIX)) throw refusalOf(context, tag);
+  function checkRefusals(context, tags, keys = null) {
+    for (const tag of tags) if (tag.startsWith(REFUSE_PREFIX) && reachesKeys50(refuseReach(tag), keys)) throw refusalOf(context, tag);
+  }
+
+  /**
+   * Whether a read of some keys meets a fact of a failure with a reach. A
+   * fact with no reach, and a read of every key, always meet.
+   * @param {import("./methods.js").Reach | null} reach
+   * @param {Set<string> | null} keys
+   * @returns {boolean}
+   */
+  function reachesKeys50(reach, keys) {
+    if (reach === null || keys === null) return true;
+    for (const key of keys) if (reach.keys.has(key) !== reach.all) return true;
+    return false;
+  }
+
+  /**
+   * The installation check of engine memberships: a membership without
+   * evidence adds the fact of its error. The check reads every engine
+   * membership of the node, so a failure that can reach an engine key stands
+   * for every reader ("Engine-tag provenance" in docs/engine.md).
+   * @param {TermValue} found
+   * @param {TermValue} evidenced
+   * @param {string} fact
+   * @returns {TermValue}
+   */
+  function installed50(found, evidenced, fact) {
+    const tags = tagSet([...asSet(found)].map(tag => {
+      const reach = tag.startsWith(REFUSE_PREFIX) ? refuseReach(tag) : null;
+      return reach && (reach.all || [...reach.keys].some(key => key.startsWith("5f"))) ? tag.slice(0, tag.lastIndexOf(":")) : tag;
+    }));
+    const backed = asSet(evidenced);
+    for (const tag of tags) if (tag.startsWith("_") && !backed.has(tag)) return { set: tagSet([...tags, fact]) };
+    return { set: tags };
+  }
+
+  /**
+   * The tags of a format 50 bag. Its unions, deletions, copies and splats of
+   * hidden groups combine parts in written order. A part that fails gives
+   * the fact of its failure for the keys that the part writes, and a later
+   * part that writes a key settles it for the earlier parts. So a read of a
+   * key raises only a failure that a search of the writers of that key, from
+   * the last one back, reaches. A guard and a value inside a part run as any
+   * term does (docs/engine.md, "Load and specialization").
+   * @param {ParseContext} context
+   * @param {any} term
+   * @param {Scope} scope
+   * @returns {TermValue | Halt}
+   */
+  function evaluateBag50(context, term, scope) {
+    if (Array.isArray(term.union)) return bagParts50(context, term.union, 0, [], scope, keyedUnion);
+    if (Array.isArray(term.difference)) return bagParts50(context, term.difference, 0, [], scope, keyedDifference);
+    if (Array.isArray(term.intersection)) return bagParts50(context, term.intersection, 0, [], scope, keyedIntersection);
+    if ("if" in term) {
+      const held = holds(context, term.if, scope);
+      /** @param {boolean} value */
+      const then = value => (value ? evaluateBag50(context, term.then, scope) : { set: tagSet() });
+      return held === HALT ? pause(then) : then(/** @type {boolean} */ (held));
+    }
+    if (term.method === NATIVE_KEYS) {
+      const mode = term.args[0].string;
+      if (mode === "splat") return bagParts50(context, [term.receiver, term.args[1]], 0, [], scope, keyedSplat);
+      if (mode === "dropif") {
+        const keys = new Set(term.args.slice(2).map((/** @type {any} */ arg) => arg.string));
+        // A deletion settles its keys for the earlier parts, and a gate that
+        // fails stands for those keys.
+        return bagParts50(context, [term.receiver, term.args[1]], 0, [], scope, ([prior, gate]) => {
+          const removed = [...gate].some(tag => !tag.startsWith(REFUSE_PREFIX));
+          const kept = removed ? tagSet([...prior].filter(tag => !keys.has(/** @type {string} */ (hiddenKeyOf(tag))))) : prior;
+          return { set: tagSet([...reducedRefusals(kept, removed ? keys : new Set()), ...refusalsIn(gate)]) };
+        });
+      }
+      const keys = new Set(term.args.slice(1).map((/** @type {any} */ arg) => arg.string));
+      // A copy of a key keeps the facts of the failures that reach it, and a
+      // deletion settles the key.
+      return bagParts50(context, [term.receiver], 0, [], scope, ([found]) => ({ set: tagSet(mode === "take"
+        ? [...[...found].filter(tag => keys.has(/** @type {string} */ (hiddenKeyOf(tag)))), ...restrictedRefusals(found, keys)]
+        : [...reducedRefusals(found, keys)].filter(tag => !keys.has(/** @type {string} */ (hiddenKeyOf(tag))))) }));
+    }
+    if (term.method === NATIVE_INSTALL) {
+      const fact = term.args[1].string;
+      return bagParts50(context, [term.receiver], 0, [], scope, ([found]) => {
+        const evidenced = evaluate(context, term.args[0], scope);
+        if (evidenced === HALT) throw new GencmuError("grammar", "the evidence of an engine membership outlived lowering");
+        return installed50({ set: found }, evidenced, fact);
+      });
+    }
+    return evaluate(context, term, scope);
+  }
+
+  /**
+   * The fact of a failure for a reach.
+   * @param {ParseContext} context
+   * @param {GencmuError} error
+   * @param {import("./methods.js").Reach} reach
+   * @returns {string}
+   */
+  function keyedRefuse(context, error, reach) {
+    const name = `#${statusFailures(context).push(error) - 1}`;
+    return keyedRefuseFact(name, reach);
+  }
+
+  /** @param {string} text @returns {string} */
+  function hexOfText(text) {
+    return [...new TextEncoder().encode(text)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /**
+   * The key that a tag of a result writes, as the hex of its name: a visible
+   * key, or the key of a hidden group. Null for a fact of no key.
+   * @param {string} tag
+   * @returns {string | null}
+   */
+  function writtenKeyOf(tag) {
+    return isPrivateTag(tag) ? hiddenKeyOf(tag) : hexOfText(tag);
+  }
+
+  /** @type {WeakMap<object, import("./methods.js").Reach>} */
+  const reaches50 = new WeakMap();
+
+  /**
+   * The keys whose reads a part of a format 50 term can change: the keys that
+   * it writes, or every key where it reads a set whose keys it does not name,
+   * or where it stands for a part that the bridge could not lower. A guard
+   * adds no key.
+   * @param {any} term
+   * @returns {import("./methods.js").Reach}
+   */
+  function reachOf50(term) {
+    const known = reaches50.get(term);
+    if (known) return known;
+    /** @type {Set<string>} */
+    const keys = new Set();
+    let all = false;
+    const pending = [term];
+    while (pending.length && !all) {
+      const node = pending.pop();
+      if (!node || typeof node !== "object" || "emptySet" in node) continue;
+      if (typeof node.tag === "string") {
+        if (node.tag.startsWith(REFUSE_PREFIX)) {
+          const reach = refuseReach(node.tag);
+          if (reach === null || reach.all) all = true;
+          else for (const key of reach.keys) keys.add(key);
+          continue;
+        }
+        const key = writtenKeyOf(node.tag);
+        if (key !== null) keys.add(key);
+        continue;
+      }
+      if ("if" in node) pending.push(node.then);
+      else if (Array.isArray(node.union)) for (const part of node.union) pending.push(part);
+      else if (Array.isArray(node.difference)) for (const part of node.difference) pending.push(part);
+      else if (Array.isArray(node.intersection)) {
+        const literal = node.intersection.find((/** @type {any} */ part) => typeof part?.tag === "string" && !part.tag.startsWith(REFUSE_PREFIX));
+        for (const part of literal ? [literal] : node.intersection) pending.push(part);
+      } else if (node.method === NATIVE_KEYS) {
+        const mode = node.args[0].string;
+        if (mode === "splat" || mode === "dropif") pending.push(node.receiver, node.args[1]);
+        else if (mode !== "take") pending.push(node.receiver);
+        for (const arg of node.args.slice(mode === "dropif" ? 2 : mode === "splat" ? 2 : 1)) if (typeof arg.string === "string") keys.add(arg.string);
+      } else all = true;
+    }
+    const found = { all, keys: all ? new Set() : keys };
+    reaches50.set(term, found);
+    return found;
+  }
+
+  /**
+   * The tags with each keyed fact of a failure narrowed by keys that a later
+   * part settles. A fact whose reach becomes empty goes away. A fact with no
+   * reach stays.
+   * @param {TagSet} tags
+   * @param {Set<string>} settled
+   * @returns {TagSet}
+   */
+  function reducedRefusals(tags, settled) {
+    if (!settled.size) return tags;
+    const kept = [];
+    for (const tag of tags) {
+      const reach = tag.startsWith(REFUSE_PREFIX) ? refuseReach(tag) : null;
+      if (reach === null) {
+        kept.push(tag);
+        continue;
+      }
+      const next = reach.all ? { all: true, keys: new Set([...reach.keys, ...settled]) } : { all: false, keys: new Set([...reach.keys].filter(key => !settled.has(key))) };
+      if (!next.all && !next.keys.size) continue;
+      kept.push(keyedRefuseFact(textOfHex(tag.slice(REFUSE_PREFIX.length).split(":")[0]), next));
+    }
+    return tagSet(kept);
+  }
+
+  /**
+   * The keyed facts of failures in tags, narrowed to some keys.
+   * @param {TagSet} tags
+   * @param {Set<string>} keys
+   * @returns {string[]}
+   */
+  function restrictedRefusals(tags, keys) {
+    const kept = [];
+    for (const tag of tags) {
+      const reach = tag.startsWith(REFUSE_PREFIX) ? refuseReach(tag) : null;
+      if (reach === null) continue;
+      const next = new Set([...keys].filter(key => reach.keys.has(key) !== reach.all));
+      if (next.size) kept.push(keyedRefuseFact(textOfHex(tag.slice(REFUSE_PREFIX.length).split(":")[0]), { all: false, keys: next }));
+    }
+    return kept;
+  }
+
+  /** @param {TagSet} tags @returns {string[]} */
+  function refusalsIn(tags) {
+    return [...tags].filter(tag => tag.startsWith(REFUSE_PREFIX));
+  }
+
+  /**
+   * The keys that the tags of a part write, which settle them for the
+   * earlier parts.
+   * @param {TagSet} tags
+   * @returns {Set<string>}
+   */
+  function settledBy(tags) {
+    const keys = new Set();
+    for (const tag of tags) {
+      if (tag.startsWith(REFUSE_PREFIX)) continue;
+      const key = writtenKeyOf(tag);
+      if (key !== null) keys.add(key);
+    }
+    return keys;
+  }
+
+  /**
+   * The sets of the parts of a format 50 term from `from` on. A part that
+   * fails gives the fact of its failure for its reach.
+   * @param {ParseContext} context
+   * @param {Argument[]} items
+   * @param {number} from
+   * @param {TagSet[]} sets
+   * @param {Scope} scope
+   * @param {(sets: TagSet[]) => TermValue} finish
+   * @returns {TermValue | Halt}
+   */
+  function bagParts50(context, items, from, sets, scope, finish) {
+    for (let index = from; index < items.length; index++) {
+      const item = items[index];
+      const value = faultStep(() => evaluateBag50(context, item, scope), error => ({ set: tagSet([keyedRefuse(context, error, reachOf50(item))]) }));
+      if (value === HALT) {
+        return pause((/** @type {TermValue} */ found) => {
+          sets.push(asSet(found));
+          return bagParts50(context, items, index + 1, sets, scope, finish);
+        });
+      }
+      sets.push(asSet(/** @type {TermValue} */ (value)));
+    }
+    return finish(sets);
+  }
+
+  /**
+   * A union of the parts of a bag, each later part settling its keys for the
+   * earlier ones.
+   * @param {TagSet[]} sets
+   * @returns {TermValue}
+   */
+  function keyedUnion(sets) {
+    const result = new TagUnion();
+    const settled = new Set();
+    for (let index = sets.length - 1; index >= 0; index--) {
+      result.add(reducedRefusals(sets[index], settled));
+      for (const key of settledBy(sets[index])) settled.add(key);
+    }
+    return { set: result.result() };
+  }
+
+  /**
+   * A deletion or a difference: the removed keys are settled for the earlier
+   * parts, and a removal that failed stands for its keys.
+   * @param {TagSet[]} sets
+   * @returns {TermValue}
+   */
+  function keyedDifference([left, right]) {
+    const removed = tagSet([...right].filter(tag => !tag.startsWith(REFUSE_PREFIX)));
+    return { set: tagSet([...tagDifference(reducedRefusals(left, settledBy(removed)), removed), ...refusalsIn(right)]) };
+  }
+
+  /**
+   * An intersection: the facts of failures stay for the keys that the other
+   * operands can hold.
+   * @param {TagSet[]} sets
+   * @returns {TermValue}
+   */
+  function keyedIntersection(sets) {
+    const plain = sets.map(set => tagSet([...set].filter(tag => !tag.startsWith(REFUSE_PREFIX))));
+    const kept = [...plain.slice(1).reduce((acc, item) => tagIntersection(acc, item), plain[0])];
+    sets.forEach((set, index) => {
+      const others = new Set(plain.filter((_, other) => other !== index).flatMap(other => [...settledBy(other)]));
+      for (const fact of restrictedRefusals(set, others)) kept.push(fact);
+    });
+    return { set: tagSet(kept) };
+  }
+
+  /**
+   * A splat of hidden groups: the keys of the source settle their groups for
+   * the earlier parts.
+   * @param {TagSet[]} sets
+   * @returns {TermValue}
+   */
+  function keyedSplat([prior, source]) {
+    const keys = new Set([...source].map(hiddenKeyOf).filter(key => key !== null));
+    return splatKeys([reducedRefusals(prior, /** @type {Set<string>} */ (keys)), source]);
   }
 
   /**
@@ -17833,6 +18177,12 @@
    * @returns {boolean | Halt}
    */
   function compareWith(context, condition, left, scope) {
+    // A test of some keys of a capture raises only the failures that reach
+    // those keys (evaluateBag50).
+    if ((condition.op === "⊆" || condition.op === "⊈") && /** @type {any} */ (context.lowered).failures50 !== undefined &&
+      /** @type {any} */ (condition.right).method === "tags" && "capture" in /** @type {any} */ (condition.right).receiver && !(/** @type {any} */ (condition.right).args?.length)) {
+      KEYED_READS50.add(/** @type {object} */ (condition.right));
+    }
     const right = evaluate(context, condition.right, scope);
     if (right === HALT) return pause((/** @type {TermValue} */ value) => compared(condition, left, value, context));
     return compared(condition, left, right, context);
@@ -17864,6 +18214,9 @@
         return asSet(right).has(asString(left)) === (op === "∈");
       case "⊆":
       case "⊈":
+        if (context && KEYED_READS50.has(/** @type {object} */ (condition.right))) {
+          checkRefusals(context, asSet(right), new Set([...asSet(left)].map(writtenKeyOf).filter(key => key !== null)));
+        }
         if (context) checkPayloadRead(context, asSet(left), asSet(right));
         return isSubset(asSet(left), asSet(right)) === (op === "⊆");
       default:
@@ -18503,7 +18856,7 @@
     /** @type {Error | null} */
     let refused = null;
     for (const tag of tags) {
-      if (refused === null && tag.startsWith(REFUSE_PREFIX)) refused = refusalOf(context, tag);
+      if (refused === null && tag.startsWith(REFUSE_PREFIX) && reachesKeys50(refuseReach(tag), VALUE_KEYS50)) refused = refusalOf(context, tag);
       if (!isStatusFact(tag)) continue;
       const [kind, first, second] = tag.slice(STATUS_FACT.length).split(":");
       if (kind === "equal") return { kind };
@@ -18521,7 +18874,7 @@
    * @returns {Error}
    */
   function refusalOf(context, tag) {
-    const name = textOfHex(tag.slice(REFUSE_PREFIX.length));
+    const name = textOfHex(tag.slice(REFUSE_PREFIX.length).split(":")[0]);
     if (name.startsWith("#")) return statusFailures(context)[Number(name.slice(1))];
     return /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "the keys of a node have no form in recognition");
   }
@@ -33903,7 +34256,7 @@
           case "write": {
             const visible = entry.keys.filter(isVisibleKey).map((/** @type {string} */ key) => ({ tag: key }));
             if (visible.length) tags = union(tags, guarded(visible.length === 1 ? visible[0] : { union: visible }));
-            for (const key of entry.keys) if (hidden(key)) tags = splat(guarded(this.loweredPart(() => this.hiddenWrite(key, entry.value, entry.guard, entry.at))));
+            for (const key of entry.keys) if (hidden(key)) tags = splat(guarded(this.loweredPart(() => this.hiddenWrite(key, entry.value, entry.guard, entry.at), "tags", { all: false, keys: new Set([hex(key)]) })));
             break;
           }
           case "copy": {
@@ -33911,7 +34264,7 @@
             const source = this.loweredPart(() => {
               this.checkTypes(entry);
               return this.tagsOf(entry.source, entry.at);
-            });
+            }, "tags", { all: false, keys: new Set([hex(entry.key)]) });
             // A source that fails gives the fact of its failure, which no
             // selection of a key may drop.
             if (typeof source.tag === "string" && source.tag.startsWith(refuseFact(""))) {
@@ -33925,10 +34278,12 @@
             break;
           }
           case "splat":
+            // A splat whose source fails reaches every key that no later
+            // entry settles (earley.js, keyedUnion).
             tags = splat(guarded(this.loweredPart(() => {
               this.checkTypes(entry);
               return this.splatTags(entry.value, entry.at, hidden);
-            })));
+            }, "tags", { all: true, keys: new Set() })));
             break;
           case "delete":
             if (tags === null) break;
@@ -34072,9 +34427,10 @@
      * evaluates it.
      * @param {() => any} lower
      * @param {"tags" | "condition"} [kind]
+     * @param {import("../methods.js").Reach} [reach] the keys whose reads the fact of a part of a bag concerns (methods.js, keyedRefuseFact)
      * @returns {any}
      */
-    loweredPart(lower, kind = "tags") {
+    loweredPart(lower, kind = "tags", reach = undefined) {
       const before = this.snapshot();
       try {
         return lower();
@@ -34082,7 +34438,7 @@
         if (!(error instanceof GencmuError)) throw error;
         // The part that was lowered leaves no record.
         this.restoreRecords(before);
-        const fact = this.refuseTag(error);
+        const fact = this.refuseTag(error, reach);
         if (kind === "tags") return { tag: fact };
         return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: [...this.failures50.keys()].at(-1) }] };
       }
@@ -35057,11 +35413,12 @@
      * The private fact of a node whose keys have no tag form here: a reader
      * of its tags raises the error (methods.js, refuseFact).
      * @param {GencmuError} error
+     * @param {import("../methods.js").Reach} [reach] the keys whose reads raise it, where not every key
      */
-    refuseTag(error) {
+    refuseTag(error, reach = undefined) {
       const name = `${this.path}!${this.failures50.size}`;
       this.failures50.set(name, error);
-      return refuseFact(name);
+      return reach ? keyedRefuseFact(name, reach) : refuseFact(name);
     }
 
     /**
@@ -43711,6 +44068,8 @@
         return { format: dom.format, rules: dom.rules, directives: dom.directives, constants: dom.constants, classifiers: [], implications: [] };
       });
       const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
+      /** @type {(() => void)[]} the checks of the obligatory closed roles, in stage order */
+      const roles = [];
       const stages = spliced.stages.map(({ stage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
         // recognizer test of the stage reads the keys of its rule.
@@ -43788,8 +44147,8 @@
           for (const condition of directive.conditions50 ?? []) featureConditionNames(condition, stageConstants, document);
         }
         // An obligatory closed role fails at load where its evaluation fails
-        // (closedRoles).
-        closedRoles(stage.name, stageConstants, this.unicode);
+        // (closedRoles), after the written checks of every stage.
+        roles.push(() => closedRoles(stage.name, stageConstants, this.unicode));
         for (const document of documents) {
           for (const [name, read] of document.reads50) made.reads50.set(name, read);
           for (const [name, text] of document.suppliers50) made.suppliers50.set(name, text);
@@ -43807,6 +44166,9 @@
         throw new GencmuError("grammar", `the ${stage.name} stage has no $OUTPUTS, so it must be last`, { ...(document ? { document } : {}), stage: stage.name });
       }
       checkFeatures(stages, spliced.features);
+      // The written checks of the whole pipeline come first, and then the
+      // closed roles in stage order (docs/engine.md, "Load and specialization").
+      for (const check of roles) check();
       return new Pipeline50(path, stages, this, spliced.features);
     }
   }

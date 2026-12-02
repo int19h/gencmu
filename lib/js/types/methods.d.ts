@@ -2,6 +2,10 @@ export declare const SPAN_METHODS: Set<string>;
 export declare const QUERY_METHODS: Set<string>;
 export declare const INPUT_STRINGS: Set<string>;
 export declare const TARGET_METHODS: Set<string>;
+export type Reach = {
+    all: boolean;
+    keys: Set<string>;
+};
 /**
  * The condition of the bridge that stands for a closed part whose early
  * evaluation failed: the recognizer raises that failure where the condition
