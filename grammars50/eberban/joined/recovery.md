@@ -655,11 +655,8 @@ A spelling trial stops at the first impossible unit. A missing lexical closer re
   quote-co [opening-gap] unclosed-quoted-text ⊣
 %error "the foreign quote needs ] followed by its opening delimiter, if any"
 %rule unclosed-quoted-text
-  | Open [{quote-char}]
-  | $d:native-delimiter Open [{quote-char | $c:shaped-close | $k:Close}]
-%conditions
-  $c.all('delimiter ≠ $d'value),
-  $k.all(¬.following-tokens.parse(delimiter-shape …))
+  | *simple-payload
+  | *named-payload
 ```
 
 A refused closer or PA reports on the word that needs a caller. The failed slot keeps the six closer codes in source order.

@@ -550,6 +550,7 @@ A raw slot tests each earlier cut for progress or a return. A complete strict se
 %rule erased-letters
   [{_}]
 -- The end action needs the committed foreign failure of this slot, including nested notes.
+-- Section 2 of advice-a2.md proposes waiting-for for this end guard.
 %rule raw-slot(@O, @D, @K, @X, @Prior, @Body, @Exit, @Action)
   $w:*@Body $e:*@Exit
 %conditions

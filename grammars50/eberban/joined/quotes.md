@@ -91,18 +91,18 @@ A spelling quote reads syllables up to its first complete cei. A consonant insid
 %rule strict-ci = strict-open-family("i")
 ```
 
-A foreign quote reserves its opening bracket. A named quote treats a closing bracket as payload until its opening delimiter matches.
+A foreign quote reserves its opening bracket. Both foreign readers use the same payload rules. A named payload stops before the first closing bracket followed by its opening delimiter.
 
 ```jbogenbau
 %rule foreign-form
   $q:quote-co [opening-gap] $t:lex-quoted-text
       → {Word, Particle, CO, Quote, value: $q'value ++ " " ++ $t'value, image: $.source-text}
-%conditions
-  $.onward.parse(Plain<CO> …)
 %diagnose unclosed-foreign-quote
 
 %rule quote-co
   word-start strict-co [hyphen-misplaced] particle-close
+%conditions
+  $.onward.parse(Plain<CO> …)
 
 %rule opening-gap
   {space-unit | space-close | hesitation}
@@ -112,14 +112,25 @@ A foreign quote reserves its opening bracket. A named quote treats a closing bra
   | delimited-text
 
 %rule simple-text
-  Open [{quote-char}] Close
+  *simple-payload *foreign-close
+
+%rule simple-payload
+  Open [{quote-char}]
 
 %rule delimited-text
-  $d:native-delimiter Open [{quote-char | $c:shaped-close | $k:Close}] Close $e:native-delimiter
+  $p:*named-payload *foreign-close $e:native-delimiter
+%conditions
+  $e'value = $p'delimiter
+
+%rule named-payload
+  $d:native-delimiter Open [{quote-char | $c:shaped-close | $k:Close}]
+      → {delimiter: $d'value, value: $.children!'value.join(), image: $.children!'image.join()}
 %conditions
   $c.all('delimiter ≠ $d'value),
-  $k.all(¬.following-tokens.parse(delimiter-shape …)),
-  $e'value = $d'value
+  $k.all(¬.following-tokens.parse(delimiter-shape …))
+
+%rule foreign-close
+  Close
 
 %rule quote-char
   _<¬Close> → {value: $.source-text}
