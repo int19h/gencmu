@@ -3483,6 +3483,14 @@ A failure's `errors` and `warnings` members use the envelope rules of `docs/outp
 
 A tie collection starts with pending stage-level diagnostics once, then the first reading's counted diagnostics, then new diagnostics from the second. A carried identity already included does not repeat. Own-stage identities are reading-local, so compare their complete output objects, including `rejection`, by multiplicity. A second-reading occurrence is new only beyond the multiplicity already collected for its complete object. Apply this rule separately to errors and warnings. Diagnostics from unshown readings contribute nothing.
 
+#### Diagnostic trials at stage failure
+
+A rule can name a diagnostic trial with `%diagnose`. When a stage fails, compare the last ordinary read on each supported path. A read inside an erased rule leaves this position unchanged. An ordinary read after its return can move the position again. A prediction, an empty return and a synthetic read leave the position unchanged.
+
+The frontier consists of the paths that reached the greatest such position. Omit a failed slot if its own request completed on the frontier. A completed enclosing request also excludes the slot when its return interval contains the slot entry. This interval includes its start and excludes its end. The caller's next read does not extend it. Both tests use the actual request and its entry support.
+
+Try each remaining diagnostic rule at the entry of its failed slot. Prefer a site inside another applicable site. If the inner trial gives a diagnosis, skip the enclosing trial for that request. A successful stage demands no frontier trial. A trial supplies diagnostic evidence and leaves the ordinary verdict and expected tokens intact unless the trial itself fails or ties.
+
 #### Selected openings for damage roles
 
 A damage role identifies a bearer call, its strict target and its exit. The JavaScript adapter binds a role to a call position on the selected derivation. Each opening keeps the waiting prefix and the item that returned from that call. The enclosing calls keep their own pairs, including calls through nullable helpers. An erased subtree contributes no opening. Disabling a warning or the ordinary sibling leaves the selected opening available.
