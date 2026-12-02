@@ -92,6 +92,8 @@ export declare class Bridge {
     itemScope: Set<string>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
+    /** @type {Map<string, any[] | null>} the entries that a splat of each constant version gives (flatEntries) */
+    flatBags: Map<string, any[] | null>;
     /** @type {GencmuError[]} the conditions that the recognizer cannot test */
     deferred: GencmuError[];
     /** @type {Set<string>} the rules whose keys a recognizer test reads */
@@ -971,7 +973,28 @@ export declare class Bridge {
      * @param {Set<string>} [seen] the constants on the path
      * @returns {boolean}
      */
-    tableNames(table: any, name: string, seen?: Set<string>): boolean;
+    tableNames(table: any, name: string, seen?: Set<string>, none?: Set<any>): boolean;
+    /**
+     * The entries that a splat of a constant version gives, where its
+     * written bag holds only bare entries, writes of closed values,
+     * deletions without a guard and unguarded splats of such versions, with
+     * guards that read no constant. A key takes its last entry whose guard and gates hold. So
+     * an entry without a guard or a gate hides the entries of its key before
+     * it, and an entry that comes again counts only where it comes last. The
+     * answer keeps, for each key, its entries from the last one without a
+     * guard or a gate, each once, in order. Null for any other version. The
+     * answer of each version is kept, so a bag that splats one constant twice
+     * reads it once.
+     * @param {{value: any, site: {name: string, index: number}}} version
+     * @returns {any[] | null}
+     */
+    flatEntries(version: {
+        value: any;
+        site: {
+            name: string;
+            index: number;
+        };
+    }): any[] | null;
     /**
      * The kind of a receiver of a read (observations.js).
      * @param {any} receiver

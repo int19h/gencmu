@@ -32439,6 +32439,8 @@
 
       /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
       this.untranslated = new Map();
+      /** @type {Map<string, any[] | null>} the entries that a splat of each constant version gives (flatEntries) */
+      this.flatBags = new Map();
       /** @type {GencmuError[]} the conditions that the recognizer cannot test */
       this.deferred = [];
       /** @type {Set<string>} the rules whose keys a recognizer test reads */
@@ -33497,6 +33499,14 @@
       // version.
       if (value?.const !== undefined && value.const !== "INPUTS") {
         const version = this.writtenVersion(value.const);
+        // A constant whose splat gives a fixed list of entries splats each
+        // of them once, so a chain of constants that splat each other twice
+        // stays the size of its keys.
+        const flat = version && Array.isArray(version.value?.bag) ? this.flatEntries(version) : null;
+        if (flat) {
+          this.noteConstantRead(value.const, value.at ?? at);
+          return this.bagTags({ bag: flat }, null) ?? { emptySet: true };
+        }
         if (version && (Array.isArray(version.value?.bag) || version.value?.if !== undefined && version.value.else !== undefined)) {
           this.noteConstantRead(value.const, value.at ?? at);
           const outer = this.definingSite;
@@ -35046,6 +35056,10 @@
       }
       if (value?.const !== undefined && value.const !== "INPUTS") {
         const version = this.writtenVersion(value.const);
+        // A constant whose splat gives a fixed list of entries gives the
+        // status of those entries.
+        const flat = version && Array.isArray(version.value?.bag) ? this.flatEntries(version) : null;
+        if (flat) return this.valueLayers(flat, flat.length - 1, below, status) ?? below();
         if (version) {
           const outer = this.definingSite;
           this.definingSite = version.site;
@@ -35077,16 +35091,103 @@
      * @param {Set<string>} [seen] the constants on the path
      * @returns {boolean}
      */
-    tableNames(table, name, seen = new Set()) {
+    tableNames(table, name, seen = new Set(), none = new Set()) {
       if (table?.const !== undefined) {
         if (table.const === "INPUTS") return name !== "value" && name !== "image";
         if (seen.has(table.const)) return true;
+        // A walk that finds no class met no cycle, since a cycle can have
+        // one. So a constant that has none on one path has none on another,
+        // and a table that reads it twice walks it once.
+        if (none.has(table.const)) return false;
         const version = this.writtenVersion(table.const);
-        return !version || this.tableNames(version.value, name, new Set([...seen, table.const]));
+        const found = !version || this.tableNames(version.value, name, new Set([...seen, table.const]), none);
+        if (!found) none.add(table.const);
+        return found;
       }
       if (!Array.isArray(table?.bag)) return true;
-      return table.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? this.tableNames(entry.value, name, seen)
+      return table.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? this.tableNames(entry.value, name, seen, none)
         : entry.kind === "write" ? entry.keys.includes(name) : entry.key === name);
+    }
+
+    /**
+     * The entries that a splat of a constant version gives, where its
+     * written bag holds only bare entries, writes of closed values,
+     * deletions without a guard and unguarded splats of such versions, with
+     * guards that read no constant. A key takes its last entry whose guard and gates hold. So
+     * an entry without a guard or a gate hides the entries of its key before
+     * it, and an entry that comes again counts only where it comes last. The
+     * answer keeps, for each key, its entries from the last one without a
+     * guard or a gate, each once, in order. Null for any other version. The
+     * answer of each version is kept, so a bag that splats one constant twice
+     * reads it once.
+     * @param {{value: any, site: {name: string, index: number}}} version
+     * @returns {any[] | null}
+     */
+    flatEntries(version) {
+      const key = `${version.site.name}#${version.site.index}`;
+      if (this.flatBags.has(key)) return /** @type {any[] | null} */ (this.flatBags.get(key));
+      // A version on the path of its own walk is in a cycle, which gives no
+      // bag.
+      this.flatBags.set(key, null);
+      /** @type {Map<string, any[]> | null} */
+      let byKey = new Map();
+      /** @param {any} entry */
+      const conditional = entry => !!entry.guard || entry.gates.length > 0;
+      /** @param {string} name @param {any} entry */
+      const keep = (name, entry) => {
+        const lists = /** @type {Map<string, any[]>} */ (byKey);
+        const list = conditional(entry) ? (lists.get(name) ?? []).filter(item => item !== entry) : [];
+        list.push(entry);
+        lists.delete(name);
+        lists.set(name, list);
+      };
+      for (const entry of version.value.bag) {
+        // A read of a constant in a guard or a value selects by the version
+        // that holds it, so such an entry stays in its own bag.
+        if (entry.guard && readsConstantOrCall(entry.guard)) {
+          byKey = null;
+          break;
+        }
+        if (entry.kind === "bare" || entry.kind === "delete") {
+          keep(entry.key, entry);
+          continue;
+        }
+        if (entry.kind === "write" && !readsConstantOrCall(entry.value)) {
+          for (const name of entry.keys) keep(name, { ...entry, keys: [name] });
+          continue;
+        }
+        const read = entry.kind === "splat" && !conditional(entry) && entry.value?.const !== undefined && entry.value.const !== "INPUTS" && !entry.value.args ? entry.value.const : null;
+        if (read === null) {
+          byKey = null;
+          break;
+        }
+        // A read inside a constant selects from the version that holds it.
+        const outer = this.definingSite;
+        this.definingSite = version.site;
+        /** @type {any[] | null} */
+        let inner = null;
+        try {
+          const found = this.writtenVersion(read);
+          inner = found && Array.isArray(found.value?.bag) ? this.flatEntries(found) : null;
+        } finally {
+          this.definingSite = outer;
+        }
+        if (!inner) {
+          byKey = null;
+          break;
+        }
+        for (const item of inner) keep(item.kind === "write" ? item.keys[0] : item.key, item);
+      }
+      // A splat copies the present entries of the bag, so a key whose entries
+      // start with a deletion without a guard starts absent. A deletion with
+      // a guard leaves the key absent from the constant, and a splat of an
+      // absent key leaves the bag around it as it is. In the bag around it,
+      // the same deletion would remove the key. So such a version keeps its
+      // own bag.
+      const lists = byKey && [...byKey.values()].map(list => list[0].kind === "delete" && !conditional(list[0]) ? list.slice(1) : list);
+      const entries = lists && !lists.some(list => list.some(entry => entry.kind === "delete")) ? lists.flat() : null;
+      this.flatBags.set(key, entries);
+      return entries;
     }
 
     /**
@@ -35823,26 +35924,33 @@
     };
     /** @type {{entry: any}[]} */
     const writes = [];
+    // The tag term of a rule takes the entries of each bag that it splats: a
+    // written bag, a branch of a conditional and the bag of a constant
+    // (Bridge.splatTags). So the writes of a key are the entries of each such
+    // bag too, and a domain of the key holds their values.
+    /** @param {any} value */
+    const collect = value => {
+      if (Array.isArray(value?.bag)) {
+        for (const entry of value.bag) {
+          reads(entry.guard);
+          writes.push({ entry });
+          if (entry.kind === "splat") collect(entry.value);
+        }
+      } else if (value?.if !== undefined && value.else !== undefined) {
+        collect(value.then);
+        collect(value.else);
+      }
+    };
     for (const dom of doms) {
       for (const constant of dom.constants) {
         // A function is inlined where a condition calls it, so a key that its
         // body reads is read there.
         reads(constant.value.lambda !== undefined ? constant.value.body : constant.value);
-        if (constant.value.lambda !== undefined && constant.value.body?.bag) {
-          for (const entry of constant.value.body.bag) {
-            reads(entry.guard);
-            writes.push({ entry });
-          }
-        }
+        collect(constant.value.lambda !== undefined ? constant.value.body : constant.value);
       }
       for (const rule of dom.rules) {
         reads(rule.conditions);
-        for (const term of [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)].filter(Boolean)) {
-          for (const entry of term.bag) {
-            reads(entry.guard);
-            writes.push({ entry });
-          }
-        }
+        for (const term of [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)].filter(Boolean)) collect(term);
       }
     }
     const entries = writes.map(write => write.entry);
@@ -37289,9 +37397,10 @@
    * @param {Map<string, {record: any, document: string}[]>} constants
    * @param {{name: string, index: number} | null} self the version of a constant that holds the set
    * @param {Set<string>} [seen]
+   * @param {Map<string, string[]>} [known] the keys of each version whose walk gave keys
    * @returns {string[] | null}
    */
-  function closedKeySet(node, constants, self, seen = new Set()) {
+  function closedKeySet(node, constants, self, seen = new Set(), known = new Map()) {
     if (node?.const !== undefined) {
       if (node.const === "INPUTS") return null;
       const versions = constants.get(node.const);
@@ -37299,7 +37408,14 @@
       const index = self && self.name === node.const ? self.index - 1 : versions.length - 1;
       const key = `${node.const}#${index}`;
       if (index < 0 || seen.has(key)) return null;
-      return closedKeySet(versions[index].record.value, constants, { name: node.const, index }, new Set([...seen, key]));
+      // A cycle gives no keys, and so does every walk through it. So a
+      // version whose walk gives keys met no cycle, and a mask that reads it
+      // twice walks it once.
+      const found = known.get(key);
+      if (found) return found;
+      const keys = closedKeySet(versions[index].record.value, constants, { name: node.const, index }, new Set([...seen, key]), known);
+      if (keys) known.set(key, keys);
+      return keys;
     }
     if (!Array.isArray(node?.bag)) return null;
     /** @type {Set<string>} */
@@ -37309,12 +37425,29 @@
       if (entry.kind === "bare") keys.add(entry.key);
       else if (entry.kind === "delete") keys.delete(entry.key);
       else if (entry.kind === "splat") {
-        const inner = closedKeySet(entry.value, constants, self, seen);
+        const inner = closedKeySet(entry.value, constants, self, seen, known);
         if (!inner) return null;
         for (const key of inner) keys.add(key);
       } else return null;
     }
     return [...keys];
+  }
+
+  /**
+   * Whether an expression reads a constant or calls a function.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function readsConstantOrCall(node) {
+    /** @type {any[]} */
+    const pending = [node];
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object") continue;
+      if (!Array.isArray(item) && (item.const !== undefined || item.apply !== undefined)) return true;
+      for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
+    }
+    return false;
   }
 
   /**
