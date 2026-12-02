@@ -94,6 +94,10 @@ export declare class Bridge {
     untranslated: Map<string, GencmuError>;
     /** @type {Map<string, any[] | null>} the entries that a splat of each constant version gives (flatEntries) */
     flatBags: Map<string, any[] | null>;
+    /** @type {Set<string>} the constant versions whose own lowering runs (constantSplat) */
+    activeSplats: Set<string>;
+    /** The lowerings of constant splats since the outermost one began (constantSplat). */
+    splatWork: number;
     /** @type {GencmuError[]} the conditions that the recognizer cannot test */
     deferred: GencmuError[];
     /** @type {Set<string>} the rules whose keys a recognizer test reads */
@@ -571,6 +575,34 @@ export declare class Bridge {
      */
     splatTags(value: any, at: any, hidden: (key: string) => boolean): any;
     /**
+     * The test of a conditional entry: its gates, its guard, and the
+     * negation of each later deletion of its key that a constant splat
+     * leaves out of the bag around it (flatEntries).
+     * @param {any} entry
+     * @param {boolean} [gates] whether the test holds the gates of the entry
+     * @returns {any}
+     */
+    entryTest(entry: any, gates?: boolean): any;
+    /**
+     * Runs the lowering of a splat of a constant version that keeps its own
+     * bag. A version that its own lowering reaches again is in a cycle,
+     * which fails where a reader reads the splat, as the evaluator reports
+     * it. The work of these lowerings has a limit, past which the splat
+     * refuses at its reader (docs/engine.md, "Load and specialization").
+     * @param {{value: any, site: {name: string, index: number}}} version
+     * @param {any} at the place of the read
+     * @param {(error: GencmuError) => any} failed the part that raises an error
+     * @param {() => any} lower
+     * @returns {any}
+     */
+    constantSplat(version: {
+        value: any;
+        site: {
+            name: string;
+            index: number;
+        };
+    }, at: any, failed: (error: GencmuError) => any, lower: () => any): any;
+    /**
      * The lowered form of a part of a bag entry or of a branch of a
      * conditional splat. A part runs only where its guard holds or its test
      * selects it (docs/engine.md, "Load and specialization"). So a part whose lowering
@@ -946,7 +978,7 @@ export declare class Bridge {
      * @param {(mode: string, operand?: any) => any} status
      * @returns {any}
      */
-    valueLayers(entries: any[], index: number, bottom: () => any, status: (mode: string, operand?: any) => any): any;
+    valueLayers(entries: any[], index: number, bottom: () => any, status: (mode: string, operand?: any) => any, source?: boolean): any;
     /**
      * The status of a written value: the input join of the node is equal,
      * and a string that the recognizer computes is compared at completion.
@@ -977,8 +1009,8 @@ export declare class Bridge {
     /**
      * The entries that a splat of a constant version gives, where its
      * written bag holds only bare entries, writes of closed values,
-     * deletions without a guard and unguarded splats of such versions, with
-     * guards that read no constant. A key takes its last entry whose guard and gates hold. So
+     * deletions and unguarded splats of such versions, with guards that read
+     * no constant. A key takes its last entry whose guard and gates hold. So
      * an entry without a guard or a gate hides the entries of its key before
      * it, and an entry that comes again counts only where it comes last. The
      * answer keeps, for each key, its entries from the last one without a

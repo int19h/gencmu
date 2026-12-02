@@ -30249,6 +30249,31 @@
       this.keyList = null;
       /** @type {Set<string>} */
       this.resolving = new Set();
+      /** Whether a walk of the keys of the bag runs. */
+      this.listing = false;
+    }
+
+    /**
+     * Runs a walk of the keys of the bag. A splat whose source reaches this
+     * bag again is a cycle of constants, which fails at that splat
+     * (docs/notation.md, "Constants").
+     * @template T
+     * @param {() => T} walk
+     * @returns {T}
+     */
+    listed(walk) {
+      if (this.listing) {
+        const site = this.writes.find(write => write.kind === "splat")?.site;
+        const name = site?.value?.const;
+        throw new GencmuError("grammar", name !== undefined ? `a cycle of constants reaches $${name}` : "a splat of a bag reaches the same bag",
+          { ...(site?.document ? { document: site.document } : {}), ...(site?.at ? { line: site.at[0], column: site.at[1] } : {}) });
+      }
+      this.listing = true;
+      try {
+        return walk();
+      } finally {
+        this.listing = false;
+      }
     }
 
     /**
@@ -30418,17 +30443,19 @@
      * @returns {string[]}
      */
     keysWhere(test) {
-      const candidates = new Set();
-      for (const write of this.writes) {
-        if (write.kind === "write") {
-          for (const key of write.keys) if (test(key)) candidates.add(key);
-        } else if (write.kind === "copy") {
-          if (test(write.key)) candidates.add(write.key);
-        } else if (write.kind === "splat" && (!write.guard || write.guard())) {
-          for (const key of write.source.force().keysWhere(test)) candidates.add(key);
+      return this.listed(() => {
+        const candidates = new Set();
+        for (const write of this.writes) {
+          if (write.kind === "write") {
+            for (const key of write.keys) if (test(key)) candidates.add(key);
+          } else if (write.kind === "copy") {
+            if (test(write.key)) candidates.add(write.key);
+          } else if (write.kind === "splat" && (!write.guard || write.guard())) {
+            for (const key of write.source.force().keysWhere(test)) candidates.add(key);
+          }
         }
-      }
-      return [...candidates].sort(compareCodePoints).filter(key => this.has(key));
+        return [...candidates].sort(compareCodePoints).filter(key => this.has(key));
+      });
     }
 
     /**
@@ -30537,15 +30564,17 @@
     /** The present keys, in code point order. */
     keys() {
       if (this.keyList !== null) return this.keyList;
-      const candidates = new Set();
-      for (const write of this.writes) {
-        if (write.kind === "write") for (const key of write.keys) candidates.add(key);
-        else if (write.kind === "copy") candidates.add(write.key);
-        else if (write.kind === "splat" && (!write.guard || write.guard())) {
-          for (const key of write.source.force().keys()) candidates.add(key);
+      this.keyList = this.listed(() => {
+        const candidates = new Set();
+        for (const write of this.writes) {
+          if (write.kind === "write") for (const key of write.keys) candidates.add(key);
+          else if (write.kind === "copy") candidates.add(write.key);
+          else if (write.kind === "splat" && (!write.guard || write.guard())) {
+            for (const key of write.source.force().keys()) candidates.add(key);
+          }
         }
-      }
-      this.keyList = [...candidates].sort(compareCodePoints).filter(key => this.has(key));
+        return [...candidates].sort(compareCodePoints).filter(key => this.has(key));
+      });
       return this.keyList;
     }
 
@@ -32539,6 +32568,10 @@
       this.untranslated = new Map();
       /** @type {Map<string, any[] | null>} the entries that a splat of each constant version gives (flatEntries) */
       this.flatBags = new Map();
+      /** @type {Set<string>} the constant versions whose own lowering runs (constantSplat) */
+      this.activeSplats = new Set();
+      /** The lowerings of constant splats since the outermost one began (constantSplat). */
+      this.splatWork = 0;
       /** @type {GencmuError[]} the conditions that the recognizer cannot test */
       this.deferred = [];
       /** @type {Set<string>} the rules whose keys a recognizer test reads */
@@ -33521,7 +33554,7 @@
         // no constant truth. A part runs only where its guard holds, so a
         // part whose lowering fails raises the failure there (loweredPart).
         /** @param {any} part */
-        const guarded = part => entry.guard ? guardedPart(this.loweredPart(() => this.owned(entry.at, () => this.truth(entry.guard)), "condition"), part, { emptySet: true }) : part;
+        const guarded = part => entry.guard || entry.cancel50 ? guardedPart(this.loweredPart(() => this.owned(entry.at, () => this.entryTest(entry)), "condition"), part, { emptySet: true }) : part;
         switch (entry.kind) {
           case "bare":
             if (isVisibleKey(entry.key)) tags = union(tags, guarded({ tag: entry.key }));
@@ -33607,13 +33640,7 @@
         }
         if (version && (Array.isArray(version.value?.bag) || version.value?.if !== undefined && version.value.else !== undefined)) {
           this.noteConstantRead(value.const, value.at ?? at);
-          const outer = this.definingSite;
-          this.definingSite = version.site;
-          try {
-            return this.splatTags(version.value, at, hidden);
-          } finally {
-            this.definingSite = outer;
-          }
+          return this.constantSplat(version, value.at ?? at, error => ({ tag: this.refuseTag(error) }), () => this.splatTags(version.value, at, hidden));
         }
       }
       if (value?.method === "select") {
@@ -33635,6 +33662,64 @@
         return { union: [visible, taken] };
       }
       return this.tagsOf(value, at);
+    }
+
+    /**
+     * The test of a conditional entry: its gates, its guard, and the
+     * negation of each later deletion of its key that a constant splat
+     * leaves out of the bag around it (flatEntries).
+     * @param {any} entry
+     * @param {boolean} [gates] whether the test holds the gates of the entry
+     * @returns {any}
+     */
+    entryTest(entry, gates = false) {
+      /** @param {any} item */
+      const own = item => {
+        const parts = [];
+        if (item.gates.length && (gates || item !== entry)) parts.push(this.truth({ gates50: item.gates }));
+        if (item.guard) parts.push(this.owned(item.at, () => this.truth(item.guard)));
+        return parts;
+      };
+      const parts = [...own(entry), ...(entry.cancel50 ?? []).map((/** @type {any} */ deletion) => {
+        const test = own(deletion);
+        return { not: test.length === 1 ? test[0] : { all: test } };
+      })];
+      return parts.length === 1 ? parts[0] : { all: parts };
+    }
+
+    /**
+     * Runs the lowering of a splat of a constant version that keeps its own
+     * bag. A version that its own lowering reaches again is in a cycle,
+     * which fails where a reader reads the splat, as the evaluator reports
+     * it. The work of these lowerings has a limit, past which the splat
+     * refuses at its reader (docs/engine.md, "Load and specialization").
+     * @param {{value: any, site: {name: string, index: number}}} version
+     * @param {any} at the place of the read
+     * @param {(error: GencmuError) => any} failed the part that raises an error
+     * @param {() => any} lower
+     * @returns {any}
+     */
+    constantSplat(version, at, failed, lower) {
+      const key = `${version.site.name}#${version.site.index}`;
+      if (this.activeSplats.has(key)) {
+        const document = this.stage.constants.get(version.site.name)?.[version.site.index]?.document ?? this.path;
+        return failed(new GencmuError("grammar", `a cycle of constants reaches $${version.site.name}`,
+          { document, ...(at ? { line: at[0], column: at[1] } : {}) }));
+      }
+      if (++this.splatWork > SPLAT_WORK_LIMIT50) {
+        return failed(refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet lower a splat of constants with more than ${SPLAT_WORK_LIMIT50} parts`,
+          { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) })));
+      }
+      const outer = this.definingSite;
+      this.activeSplats.add(key);
+      this.definingSite = version.site;
+      try {
+        return lower();
+      } finally {
+        this.definingSite = outer;
+        this.activeSplats.delete(key);
+        if (this.activeSplats.size === 0) this.splatWork = 0;
+      }
     }
 
     /**
@@ -35063,7 +35148,7 @@
      * @param {(mode: string, operand?: any) => any} status
      * @returns {any}
      */
-    valueLayers(entries, index, bottom, status) {
+    valueLayers(entries, index, bottom, status, source = false) {
       for (let at = index; at >= 0; at--) {
         const entry = entries[at];
         const writes = entry.kind === "write" ? entry.keys.includes("value") : entry.kind === "splat" || entry.key === "value";
@@ -35072,17 +35157,20 @@
         // splats that give no value stays linear.
         /** @type {any} */
         let below;
-        const rest = () => below ??= this.valueLayers(entries, at - 1, bottom, status) ?? status("none");
+        const rest = () => below ??= this.valueLayers(entries, at - 1, bottom, status, source) ?? status("none");
         let own;
         // A deletion leaves the node without value, which no early read can
-        // read as the join of its input.
-        if (entry.kind === "delete") own = status("absent");
+        // read as the join of its input. In the bag of a splat, a deletion
+        // leaves that bag without value, and a splat copies only the present
+        // entries of its bag. So the bag around the splat keeps the layer
+        // below it (docs/notation.md, "Constructors").
+        if (entry.kind === "delete") own = source ? bottom() : status("absent");
         else if (entry.kind === "bare") own = status("none");
         else if (entry.kind === "write") own = this.storedStatus(entry.value, status);
         else if (entry.kind === "copy") own = entry.source?.capture !== undefined ? this.inheritStatus(entry.source.capture, status) : status("none");
         else own = this.splatStatus(entry.value, status, rest);
         if (own === undefined) continue;
-        if (!entry.guard && !entry.gates.length) return own;
+        if (!isConditional50(entry)) return own;
         // A splat that gives no value leaves the status below, whatever its
         // guard, so the status needs no test.
         if (below !== undefined && own === below) return own;
@@ -35091,9 +35179,7 @@
         const before = this.snapshot();
         let test;
         try {
-          const gate = entry.gates.length ? this.truth({ gates50: entry.gates }) : null;
-          const guard = entry.guard ? this.truth(entry.guard) : null;
-          test = gate && guard ? { all: [gate, guard] } : gate ?? guard;
+          test = this.entryTest(entry, true);
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           this.restoreRecords(before);
@@ -35143,9 +35229,11 @@
      * @returns {any}
      */
     splatStatus(value, status, below) {
+      // The bag of a splat is its own bag, which starts empty: an entry that
+      // it lacks leaves the bag around the splat as it is.
       if (value?.bag) {
         const entries = this.inlined(value.bag);
-        return this.valueLayers(entries, entries.length - 1, below, status);
+        return this.valueLayers(entries, entries.length - 1, below, status, true);
       }
       if (value?.capture !== undefined) return this.inheritStatus(value.capture, status);
       if (value?.method === "select" && value.receiver?.capture !== undefined && Array.isArray(value.args[0]?.bag) &&
@@ -35157,15 +35245,13 @@
         // A constant whose splat gives a fixed list of entries gives the
         // status of those entries.
         const flat = version && Array.isArray(version.value?.bag) ? this.flatEntries(version) : null;
-        if (flat) return this.valueLayers(flat, flat.length - 1, below, status) ?? below();
+        if (flat) return this.valueLayers(flat, flat.length - 1, below, status, true) ?? below();
         if (version) {
-          const outer = this.definingSite;
-          this.definingSite = version.site;
-          try {
-            return this.splatStatus(version.value, status, below);
-          } finally {
-            this.definingSite = outer;
-          }
+          return this.constantSplat(version, value.at, error => {
+            const name = `${this.path}!${this.failures50.size}`;
+            this.failures50.set(name, error);
+            return status("string", { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] });
+          }, () => this.splatStatus(version.value, status, below));
         }
       }
       if (value?.if !== undefined && value.else !== undefined) {
@@ -35210,8 +35296,8 @@
     /**
      * The entries that a splat of a constant version gives, where its
      * written bag holds only bare entries, writes of closed values,
-     * deletions without a guard and unguarded splats of such versions, with
-     * guards that read no constant. A key takes its last entry whose guard and gates hold. So
+     * deletions and unguarded splats of such versions, with guards that read
+     * no constant. A key takes its last entry whose guard and gates hold. So
      * an entry without a guard or a gate hides the entries of its key before
      * it, and an entry that comes again counts only where it comes last. The
      * answer keeps, for each key, its entries from the last one without a
@@ -35229,13 +35315,16 @@
       this.flatBags.set(key, null);
       /** @type {Map<string, any[]> | null} */
       let byKey = new Map();
-      /** @param {any} entry */
-      const conditional = entry => !!entry.guard || entry.gates.length > 0;
       /** @param {string} name @param {any} entry */
       const keep = (name, entry) => {
         const lists = /** @type {Map<string, any[]>} */ (byKey);
-        const list = conditional(entry) ? (lists.get(name) ?? []).filter(item => item !== entry) : [];
-        list.push(entry);
+        let list = isConditional50(entry) ? (lists.get(name) ?? []).filter(item => item !== entry) : [];
+        // A deletion with a guard leaves the key absent from the constant
+        // where it holds, and a splat of an absent key leaves the bag around
+        // it as it is. So the deletion does not move into that bag. Each
+        // earlier entry of its key applies only where the deletion does not.
+        if (entry.kind === "delete" && isConditional50(entry)) list = list.map(item => ({ ...item, cancel50: [...(item.cancel50 ?? []), entry] }));
+        else list.push(entry);
         lists.delete(name);
         lists.set(name, list);
       };
@@ -35254,7 +35343,7 @@
           for (const name of entry.keys) keep(name, { ...entry, keys: [name] });
           continue;
         }
-        const read = entry.kind === "splat" && !conditional(entry) && entry.value?.const !== undefined && entry.value.const !== "INPUTS" && !entry.value.args ? entry.value.const : null;
+        const read = entry.kind === "splat" && !isConditional50(entry) && entry.value?.const !== undefined && entry.value.const !== "INPUTS" && !entry.value.args ? entry.value.const : null;
         if (read === null) {
           byKey = null;
           break;
@@ -35277,13 +35366,8 @@
         for (const item of inner) keep(item.kind === "write" ? item.keys[0] : item.key, item);
       }
       // A splat copies the present entries of the bag, so a key whose entries
-      // start with a deletion without a guard starts absent. A deletion with
-      // a guard leaves the key absent from the constant, and a splat of an
-      // absent key leaves the bag around it as it is. In the bag around it,
-      // the same deletion would remove the key. So such a version keeps its
-      // own bag.
-      const lists = byKey && [...byKey.values()].map(list => list[0].kind === "delete" && !conditional(list[0]) ? list.slice(1) : list);
-      const entries = lists && !lists.some(list => list.some(entry => entry.kind === "delete")) ? lists.flat() : null;
+      // start with a deletion without a guard starts absent.
+      const entries = byKey && [...byKey.values()].flatMap(list => list.length && list[0].kind === "delete" ? list.slice(1) : list);
       this.flatBags.set(key, entries);
       return entries;
     }
@@ -37539,6 +37623,20 @@
       } else return null;
     }
     return [...keys];
+  }
+
+  /** The most lowerings of constant splats inside one outermost splat. */
+  const SPLAT_WORK_LIMIT50 = 4096;
+
+  /**
+   * Whether an entry of a bag applies only where a test holds: it has a gate,
+   * a guard, or a later deletion of its key that a constant splat leaves out
+   * of the bag around it (flatEntries).
+   * @param {any} entry
+   * @returns {boolean}
+   */
+  function isConditional50(entry) {
+    return !!entry.guard || entry.gates.length > 0 || !!entry.cancel50?.length;
   }
 
   /**
@@ -43210,7 +43308,7 @@
      * @param {string} path
      */
     pipeline(path) {
-      return inPhase("load", null, () => this.build(path, (/** @type {any} */ document, /** @type {any} */ inherited) => this.documentDom(document, inherited, true)));
+      return withinHost50(() => inPhase("load", null, () => this.build(path, (/** @type {any} */ document, /** @type {any} */ inherited) => this.documentDom(document, inherited, true))));
     }
 
     /**
@@ -43409,6 +43507,23 @@
     return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins };
   }
 
+  /**
+   * Runs work of the grammar API. A computation that exhausts the stack or
+   * another limit of the host gives a marked refusal, never an exception of
+   * the host (docs/engine.md, "Load and specialization").
+   * @template T
+   * @param {() => T} run
+   * @returns {T}
+   */
+  function withinHost50(run) {
+    try {
+      return run();
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      throw refusal(new GencmuError("grammar", `the format 50 engine cannot yet finish this work within the limits of the host: ${error.message}`));
+    }
+  }
+
   class Pipeline50 {
     /**
      * @param {any} path
@@ -43429,6 +43544,14 @@
      * @param {any} [options]
      */
     parse(text, options = {}) {
+      return withinHost50(() => this.parseHere(text, options));
+    }
+
+    /**
+     * @param {string} text
+     * @param {any} [options]
+     */
+    parseHere(text, options = {}) {
       const unicode = this.loader.unicode;
       // Each option is read once, as each field of a caller token is.
       const { tokens: supplied, features: featureList, withoutFeatures, stageTrees, until, elisionOnly, inspectLexical } = options;

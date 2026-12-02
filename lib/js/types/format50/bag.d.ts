@@ -62,7 +62,18 @@ export declare class Bag {
     keyList: string[] | null;
     /** @type {Set<string>} */
     resolving: Set<string>;
+    /** Whether a walk of the keys of the bag runs. */
+    listing: boolean;
     constructor();
+    /**
+     * Runs a walk of the keys of the bag. A splat whose source reaches this
+     * bag again is a cycle of constants, which fails at that splat
+     * (docs/notation.md, "Constants").
+     * @template T
+     * @param {() => T} walk
+     * @returns {T}
+     */
+    listed<T>(walk: () => T): T;
     /**
      * A bag that holds these entries, in key order.
      * @param {Iterable<[string, Entry]>} entries

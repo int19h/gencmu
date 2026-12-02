@@ -159,6 +159,22 @@ export declare class Pipeline50 {
         warnings: any[];
         features: any[];
     };
+    /**
+     * @param {string} text
+     * @param {any} [options]
+     */
+    parseHere(text: string, options?: any): {
+        format: number;
+        stageTrees: any;
+        ok: boolean;
+        text: string;
+        origin: Token50[];
+        stages: any[];
+        tree: number | null;
+        error: any;
+        warnings: any[];
+        features: any[];
+    };
 }
 /**
  * The bootstrap file of a set of read documents, in the form that
