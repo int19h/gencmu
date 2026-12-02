@@ -57,7 +57,8 @@ const sources = [
 %const $CHILDREN #·⁅ [A] {A} {(B | C) / D} ⋯ ⁆
 %const $SET #(A ∪ B ∩ C ∖ d)
 %rule patterns(@X) "a" %conditions $ ≅ #@X, $ ≅ #@X⁅ A ⁆
-%rule empty ε`,
+%rule empty ε
+%rule markers ⊢ f(⊣, A | ⊣) %conditions $.preceded-by(⊢)`,
 ];
 
 test("source and supplied DOM cover every written record form", () => {

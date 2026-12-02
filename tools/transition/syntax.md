@@ -74,7 +74,7 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
 
 %rule untested-factor
   | rule-reference | call | splice | parameter | tag | string-terminal
-  | range | wildcard | group | optional | repetition | empty
+  | range | wildcard | group | optional | repetition | empty | marker
 
 %rule rule-reference
   Lowercase-Name | Emoji-Name
@@ -111,6 +111,9 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
 
 %rule empty
   "ε"
+
+%rule marker
+  "⊢" | "⊣"
 
 %rule splice
   $mark:"*" $target:splice-target
@@ -163,10 +166,10 @@ An equals sign before a call argument selects the expression grammar.
   target-option "|" {target-option / "|"}
 
 %rule target-option
-  rule-reference | tag | call | parameter
+  rule-reference | tag | call | parameter | marker
 
 %rule body-argument
-  group | optional | repetition | empty
+  group | optional | repetition | empty | marker
 
 %rule symbol-argument
   tested-factor | range | wildcard | splice | rule-reference | call | parameter | tag | string-terminal
