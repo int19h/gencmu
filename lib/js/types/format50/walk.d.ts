@@ -8,9 +8,9 @@ export type Step = import("../trampoline.js").Step;
  */
 export declare function inspectConverted50(declarations: any, configuration: any, storeDom: any): any;
 /**
- * The written place of the `≝` of each default value that the source gives.
- * A supplied DOM has none, and its default stands at the value instead
- * (format50/bridge.js, the elidable case).
+ * The written place of the `≝` of each default value, and of each splice,
+ * that the source gives. A supplied DOM has none. There a default stands at
+ * its value, and a splice at its alternative (format50/bridge.js, body).
  * @type {WeakMap<object, [number, number]>}
  */
 export declare const DEFAULT_SITES50: WeakMap<object, [number, number]>;

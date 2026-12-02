@@ -73,6 +73,10 @@ export declare class Grammar {
     rankingFailures50: GencmuError[];
     /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
     erased50: Set<string> | undefined;
+    /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
+    spliceConflicts50: Set<string> | undefined;
+    /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
+    patternUncertain50: boolean;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */

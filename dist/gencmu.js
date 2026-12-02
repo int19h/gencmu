@@ -11433,7 +11433,7 @@
         }
         // Every clause ready at this written boundary runs in source order,
         // including common clauses and clauses owned by an enclosing group.
-        const conditions = [...frameConditions(production.rankedGroup ? sourceConditions(production) : [],present,bound,frame.captures,production.rankedGroup?.final ?? false),...itemConditions];
+        const conditions = [...frameConditions(production.rankedGroup ? sourceConditions(production) : [],present,bound,frame.captures,production.rankedGroup?.final ?? false),...itemConditions,...production.guardConditions ?? []];
         /** @type {any[][]} */
         const conditionsAt = Array.from({length:production.rhs.length+1},() => []);
         for (const c of conditions) conditionsAt[c.readyAt+1].push(c);
@@ -11638,6 +11638,10 @@
       this.rankingFailures50 = [];
       /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
       this.erased50 = undefined;
+      /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
+      this.spliceConflicts50 = undefined;
+      /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
+      this.patternUncertain50 = false;
       try {
         this.stageName = stageName;
         this.unicode = unicode;
@@ -11927,6 +11931,7 @@
                     // stage builds its grammar again (withRankingDeferred).
                     if (!rankingDeferred || !(error instanceof GencmuError)) throw error;
                     this.rankingFailures50.push(error);
+                    this.patternUncertain50 = true;
                     continue;
                   }
                   if (!("pattern" in resolved)) throw this.documentError(path,location,"a ranking step requires a pattern");
@@ -12172,6 +12177,7 @@
           if (!(error instanceof GencmuError) || !failures || !bridgeBuild() && this.failedConstant50(error) === null) throw error;
           version.failure = error;
           if (this.finalConstants.get(version.name) === version) failures.set(version.name, /** @type {Error} */ (error));
+          if (hasPattern(version.value)) this.patternUncertain50 = true;
           try {
             version.result = this.evaluateClosed(version.path, version.value, version.at, name => lookup(name).result ?? { set: tagSet() }, type);
           } catch (inner) {
@@ -12426,6 +12432,7 @@
             patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern"));
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
+            this.patternUncertain50 = true;
             if (this.failedConstant50(error) === null) patterns.set(part.node, this.failingTerm50(error));
           }
         }
@@ -12827,8 +12834,10 @@
         if (clauses.error) this.errorAlternatives.push({rule,alternative});
         if (clauses.error && !(/^(?!.*--)[a-z][A-Za-z0-9_-]*$/.test(rule.name) || this.unicode.isEmojiName(rule.name))) throw new GencmuError("grammar","an error code must be a rule name",alternative.at);
         if (clauses.warning && !/^(?!.*--)[A-Za-z][A-Za-z0-9-]*$/.test(rule.name)) throw new GencmuError("grammar","a warning code must be a feature name",alternative.at);
+        // A shared clause of format 50 that an alternative skips names no
+        // neighbour target there (admittedConditions).
         /** @type {any[]} */
-        const pending=[alternative.expr,clauses,alternative.tags];
+        const pending=[alternative.expr,this.format50 ? {...clauses,conditions:admittedConditions(clauses.conditions,alternative)} : clauses,alternative.tags];
         while(pending.length) {
           const node=pending.pop();
           if (!node || typeof node!=="object" || node instanceof Set) continue;
@@ -12844,7 +12853,10 @@
       // A format 50 reader checks erasure where it resolves a pattern, also
       // after the build (erasure50).
       if (!this.format50) delete this.erasureChecks;
-      for (const {name,alternative} of splices) if (prohibited.has(name)) throw new GencmuError("grammar",`a splice of ${name} conflicts with a pattern or neighbour target`,alternative.at);
+      // A format 50 splice of a name that the stage names fails where
+      // recognition enters the splice (Lowering, spliceFault50).
+      if (this.format50) this.spliceConflicts50 = prohibited;
+      else for (const {name,alternative} of splices) if (prohibited.has(name)) throw new GencmuError("grammar",`a splice of ${name} conflicts with a pattern or neighbour target`,alternative.at);
     }
 
     /**
@@ -13497,7 +13509,9 @@
             ...(helper.elidedFault50 && sequence.length === 0 ? /** @type {any} */ ({ emptyError50: helper.elidedFault50 }) : {}),
             captures,
             ...(compounds.length ? { compounds, ...compoundPieces(compounds) } : {}),
-            conditions: [],
+            // A splice in a helper fails where recognition enters it.
+            conditions: this.spliceConditions50(sequence),
+            guardConditions: this.spliceConditions50(sequence),
             tags: helperTags,
             emit: null,
             erased: false,
@@ -13707,7 +13721,7 @@
       const sourceId=this.productions.length;
       const part = routes ? this.itemParts.get(sequence) : undefined;
       for (const variant of variants) {
-        const extra=variant.conditions.map(condition=>({condition,readyAt:sequence.length-1}));
+        const extra=[...this.spliceConditions50(sequence),...variant.conditions.map(condition=>({condition,readyAt:sequence.length-1}))];
         const added = this.addProduction({...fields,tags:variant.tags,conditions:[...conditions,...extra],guardConditions:extra,sourceId});
         if (part) this.partProductions.push({ production: added, part, rule, alternative });
       }
@@ -13725,6 +13739,48 @@
       const name = `guard50:${alternative.document}#${at[0]}:${at[1]}`;
       this.guardFailures50.set(name, this.grammar.documentError(alternative.document, at, "a neighbour tag guard requires a literal tag set"));
       return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
+    }
+
+    /**
+     * The failure of a format 50 splice, which fails where recognition enters
+     * it (docs/engine.md, "Load and specialization"). A splice of a name that
+     * a pattern or a neighbour target of the stage names fails. Where a
+     * pattern of the stage failed, the names it gives are not known, and the
+     * splice of another name refuses. The failure is a condition of the
+     * production, ready where its dot reaches the splice (spliceConditions50).
+     * @param {string} target
+     * @param {any} expr the written splice
+     * @param {Where} where
+     * @returns {any} the failing condition, or null
+     */
+    spliceFault50(target, expr, where) {
+      if (!this.grammar.format50) return null;
+      const conflict = this.grammar.spliceConflicts50?.has(target);
+      if (!conflict && !this.grammar.patternUncertain50) return null;
+      const at = /** @type {[number, number]} */ (recipeLocations.get(expr) ?? expr.at ?? [where.alternative.at.line ?? 0, where.alternative.at.column ?? 0]);
+      const site = { document: where.alternative.document, line: at[0], column: at[1] };
+      const error = conflict
+        ? new GencmuError("grammar", `a splice of ${target} conflicts with a pattern or neighbour target`, site)
+        : refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet decide whether a failed pattern names ${target}, which this splice splices`, site));
+      const name = `splice50:${this.guardFailures50.size}`;
+      this.guardFailures50.set(name, error);
+      return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
+    }
+
+    /**
+     * The conditions of the splices of a sequence that fail where recognition
+     * enters them (spliceFault50).
+     * @param {SequenceItem[]} sequence
+     * @returns {import("./types.js").ReadyCondition[]}
+     */
+    spliceConditions50(sequence) {
+      /** @type {import("./types.js").ReadyCondition[]} */
+      const found = [];
+      sequence.forEach((item, index) => {
+        const fault = /** @type {any} */ (item).spliceFault50;
+        if (fault) found.push({ condition: fault, readyAt: index - 1 });
+      });
+      return found;
     }
 
     /**
@@ -13929,7 +13985,8 @@
         const target=expr.splice.ref;
         let name=this.spliceNames.get(target);
         if (name===undefined) {name="\u0000splice:"+target;this.spliceNames.set(target,name);}
-        return [[{symbol:{name,terminal:false}}]];
+        const fault=this.spliceFault50(target,expr,where);
+        return [[{symbol:{name,terminal:false},...(fault ? /** @type {any} */ ({spliceFault50:fault}) : {})}]];
       }
       if ("ref" in expr) return [[{ symbol: { name: expr.ref, terminal: isTerminalName(expr.ref) } }]];
       // A range or a property is a terminal whose name is its written form,
@@ -33308,9 +33365,9 @@
   }
 
   /**
-   * The written place of the `≝` of each default value that the source gives.
-   * A supplied DOM has none, and its default stands at the value instead
-   * (format50/bridge.js, the elidable case).
+   * The written place of the `≝` of each default value, and of each splice,
+   * that the source gives. A supplied DOM has none. There a default stands at
+   * its value, and a splice at its alternative (format50/bridge.js, body).
    * @type {WeakMap<object, [number, number]>}
    */
   const DEFAULT_SITES50 = new WeakMap();
@@ -33765,8 +33822,11 @@
           return { wildcard: true };
         case "empty":
           return { empty: true };
-        case "splice":
-          return { splice: yield expr() };
+        case "splice": {
+          const splice = { splice: yield expr() };
+          DEFAULT_SITES50.set(splice, this.at(node));
+          return splice;
+        }
         case "parameter":
           return this.parameter(node);
         case "call":
@@ -36293,6 +36353,10 @@
           /** @type {Record<string, any>} */
           const copy = {};
           for (const [key, value] of Object.entries(node)) copy[key] = this.body(value, primary);
+          // A splice keeps its written place, where it fails (grammar.js,
+          // spliceFault50).
+          const site = kind === "splice" ? DEFAULT_SITES50.get(node) : undefined;
+          if (site) recipeLocations.set(copy, site);
           return copy;
         }
         default: return this.fail(`read ${kind === undefined ? "this body" : `the body form ${kind}`}`, node.at);
