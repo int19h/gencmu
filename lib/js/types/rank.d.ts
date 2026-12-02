@@ -291,9 +291,10 @@ export declare class Ranker {
     groupRules(roots: Item[]): void;
     /**
      * @param {Item[]} roots
+     * @param {import("./unit-ranking.js").UnitResolution} [resolution] lexical edges for one ranking of producer roots
      * @returns {Ranking | null} null when every derivation is cyclic
      */
-    rank(roots: Item[]): Ranking | null;
+    rank(roots: Item[], resolution?: import("./unit-ranking.js").UnitResolution): Ranking | null;
 }
 /**
  * @param {Rope} rope

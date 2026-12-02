@@ -287,6 +287,9 @@ export const fixtureShapes = {
     id: nonempty, lines: caseList(string), tokens: strings, owner: nonempty, entry: natural, end: natural,
     returns: list(natural), failures: list(natural),
   })), scalarStrings: true },
+  "tree-emission/unit-local-ranking.json": { shape: caseList(object({
+    id: nonempty, lines: caseList(string), start: natural, target: nonempty, onlyQ: boolean, winners: list(strings, 2),
+  }, { masks: list(list(natural), 2) })), scalarStrings: true },
   "tree-emission/unit-winning-proofs.json": { shape: caseList(object({
     id: nonempty, rules: caseList(string), tokens: caseList(caseList(nonempty)), lean: choice("greedy", "lazy", "none"), closes: strings,
   })), scalarStrings: true },
