@@ -1,0 +1,30 @@
+{
+  "id": "Child episode",
+  "input": "[n!",
+  "lines": [
+    "%rule text slot",
+    "%rule slot normal? need | raw",
+    "%rule need \"[\" inner \"d\"",
+    "%diagnose missing-end",
+    "%rule inner want | note",
+    "%rule want \"n\" \"x\"",
+    "%diagnose missing-x",
+    "%rule note \"n\" \"!\" \"]\"",
+    "%warning \"note\"",
+    "%rule raw \"[\" \"n\" \"!\"",
+    "%warning \"raw\"",
+    "%rule missing-end \"[\" \"n\" \"!\"",
+    "%error \"missing d\"",
+    "%rule missing-x \"n\" \"!\"",
+    "%error \"missing x\""
+  ],
+  "roles": [
+    {"owner": "slot", "bearer": "raw", "strict": "need", "gate": "normal"},
+    {"owner": "inner", "bearer": "note", "strict": "want"}
+  ],
+  "trials": ["missing-end", "missing-x"],
+  "warnings": [
+    {"code": "raw", "span": [0,3], "message": "missing d"},
+    {"code": "note", "span": [1,3], "message": "missing x"}
+  ]
+}

@@ -251,13 +251,12 @@ export declare class Stage50 {
      * Use the named ordinary arm to replay the selected request. Only a
      * reached site on its frontier can demand a diagnostic.
      * @param {any} opening @param {any} data
+     * @returns {{trials:any[], reason?:any, children?:any[]}}
      */
     retainedTrials(opening: any, data: any): {
         trials: any[];
-        reason?: undefined;
-    } | {
-        trials: any[];
-        reason: any;
+        reason?: any;
+        children?: any[];
     };
     /**
      * The check of elision-only (engine §7), run by the format 49 checker on

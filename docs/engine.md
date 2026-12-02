@@ -1018,6 +1018,8 @@ A scan supplies evidence after its terminal tests and before newly ready conditi
 
 A wait can observe an open production inside the ordinary target or the producer of a requested unit. The recognizer uses the ambient input to select the unit. If that input completes the unit past the cut, its producer supplies no wait.
 
+A private replay can reach a second damage bearer on its failure frontier. That bearer opens a child episode on its own waiting edge. The child keeps its failed sites. The parent tries the remaining sites, and each episode keeps its own warning reason.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.

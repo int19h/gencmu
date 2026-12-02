@@ -705,6 +705,10 @@ export type ReadyCondition = {
 };
 export type Production = {
     /**
+     * the depth in a replay call path
+     */
+    privatePath?: number;
+    /**
      * the request variant of a caller-sensitive rule
      */
     request?: any;
@@ -1486,6 +1490,7 @@ export type ParseContext = import("./earley.js").ParseContext;
 /**
  * A production of a lowered grammar (engine §3).
  * @typedef {object} Production
+ * @property {number} [privatePath] the depth in a replay call path
  * @property {any} [request] the request variant of a caller-sensitive rule
  * @property {bigint} [unitLeft] the left offers of the request for this variant
  * @property {boolean} [treeRequested]
