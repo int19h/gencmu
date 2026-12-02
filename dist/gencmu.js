@@ -937,6 +937,9 @@
    */
   const ENTRY_FAULTS50 = new WeakSet();
 
+  /** @internal Conditions whose operand needs the caller of a span query. */
+  const REQUEST_FAILURES50 = new WeakSet();
+
   /**
    * @internal Whether a term stands for a template argument that the bridge
    * cannot pass. The term fails where the template reads it, and it has every
@@ -4940,6 +4943,114 @@
     return { line, column, excerpt };
   }
 
+
+  // ---- query-dependencies.js
+  // Dependencies of nested queries in one specialization. A mark propagates
+  // backwards over ordinary calls and over the helper for a span query.
+
+
+
+
+  /** @typedef {import("./types.js").LoweredGrammar} LoweredGrammar */
+
+  class QueryDependencies {
+    constructor() {
+      this.scanned = 0;
+      this.targets = -1;
+      /** @type {Map<string, Set<string>>} */
+      this.users = new Map();
+      /** @type {Set<string>} */
+      this.carried = new Set();
+      /** @type {Set<string>} */
+      this.request = new Set();
+      /** @type {Map<string, Set<string>>} */
+      this.unbound = new Map();
+    }
+
+    /** @param {Set<string>} marks @param {string} name */
+    mark(marks, name) {
+      const pending = [name];
+      while (pending.length) {
+        const next = /** @type {string} */ (pending.pop());
+        if (marks.has(next)) continue;
+        marks.add(next);
+        for (const caller of this.users.get(next) ?? []) pending.push(caller);
+      }
+    }
+
+    /** @param {string} target @param {string} caller */
+    edge(target, caller) {
+      let users = this.users.get(target);
+      if (!users) this.users.set(target, users = new Set());
+      if (users.has(caller)) return;
+      users.add(caller);
+      if (this.carried.has(target)) this.mark(this.carried, caller);
+      if (this.request.has(target)) this.mark(this.request, caller);
+    }
+
+    /** @param {LoweredGrammar} lowered */
+    extend(lowered) {
+      if (this.targets === lowered.queryTargets.size && this.scanned === lowered.productions.length) return;
+      this.targets = lowered.queryTargets.size;
+      for (const [key, callers] of this.unbound) {
+        const target = lowered.queryTargets.get(key);
+        if (target === undefined) continue;
+        for (const caller of callers) this.edge(target, caller);
+        this.unbound.delete(key);
+      }
+      for (; this.scanned < lowered.productions.length; this.scanned++) {
+        const production = lowered.productions[this.scanned], name = production.lhs;
+        const clauses = productionClauses(production);
+        for (const symbol of production.rhs) {
+          if (symbol.test) clauses.push(symbol.test);
+          if (symbol.terminal) continue;
+          this.edge(symbol.name, name);
+          if (!lowered.byLhs.has(symbol.name)) this.mark(this.request, name);
+        }
+        clauses.push(production.source?.expr, production.value, production.image);
+        const seen = new Set();
+        while (clauses.length) {
+          const node = /** @type {any} */ (clauses.pop());
+          if (!node || typeof node !== "object" || seen.has(node)) continue;
+          seen.add(node);
+          if (node.method === "error-free") this.mark(this.carried, name);
+          if (node.method === "live-prefix" || node.method === "caller-takes" || node.method === "waiting-for" ||
+              node.method === NATIVE_FAILS && REQUEST_FAILURES50.has(/** @type {any} */ (lowered).failures50?.get(node.args[0].string))) {
+            this.mark(this.request, name);
+          }
+          if (node.method === "parse") {
+            for (const arg of node.args) {
+              if (arg.rule) this.edge(arg.rule, name);
+              else if (arg.body) {
+                const key = queryIdentity(arg.body), target = lowered.queryTargets.get(key);
+                if (target !== undefined) this.edge(target, name);
+                else {
+                  let users = this.unbound.get(key);
+                  if (!users) this.unbound.set(key, users = new Set());
+                  users.add(name);
+                  this.mark(this.request, name);
+                }
+              } else this.mark(this.request, name);
+            }
+          }
+          for (const child of clauseChildren(node)) clauses.push(child);
+        }
+      }
+    }
+  }
+
+  /** @type {WeakMap<LoweredGrammar, QueryDependencies>} */
+  const tables = new WeakMap();
+
+  /** @internal Inspect existing productions without creating an instance.
+   * @param {LoweredGrammar} lowered
+   */
+  function queryDependencies(lowered) {
+    let table = tables.get(lowered);
+    if (!table) tables.set(lowered, table = new QueryDependencies());
+    table.extend(lowered);
+    return table;
+  }
 
   // ---- tree-identities.js
   // Exact structural observations for compared occurrences (engine §4.1).
@@ -14693,6 +14804,7 @@
 
 
 
+
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
 
@@ -19465,7 +19577,7 @@
       : at !== null && end - start > CONTENT_KEY_LIMIT
         ? JSON.stringify(["at", memoKind, rule, at[0], at[1]])
         : nestedKey(context, memoKind, rule, start, end);
-    if (errorFree || readsCarriedErrors(context.lowered,rule)) {
+    if (errorFree || queryDependencies(context.lowered).carried.has(rule)) {
       const parts = JSON.parse(key);
       if (key.startsWith('["of"')) {
         parts.push("carried-errors");
@@ -19611,53 +19723,6 @@
     let state = states.get(key);
     if (!state) states.set(key,state=freshSuffix());
     return state;
-  }
-
-  // A nested filtered answer makes its caller sensitive to carried errors.
-  // Discover these dependencies once per lowered grammar, including anonymous
-  // targets and calls inside the target's conditions (engine §4.3).
-  /** @type {WeakMap<LoweredGrammar,Set<string>>} */
-  const carriedDependencies = new WeakMap();
-  /** @param {LoweredGrammar} lowered @param {string} rule @returns {boolean} */
-  function readsCarriedErrors(lowered,rule) {
-    let sensitive = carriedDependencies.get(lowered);
-    if (sensitive) return sensitive.has(rule);
-    sensitive = new Set();
-    /** @type {Map<string,Set<string>>} */
-    const callers = new Map();
-    /** @param {string} target @param {string} caller */
-    const edge = (target,caller) => {
-      let users = callers.get(target);
-      if (!users) callers.set(target,users=new Set());
-      users.add(caller);
-    };
-    for (const [name,productions] of lowered.byLhs) {
-      const visited = new Set();
-      for (const production of productions) {
-        for (const symbol of production.rhs) if (!symbol.terminal) edge(symbol.name,name);
-        const clauses = productionClauses(production);
-        while (clauses.length) {
-          const part = /** @type {any} */ (clauses.pop());
-          if (!part || typeof part !== "object" || visited.has(part)) continue;
-          visited.add(part);
-          if (part.method === "error-free") sensitive.add(name);
-          if (part.method === "parse") {
-            for (const arg of part.args) if (arg.rule || arg.body) edge(arg.rule ?? bodyTarget(lowered,arg.body),name);
-          }
-          for (const child of clauseChildren(part)) clauses.push(child);
-        }
-      }
-    }
-    const pending = [...sensitive];
-    while (pending.length) {
-      const name = /** @type {string} */ (pending.pop());
-      for (const caller of callers.get(name) ?? []) if (!sensitive.has(caller)) {
-        sensitive.add(caller);
-        pending.push(caller);
-      }
-    }
-    carriedDependencies.set(lowered,sensitive);
-    return sensitive.has(rule);
   }
 
   /**
@@ -38170,6 +38235,7 @@
      * @returns {any}
      */
     failing(error, node) {
+      if (["live-prefix", "waiting-for", "caller-takes"].includes(node.method)) REQUEST_FAILURES50.add(error);
       const name = `${this.path}!${this.failures50.size}`;
       this.failures50.set(name, error);
       // Only the captures of the rule give readiness. A binder of a predicate
