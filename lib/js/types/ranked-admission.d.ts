@@ -1,6 +1,17 @@
 export declare class RankedAdmission {
     forest: {
         chart: {
+            sets: {
+                items: import("./slot-forest.js").Item[];
+                position: number;
+                index: Map<number | string, import("./earley.js").Item>;
+                queue: import("./earley.js").Item[];
+                head: number;
+                waiting: Map<string, import("./earley.js").Item[]>;
+                nullable: Map<string, import("./earley.js").Item[]>;
+                predicted: Map<string, boolean>;
+                skipped: (string | import("./types.js").Production)[];
+            }[];
             start: number;
             end: number;
             setAt: (position: number) => import("./earley.js").ChartSet;
@@ -14,17 +25,6 @@ export declare class RankedAdmission {
                 event: import("./close-observations.js").CloseEvent;
                 permitted: boolean;
             }[]> | null;
-            sets: {
-                position: number;
-                index: Map<number | string, import("./earley.js").Item>;
-                queue: import("./earley.js").Item[];
-                head: number;
-                waiting: Map<string, import("./earley.js").Item[]>;
-                nullable: Map<string, import("./earley.js").Item[]>;
-                predicted: Map<string, boolean>;
-                skipped: (string | import("./types.js").Production)[];
-                items: import("./slot-forest.js").Item[];
-            }[];
         };
         plain: Map<import("./types.js").Item, import("./types.js").Item>;
         helpers: Set<string>;

@@ -705,6 +705,10 @@ export type ReadyCondition = {
 };
 export type Production = {
     /**
+     * the request variant of a caller-sensitive rule
+     */
+    request?: any;
+    /**
      * the left offers of the request for this variant
      */
     unitLeft?: bigint;
@@ -1482,6 +1486,7 @@ export type ParseContext = import("./earley.js").ParseContext;
 /**
  * A production of a lowered grammar (engine §3).
  * @typedef {object} Production
+ * @property {any} [request] the request variant of a caller-sensitive rule
  * @property {bigint} [unitLeft] the left offers of the request for this variant
  * @property {boolean} [treeRequested]
  * @property {boolean} [observesTrees]

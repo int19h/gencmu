@@ -1012,6 +1012,12 @@ A retained damage role can name a written ordinary arm and its strict call. The 
 
 A private return drops a fault that only that entry reaches. A demanded trial keeps its own error. A return that covers the episode keeps the original warning. Otherwise the eligible trial can supply the warning's reason and span. The trial runs with the warning enabled or disabled.
 
+A prefix reader takes its start and cut from bound occurrences. It keeps the ambient input interval. The target can finish at the cut. A return reader replays the actual waiting caller through the bound head. Each caller keeps its own answer, including the answer to a negative test.
+
+A scan supplies evidence after its terminal tests and before newly ready conditions. An option that returns by the cut passes ordinary ranked admission. An option that can still read can supply evidence without a return. A read that makes an enclosing condition fail supplies evidence at that cut only.
+
+A wait can observe an open production inside the ordinary target or the producer of a requested unit. The recognizer uses the ambient input to select the unit. If that input completes the unit past the cut, its producer supplies no wait.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.
