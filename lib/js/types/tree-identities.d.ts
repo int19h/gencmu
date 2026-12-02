@@ -43,13 +43,15 @@ export declare class TreeIdentities {
     anonymous(children: number): number;
     /** @param {string} terminal @param {string} value */
     written(terminal: string, value: string): number;
+    /** @param {string} family @param {string} key @param {string} value @param {boolean} written */
+    unit(family: string, key: string, value: string, written: boolean): number;
     /** @param {string} terminal */
     omitted(terminal: string): number;
     /** @param {string[]} values */
     seal(values: string[]): number;
 }
-/** @param {any} context @param {string} terminal @param {number} at */
-export declare function terminalIdentity(context: any, terminal: string, at: number): any;
+/** @param {any} context @param {string} terminal @param {number} at @param {any} [unit] */
+export declare function terminalIdentity(context: any, terminal: string, at: number, unit?: any): any;
 /** @param {any} context @param {number} start @param {number} end */
 export declare function sealIdentity(context: any, start: number, end: number): any;
 /** @param {any} context @param {any} production @param {number} dot @param {any} previous @param {any} child @param {number} end @param {boolean} [exported] */

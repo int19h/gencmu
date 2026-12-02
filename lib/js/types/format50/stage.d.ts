@@ -116,6 +116,8 @@ export declare class Stage50 {
         producer: any;
         core: any;
         end: number;
+        lexical: any;
+        counted: boolean;
     } | null;
     /**
      * The runs with each closed condition replaced by its truth, and each
@@ -247,6 +249,28 @@ export declare class Stage50 {
         elisionOnly?: boolean;
         stageErrors?: number;
     }): any;
+    /** @param {Occurrence} root @param {any} data */
+    wordView(root: Occurrence, data: any): {
+        words: {
+            family: string;
+            terminal: any;
+            tags: string[];
+            value: any;
+            image: any;
+            coreSpan: any;
+            advanceSpan: [number, number] | undefined;
+            producer: any;
+        }[];
+        events: {
+            kind: any;
+            owner: any;
+            span: any;
+            bodySpan: any;
+            coreSpans: any;
+            occurrence: Occurrence;
+        }[];
+        partial: boolean;
+    };
     /**
      * Use the named ordinary arm to replay the selected request. Only a
      * reached site on its frontier can demand a diagnostic.
@@ -288,8 +312,9 @@ export declare class Stage50 {
      * @param {any} root
      * @param {any} data
      * @param {any[]} [found] the list that receives the reports
+     * @param {Set<string>} [alreadySuppressed]
      */
-    diagnostics(root: any, data: any, found?: any[]): any[];
+    diagnostics(root: any, data: any, found?: any[], alreadySuppressed?: Set<string>): any[];
     /**
      * Competitor rejection evidence (engine §12.1, as in format 49): an error
      * whose rule is itself one ranked option gets the expected terminals of

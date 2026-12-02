@@ -5691,12 +5691,20 @@
     return false;
   }
 
+  /** @param {any} pattern @param {any} leaf */
+  function hasUnitKey(pattern,leaf) {
+    if (!leaf?.unitKey || pattern.test !== "tags" || pattern.expr.terminal !== leaf.terminal) return true;
+    const first = pattern.requirements.find((/** @type {any} */ requirement) => !requirement.negated);
+    const key = first?.value.set.values().next().value;
+    return key === undefined || key === leaf.unitKey;
+  }
+
   /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
   function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value) {
     if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
     if (pattern.intersection) return pattern.intersection.every((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
     if (pattern.difference) return localNodeMatches(pattern.difference[0],name,tags,leaf,value) && !localNodeMatches(pattern.difference[1],name,tags,leaf,value);
-    if (pattern.test) return localNodeMatches(pattern.expr,name,tags,leaf,value) &&
+    if (pattern.test) return hasUnitKey(pattern,leaf) && localNodeMatches(pattern.expr,name,tags,leaf,value) &&
       (pattern.test === 'tags' ? leafTest(pattern,'',tags) : value !== undefined && leafTest(pattern,value,tags));
     if (pattern.name) return name === pattern.name;
     if (pattern.terminal) return !!leaf && (pattern.terminal === '_' || leaf.terminal === pattern.terminal);
@@ -5936,7 +5944,7 @@
       const unread = value instanceof UnreadValue ? value : null;
       // A rule node whose keys have no tag form poisons each test of its tags.
       const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
-      const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
+      const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.unitKey,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
       const old=this.transitions.get(key);if(old!==undefined)return old;
       const s=this.states[children];let bits=0n;
       // The bits that a value test of an unread value poisons, and the bits
@@ -6269,7 +6277,9 @@
    */
   function sameAction(left, right) {
     if (left.kind === "read" || right.kind === "read") {
-      return left.kind === "read" && right.kind === "read" && left.token === right.token && left.terminal === right.terminal;
+      if (left.kind !== "read" || right.kind !== "read" || left.token !== right.token) return false;
+      if (!left.unit && !right.unit) return left.terminal === right.terminal;
+      return left.unit?.family === right.unit?.family && left.unit?.key === right.unit?.key && left.unit?.end === right.unit?.end;
     }
     return (left.item.production.sourceId ?? left.item.production.id) === (right.item.production.sourceId ?? right.item.production.id) && left.item.origin === right.item.origin && left.item.end === right.item.end;
   }
@@ -6483,7 +6493,9 @@
   function canonicalKey(x, y) {
     if (x.kind === "read" || y.kind === "read") {
       if (x.kind !== y.kind) return x.kind === "read" ? -1 : 1;
-      return compareCodePoints(/** @type {ReadAction} */ (x).terminal, /** @type {ReadAction} */ (y).terminal);
+      const a = /** @type {ReadAction} */ (x), b = /** @type {ReadAction} */ (y);
+      return compareCodePoints(a.unit?.family ?? a.terminal,b.unit?.family ?? b.terminal) ||
+        compareCodePoints(a.unit?.key ?? "",b.unit?.key ?? "") || (a.unit?.end ?? 0) - (b.unit?.end ?? 0);
     }
     return (x.item.production.sourceId ?? x.item.production.id) - (y.item.production.sourceId ?? y.item.production.id) || x.item.origin - y.item.origin || x.item.end - y.item.end;
   }
@@ -6747,14 +6759,20 @@
             let least,total;
             if(edge.kind==='seed'||edge.kind==='restore'){
               profile=channel==='ordinary'&&edge.kind==='seed'&&isElided(current)&&this.profileProject===null
-                ?space.occurrence({terminal:current.production.elided,tags:new Set([current.production.elided,'_Elided']),value:''},current.origin,current.origin):space.zero;
+                ?space.occurrence({terminal:current.production.elidedFamily50 ?? current.production.elided,unitKey:current.production.elidedFamily50 ? current.production.elided : undefined,tags:new Set([current.production.elided,'_Elided']),value:current.production.elidedValue ?? ''},current.origin,current.origin):space.zero;
               least=total=1;
             }else if(edge.kind==='scan'){
               const before=dependency(edge.previous)[channel];if(!before.total)continue;
-              const p=this.profileProject?.[edge.token]??edge.token,q=this.profileProject?.[edge.token+1]??edge.token+1,token=this.tokens[edge.token];
+              const unit = edge.previous.unitFace, token = this.tokens[edge.token];
+              const [start,end] = unit?.core.span ?? [edge.token,edge.token+1];
+              const p=this.profileProject?.[start]??start,q=this.profileProject?.[end]??end;
+              const face = unit
+                ? {terminal:unit.family,unitKey:unit.key,tags:new Set(unit.producer.bag().keys()),value:unit.producer.bag().value("value") ?? ""}
+                : {terminal:edge.terminal,tags:token.tags,value:token.value};
               profile=/** @type {Profile} */(before.profile);
-              if(channel==='ordinary'&&p<q)profile=space.sum(profile,space.occurrence({terminal:edge.terminal,tags:token.tags,value:token.value},p,q));
-              profile=space.charge(profile,this.measures.carried[edge.token]);least=before.least;total=before.total;
+              if(channel==='ordinary'&&p<q)profile=space.sum(profile,space.occurrence(face,p,q));
+              const measure = unit ? ZERO_MEASURE : this.measures.carried[edge.token];
+              profile=space.charge(profile,measure);least=before.least;total=before.total;
             }else{
               const before=dependency(edge.previous)[channel];if(!before.total)continue;
               const children=group.indices.map(index=>dependency(/** @type {CompletionEdge} */(edges[index]).child));
@@ -7786,7 +7804,7 @@
         node={...node,value};
       }
       this.steps.forEach((step,index)=>{
-        const key=JSON.stringify([index,node.name??null,node.terminal??null,tagId,this.valueTests[index]?node.value??null:null]);
+        const key=JSON.stringify([index,node.name??null,node.terminal??null,node.unitKey??null,tagId,this.valueTests[index]?node.value??null:null]);
         let match=this.matches.get(key);
         if (match === undefined) {
           match=localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value);
@@ -8530,14 +8548,17 @@
     anonymous(children) {return this.intern(['Anonymous',children]);}
     /** @param {string} terminal @param {string} value */
     written(terminal,value) {return this.intern(['Written',terminal,value]);}
+    /** @param {string} family @param {string} key @param {string} value @param {boolean} written */
+    unit(family,key,value,written) {return this.intern(["Unit",family,key,value,written]);}
     /** @param {string} terminal */
     omitted(terminal) {return this.intern(['Omitted',terminal]);}
     /** @param {string[]} values */
     seal(values) {return this.intern(['Seal',values]);}
   }
 
-  /** @param {any} context @param {string} terminal @param {number} at */
-  function terminalIdentity(context,terminal,at) {
+  /** @param {any} context @param {string} terminal @param {number} at @param {any} [unit] */
+  function terminalIdentity(context,terminal,at,unit) {
+    if (unit) return context.trees.unit(unit.family,unit.key,unit.producer.bag().value("value") ?? "",true);
     if(context.recon && !context.recon.raw) {
       if(context.synthetic?.[at])return context.trees.emptyProjection;
       return context.trees.written(terminal,context.recon.observed.tokens[context.recon.project[at]].value);
@@ -8566,7 +8587,7 @@
       const symbol=production.rhs[dot-1];
       if(symbol.slot)prefix=m.append(prefix,sealIdentity(context,child.origin,child.end));
       else if(child)prefix=m.concat(prefix,child.treeSequence);
-      else prefix=m.append(prefix,terminalIdentity(context,symbol.name,end-1));
+      else prefix=m.append(prefix,terminalIdentity(context,symbol.name,previous.end,previous.unitFace));
     }
     let identity=-1,sequence=prefix;
     if(sealed) {
@@ -8576,7 +8597,7 @@
     } else if(dot===production.rhs.length && production.walksTrees) {
       if(production.spliceOf) identity=m.anonymous(prefix);
       else if(!production.helper) { identity=m.rule(production.lhs,prefix);sequence=m.append(0,identity); }
-      else if(production.elided!==null && production.rhs.length===0) { identity=m.omitted(production.elided);sequence=m.append(0,identity); }
+      else if(production.elided!==null && production.rhs.length===0) { identity=production.elidedFamily50 ? m.unit(production.elidedFamily50,production.elided,production.elidedValue ?? "",false) : m.omitted(production.elided);sequence=m.append(0,identity); }
     }
     return {treePrefix:sealed?sequence:prefix,treeIdentity:identity,treeSequence:sequence};
   }
@@ -8675,7 +8696,9 @@
     while(pending.length) {
       const node=pending[pending.length-1], cache=table(node);
       if(cache.has(node)) {pending.pop();continue;}
-      if(node.read) {const identity=m.written(node.read.terminal,context.tokens[node.start].value);cache.set(node,{identity,sequence:m.append(0,identity)});continue;}
+      if(node.read) {const unit=node.read.unit;
+        const identity=unit ? m.unit(unit.family,unit.key,unit.producer.bag().value("value") ?? "",true)
+          : m.written(node.read.terminal,context.tokens[node.start].value);cache.set(node,{identity,sequence:m.append(0,identity)});continue;}
       const sealed=node.production.erased && !(working && node===root);
       if(!sealed) {
         const child=node.children.find((/** @type {any} */ c,/** @type {number} */ i)=>!node.production.rhs[i]?.slot && !memo.has(c));
@@ -8690,7 +8713,7 @@
       let identity=-1;
       if(node.production.spliceOf) identity=m.anonymous(sequence);
       else if(!node.production.helper) {identity=m.rule(node.production.lhs,sequence);sequence=m.append(0,identity);}
-      else if(!node.children.length && node.production.elided!==null) {identity=m.omitted(node.production.elided);sequence=m.append(0,identity);}
+      else if(!node.children.length && node.production.elided!==null) {identity=node.production.elidedFamily50 ? m.unit(node.production.elidedFamily50,node.production.elided,node.production.elidedValue ?? "",false) : m.omitted(node.production.elided);sequence=m.append(0,identity);}
       cache.set(node,{identity,sequence});
     }
     return table(root).get(root).identity;
@@ -17431,9 +17454,9 @@
     return holds(test);
   }
 
-  /** @param {ParseContext} context @param {string|null} terminal @returns {number} */
-  function omittedState(context, terminal) {
-    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal, value: "", tags: new Set([terminal,"_Elided"]) }) : -1;
+  /** @param {ParseContext} context @param {string|null} terminal @param {string|null} [family] @returns {number} */
+  function omittedState(context, terminal, family = null) {
+    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal:family ?? terminal, unitKey:family ? terminal : undefined, value: "", tags: new Set([terminal,"_Elided"]) }) : -1;
   }
 
   /** @param {ParseContext} context @param {string} terminal @param {number} at @returns {number} */
@@ -17459,7 +17482,7 @@
     const machine = context.patterns;
     if (!machine) return -1;
     if (context.synthetic?.[at] && !rawObservations(context)) {
-      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided);
+      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided, production.elidedFamily50);
       return machine.empty;
     }
     if (unit) return machine.node(null, machine.empty, {
@@ -17477,7 +17500,7 @@
     let structure = prefix;
     if (dot === production.rhs.length) {
       if (!production.helper) structure = machine.node(production.lhs, prefix,null,undefined,machine.nodeValues ? patternValue(context,previous?.origin ?? end,end) : undefined);
-      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided);
+      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided, production.elidedFamily50);
     }
     return { prefix, structure };
   }
@@ -17731,7 +17754,7 @@
       this.unitNeighbors50 = undefined;
       /** @type {{family:string,keys:Set<string>,input:Set<string>} | undefined} */
       this.unitDefault50 = undefined;
-      /** @type {((family: string, start: number, left: bigint, lexical: boolean) => any) | undefined} */
+      /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
       this.unitAt50 = undefined;
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
@@ -18711,17 +18734,21 @@
       return {
         start, outerCallers:callers, entries, item,
         /** @param {any} machine @param {number} at */
-        prefixOrigins(machine, at) {
-          const pending = item ? [item] : [...entries ?? []], seen = new Set(), records = new Set();
+        prefixEntries(machine, at) {
+          const pending = item ? [item] : [...entries ?? []], seen = new Set(), records = new Map();
           while (pending.length) {
             const previous = pending.pop();
             if (seen.has(previous)) continue;
             seen.add(previous);
-            if (previous.end === at && previous.boundary && !previous.boundary.empty) records.add(previous.boundary);
-            else if (previous.origin === at) pending.push(...callers(previous));
+            if (previous.end === at && previous.end > previous.origin) {
+              const left = entryLeft(previous);
+              const record = previous.boundary;
+              records.set(`${record?.id ?? -1}/${left}`,{record,left});
+            } else if (previous.origin === at) pending.push(...callers(previous));
             else for (const edge of previous.edges) if ("previous" in edge) pending.push(edge.previous);
           }
-          return records.size ? [...records] : inherited?.prefixOrigins(machine,at) ?? [machine.empty];
+          return records.size ? [...records.values()]
+            : inherited?.prefixEntries(machine,at) ?? [{record:machine?.empty,left:production.unitLeft ?? 0n}];
         },
       };
     };
@@ -18978,7 +19005,7 @@
       const test = production.elidedTest;
       if (test && !fault("F11", "restore") && !testHolds(context, test, position, position + 1, token.tags)) return;
       const target = setAt(position + 1);
-      const structure = omittedState(context, production.elided);
+      const structure = omittedState(context, production.elided, production.elidedFamily50);
       const tree = context.trees ? treeStep(context,production,0,null,null,position) : null;
       let key = itemKey((production.id * dots) * width + position - start, null);
       if (production.closeRequested || production.treeRequested) key = `${key}/observed${Number(production.closeRequested) | (production.treeRequested ? 2 : 0)}`;
@@ -19217,7 +19244,7 @@
           : context.interner.intern(synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
         let structure=child ? child.structure : terminalState(context,production,item.dot,from,unit);
         let observation=child ? closeChild(context,item,child) : terminalObservation(context,production.rhs[item.dot].name,from);
-        let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from) : undefined;
+        let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from,unit) : undefined;
         if (child && production.captures[captureIndex].terminal) {
           const forwarded=child.production.captureSlot.get(production.captures[captureIndex].name);
           for(let part=child.slots;part;part=part.parent) if(part.index===forwarded) {structure=part.structure;observation=part.observation;identity=part.treeIdentity ?? (context.trees ? terminalIdentity(context,child.production.rhs[0].name,from) : undefined);break;}
@@ -19604,7 +19631,8 @@
                       throw new GencmuError("grammar", `ambiguous terminal ${name}: both an input token and a unit use this key`);
                     }
                     if (!selector || selector.negative.has(WRITTEN_FACT)) break;
-                    unit = context.unitAt50?.(family, at, entryLeft(current), unitRun || query !== null || trial !== null);
+                    const purpose = unitRun ? "producer" : trial ? "trial" : query || probe ? "query" : "ordinary";
+                    unit = context.unitAt50?.(family, at, entryLeft(current), purpose);
                   } catch (error) {
                     if (!(error instanceof GencmuError) || !context.boundaries) throw error;
                     if (continuation) throw ENTRY_UNSUPPORTED50;
@@ -22288,8 +22316,12 @@
     for (const read of probe.reads) {
       const unit = read.item.unitFace;
       const core = unit?.core.span ?? [read.item.end,read.to];
-      if (probe.head && (probe.head.terminal !== read.terminal ||
-          probe.head.start !== core[0] || probe.head.end !== core[1])) continue;
+      if (probe.head) {
+        const head = probe.head;
+        const action = unit ? unit.family === head.family && unit.key === head.key
+          : head.family === undefined && head.terminal === read.terminal;
+        if (!action || head.from !== read.item.end || head.start !== core[0] || head.end !== core[1]) continue;
+      }
       actions.set(read.item,read);
     }
     if (!actions.size) return false;
@@ -22360,12 +22392,14 @@
       }
     }
     const terminal = item.production.rhs[item.dot].name;
+    const face = item.unitFace;
+    const from = face ? item.end : head.start;
     for (const bound of boundItems) {
-      if (bound.end !== head.start || !bound.complete) continue;
+      if (bound.end !== from || !bound.complete) continue;
       const compatible = parents.filter(waiter => waiter.end === bound.origin);
       if (!compatible.length) continue;
       const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
-        reads:[],blocked:[],head:{start:head.start,end:head.end,terminal}};
+        reads:[],blocked:[],head:{start:head.start,end:head.end,from,terminal,family:face?.family,key:face?.key}};
       const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
       if (readAtCut50(chart,probe)) return true;
     }
@@ -22389,25 +22423,28 @@
     const key = "prefix\u0001" + rule + "\u0001" + start + "\u0001" + end;
     if (context.inProgress.has(key)) throw fault("recursive prefix inquiry",dot);
     const machine = context.boundaries;
-    const prefixes = machine ? scope.slotRequest?.prefixOrigins(machine,start) ?? [machine.empty] : [];
-    /** @type {any} */
-    const probe = {reads:[],blocked:[],waits:[],units:[],waiting:waiting.rule,prefixes};
+    const entries = scope.slotRequest?.prefixEntries(machine,start) ?? [{record:machine?.empty,left:0n}];
     context.inProgress.add(key);
     try {
-      const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
-      if (waiting.rule) {
-        for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return true;
-        for (const use of probe.units) {
-          const pending = use.chart.setAt(end).items.filter((/** @type {Item} */ item) =>
-            item.production.rhs[item.dot]?.name === waiting.rule);
-          if (pending.some((/** @type {Item} */ item) => supportsPrefix50(use.chart,item,item.boundary,machine ? [machine.empty] : [])) &&
-              supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return true;
-        }
-        return false;
+      for (const {record,left} of entries) {
+        const prefixes = machine ? [record] : [];
+        /** @type {any} */
+        const probe = {reads:[],blocked:[],waits:[],units:[],waiting:waiting.rule,prefixes,left};
+        const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
+        if (waiting.rule) {
+          for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return true;
+          for (const use of probe.units) {
+            const pending = use.chart.setAt(end).items.filter((/** @type {Item} */ item) =>
+              item.production.rhs[item.dot]?.name === waiting.rule);
+            if (pending.some((/** @type {Item} */ item) => supportsPrefix50(use.chart,item,item.boundary,machine ? [machine.empty] : [])) &&
+                supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return true;
+          }
+        } else if (start === end) {
+          if (chart.setAt(end).items.some((/** @type {Item} */ item) =>
+            item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes))) return true;
+        } else if (readAtCut50(chart,probe)) return true;
       }
-      if (start === end) return chart.setAt(end).items.some((/** @type {Item} */ item) =>
-        item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes));
-      return readAtCut50(chart,probe);
+      return false;
     } finally {
       context.inProgress.delete(key);
     }
@@ -35087,6 +35124,8 @@
       /** @type {any} */ this.span = undefined;
       /** @type {any} */ this.source = undefined;
       /** @type {any} */ this.terminal = undefined;
+      /** @type {string | undefined} */ this.family = undefined;
+      /** @type {[number,number] | undefined} */ this.advance = undefined;
       /** @type {any} */ this.token = undefined;
       /** @type {any} */ this.input = undefined;
       /** @type {any} */ this.erased = undefined;
@@ -43852,6 +43891,8 @@
     units = new Map();
     /** @internal @type {Parameters<typeof retainedOpenings>[1] | null} */
     damageRoleAt = null;
+    /** @internal @type {((node:Occurrence, owner:Occurrence | null)=>any) | null} Roles of nonword intervals on the chosen proof. */
+    wordRoleAt = null;
 
     /**
      * @param {string} name
@@ -43995,10 +44036,11 @@
         }
       }
       const selected = new Map(), active = new Map();
-      context.unitAt50 = (family, start, left, lexical) => {
-        const key = JSON.stringify([family, start, context.inputStart, context.inputEnd, String(left), lexical]);
+      context.unitAt50 = (family, start, left, purpose) => {
+        const entry = JSON.stringify([family,start,context.inputStart,context.inputEnd,String(left)]);
+        const key = purpose + ":" + entry;
         if (selected.has(key)) return selected.get(key);
-        if (active.has(key)) {
+        if (active.has(entry)) {
           const path = [...active.values(), family].join(" -> ");
           throw new GencmuError("grammar", `cyclic unit selection: ${path}`);
         }
@@ -44008,7 +44050,7 @@
           selected.set(key, unit);
           return unit;
         } finally {
-          active.delete(key);
+          active.delete(entry);
         }
       };
     }
@@ -44031,7 +44073,7 @@
       const intern = new Map();
       /** @type {Set<number> | null} */
       let signature = null;
-      /** @type {{producer:any,core:any,end:number}[]} */
+      /** @type {{producer:any,core:any,end:number,lexical:any,counted:boolean}[]} */
       const samples = [];
       let remaining = 200000;
       const charge = () => {
@@ -44089,6 +44131,7 @@
           },
         });
         const winners = new Set();
+        const counted = ranked?.profile?.slice(0,3).some(count => count !== 0) ?? false;
         if (ranked) ranker.visitWinningProofs(rope => {
           const lexical = {...data,context,chart};
           lexical.lateQuery = (/** @type {any} */ k, /** @type {any} */ n, /** @type {any} */ s) => this.lateQuery(lexical,k,n,s);
@@ -44115,11 +44158,11 @@
               if (node.children) pending.push(...node.children);
             }
           }
-          const key = JSON.stringify([actions,producer.span,core.span,bags]);
+          const key = JSON.stringify([actions,producer.span,core.span,bags,counted]);
           let id = intern.get(key);
           if (id === undefined) {
             intern.set(key, id = samples.length);
-            samples.push({producer,core,end:producer.span[1]});
+            samples.push({producer,core,end:producer.span[1],lexical,counted});
           }
           winners.add(id);
         }, charge);
@@ -44140,7 +44183,7 @@
       if (result.core.span[0] === result.core.span[1] || result.end === start) {
         throw new GencmuError("grammar", "empty physical unit");
       }
-      return result;
+      return result.counted ? {failed:chart} : result;
     }
 
     /**
@@ -44609,6 +44652,7 @@
         // there is a grammar error, which keeps the verdict and the witness.
         try {
           report.readingOwn = report.readings.map((/** @type {any} */ reading) => this.diagnostics(reading, data));
+          if (this.units.size) for (const reading of report.readings) reading.wordView = this.wordView(reading,data);
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           report.readingOwn = null;
@@ -44633,6 +44677,7 @@
         own = inPhase("messages", this.name, () => {
           data.episodeReasons = new Map();
           data.childReasons = new Map();
+          data.damageEvents = new Map();
           const pending = (report.retainedOpenings ?? []).map((/** @type {any} */ opening) => ({opening,data,node:made.get(opening.bearer)}));
           const entered = new Map();
           for (const entry of pending) {
@@ -44645,6 +44690,10 @@
             const episode = this.retainedTrials(opening, reading);
             (report.trials ??= []).push(...episode.trials);
             for (const child of episode.children ?? []) pending.push({opening:child,data:child.data,node,child:true});
+            if (!entry.child && node) data.damageEvents.set(node,{
+              kind:"damage",owner:made.get(opening.request.owner),bodySpan:node.span,
+              coreSpans:episode.reason ? [episode.reason.span] : [],
+            });
             if (!episode.reason) continue;
             if (!entry.child) data.episodeReasons.set(node, episode.reason);
             else {
@@ -44656,6 +44705,7 @@
           }
           return this.diagnostics(root, data, evaluated);
         });
+        if (this.units.size) report.wordView = this.wordView(root,data);
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
         // A message failure keeps the reports before it (engine §12.1).
@@ -44693,6 +44743,36 @@
       // A test can check the chosen tree on the real bags (oracle.js).
       if (hooks.oracle50) hooks.oracle50(checkChosenTree(root, data, this.name, this));
       return report;
+    }
+
+    /** @param {Occurrence} root @param {any} data */
+    wordView(root,data) {
+      const words = [], events = [];
+      /** @type {{node:Occurrence, owner:Occurrence | null, hidden:boolean}[]} */
+      const pending = [{node:root,owner:null,hidden:false}];
+      while (pending.length) {
+        const {node,owner,hidden} = /** @type {typeof pending[number]} */ (pending.pop());
+        const role = this.wordRoleAt?.(node,owner) ?? data.damageEvents?.get(node);
+        if (role) events.push({
+          kind:role.kind, owner:role.owner ?? owner, span:node.span,
+          bodySpan:role.bodySpan ?? null, coreSpans:role.coreSpans ?? [], occurrence:node,
+        });
+        const suppressed = hidden || !!role || node.erased;
+        if (!suppressed && node.kind === "token" && node.family) {
+          const bag = node.bag();
+          words.push({
+            family:node.family,terminal:node.terminal,tags:bag.keys().filter(isVisibleKey).sort(compareCodePoints),
+            value:bag.value("value") ?? "",image:bag.value("image") ?? data.sourceText.slice(...node.source).join(""),
+            coreSpan:node.span,advanceSpan:node.advance,producer:node.producer,
+          });
+        }
+        if (node.erased && !role) continue;
+        for (let index = node.children.length - 1; index >= 0; index--) {
+          pending.push({node:node.children[index],owner:node,hidden:suppressed});
+        }
+      }
+      events.sort((a,b) => a.span[0] - b.span[0]);
+      return {words,events,partial:false};
     }
 
     /**
@@ -44983,8 +45063,9 @@
      * @param {any} root
      * @param {any} data
      * @param {any[]} [found] the list that receives the reports
+     * @param {Set<string>} [alreadySuppressed]
      */
-    diagnostics(root, data, found = []) {
+    diagnostics(root, data, found = [], alreadySuppressed = new Set()) {
       // The recognizer of format 49 ranks a later stage by the fixed charge of
       // each report that its tokens carry, and tells reports apart by identity.
       // Occurrences are numbered in preorder, erased ones too (engine §12).
@@ -44992,9 +45073,14 @@
       const identityScope = {};
       let ordinal = 0;
       /** @type {{node: any, suppressed: Set<any>, up: any, erased?: boolean}[]} */
-      const stack = [{ node: root, suppressed: new Set(), up: null }];
+      const stack = [{ node: root, suppressed: alreadySuppressed, up: null }];
       while (stack.length) {
         const { node, suppressed: inherited, up, erased } = /** @type {{node: any, suppressed: Set<any>, up: any, erased?: boolean}} */ (stack.pop());
+        if (!erased && node.kind === "token" && node.family && node.lexicalData) {
+          for (const report of this.diagnostics(node.producer,node.lexicalData,[],inherited)) {
+            found.push({...report,node,ancestry:{node,up}});
+          }
+        }
         if (node.kind !== "rule" && node.kind !== "splice") continue;
         if (erased || node.erased) {
           if (node.origin?.rule.error || node.origin?.rule.warning) ordinal++;
@@ -45151,7 +45237,10 @@
       while (stack.length) {
         const link = /** @type {{node: any, up: any}} */ (stack.pop());
         if (link.node.erased) continue;
-        if (link.node.kind === "token") live.set(link.node.token, link);
+        if (link.node.kind === "token") {
+          if (link.node.family && link.node.producer) stack.push({node:link.node.producer,up:link});
+          else live.set(link.node.token, link);
+        }
         for (const child of link.node.children) stack.push({ node: child, up: link });
       }
       for (const index of [...live.keys()].sort((a, b) => a - b)) {
@@ -45365,7 +45454,7 @@
           terminal: unit.key, family: unit.family, token: unit.core.span[0],
           span: unit.core.span, source: unit.core.source,
           advance: [derivation.start, derivation.end], producer: unit.producer,
-          input: data.tokens[unit.core.span[0]], makeBag: () => unit.producer.bag(),
+          input: data.tokens[unit.core.span[0]], lexicalData:unit.lexical, makeBag: () => unit.producer.bag(),
         });
         const index = derivation.read.token;
         const token = data.tokens[index];
@@ -45920,7 +46009,7 @@
         ? terminalObservation(this.context, child.read.terminal, child.start)
         : child.item.observation);
       return { observation, structure: captured?.structure ?? ("read" in child ? structuralRead(this.context, child.read.terminal, child.start) : child.item.structure),
-        patterns: this.context.patterns, start: child.start, end: child.end, tags: tagsOf(child) };
+        patterns: this.context.patterns, start: captured?.start ?? child.start, end: captured?.end ?? child.end, tags: tagsOf(child) };
     }
   }
 
@@ -45989,7 +46078,8 @@
       if (node.erased) continue;
       for (const entry of byNode.get(node) ?? []) result.push({ kind: entry.kind, diagnostic: { own: true, record: entry.diagnostic } });
       if (node.kind === "token") {
-        for (const kind of ["errors", "warnings"]) for (const record of input[node.token][kind] ?? []) result.push({ kind, diagnostic: { own: false, record } });
+        if (node.family && node.producer) stack.push(node.producer);
+        else for (const kind of ["errors", "warnings"]) for (const record of input[node.token][kind] ?? []) result.push({ kind, diagnostic: { own: false, record } });
       }
       for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
     }
@@ -46326,7 +46416,7 @@
         continue;
       }
       if (node.kind === "token") {
-        result.set(node, [[node.token, node.token + 1]]);
+        result.set(node, [node.advance ?? [node.token, node.token + 1]]);
         continue;
       }
       if (!expanded) {
@@ -47812,6 +47902,7 @@
         tree: failed && failed.error.kind !== "reported" ? null : stages.length - 1,
         error: failed ? failed.error : null,
         warnings: collected.warnings,
+        ...((!failed || failed.error.kind === "reported") && reporting?.wordView ? {wordView:reporting.wordView} : {}),
         features: [...features].sort(compareCodePoints),
       };
       retainRenderContext(result, unicode);
@@ -48374,12 +48465,24 @@
       /** @type {Map<any, number>} */
       this.ids = new Map();
       this.nodes = [];
+      this.lexical = new Set();
+      /** @type {any[]} */
+      const producers = [];
       const stack = [root];
-      while (stack.length) {
-        const node = stack.pop();
+      let producerIndex = 0;
+      while (stack.length || producerIndex < producers.length) {
+        const inProducer = stack.length === 0 || this.lexical.has(stack.at(-1));
+        const node = stack.length ? stack.pop() : producers[producerIndex++];
+        if (inProducer) this.lexical.add(node);
+        if (this.ids.has(node)) continue;
+        if (node.family && node.producer) producers.push(node.producer);
         this.ids.set(node, this.nodes.length);
         this.nodes.push(node);
-        for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
+        for (let index = node.children.length - 1; index >= 0; index--) {
+          const child = node.children[index];
+          if (inProducer) this.lexical.add(child);
+          stack.push(child);
+        }
       }
       const synthetic = [...(root.synthetic ?? [])].sort((a, b) =>
         /** @type {number} */ (this.ids.get(a.producer)) - /** @type {number} */ (this.ids.get(b.producer)) || a.item - b.item);
@@ -48413,6 +48516,7 @@
       for (;;) {
         if (current.kind === "projection") current = current.part;
         else if ((current.kind === "rule" || current.kind === "splice") && current.primary) current = current.primary;
+        else if (current.family && current.producer) current = current.producer;
         else if (current.kind === "token" && current.input) {
           if (stage === 0) return [-1, 0, current.token];
           const previous = current.input.node;
@@ -48505,10 +48609,16 @@
       if (keep[index] === null) for (const node of tables[index].nodes) pending.push([index, node]);
       mark(index, stage.root);
       for (const token of stage.output ?? []) mark(index, token.node);
+      for (const word of stage.wordView?.words ?? []) mark(index,word.producer);
+      for (const event of stage.wordView?.events ?? []) {
+        mark(index,event.occurrence);
+        if (event.owner) mark(index,event.owner);
+      }
     });
     while (pending.length) {
       const [stage, node] = /** @type {any[]} */ (pending.pop());
       for (const target of [node.primary, node.part, node.producer]) if (target) mark(stage, target);
+      if (tables[stage].lexical.has(node)) for (const child of node.children) mark(stage,child);
       const face = faces.get(node);
       if (face && face.core[0] >= 0) mark(face.core[0], tables[face.core[0]].nodes[face.core[2]]);
       for (const part of face?.parts ?? []) mark(part[0], tables[part[0]].nodes[part[2]]);
@@ -48527,11 +48637,13 @@
           const full = keep[index] === null;
           out.nodes = table.nodes.filter((/** @type {any} */ node) => full || keep[index].has(node))
             .map((/** @type {any} */ node) => nodeRecord(node, table, full, faces));
+          if (stage.wordView) out.wordView = wordViewRecord(stage.wordView,table);
         }
         if (readings[index].length) {
           out.readings = readings[index].map((/** @type {any} */ reading) => ({
             root: reading.ids.get(reading.root),
             nodes: reading.nodes.map((/** @type {any} */ node) => nodeRecord(node, reading, true, faces)),
+            ...(reading.root.wordView ? {wordView:wordViewRecord(reading.root.wordView,reading)} : {}),
           }));
         }
         if (stage.witness) out.witness = stage.witness;
@@ -48544,7 +48656,18 @@
       error: result.error ? errorRecord(result.error, stages, readings) : null,
     };
     if (result.warnings?.length) record.warnings = result.warnings;
+    if (result.wordView) record.wordView = record.stages[reporting].wordView;
     return record;
+  }
+
+  /** @param {any} view @param {Table} table */
+  function wordViewRecord(view,table) {
+    const handle = (/** @type {any} */ node) => node ? [table.stage,table.reading,table.ids.get(node)] : null;
+    return {
+      words:view.words.map((/** @type {any} */ word) => ({...word,producer:handle(word.producer)})),
+      events:view.events.map((/** @type {any} */ event) => ({...event,owner:handle(event.owner),occurrence:handle(event.occurrence)})),
+      partial:view.partial,
+    };
   }
 
   /**
@@ -48560,10 +48683,12 @@
     if (node.kind === "rule" || node.kind === "splice") out.rule = node.rule;
     if (node.kind === "token" || node.kind === "elided") out.terminal = node.terminal;
     if (node.kind === "token") out.token = node.token;
+    if (node.family) out.family = node.family;
+    if (node.advance) out.advance = [...node.advance];
     out.span = [...node.span];
     out.source = [...node.source];
     if (node.kind === "elided" && node.default !== undefined) out.default = node.default;
-    if (full && (node.kind === "rule" || node.kind === "splice")) out.children = node.children.map((/** @type {any} */ child) => id.get(child));
+    if ((full || table.lexical.has(node)) && (node.kind === "rule" || node.kind === "splice")) out.children = node.children.map((/** @type {any} */ child) => id.get(child));
     if (node.primary) out.primary = id.get(node.primary);
     if (node.producer) out.producer = id.get(node.producer);
     if (node.part) out.part = { node: id.get(node.part) };
@@ -48670,6 +48795,32 @@
       if (!table) fail(`${what} names no reading`);
       local(stage, table, id, what);
     };
+    /** @param {any} view @param {number} stage @param {number} reading */
+    const checkView = (view,stage,reading) => {
+      if (!view || typeof view !== "object" || !Array.isArray(view.words) || !Array.isArray(view.events) || typeof view.partial !== "boolean") fail("a word view needs words, events and a partial flag");
+      /** @param {any} ref @param {string} field */
+      const inside = (ref,field) => {
+        qualified(ref,field);
+        if (ref[0] !== stage || ref[1] !== reading) fail(field + " names another reading");
+      };
+      /** @param {any} span */
+      const validSpan = span => Array.isArray(span) && span.length === 2 && span.every(Number.isSafeInteger) &&
+        span[0] >= 0 && span[0] <= span[1];
+      for (const word of view.words) {
+        if (!word || ![word.family,word.terminal,word.value,word.image].every(field => typeof field === "string") ||
+            !Array.isArray(word.tags) || !word.tags.every((/** @type {any} */ tag) => typeof tag === "string") ||
+            !validSpan(word.coreSpan) || !validSpan(word.advanceSpan) || word.coreSpan[0] < word.advanceSpan[0] ||
+            word.coreSpan[1] > word.advanceSpan[1]) fail("a word needs its face and two valid spans");
+        inside(word.producer,"a word producer");
+      }
+      for (const event of view.events) {
+        if (!event || !["layout","erasure","damage"].includes(event.kind) || !validSpan(event.span) ||
+            event.bodySpan !== null && !validSpan(event.bodySpan) || !Array.isArray(event.coreSpans) ||
+            !event.coreSpans.every(validSpan)) fail("an event needs its kind and valid spans");
+        if (event.owner !== null) inside(event.owner,"an event owner");
+        inside(event.occurrence,"an event occurrence");
+      }
+    };
     data.stages.forEach((/** @type {any} */ stage, /** @type {any} */ index) => {
       /** @param {any} table */
       const checkTable = (table) => {
@@ -48681,11 +48832,16 @@
           if (node.face) qualified(node.face.core, "a face core");
         }
       };
+      if (stage.wordView !== undefined) checkView(stage.wordView,index,0);
+      for (const [at,reading] of (stage.readings ?? []).entries()) {
+        if (reading.wordView !== undefined) checkView(reading.wordView,index,at+1);
+      }
       checkTable(tables[index]);
       readingTables[index].forEach(checkTable);
       for (const token of stage.output ?? []) local(index, tables[index], token.node, "an output token");
       if (stage.root !== undefined) local(index, tables[index], stage.root, "the root");
     });
+    if (data.wordView !== undefined) checkView(data.wordView,data.stages.length-1,0);
     for (const token of data.input.tokens) if (token.node !== undefined) fail("an origin token names a node");
     if (data.tree !== null && data.tree !== undefined) qualified(data.tree, "the tree");
     return data;

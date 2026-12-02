@@ -118,8 +118,8 @@ export declare class ParseContext {
         keys: Set<string>;
         input: Set<string>;
     } | undefined;
-    /** @type {((family: string, start: number, left: bigint, lexical: boolean) => any) | undefined} */
-    unitAt50: ((family: string, start: number, left: bigint, lexical: boolean) => any) | undefined;
+    /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
+    unitAt50: ((family: string, start: number, left: bigint, purpose: string) => any) | undefined;
     boundaries: import("./boundary.js").BoundaryRecords | null;
     /** @type {any} */
     emissionBoundaries: any;

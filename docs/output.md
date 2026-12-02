@@ -26,11 +26,11 @@ On success `error` is null. The `input` field holds the original text and the co
 
 | Record | Fields in canonical order |
 |---|---|
-| Result | `format,ok,input,stages,tree,error,warnings` |
+| Result | `format,ok,input,stages,tree,error,warnings,wordView` |
 | Input | `text,tokens` |
-| Stage | `name,verdict,input,root,nodes,readings,witness,output,errors,warnings` |
-| Reading | `root,nodes` |
-| Node | `id,kind,rule,terminal,token,span,source,default,children,primary,producer,part,face` |
+| Stage | `name,verdict,input,root,nodes,wordView,readings,witness,output,errors,warnings` |
+| Reading | `root,nodes,wordView` |
+| Node | `id,kind,rule,terminal,token,family,advance,span,source,default,children,primary,producer,part,face` |
 | Face | `image,classes,core,parts,primaryIndex` |
 | Token | `node,text,props,span,source,insertedBy,errors,warnings` |
 
@@ -44,7 +44,7 @@ The node kinds are `rule,splice,token,elided,projection,insertion`. The wire kin
 
 An omitted leaf gives its terminal and any explicit or equality-derived default. Its kind records omitted origin. An absent default field decodes to the empty string.
 
-Children are ordered local occurrence IDs. Flatten splice children only for structural display and matching. A primary is its marked child’s ID. Only `projection` and `insertion` carry `producer`. It is the local integer ID of the rule or splice that executes the item.
+Children are ordered local occurrence IDs. Flatten splice children only for structural display and matching. A primary is its marked child’s ID. A projection or insertion gives the local ID of its producing rule or splice. A written unit leaf gives the local ID of its lexical producer.
 
 Zero is valid. A bare splice emission records the called splice. Forwarding preserves the producer. Resolve `producer` and `part.node` in the same stage and reading table as their node. A braced item names its part as `{"node":id}`.
 
@@ -89,6 +89,20 @@ The `span` counts stage-input tokens and `source` counts original Unicode scalar
 An insertion records its rule as `insertedBy`. Its span, source and text are empty. A projection over an empty part has no `insertedBy`.
 
 A written token with an empty value still uses the written leaf kind. Effective names for rules, instances, terminals and tests follow the engine's canonical spelling.
+
+A format 19 unit leaf gives `family` and its terminal key. A written leaf gives its `advance` interval and the ID of its producer. Its `span` and `source` describe its core. An omitted unit gives its family and empty span.
+
+A unit stage gives `wordView` on its chosen table. For a tie, each displayed table gives its own view. The top-level convenience view refers to the chosen reporting stage. A view of a definite prefix sets `partial` to true.
+
+| Record | Fields in canonical order |
+|---|---|
+| Word view | `words,events,partial` |
+| Word | `family,terminal,tags,value,image,coreSpan,advanceSpan,producer` |
+| Event | `kind,owner,span,bodySpan,coreSpans,occurrence` |
+
+The word array follows reading order and holds the outer written units. The producer field is a qualified reference into the same reading. The producer can expose its internal units through its own tree. An omitted unit holds no place in the word array.
+
+The event array follows source order. A parent stands before its descendants at the same start. An event gives qualified references for its owner and occurrence. A root event can use null for its owner. A layout event uses null for its body span. Erasure and damage give the physical body interval. The core spans identify the eraser or the fault.
 
 A named diagnostic has this form, for either an error or a warning:
 

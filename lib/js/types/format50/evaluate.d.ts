@@ -493,6 +493,8 @@ export declare class Occurrence {
     /** @type {any} */ span: any;
     /** @type {any} */ source: any;
     /** @type {any} */ terminal: any;
+    /** @type {string | undefined} */ family: string | undefined;
+    /** @type {[number,number] | undefined} */ advance: [number, number] | undefined;
     /** @type {any} */ token: any;
     /** @type {any} */ input: any;
     /** @type {any} */ erased: any;

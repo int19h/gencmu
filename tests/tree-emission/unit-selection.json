@@ -686,6 +686,25 @@
     ]
   },
   {
+    "id": "C5 two written heads",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule h [+K<_Elided>]",
+      "%rule pair h K | K h",
+      "%rule text $p:pair",
+      "%conditions $p.without-elision.parse(K<¬_Elided> K<¬_Elided>)",
+      "%ambiguity-resolution late #·_<_Elided>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
     "id": "C6",
     "lines": [
       "%unit W = i",

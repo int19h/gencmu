@@ -1020,6 +1020,8 @@ A wait can observe an open production inside the ordinary target or the producer
 
 A private replay can reach a second damage bearer on its failure frontier. That bearer opens a child episode on its own waiting edge. The child keeps its failed sites. The parent tries the remaining sites, and each episode keeps its own warning reason.
 
+A written unit leaf retains the selected producer. Its core supplies the capture span. The surrounding production advances across the complete lexical interval. Structural equality compares the family, terminal key and canonical value. An omitted unit keeps its origin in that comparison.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.
