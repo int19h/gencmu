@@ -3491,7 +3491,7 @@ A tie collection starts with pending stage-level diagnostics once, then the firs
 
 A rule can name a diagnostic trial with `%diagnose`. When a stage fails, compare the last ordinary read on each supported path. A read inside an erased rule leaves this position unchanged. An ordinary read after its return can move the position again. A prediction, an empty return and a synthetic read leave the position unchanged.
 
-The frontier consists of the paths that reached the greatest such position. Omit a failed slot if its own request completed on the frontier. A completed enclosing request also excludes the slot when its return interval contains the slot entry. This interval includes its start and excludes its end. The caller's next read does not extend it. Both tests use the actual request and its entry support.
+The frontier consists of the paths that reached the greatest such position. If a slot failed at its entry and its own request returned empty on the frontier, omit the slot. A positive return of its own request leaves the trial eligible. A completed enclosing request also excludes the slot when its return interval contains the slot entry. This interval includes its start and excludes its end. The caller's next read does not extend it. Both tests use the actual request and its entry support.
 
 Try each remaining diagnostic rule at the entry of its failed slot. Prefer a site inside another applicable site. If the inner trial gives a diagnosis, skip the enclosing trial for that request. A successful stage demands no frontier trial. A trial supplies diagnostic evidence and leaves the ordinary verdict and expected tokens intact unless the trial itself fails or ties.
 
