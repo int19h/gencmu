@@ -641,6 +641,10 @@ export type GrammarSymbol = {
      */
     test?: SymbolTest;
     literal?: string;
+    /**
+     * a failed operand of this terminal
+     */
+    scanFailure50?: import("./errors.js").GencmuError;
     wildcard?: true;
     /**
      * the endpoints of a range. Its name
@@ -1407,6 +1411,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {SymbolTest} [test] the test on the symbol's own span; not part
  *   of the terminal's identity (engine §4)
  * @property {string} [literal]
+ * @property {import("./errors.js").GencmuError} [scanFailure50] a failed operand of this terminal
  * @property {true} [wildcard]
  * @property {CharacterClass} [characters] the endpoints of a range. Its name
  *   records the written range (engine §4)

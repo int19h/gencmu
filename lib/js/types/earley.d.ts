@@ -628,8 +628,8 @@ declare class EntryRun50 {
     firstReads(start: Item): Set<Item> | string;
     /** @param {boolean} exhausted */
     settle(exhausted: boolean): void;
-    /** @param {Item} seed @param {boolean} exhausted @returns {boolean | string} */
-    prove(seed: Item, exhausted: boolean): boolean | string;
+    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @returns {boolean | string} */
+    prove(seed: Item, exhausted: boolean, edges?: Map<Item, Item>): boolean | string;
 }
 /**
  * @param {TermValue} value

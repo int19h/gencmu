@@ -1025,6 +1025,9 @@
    */
   const WRITTEN_AT50 = new WeakMap();
 
+  /** @internal The template parameter of a substituted range endpoint, or the written arguments on a call. */
+  const RANGE_ORIGINS50 = new WeakMap();
+
   /**
    * Notes the written place of a lowered record, unless the record has one.
    * @template T
@@ -1376,6 +1379,8 @@
     const location = boundaryLocations.get(from);
     if (location) boundaryLocations.set(to,location);
     // The written place of a lowered record of format 50 (methods.js).
+    const range = RANGE_ORIGINS50.get(from);
+    if (range) RANGE_ORIGINS50.set(to, range);
     const written = WRITTEN_AT50.get(from);
     if (written && !WRITTEN_AT50.has(to)) WRITTEN_AT50.set(to,written);
   }
@@ -7177,7 +7182,9 @@
         }
         if (value.literal) push("term",value.literal,depth,{params:task.params});
         if (value.range) {
-          const problem = rangeProblem(value.range); if (problem) return problem;
+          if (!expanded || !bridgeBuild()) {
+            const problem = rangeProblem(value.range); if (problem) return problem;
+          }
           for (const endpoint of value.range) push("term",endpoint,depth,{params:task.params});
         }
         if (value.test === "tags") for (const requirement of value.requirements) child("term",requirement.value,{patternTag:true});
@@ -7283,7 +7290,9 @@
         else if ("range" in value) {
           if (fields.length !== 1 || !Array.isArray(value.range) || value.range.length !== 2 || !value.range.every(stringTerm)) return "a malformed range";
           for (const end of value.range) push("term", end, depth);
-          const problem = rangeProblem(value.range); if (problem) return problem;
+          if (!expanded || !bridgeBuild()) {
+            const problem = rangeProblem(value.range); if (problem) return problem;
+          }
         } else if ("ref" in value) { if (fields.length !== 1 || !(ruleName(value.ref) || tag(value.ref))) return "a malformed reference"; }
         else if (!(fields.length === 1 && (value.empty === true || value.wildcard === true))) return "a malformed expression";
       } else if (kind === "tags") {
@@ -10856,7 +10865,16 @@
       for(const key of sourceKeys(root)) {
         const value=root[key];
         if(key==='at') {result.at=value;continue;}
-        if(key==='args' && root.call) {result.args=value.map((/** @type {any} */ x)=>substitute(x,env,event,'arg'));continue;}
+        if(key==='args' && root.call) {
+          result.args=value.map((/** @type {any} */ x)=>{
+            const arg=substitute(x,env,event,'arg');
+            if (!demand50 || !x.param) return arg;
+            const copy={...arg};
+            RANGE_ORIGINS50.set(copy, {instance:event.instance,index:event.rule.params.indexOf(x.param),at:x.at});
+            return copy;
+          });
+          continue;
+        }
         if(key==='args' && root.method) {
           result.args=[];
           for(const arg of value) {
@@ -10897,6 +10915,13 @@
         if(key==='pattern' || key==='child') next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
         result[key]=substitute(value,env,event,next);
+        if (demand50 && key === "range") {
+          for (const [index, endpoint] of value.entries()) {
+            if (!endpoint.param) continue;
+            const bound = result.range[index] = { ...result.range[index] };
+            RANGE_ORIGINS50.set(bound, { instance: event.instance, index: event.rule.params.indexOf(endpoint.param), at: endpoint.at });
+          }
+        }
         if (demand50 && key === "expr" && root.capture !== undefined && value.param &&
             (result.expr.choice || result.expr.seq || result.expr.optional || result.expr.repeat || result.expr.ranked || result.expr.and)) {
           const index = event.rule.params.indexOf(value.param);
@@ -11024,6 +11049,12 @@
         }
         const name=instance?effective(instance):canonicalArgument(root,unicode);
         erasedCheck([name],name);
+        if (demand50 && position === "expr") {
+          const ref = {ref: name};
+          RANGE_ORIGINS50.set(ref, {instance: instance?.canonical, document: event.path, args: root.args.map(
+            (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg)}))});
+          return ref;
+        }
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
       }
       if(position==='pattern' && root.name && templates.has(root.name)) {
@@ -12470,16 +12501,14 @@
             return resolved;
           }, (value,atom) => {
             if (atom.range) {
-              const strings = atom.range.map((/** @type {Term} */ end) => this.evaluateClosed(path,end,atom.at ?? item,lookup));
-              // An endpoint whose constant waits for specialization is checked
-              // where specialization gives its literal (bridge.js).
-              const problem = strings.some((/** @type {any} */ end) => end.string === STAGED_STRING50) ? null : rangeProblem(strings);
-              if (problem) {
-                const wide = strings.findIndex((/** @type {any} */ end)=>[...end.string].length !== 1);
-                throw this.faultError(path,wide >= 0 ? atom.range[wide] : atom.range,atom.at ?? item,problem);
-              }
+              const values = atom.range.map((/** @type {Term} */ end) => this.evaluateClosed(path,end,atom.at ?? item,lookup));
+              this.checkRangeValues(atom.range, values, path, atom.at ?? item);
+              return values[atom.range.indexOf(value)];
             }
             const found = this.evaluateClosed(path,value,atom.at ?? item,lookup);
+            if (this.format50 && (atom.value === value || atom.literal === value)) {
+              this.requireString50(found, value, path, atom.at ?? item);
+            }
             // A requirement of a format 50 filter needs a key set, which its
             // reader checks (docs/engine.md, "Load and specialization").
             if (bridgeBuild() && atom.test === "tags" && !("set" in found)) {
@@ -12630,12 +12659,34 @@
     /** @param {any[]} ends @param {string} path @param {[number,number]} at */
     checkRangeUses(ends,path,at) {
       const values = ends.map(end => hasUnresolved(end) ? {} : this.evaluateClosed(path,end,at));
+      this.checkRangeValues(ends, values, path, at);
+    }
+
+    /** @param {TermValue} value @param {Term} operand @param {string} path @param {[number,number]} at */
+    requireString50(value, operand, path, at) {
+      if ("string" in value) return;
+      const type = termType(operand, name => this.finalConstants.get(name)?.type ?? "any");
+      const problem = expectedProblem("type" in type ? type.type : "any", "string");
+      throw this.faultError(path, operand, at, problem ?? "a string is needed here");
+    }
+
+    /** @param {any[]} ends @param {any[]} values @param {string} path @param {[number,number]} at */
+    checkRangeValues(ends, values, path, at) {
+      if (this.format50) {
+        for (const [index, value] of values.entries()) {
+          if ("set" in value || "pattern" in value) this.requireString50(value, ends[index], path, at);
+        }
+      }
       // An endpoint whose constant waits for specialization is checked where
       // specialization gives its literal (bridge.js).
       const problem = values.some((/** @type {any} */ end) => end.string === STAGED_STRING50) ? null : rangeProblem(values);
       if (problem) {
         const wide = values.findIndex((/** @type {any} */ end) => typeof end.string === "string" && [...end.string].length !== 1);
-        throw this.faultError(path,wide >= 0 ? ends[wide] : ends,at,problem);
+        const operand = wide < 0 ? ends.find(end => end.const || RANGE_ORIGINS50.has(end)) : ends[wide];
+        const origin = operand && RANGE_ORIGINS50.get(operand);
+        const error = this.faultError(path, operand ?? ends, origin?.at ?? at, problem);
+        if (wide >= 0 && origin) RANGE_ORIGINS50.set(error, origin);
+        throw error;
       }
     }
 
@@ -14122,7 +14173,10 @@
         this.guardFailures50.set(name, waiting);
         return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false }, spliceFault50: { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] } })]];
       }
-      if ("ref" in expr) return [[{ symbol: { name: expr.ref, terminal: isTerminalName(expr.ref) } }]];
+      if ("ref" in expr) {
+        const call = RANGE_ORIGINS50.get(expr);
+        return [[{ symbol: { name: expr.ref, terminal: isTerminalName(expr.ref), ...(call && { callSites50: call }) } }]];
+      }
       // A range or a property is a terminal whose name is its written form,
       // and which matches by its characters rather than by a tag (engine §4).
       // A literal or range that reads a format 50 constant whose value failed
@@ -14134,11 +14188,11 @@
         } catch (error) {
           const failed = this.grammar.failedConstant50(error);
           if (failed === null) throw error;
-          return { failed };
+          return { failed: error };
         }
       };
-      /** @param {string} name */
-      const failing = name => [[{ symbol: { name: "_", terminal: true, wildcard: /** @type {true} */ (true), test: this.grammar.failingTest50(name) } }]];
+      /** @param {GencmuError} error */
+      const failing = error => [[{ symbol: { name: "_", terminal: true, wildcard: /** @type {true} */ (true), scanFailure50: error } }]];
       if ("literal" in expr) {
         const value = /** @type {any} */ (closed(() => this.grammar.evaluateClosed(where.rule.document, expr.literal, [where.rule.at.line ?? 0, where.rule.at.column ?? 0])));
         if (value.failed !== undefined) return failing(value.failed);
@@ -14146,9 +14200,18 @@
       }
       if ("wildcard" in expr) return [[{ symbol: { name: "_", terminal: true, wildcard: true } }]];
       if ("range" in expr) {
-        const read = /** @type {any} */ (closed(() => expr.range.map(end => this.grammar.evaluateClosed(where.rule.document, end, [where.rule.at.line ?? 0, where.rule.at.column ?? 0]))));
+        const at = /** @type {[number, number]} */ ([where.alternative.at.line ?? 0, where.alternative.at.column ?? 0]);
+        const read = /** @type {any} */ (closed(() => expr.range.map(end => this.grammar.evaluateClosed(where.alternative.document, end, at))));
         if (read.failed !== undefined) return failing(read.failed);
         const values = /** @type {TermValue[]} */ (read);
+        if (this.grammar.format50) {
+          try {
+            this.grammar.checkRangeValues(expr.range, values, where.alternative.document, at);
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+            return failing(error);
+          }
+        }
         const strings = values.map(value => /** @type {{string: string}} */ (value).string);
         const characters = { from: /** @type {number} */ (strings[0].codePointAt(0)), to: /** @type {number} */ (strings[1].codePointAt(0)) };
         const name = strings.map(value => stringName(value, this.grammar.unicode)).join("..");
@@ -16179,7 +16242,7 @@
     /** @type {(set: ChartSet, production: Production, strict: boolean, next: Token | null, step: StepScope, part: number, value: any) => void | Halt} */
     const predictFrom = (set, production, strict, next, step, part, value) => {
       if (part === PART_CONDITIONS) {
-        const failed = context.boundaries
+        const failed = context.boundaries && /** @type {any} */ (lowered).failures50
           ? faultStep(() => failedCondition(context, production, -1, null, set.position, set.position, step), error => {
             step.fault50 ??= error;
             return null;
@@ -16285,7 +16348,7 @@
       if (part === PART_CONDITIONS) {
         // With neighbor tests, a failure of a condition waits for the
         // obligations of its proof, as a fault of a completion does (add).
-        const failed = context.boundaries
+        const failed = context.boundaries && /** @type {any} */ (lowered).failures50
           ? faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
             step.fault50 ??= error;
             return null;
@@ -16543,6 +16606,13 @@
                 break;
               }
               case TERMINAL: {
+                const failure = current.production.rhs[current.dot].scanFailure50;
+                if (failure) {
+                  if (continuation) throw ENTRY_UNSUPPORTED50;
+                  if (!context.boundaries) throw scanSites50(current, failure, callers)[0].error;
+                  entryAt(current, failure);
+                  break;
+                }
                 const advanced = advance(current, at, at + 1, null);
                 if (advanced === HALT) break pausing;
                 if (advanced) {
@@ -17986,6 +18056,42 @@
   const ENTRY_UNSUPPORTED50 = Symbol("unsupported entry continuation");
   const ENTRY_LIMIT50 = 65536;
 
+  /**
+   * A failed range in a shared instance can have a different argument site
+   * for each caller. Keep the waiting edges together until the boundary
+   * machine selects a compatible caller. A nested call can forward an
+   * argument from a more distant caller.
+   * @param {Item} seed @param {GencmuError} error @param {(item: Item) => Item[]} callers
+   * @returns {{error: GencmuError, edges?: Map<Item,Item>}[]}
+   */
+  function scanSites50(seed, error, callers) {
+    const origin = RANGE_ORIGINS50.get(error);
+    if (!origin) return [{error}];
+    const pending = [{item: seed, origin, edges: new Map()}];
+    const sites = [];
+    let work = 0;
+    while (pending.length) {
+      const path = /** @type {typeof pending[number]} */ (pending.pop());
+      if (path.edges.has(path.item)) continue;
+      for (const waiter of callers(path.item)) {
+        if (++work > ENTRY_LIMIT50) throw entryRefusal50(error, "the argument search exceeds its work limit");
+        const edges = new Map(path.edges).set(path.item, waiter);
+        const call = /** @type {any} */ (waiter.production.rhs[waiter.dot]).callSites50;
+        if (call?.instance !== path.origin.instance) {
+          pending.push({item: waiter, origin: path.origin, edges});
+          continue;
+        }
+        const arg = call.args[path.origin.index];
+        if (arg.from) pending.push({item: waiter, origin: arg.from, edges});
+        else {
+          const [line, column] = arg.at;
+          sites.push({error: error.withLocation({document: call.document, line, column}), edges});
+        }
+      }
+    }
+    return sites.length ? sites : [{error}];
+  }
+
   // Each ordinary join retains its receipt even when a condition or boundary
   // drops the result. A receipt belongs to one waiting edge and one actual
   // child. Its outputs are the chart items that this particular join added.
@@ -18107,18 +18213,25 @@
       for (const [item, errors] of this.seeds) {
         const error = /** @type {GencmuError} */ (errors.values().next().value);
         if (hooks.work) this.live -= errors.size;
-        const result = this.prove(item, exhausted);
-        if (result === true) {
-          if (pending && !errors.has(pending.error)) throw entryRefusal50(pending.error, pending.reason);
-          throw pending?.error ?? error;
+        for (const site of scanSites50(item, error, this.callers)) {
+          const result = this.prove(item, exhausted, site.edges);
+          if (result === true) {
+            if (pending && !errors.has(pending.error)) throw entryRefusal50(pending.error, pending.reason);
+            throw pending?.error ?? site.error;
+          }
+          if (typeof result === "string") pending ??= { error: site.error, reason: result };
         }
-        if (typeof result === "string") pending ??= { error, reason: result };
       }
       if (pending) throw entryRefusal50(pending.error, pending.reason);
     }
 
-    /** @param {Item} seed @param {boolean} exhausted @returns {boolean | string} */
-    prove(seed, exhausted) {
+    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @returns {boolean | string} */
+    prove(seed, exhausted, edges) {
+      /** @param {Item} item */
+      const callers = item => {
+        const required = edges?.get(item);
+        return required ? [required] : this.callers(item);
+      };
       const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (this.context.boundaries);
       /** @type {EntryPath50[]} */
       const work = [];
@@ -18139,7 +18252,7 @@
         if (visited.has(item) || item.boundary.start || item.boundary.end) continue;
         if (this.root(item)) return true;
         visited.add(item);
-        for (const caller of this.callers(item)) { this.charge(); roots.push(caller); }
+        for (const caller of callers(item)) { this.charge(); roots.push(caller); }
       }
       const actual = this.receipts.get(seed);
       if (actual?.size) {
@@ -18163,7 +18276,7 @@
         visited.add(key);
         const root = this.root(item);
         const extensions = virtual ? null : this.extensions(item);
-        const waiting = this.callers(item);
+        const waiting = callers(item);
         /** @type {Item[]} */
         const stuck = [];
         for (const waiter of waiting) {
@@ -18304,6 +18417,7 @@
    */
   function entryCandidates50(run, symbol, position, end) {
     const { context } = run;
+    if (symbol.scanFailure50) return null;
     const key = JSON.stringify([context.inputStart, context.mode, symbol.terminal, symbol.name, position, end]);
     const known = run.memo.get(key);
     if (known !== undefined) {
@@ -36763,7 +36877,7 @@
           this.argumentTerms50.set(written, placeholder);
           return placeholder;
         }
-        case "literalArgument": return this.stringOperand(rest.literal);
+        case "literalArgument": return withWrittenAt50(arg, this.stringOperand(rest.literal));
         case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
         case "bodyArgument": case "targetsArgument": {
           const value = kind === "bodyArgument" ? { body: this.body(rest.body, { name: null }) }
@@ -46809,6 +46923,7 @@
    * @property {SymbolTest} [test] the test on the symbol's own span; not part
    *   of the terminal's identity (engine §4)
    * @property {string} [literal]
+   * @property {import("./errors.js").GencmuError} [scanFailure50] a failed operand of this terminal
    * @property {true} [wildcard]
    * @property {CharacterClass} [characters] the endpoints of a range. Its name
    *   records the written range (engine §4)

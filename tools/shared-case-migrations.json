@@ -2081,7 +2081,7 @@
       "kind": "grammar",
       "document": "p.md",
       "line": 10,
-      "column": 49,
+      "column": 42,
       "description": "split has an empty delimiter"
     },
     "fixture": {

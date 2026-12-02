@@ -342,6 +342,10 @@ export declare class Grammar {
     checkValueUses(root: any, path: string, at: [number, number], computed?: boolean): void;
     /** @param {any[]} ends @param {string} path @param {[number,number]} at */
     checkRangeUses(ends: any[], path: string, at: [number, number]): void;
+    /** @param {TermValue} value @param {Term} operand @param {string} path @param {[number,number]} at */
+    requireString50(value: TermValue, operand: Term, path: string, at: [number, number]): void;
+    /** @param {any[]} ends @param {any[]} values @param {string} path @param {[number,number]} at */
+    checkRangeValues(ends: any[], values: any[], path: string, at: [number, number]): void;
     /** @param {any} root @param {string} path @param {[number,number]} at */
     checkPatternUses(root: any, path: string, at: [number, number]): void;
     /** @param {string} path @param {import("./types.js").DomDirective} directive @param {number} inspectionRun */

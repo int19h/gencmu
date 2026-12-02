@@ -15,6 +15,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const fence = (text) => "```jbogenbau\n" + text + "\n```\n";
 const stageNames = new Set(["stage", "extend-stage", "redefine-stage"]);
 const handMigrations = JSON.parse(fs.readFileSync(new URL("./shared-case-migrations.json", import.meta.url), "utf8"));
+const demandOutcomes = JSON.parse(fs.readFileSync(new URL("./shared-demand-outcomes.json", import.meta.url), "utf8"));
 const negativeMigrations = JSON.parse(fs.readFileSync(new URL("./shared-negative-migrations.json", import.meta.url), "utf8"));
 const portableTag = /^[A-Z][A-Za-z0-9_-]*$/;
 let transition;
@@ -219,6 +220,13 @@ const OTHER_FAULT = {
 export function translateSharedCase(family, file, testCase) {
   const outcome = translateCase(family, file, testCase);
   const expected = [testCase.expect, ...(testCase.parses ?? []).map(run => run.expect)];
+  if (outcome.status === "translated") {
+    for (const verdict of ["accept", "reject"]) {
+      const reason = demandOutcomes[verdict][outcome.id];
+      if (reason) return { ...outcome, reference: verdict === "reject" ? { error: "rejected" } : { result: { ok: true } },
+        changes: [...outcome.changes ?? [], { reason }] };
+    }
+  }
   const other = OTHER_FAULT[`${family}/${file}`];
   if (outcome.status === "translated" && other) {
     // An entry can give the tokens of an input that reaches its fault, and
