@@ -2130,6 +2130,10 @@ Admission composes over packed facts without complete derivation enumeration.
 
 The export proof follows every demanded early dependency through the active options and their effective suppliers.
 
+### Winning proofs in a unit selection
+
+A unit compares the complete set of winning proofs under each resolution of its open tests. First, the ranker keeps the best profiles across all eligible ends. It groups their proofs by each successive visible action. When reads and closes both follow a shared prefix, greedy keeps the reads and lazy keeps the closes. A proof ending at that prefix also survives. Each survivor keeps its full sequence of actions, including transparent closes, for comparison of its final observations.
+
 ## 7. Elision-only
 
 ### 7.1 When the check runs

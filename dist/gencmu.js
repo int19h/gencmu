@@ -26027,6 +26027,101 @@
       },{ordinary:[],canonical:[],measure:null},this.profiles?(current,key)=>this.keptEdges(current,key):null,context);
     }
 
+    /**
+     * Visit every best proof of the last ranking. A visitor can compare the
+     * final observations of two proofs with identical written actions.
+     * The caller charges its selection budget before each expansion.
+     * @internal
+     * @param {(proof:Rope) => void} visit
+     * @param {() => void} charge
+     */
+    visitWinningProofs(visit, charge) {
+      /** @typedef {{proofs:Rope[], pair:ActionPair}} Proofs */
+      /** @type {Proofs} */
+      const cut = {proofs: [], pair: {ordinary: [], canonical: [], measure: null}};
+      /** @type {{plain:Map<Item,Proofs>, contextual:Map<Item,Map<string,Proofs>>}} */
+      const memo = {plain: new Map(), contextual: new Map()};
+      /** @param {Item} root */
+      const expand = root => {
+        this.candidatePair(root);
+        return this.traverse(root, memo, (item, dependency, key) => {
+          const pair = key === "" ? this.memo.plain.get(item) : this.memo.contextual.get(item)?.get(key);
+          if (!pair) throw new Error("missing candidates for a ranked proof");
+          const kept = this.profiles ? this.summaryAt(item, key).ordinary.kept : null;
+          const groups = this.erasures.groups(item.edges, this.admission?.mask(item, key),
+            child => !!dependency(child)?.pair.canonical.length);
+          /** @type {Rope[]} */
+          const proofs = [];
+          for (const group of groups) {
+            charge();
+            if (kept && !group.indices.some(index => kept.has(index))) continue;
+            const edge = item.edges[group.indices[0]];
+            if (edge.kind === "seed") proofs.push(EMPTY);
+            else if (edge.kind === "restore") proofs.push(this.readLeaf(edge.token, edge.terminal));
+            else {
+              const prefixes = dependency(edge.previous).proofs;
+              /** @param {Rope} suffix */
+              const append = suffix => {
+                for (const prefix of prefixes) {
+                  charge();
+                  proofs.push(concat(prefix, suffix));
+                }
+              };
+              if (edge.kind === "scan") append(this.readLeaf(edge.token, edge.terminal));
+              else if (group.erased) {
+                const children = group.indices.map(index => /** @type {CompletionEdge} */ (item.edges[index]).child);
+                const chosen = this.erasedChoice(children, child => dependency(child).pair);
+                if (chosen) append(chosen);
+              } else {
+                for (const child of dependency(edge.child).proofs) append(concat(child, this.closeLeaf(edge.child)));
+              }
+            }
+          }
+          return {proofs, pair};
+        }, cut, this.profiles ? (item, key) => this.keptEdges(item, key) : null).proofs;
+      };
+
+      // Each branch shares the visible actions before the first difference.
+      // A proof ending at a branch ties with all its surviving extensions.
+      /** @typedef {{reads: Map<string, Branch>, closes: Map<string, Branch>, ends: Rope[]}} Branch */
+      /** @returns {Branch} */
+      const branch = () => ({reads: new Map(), closes: new Map(), ends: []});
+      const root = branch();
+      /** @param {Rope} proof */
+      const insert = proof => {
+        let node = root;
+        for (const action of actions(proof)) {
+          charge();
+          if (!visible(action)) continue;
+          const read = action.kind === "read";
+          const branches = read ? node.reads : node.closes;
+          const key = read ? JSON.stringify([action.token, action.terminal]) :
+            JSON.stringify([action.item.production.sourceId ?? action.item.production.id, action.item.origin, action.item.end]);
+          let next = branches.get(key);
+          if (!next) branches.set(key, next = branch());
+          node = next;
+        }
+        node.ends.push(proof);
+      };
+      for (const indices of this.erasures.roots(this.bestRoots)) {
+        const items = indices.map(index => this.bestRoots[index]);
+        const item = items[0];
+        if (item.production.erased) {
+          const chosen = this.erasedChoice(items, child => this.candidatePair(child));
+          if (chosen) insert(chosen);
+        } else {
+          for (const proof of expand(item)) insert(concat(proof, this.closeLeaf(item)));
+        }
+      }
+      const pending = [root];
+      while (pending.length) {
+        const node = /** @type {Branch} */ (pending.pop());
+        for (const proof of node.ends) visit(proof);
+        if (this.lean !== "lazy" || !node.closes.size) for (const child of node.reads.values()) pending.push(child);
+        if (this.lean !== "greedy" || !node.reads.size) for (const child of node.closes.values()) pending.push(child);
+      }
+    }
+
     /** @param {Item[]} items @param {(item:Item)=>ActionPair} dependency @returns {Rope|null} */
     erasedChoice(items,dependency){
       /** @type {import('./measures.js').Measure|null} */ let measure=null;
