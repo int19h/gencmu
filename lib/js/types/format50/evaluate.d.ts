@@ -68,7 +68,7 @@ export type StageData = {
     /**
      * reads structural summaries of a chosen proof
      */
-    readStructure?: (occurrence: any, masks: any[], test?: any) => any;
+    readStructure?: (occurrence: any, masks: any[], test?: any, exact?: boolean) => any;
     unicode?: any;
     /**
      * the name of the stage, which a report of the oracle names
@@ -84,7 +84,7 @@ export type StageData = {
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
- * @property {(occurrence:any,masks:any[],test?:any)=>any} [readStructure] reads structural summaries of a chosen proof
+ * @property {(occurrence:any,masks:any[],test?:any,exact?:boolean)=>any} [readStructure] reads structural summaries of a chosen proof
  * @property {any} [unicode]
  * @property {string} [stageName] the name of the stage, which a report of the oracle names
  */

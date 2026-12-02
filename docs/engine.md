@@ -1589,6 +1589,8 @@ Bind directly written pattern names in stage order with the body references. Thi
 
 For a pattern with a path step, each structural state holds answers for the possible ancestor contexts. A context records the left endpoint tests that the predicate reads. Each test records an answer for the parent, the strict ancestors, or both. A node computes these answers for its children from its own context and its complete child list. It computes inner endpoints first.
 
+A true parent test implies a true strict-ancestor test of the same endpoint when both tests give Boolean answers. The table omits the impossible Boolean combination. It keeps the fault cases.
+
 The chart shares states when all their context answers agree. It retains the proof edges that support each state. A reader at a walk root uses the context with no ancestors. An inherited fault propagates through a step as it does through an intersection. The reader reports a fault only when it reaches that test on a supporting proof.
 
 Each node subtraction tests its mask in the source context. A matching node gives an absent view. Each other result joins its surviving children under the original node. The next operation starts with the projected structure and its own contexts. Exact view equality demands typed identities of the surviving trees.
@@ -1605,7 +1607,7 @@ Ordinary named completion adds its own constructor transition, including named c
 
 Each sibling gap has a private consuming loop. Its loop cannot consume children for another choice arm or an absent optional. Each repetition compiles its body once. Its separator returns to that body's entry after each completed occurrence. Nested repetitions add states in proportion to their written size.
 
-Each structural machine reuses one seal state. Completing another ranked option or erased occurrence does not rebuild the seal's sequence relations.
+Each structural machine reuses one seal state. Completing another ranked option reuses the seal's sequence relations. Format 49 also reuses this state for erased occurrences.
 
 A node test evaluates its atom and attached child list together at the current node. Unless `exact:true` is present, it propagates that complete local answer through a sole child. A bare child list follows the same rule without an atom. Each child pattern computes its own complete answer, with its own exact prefix.
 
@@ -1625,17 +1627,17 @@ An empty completed option also contributes exactly one sealed leaf. Empty normal
 
 Private option captures retain their real completed states for ready gates. The composed parent state propagates the seal through subsequent constructors and captures. Output trees, tags, elisions and ranking actions retain their actual derivations. No seal appears in serialized trees or grammar DOMs. Queries and reconstruction apply the same transition at ranked group boundaries.
 
-An erased production keeps its working observations for its own clauses. After qualification it gives callers sealed structural observations. A named root keeps its own identity and effective keys.
+An erased production keeps its working observations for its own clauses. In format 50, a directly captured named root keeps its rule identity and effective keys with no children. An erased occurrence contributes an empty sequence to its parent.
 
-A spliced erased occurrence supplies the single-seal sequence without the named constructor. Its captured root uses the ordinary anonymous constructor over that sequence. Empty spans still supply one seal. Empty normalization removes neither the seal nor a named root containing it.
+In format 50, a captured erased splice has an anonymous root over an empty sequence. Format 49 exports a single seal, with a named root for an ordinary capture and an anonymous root for a splice capture. Its parent sequence retains this seal even when the occurrence has an empty span.
 
-Parent prefixes, captures, and contextual frames read the exported observations. Working prefixes and captures remain available for the erased production's own clauses. They do not enter its exported structural state. A chain level or recursive occurrence of an erased definition is an erased child, so its parent level sees it sealed.
+Parent prefixes, captures, and contextual frames read the exported observations. The erased production's own clauses can still use its working prefixes and captures. A parent level reads the export of its erased chain level or recursive child.
 
-These transitions apply in main recognition, queries, and reconstruction. Comparisons evaluated after selection use the same exported and working views. They do not rebuild an outside view from the unsealed output tree.
+These transitions apply in main recognition, queries, and reconstruction. Comparisons after selection start with the same exported or working view that the reader demands.
 
-Structural sealing changes no action, proof edge, span, tag, boundary record, or diagnostic occurrence. Existing erasure rules still govern measures, selection, emission, and diagnostic removal. No seal appears in serialized trees or grammar DOMs.
+Export changes the structural state alone. The engine keeps the actions, proof edges, spans, tags, boundary records, and diagnostic occurrences. Existing erasure rules govern measures, selection, emission, and diagnostic removal. Seals appear in neither serialized trees nor grammar DOMs.
 
-Erasure adds no ranked-group block to a restoration observation. Demanded closes and existing opaque blocks remain separate from the sealed structural state. Every key that reads them retains them.
+Erasure adds no ranked-group block to a restoration observation. Demanded closes and existing opaque blocks are separate from the exported structural state. Each reader of these observations keeps them.
 
 Every proof edge stays within its observation state. Equal states still permit distinct derivations and ordinary ties. A cycle alone supplies no finite proof of a structural answer. Cycle exclusion keeps its rule-and-span identity. A different structural state does not permit repetition of the same rule over the same span.
 
@@ -1707,9 +1709,9 @@ Anonymous(child identity sequence)
 
 The rule identity names the resolved rule or template instance, not a production and not a helper. The terminal identity is the one of §9. A spliced child contributes its ordered observed children to a parent identity. A direct splice capture cannot supply a node-to-node comparison operand.
 
-An erased named occurrence exports `Rule(rule identity, [Seal(original token-value sequence)])`. An erased splice exports `Anonymous([Seal(original token-value sequence)])`. It contributes the single-seal sequence to its parent.
+In format 50, a directly captured named root exports `Rule(rule identity, [])`. A captured splice exports `Anonymous([])`. The parent receives no child, and the physical token values supply no key. In format 49, both roots carry one seal keyed by the original token-value sequence. The parent receives the sealed child.
 
-Outside identity demand stops at the erased occurrence's seal. The definition's own comparisons start their ordinary internal demands. A comparison using its own `$` reads its working identity before export.
+Outside identity demand stops at the erased export. The definition's own comparisons start their ordinary internal demands. A comparison using its own `$` reads its working identity before export.
 
 Reconstruction uses the seal's projected original token-value sequence. Synthetic restoration tokens add no values to that sequence.
 
@@ -3307,7 +3309,7 @@ Neither a primary nor an output projection changes a structural pattern. Flatten
 
 During recognition, a comparison of two constituents needs a finite domain of tree identities (§4.1). Lowering checks this for each feature set alongside the brace and chain checks in §3.3. So the gates apply, and only conditions and tests are not trusted. The nodes of the check are rules and template instances.
 
-For each recognition-time comparison whose right operand has constituent type, lowering builds the dependency graph of its demanded identities. An edge goes from a rule to each named rule whose identity its children need, through helpers and chain levels. The walk stops at ranked seals and exported erasure seals. A definition's own comparison starts a separate walk through its working structure.
+For each recognition-time comparison whose right operand has constituent type, lowering builds the dependency graph of its demanded identities. An edge goes from a rule to each named rule whose identity its children need, through helpers and chain levels. The walk stops at ranked seals and at erased exports. A definition's own comparison starts a separate walk through its working structure.
 
 Unerased alternatives retain their ordinary identity dependencies.
 
