@@ -652,7 +652,7 @@ A constant belongs to a stage. Its name begins with `$` and a capital. `%const` 
 ```text
 %const $PAUSE " "
 %const $SU-STOPS {NIhO, LU, TUhE, TO}
-%const $RAW $s ↦ $s.tokens!'value.join()
+%const $ADD-ONE $n ↦ $n + 1
 ```
 
 An ordinary data constant uses closed operands. A function constant takes one explicit parameter and closes over constants. Call it as `$F(expression)`. A function can occupy a constant or argument slot. It cannot appear as a bag value, list item or return value.
@@ -1525,7 +1525,7 @@ A grammar then ranks admitted parses with equal measures by its `%ambiguity-reso
 ```jbogenbau
 %ambiguity-resolution
   fewest #·words-erasure, late #(·sentence-erasure ∪ ·words-erasure),
-  fewest #·passed-step, late #·_<_Elided>
+  fewest #·term-link, late #·_<_Elided>
 ```
 
 Most steps count the occurrences of a node pattern (see "Tree patterns"). An occurrence is a node of the parse that the pattern matches, with the node's span. A node contributes at most one occurrence per step, including matches from several union operands.
