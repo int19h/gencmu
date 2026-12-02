@@ -549,8 +549,14 @@ A raw slot tests each earlier cut for progress or a return. A complete strict se
   spaced-ra
 %rule erased-letters
   [{_}]
--- The end action needs the committed foreign failure of this slot, including nested notes.
--- Section 2 of advice-a2.md proposes waiting-for for this end guard.
+```
+
+At physical end, a quote can keep a failed sentence unless its strict slot still waits for an entered foreign payload to close.
+The last condition follows ordinary entries through unfinished children. It excludes entries from probes, raw alternatives and diagnostic trials.
+At a written closer or RA inside the payload, the strict proof stays live through the marker.
+An open spelling body or note alone leaves no wait for `foreign-close`.
+
+```jbogenbau
 %rule raw-slot(@O, @D, @K, @X, @Prior, @Body, @Exit, @Action)
   $w:*@Body $e:*@Exit
 %conditions
@@ -558,7 +564,8 @@ A raw slot tests each earlier cut for progress or a return. A complete strict se
     ∨ (@Action = "written" ∧ $.parse(@D @Exit).error-free)
     ∨ (@Action = "end" ∧ $w.parse(@D).error-free)),
   ¬$w.parse(missed-exit(@O, @X) …),
-  @Action = "end" ∨ ¬$.live-prefix(@O, $e)
+  @Action = "end" ∨ ¬$.live-prefix(@O, $e),
+  @Action ≠ "end" ∨ ¬$w.waiting-for(@O, foreign-close)
 %rule past-progress(@O, @D, @K, @Prior)
   | outlived(@O, @D)
   | passed-end(@O, @D)
@@ -620,6 +627,10 @@ The failed sentence ends before the recovery marker. Its final gap stays in the 
   ¬$.tokens.present ∨ ¬$.last-token.parse(raw-gap-token)
 %warning "ungrammatical sentence in nested text"
 ```
+
+The adapter and fixtures use [the damage roles](damage-roles.json) to find the warning bearer, strict sentence target and actual exit on the selected reading.
+Alternatives start at one and include extensions in source order. Term and argument positions start at zero.
+The strict attempt starts at the opening of the retained bearer in its actual slot. The selected outer call supplies the exit range.
 
 ## Differences from the staged grammar
 
