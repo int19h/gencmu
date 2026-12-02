@@ -165,9 +165,10 @@ declare function validateClosedTypes(root: any, fail: any, { closed, slots, trut
  * @param {any} declaration
  * @param {any} fail
  * @param {any} unicode
- * @param {any} emptyDelimiters
+ * @param {any[]} [emptyDelimiters]
+ * @param {boolean} [preserveRetiredSelectors] only for packing unmigrated sources
  */
-export declare function validateDeclarationShape50(category: any, declaration: any, fail: any, unicode: any, emptyDelimiters?: any): void;
+export declare function validateDeclarationShape50(category: any, declaration: any, fail: any, unicode: any, emptyDelimiters?: any[], preserveRetiredSelectors?: boolean): void;
 /**
  * @param {DocumentValidation} [configuration]
  * @param {any} dom

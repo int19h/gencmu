@@ -439,7 +439,7 @@ It is never a bag expression. The same requirement record applies to a pattern a
 | `sum` | `{"concat":[E,R],"at":P}` for strings, `{"op":"+","left":E,"right":R,"at":P}` for numbers. |
 | `post` | Apply successive records from the left. Flatten uses `{"flatten":E,"at":P}`. |
 | `prop` | `{"property":N,"receiver":E,"at":P}`. Store only the final key in this record. |
-| `method`, `selector` | `{"method":N,"receiver":E,"args":[…],"at":P}`. Always include the array. The signature determines the printed parentheses. |
+| `method`, `selector` | `{"method":N,"receiver":E,"args":[…],"at":P}`. Always include the array. The signature determines the printed parentheses. For `.isolated`, the array is empty and the spelling omits parentheses. |
 | `arguments` | An ordered array of the records in the argument table below. |
 | `map` | `{"map":E,"by":F,"at":P}`. F is a short selector, a function record or a reference to a unary function. |
 | Short `prop` or `method` after `!` | In `by` use `{"property":N,"at":P}` or `{"method":N,"args":[…],"at":P}`. The mapped element supplies the receiver. |
@@ -464,6 +464,8 @@ A normalized operator array represents one operation. Its final `at` locates the
 Flatten nested unions and concatenations in order, without removing duplicate or empty operands. The reader groups one uninterrupted conjunction or disjunction in one array. Preserve nested Boolean groups. Each operator array has at least two operands.
 
 A leading Boolean operator used for layout adds no operand or position to a run. A typed pattern intersection uses the pattern normalization for instance keys. Retain other binary nesting, including the left operand of a second difference.
+
+Format 50 rejects the retired selectors `.starts-input` and `.ends-input` in supplied records and source text. The diagnostic uses the method position.
 
 ### Entries and host records
 

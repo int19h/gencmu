@@ -21475,5 +21475,148 @@
         }
       }
     ]
+  },
+  {
+    "id": "retired-marker-selectors",
+    "description": "The loader rejects both retired position selectors.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Retired position selectors"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text \"a\" -- $.ends-input",
+        "%const $LITERAL \".starts-input\""
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text \"a\"",
+        "%conditions $.ends-input"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "format 50 retires .ends-input; use the ⊣ marker",
+        "at": {
+          "line": 4,
+          "column": 14
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"a\"",
+          "%conditions $.starts-input"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 4,
+            "column": 14
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"a\"",
+          "%conditions $.children!.ends-input.any()"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 4,
+            "column": 24
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"a\"",
+          "%rule unused \"b\"",
+          "%conditions $.starts-input"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 5,
+            "column": 14
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%features f",
+          "%rule text \"a\"",
+          "%rule unused f? \"b\"",
+          "%conditions $.ends-input"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 6,
+            "column": 14
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"a\"",
+          "%conditions $.ends-input()"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 4,
+            "column": 14
+          }
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}}}],\"conditions\":[{\"method\":\"starts-input\",\"receiver\":{\"capture\":\"\"},\"args\":[],\"at\":[8,15]}],\"at\":[4,1]}],\"directives\":[],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker"
+        }
+      }
+    ]
   }
 ]

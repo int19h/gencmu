@@ -37,7 +37,7 @@ export function notation50Resources(root, { readSource } = {}) {
   const nativeEntries = new Map();
   const readDocument = (text, file, inherited) => {
     const key = JSON.stringify([file, inherited]);
-    if (!nativeEntries.has(key)) nativeEntries.set(key, loader.readDocument(text, file, inherited, true));
+    if (!nativeEntries.has(key)) nativeEntries.set(key, loader.readDocument(text, file, inherited, true, true));
     return nativeEntries.get(key);
   };
   const readings = new Map();

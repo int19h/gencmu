@@ -3460,7 +3460,7 @@ A node forwards span methods through its span. Its own `.flags` and `.classes` m
 | Span | `.flags` and `.classes` union the corresponding key sets of tokens in the input window. Both give `{}` on empty input. |
 | Span | `.first-token` and `.last-token` return ordinary spans of zero or one token. `.tokens-after-first` drops at most one token. All three preserve p on an empty input window. |
 | Span | `.onward` extends from the start to R. `.following-tokens` extends from the end to R. `.preceding-tokens` extends from L to the start. On empty these give [p,R), [p,R) and [L,p). Only `.onward` preserves restoration constraints. |
-| Span | `.starts-input` and `.ends-input` compare its respective endpoints with L and R. Both hold on a whole empty input. |
+| Span | `.isolated` uses the receiver bounds as the context bounds. It preserves the span kind, including restoration. |
 | Span | `.source-text` and `.decomposed-source-text` return the original slice and its Unicode decomposition. `.verbatim-text` also claims eligible adjacent uncovered text in §11.2. Empty gives an empty string and makes no claim. |
 | Span | `.parse(query)` returns a forest. An eligible empty target can succeed at p. See [Forests and deterministic errors](#forests-and-deterministic-errors). |
 | Bag or node | `.has(k)` tests key presence. `.has-value(k)` tests for a payload without evaluating it. Both take a literal key. `.keys` gives all keys, `.flags` the capitalized keys, and `.classes` the class-shaped keys. Each result contains bare keys only. A class name starts and ends with an ASCII capital. Engine names are outside that class. |

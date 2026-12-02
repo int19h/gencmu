@@ -118,5 +118,12 @@
   "silent-ranked-returns/malformed": "conflicting erased and silent properties",
   "silent-ranked-returns/control/2": "duplicate %silent clause",
   "silent-suppression/malformed": "only one output or suppression clause can follow a production",
-  "silent-ranked-returns/control/4": "conflicting erased and silent properties"
+  "silent-ranked-returns/control/4": "conflicting erased and silent properties",
+  "retired-marker-selectors/malformed": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/0": "format 50 retires \\.starts-input; use the ⊢ marker",
+  "retired-marker-selectors/control/1": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/2": "format 50 retires \\.starts-input; use the ⊢ marker",
+  "retired-marker-selectors/control/3": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/4": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/5": ":8:15: format 50 retires \\.starts-input; use the ⊢ marker"
 }
