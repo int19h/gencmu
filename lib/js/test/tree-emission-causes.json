@@ -78,7 +78,6 @@
   "compound-one-operand/control/0": "a capture cannot label another capture or a primary",
   "compound-enclosing-children/malformed": "a primary marks one ungrouped symbol or capture that is not a splice",
   "compound-omitted-origin-restoration/malformed": "unknown or forbidden engine key _Elided",
-  "compound-parameter-classification/malformed": "a malformed capture",
   "compound-normalized-dom/malformed": "a primary marks one",
   "compound-normalized-dom/control/1": "a primary marks one ungrouped symbol or capture that is not a splice",
   "compound-dom-operands/malformed": "cannot be a remainder record",

@@ -18059,8 +18059,8 @@
       ],
       "expect": {
         "outcome": "grammar",
-        "phase": "load",
-        "cause": "The written target requires a single-symbol argument."
+        "phase": "recognition",
+        "cause": "The substituted target requires a single-symbol argument, which the call demands."
       }
     },
     "controls": [
