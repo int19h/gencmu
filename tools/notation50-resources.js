@@ -24,7 +24,11 @@ export function notation50Resources(root, { readSource } = {}) {
   };
   for (const [file, entries] of required) add(file, entries);
   for (const file of sources.filter(file => file.endsWith("/pipeline.md") && file !== bundle.notation)) {
-    for (const [document, entries] of compiler.pipelineReadings(file)) add(document, entries);
+    // Package grammar sources before their marker migration. The runtime
+    // loader still rejects retired selectors in source and stored records.
+    for (const [document, entries] of compiler.pipelineReadings(file, { preserveRetiredSelectors: true })) {
+      add(document, entries);
+    }
   }
   const documents = {};
   for (const [file, entries] of required) {

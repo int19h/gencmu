@@ -83,5 +83,12 @@
   "compound-dom-operands/malformed": "cannot be a remainder record",
   "compound-dom-operands/control/2": "cannot be an empty record",
   "compound-dom-operands/control/3": "cannot be a chain record",
-  "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided"
+  "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided",
+  "retired-marker-selectors/malformed": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/0": "format 50 retires \\.starts-input; use the ⊢ marker",
+  "retired-marker-selectors/control/1": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/2": "format 50 retires \\.starts-input; use the ⊢ marker",
+  "retired-marker-selectors/control/3": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/4": "format 50 retires \\.ends-input; use the ⊣ marker",
+  "retired-marker-selectors/control/5": ":8:15: format 50 retires \\.starts-input; use the ⊢ marker"
 }

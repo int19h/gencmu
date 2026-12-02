@@ -55,13 +55,13 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
     return documentEntry(markdown, document, inherited).dom;
   };
 
-  function documentEntry(markdown, document, inherited = []) {
+  function documentEntry(markdown, document, inherited = [], preserveRetiredSelectors = false) {
     let dom, state = "recognition", fault;
     try {
       return convert(markdown, document, inherited, observeDocument && ((record, status) => {
         dom = record;
         state = status;
-      }));
+      }), preserveRetiredSelectors);
     } catch (error) {
       fault = error;
       throw error;
@@ -70,7 +70,7 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
     }
   }
 
-  function convert(markdown, document, inherited, storeDom) {
+  function convert(markdown, document, inherited, storeDom, preserveRetiredSelectors) {
     const { text, positions } = extractGrammarText(markdown, document, unicode);
     const position = offset => positions[offset] ?? positions.at(-1) ?? [1, 1];
     const names = new NamesScope(need, unicode, inherited);
@@ -86,11 +86,11 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
     }
     const syntax = result.stages.at(-1);
     storeDom?.(undefined, "conversion");
-    const dom = new DomBuilder(syntax.input, position, document, unicode, strings).build(syntax.tree, storeDom);
+    const dom = new DomBuilder(syntax.input, position, document, unicode, strings).build(syntax.tree, storeDom, preserveRetiredSelectors);
     return { hash: fnv1a64(markdown), ...(names.dependencies && { names: names.dependencies }), dom };
   }
 
-  function pipelineReadings(entry) {
+  function pipelineReadings(entry, { preserveRetiredSelectors = false } = {}) {
     const documents = new Map();
     const active = [];
     const reached = new Set();
@@ -114,7 +114,7 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
       if (text === undefined) {
         throw new GencmuError("grammar", `${document} was not found (${chain()})`, from ?? { document });
       }
-      const compiled = documentEntry(text, document, inherited);
+      const compiled = documentEntry(text, document, inherited, preserveRetiredSelectors);
       reached.add(identity);
       if (!documents.has(document)) documents.set(document, []);
       documents.get(document).push({ inherited, entry: compiled });

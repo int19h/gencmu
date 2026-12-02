@@ -83,8 +83,9 @@ export declare class DomBuilder {
     /**
      * @param {any} tree
      * @param {any} [storeDom]
+     * @param {boolean} [preserveRetiredSelectors] only during resource generation
      */
-    build(tree: any, storeDom?: any): any;
+    build(tree: any, storeDom?: any, preserveRetiredSelectors?: boolean): any;
     /** @param {any} tree */
     declarations(tree: any): Generator<any[], void, unknown>;
     /**

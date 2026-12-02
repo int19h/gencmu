@@ -21514,7 +21514,7 @@
   const zero = [
     "span", "children", "present", "without-elision", "tokens", "flags", "classes",
     "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
-    "preceding-tokens", "starts-input", "ends-input", "source-text",
+    "preceding-tokens", "isolated", "source-text",
     "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
   ];
   const unary = [
@@ -23357,9 +23357,10 @@
    * @param {any} declaration
    * @param {any} fail
    * @param {any} unicode
-   * @param {any} emptyDelimiters
+   * @param {any[]} [emptyDelimiters]
+   * @param {boolean} [preserveRetiredSelectors] only for packing unmigrated sources
    */
-  function validateDeclarationShape50(category, declaration, fail, unicode, emptyDelimiters = []) {
+  function validateDeclarationShape50(category, declaration, fail, unicode, emptyDelimiters = [], preserveRetiredSelectors = false) {
     const locate = withOwner50(declaration, fail, declaration, category, true);
     validateHeader(category, declaration, locate, unicode);
     if (category === "constants" && declaration.name === "INPUTS") fail(declaration, "$INPUTS is supplied by the engine");
@@ -23452,10 +23453,19 @@
         if (typeof key === "string" && !validProperty50(key, unicode)) locate(node, "invalid key name");
       }
       if (node.method) {
-        const sig = /** @type {{min: number, max: number}} */ (methods50.get(node.method));
+        const replacement = node.method === "starts-input" ? "⊢" : node.method === "ends-input" ? "⊣" : undefined;
+        if (replacement && !preserveRetiredSelectors) {
+          locate(node, `format 50 retires .${node.method}; use the ${replacement} marker`);
+        }
+        const sig = replacement ? { min: 0, max: 0 } : methods50.get(node.method);
         if (!sig) locate(node, `unknown method .${node.method}`);
-        if (!node.args || node.args.length < sig.min || node.args.length > sig.max) {
+        else if (!node.args || node.args.length < sig.min || node.args.length > sig.max) {
           locate(node, `method .${node.method} has the wrong number of arguments`);
+        }
+        const opposite = node.method === "preceded-by" ? "⊣" : node.method === "followed-by" ? "⊢" : undefined;
+        if (opposite !== undefined) {
+          const target = node.args.find((/** @type {any} */ arg) => arg.marker === opposite);
+          if (target) locate(target, `${opposite} cannot be a target of .${node.method}`);
         }
         if (node.method === "split" && node.args[0].string === "") emptyDelimiters.push(node);
       }
@@ -34315,7 +34325,8 @@
         // In a stitched document, the empty delimiters of a %features
         // declaration count only where it survives stitching
         // (validateFeatureDeclaration50).
-        validateDeclarationShape50(category, record, fail, configuration.unicode, configuration.stitched && featureDirective(category, record) ? [] : emptyDelimiters);
+        const delimiters = configuration.stitched && featureDirective(category, record) ? [] : emptyDelimiters;
+        validateDeclarationShape50(category, record, fail, configuration.unicode, delimiters, configuration.preserveRetiredSelectors);
         // The shape walk reaches every fault that waits in the record. This
         // keeps a fault that a converted parent dropped from passing.
         if (faults.length) throw faults[0];
@@ -34448,9 +34459,11 @@
     /**
      * @param {any} tree
      * @param {any} [storeDom]
+     * @param {boolean} [preserveRetiredSelectors] only during resource generation
      */
-    build(tree, storeDom) {
-      return inspectConverted50(this.declarations(tree), { document: this.document, unicode: this.unicode, stitched: this.stitched }, storeDom);
+    build(tree, storeDom, preserveRetiredSelectors = false) {
+      const configuration = { document: this.document, unicode: this.unicode, stitched: this.stitched, preserveRetiredSelectors };
+      return inspectConverted50(this.declarations(tree), configuration, storeDom);
     }
 
     // Each declaration converts on the trampoline, so the nesting of a

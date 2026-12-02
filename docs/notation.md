@@ -1023,7 +1023,7 @@ For an input comparison, join the desired strings explicitly. For example, `$ope
 
 A rule can compare two ready node captures with `≅`. A repeated capture must first bind one item inside a predicate, as in `$xs.all($x ↦ $x ≅ $reference)`.
 
-The methods `.followed-by(S)` and `.preceded-by(S)` take one argument form. `S` is a nonempty choice of ordinary rules, exact instances, and user terminal tags, separated by `|`. For example, `selbri | gek-sentence | KOhA` names three alternatives. `🆓` is a rule name.
+The methods `.followed-by(S)` and `.preceded-by(S)` take one argument form. `S` is a nonempty choice of ordinary rules, exact instances, and user terminal tags, separated by `|`. For example, `selbri | gek-sentence | KOhA` names three alternatives. `🆓` is a rule name. In format 50, the choice can also include the marker for that direction.
 
 Repeated targets are accepted and change nothing. Engine tags are excluded because these shared arguments identify grammar-built targets. Strings, constants, grouped choices, and commas between targets are errors. Commas inside a call separate its arguments. Parentheses around one target preserve that target.
 
@@ -1062,17 +1062,6 @@ A lookahead tests a rule without reading the input. A PEG is a grammar that trie
 `$f.following-tokens.parse(post-word …)` says that what follows `$f` begins with a `post-word`. That `post-word` can lie in the words after the constituent. `¬$f.onward.parse(cmevla …)` says that no `cmevla` begins where `$f` begins, as a PEG's `!cmevla` before `$f` does.
 
 The nested parse of a prefix query reads only as far as the rule can read. So a lookahead costs what reading the rule costs, however long the rest of the input is. A grammar that derives from a PEG can therefore keep its lookaheads. The [BPFK word grammar](../grammars/lojban/bpfk/morphology.md) of Lojban is an example. It derives from a PEG and retains lookaheads that state its morphology rules. BPFK is a Lojban committee for language definitions.
-
-`.starts-input` lets a rule begin only at the start of the input. The rule below matches nothing, and its condition holds only where the input begins. So an alternative that starts with `text-start` is read there and nowhere else. The parser evaluates the condition before it looks further, so such an alternative costs nothing at the other positions. In a nested parse, the input is the span being parsed, so `.starts-input` holds at the span's start.
-
-```jbogenbau
-%rule text-start
-  ε
-%conditions
-  $.starts-input
-```
-
-`.ends-input` is the mirror of `.starts-input`. It holds where the span ends at the end of the input. In a nested parse, it holds at the end of the span being parsed. Like `.starts-input`, it reads positions only, so the parser decides it when it evaluates the condition.
 
 `$x.without-elision` restores the terminators omitted inside `$x` for a query that preserves those closes.
 
@@ -1154,9 +1143,19 @@ In `le ke my .e gy broda`, the KE group omits its own KEhE at the capture's end.
 
 The receiver and composition rules of `.without-elision` apply unchanged. `$x.onward.without-elision-except(math)` is an error. The argument is one ordinary rule name or exact instance. A family whose members own no elidable optional permits nothing, and its queries answer as `.without-elision` does.
 
+### Retired position selectors
+
+In format 50, `⊢` marks the start of the stage input and `⊣` marks the end. A body marker reads no token. A backward target can use `⊢`, and a forward target can use `⊣`.
+
+The format 50 loader rejects `.starts-input` and `.ends-input` at the dot. This applies to selectors inside maps and written expressions that a parse never uses. Format 49 retains both selectors.
+
+The written form of the isolation method is `s.isolated`, with no parentheses. Isolation gives a span its own context bounds. A node forwards the method through its span.
+
 ### Fixed-window suffix queries
 
-A suffix query tests suffixes inside one fixed input window. The form `s.parse(… R)` does this. Every candidate keeps the receiver's start and end as its context. It is not a sequence of whole queries on shorter suffixes.
+A suffix query `s.parse(… R)` tests suffixes inside one fixed receiver window. Every candidate must finish at the same right edge. In format 50, every candidate inherits the same available input as context. Use `s.isolated.parse(… R)` to take context from the receiver window.
+
+The next examples of the retired selectors describe format 49. In that format every candidate takes its context from the receiver window.
 
 Conditions such as `.starts-input` and nested `.preceding-tokens` therefore see the whole window. A part query keeps the whole view as the context of every witness too. So `.starts-input` inside a witness of `parse(… C …)` sees the start of the view. The same holds for `.ends-input` and `.onward`.
 
@@ -1188,7 +1187,8 @@ The test reads the actual neighbor, which a lookahead cannot do. A Lojban exampl
   $n:NA 🆓 [+KU] 🆓
 %conditions
   ¬$n.onward.parse((gek | joik-jek-ek | gihek) …),
-  $ ≇ $BARE-NA ∨ $.ends-input ∨ $.following-tokens.first-token.flags.overlaps($PLACE-CLOSE) ∨ $.followed-by(gihek | term)
+  $ ≇ $BARE-NA ∨ $.following-tokens.first-token.flags.overlaps($PLACE-CLOSE)
+    ∨ $.followed-by(gihek | term | ⊣)
 ```
 
 `$BARE-NA` matches the bare form with an omitted KU. Other forms bypass the closing-place test.
