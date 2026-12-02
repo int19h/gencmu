@@ -892,6 +892,10 @@ export type TermValue = {
     set: Set<string>;
 };
 export type SpanValue = {
+    /**
+     * the source is an anonymous compound binding
+     */
+    compound?: boolean;
     treeIdentity?: number;
     splice?: boolean;
     patternName?: string | null;
@@ -1589,6 +1593,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * A span a term denotes, with the tags of the captured part when it is a
  * whole capture.
  * @typedef {object} SpanValue
+ * @property {boolean} [compound] the source is an anonymous compound binding
  * @property {number} [treeIdentity]
  * @property {boolean} [splice]
  * @property {string|null} [patternName]

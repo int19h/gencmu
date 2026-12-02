@@ -894,6 +894,10 @@ In `$x ∖ #·aside`, the pattern removes each matching node and its descendants
 
 If removal empties a named child, the child drops from its parent's list. An unmatched named root keeps its name when it becomes empty. Removing the root gives an absent view, so its presence is false. Each survivor keeps its original span, tags, value, image, and source.
 
+A span query on a survivor reads its original interval. For example, `($x ∖ #·aside).span.parse(r)` tests `r` on that interval. A neighbor test or a restored span needs its original occurrence.
+
+A compound capture supplies its ordered structural pieces to a mask. A ranked choice in those pieces supplies its seal. When equality compares two nodes, each operand must have an eligible origin, even if a view is absent.
+
 A mask reads only observable nodes in the source tree. It can test a directly captured empty root. When a mask removes a node, reads inside its removed descendants do not affect the result.
 
 A seal stays whole. An erased child contributes no structure. An elided or written leaf can match as a whole. Node subtraction preserves the source occurrence, including its published output. Use parentheses before a selector, as in `($x ∖ #·aside).present`.

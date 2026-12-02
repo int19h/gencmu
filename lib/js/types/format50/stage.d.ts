@@ -58,6 +58,8 @@ export declare class Stage50 {
     grammars: Map<string, any>;
     /** @type {any[]} */
     closed: any[];
+    /** @type {Set<string>} */
+    latePatternChoices: Set<string>;
     /** @type {string[]} the origins of the constant versions that wait for the invocation */
     staged: string[];
     /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */

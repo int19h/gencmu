@@ -218,6 +218,7 @@ export declare class Bridge {
             value: any;
             at: any;
             origin50: string;
+            latePatterns50?: any[] | undefined;
         }[];
         classifiers: {
             name: string;
@@ -300,6 +301,7 @@ export declare class Bridge {
             value: any;
             at: any;
             origin50: string;
+            latePatterns50?: any[] | undefined;
         }[];
         classifiers: {
             name: string;
@@ -656,16 +658,11 @@ export declare class Bridge {
      */
     queryCarriers(rule: any): any[];
     /**
-     * The late structural comparisons of a rule with a pattern on the right.
-     * The recognizer compiles only the patterns that its records name, so
-     * each such comparison rides to lowering on an emission item that the
-     * format 50 stage never runs (engine §4).
-     * @param {any} rule
+     * Retain the patterns that selected clauses can name. They take part in
+     * template expansion, but their tests run only in the selected reader.
+     * @param {any} root
      */
-    comparisonCarriers(rule: any): {
-        condition: any;
-        captures: any[];
-    }[];
+    latePatternUses(root: any): any[];
     /**
      * @param {any} entries
      * @returns {any}
@@ -1419,8 +1416,16 @@ export declare class Bridge {
      * @returns {any}
      */
     forestPredicate(node: any): any;
+    /** @param {any} node @returns {boolean} */
+    structuralDifference(node: any): boolean;
+    /** @param {any} node @param {string} message @returns {never} */
+    structuralFault(node: any, message: string): never;
+    /** @param {any} node @returns {never} */
+    viewReceiverError(node: any): never;
     /** @param {any} node @returns {any} */
     treeOperand(node: any): any;
+    /** @param {any} mask */
+    subtractionMask(mask: any): any;
     /** @param {any} node */
     comparison(node: any): any;
     /** @param {any} node */
@@ -1446,13 +1451,6 @@ export declare class Bridge {
 export declare function isHiddenKey(key: any): boolean;
 /** The private fact of every written token. */
 export declare const WRITTEN = "native50:written";
-/**
- * The place of each late structural comparison among the carriers of its
- * rule. The stage reads the lowered condition at that place, so that the
- * comparison uses the pattern that the recognizer compiled.
- * @type {WeakMap<object, number>}
- */
-export declare const CARRIED: WeakMap<object, number>;
 /**
  * The hidden recognizer key for a payload of a key, or for one value.
  * @param {any} key
