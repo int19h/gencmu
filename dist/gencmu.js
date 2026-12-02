@@ -1387,6 +1387,12 @@
 
 
 
+
+  /** @param {any} target @returns {string} */
+  function boundaryTargetName(target) {
+    return target.test ? "unit50/" + JSON.stringify(target, (key, value) => key === "at" ? undefined : value)
+      : target.rule ?? target.terminal;
+  }
   /** @type {WeakMap<object, any>} */
   const boundaryLocations = new WeakMap();
   /** Preserve positions when constants or patterns copy a clause.
@@ -1542,14 +1548,14 @@
     }
     /** @param {any} atom */
     demand(atom) {
-      const mask = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => bits | this.name(arg.rule ?? arg.terminal),0n);
+      const mask = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => bits | this.name(boundaryTargetName(arg)),0n);
       if (atom.method === "followed-by") this.forward |= mask;
       else this.backward |= mask;
     }
     /** @param {any} atom @param {boolean} positive */
     literal(atom,positive) {
       const direction = atom.method === "followed-by" ? "f" : "p";
-      const target = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => bits | this.name(arg.rule ?? arg.terminal),0n);
+      const target = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => bits | this.name(boundaryTargetName(arg)),0n);
       const key = `${direction}/${target}/${positive}`;
       let literal = this.literalKeys.get(key);
       if (!literal) {
@@ -5052,6 +5058,92 @@
     return table;
   }
 
+  // ---- format50/unit-selectors.js
+  // A selector describes one qualified read after its arguments are bound.
+
+
+  /** @typedef {{family:string,key:string,positive:Set<string>,negative:Set<string>,values:{equal:boolean,text:string}[]}} UnitSelector */
+  /** The grammar expands key lists and string operands before this step.
+   * @param {string} family @param {import("../types.js").SymbolTest} test @returns {UnitSelector|null} */
+  function unitSelector(family, test) {
+    const layers = [];
+    for (let part = /** @type {typeof test | undefined} */ (test); part; part = part.inner) layers.push(part);
+    let key;
+    const positive = new Set(), negative = new Set(), values = [];
+    for (const part of layers.reverse()) {
+      if (part.op === "tags") {
+        for (const tag of part.positive ?? []) {
+          if (key === undefined && tag !== WRITTEN_FACT) key = tag;
+          positive.add(tag);
+        }
+        for (const tag of part.negative ?? []) negative.add(tag);
+      } else {
+        if (part.value === undefined) return null;
+        values.push({equal:part.op === "=", text:part.value});
+      }
+    }
+    return key === undefined ? null : {family, key, positive, negative, values};
+  }
+
+  /** @param {UnitSelector} selector @param {string} family @param {string} key
+   * @param {boolean} written @param {{has:(key:string)=>boolean,value:(key:string)=>unknown}} bag */
+  function matchesUnit(selector, family, key, written, bag) {
+    if (selector.family !== family || selector.key !== key) return false;
+    for (const tag of selector.positive) if (!(tag === WRITTEN_FACT ? written : bag.has(tag))) return false;
+    for (const tag of selector.negative) if (tag === WRITTEN_FACT ? written : bag.has(tag)) return false;
+    return selector.values.every(test => (bag.value("value") === test.text) === test.equal);
+  }
+
+  /** Distinct offer masks at one edge. Every matching selector sees the same read.
+   * @param {{selector:UnitSelector,bit:bigint}[]} predicates @param {()=>void} charge */
+  function possibleUnitOffers(predicates, charge) {
+    const masks = new Set([0n]);
+    /** @type {Map<string, typeof predicates>} */
+    const groups = new Map();
+    for (const predicate of predicates) {
+      const id = JSON.stringify([predicate.selector.family, predicate.selector.key]);
+      const group = groups.get(id);
+      if (group) group.push(predicate);
+      else groups.set(id, [predicate]);
+    }
+    for (const group of groups.values()) {
+      const {family, key} = group[0].selector;
+      const tags = new Set(), values = new Set();
+      for (const {selector} of group) {
+        for (const tag of [...selector.positive, ...selector.negative]) tags.add(tag);
+        for (const test of selector.values) values.add(test.text);
+      }
+      tags.delete(key);
+      const keys = [...tags];
+      const present = new Set([key]);
+      const stack = [{index:0, take:false}];
+      while (stack.length) {
+        charge();
+        const {index,take} = /** @type {{index:number,take:boolean}} */ (stack.pop());
+        if (index) {
+          if (take) present.add(keys[index - 1]);
+          else present.delete(keys[index - 1]);
+        }
+        if (index < keys.length) {
+          stack.push({index:index+1,take:true}, {index:index+1,take:false});
+          continue;
+        }
+        // All other values and a missing payload agree on every string comparison.
+        for (const value of [undefined, ...values]) {
+          if (value !== undefined && tags.has("value") && !present.has("value")) continue;
+          charge();
+          const bag = {has:(/** @type {string} */ tag) => present.has(tag), value:() => value};
+          let mask = 0n;
+          for (const {selector,bit} of group) {
+            if (matchesUnit(selector, family, key, present.has(WRITTEN_FACT), bag)) mask |= bit;
+          }
+          masks.add(mask);
+        }
+      }
+    }
+    return masks;
+  }
+
   // ---- tree-identities.js
   // Exact structural observations for compared occurrences (engine §4.1).
 
@@ -7490,7 +7582,8 @@
               // A stripped outer sequence charges one level, however many
               // remainder leaves it held (engine §9).
               push("expr",parsed.body,depth + (Array.isArray(arg.body.seq) && !Array.isArray(parsed.body.seq) ? 2 : 1),{params:task.params});
-            } else if (object(arg) && typeof arg.rule === "string") { if (Object.keys(arg).length !== 1 || !["without-elision-except", "followed-by", "preceded-by"].includes(value.method) || !ruleName(arg.rule)) return "a malformed rule argument"; }
+            } else if(nativeDepth && arg.test && TARGET_METHODS.has(value.method)) child("expr",arg);
+            else if (object(arg) && typeof arg.rule === "string") { if (Object.keys(arg).length !== 1 || !["without-elision-except", "followed-by", "preceded-by"].includes(value.method) || !ruleName(arg.rule)) return "a malformed rule argument"; }
             else if (object(arg) && typeof arg.terminal === "string") { if (Object.keys(arg).length !== 1 || !TARGET_METHODS.has(value.method) || !/^(?!.*--)[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)) return "a malformed boundary target"; }
             else if (object(arg) && "integer" in arg) { if (Object.keys(arg).length !== 1 || value.method !== "ngrams" || typeof arg.integer !== "string" || !/^[1-9][0-9]*$/.test(arg.integer)) return "a malformed integer argument"; }
             else if (object(arg) && typeof arg.classifier === "string") { if (Object.keys(arg).length !== 1 || value.method !== "classify" || !CLASSIFIER_NAME.test(arg.classifier)) return "a malformed classifier argument"; }
@@ -11812,6 +11905,7 @@
 
 
 
+
   // A stage's grammar: its documents stitched together (engine §2) and
   // lowered to productions for one set of features (engine §3).
 
@@ -11902,6 +11996,7 @@
    * @property {(where: Where) => SequenceItem[][]} build
    * @property {string | null} elided
    * @property {string} [elidedValue]
+   * @property {string} [elidedFamily50]
    * @property {SymbolTest | null} elidedTest
    * @property {GencmuError} [elidedFault50] the failure of an omission whose default fails its head test
    */
@@ -11926,6 +12021,8 @@
   class Grammar {
     /** @internal @type {Map<string, Resolution>} local orders of format 50 unit families */
     unitOrders50 = new Map();
+    /** @internal The template expansion binds these targets before lowering. */
+    unitTargets50 = new Map();
 
     /**
      * @param {string} stageName
@@ -12272,6 +12369,13 @@
               }});
               break;
             }
+            case /** @type {any} */ ("unit"):
+              if (this.format50) {
+                const unit = /** @type {any} */ (directive);
+                this.unitTargets50.set(unit.family, unit.target.rule);
+                break;
+              }
+              throw new GencmuError("grammar", "unknown directive %unit", at);
             case "elision-only":
               if (this.elisionOnly) throw new GencmuError("grammar", "has a second %elision-only", at);
               this.elisionOnly = true;
@@ -13844,6 +13948,7 @@
             elided: helper.elided,
             elidedTest: helper.elidedTest,
             elidedValue: helper.elidedValue,
+            ...(helper.elidedFamily50 && {elidedFamily50:helper.elidedFamily50}),
             // The omission of an optional whose default fails its head test
             // fails where recognition takes it (elidedTerminal).
             ...(helper.elidedFault50 && sequence.length === 0 ? /** @type {any} */ ({ emptyError50: helper.elidedFault50 }) : {}),
@@ -14319,7 +14424,9 @@
         // helper (engine §3).
         const inner = this.expand(expr.expr, where);
         const test = this.grammar.symbolTest(expr, where.rule.document, where.rule.at);
-        return [[{ symbol: { ...inner[0][0].symbol, test } }]];
+        const at = this.grammar.format50 ? WRITTEN_AT50.get(expr) : undefined;
+        const unitSite50 = at ? {document:where.rule.document,line:at[0],column:at[1]} : undefined;
+        return [[{ symbol: { ...inner[0][0].symbol, test, ...(unitSite50 && {unitSite50}) } }]];
       }
       if ("splice" in expr) {
         if (!("ref" in expr.splice)) throw loweringError(where.alternative.at,"a splice requires a resolved rule reference");
@@ -14421,14 +14528,14 @@
      * Names a helper rule, to be lowered when the alternative is done.
      * @param {Where} where
      * @param {(where: Where) => SequenceItem[][]} build
-     * @param {{terminal: string, test: SymbolTest | null, value?:string, fault50?: GencmuError} | null} elided
+     * @param {{terminal: string, test: SymbolTest | null, value?:string, family?:string, fault50?: GencmuError} | null} elided
      * @returns {string}
      */
     helper(where, build, elided) {
       const name = `${where.rule.name}·${this.helperCount++}`;
       this.helperCompounds.set(name, [...this.compoundStack]);
       if (this.grammar.ranked.groups.length && this.helperExpression) this.helperExpressions.set(name, this.helperExpression);
-      where.pending.push({ name, build, elided: elided ? elided.terminal : null, elidedTest: elided ? elided.test : null, elidedValue:elided?.value,
+      where.pending.push({ name, build, elided: elided ? elided.terminal : null, elidedTest: elided ? elided.test : null, elidedValue:elided?.value, ...(elided?.family && {elidedFamily50:elided.family}),
         ...(elided?.fault50 ? { elidedFault50: elided.fault50 } : {}) });
       return name;
     }
@@ -14439,14 +14546,24 @@
      * @param {Expr} expr
      * @param {Where} where
      * @param {import("./types.js").Term} [defaultValue]
-     * @returns {{terminal: string, test: SymbolTest | null, value?:string, fault50?: GencmuError}}
+     * @returns {{terminal: string, test: SymbolTest | null, value?:string, family?:string, fault50?: GencmuError}}
      */
     elidedTerminal(expr, where, defaultValue) {
       const first = "capture" in expr ? expr.expr : "seq" in expr ? expr.seq[0] : expr;
       const tested = "test" in first ? first : null;
-      const name = tagName(tested ? tested.expr : first);
+      let head = first;
+      while ("test" in head) head = head.expr;
+      let name = tagName(head);
       if (name === undefined) throw loweringError(where.alternative.at, `an elidable optional in ${where.rule.name} does not begin with its terminator`);
       const test = tested ? this.grammar.symbolTest(tested, where.rule.document, where.rule.at) : null;
+      let family;
+      if (test && this.grammar.unitTargets50.has(name)) {
+        const selector = unitSelector(name, test);
+        if (selector) {
+          family = name;
+          name = selector.key;
+        }
+      }
       /** @type {any} */
       let resolved;
       /** @type {GencmuError | undefined} */
@@ -14473,7 +14590,7 @@
           fault50 = error;
         }
       }
-      return { terminal: name, test, value, ...(fault50 ? { fault50 } : {}) };
+      return { terminal: name, test, value, family, ...(fault50 ? { fault50 } : {}) };
     }
   }
 
@@ -14805,6 +14922,7 @@
 
 
 
+
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
 
@@ -15006,14 +15124,17 @@
     return production.helper ? machine.node(null,item.structure) : item.structure;
   }
 
-  /** @param {ParseContext} context @param {Production} production @param {number} dot @param {number} at @returns {number} */
-  function terminalState(context, production, dot, at) {
+  /** @param {ParseContext} context @param {Production} production @param {number} dot @param {number} at @param {any} [unit] @returns {number} */
+  function terminalState(context, production, dot, at, unit = null) {
     const machine = context.patterns;
     if (!machine) return -1;
     if (context.synthetic?.[at] && !rawObservations(context)) {
       if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided);
       return machine.empty;
     }
+    if (unit) return machine.node(null, machine.empty, {
+      terminal: unit.family, unitKey:unit.key, value:unit.producer.bag().value("value") ?? "", tags:unitTags(unit),
+    });
     const token = context.tokens[at];
     return machine.node(null, machine.empty, { terminal: production.rhs[dot].name, value: storedValue(context, at), tags: token.tags });
   }
@@ -15022,7 +15143,7 @@
   function structuralStep(context, production, dot, previous, child, end) {
     const machine = context.patterns;
     if (!machine) return { prefix: -1, structure: -1 };
-    const prefix = previous ? machine.concat(previous.prefix, child ? production.rhs[dot - 1].slot ? machine.seal : child.structure : terminalState(context, production, dot - 1, end - 1)) : machine.empty;
+    const prefix = previous ? machine.concat(previous.prefix, child ? production.rhs[dot - 1].slot ? machine.seal : child.structure : terminalState(context, production, dot - 1, previous.end, previous.unitFace)) : machine.empty;
     let structure = prefix;
     if (dot === production.rhs.length) {
       if (!production.helper) structure = machine.node(production.lhs, prefix,null,undefined,machine.nodeValues ? patternValue(context,previous?.origin ?? end,end) : undefined);
@@ -15270,6 +15391,18 @@
      */
     constructor(lowered, tokens, sourceText, unicode, interner) {
       this.lowered = lowered;
+      /** @type {Map<string, any> | undefined} */
+      this.unitFamilies50 = undefined;
+      /** @type {Set<string> | undefined} */
+      this.unitLeftSensitive = undefined;
+      /** @type {bigint} */
+      this.unitLeftNames = 0n;
+      /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
+      this.unitNeighbors50 = undefined;
+      /** @type {{family:string,keys:Set<string>,input:Set<string>} | undefined} */
+      this.unitDefault50 = undefined;
+      /** @type {((family: string, start: number, left: bigint, lexical: boolean) => any) | undefined} */
+      this.unitAt50 = undefined;
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
       this.emissionBoundaries = null;
@@ -15432,6 +15565,11 @@
     get complete() {
       return this.dot === this.production.rhs.length;
     }
+    /** @internal Offers of the last ordinary read for a subsequent unit entry. */
+    unitLast = 0n;
+    /** @internal @type {any} The selected unit when this item reads a unit terminal. */
+    unitFace = undefined;
+
     /**
      * Every way the item was built, in the order they were found.
      * @returns {Edge[]}
@@ -15441,7 +15579,7 @@
       let first;
       if (this.restores) first = { kind: "restore", token: this.origin, terminal: /** @type {string} */ (this.production.elided) };
       else if (this.previous === null) first = SEED;
-      else if (this.child === null) first = { kind: "scan", previous: this.previous, token: this.end - 1, terminal: this.production.rhs[this.dot - 1].name };
+      else if (this.child === null) first = { kind: "scan", previous: this.previous, token: this.previous.end, terminal: this.production.rhs[this.dot - 1].name };
       else first = { kind: "complete", previous: this.previous, child: this.child };
       return this.more === null ? [first] : [first, ...this.more];
     }
@@ -15715,10 +15853,11 @@
    * @param {string} rule
    * @param {number} start
    * @param {number} end
+   * @param {boolean} [unit] collect lexical completions within the ambient interval
    * @returns {Chart}
    */
-  function recognize(context, rule, start, end) {
-    return drive(startRun(context, rule, start, end, null));
+  function recognize(context, rule, start, end, unit = false) {
+    return drive(startRun(context, rule, start, end, null, null, null, unit));
   }
 
   /** @internal Read a diagnostic target at its original entry in the stage.
@@ -16064,9 +16203,10 @@
    * @param {Pending | null} query the nested parse it answers, if any
    * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
    * @param {{frame: any, transfer?: {waiter:Item, child:Item}} | null} [trial] the entry of a demanded diagnostic target
+   * @param {boolean} [unitRun]
    * @returns {Run}
    */
-  function startRun(context, rule, start, end, query, continuation = null, trial = null) {
+  function startRun(context, rule, start, end, query, continuation = null, trial = null, unitRun = false) {
     const suffix = query && isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     const contains = /** @type {string | undefined} */ (query?.kind) === "part" || /** @type {string | undefined} */ (query?.kind) === "part-tags";
     const scanning = suffix || contains;
@@ -16075,7 +16215,7 @@
     const closedRoot = (at, complete) => at === end || complete && prefixQuery;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
-    context.inputStart = continuation || trial ? outerStart : start;
+    context.inputStart = continuation || trial || unitRun ? outerStart : start;
     context.inputEnd = trial ? outerEnd : end;
     const { lowered, tokens } = context;
     const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
@@ -16102,13 +16242,13 @@
     // parenthesis also splits unrelated paragraphs into all close sequences.
     /** @type {Map<string,Production>} */
     const variants = new Map();
-    /** @param {Production} production @param {number|boolean} requested @returns {Production} */
-    const variant = (production, requested) => {
-      if (!context.closes && !context.trees) return production;
-      const key = `${production.id}/${production.lexicalFrame?.id ?? -1}/${requested}`;
+    /** @param {Production} production @param {number|boolean} requested @param {bigint} left @returns {Production} */
+    const variant = (production, requested, left) => {
+      if (!context.closes && !context.trees && !left) return production;
+      const key = `${production.id}/${production.lexicalFrame?.id ?? -1}/${requested}/${left}`;
       let found = variants.get(key);
       if (found) return found;
-      found = {...production, baseProduction:production.baseProduction ?? production,
+      found = {...production, unitLeft:left, baseProduction:production.baseProduction ?? production,
         closeRequested:!!(Number(requested)&1),
         treeRequested:!!(Number(requested)&2),
         walksTrees:!!context.trees && (!!(Number(requested)&2) && !production.erased || production.treeRoot && localTreeDemand(production).whole),
@@ -16147,13 +16287,19 @@
       (frame ? `${name}/${frame.id}` : name) + (requested ? `/observed${Number(requested)}` : "");
     const lexical = lowered.ranked?.groups.length || lowered.contextual ? rankedFrameTable(context) : null;
     /** @param {Item} item */
+    const sensitive = context.unitLeftSensitive;
+    /** @param {Item} item */
+    const entryLeft = item => item.origin < item.end ? item.unitLast : item.production.unitLeft ?? 0n;
+    /** @param {bigint | undefined} left */
+    const leftKey = left => left ? "/left" + left : "";
+    /** @param {Item} item */
     const waitingKey = item => {
       const name = item.production.rhs[item.dot].name;
       const frame = lexical?.entry(item,name);
-      return demandKey(name,frame,requestChild(item));
+      return demandKey(name,frame,requestChild(item))+leftKey(sensitive?.has(name) ? entryLeft(item) : undefined);
     };
     /** @param {Production} production */
-    const completionKey = production => demandKey(production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0));
+    const completionKey = production => demandKey(production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0))+leftKey(production.unitLeft);
 
     /** @type {EntryRun50 | null} */
     let entries50 = null;
@@ -16169,6 +16315,8 @@
     const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? [];
     /** @type {Item[] | null} */
     const failures = (trial?.transfer || context.diagnose50 && !query && !continuation && !trial) ? [] : null;
+    /** @type {Map<Item,Chart> | null} */
+    const unitFailures = failures && context.unitFamilies50 ? new Map() : null;
     const trackEntries = () => {
       return entries50 ??= run.entries50 = new EntryRun50(context, callers, rootRequest, () => end, closedRoot, waiter => {
         const set = setAt(waiter.end);
@@ -16239,7 +16387,7 @@
       const boundary = bounded?.record ?? null;
       if (context.boundaries && !bounded) return;
       const root = dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end;
-      if (context.boundaries && !query && !continuation && !trial && root &&
+      if (context.boundaries && !query && !continuation && !trial && !unitRun && root &&
           !context.boundaries.accepts(boundary,literal => {
             const edge = boundary.start & literal.bit ? "start" : "end";
             fail(literal,edge === "start" ? origin : set.position,bounded?.annotations[edge].get(literal.bit));
@@ -16259,8 +16407,27 @@
       const tree = context.trees ? treeStep(context,production,dot,previous,child,set.position,true) : null;
       const close = closeStep(context,production,dot,origin,previous,child,set.position);
       const summary = familyStep(context, family, members, production, dot, origin, previous, child, set.position, close);
+      // Lexical entry offers partition actual requests. Ordinary dominance
+      // uses boundary records, which exclude names used only by late readers.
+      let unitLast = previous?.unitLast ?? 0n;
+      if (context.unitLeftNames && set.position > origin) {
+        if (previous && set.position > previous.end) {
+          if (child) unitLast = child.unitLast;
+          else {
+            const names = context.boundaries?.names;
+            unitLast = names?.get(production.rhs[dot - 1].name) ?? 0n;
+            for (const offer of previous.unitFace?.offers ?? []) unitLast |= names?.get(offer) ?? 0n;
+          }
+        }
+        if (dot === production.rhs.length && !production.helper) {
+          unitLast |= context.boundaries?.names.get(production.lhs) ?? 0n;
+        }
+        unitLast &= context.unitLeftNames;
+      }
       let key = itemKey((production.id * dots + dot) * width + origin - start, slots);
       // Two prefixes whose children give different stored values stay apart.
+      if (production.unitLeft) key += leftKey(production.unitLeft);
+      if (unitLast) key += `/unit-last${unitLast}`;
       if (status50) key += `/v${status50}`;
       if (tree) key += `/t${tree.treePrefix}/${tree.treeIdentity}`;
       if (production.closeRequested || production.treeRequested) key = `${key}/observed${Number(production.closeRequested) | (production.treeRequested ? 2 : 0)}`;
@@ -16318,7 +16485,7 @@
           indexEdge(index, previous, child);
         }
         if (hooks.work) countWork(hooks.work, "packedEdges");
-        if (child === null) more.push({ kind: "scan", previous, token: set.position - 1, terminal: production.rhs[dot - 1].name });
+        if (child === null) more.push({ kind: "scan", previous, token: previous.end, terminal: production.rhs[dot - 1].name });
         else more.push({ kind: "complete", previous, child });
         return;
       }
@@ -16328,6 +16495,7 @@
         if (hooks.work) countWork(hooks.work,"boundaryRecords");
       }
       item.boundary = boundary;
+      item.unitLast = unitLast;
       if (bounded) item.boundaryAnnotations = bounded.annotations;
       item.prefix = projected.prefix;
       if(tree)Object.assign(item,tree);
@@ -16432,6 +16600,7 @@
     /** @type {ChartSet} */
     let predictSet = /** @type {any} */ (null);
     let predictName = "";
+    let predictLeft=0n;
     let predictCloses = 0;
     let predictStrict = false;
     /** @type {any} */
@@ -16442,9 +16611,9 @@
     let predictSkipped = false;
 
     // Begins the prediction of a rule in a set: false when it adds nothing.
-    /** @type {(set: ChartSet, name: string, strict?: boolean, frame?: any, requested?: number|boolean) => boolean} */
-    const beginPredict = (set, name, strict = false, frame = null, requested = 0) => {
-      const key = demandKey(name,frame,requested);
+    /** @type {(set: ChartSet, name: string, strict?: boolean, frame?: any, requested?: number|boolean, left?: bigint) => boolean} */
+    const beginPredict = (set, name, strict = false, frame = null, requested = 0, left=0n) => {
+      const key = demandKey(name,frame,requested)+leftKey(left);
       // A rule's productions are the same at every prediction in one set:
       // predicting them again would only rebuild items that already exist. A
       // strict prediction (engine §7.4) leaves some out, so an ordinary one
@@ -16454,6 +16623,7 @@
       // (F32:predict).
       if (before === false || (before === true && (strict || fault("F32:predict")))) return false;
       set.predicted.set(key, strict);
+      predictLeft=left;
       predictFrame = frame;
       predictCloses = Number(requested);
       predictSet = set;
@@ -16484,7 +16654,7 @@
           continuation();
           if (predictFrame || lexical?.contextual.has(base.lhs)) throw ENTRY_UNSUPPORTED50;
         }
-        const production = variant(predictFrame ? /** @type {NonNullable<typeof lexical>} */ (lexical).production(base,predictFrame) : base, predictCloses);
+        const production = variant(predictFrame ? /** @type {NonNullable<typeof lexical>} */ (lexical).production(base,predictFrame) : base, predictCloses,predictLeft);
         // An omission whose default fails its head test is not skipped: it
         // fails where recognition takes it (grammar.js, elidedTerminal).
         if (production.helper && production.elided !== null && production.rhs.length === 0 && !fault("omission:skip") && !/** @type {any} */ (production).emptyError50 && !omissionAllowed(production)) continue;
@@ -16582,15 +16752,15 @@
       // A tested symbol's test must hold of its own span and tags, which is
       // checked before any condition the advance makes ready (engine §4).
       const test = production.rhs[item.dot].test;
+      const unit = child ? null : item.unitFace;
       let testFault = null;
       let held = true;
-      if (test !== undefined) {
-        try {
-          held = symbolTestHolds(context, test, from, to, child);
-        } catch (error) {
-          if (!(error instanceof GencmuError) || !deferFaults) throw error;
-          testFault = error;
-        }
+      try {
+        if (unit) held = matchesUnit(unit.selector, unit.family, unit.key, true, unit.producer.bag());
+        else if (test !== undefined) held = symbolTestHolds(context, test, from, to, child);
+      } catch (error) {
+        if (!(error instanceof GencmuError) || !deferFaults) throw error;
+        testFault = error;
       }
       if (!held) {
         failures?.push(item);
@@ -16607,8 +16777,9 @@
         // §7.5), unless a fault gives it the token's, to a capture and to a
         // production that inherits from the terminal (F7:capture).
         const tags = child ? child.tagId
+          : unit ? context.interner.intern(unitTags(unit))
           : context.interner.intern(synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
-        let structure=child ? child.structure : terminalState(context,production,item.dot,from);
+        let structure=child ? child.structure : terminalState(context,production,item.dot,from,unit);
         let observation=child ? closeChild(context,item,child) : terminalObservation(context,production.rhs[item.dot].name,from);
         let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from) : undefined;
         if (child && production.captures[captureIndex].terminal) {
@@ -16619,12 +16790,13 @@
         // adds to the structure of the binding, as structuralStep adds it.
         const pieces = /** @type {any} */ (production).compoundPieces;
         const piece = pieces?.has(item.dot) && context.patterns ? child ? production.rhs[item.dot].slot ? context.patterns.seal : child.structure
-          : terminalState(context, production, item.dot, from) : undefined;
+          : terminalState(context, production, item.dot, from, unit) : undefined;
         // A position of a compound binding whose value an early read reaches
         // keeps the value status of its child.
         const values = /** @type {any} */ (production).compoundValues;
         const value50 = values?.has(item.dot) ? internStatus(context, childStatus(context, "", from, to, child)) : undefined;
-        slots = captureAfter(context, slots, captureIndex, from, to, tags, structure, observation, identity, piece, value50);
+        const [captureStart,captureEnd] = unit?.core.span ?? [from,to];
+        slots = captureAfter(context, slots, captureIndex, captureStart, captureEnd, tags, structure, observation, identity, piece, value50);
       }
       if (hooks.work) countWork(hooks.work, "captureLookups");
       // A format 50 production that joins the values of its children keeps
@@ -16795,7 +16967,7 @@
               if (value) add(set, current.production, value.dot, current.origin, value.slots, current, waiting[next], value.tagId, current.strict, value.obligations, value.status50, value.fault50);
               next++;
             } else if (kind === TERMINAL) {
-              if (value) add(setAt(at + 1), current.production, value.dot, current.origin, value.slots, current, null, value.tagId, strictly, value.obligations, value.status50, value.fault50);
+              if (value) add(setAt(current.unitFace?.end ?? at + 1), current.production, value.dot, current.origin, value.slots, current, null, value.tagId, strictly, value.obligations, value.status50, value.fault50);
               kind = NEXT;
             } else {
               const waiter = waiting[next];
@@ -16810,7 +16982,11 @@
               if (!entered) {
                 if (at > end) break;
                 set = setAt(at);
-                if (!scanning && at > start && set.items.length === 0) break;
+                if (!scanning && at > start && set.items.length === 0) {
+                  if (at - start + 1 >= sets.length) break;
+                  at++;
+                  continue;
+                }
                 furthest = at;
                 if (boundaryFailures.length) boundaryFailures = boundaryFailures.filter(failure => failure.end >= at);
                 if (at > start) {
@@ -16871,8 +17047,11 @@
                   templateRequest(taken, symbol);
                   // A strict item predicts its next symbol strictly where no
                   // symbol after it can read (engine §7.4).
-                  kind = beginPredict(set, symbol.name, mode === "reconstruction" && taken.strict && !readsLater(taken), lexical?.entry(taken,symbol.name) ?? null,requestChild(taken)) ? PREDICT : EMPTIES;
+                  kind = beginPredict(set, symbol.name, mode === "reconstruction" && taken.strict && !readsLater(taken), lexical?.entry(taken,symbol.name) ?? null,requestChild(taken),sensitive?.has(symbol.name) ? entryLeft(taken) : 0n) ? PREDICT : EMPTIES;
                   if (kind === EMPTIES) next = -1;
+                } else if (unitFamily(context, symbol)) {
+                  strictly = false;
+                  kind = TERMINAL;
                 } else if (scanning) {
                   // Finish this boundary before any condition can read the next.
                   scans.push(taken);
@@ -16939,10 +17118,45 @@
                   entryAt(current, failure);
                   break;
                 }
-                const advanced = advance(current, at, at + 1, null);
+                const name = current.production.rhs[current.dot].name;
+                let to = at + 1;
+                const symbol = current.production.rhs[current.dot];
+                const family = unitFamily(context, symbol);
+                if (family) {
+                  const test = symbol.test;
+                  const selector = family === name ? test && unitSelector(family, test)
+                    : unitSelector(family, {op:"tags", written:"", positive:new Set([name]), ...(test && {inner:test})});
+                  if (selector && family !== name) selector.key = name;
+                  let unit;
+                  try {
+                    if (family !== name && context.unitDefault50?.input.has(name)) {
+                      throw new GencmuError("grammar", `ambiguous terminal ${name}: both an input token and a unit use this key`);
+                    }
+                    if (!selector || selector.negative.has(WRITTEN_FACT)) break;
+                    unit = context.unitAt50?.(family, at, entryLeft(current), unitRun || query !== null || trial !== null);
+                  } catch (error) {
+                    if (!(error instanceof GencmuError) || !context.boundaries) throw error;
+                    if (continuation) throw ENTRY_UNSUPPORTED50;
+                    const where = symbol.unitSite50 ?? current.production.logicalSource?.at ?? current.production.source?.at;
+                    entryAt(current, error.where.document || !where ? error : error.withLocation(where));
+                    break;
+                  }
+                  if (!unit || unit.failed || unit.end > end) {
+                    if (unit?.failed) unitFailures?.set(current, unit.failed);
+                    failures?.push(current);
+                    break;
+                  }
+                  to = unit.end;
+                  const offers = new Set();
+                  for (const [label, neighbor] of context.unitNeighbors50 ?? []) {
+                    if (matchesUnit(neighbor, family, selector.key, true, unit.producer.bag())) offers.add(label);
+                  }
+                  current.unitFace = {...unit, offers, key:selector.key, family, selector};
+                }
+                const advanced = advance(current, at, to, null);
                 if (advanced === HALT) break pausing;
                 if (advanced) {
-                  add(setAt(at + 1), current.production, advanced.dot, current.origin, advanced.slots, current, null, advanced.tagId, strictly, advanced.obligations, advanced.status50, advanced.fault50);
+                  add(setAt(to), current.production, advanced.dot, current.origin, advanced.slots, current, null, advanced.tagId, strictly, advanced.obligations, advanced.status50, advanced.fault50);
                 }
                 break;
               }
@@ -16973,7 +17187,7 @@
           step = NEXT;
           /** @type {(position: number) => ChartSet} */
           const peek = (position) => sets[position - start] || new ChartSet(position);
-          return { sets, start, end, setAt: peek, furthest, context, failures, callers, rootRequest, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
+          return { sets, start, end, setAt: peek, furthest, context, failures, unitFailures, callers, rootRequest, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
         }
         step = kind;
         item = entry;
@@ -17271,7 +17485,20 @@
    */
   function lookaheadSkips(context, production, next, at) {
     const first = production.rhs[0];
-    return Boolean(first && first.terminal && !(next && reads(context, first, next, at)));
+    return Boolean(first && first.terminal && !unitFamily(context, first) && !(next && reads(context, first, next, at)));
+  }
+
+  /** @param {any} unit */
+  function unitTags(unit) {
+    if (!unit.tags) unit.tags = tagSet([...unit.producer.bag().keys(), WRITTEN_FACT]);
+    return unit.tags;
+  }
+
+  /** @param {ParseContext} context @param {import("./types.js").GrammarSymbol} symbol */
+  function unitFamily(context, symbol) {
+    if (context.unitFamilies50?.has(symbol.name)) return symbol.name;
+    if (context.unitDefault50?.keys.has(symbol.name)) return context.unitDefault50.family;
+    return undefined;
   }
 
   /**
@@ -19998,7 +20225,12 @@
     if (previous) {
       record = machine.append(record,before);
       for (const {atom,literal,site} of obligations) if (atom.receiver.capture !== "" && literal.direction === "p") annotations.add("end",literal.bit,site);
-      const leaf = child?.boundary ?? machine.leaf(production.rhs[dot-1].name,originalPosition(context,previous.end) === originalPosition(context,end));
+      let leaf = child?.boundary ?? machine.leaf(production.rhs[dot-1].name,originalPosition(context,previous.end) === originalPosition(context,end));
+      if (!child && previous.unitFace && !leaf.empty) {
+        let mask = 0n;
+        for(const name of previous.unitFace.offers) mask |= machine.names.get(name);
+        leaf=machine.intern(false,leaf.start,leaf.first|(mask&machine.forward),leaf.end,leaf.last|(mask&machine.backward));
+      }
       const sources = child?.boundaryAnnotations ?? new BoundaryAnnotations();
       const advanced = machine.advance(record,leaf,(/** @type {any} */ literal) => fail(literal,previous.end,annotations.meeting(sources,leaf.empty,literal.bit)));
       if (!advanced) return null;
@@ -26214,7 +26446,7 @@
             /** @type {Candidate[]} */ let produced=[];
             if(edge.kind==='seed')produced=[{seq:EMPTY,alts:[],at:Infinity}];
             else if(edge.kind==='restore')produced=fault('lost:rank','candidates')?[]:[{seq:this.readLeaf(edge.token,edge.terminal),alts:[],at:Infinity}];
-            else if(edge.kind==='scan')produced=dependency(edge.previous)[channel].map(entry=>extend(entry,this.readLeaf(edge.token,edge.terminal)));
+            else if(edge.kind==='scan')produced=dependency(edge.previous)[channel].map(entry=>extend(entry,this.readLeaf(edge.token,edge.terminal,edge.previous.unitFace)));
             else {
               const children=group.erased?(erased?[{seq:erased,alts:[],at:Infinity}]:[]):dependency(edge.child)[channel].map(entry=>extend(entry,this.closeLeaf(edge.child)));
               for(const before of dependency(edge.previous)[channel])for(const child of children){
@@ -26273,7 +26505,7 @@
                   proofs.push(concat(prefix, suffix));
                 }
               };
-              if (edge.kind === "scan") append(this.readLeaf(edge.token, edge.terminal));
+              if (edge.kind === "scan") append(this.readLeaf(edge.token,edge.terminal,edge.previous.unitFace));
               else if (group.erased) {
                 const children = group.indices.map(index => /** @type {CompletionEdge} */ (item.edges[index]).child);
                 const chosen = this.erasedChoice(children, child => dependency(child).pair);
@@ -26438,9 +26670,11 @@
      * The one leaf for reading a token as a terminal.
      * @param {number} token
      * @param {string} terminal
+     * @param {any} [unit]
      * @returns {RopeLeaf}
      */
-    readLeaf(token, terminal) {
+    readLeaf(token, terminal, unit = null) {
+      if (unit) return leaf({kind:"read",token,terminal,unit});
       const key = `${token}\u0000${terminal}`;
       let found = this.reads.get(key);
       if (!found) this.reads.set(key, (found = leaf({ kind: "read", token, terminal })));
@@ -26666,7 +26900,7 @@
             const number=this.restorationForest?.indices.get(link.item)?.[link.index]??link.index;
             if(!edges[number]||(this.admission?.forest?.rawIndices.get(edges[number])??number)!==number||admitted&&!admitted.has(number))return null;
             const edge=edges[number];
-            if(edge.kind==='scan')frame.parts.push(this.readLeaf(edge.token,edge.terminal));
+            if(edge.kind==='scan')frame.parts.push(this.readLeaf(edge.token,edge.terminal,edge.previous.unitFace));
             else if(edge.kind==='complete'){
               if(!link.child)return null;
               if(edge.child.production.erased){
@@ -26740,7 +26974,7 @@
             if(edge.kind!=='scan'&&edge.kind!=='complete')continue;
             const prefixes=this.candidatePair(edge.previous,this.contextBelow(parent,edge.previous)).ordinary;
             /** @type {Rope[]} */ let children;
-            if(edge.kind==='scan')children=[this.readLeaf(edge.token,edge.terminal)];
+            if(edge.kind==='scan')children=[this.readLeaf(edge.token,edge.terminal,edge.previous.unitFace)];
             else if(group.erased){
               const items=group.indices.map(index=>/** @type {CompletionEdge} */(edges[index]).child);
               const seq=this.erasedChoice(items,child=>this.candidatePair(child,this.contextBelow(parent,child)));
@@ -27146,7 +27380,7 @@
     const stack = [];
     for (const action of actions(rope)) {
       if (action.kind === "read") {
-        stack.push({ read: action, start: action.token, end: action.token + 1 });
+        stack.push({ read: action, start: action.token, end: action.unit?.end ?? action.token + 1 });
       } else {
         // A restoration closes its empty production over the one token that
         // it read (engine §7.4).
@@ -37797,7 +38031,7 @@
           }
           if (node.value) copy.value = this.stringOperand(node.value);
           copy.expr = this.body(node.expr, primary);
-          return copy;
+          return withWrittenAt50(node, copy);
         }
         case "literal": return { literal: this.stringOperand(node.literal) };
         case "range": return { range: node.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
@@ -39525,6 +39759,7 @@
         }
         const args = node.args.map((/** @type {any} */ arg) => {
           if (arg.body) return { body: this.body(arg.body, { name: null }) };
+          if ((node.method==="followed-by" || node.method==="preceded-by") && arg.test) return this.target(arg);
           if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
           return this.fail(`pass this argument to .${node.method}`, node.at);
         });
@@ -42936,6 +43171,7 @@
   }
 
   // ---- format50/stage.js
+
   // One stage of a format 50 pipeline. The format 49 recognizer finds and
   // ranks the derivations. This module builds the chosen tree of
   // occurrences, gives each rule node its bag (engine §3.7) and publishes
@@ -42995,6 +43231,54 @@
     ranker.space.tokens = chart.context.recon && !chart.context.recon.raw ? chart.context.recon.observed.tokens : tokens;
     if (chart.context.lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart, chart.context.lowered.ranked);
     return ranker;
+  }
+
+  /** @param {any[]} values */
+  function writtenNeighbors(values) {
+    const found = [], pending = [...values];
+    while (pending.length) {
+      const node = pending.pop();
+      if (!node || typeof node !== "object") continue;
+      if (node.method === "followed-by" || node.method === "preceded-by") found.push(node);
+      else for (const value of Object.values(node)) pending.push(value);
+    }
+    return found;
+  }
+
+  /** @param {any} value @returns {any} */
+  function packedUnitValue(value) {
+    if (value instanceof Bag) return ["bag",value.keys().slice().sort(compareCodePoints).map(key =>
+      [key,value.entry(key) === BARE ? ["bare"] : packedUnitValue(value.value(key))])];
+    return Array.isArray(value) ? ["list",value.map(packedUnitValue)] : value;
+  }
+
+  /**
+   * The default unit's visible output keys on the active lowered routes.
+   * @param {string} target @param {ParseContext} context @param {Stage50} stage @param {any} data
+   */
+  function defaultUnitKeys(target, context, stage, data) {
+    /** @type {Set<string>} */
+    const keys = new Set(), seen = new Set([target]);
+    for (const name of seen) for (const production of context.lowered.byLhs.get(name) ?? []) {
+      const source = production.logicalSource ?? production.source;
+      const origin = stage.writtenOrigin(production, source, data) ?? stage.instanceOrigin(production, source, data);
+      const terms = [origin?.rule.term,origin?.alternative.term].filter(Boolean);
+      const body = origin?.alternative.expr;
+      for (const key of mentionedKeys({rules:terms,constants:[]})) if (isVisibleKey(key)) keys.add(key);
+      // Only a primary or a sole symbol can supply another node's bag.
+      const primary = origin?.primary ?? (terms.length === 0 && body && isPlainSymbol(body) ? "" : undefined);
+      if (primary === undefined) continue;
+      const roots = primary === "" ? production.rhs : [production.rhs[production.captures.find(capture => capture.name === primary)?.index ?? -1]];
+      for (const symbol of roots) {
+        if (!symbol) continue;
+        if (!symbol.terminal) seen.add(symbol.name);
+        else if (stage.units.has(symbol.name)) {
+          const producer = data.grammar.unitTargets50.get(symbol.name);
+          if (producer) seen.add(producer);
+        } else if (data.inputKeys.has(symbol.name)) keys.add(symbol.name);
+      }
+    }
+    return keys;
   }
 
   /** A token that a stage hands on, or a token of the origin table. */
@@ -43131,7 +43415,6 @@
   class Stage50 {
     /** @internal @type {Map<string, any>} bindings of the unit declarations in the stitched stage */
     units = new Map();
-
     /** @internal @type {Parameters<typeof retainedOpenings>[1] | null} */
     damageRoleAt = null;
 
@@ -43197,6 +43480,232 @@
       // A probe that left a ranking pattern to specialization is no grammar of
       // an invocation (grammar.js, withRankingDeferred).
       if (!this.closed.length && !this.staged.length && !probe?.rankingFailures50?.length) this.grammars.set("", probe);
+    }
+
+    /**
+     * Index facts read at a unit's entry. Late bag readers need these facts
+     * on the same request, even when ordinary dominance never reads them.
+     * @param {ParseContext} context @param {any} data
+     */
+    prepareUnits(context, data) {
+      context.unitFamilies50 = this.units;
+      const machine = context.boundaries = new BoundaryRecords(context.lowered.productions);
+      const neighbors = context.unitNeighbors50 = new Map();
+      const users = new Map(), sensitive = context.unitLeftSensitive = new Set();
+      const defaultUnit = [...this.units].find(([,binding]) => binding.default);
+      if (defaultUnit) {
+        const family = defaultUnit[0];
+        const keys = defaultUnitKeys(data.grammar.unitTargets50.get(family), context, this, data);
+        context.unitDefault50 = {family,keys,input:data.inputKeys};
+      }
+      const producers = new Set(data.grammar.unitTargets50.values());
+      const pending = [...producers];
+      // Keep a separate list of late reads per production. Their names do
+      // not change the qualifying masks of ordinary ranked choices.
+      const lateRight = new Map();
+      /** @param {any} atom @param {string} path @param {any} at */
+      const maskOf = (atom, path, at) => {
+        let mask = 0n;
+        for (const arg of atom.args) {
+          const name = boundaryTargetName(arg);
+          if (arg.test && !neighbors.has(name)) {
+            let subject = arg;
+            while (subject.expr) subject = subject.expr;
+            if (this.units.has(subject.ref)) {
+              const test = data.grammar.symbolTest(arg, path, at ?? {document:path});
+              const selector = unitSelector(subject.ref, test);
+              if (selector) neighbors.set(name, selector);
+            }
+          }
+          mask |= machine.name(name);
+        }
+        return mask;
+      };
+      for (const production of context.lowered.productions) {
+        for (const symbol of production.rhs) {
+          if (symbol.terminal && (this.units.has(symbol.name) || context.unitDefault50?.keys.has(symbol.name))) sensitive.add(production.lhs);
+          if (!symbol.terminal) {
+            if (!users.has(symbol.name)) users.set(symbol.name, new Set());
+            users.get(symbol.name).add(production.lhs);
+          }
+        }
+        for (const atom of boundaryAtoms(production.conditions)) {
+          maskOf(atom, production.source?.document ?? "", production.source?.at);
+        }
+      }
+      for (const name of sensitive) for (const parent of users.get(name) ?? []) sensitive.add(parent);
+      for (const name of pending) {
+        for (const production of context.lowered.byLhs.get(name) ?? []) {
+          for (const symbol of production.rhs) {
+            if (!symbol.terminal && !producers.has(symbol.name)) {
+              producers.add(symbol.name);
+              pending.push(symbol.name);
+            }
+          }
+          for (const atom of boundaryAtoms([production.conditions, production.rankedConditions])) {
+            if (atom.method === "preceded-by") context.unitLeftNames |= maskOf(atom, production.source?.document ?? "", production.source?.at);
+          }
+          const source = production.logicalSource ?? production.source;
+          const origin = this.writtenOrigin(production, source, data) ?? this.instanceOrigin(production, source, data);
+          if (!origin) continue;
+          // The late evaluator uses these written terms, including writes
+          // to keys that do not take part in recognition.
+          const bridge = new Bridge(origin.dom ?? {}, origin.document, this.origins);
+          for (const atom of writtenNeighbors([origin.rule.term, origin.alternative.term])) {
+            const bound = {...atom, args: atom.args.map((/** @type {any} */ arg) => arg.test ? bridge.target(arg) : arg)};
+            const bits = maskOf(bound, origin.document, source?.at);
+            if (atom.method === "preceded-by") context.unitLeftNames |= bits;
+            else lateRight.set(production.id, (lateRight.get(production.id) ?? 0n) | bits);
+          }
+        }
+      }
+      const selected = new Map(), active = new Map();
+      context.unitAt50 = (family, start, left, lexical) => {
+        const key = JSON.stringify([family, start, context.inputStart, context.inputEnd, String(left), lexical]);
+        if (selected.has(key)) return selected.get(key);
+        if (active.has(key)) {
+          const path = [...active.values(), family].join(" -> ");
+          throw new GencmuError("grammar", `cyclic unit selection: ${path}`);
+        }
+        active.set(key, family);
+        try {
+          const unit = this.selectUnit(context, data, family, start, left, lateRight);
+          selected.set(key, unit);
+          return unit;
+        } finally {
+          active.delete(key);
+        }
+      };
+    }
+
+    /**
+     * Rank all ends before the terminal applies its own filter.
+     * @param {ParseContext} context @param {any} data @param {string} family
+     * @param {number} start @param {bigint} left @param {Map<number,bigint>} lateRight
+     */
+    selectUnit(context, data, family, start, left, lateRight) {
+      const target = data.grammar.unitTargets50.get(family);
+      if (!target) return null;
+      const chart = recognize(context, target, start, context.inputEnd, true);
+      const completed = chart.sets.flatMap(set => set?.items.filter(item =>
+        item.complete && item.origin === start && item.production.lhs === target) ?? []);
+      if (!completed.length) return this.hasTrials ? {failed:chart} : null;
+
+      const machine = /** @type {BoundaryRecords} */ (context.boundaries);
+      const {steps,lean} = data.grammar.unitOrders50.get(family) ?? {steps:[],lean:"none"};
+      const intern = new Map();
+      /** @type {Set<number> | null} */
+      let signature = null;
+      /** @type {{producer:any,core:any,end:number}[]} */
+      const samples = [];
+      let remaining = 200000;
+      const charge = () => {
+        if (--remaining < 0) throw refusal(new GencmuError("grammar", "the unit selection exceeds its proof limit"));
+      };
+      const names = [...machine.names];
+      const external = names.filter(([name]) => data.grammar.rules.has(name) || context.unitNeighbors50?.has(name));
+      /** @param {number} at */
+      const physical = at => {
+        let mask = 0n;
+        for (const tag of context.tokens[at]?.tags ?? []) mask |= machine.names.get(tag) ?? 0n;
+        return mask;
+      };
+      const ends = [...new Set(completed.map(root => root.end))];
+      const resolutions = ends.map(gap => {
+        if (gap >= context.inputEnd) return [0n];
+        let required = 0n;
+        // Peers can affect admission when no complete producer holds them.
+        for (const item of chart.setAt(gap).items) {
+          if (item.complete) required |= lateRight.get(item.production.id) ?? 0n;
+          for (const lit of machine.literals.values()) {
+            if (item.boundary && (item.boundary.end & lit.bit) && lit.direction === "f") required |= lit.target;
+          }
+        }
+        const queries = external.filter(([,bit]) => bit & required);
+        const units = queries.flatMap(([name,bit]) => {
+          const selector = context.unitNeighbors50?.get(name);
+          return selector ? [{selector,bit}] : [];
+        });
+        const masks = [...possibleUnitOffers(units, charge)];
+        for (const [name,bit] of queries) {
+          if (context.unitNeighbors50?.has(name)) continue;
+          const count = masks.length;
+          for (let i = 0; i < count; i++) {
+            charge();
+            masks.push(masks[i] | bit);
+          }
+        }
+        return masks;
+      });
+      const compareBags = resolutions.some(masks => masks.length > 1);
+      const choices = ends.map(() => 0);
+      for (;;) {
+        charge();
+        const offers = new Map(ends.map((gap,i) => [gap,resolutions[i][choices[i]]]));
+        const ranker = rankerOf(chart, context.tokens, steps, lean);
+        ranker.configured = false;
+        const ranked = ranker.rank(completed, {
+          machine, left, right: gap => offers.get(gap) ?? 0n, physical, charge,
+          scan: edge => {
+            if (edge.kind !== "scan") return 0n;
+            let mask = machine.names.get(edge.terminal) ?? 0n;
+            for (const name of edge.previous.unitFace?.offers ?? []) mask |= machine.names.get(name) ?? 0n;
+            return mask;
+          },
+        });
+        const winners = new Set();
+        if (ranked) ranker.visitWinningProofs(rope => {
+          const lexical = {...data,context,chart};
+          lexical.lateQuery = (/** @type {any} */ k, /** @type {any} */ n, /** @type {any} */ s) => this.lateQuery(lexical,k,n,s);
+          lexical.evaluator = new Evaluator(lexical);
+          lexical.evaluator.inputs = () => this.inputKeySet(lexical);
+          const producer = this.tree(derivationTree(rope),lexical,context);
+          const before = new Set(context.tokens[start-1]?.tags), after = new Set(context.tokens[producer.span[1]]?.tags);
+          for (const [name,bit] of names) {
+            if (left & bit) before.add(name);
+            if ((offers.get(producer.span[1]) ?? 0n) & bit) after.add(name);
+          }
+          producer.reading.unitEdges = {before,after};
+          const core = producer.primary ?? (producer.children.length === 1 ? producer.children[0] : producer);
+          const actions = [...internals.actions(rope)].map(action => action.kind === "read"
+            ? ["read",action.token,action.terminal]
+            : ["close",action.item.production.sourceId ?? action.item.production.id,action.item.origin,action.item.end]);
+          const bags = [];
+          if (compareBags) {
+            const pending = [producer];
+            while (pending.length) {
+              charge();
+              const node = pending.pop();
+              if (node.rule) bags.push([node.rule,packedUnitValue(node.bag())]);
+              if (node.children) pending.push(...node.children);
+            }
+          }
+          const key = JSON.stringify([actions,producer.span,core.span,bags]);
+          let id = intern.get(key);
+          if (id === undefined) {
+            intern.set(key, id = samples.length);
+            samples.push({producer,core,end:producer.span[1]});
+          }
+          winners.add(id);
+        }, charge);
+        if (signature && (signature.size !== winners.size || [...signature].some(id => !winners.has(id)))) {
+          throw new GencmuError("grammar", "unit selection needs a caller obligation");
+        }
+        signature = winners;
+        let pos = 0;
+        for (; pos < ends.length; pos++) {
+          if (++choices[pos] < resolutions[pos].length) break;
+          choices[pos] = 0;
+        }
+        if (pos === ends.length) break;
+      }
+      if (!signature?.size) return null;
+      if (signature.size > 1) throw new GencmuError("grammar", "the unit family " + family + " has two best readings", {code:"ambiguous-unit"});
+      const result = samples[/** @type {number} */ (signature.values().next().value)];
+      if (result.core.span[0] === result.core.span[1] || result.end === start) {
+        throw new GencmuError("grammar", "empty physical unit");
+      }
+      return result;
     }
 
     /**
@@ -43577,13 +44086,16 @@
         });
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
         context.diagnose50 = this.hasTrials;
+        if (this.units.size) this.prepareUnits(context, data);
         chart = inPhase("recognition", this.name, () => recognize(context, "text", 0, recognizerTokens.length));
         roots = rootItems(chart, "text");
         data.context = context;
         data.chart = chart;
       } catch (error) {
         if (error instanceof GencmuError) {
-          report.error = runtimeGrammarError(error.withLocation({ stage: undefined }), this.name);
+          report.error = error.code === "ambiguous-unit"
+            ? { kind: "ambiguous", stage: this.name, reason: "tie", message: error.message }
+            : runtimeGrammarError(error.withLocation({ stage: undefined }), this.name);
           return report;
         }
         throw error;
@@ -43614,7 +44126,7 @@
             const source = p.logicalSource ?? p.source;
             return this.writtenOrigin(p, source, data) ?? this.instanceOrigin(p, source, data);
           };
-          const sites = diagnosticFrontier50(chart, sourceOf);
+          const {sites} = diagnosticFrontier50(chart, sourceOf);
           const covered = new Set();
           try {
             for (const site of sites) {
@@ -44236,6 +44748,13 @@
      */
     leaf(derivation, data) {
       if ("read" in derivation) {
+        const unit = derivation.read.unit;
+        if (unit) return new Occurrence("token", {
+          terminal: unit.key, family: unit.family, token: unit.core.span[0],
+          span: unit.core.span, source: unit.core.source,
+          advance: [derivation.start, derivation.end], producer: unit.producer,
+          input: data.tokens[unit.core.span[0]], makeBag: () => unit.producer.bag(),
+        });
         const index = derivation.read.token;
         const token = data.tokens[index];
         return new Occurrence("token", {
@@ -44246,7 +44765,10 @@
       const production = derivation.production;
       const at = this.emptySource(data.tokens, derivation.start);
       const value = production.elidedValue ?? "";
+      const defaultUnit = data.context?.unitDefault50;
+      const family = production.elidedFamily50 ?? (defaultUnit?.keys.has(production.elided) ? defaultUnit.family : undefined);
       const occurrence = new Occurrence("elided", {
+        ...(family && {family}),
         terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at],
         ...(production.elidedValue !== undefined ? { default: production.elidedValue, value: production.elidedValue } : {}),
       });
@@ -44718,11 +45240,18 @@
           if (!names) map.set(at, names = new Set());
           names.add(name);
         };
-        const pending = [this.reading.root];
+        const root = this.reading.root;
+        const edges = /** @type {any} */ (this.reading).unitEdges;
+        for (const name of edges?.before ?? []) offer(last, root.start, name);
+        for (const name of edges?.after ?? []) offer(first, root.end, name);
+        const pending = [root];
         while (pending.length) {
           const node = pending.pop();
           if (node.start < node.end) {
             const name = "read" in node ? node.read.terminal : node.production.helper ? null : node.production.lhs;
+            if ("read" in node && node.read.unit) for(const selector of node.read.unit.offers) {
+              offer(first,node.start,selector);offer(last,node.end,selector);
+            }
             if (name !== null) {
               offer(first, node.start, name);
               offer(last, node.end, name);
@@ -44736,13 +45265,15 @@
       const span = this.capture(atom.receiver.capture);
       const followed = atom.method === "followed-by";
       const offers = (followed ? this.reading.first : this.reading.last).get(followed ? span.end : span.start);
-      return !!offers && atom.args.some((/** @type {any} */ target) => offers.has(target.rule ?? target.terminal));
+      return !!offers && atom.args.some((/** @type {any} */ target) => offers.has(boundaryTargetName(target)));
     }
 
     /** @param {any} name */
     capture(name) {
       /** @param {any} node */
-      const tagsOf = node => "read" in node ? this.context.tokens[node.read.token].tags : this.context.interner.get(node.item.tagId);
+      const tagsOf = node => "read" in node
+        ? node.read.unit?.producer.bag().keys() ?? this.context.tokens[node.read.token].tags
+        : this.context.interner.get(node.item.tagId);
       if (name === "") {
         return { observation: this.node.item.observation, structure: workingStructure(this.context, this.node.item),
           patterns: this.context.patterns, start: this.node.start, end: this.node.end, tags: tagsOf(this.node) };
@@ -45422,7 +45953,14 @@
         hidden ||= item.production.erased;
         const last = progress(item);
         if (last === impossible) return;
-        const pos = hidden ? empty : last;
+        // A failed unit is entered on this waiter. Its producer can make
+        // ordinary progress before it reaches the failed slot.
+        const unit = !hidden && chart.unitFailures?.get(item);
+        const nested = unit && diagnosticFrontier50(unit, sourceOf);
+        const pos = hidden ? empty : Math.max(last,nested?.position ?? empty);
+        for (const site of nested?.sites ?? []) {
+          sites.push({...site,parentSites:sites.map(outer => outer.request).concat(site.parentSites)});
+        }
         position = Math.max(position, pos);
         const origin = sourceOf(item.production);
         if (!hidden && origin?.rule?.diagnose) {
@@ -45512,8 +46050,9 @@
       if (!failures) demands.set(site.request, failures = new Map());
       failures.set(site.failure, site);
     }
-    return [...demands.values()].flatMap(m => [...m.values()]).sort((a,b) =>
+    const sites = [...demands.values()].flatMap(m => [...m.values()]).sort((a,b) =>
       b.parentSites.length - a.parentSites.length || a.start - b.start || a.failure - b.failure);
+    return {sites,position:greatest};
   }
 
   // ---- format50/written.js
@@ -46464,8 +47003,10 @@
         }
       }
       return { path: run.path, dom: { format: 49, rules: run.dom.rules.map((/** @type {any} */ rule) => lowered.get(rule)),
-        directives: run.dom.directives.filter((/** @type {any} */ directive) => !["unit", "default"].includes(directive.name))
-          .map(lowerDirective),
+        directives: run.dom.directives.filter((/** @type {any} */ directive) => directive.name !== "default")
+          .map((/** @type {any} */ directive) => directive.name === "unit"
+            ? { ...directive, target: new Bridge(owners.get(directive), run.path, origins).target(directive.target) }
+            : lowerDirective(directive)),
         constants: run.dom.constants.map((/** @type {any} */ constant) => lowered.get(constant)), classifiers, implications: [] } };
     });
     // The recognizer reads $INPUTS as a constant whose value specialization
@@ -47591,92 +48132,6 @@
     };
   }
 
-  // ---- format50/unit-selectors.js
-  // A selector describes one qualified read after its arguments are bound.
-
-
-  /** @typedef {{family:string,key:string,positive:Set<string>,negative:Set<string>,values:{equal:boolean,text:string}[]}} UnitSelector */
-  /** The grammar expands key lists and string operands before this step.
-   * @param {string} family @param {import("../types.js").SymbolTest} test @returns {UnitSelector|null} */
-  function unitSelector(family, test) {
-    const layers = [];
-    for (let part = /** @type {typeof test | undefined} */ (test); part; part = part.inner) layers.push(part);
-    let key;
-    const positive = new Set(), negative = new Set(), values = [];
-    for (const part of layers.reverse()) {
-      if (part.op === "tags") {
-        for (const tag of part.positive ?? []) {
-          if (key === undefined && tag !== WRITTEN_FACT) key = tag;
-          positive.add(tag);
-        }
-        for (const tag of part.negative ?? []) negative.add(tag);
-      } else {
-        if (part.value === undefined) return null;
-        values.push({equal:part.op === "=", text:part.value});
-      }
-    }
-    return key === undefined ? null : {family, key, positive, negative, values};
-  }
-
-  /** @param {UnitSelector} selector @param {string} family @param {string} key
-   * @param {boolean} written @param {{has:(key:string)=>boolean,value:(key:string)=>unknown}} bag */
-  function matchesUnit(selector, family, key, written, bag) {
-    if (selector.family !== family || selector.key !== key) return false;
-    for (const tag of selector.positive) if (!(tag === WRITTEN_FACT ? written : bag.has(tag))) return false;
-    for (const tag of selector.negative) if (tag === WRITTEN_FACT ? written : bag.has(tag)) return false;
-    return selector.values.every(test => (bag.value("value") === test.text) === test.equal);
-  }
-
-  /** Distinct offer masks at one edge. Every matching selector sees the same read.
-   * @param {{selector:UnitSelector,bit:bigint}[]} predicates @param {()=>void} charge */
-  function possibleUnitOffers(predicates, charge) {
-    const masks = new Set([0n]);
-    /** @type {Map<string, typeof predicates>} */
-    const groups = new Map();
-    for (const predicate of predicates) {
-      const id = JSON.stringify([predicate.selector.family, predicate.selector.key]);
-      const group = groups.get(id);
-      if (group) group.push(predicate);
-      else groups.set(id, [predicate]);
-    }
-    for (const group of groups.values()) {
-      const {family, key} = group[0].selector;
-      const tags = new Set(), values = new Set();
-      for (const {selector} of group) {
-        for (const tag of [...selector.positive, ...selector.negative]) tags.add(tag);
-        for (const test of selector.values) values.add(test.text);
-      }
-      tags.delete(key);
-      const keys = [...tags];
-      const present = new Set([key]);
-      const stack = [{index:0, take:false}];
-      while (stack.length) {
-        charge();
-        const {index,take} = /** @type {{index:number,take:boolean}} */ (stack.pop());
-        if (index) {
-          if (take) present.add(keys[index - 1]);
-          else present.delete(keys[index - 1]);
-        }
-        if (index < keys.length) {
-          stack.push({index:index+1,take:true}, {index:index+1,take:false});
-          continue;
-        }
-        // All other values and a missing payload agree on every string comparison.
-        for (const value of [undefined, ...values]) {
-          if (value !== undefined && tags.has("value") && !present.has("value")) continue;
-          charge();
-          const bag = {has:(/** @type {string} */ tag) => present.has(tag), value:() => value};
-          let mask = 0n;
-          for (const {selector,bit} of group) {
-            if (matchesUnit(selector, family, key, present.has(WRITTEN_FACT), bag)) mask |= bit;
-          }
-          masks.add(mask);
-        }
-      }
-    }
-    return masks;
-  }
-
   // ---- index.js
   // gencmu: a Lojban parser whose grammars are literate documents loaded at
   // runtime. This module works anywhere JavaScript runs; `gencmu/node` adds
@@ -47891,6 +48346,7 @@
 
   /**
    * @typedef {object} ReadAction
+   * @property {any} [unit] the selected unit at this read
    * @property {"read"} kind
    * @property {number} token
    * @property {string} terminal
@@ -48272,6 +48728,7 @@
    * @property {import("./ranked.js").RankedGroup} [slot]
    * @property {string} name
    * @property {boolean} terminal
+   * @property {import("./types.js").ErrorLocation} [unitSite50] the written position of a unit use
    * @property {"empty"|"written"} [optionalRoute]
    * @property {SymbolTest} [test] the test on the symbol's own span; not part
    *   of the terminal's identity (engine §4)
@@ -48327,6 +48784,7 @@
   /**
    * A production of a lowered grammar (engine §3).
    * @typedef {object} Production
+   * @property {bigint} [unitLeft] the left offers of the request for this variant
    * @property {boolean} [treeRequested]
    * @property {boolean} [observesTrees]
    * @property {boolean} [walksTrees]
@@ -48365,6 +48823,7 @@
    * @property {SymbolTest | null} elidedTest the test of that terminator, an
    *   `=` test whose value a restored token stores, or null (engine §7)
    * @property {string} [elidedValue] the explicit or equality default
+   * @property {string} [elidedFamily50] the family of a synthetic unit
    * @property {Capture[]} captures
    * @property {number[]} captureAt for each position of `rhs`, the index in
    *   `captures` of the capture there, or -1

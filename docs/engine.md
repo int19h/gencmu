@@ -1002,6 +1002,12 @@ A resolution tests each option against the adjacent reads on that proof. A posit
 
 At an exposed edge, the neighboring unit read can be absent. A present read has one family, one terminal key, one origin and one bag. All filters test that same read. A value test compares its string operand with the stored payload. The filters determine the possible results without a call to the neighboring producer.
 
+A terminal that names a unit reads a producer from its entry to the ambient end. The producer can return at any earlier gap. Ranking selects the best proofs before the caller tests the selected bag. The caller advances to the end of that proof. A capture uses the core, which the primary or sole symbol supplies.
+
+The request carries the names of the last read for late reads of the producer bag. The recognizer keeps these names apart from the offers that ordinary admission compares. A name used only by a late bag entry does not change ordinary dominance. When a right-edge test can change a best proof or its named bags, the terminal reports `unit selection needs a caller obligation`.
+
+Keep a failed producer on the caller that entered it. If that caller reaches the stage failure frontier, progress inside the producer can contribute a site for diagnosis.
+
 ## 3. Lowering
 
 This section writes productions as `lhs → symbols`. This is not jbogenbau, the notation of gencmu grammars (`docs/notation.md`), but the context-free grammar that a jbogenbau grammar is lowered to.

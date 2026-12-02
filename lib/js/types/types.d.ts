@@ -110,6 +110,10 @@ export type Restoration = {
 };
 export type Action = ReadAction | CloseAction;
 export type ReadAction = {
+    /**
+     * the selected unit at this read
+     */
+    unit?: any;
     kind: "read";
     token: number;
     terminal: string;
@@ -634,6 +638,10 @@ export type GrammarSymbol = {
     slot?: import("./ranked.js").RankedGroup;
     name: string;
     terminal: boolean;
+    /**
+     * the written position of a unit use
+     */
+    unitSite50?: import("./types.js").ErrorLocation;
     optionalRoute?: "empty" | "written";
     /**
      * the test on the symbol's own span; not part
@@ -696,6 +704,10 @@ export type ReadyCondition = {
     wholeBoundary?: boolean;
 };
 export type Production = {
+    /**
+     * the left offers of the request for this variant
+     */
+    unitLeft?: bigint;
     treeRequested?: boolean;
     observesTrees?: boolean;
     walksTrees?: boolean;
@@ -758,6 +770,10 @@ export type Production = {
      * the explicit or equality default
      */
     elidedValue?: string;
+    /**
+     * the family of a synthetic unit
+     */
+    elidedFamily50?: string;
     captures: Capture[];
     /**
      * for each position of `rhs`, the index in
@@ -1080,6 +1096,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  */
 /**
  * @typedef {object} ReadAction
+ * @property {any} [unit] the selected unit at this read
  * @property {"read"} kind
  * @property {number} token
  * @property {string} terminal
@@ -1415,6 +1432,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {import("./ranked.js").RankedGroup} [slot]
  * @property {string} name
  * @property {boolean} terminal
+ * @property {import("./types.js").ErrorLocation} [unitSite50] the written position of a unit use
  * @property {"empty"|"written"} [optionalRoute]
  * @property {SymbolTest} [test] the test on the symbol's own span; not part
  *   of the terminal's identity (engine §4)
@@ -1464,6 +1482,7 @@ export type ParseContext = import("./earley.js").ParseContext;
 /**
  * A production of a lowered grammar (engine §3).
  * @typedef {object} Production
+ * @property {bigint} [unitLeft] the left offers of the request for this variant
  * @property {boolean} [treeRequested]
  * @property {boolean} [observesTrees]
  * @property {boolean} [walksTrees]
@@ -1502,6 +1521,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {SymbolTest | null} elidedTest the test of that terminator, an
  *   `=` test whose value a restored token stores, or null (engine §7)
  * @property {string} [elidedValue] the explicit or equality default
+ * @property {string} [elidedFamily50] the family of a synthetic unit
  * @property {Capture[]} captures
  * @property {number[]} captureAt for each position of `rhs`, the index in
  *   `captures` of the capture there, or -1

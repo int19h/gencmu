@@ -56,6 +56,7 @@ export type PendingHelper = {
     build: (where: Where) => SequenceItem[][];
     elided: string | null;
     elidedValue?: string;
+    elidedFamily50?: string;
     elidedTest: SymbolTest | null;
     /**
      * the failure of an omission whose default fails its head test

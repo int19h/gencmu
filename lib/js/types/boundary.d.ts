@@ -1,4 +1,6 @@
 export { BOUNDARY_METHODS, boundaryAtoms } from "./clause-walk.js";
+/** @param {any} target @returns {string} */
+export declare function boundaryTargetName(target: any): string;
 /** @type {WeakMap<object, any>} */
 export declare const boundaryLocations: WeakMap<object, any>;
 /** Preserve positions when constants or patterns copy a clause.

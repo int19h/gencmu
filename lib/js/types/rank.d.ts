@@ -216,9 +216,10 @@ export declare class Ranker {
      * The one leaf for reading a token as a terminal.
      * @param {number} token
      * @param {string} terminal
+     * @param {any} [unit]
      * @returns {RopeLeaf}
      */
-    readLeaf(token: number, terminal: string): RopeLeaf;
+    readLeaf(token: number, terminal: string, unit?: any): RopeLeaf;
     /**
      * An item's candidates, each ended by the item's own close.
      * @param {Item} item

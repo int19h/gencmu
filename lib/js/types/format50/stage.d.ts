@@ -1,4 +1,5 @@
 import { GencmuError } from "../errors.js";
+import { ParseContext } from "../earley.js";
 import { Token } from "../tokens.js";
 import { Bag } from "./bag.js";
 import { Occurrence } from "./evaluate.js";
@@ -98,6 +99,24 @@ export declare class Stage50 {
      * @param {any} makeGrammar
      */
     constructor(name: string, runs: any, origins: Map<string, any>, constants: Map<string, any[]>, makeGrammar: any);
+    /**
+     * Index facts read at a unit's entry. Late bag readers need these facts
+     * on the same request, even when ordinary dominance never reads them.
+     * @param {ParseContext} context @param {any} data
+     */
+    prepareUnits(context: ParseContext, data: any): void;
+    /**
+     * Rank all ends before the terminal applies its own filter.
+     * @param {ParseContext} context @param {any} data @param {string} family
+     * @param {number} start @param {bigint} left @param {Map<number,bigint>} lateRight
+     */
+    selectUnit(context: ParseContext, data: any, family: string, start: number, left: bigint, lateRight: Map<number, bigint>): {
+        failed: import("../earley.js").Chart;
+    } | {
+        producer: any;
+        core: any;
+        end: number;
+    } | null;
     /**
      * The runs with each closed condition replaced by its truth, and each
      * constant version that waits replaced by its exact value.

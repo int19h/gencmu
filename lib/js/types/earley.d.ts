@@ -104,6 +104,22 @@ export declare function workingStructure(context: ParseContext, item: Item): num
 export declare function terminalObservation(context: ParseContext, terminal: string, at: number): CloseObservation | null;
 export declare class ParseContext {
     lowered: LoweredGrammar;
+    /** @type {Map<string, any> | undefined} */
+    unitFamilies50: Map<string, any> | undefined;
+    /** @type {Set<string> | undefined} */
+    unitLeftSensitive: Set<string> | undefined;
+    /** @type {bigint} */
+    unitLeftNames: bigint;
+    /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
+    unitNeighbors50: Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined;
+    /** @type {{family:string,keys:Set<string>,input:Set<string>} | undefined} */
+    unitDefault50: {
+        family: string;
+        keys: Set<string>;
+        input: Set<string>;
+    } | undefined;
+    /** @type {((family: string, start: number, left: bigint, lexical: boolean) => any) | undefined} */
+    unitAt50: ((family: string, start: number, left: bigint, lexical: boolean) => any) | undefined;
     boundaries: import("./boundary.js").BoundaryRecords | null;
     /** @type {any} */
     emissionBoundaries: any;
@@ -426,9 +442,10 @@ export type Run = {
  * @param {string} rule
  * @param {number} start
  * @param {number} end
+ * @param {boolean} [unit] collect lexical completions within the ambient interval
  * @returns {Chart}
  */
-export declare function recognize(context: ParseContext, rule: string, start: number, end: number): Chart;
+export declare function recognize(context: ParseContext, rule: string, start: number, end: number, unit?: boolean): Chart;
 /**
  * Evaluates something outside any recognition, such as a tag term of an
  * emission (engine §11). A nested parse it needs runs first, and the

@@ -1,0 +1,781 @@
+[
+  {
+    "id": "U1",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i \"a\" → {Short,value:\"a\"} | \"a\" \"b\" → {Long,value:\"ab\"}",
+      "%rule text W<Short> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "U2",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i \"a\" → {Short,value:\"a\"} | \"a\" \"b\" → {Long,value:\"ab\"}",
+      "%rule text W<Long>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Long"
+      }
+    ]
+  },
+  {
+    "id": "U3 short demand first",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i \"a\" → {Short,value:\"a\"} | \"a\" \"b\" → {Long,value:\"ab\"}",
+      "%rule text W<Short> \"b\" | W<Long>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Long"
+      }
+    ]
+  },
+  {
+    "id": "U3 long demand first",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i \"a\" → {Short,value:\"a\"} | \"a\" \"b\" → {Long,value:\"ab\"}",
+      "%rule text W<Long> | W<Short> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Long"
+      }
+    ]
+  },
+  {
+    "id": "U4",
+    "lines": [
+      "%unit W = i",
+      "%rule i p | q",
+      "%rule p \"a\" → {K}",
+      "%rule q \"a\" → {K}",
+      "%rule text W<K> | \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ambiguous",
+        "detail": "the unit family W has two best readings"
+      }
+    ]
+  },
+  {
+    "id": "U5",
+    "lines": [
+      "%unit W = i",
+      "%rule i ε",
+      "%rule text W<K>"
+    ],
+    "runs": [
+      {
+        "input": "",
+        "result": "grammar",
+        "detail": "empty physical unit"
+      }
+    ]
+  },
+  {
+    "id": "U5 dormant",
+    "lines": [
+      "%unit W = i",
+      "%rule i ε",
+      "%rule text \"x\" W<K>"
+    ],
+    "runs": [
+      {
+        "input": "",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "U6",
+    "lines": [
+      "%unit W = i",
+      "%rule i p | q",
+      "%rule p \"a\" → {K}",
+      "%rule q \"a\" → {K}",
+      "%rule text $x:x W<K> | \"a\" \"a\"",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule b \"a\" \"c\""
+    ],
+    "runs": [
+      {
+        "input": "aa",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "U7",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^x",
+      "%rule x \"a\" → {($.followed-by(b))? K}",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U8",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^x",
+      "%rule x \"a\" → {($.followed-by(B))? K}",
+      "%rule b \"b\"",
+      "%rule text W<K> B"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U9",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i short | \"a\" \"b\" → {Long}",
+      "%rule short \"a\" → {Short}",
+      "%conditions $.followed-by(b)",
+      "%rule b \"b\"",
+      "%rule text W<Long>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Long"
+      }
+    ]
+  },
+  {
+    "id": "U9 short filter",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i short | \"a\" \"b\" → {Long}",
+      "%rule short \"a\" → {Short}",
+      "%conditions $.followed-by(b)",
+      "%rule b \"b\"",
+      "%rule text W<Short>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "U10",
+    "lines": [
+      "%unit W = i",
+      "%rule i short | \"a\" \"b\" → {Long}",
+      "%rule short \"a\" → {Short}",
+      "%conditions $.followed-by(b)",
+      "%rule b \"b\"",
+      "%rule text W<Long>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U11",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K}",
+      "%conditions $.followed-by(V<K2>)",
+      "%rule j \"b\" → {K2}",
+      "%rule text W<K> \"b\" | W<K> V<K2>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U12",
+    "lines": [
+      "%unit W = i",
+      "%rule i p | q | short",
+      "%rule p \"a\" → {K}",
+      "%rule q \"a\" → {K}",
+      "%rule short \"a\" → {K}",
+      "%conditions $.followed-by(b)",
+      "%rule b \"b\"",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U13",
+    "lines": [
+      "%unit W = i",
+      "%rule i p | q",
+      "%rule p \"a\" → {($.followed-by(b))? K,K}",
+      "%rule q \"a\" → {K}",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ambiguous",
+        "detail": "the unit family W has two best readings"
+      }
+    ]
+  },
+  {
+    "id": "U14",
+    "lines": [
+      "%unit W = i",
+      "%order greedy",
+      "%rule i → {K}",
+      "  | A C D",
+      "  | p $d:D",
+      "  | B q",
+      "%conditions $d.followed-by(tail)",
+      "%rule p B C",
+      "%rule q C D",
+      "%rule tail \"!\"",
+      "%rule text W<K> tail"
+    ],
+    "runs": [
+      {
+        "input": "acd!",
+        "result": "ambiguous",
+        "detail": "the unit family W has two best readings",
+        "tags": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C"
+          ],
+          [
+            "D"
+          ],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U15",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^x",
+      "%rule x \"b\" → {($.preceded-by(lead))? K}",
+      "%rule lead \"a\"",
+      "%rule other \"c\"",
+      "%rule text lead W<K> | other W<K>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "cb",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "U15 shared gap",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^x",
+      "%rule x \"b\" → {($.preceded-by(lead))? K}",
+      "%rule lead \"a\"",
+      "%rule other \"a\"",
+      "%rule text lead unit \"c\" | other unit \"d\"",
+      "%rule unit W<K>"
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "abd",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "U16",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^y x",
+      "%rule y \"a\" → {K}",
+      "%rule x \"b\" → {($.followed-by(c))? Q}",
+      "%rule c \"c\"",
+      "%rule text W<K> c | W<K> \"d\""
+    ],
+    "runs": [
+      {
+        "input": "abc",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      },
+      {
+        "input": "abd",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U17",
+    "lines": [
+      "%unit W = i",
+      "%order fewest #·p, lazy",
+      "%rule i body",
+      "%rule body p ≻ q → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\"",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U18",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body p ≻ q → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\"",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U19",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i body",
+      "%rule body q ≻ p → {K}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\"",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U20",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body<Q>",
+      "%rule body p ≻ q → {K,(¬$.followed-by(b))? Q}",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\"",
+      "%rule b \"b\"",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U21",
+    "lines": [
+      "%unit W = i",
+      "%order lazy",
+      "%rule i ^body<Q>",
+      "%rule body p ≻ q",
+      "%rule p \"a\"",
+      "%conditions $.followed-by(b)",
+      "%rule q \"a\" → {K,Q}",
+      "%rule b \"b\"",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "U22 order 1",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions $.followed-by(V<K2 P>), ¬$.followed-by(V<K2>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U22 order 2",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions ¬$.followed-by(V<K2>), $.followed-by(V<K2 P>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U23 order 1",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions $.followed-by(V<K2 P>), $.followed-by(V<K2 ¬P>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U23 order 2",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions $.followed-by(V<K2 ¬P>), $.followed-by(V<K2 P>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U24 order 1",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions $.followed-by(V<K2>), ¬$.followed-by(V<K2 P>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U24 order 2",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions ¬$.followed-by(V<K2 P>), $.followed-by(V<K2>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation"
+      }
+    ]
+  },
+  {
+    "id": "U25 order 1",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions $.followed-by(V<K2 K3>), $.followed-by(V<K3 K2>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "U25 order 2",
+    "lines": [
+      "%unit W = i",
+      "%unit V = j",
+      "%rule i \"a\" → {K} | doomed",
+      "%rule doomed \"a\" → {K}",
+      "%conditions $.followed-by(V<K3 K2>), $.followed-by(V<K2 K3>)",
+      "%rule j \"b\" → {K2,P,K3}",
+      "%rule text W<K> \"b\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "C4",
+    "lines": [
+      "%unit W = i",
+      "%order leftmost-longest #·i",
+      "%rule i ^k [\" \"]",
+      "%rule k \"a\" → {K}",
+      "%rule text W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a ",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "C4 without order",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^k [\" \"]",
+      "%rule k \"a\" → {K}",
+      "%rule text W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a ",
+        "result": "ambiguous",
+        "detail": "the unit family W has two best readings"
+      }
+    ]
+  },
+  {
+    "id": "C5",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule h [+K<_Elided>]",
+      "%rule pair h K | K h",
+      "%rule text $p:pair",
+      "%conditions $p.without-elision.parse(pair)",
+      "%ambiguity-resolution late #·_<_Elided>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "C6",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%diagnose broken",
+      "%rule broken \"b\"",
+      "%error \"bad unit\"",
+      "%rule text W<K>"
+    ],
+    "runs": [
+      {
+        "input": "b",
+        "result": "rejected",
+        "detail": "bad unit"
+      }
+    ]
+  },
+  {
+    "id": "C7",
+    "lines": [
+      "%unit Outer = two",
+      "%unit Inner = i",
+      "%rule i \"a\" → {K}",
+      "%rule two Inner<K> \"b\" → {Pair,value:\"ab\"}",
+      "%rule text Outer<Pair>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Pair"
+      }
+    ]
+  },
+  {
+    "id": "C9",
+    "lines": [
+      "%unit Outer = two",
+      "%unit Inner = i",
+      "%default",
+      "```",
+      "```jbogenbau",
+      "%order lazy",
+      "%rule i \"a\" → {K}",
+      "%rule two K \"b\" → {Pair,value:\"ab\"}",
+      "%rule text Outer<Pair>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Pair"
+      },
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "ambiguous terminal K",
+        "tags": [
+          [
+            "K"
+          ],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Caller names in late bags",
+    "lines": [
+      "%unit W = i",
+      "%rule text pick | p W<K>",
+      "%rule pick p ≻ q",
+      "%rule p \"a\"",
+      "%rule q \"a\"",
+      "%rule i \"b\" → {K,($.preceded-by(p))? side: 9}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok"
+      },
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "a",
+        "result": "ok"
+      }
+    ]
+  }
+]
