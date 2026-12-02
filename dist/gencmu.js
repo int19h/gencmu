@@ -15618,6 +15618,26 @@
   }
 
   /**
+   * Resume one ordinary waiting edge with the strict or query completion
+   * supplied by its caller. The original chart keeps its selected return.
+   * @internal
+   * @param {ParseContext} outer
+   * @param {Item} waiter
+   * @param {Item} child
+   * @param {number} end
+   */
+  function recognizeReturn50(outer, waiter, child, end) {
+    if (!child.complete || waiter.end !== child.origin || child.end > end) {
+      throw new Error("a substituted completion must start at its waiting call and end within its replay");
+    }
+    const context = Object.assign(Object.create(Object.getPrototypeOf(outer)), outer, {
+      nested: new Map(), qualified: new Map(), inProgress: new Set(outer.inProgress), trace: null,
+    });
+    const entry = {frame: waiter.production.lexicalFrame, transfer: {waiter, child}};
+    return drive(startRun(context, waiter.production.lhs, waiter.origin, end, null, null, entry));
+  }
+
+  /**
    * Evaluates something outside any recognition, such as a tag term of an
    * emission (engine §11). A nested parse it needs runs first, and the
    * evaluation goes on from where it halted.
@@ -15931,7 +15951,7 @@
    * @param {number} end
    * @param {Pending | null} query the nested parse it answers, if any
    * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
-   * @param {{frame: any} | null} [trial] the entry of a demanded diagnostic target
+   * @param {{frame: any, transfer?: {waiter:Item, child:Item}} | null} [trial] the entry of a demanded diagnostic target
    * @returns {Run}
    */
   function startRun(context, rule, start, end, query, continuation = null, trial = null) {
@@ -16027,6 +16047,7 @@
     let entries50 = null;
     /** @param {Item} item */
     const rootRequest = item => {
+      if (trial?.transfer) return item.production === trial.transfer.waiter.production && item.origin === start;
       if (item.production.lhs !== rule) return false;
       const key = completionKey(item.production);
       return item.origin === start && key === demandKey(rule, trial?.frame ?? null, !!query?.aligned) ||
@@ -16035,7 +16056,7 @@
     /** @param {Item} item @returns {Item[]} */
     const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? [];
     /** @type {Item[] | null} */
-    const failures = context.diagnose50 && !query && !continuation && !trial ? [] : null;
+    const failures = (trial?.transfer || context.diagnose50 && !query && !continuation && !trial) ? [] : null;
     const trackEntries = () => {
       return entries50 ??= run.entries50 = new EntryRun50(context, callers, rootRequest, () => end, closedRoot, waiter => {
         const set = setAt(waiter.end);
@@ -16614,7 +16635,13 @@
       for (const item of eligible) union.add(context.interner.get(item.tagId));
       suffixTags(suffix).set(set.position,union.result());
     } : null;
-    beginPredict(setAt(start), rule,false,trial?.frame ?? null,!!query?.aligned);
+    if (trial?.transfer) {
+      const {waiter, child} = trial.transfer;
+      position = child.end;
+      item = child;
+      list = [waiter];
+      step = WAITERS;
+    } else beginPredict(setAt(start), rule,false,trial?.frame ?? null,!!query?.aligned);
 
     /** @type {Run} */
     const run = {

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "A shorter child returns before an optional caller read",
+    "lines": ["%rule text lead debris [B]", "%rule lead Z", "%rule debris A B", "%rule good A"],
+    "tokens": ["Z", "A", "B"],
+    "owner": "text", "entry": 1, "end": 2, "returns": [2, 3], "failures": []
+  },
+  {
+    "id": "A shorter child returns before an optional mismatch",
+    "lines": ["%rule text lead debris [X]", "%rule lead Z", "%rule debris A B", "%rule good A"],
+    "tokens": ["Z", "A", "B"],
+    "owner": "text", "entry": 1, "end": 2, "returns": [2], "failures": []
+  },
+  {
+    "id": "A partial continuation enters the later slot",
+    "lines": ["%rule text debris [tail]", "%rule tail B later", "%rule later X", "%rule debris A B C", "%rule good A"],
+    "tokens": ["A", "B", "C"],
+    "owner": "text", "entry": 0, "end": 1, "returns": [1], "failures": [2]
+  },
+  {
+    "id": "The substituted call passes a suspended span condition",
+    "lines": ["%rule text $part:debris [B]", "%conditions $part.parse(A [B])", "%rule debris A B", "%rule good A"],
+    "tokens": ["A", "B"],
+    "owner": "text", "entry": 0, "end": 1, "returns": [1, 2], "failures": []
+  },
+  {
+    "id": "The shorter child fails the waiting caller's capture test",
+    "lines": ["%rule text $part:debris [B]", "%conditions $part.parse(A B)", "%rule debris A B", "%rule good A"],
+    "tokens": ["A", "B"],
+    "owner": "text", "entry": 0, "end": 1, "returns": [], "failures": []
+  }
+]
