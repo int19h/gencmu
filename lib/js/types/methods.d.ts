@@ -34,6 +34,16 @@ export declare const STAGED_STRING50 = "\uE000";
  * @type {WeakMap<object, [number, number]>}
  */
 export declare const WRITTEN_AT50: WeakMap<object, [number, number]>;
+export type TemplateFlow50 = {
+    from: string;
+    to: string;
+    document: string;
+    at: [number, number];
+    argument: string | null;
+};
+/** @typedef {{from:string, to:string, document:string, at:[number, number], argument:string|null}} TemplateFlow50 */
+/** @type {WeakMap<object, TemplateFlow50[]>} */
+export declare const TEMPLATE_FLOW50: WeakMap<object, TemplateFlow50[]>;
 /**
  * Notes the written place of a lowered record, unless the record has one.
  * @template T

@@ -606,6 +606,10 @@ declare class EntryRun50 {
     marked: WeakSet<any>;
     /** @type {Map<Item, Set<GencmuError>>} */
     seeds: Map<Item, Set<GencmuError>>;
+    /** @type {Set<Item>} */
+    growth: Set<Item>;
+    /** @type {Set<Item>} The order in which the run reaches each request. */
+    requests: Set<Item>;
     /** @type {WeakSet<Item>} A query fails at its dot, between symbols. */
     querySteps: WeakSet<Item>;
     settled: boolean;
@@ -621,6 +625,8 @@ declare class EntryRun50 {
     constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
     /** @param {Item} item @param {GencmuError} error */
     request(item: Item, error: GencmuError): void;
+    /** @param {Item} item */
+    requestGrowth(item: Item): void;
     /** @param {Item} waiter @param {Item} child */
     delivery(waiter: Item, child: Item): void;
     /** @param {Item} item @param {Item | null} previous @param {Item | null} child @param {boolean} marked */
@@ -628,12 +634,12 @@ declare class EntryRun50 {
     charge(): void;
     /** @param {Item} start @returns {Set<Item>} */
     extensions(start: Item): Set<Item>;
-    /** @param {Item} start @returns {Set<Item> | string} */
-    firstReads(start: Item): Set<Item> | string;
+    /** @param {Item[]} starts @returns {Set<Item> | string} */
+    firstReads(starts: Item[]): Set<Item> | string;
     /** @param {boolean} exhausted */
     settle(exhausted: boolean): void;
-    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @returns {boolean | string} */
-    prove(seed: Item, exhausted: boolean, edges?: Map<Item, Item>): boolean | string;
+    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @param {boolean} [stuckEntry] @returns {boolean | string} */
+    prove(seed: Item, exhausted: boolean, edges?: Map<Item, Item>, stuckEntry?: boolean): boolean | string;
 }
 /**
  * @param {TermValue} value

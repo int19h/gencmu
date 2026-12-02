@@ -642,6 +642,14 @@ export type GrammarSymbol = {
     test?: SymbolTest;
     literal?: string;
     /**
+     * written parameter transfers along this call
+     */
+    flow50?: import("./methods.js").TemplateFlow50[];
+    /**
+     * a call outside the preparation limit
+     */
+    pendingCall50?: import("./errors.js").GencmuError;
+    /**
      * a failed operand of this terminal
      */
     scanFailure50?: import("./errors.js").GencmuError;
@@ -1411,6 +1419,8 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {SymbolTest} [test] the test on the symbol's own span; not part
  *   of the terminal's identity (engine §4)
  * @property {string} [literal]
+ * @property {import("./methods.js").TemplateFlow50[]} [flow50] written parameter transfers along this call
+ * @property {import("./errors.js").GencmuError} [pendingCall50] a call outside the preparation limit
  * @property {import("./errors.js").GencmuError} [scanFailure50] a failed operand of this terminal
  * @property {true} [wildcard]
  * @property {CharacterClass} [characters] the endpoints of a range. Its name

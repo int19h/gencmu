@@ -102,8 +102,8 @@ export declare class Bridge {
     itemScope: Set<string>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
-    /** @type {Map<string, any[] | null>} the entries that a splat of each constant version gives (flatEntries) */
-    flatBags: Map<string, any[] | null>;
+    /** @type {Map<string, any[] | typeof SPLAT_LIMIT50 | null>} the entries that a splat of each constant version gives (flatEntries) */
+    flatBags: Map<string, any[] | typeof SPLAT_LIMIT50 | null>;
     /** @type {Set<string>} the constant versions whose own lowering runs (constantSplat) */
     activeSplats: Set<string>;
     /** The lowerings of constant splats since the outermost one began (constantSplat). */
@@ -612,6 +612,8 @@ export declare class Bridge {
             index: number;
         };
     }, at: any, failed: (error: GencmuError) => any, lower: () => any): any;
+    /** @param {any} at */
+    splatLimit(at: any): GencmuError;
     /**
      * The lowered form of a part of a bag entry or of a branch of a
      * conditional splat. A part runs only where its guard holds or its test
@@ -1030,7 +1032,7 @@ export declare class Bridge {
      * answer of each version is kept, so a bag that splats one constant twice
      * reads it once.
      * @param {{value: any, site: {name: string, index: number}}} version
-     * @returns {any[] | null}
+     * @returns {any[] | typeof SPLAT_LIMIT50 | null}
      */
     flatEntries(version: {
         value: any;
@@ -1038,7 +1040,7 @@ export declare class Bridge {
             name: string;
             index: number;
         };
-    }): any[] | null;
+    }): any[] | typeof SPLAT_LIMIT50 | null;
     /**
      * The kind of a receiver of a read (observations.js).
      * @param {any} receiver
@@ -1527,3 +1529,5 @@ export declare function formOf(node: any, constants: Map<string, {
     name: string;
     index: number;
 } | null): "string" | "strings" | "keys" | "pattern" | "other";
+declare const SPLAT_LIMIT50: unique symbol;
+export {};
