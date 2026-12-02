@@ -30627,11 +30627,105 @@
   /** @param {VersionSite} site */
   const versionKey = site => `${site.name}@${site.index}`;
 
+  // ---- format50/naturals.js
+  // The natural numbers of format 50, exact at any size (docs/engine.md,
+  // "Number bounds"). A natural is a number up to Number.MAX_SAFE_INTEGER
+  // and a bigint above it. So two equal naturals have one form, and === and
+  // a Set compare them by value. Only a store bounds a natural, at 255.
+
+  /** @typedef {number | bigint} Natural */
+
+  const SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+
+  /**
+   * The canonical form of a natural.
+   * @param {bigint} value
+   * @returns {Natural}
+   */
+  function canonical(value) {
+    return value <= SAFE ? Number(value) : value;
+  }
+
+  /**
+   * The natural of a decimal literal.
+   * @param {string} text
+   * @returns {Natural}
+   */
+  function naturalOf(text) {
+    return canonical(BigInt(text));
+  }
+
+  /**
+   * Whether a value is a natural.
+   * @param {unknown} value
+   * @returns {value is Natural}
+   */
+  function isNatural(value) {
+    return typeof value === "bigint" || typeof value === "number" && Number.isInteger(value) && value >= 0;
+  }
+
+  /**
+   * Whether a value is a number of the evaluator, of either form.
+   * @param {unknown} value
+   * @returns {value is Natural}
+   */
+  function isNumber(value) {
+    return typeof value === "number" || typeof value === "bigint";
+  }
+
+  /**
+   * The exact sum of two naturals. A sum of two small naturals stays a
+   * number while it is exact.
+   * @param {Natural} left
+   * @param {Natural} right
+   * @returns {Natural}
+   */
+  function addNaturals(left, right) {
+    if (typeof left === "number" && typeof right === "number") {
+      const sum = left + right;
+      if (Number.isSafeInteger(sum)) return sum;
+    }
+    return canonical(BigInt(left) + BigInt(right));
+  }
+
+  /**
+   * The smaller of two naturals.
+   * @param {Natural} left
+   * @param {Natural} right
+   * @returns {Natural}
+   */
+  function minNatural(left, right) {
+    return left <= right ? left : right;
+  }
+
+  /**
+   * The order of two naturals, for a sort.
+   * @param {Natural} left
+   * @param {Natural} right
+   * @returns {number}
+   */
+  function compareNaturals(left, right) {
+    return left < right ? -1 : left > right ? 1 : 0;
+  }
+
+  /**
+   * The JSON text of a value that can hold naturals: a string, a number or a
+   * list of such values. A bigint becomes an object that holds its decimal
+   * digits. Such a value holds no other object, so the texts of two values
+   * are equal exactly where the values are.
+   * @param {unknown} value
+   * @returns {string}
+   */
+  function naturalJSON(value) {
+    return JSON.stringify(value, (_, item) => typeof item === "bigint" ? { bigint: item.toString() } : item);
+  }
+
   // ---- format50/evaluate.js
   // Evaluates format 50 expressions on a chosen tree (engine §10). The
   // recognizer evaluates the conditions that recognition needs. This module
   // evaluates what runs after the choice: bag terms, the defaults function,
   // emission terms and messages.
+
 
 
 
@@ -30652,7 +30746,7 @@
   function sameArgument(left, right) {
     if (left === right) return true;
     const plain = (/** @type {any} */ value) => value === null || typeof value !== "object" || Array.isArray(value) && value.every(plain);
-    return plain(left) && plain(right) && JSON.stringify(left) === JSON.stringify(right);
+    return plain(left) && plain(right) && naturalJSON(left) === naturalJSON(right);
   }
 
   class Fn {
@@ -30986,7 +31080,8 @@
       // The gates of an entry that the bridge tests as a closed part.
       if (node.gates50) return node.gates50.every((/** @type {any} */ gate) => this.stage.features.has(gate.feature) !== gate.negated);
       if (node.inputs) return this.inputs();
-      if (node.integer !== undefined) return Number(node.integer);
+      // A natural is exact at any size (naturals.js).
+      if (node.integer !== undefined) return naturalOf(node.integer);
       if (node.capture !== undefined) return this.capture(node, scope, truthPosition);
       if (node.const !== undefined) return this.constantReference(node.const, node, scope);
       if (node.apply !== undefined) {
@@ -31300,7 +31395,7 @@
         case "∉": return !right.some((/** @type {any} */ item) => equal(left, item));
         case "⊆": return left.keys().every((/** @type {any} */ key) => right.has(key));
         case "⊈": return !left.keys().every((/** @type {any} */ key) => right.has(key));
-        case "+": return left + right;
+        case "+": return addNaturals(left, right);
         default: throw lateRefusal(`the comparison ${node.op} cannot run after the choice of a parse`, node.at, scope?.document);
       }
     }
@@ -31482,7 +31577,7 @@
           return result;
         }
       }
-      if (typeof receiver === "number" && name === "at-most") return Math.min(receiver, Number(args[0].integer));
+      if (isNumber(receiver) && name === "at-most") return minNatural(receiver, naturalOf(args[0].integer));
       // A receiver of the wrong type has the diagnostic of the written check
       // (docs/engine.md, "Operators and truth").
       return this.fail("a method has the wrong receiver or arguments", node, scope);
@@ -31795,6 +31890,8 @@
    */
   function storeFault(value) {
     if (typeof value === "string" || value instanceof Bag) return null;
+    // A store bounds a natural at 255 (docs/engine.md, "Number bounds").
+    if (typeof value === "bigint") return "number";
     if (typeof value === "number") return Number.isInteger(value) && value >= 0 ? (value <= 255 ? null : "number") : "type";
     if (!Array.isArray(value)) return "type";
     for (const item of value) {
@@ -31942,7 +32039,7 @@
       if (!isComparable(type) || !isComparable(element) || unify(type, element) === undefined) return `${op} requires compatible operands`;
     }
     if ((op === "⊆" || op === "⊈") && (typeOf(left) !== "keys" || typeOf(right) !== "keys")) return `${op} requires key sets`;
-    if (["<", "≤", ">", "≥", "+"].includes(op) && (typeof left !== "number" || typeof right !== "number")) return `${op} requires number operands`;
+    if (["<", "≤", ">", "≥", "+"].includes(op) && (!isNumber(left) || !isNumber(right))) return `${op} requires number operands`;
     return undefined;
   }
 
@@ -31971,7 +32068,7 @@
    */
   function runtimeKind(value) {
     if (typeof value === "string") return "string";
-    if (typeof value === "number") return "number";
+    if (isNumber(value)) return "number";
     if (typeof value === "boolean") return "truth";
     if (value instanceof Fn) return "function";
     if (value instanceof Span) return "span";
@@ -31985,7 +32082,7 @@
   /** @param {any} value */
   function describe(value) {
     if (typeof value === "string") return "a string";
-    if (typeof value === "number") return "a number";
+    if (isNumber(value)) return "a number";
     if (typeof value === "boolean") return "a truth value";
     if (value instanceof Fn) return "a function";
     if (value instanceof Span) return "a span";
@@ -32254,6 +32351,7 @@
   // reads. Recognition sees the visible keys of a bag as tags, the certified
   // rule values as strings, and the conditions as format 49 conditions. Bags,
   // emission and results stay in the format 50 modules.
+
 
 
 
@@ -33731,7 +33829,7 @@
      */
     valueTest(node, value, guard) {
       const literal = literalValue(node);
-      if (literal !== undefined) return JSON.stringify(literal) === JSON.stringify(value);
+      if (literal !== undefined) return naturalJSON(literal) === naturalJSON(value);
       if (node.property !== undefined && node.receiver?.capture !== undefined) {
         if (node.property === "value" || node.property === "image") {
           if (typeof value !== "string") return false;
@@ -33750,7 +33848,7 @@
         return sides.length === 0 ? false : sides.length === 1 ? sides[0] : { any: sides };
       }
       const sum = node.op === "+" ? [node.left, node.right] : null;
-      const cap = node.method === "at-most" ? Number(node.args[0].integer) : null;
+      const cap = node.method === "at-most" ? naturalOf(node.args[0].integer) : null;
       if (sum || cap !== null) {
         const operands = sum ?? [node.receiver];
         const domains = operands.map(operand => valuesOf(operand, this.hidden.domains));
@@ -33763,7 +33861,7 @@
          */
         const combine = (index, chosen) => {
           if (index === operands.length) {
-            const total = sum ? chosen[0] + chosen[1] : Math.min(chosen[0], /** @type {number} */ (cap));
+            const total = sum ? addNaturals(chosen[0], chosen[1]) : minNatural(chosen[0], /** @type {any} */ (cap));
             if (total === value) options.push(chosen);
             return;
           }
@@ -34826,7 +34924,7 @@
       // Reading the fact of one value raises an unread payload of the key.
       const probe = has("");
       const unread = { any: [probe, { not: probe }] };
-      const bad = domain ? domain.filter(value => typeof value === "string" || typeof value === "number").map(has) : null;
+      const bad = domain ? domain.filter(value => typeof value === "string" || isNumber(value)).map(has) : null;
       const badTest = bad === null ? valued : bad.length === 0 ? NEVER : bad.length === 1 ? bad[0] : { any: bad };
       const fails = this.failing(new GencmuError("grammar", "this operand does not have a truth value",
         { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
@@ -35375,9 +35473,9 @@
         // The operands of an equality have one type (docs/engine.md, "Operators and truth"):
         // an absent or bare key reads as a truth, and a payload of another
         // type than the other operand fails at the comparison.
-        const kind = other === undefined ? "string" : typeof other;
+        const kind = other === undefined ? "string" : scalarKind(other);
         const wrong = [{ not: valued }, ...(this.hidden.domains.get(side.property) ?? [])
-          .filter(value => typeof value !== kind).map(value => tagTest(side, value))];
+          .filter(value => scalarKind(value) !== kind).map(value => tagTest(side, value))];
         // A root of a forest reads through the union of the tags of its roots,
         // whose predicate holds one membership atom per root.
         if (onRoot(side)) return node.op === "=" ? test : { all: [valued, { not: test }] };
@@ -35416,8 +35514,8 @@
       if (left && right) {
         // An order checks each side alone. An equality checks the pair of
         // payloads that the two reads give on one parse.
-        typed(left, value => !ordered || typeof value === "number");
-        typed(right, value => !ordered || typeof value === "number");
+        typed(left, value => !ordered || isNumber(value));
+        typed(right, value => !ordered || isNumber(value));
         if (!ordered) {
           for (const a of domain(left)) for (const b of domain(right)) {
             if (!samePayloadType(a, b)) wrong.push({ all: [tagTest(left, a), tagTest(right, b)] });
@@ -35428,9 +35526,9 @@
         const side = left ?? right;
         const other = literalPayload(left ? node.right : node.left);
         if (other === undefined) return this.fail("compare a payload with this expression", node.at);
-        if (ordered && typeof other !== "number") return this.fail(`compare with ${node.op} and an operand that is not a number`, node.at);
-        typed(side, value => typeof value === typeof other);
-        tests = domain(side).filter(value => typeof value === typeof other && (left ? holds(value, other) : holds(other, value))).map(value => tagTest(side, value));
+        if (ordered && !isNumber(other)) return this.fail(`compare with ${node.op} and an operand that is not a number`, node.at);
+        typed(side, value => scalarKind(value) === scalarKind(other));
+        tests = domain(side).filter(value => scalarKind(value) === scalarKind(other) && (left ? holds(value, other) : holds(other, value))).map(value => tagTest(side, value));
       }
       const answer = tests.length === 0 ? NEVER : tests.length === 1 ? tests[0] : { any: tests };
       if (onRoot(left) || onRoot(right)) return answer;
@@ -35746,7 +35844,7 @@
    * @param {any} [value]
    */
   function payloadTag(key, value) {
-    return payloadFact(hex(key), value === undefined ? undefined : hex(JSON.stringify(value)));
+    return payloadFact(hex(key), value === undefined ? undefined : hex(naturalJSON(value)));
   }
 
   /**
@@ -35765,7 +35863,7 @@
   /** @param {any} node */
   function literalPayload(node) {
     if (node?.string !== undefined) return node.string;
-    if (node?.integer !== undefined) return Number(node.integer);
+    if (node?.integer !== undefined) return naturalOf(node.integer);
     return undefined;
   }
 
@@ -35802,7 +35900,17 @@
       const items = [...new Set(value.map(payloadType))];
       return items.length === 0 ? "list" : items.length === 1 ? `list of ${items[0]}` : "mixed list";
     }
-    return value !== null && typeof value === "object" ? "bag" : typeof value;
+    return value !== null && typeof value === "object" ? "bag" : scalarKind(value);
+  }
+
+  /**
+   * The kind of a scalar payload, where a natural of either form is a number
+   * (naturals.js).
+   * @param {any} value
+   * @returns {string}
+   */
+  function scalarKind(value) {
+    return isNumber(value) ? "number" : typeof value;
   }
 
   /**
@@ -35822,7 +35930,7 @@
    * @param {any} right
    */
   function samePayload(left, right) {
-    return left === right || JSON.stringify(left) === JSON.stringify(right);
+    return left === right || naturalJSON(left) === naturalJSON(right);
   }
 
   /** The most calls that the bridge inlines inside one another. */
@@ -36003,7 +36111,7 @@
           }
           const domain = /** @type {any[]} */ (domains.get(key));
           // A list value compares by its JSON text.
-          for (const value of values) if (!domain.some(known => JSON.stringify(known) === JSON.stringify(value))) {
+          for (const value of values) if (!domain.some(known => naturalJSON(known) === naturalJSON(value))) {
             domain.push(value);
             changed = true;
           }
@@ -36014,7 +36122,7 @@
         }
       }
     }
-    for (const domain of domains.values()) domain.sort((a, b) => typeof a === typeof b ? (a < b ? -1 : a > b ? 1 : 0) : typeof a === "number" ? -1 : 1);
+    for (const domain of domains.values()) domain.sort((a, b) => scalarKind(a) === scalarKind(b) ? (isNumber(a) ? compareNaturals(a, b) : a < b ? -1 : a > b ? 1 : 0) : isNumber(a) ? -1 : 1);
     return { demanded, valued, domains, roots, instances };
   }
 
@@ -36231,12 +36339,12 @@
       /** @type {any} */
       const [left, right] = [valuesOf(node.left, domains, unknown), valuesOf(node.right, domains, unknown)];
       if (left === null || right === null) return null;
-      return [...new Set(left.flatMap((/** @type {any} */ a) => right.map((/** @type {any} */ b) => a + b)))];
+      return [...new Set(left.flatMap((/** @type {any} */ a) => right.map((/** @type {any} */ b) => addNaturals(a, b))))];
     }
     if (node.method === "at-most") {
       /** @type {any} */
       const values = valuesOf(node.receiver, domains, unknown);
-      return values === null ? null : [...new Set(values.map((/** @type {any} */ value) => Math.min(value, Number(node.args[0].integer))))];
+      return values === null ? null : [...new Set(values.map((/** @type {any} */ value) => minNatural(value, naturalOf(node.args[0].integer))))];
     }
     return null;
   }
@@ -36408,7 +36516,7 @@
       throw error;
     }
     if (typeof value === "string") return { string: value };
-    if (typeof value === "number") return { integer: String(value) };
+    if (isNumber(value)) return { integer: String(value) };
     if (value instanceof Bag && value.keys().every(key => !value.hasValue(key))) {
       const tags = value.keys().map(tag => ({ tag }));
       return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
