@@ -1593,6 +1593,8 @@ A true parent test implies a true strict-ancestor test of the same endpoint when
 
 The chart shares states when all their context answers agree. It retains the proof edges that support each state. A reader at a walk root uses the context with no ancestors. An inherited fault propagates through a step as it does through an intersection. The reader reports a fault only when it reaches that test on a supporting proof.
 
+Selected readers bind patterns against the stage's templates and erased rules. Stage-wide splice checks include definite names from bag terms, recipes, messages, and functions. A closed conditional contributes names from its selected branch. Test failures wait for the reader that reaches the selected pattern.
+
 Each node subtraction tests its mask in the source context. A matching node gives an absent view. Each other result joins its surviving children under the original node. The next operation starts with the projected structure and its own contexts. Exact view equality demands typed identities of the surviving trees.
 
 A rule pattern demands visible key presence or the certified rule value. An omitted leaf exposes its terminal key and resolved default, with empty image. The pattern atom `_` matches any written or omitted leaf.
@@ -3368,7 +3370,7 @@ For a layer that adds a class, see the [pipeline procedure](pipelines.md#procedu
 
 ### Operators and truth
 
-Here K denotes a key set, B a bag, N a number, P a pattern and T an element type. No operator implicitly maps a list or converts a node to a string. Reject an unknown method, a wrong receiver or a wrong argument count at load.
+Here K denotes a key set, B a bag, N a number, P a pattern and T an element type. No operator implicitly maps a list or converts a node to a string. The loader rejects an unknown method or a wrong written argument count. The reached method checks the type of its receiver.
 
 | Form | Signature and result |
 |---|---|
@@ -3379,12 +3381,12 @@ Here K denotes a key set, B a bag, N a number, P a pattern and T an element type
 | Function, application | One parameter and a body with a nonfunction result produce a unary function. Apply the named constant to one argument of its parameter type. |
 | Method, map, flatten | Dispatch by receiver. Mapping a function from T to U over `[T]` gives `[U]`. Postfix `↓` maps `[[T]]` to `[T]` by concatenating one level. |
 | `++`, `+` | Two strings give their concatenation. Two numbers give their exact sum. |
-| `∪ ∩ ∖` | Two key sets give a key set. Two patterns give a pattern on the same candidate. List difference follows [Lists, functions and numbers](notation.md#lists-functions-and-numbers). |
+| `∪ ∩ ∖` | Two key sets give a key set. Two patterns give a pattern on the same candidate. A structural node and a pattern give a view with `∖`. List difference follows [Lists, functions and numbers](notation.md#lists-functions-and-numbers). |
 | `= ≠` | Truth for like strings, numbers, truths or key sets. Compare key sets by their members. |
 | `< ≤ > ≥` | Two numbers give truth. |
 | `∈ ∉` | One comparable element and a list of such elements give truth. List element comparison follows [Lists, functions and numbers](notation.md#lists-functions-and-numbers). |
 | `⊆ ⊈` | Two key sets give truth. Inclusion tests every key of the left operand. |
-| `≅ ≇` | The left operand is a bare capture or the current function item, bound to one node. Compare it with a pattern or another bound node. Both operators return truth. |
+| `≅ ≇` | The left operand is one captured node, the current bound node, or a view. Compare it with a pattern, a bound node, or a view. The operators return truth. |
 | `¬ ∧ ∨ ⟹` | Convert each reached operand to truth. The result is truth. Evaluate left to right and short-circuit inside one predicate. |
 
 A node's bag and span are separate observations. Truth conversion applies in a condition, guard, conditional test, Boolean operand or predicate result.

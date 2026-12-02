@@ -20460,5 +20460,331 @@
         }
       }
     ]
+  },
+  {
+    "id": "structural-reader-binding",
+    "description": "A selected mask uses the stage's pattern bindings.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Removing nodes from a tree"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {seen}",
+        "%rule text $x:r",
+        "%emit (($x ∖ #·ff(\"a\")) ≅ #·r⁅⁆)? $x{value: image: \"a\", seen:\"yes\"}",
+        "%rule r ff(\"a\")",
+        "%rule ff(@T) @T"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/seen",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {seen}",
+        "%rule text $x:r",
+        "%emit (($x ∖ #·e⁅ \"a\" ⁆).present)? $x{value: image: \"a\", seen:\"yes\"}",
+        "%rule r e",
+        "%rule e \"a\"",
+        "%erased"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "An erased rule atom only permits a sibling gap.",
+        "at": {
+          "line": 5,
+          "column": 16
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:r",
+          "%emit (($x ∖ #·ff) ≅ #·r⁅⁆)? $x{value: image: \"a\", seen:\"yes\"}",
+          "%rule r ff(\"a\")",
+          "%rule ff(@T) @T"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:r",
+          "%emit (($x ∖ #·\"z\") ≅ #·r⁅ ·ff(\"a\") ⁆)? $x{value: image: \"a\", seen:\"yes\"}",
+          "%rule r ff(\"a\")",
+          "%rule ff(@T) @T"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:r",
+          "%emit (($x ∖ #(r↘a)).present)? $x{value: image: \"a\", seen:\"yes\"}",
+          "%rule r *a",
+          "%rule a \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A pattern names the rule of the splice.",
+          "at": {
+            "line": 6,
+            "column": 9
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:r",
+          "%emit (($x ∖ ($x.present ? #·\"z\" | #·e⁅ \"a\" ⁆)).present)? $x{value: image: \"a\", seen:\"yes\"}",
+          "%rule r e",
+          "%rule e \"a\"",
+          "%erased"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "structural-reader-operands",
+    "description": "A reader keeps the original span and the origin of each operand.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Removing nodes from a tree"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $x:(\"a\" \"b\")",
+        "%conditions ($x ∖ #·\"b\") ≅ #⁅ \"a\" ⁆"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $x:*r $y:s",
+        "%conditions $x ≇ ($y ∖ #·s)",
+        "%rule r \"a\"",
+        "%rule s \"a\""
+      ],
+      "input": "aa",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "recognition",
+        "cause": "A splice binding cannot take part in node equality.",
+        "at": {
+          "line": 4,
+          "column": 16
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:(\"a\" \"b\") $y:\"c\"",
+          "%emit (($x ∖ #·\"b\") ≅ #⁅ \"a\" ⁆)? $y{value: image: \"a\", seen:\"yes\"}"
+        ],
+        "input": "abc",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:r",
+          "%emit (($x ∖ #·\"a\").span.parse(r))? $x{value: image: \"a\", seen:\"yes\"}",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {seen}",
+          "%rule text $x:r",
+          "%emit ($x.span.parse(r))? $x{value: image: \"a\", seen:\"yes\"}",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/seen",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:r",
+          "%conditions \"y\" = \"y\" ∨ (($x ∖ #·r) ≅ ($x ∖ #·r))",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:r",
+          "%conditions \"y\" = \"y\" ∨ $x ≅ $x",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:r",
+          "%conditions ($x ∖ \"q\".split(\"\")).present",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The split delimiter is empty.",
+          "at": {
+            "line": 4,
+            "column": 22
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:r",
+          "%conditions ($x ∖ #·r).source-text = \"a\"",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The selector needs a present view.",
+          "at": {
+            "line": 4,
+            "column": 23
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:r",
+          "%conditions ($x ∖ #·r)'value = \"a\"",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The property needs a present view.",
+          "at": {
+            "line": 4,
+            "column": 23
+          }
+        }
+      }
+    ]
   }
 ]

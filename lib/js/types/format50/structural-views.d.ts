@@ -17,8 +17,6 @@ export declare class StructuralView {
     constructor(occurrence: any, masks: any[], present: boolean);
 }
 /**
- * Build the same summaries used in the chart on one chosen proof. A rank
- * slot contributes one seal. A helper contributes only its child sequence.
  * @param {any} data @param {any} occurrence @param {any[]} masks
  * @param {any} [test] @param {boolean} [exact]
  */

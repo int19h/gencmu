@@ -57,11 +57,12 @@ export type ContextualPatternState = {
     projections: ProjectionRow[][];
     sequence?: number;
     identity?: number;
+    trace?: number;
 };
 export type AncestorContext = (column: number) => number;
 /** @typedef {{own:number, first:number, last:number, any:number, relation?:bigint[]}} PatternColumn */
 /** @typedef {{state:number, fault:number, present:boolean}} ProjectionRow */
-/** @typedef {{count:number, columns:PatternColumn[][], projections:ProjectionRow[][], sequence?:number, identity?:number}} ContextualPatternState */
+/** @typedef {{count:number, columns:PatternColumn[][], projections:ProjectionRow[][], sequence?:number, identity?:number, trace?:number}} ContextualPatternState */
 /** @typedef {(column:number) => number} AncestorContext */
 export declare class PatternMachine {
     /** @type {any[]} */ predicates: any[];
@@ -76,6 +77,11 @@ export declare class PatternMachine {
         width: number;
     }[];
     /** @internal @type {import("./tree-identities.js").TreeIdentities | null} */ trees: import("./tree-identities.js").TreeIdentities | null;
+    /** @internal @type {{node:(source:number,children:number)=>number,concat:(left:number,right:number)=>number}|null} */
+    trace: {
+        node: (source: number, children: number) => number;
+        concat: (left: number, right: number) => number;
+    } | null;
     /** @type {Map<string,number>} */ faultIds: Map<string, number>;
     /** @type {Error[]} */ faults: Error[];
     /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue, number> | undefined;
@@ -106,8 +112,9 @@ export declare class PatternMachine {
     /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
     nodeState(bits: bigint, empty: boolean, poison?: bigint, error?: Error): number;
     /** @param {string|null} name @param {number} children @param {any} [leaf] @param {Set<string>} [tags] @param {any} [value]
-     * @param {number|true} [typed] a leaf identity, or true for a named or anonymous root @returns {number} */
-    node(name: string | null, children: number, leaf?: any, tags?: Set<string>, value?: any, typed?: number | true): number;
+     * @param {number|true} [typed] a leaf identity, or true for a named or anonymous root
+     * @param {number} [source] the selected source node @returns {number} */
+    node(name: string | null, children: number, leaf?: any, tags?: Set<string>, value?: any, typed?: number | true, source?: number): number;
     /**
      * The name of an unread value in the keys of the states.
      * @param {UnreadValue} value

@@ -33,12 +33,14 @@ export declare class Span {
     stage: StageData;
     start: number;
     end: number;
+    viewSource: Occurrence | undefined;
     /**
      * @param {StageData} stage
      * @param {number} start
      * @param {number} end
+     * @param {Occurrence} [viewSource] the occurrence of a subtracted view
      */
-    constructor(stage: StageData, start: number, end: number);
+    constructor(stage: StageData, start: number, end: number, viewSource?: Occurrence);
 }
 export type StageData = {
     /**
@@ -69,6 +71,11 @@ export type StageData = {
      * reads structural summaries of a chosen proof
      */
     readStructure?: (occurrence: any, masks: any[], test?: any, exact?: boolean) => any;
+    bindPattern?: (pattern: any, document: string, at: [number, number]) => {
+        pattern: any;
+        check: (resolved: any) => void;
+        range?: (nodes: any, values: any, at: any) => void;
+    };
     unicode?: any;
     /**
      * the name of the stage, which a report of the oracle names
@@ -85,6 +92,7 @@ export type StageData = {
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
  * @property {(occurrence:any,masks:any[],test?:any,exact?:boolean)=>any} [readStructure] reads structural summaries of a chosen proof
+ * @property {(pattern:any,document:string,at:[number,number])=>{pattern:any,check:(resolved:any)=>void,range?:(nodes:any,values:any,at:any)=>void}} [bindPattern]
  * @property {any} [unicode]
  * @property {string} [stageName] the name of the stage, which a report of the oracle names
  */
@@ -131,6 +139,8 @@ export declare class Evaluator {
     message: boolean;
     /** Whether the evaluator decides the features of its stage, which reads no gate and observes only the input (docs/engine.md, "Load and specialization"). */
     deciding: boolean;
+    /** @type {Occurrence | undefined} */
+    workingNode: Occurrence | undefined;
     /** @param {StageData} stage */
     constructor(stage: StageData);
     /**

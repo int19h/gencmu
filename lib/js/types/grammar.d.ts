@@ -149,6 +149,7 @@ export declare class Grammar {
     }[];
     trialInstance50: any;
     erasureChecks: any;
+    bindPattern50: any;
     templates: any;
     instances: any;
     /** @type {WeakMap<DomEntry,string[]>} */
@@ -316,8 +317,9 @@ export declare class Grammar {
      * @param {any} pattern
      * @param {string} path
      * @param {[number, number]} item
+     * @param {any[]} [checks]
      */
-    erasure50(pattern: any, path: string, item: [number, number]): void;
+    erasure50(pattern: any, path: string, item: [number, number], checks?: any[]): void;
     /**
      * A term of format 50 that raises a failure where an operation reads it.
      * Lowering gives the failure its name (Lowering, guardFailures50).
