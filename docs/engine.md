@@ -3483,6 +3483,10 @@ A failure's `errors` and `warnings` members use the envelope rules of `docs/outp
 
 A tie collection starts with pending stage-level diagnostics once, then the first reading's counted diagnostics, then new diagnostics from the second. A carried identity already included does not repeat. Own-stage identities are reading-local, so compare their complete output objects, including `rejection`, by multiplicity. A second-reading occurrence is new only beyond the multiplicity already collected for its complete object. Apply this rule separately to errors and warnings. Diagnostics from unshown readings contribute nothing.
 
+#### Selected openings for damage roles
+
+A damage role identifies a bearer call, its strict target and its exit. The JavaScript adapter binds a role to a call position on the selected derivation. Each opening keeps the waiting prefix and the item that returned from that call. The enclosing calls keep their own pairs, including calls through nullable helpers. An erased subtree contributes no opening. Disabling a warning or the ordinary sibling leaves the selected opening available.
+
 #### Competitor rejection evidence
 
 After message evaluation, an error whose occurrence is itself a ranked option can receive a `rejection` member. A descendant error inside an option, a plain alternative, or a spliced recovery receives none. The competitors are the other options and other alternatives of the enclosing written definition with entries at the error's start.
