@@ -1482,7 +1482,9 @@ Equal spans count separately, so nested occurrences count each. Each named chain
 
 Erasure resets its contribution to zero, and grammar steps see the erased root alone. An erased occurrence with an empty token span counts nothing, despite its seal. Names give no priority: two rules that one pattern matches pool their occurrences.
 
-A step's pattern is exact and local. Each node test carries the prefix `·`, so the single-child search never makes a wrapper above the named node count. The pattern holds node tests with their tag and value tests, joined by `∪`, `∩` and `∖`. A step can also name a pattern constant, as a condition does, as in `late $OMITTED` after `%const $OMITTED #·_<_Elided>`. It holds no child list, no path and no bare list, because the count of a node must depend on that node alone. The prefix belongs to one node test, so a union is written `#(·a ∪ ·b)`.
+A ranking pattern normally uses exact local node tests. The prefix `·` keeps a wrapper above the named node from counting through a single child. The pattern combines these tests with `∪`, `∩` and `∖`. It can name a pattern constant, as in `late $OMITTED` after `%const $OMITTED #·_<_Elided>`.
+
+A pattern with `↘` or `↘⋮` can also use explicit paths and child lists. Each candidate starts a new walk. Thus `fewest #(foo↘bar)` counts zero. With `fewest #(⋮ (foo↘bar))`, a candidate can match through its children.
 
 A step takes name, family, call and terminal atoms, each with its tests. So a step can match three kinds of node. A rule node matches by its name, as `#·simple-tense-modal`, and a test can narrow it, as in `#·passed-step<Resumption>`. The origin test `_Elided` identifies an omitted leaf (see "Elided terminators").
 

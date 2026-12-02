@@ -5269,10 +5269,14 @@
   // ---- pattern-shapes.js
   /** Source positions of pattern operands and tag requirements. */
   const patternLocations = new WeakMap();
+  /** @internal @type {WeakMap<object,string>} */
+  const patternDocuments = new WeakMap();
   /** @param {any} source @param {any} target */
   function copyPatternLocation(source,target) {
     const position=patternLocations.get(source);
     if(position) patternLocations.set(target,position);
+    const document=patternDocuments.get(source);
+    if(document) patternDocuments.set(target,document);
   }
 
   // Layered pattern constructors (docs/output.md, "Pattern values").
@@ -5544,6 +5548,7 @@
 
 
 
+
   /** @param {any} test @param {string} input @param {Set<string>} tags @returns {boolean} */
   function leafTest(test, input, tags) {
     if (test.test === "=") return input === test.value.string;
@@ -5610,6 +5615,7 @@
     if (Array.isArray(node)) return node;
     if (node.union || node.intersection || node.difference) return node.union ?? node.intersection ?? node.difference;
     if (node.path) return [node.pattern];
+    if (node.step) return [node.left, node.right];
     if (node.test) return node.expr ? [node.expr] : [];
     if (node.child) return [node.child];
     if (node.choice) return node.choice.flat();
@@ -5620,18 +5626,18 @@
    * Inspect substitution before copying values. The cache records the greatest
    * depth already visited for each shared node and flattening context.
    * @param {any} term
-   * @param {(name:string) => any} constant
+   * @param {(name:string, at:[number,number], endpoint?:boolean) => any} constant
    * @returns {{at?:[number,number]}|null}
    */
   function patternDepthProblem(term, constant) {
     const all = {any:true,children:[{siblings:true}]};
     const empty = {difference:[all,all]};
-    /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number]}[]} */
+    /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number],endpoint?:boolean}[]} */
     const pending = [{node:term, depth:1, parent:"", term:true, at:undefined}];
     /** @type {WeakMap<object,Map<string,number>>} */
     const seen = new WeakMap();
     while (pending.length) {
-      const entry = /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number]}} */ (pending.pop());
+      const entry = /** @type {NonNullable<ReturnType<typeof pending.pop>>} */ (pending.pop());
       const {node,depth,parent,at} = entry;
       if (Array.isArray(node)) {
         for (let i=node.length-1;i>=0;i--) pending.push({...entry,node:node[i]});
@@ -5639,8 +5645,8 @@
       }
       const name = entry.term ? node.const : node.constant;
       if (name) {
-        const value = constant(name);
-        if ("pattern" in value) pending.push({...entry,node:value.pattern,term:false,at:at ?? node.at});
+        const value = constant(name,node.at,entry.endpoint);
+        if ("pattern" in value) pending.push({...entry,node:value.pattern,term:false,at:at ?? node.at,endpoint:false});
         else if (entry.term && "set" in value && value.set.size === 0) pending.push({...entry,node:empty,term:false,at:at ?? node.at});
         else if (depth > 256) return {at};
         continue;
@@ -5665,7 +5671,7 @@
         pending.push({...entry,node:node[operation],depth:depth+(flat?0:1),parent:operation});
       } else if (!entry.term) {
         const children = node.path ? [node.pattern] : patternParts(node);
-        pending.push({...entry,node:children,depth:depth+1,parent:""});
+        pending.push({...entry,node:children,depth:depth+1,parent:"",endpoint:!!node.step});
       }
     }
     return null;
@@ -5673,7 +5679,7 @@
 
   /**
    * @param {any} root
-   * @param {(name:string, at:[number,number]) => any} constant
+   * @param {(name:string, at:[number,number], endpoint?:boolean) => any} constant
    * @param {(term:any, test:any) => any} value
    * @param {import("./unicode.js").UnicodeTable} unicode
    * @returns {any}
@@ -5681,16 +5687,16 @@
   function resolvePattern(root, constant, value, unicode) {
     /** @param {any} atom @param {string} message @returns {never} */
     const fault=(atom,message)=>{throw new GencmuError('grammar',message,{line:atom.at?.[0],column:atom.at?.[1]});};
-    /** @param {any} node @returns {Generator<any,any,any>} */
-    function* resolve(node) {
+    /** @param {any} node @param {boolean} [endpoint] @returns {Generator<any,any,any>} */
+    function* resolve(node, endpoint = false) {
       if (Array.isArray(node)) {
         const items=[];
-        for(const child of node) items.push(yield resolve(child));
+        for(const child of node) items.push(yield resolve(child, endpoint));
         return items;
       }
       let result={...node};
       if (node.constant) {
-        const resolved=constant(node.constant,node.at);
+        const resolved=constant(node.constant,node.at,endpoint);
         if ('pattern' in resolved) {
           if (node.exact || node.children) return fault(node,'a pattern-valued constant cannot carry node decorations');
           return resolved.pattern;
@@ -5717,8 +5723,8 @@
         copyPatternLocation(node,result);
         return result;
       }
-      for(const key of ['union','intersection','difference','choice','pattern','children','child','optional','repeat','separator']) {
-        if(node[key]) result[key]=yield resolve(node[key]);
+      for(const key of ['left','right','union','intersection','difference','choice','pattern','children','child','optional','repeat','separator']) {
+        if(node[key]) result[key]=yield resolve(node[key], !!node.step || endpoint && ['union','intersection','difference'].includes(key));
       }
       for(const key of ['union','intersection']) if(result[key]) result[key]=result[key].flatMap((/** @type {any} */ part)=>part[key]??[part]);
       copyPatternLocation(node,result);
@@ -5727,18 +5733,45 @@
     return run(resolve(root));
   }
 
-  /** @param {any} value @returns {any} */
-  function patternKey(value) {
+  /** @param {any} value @param {boolean} positioned @returns {any} */
+  function patternKey(value, positioned = false) {
     if (value instanceof Set) return [...value].sort();
-    if (Array.isArray(value)) return value.map(patternKey);
+    if (Array.isArray(value)) return value.map(item => patternKey(item, positioned));
     if (!value || typeof value !== 'object') return value;
-    return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'at').map(([key,val]) => [key,patternKey(val)]));
+    const fields = Object.entries(value).filter(([key]) => key !== 'at').map(([key,val]) => [key,patternKey(val, positioned)]);
+    const at = positioned && value.test && (value.at ?? patternLocations.get(value));
+    if (at) fields.push(['at', [patternDocuments.get(value), ...at]]);
+    return Object.fromEntries(fields);
+  }
+
+  /** @internal @param {any} pattern @returns {boolean} */
+  function hasPathStep(pattern) {
+    return !!pattern.step || patternParts(pattern).some(hasPathStep);
+  }
+
+  /** @param {any} pattern @returns {boolean} */
+  function canFault(pattern) {
+    return !!(pattern.test && (pattern.expr?.name || pattern.expr?.expr?.name)) ||
+      patternParts(pattern).some(canFault);
   }
 
   /** @param {any} pattern @returns {boolean} */
   function machineReadsNodeTags(pattern) {
     return pattern.test === 'tags' && (pattern.expr?.name || pattern.expr?.call) || patternParts(pattern).some(machineReadsNodeTags);
   }
+
+  // Pattern set operations read both operands, including a poisoned test.
+  function patternEither(/** @type {number} */ left, /** @type {number} */ right) {
+    return left < 0 || left > 1 ? left : right < 0 || right > 1 ? right : left || right;
+  }
+
+  function patternBoth(/** @type {number} */ left, /** @type {number} */ right) {
+    return left < 0 || left > 1 ? left : right < 0 || right > 1 ? right : left && right;
+  }
+
+  /** @typedef {{own:number, first:number, last:number, any:number, relation?:bigint[]}} PatternColumn */
+  /** @typedef {{count:number, columns:PatternColumn[][]}} ContextualPatternState */
+  /** @typedef {(column:number) => number} AncestorContext */
 
   class PatternMachine {
     /** @param {any[]} roots */
@@ -5749,27 +5782,66 @@
       /** @type {any[]} */ this.states = [];
       /** @type {Map<string,number>} */ this.stateIds = new Map();
       /** @type {Map<string,number>} */ this.transitions = new Map();
+      // Each column tracks one test of the direct parent or of all ancestors.
+      /** @internal @type {{predicate:number, above:boolean, width:number}[]} */ this.ancestors = [];
+      /** @type {Map<string,number>} */ this.faultIds = new Map();
+      /** @type {Error[]} */ this.faults = [];
       /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
       /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
       this.nodeTags = roots.some(machineReadsNodeTags);
       this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
+      /** @internal */ this.contextual = roots.some(hasPathStep);
       roots.forEach(n => this.compile(n));
-      this.empty = this.intern({count:0, first:0n,last:0n,any:0n, poison:0n, relations:this.machines.map(m => m.epsilon)});
+      this.empty = this.contextual ? this.contextualConstant(0)
+        : this.intern({count:0, first:0n,last:0n,any:0n, poison:0n, relations:this.machines.map(m => m.epsilon)});
       // A seal contributes one nameless child even over an empty interval.
-      this.seal = this.nodeState(0n,false);
+      this.seal = this.contextual ? this.contextualConstant(1) : this.nodeState(0n,false);
     }
-    /** @param {any} n @returns {number} */
-    compile(n) {
-      const key = JSON.stringify(patternKey(n));
+    /** @param {any} n @param {boolean} [anchored] @returns {number} */
+    compile(n, anchored = false) {
+      const key = this.predicateKey(n, anchored);
       const old = this.ids.get(key); if (old !== undefined) return old;
-      const p = {...n};
+      const p = {...n, ...(anchored ? {exact:true} : {})};
       // The predicate keeps the written place of its atom.
       copyPatternLocation(n, p);
       if (n.path) p.child = this.compile(n.pattern);
-      for (const k of ['union','intersection','difference']) if (n[k]) p.operands = n[k].map((/** @type {any} */ x) => this.compile(x));
+      for (const k of ['union','intersection','difference']) if (n[k]) p.operands = n[k].map((/** @type {any} */ x) => this.compile(x, anchored));
+      if (n.step) {
+        const predicate = this.compile(n.left, true);
+        p.child = this.compile(n.right, true);
+        const above = n.step === 'below';
+        let column = this.ancestors.findIndex(entry => entry.predicate === predicate && entry.above === above);
+        if (column < 0) {
+          column = this.ancestors.length;
+          this.ancestors.push({predicate, above, width:canFault(n.left) ? 3 : 2});
+        }
+        p.inherited = column;
+      }
       if (n.children) { const m = this.sequence(n.children); p.machine = this.machines.length; this.machines.push(m); }
       const id = this.predicates.length;
+      if (this.contextual) {
+        const inputs = p.operands ?? (p.child === undefined ? [] : [p.child]);
+        const edges = p.machine === undefined ? [] : this.machines[p.machine].edges.filter(
+          (/** @type {any} */ edge) => edge.predicate !== null && edge.predicate >= 0).map((/** @type {any} */ edge) => edge.predicate);
+        p.inputs = [...new Set([...inputs, ...edges])];
+        const columns = new Set(p.inputs.flatMap((/** @type {number} */ input) => this.predicates[input].columns));
+        if (p.inherited !== undefined) {
+          columns.add(p.inherited);
+          const left = this.ancestors[p.inherited].predicate;
+          for (const column of this.predicates[left].columns) columns.add(column);
+        }
+        p.columns = [...columns].sort((a, b) => a - b);
+        p.contexts = p.columns.reduce((/** @type {number[][]} */ rows, /** @type {number} */ column) => {
+          const answers = this.ancestors[column].width === 2 ? [0, 1] : [0, 1, -column - 1];
+          return rows.flatMap(row => answers.map(value => [...row, value]));
+        }, [[]]);
+      }
       this.predicates.push(p); this.ids.set(key,id); return id;
+    }
+    /** @internal @param {any} pattern @param {boolean} [anchored] */
+    predicateKey(pattern, anchored = false) {
+      // Identical text at two sites can have different fault locations.
+      return JSON.stringify([anchored, patternKey(pattern, this.contextual)]);
     }
     /** @param {any} body @returns {any} */
     sequence(body) {
@@ -5799,7 +5871,8 @@
     }
     /** @param {any} s @returns {number} */
     intern(s) {
-      const key = `${s.count}/${s.first}/${s.last}/${s.any}/${s.relations.map((/** @type {bigint[]} */ r) => r.join(',')).join(';')}/${s.bits??''}/${s.empty??''}/${s.poison ?? 0n}/${s.own ?? ''}`;
+      const key = s.columns ? JSON.stringify(s, (_, value) => typeof value === "bigint" ? value.toString() : value)
+        : `${s.count}/${s.first}/${s.last}/${s.any}/${s.relations.map((/** @type {bigint[]} */ r) => r.join(',')).join(';')}/${s.bits??''}/${s.empty??''}/${s.poison ?? 0n}/${s.own ?? ''}`;
       const old=this.stateIds.get(key);if(old!==undefined)return old;
       if (hooks.work) countWork(hooks.work, "structuralStates");
       const id=this.states.length;this.states.push(s);this.stateIds.set(key,id);return id;
@@ -5812,19 +5885,91 @@
     concat(left,right) {
       const key=`c${left},${right}`;const old=this.transitions.get(key);if(old!==undefined)return old;
       const a=this.states[left],b=this.states[right];
-      const id=this.intern({count:Math.min(2,a.count+b.count),first:a.count?a.first:b.first,last:b.count?b.last:a.last,any:a.any|b.any,
-        poison:(a.poison ?? 0n)|(b.poison ?? 0n),error:a.error ?? b.error,
-        relations:a.relations.map((/** @type {bigint[]} */ r,/** @type {number} */ i) => this.compose(r,b.relations[i]))});
+      const count = Math.min(2,a.count+b.count);
+      const id = this.intern(this.contextual ? {count, columns: this.concatColumns(a,b)} :
+        {count,first:a.count?a.first:b.first,last:b.count?b.last:a.last,any:a.any|b.any,
+          poison:(a.poison ?? 0n)|(b.poison ?? 0n),error:a.error ?? b.error,
+          relations:a.relations.map((/** @type {bigint[]} */ r,/** @type {number} */ i) => this.compose(r,b.relations[i]))});
       if (hooks.work) countWork(hooks.work, "structuralTransitions");
       this.transitions.set(key,id);return id;
     }
+
+    /** @internal @param {ContextualPatternState} a @param {ContextualPatternState} b */
+    concatColumns(a,b) {
+      return a.columns.map((rows, predicate) => rows.map((left, row) => {
+        const right = b.columns[predicate][row];
+        return {
+          own: 0,
+          first: a.count ? left.first : right.first,
+          last: b.count ? right.last : left.last,
+          any: patternEither(left.any, right.any),
+          relation: left.relation && right.relation && this.compose(left.relation, right.relation),
+        };
+      }));
+    }
+
+    /** @internal @param {number} count */
+    contextualConstant(count) {
+      const columns = this.predicates.map(predicate => predicate.contexts.map(() => ({
+        own:0, first:0, last:0, any:0,
+        relation: predicate.machine === undefined ? undefined : this.nodeRelation(this.machines[predicate.machine], 0n, count === 0),
+      })));
+      return this.intern({count, columns});
+    }
+
+    /** @internal @param {number[]} columns @param {AncestorContext} incoming */
+    contextIndex(columns, incoming) {
+      return columns.reduce((index, column) => {
+        const value = incoming(column);
+        return this.ancestors[column].width * index + (value === 0 ? 0 : value === 1 ? 1 : 2);
+      }, 0);
+    }
+    /** @internal @param {Error} error */
+    fault(error) {
+      const key = this.faultKey(error);
+      let id = this.faultIds.get(key);
+      if (id === undefined) {
+        this.faults.push(error);
+        id = this.faults.length + 1;
+        this.faultIds.set(key, id);
+      }
+      return id;
+    }
+    /** @internal @param {Error} error */
+    faultKey(error) {
+      return JSON.stringify([error.message, error instanceof GencmuError ? error.where : null, isRefusal(error)]);
+    }
+    /** @internal @param {number} observation @param {AncestorContext} context */
+    substituteFault(observation, context) {
+      return observation < 0 ? context(-observation - 1) : observation;
+    }
+
+    /** @internal @param {number} state */
+    observationKey(state) {
+      const found = this.states[state];
+      if (!this.contextual) return found;
+      // Restoration compares different machines. Use located causes in place
+      // of their machine-local fault IDs.
+      const cause = (/** @type {number} */ id) => id > 1 ? this.faultKey(this.faults[id-2]) : id;
+      return { count:found.count, columns: /** @type {PatternColumn[][]} */ (found.columns).map(rows =>
+        rows.map(row => [cause(row.own), cause(row.first), cause(row.last), cause(row.any), row.relation])) };
+    }
+
+    /** @internal @param {any} machine @param {bigint} bits @param {boolean} empty */
+    nodeRelation(machine, bits, empty) {
+      if (empty) return machine.epsilon;
+      const move=Array.from({length:machine.size},() => 0n);
+      for (const edge of machine.edges) {
+        if (edge.predicate !== null && (edge.predicate === -1 || (bits & (1n << BigInt(edge.predicate))))) {
+          move[edge.from] |= 1n << BigInt(edge.to);
+        }
+      }
+      return this.compose(this.compose(machine.epsilon,move),machine.epsilon);
+    }
+
     /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
     nodeState(bits,empty,poison=0n,error=undefined) {
-      const relations=this.machines.map(m => {
-        const move=Array.from({length:m.size},() => 0n);
-        m.edges.forEach((/** @type {any} */ e) => { if(e.predicate!==null&&(e.predicate===-1||(bits&(1n<<BigInt(e.predicate)))))move[e.from]|=1n<<BigInt(e.to); });
-        return this.compose(this.compose(m.epsilon,move),m.epsilon);
-      });
+      const relations=this.machines.map(m => this.nodeRelation(m,bits,empty));
       // A node state retains its own bits even when empty. Its sequence
       // contribution is empty in that case, so captures retain root names.
       const zero=this.states[this.empty];
@@ -5840,7 +5985,105 @@
       const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
       const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
       const old=this.transitions.get(key);if(old!==undefined)return old;
-      const s=this.states[children];let bits=0n;
+      const id = this.contextual
+        ? this.contextualNode(this.states[children],name,leaf,tags,value,unread,refused)
+        : this.scalarNode(this.states[children],name,leaf,tags,value,unread,refused);
+      if (hooks.work) countWork(hooks.work, "structuralTransitions");
+      this.transitions.set(key,id);return id;
+    }
+
+    /** @internal @param {ContextualPatternState} children @param {string|null} name @param {any} leaf @param {Set<string>} tags @param {any} value
+     * @param {UnreadValue|null} unread @param {string|undefined} refused */
+    contextualNode(children,name,leaf,tags,value,unread,refused) {
+      const count = Number(!!leaf || children.count !== 0);
+      /** @type {Map<string,{answer:number,relation?:bigint[]}>} */
+      const observations = new Map();
+      /** @param {number} id @param {AncestorContext} incoming @returns {{answer:number,relation?:bigint[]}} */
+      const test = (id, incoming) => {
+        const p = this.predicates[id];
+        const index = this.contextIndex(p.columns, incoming);
+        const key = `${id}/${index}`;
+        // Only Boolean or symbolic contexts use the table. Actual faults in
+        // child contexts are supplied separately when a child row is read.
+        const cached = observations.get(key);
+        if (cached) return cached;
+        /** @param {number} column */
+        const next = column => {
+          const {predicate, above} = this.ancestors[column];
+          const local = test(predicate, incoming).answer;
+          return above ? patternEither(local, incoming(column)) : local;
+        };
+        /** @param {number} child */
+        const below = child => children.columns[child][this.contextIndex(this.predicates[child].columns, next)];
+        /** @param {number} child @param {"first"|"last"|"any"} place */
+        const at = (child, place) => this.substituteFault(below(child)[place], next);
+        /** @param {number} child */
+        const here = child => test(child, incoming).answer;
+        let answer = 0;
+        if (p.step) answer = patternBoth(incoming(p.inherited), here(p.child));
+        else if (p.path) {
+          const direction = p.path === "descendant" ? "any" : p.path;
+          answer = patternEither(here(p.child), at(id,direction));
+        } else if (p.union) answer = p.operands.map(here).reduce(patternEither);
+        else if (p.intersection) answer = p.operands.map(here).reduce(patternBoth);
+        else if (p.difference) {
+          const right = here(p.operands[1]);
+          answer = patternBoth(here(p.operands[0]), right <= 1 && right >= 0 ? 1 - right : right);
+        } else {
+          answer = this.contextualAtom(p,name,leaf,tags,value,unread,refused);
+          if (p.children && answer === 1) {
+            const m = this.machines[p.machine];
+            const relation = below(id).relation;
+            answer = Number(!!(relation && relation[m.start] & (1n << BigInt(m.end))));
+            for (const child of p.inputs) {
+              const observed = at(child,"any");
+              if (observed > 1 || observed < 0) { answer = observed; break; }
+            }
+          }
+          if (!p.exact && children.count === 1) answer = patternEither(answer, at(id,"first"));
+        }
+        let relation;
+        if (p.machine !== undefined) {
+          // Child-list items consume this occurrence in a sequence. They
+          // inherit its context, just as the surrounding sequence does.
+          let bits = 0n;
+          for (const item of p.inputs) if (here(item) === 1) bits |= 1n << BigInt(item);
+          relation = this.nodeRelation(this.machines[p.machine],bits,count===0);
+        }
+        const found = {answer,relation};
+        observations.set(key,found);
+        return found;
+      };
+
+      const columns = this.predicates.map((p,id) => p.contexts.map((/** @type {number[]} */ row) => {
+        const {answer,relation} = test(id, column => row[p.columns.indexOf(column)] ?? 0);
+        const visible = count ? answer : 0;
+        return {own:answer, first:visible, last:visible, any:visible, relation};
+      }));
+      return this.intern({count,columns});
+    }
+
+    /** @internal @param {any} p @param {string|null} name @param {any} leaf @param {Set<string>} tags @param {any} value
+     * @param {UnreadValue|null} unread @param {string|undefined} refused */
+    contextualAtom(p,name,leaf,tags,value,unread,refused) {
+      if (p.test && unread && readsUnread(p,unread) && localNodeMatches(p.expr,name,leaf?.tags ?? tags,leaf,value)) {
+        return this.fault(unread.error(p));
+      }
+      if (p.test && refused !== undefined && readsTags(p)) {
+        let atom = p;
+        while (atom.test) atom = atom.expr;
+        if (localNodeMatches(atom,name,tags,leaf,value)) {
+          return this.fault(/** @type {(tag:string)=>Error} */ (this.refusalOf)(refused));
+        }
+      }
+      if (p.children && !p.any && !p.name) return 1;
+      return Number(localNodeMatches(p,name,leaf?.tags ?? tags,leaf,unread ? undefined : value));
+    }
+
+    /** @internal @param {any} s @param {string|null} name @param {any} leaf @param {Set<string>} tags @param {any} value
+     * @param {UnreadValue|null} unread @param {string|undefined} refused */
+    scalarNode(s,name,leaf,tags,value,unread,refused) {
+      let bits=0n;
       // The bits that a value test of an unread value poisons, and the bits
       // of the sequence below that are poisoned, which the predicates above
       // them read.
@@ -5883,9 +6126,7 @@
         }
         if(holds)bits|=bit;
       });
-      const id=this.nodeState(bits,!leaf&&s.count===0,poison,poison ? error : undefined);
-      if (hooks.work) countWork(hooks.work, "structuralTransitions");
-      this.transitions.set(key,id);return id;
+      return this.nodeState(bits,!leaf&&s.count===0,poison,poison ? error : undefined);
     }
     /**
      * The name of an unread value in the keys of the states.
@@ -5900,9 +6141,14 @@
     }
     /** @param {number} state @param {any} pattern @returns {boolean} */
     matches(state,pattern) {
-      const id=this.ids.get(JSON.stringify(patternKey(pattern)));
+      const id=this.ids.get(this.predicateKey(pattern));
       if(id===undefined)throw new Error('undemanded structural pattern');
       const found=this.states[state];
+      if (this.contextual) {
+        const value = found.columns[id][0].own;
+        if (value > 1) throw this.faults[value - 2];
+        return value === 1;
+      }
       // A reader of a poisoned bit fails with the error of its value test.
       if ((found.own ?? 0n) & (1n<<BigInt(id))) throw found.error;
       return !!((found.bits ?? 0n)&(1n<<BigInt(id)));
@@ -5925,6 +6171,7 @@
 
   /** @param {any} pattern @returns {string|null} */
   function rankingPatternProblem(pattern) {
+    if (hasPathStep(pattern)) return null;
     if (pattern.union || pattern.intersection || pattern.difference) {
       for (const operand of pattern.union ?? pattern.intersection ?? pattern.difference) {
         const problem=rankingPatternProblem(operand);
@@ -5952,6 +6199,7 @@
       const right=possibleNodeMatch(pattern.difference[1],node);
       return and([possibleNodeMatch(pattern.difference[0],node),right === null?null:!right]);
     }
+    if (pattern.step || pattern.path || pattern.children) return null;
     if (pattern.test) {
       const base=possibleNodeMatch(pattern.expr,node);
       if (base === false) return false;
@@ -11857,6 +12105,8 @@
       this.spliceConflicts50 = undefined;
       /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
       this.patternUncertain50 = false;
+      /** @internal @type {Set<string>} */
+      this.failedStepTargets = new Set();
       try {
         this.stageName = stageName;
         this.unicode = unicode;
@@ -12533,8 +12783,16 @@
       // A constant of format 50 whose value failed for the invocation raises
       // that failure where the build reads it (withConstantFailures).
       if ("const" in term && this.constantFailures50?.has(term.const)) throw this.constantFailures50.get(term.const);
+      /** @param {string} name @param {[number,number]} at @param {boolean} [endpoint] */
+      const patternConstant = (name, at, endpoint) => {
+        if (endpoint && nonPatternConstants?.has(name)) throw this.documentError(path,at,"path step needs two patterns");
+        const resolved = lookup(name);
+        if (!("string" in resolved) && !("pattern" in resolved)) throw this.documentError(path,at,
+          endpoint ? "path step needs two patterns" : "a pattern atom requires a string or pattern constant");
+        return resolved;
+      };
       const checkDepth = () => {
-        const problem = patternDepthProblem(term,lookup);
+        const problem = patternDepthProblem(term,(name,at,endpoint) => endpoint ? patternConstant(name,at,true) : lookup(name));
         if (problem) throw this.documentError(path,problem.at ?? item,"a resolved pattern is nested more than 256 deep");
       };
       /** @type {(term: Term) => Set<string>} */
@@ -12555,11 +12813,7 @@
       if ("pattern" in term) {
         checkDepth();
         try {
-          const pattern = resolvePattern(term.pattern, (name,at) => {
-            const resolved = lookup(name);
-            if (!("string" in resolved) && !("pattern" in resolved)) throw this.documentError(path,at,"a pattern atom requires a string or pattern constant");
-            return resolved;
-          }, (value,atom) => {
+          const pattern = resolvePattern(term.pattern, patternConstant, (value,atom) => {
             if (atom.range) {
               const values = atom.range.map((/** @type {Term} */ end) => this.evaluateClosed(path,end,atom.at ?? item,lookup));
               this.checkRangeValues(atom.range, values, path, atom.at ?? item);
@@ -12644,7 +12898,12 @@
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
             this.patternUncertain50 = true;
-            if (this.failedConstant50(error) === null) patterns.set(part.node, this.failingTerm50(error));
+            if (part.node.pattern && hasPathStep(part.node.pattern)) {
+              writtenPatternNames(part.node.pattern, this.failedStepTargets);
+            }
+            if (this.failedConstant50(error) === null || part.node.pattern && hasPathStep(part.node.pattern)) {
+              patterns.set(part.node, this.failingTerm50(error));
+            }
           }
         }
       }
@@ -12657,6 +12916,7 @@
         copyRankedLocation(source,result);
         copyRecipeLocation(source,result);
         copyBoundaryLocation(source,result);
+        copyPatternLocation(source,result);
         return result;
       };
       return copy(node);
@@ -13039,7 +13299,7 @@
     }
 
     checkDiagnosticsAndSplices() {
-      const warnings=new Set(), splices=[], prohibited=new Set();
+      const warnings=new Set(), splices=[], prohibited=new Set(this.failedStepTargets);
       /** @type {{rule:StitchedRule,alternative:StitchedAlternative}[]} */
       this.errorAlternatives=[];
       const erased=new Set([...this.rules.values()].filter(rule=>rule.alternatives.every(alternative=>alternative.clauses.erased)).map(rule=>rule.name));
@@ -13063,6 +13323,10 @@
       erasurePatternUses.delete(this);
       for (const step of this.resolution?.steps ?? []) names(step.pattern);
       for (const constant of this.constants.values()) if ("pattern" in constant.value) names(constant.value.pattern);
+      if (this.format50) for (const version of this.finalConstants.values()) {
+        const pattern = /** @type {any} */ (version.value).pattern;
+        if (pattern && hasPathStep(pattern)) writtenPatternNames(pattern, prohibited);
+      }
       for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
         const clauses=alternative.clauses;
         if (clauses.warning) warnings.add(rule.name);
@@ -13269,6 +13533,16 @@
     return false;
   }
 
+  /** @param {any} pattern @param {Set<string>} names */
+  function writtenPatternNames(pattern, names) {
+    const pending = [pattern];
+    while (pending.length) {
+      const node = pending.pop();
+      if (node.name) names.add(node.name);
+      for (const child of patternParts(node)) pending.push(child);
+    }
+  }
+
   /** @param {unknown} root @returns {boolean} */
   function clauseNeedsResolution(root) {
     const pending = [root];
@@ -13307,6 +13581,7 @@
     copyRankedLocation(record,copy);
     copyRecipeLocation(record,copy);
     copyBoundaryLocation(record,copy);
+    copyPatternLocation(record,copy);
     return copy;
   }
 
@@ -14652,6 +14927,8 @@
 
   /** @type {Map<string, Error> | null} the failures of the format 50 constants of the grammar being built */
   let constantFailures = null;
+  /** @type {Set<string> | null} */
+  let nonPatternConstants = null;
 
   /**
    * Builds a grammar of the format 50 bridge with the failure of each
@@ -14660,15 +14937,19 @@
    * @template T
    * @param {Map<string, Error>} failures
    * @param {() => T} build
+   * @param {Set<string>} [nonPatterns] concrete constants whose recognizer representation can look like a pattern atom
    * @returns {T}
    */
-  function withConstantFailures(failures, build) {
+  function withConstantFailures(failures, build, nonPatterns = undefined) {
     const outer = constantFailures;
+    const previousNonPatterns = nonPatternConstants;
     constantFailures = failures.size ? failures : null;
+    nonPatternConstants = nonPatterns ?? null;
     try {
       return build();
     } finally {
       constantFailures = outer;
+      nonPatternConstants = previousNonPatterns;
     }
   }
 
@@ -14986,7 +15267,7 @@
    */
   function structuralKey(context, state) {
     if (!context.patterns || state < 0) return null;
-    return JSON.stringify(context.patterns.states[state], (_, value) => typeof value === "bigint" ? value.toString() : value);
+    return JSON.stringify(context.patterns.observationKey(state), (_, value) => typeof value === "bigint" ? value.toString() : value);
   }
 
   /** @type {WeakMap<import("./ranked.js").RankedGroup,Set<string>>} */
@@ -15167,7 +15448,8 @@
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
       this.emissionBoundaries = null;
-      const patterns = demandedPatterns(lowered.productions);
+      const patterns = [...demandedPatterns(lowered.productions),
+        ...(lowered.resolution?.steps ?? []).map(step => step.pattern).filter(hasPathStep)];
       this.patterns = patterns.length ? new PatternMachine(patterns) : null;
       // A tag test of a pattern on a node whose keys have no tag form fails
       // where a reader reads it (patterns.js).
@@ -20370,7 +20652,7 @@
       if (status.kind === "fails") return status.error;
       const name = test.expr?.name ?? test.expr?.expr?.name ?? "a rule";
       const at = test.at ?? patternLocations.get(test);
-      const location = { ...(at ? { line: at[0], column: at[1] } : {}) };
+      const location = { document: patternDocuments.get(test), ...(at ? { line: at[0], column: at[1] } : {}) };
       const shown = `the value test of the pattern atom ${name}`;
       if (status.kind === "none") return refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet compute the stored value for ${shown}: ${supplierText(context, status.supplier)}`, location));
       return new GencmuError("grammar", `${shown} has no proof that the value equals the join of its input: ${supplierText(context, status.supplier)}`, location);
@@ -23739,10 +24021,13 @@
 
 
 
+
+
   /**
    * @typedef {{kind: "class-reference", name: string, document: string, line?: number, column?: number}
    *   | {kind: "unreachable-target", target: string, rule: string, document: string, line?: number, column?: number}
-   *   | {kind: "inert-clause", rule: string, document: string, line?: number, column?: number}} AuditNote50
+   *   | {kind: "inert-clause", rule: string, document: string, line?: number, column?: number}
+   *   | {kind: "step-at-root" | "erased-pattern", use: string, name?: string, document: string, line?: number, column?: number}} AuditNote50
    */
 
   /**
@@ -23751,7 +24036,62 @@
    * @returns {AuditNote50[]}
    */
   function auditNotes50(stage) {
-    return [...classNotes(stage), ...targetNotes(stage), ...clauseNotes(stage)];
+    return [...classNotes(stage), ...targetNotes(stage), ...clauseNotes(stage), ...patternNotes(stage)];
+  }
+
+  /** @param {any} stage @returns {AuditNote50[]} */
+  function patternNotes(stage) {
+    const grammar = stage.probe;
+    if (!grammar) return [];
+    /** @type {AuditNote50[]} */
+    const notes = [];
+    const seen = new Set();
+    /**
+     * @param {any} pattern @param {string} use @param {string} document
+     * @param {boolean} atRoot @param {boolean} exported
+     */
+    const visit = (pattern, use, document, atRoot, exported) => {
+      document = patternDocuments.get(pattern) ?? document;
+      const at = pattern.at;
+      const add = (/** @type {"step-at-root"|"erased-pattern"} */ kind, /** @type {string|undefined} */ name = undefined) => {
+        const key = JSON.stringify([kind, name, use, document, at]);
+        if (seen.has(key)) return;
+        seen.add(key);
+        notes.push({ kind, use, document, ...(name && {name}), ...(at && {line:at[0], column:at[1]}) });
+      };
+      if (pattern.step && atRoot) add("step-at-root");
+      if (pattern.name && exported) {
+        const alternatives = grammar.rules.get(pattern.name)?.alternatives;
+        if (alternatives?.length && alternatives.every((/** @type {any} */ alternative) => alternative.clauses.erased)) {
+          add("erased-pattern", pattern.name);
+        }
+      }
+      if (pattern.step) {
+        if (!atRoot) visit(pattern.left, use, document, false, exported);
+        visit(pattern.right, use, document, atRoot, exported);
+      } else if (pattern.path) visit(pattern.pattern, use, document, false, true);
+      else if (pattern.children) {
+        for (const child of pattern.children) visit(child, use, document, false, true);
+      } else {
+        for (const child of patternParts(pattern)) visit(child, use, document, atRoot, exported);
+      }
+    };
+    const directiveDocument = stage.runs.find((/** @type {any} */ run) =>
+      run.dom.directives.some((/** @type {any} */ directive) => directive.name === "ambiguity-resolution"))?.path;
+    for (const [index, step] of (grammar.resolution?.steps ?? []).entries()) {
+      const document = grammar.constants.get(step.pattern.const)?.document ?? directiveDocument;
+      visit(step.pattern, `ranking step ${index + 1} (${step.step})`, document, true, true);
+    }
+    for (const rule of grammar.rules.values()) for (const [index, alternative] of rule.alternatives.entries()) {
+      const pending = [alternative.clauses, alternative.tags];
+      while (pending.length) {
+        const node = pending.pop();
+        if (!node || typeof node !== "object" || node instanceof Set) continue;
+        if (node.pattern) visit(node.pattern, `alternative ${index + 1} of ${rule.name}`, alternative.document, true, false);
+        else for (const value of Object.values(node)) if (value && typeof value === "object") pending.push(value);
+      }
+    }
+    return notes;
   }
 
   /**
@@ -25001,6 +25341,8 @@
         const place = `${note.document}:${note.line}:${note.column}`;
         if (note.kind === "class-reference") lines.push(`  class note: ${note.name} has no written supplying key in the stage, at ${place}`);
         else if (note.kind === "unreachable-target") lines.push(`  boundary note: target ${note.target} of ${note.rule} is unreachable from text and the query bodies, at ${place}`);
+        else if (note.kind === "step-at-root") lines.push(`  pattern note: a path step in ${note.use} tests the walk root at ${place}`);
+        else if (note.kind === "erased-pattern") lines.push(`  pattern note: ${note.use} tests erased rule ${note.name} in the exported tree at ${place}`);
         else lines.push(`  clause note: a condition of ${note.rule} applies to no alternative, at ${place}`);
       }
       for (const note of stage.diagnosticNotes ?? []) {
@@ -25974,7 +26316,7 @@
             let least,total;
             if(edge.kind==='seed'||edge.kind==='restore'){
               profile=channel==='ordinary'&&edge.kind==='seed'&&isElided(current)&&this.profileProject===null
-                ?space.occurrence({terminal:current.production.elided,tags:new Set([current.production.elided,'_Elided']),value:''},current.origin,current.origin):space.zero;
+                ?space.occurrence({terminal:current.production.elided,tags:new Set([current.production.elided,'_Elided']),value:'',structure:current.structure},current.origin,current.origin):space.zero;
               least=total=1;
             }else if(edge.kind==='scan'){
               const before=dependency(edge.previous)[channel];if(!before.total)continue;
@@ -25997,7 +26339,7 @@
             }
             if(channel==='ordinary'&&current.complete&&!current.production.helper){
               const p=this.profileProject?.[current.origin]??current.origin,q=this.profileProject?.[current.end]??current.end;
-              if(p<q)profile=space.sum(space.occurrence({name:current.production.lhs,tags:this.interner?.get(current.tagId)??new Set()},p,q),profile);
+              if(p<q)profile=space.sum(space.occurrence({name:current.production.lhs,tags:this.interner?.get(current.tagId)??new Set(),structure:current.structure},p,q),profile);
             }
             if(current.complete&&current.production.error)profile=space.charge(profile,this.measures.own(current.origin,current.end));
             addEdge(space,result[channel],group.indices,least,total,profile);
@@ -26010,7 +26352,7 @@
     /** The external profile contains only the erased root. @param {Item} item @returns {Profile} */
     erasedProfile(item){
       const p=this.profileProject?.[item.origin]??item.origin,q=this.profileProject?.[item.end]??item.end;
-      return !item.production.helper&&p<q?this.space.occurrence({name:item.production.lhs,tags:this.interner?.get(item.tagId)??new Set()},p,q):this.space.zero;
+      return !item.production.helper&&p<q?this.space.occurrence({name:item.production.lhs,tags:this.interner?.get(item.tagId)??new Set(),structure:item.structure},p,q):this.space.zero;
     }
 
     /**
@@ -26975,6 +27317,8 @@
       /** @type {WeakMap<object,number>} */ this.tagIds = new WeakMap();
       this.nextTag = 0;
       this.valueTests=steps.map(step=>hasPatternValue(step.pattern));
+      /** @internal */ this.structuralTests = steps.map(step=>hasPathStep(step.pattern));
+      /** @internal @type {import("./earley.js").ParseContext|null} */ this.context = null;
       /** @type {Map<string,string>|null} */ this.spanValues=this.valueTests.some(Boolean) ? new Map() : null;
       /** @type {Map<string,number>} */ this.tagKeys = new Map();
       /** @type {Profile} */
@@ -27009,10 +27353,13 @@
         node={...node,value};
       }
       this.steps.forEach((step,index)=>{
-        const key=JSON.stringify([index,node.name??null,node.terminal??null,tagId,this.valueTests[index]?node.value??null:null]);
+        const machine = this.structuralTests[index] ? this.context?.patterns : null;
+        const structure = machine && (node.structure ?? machine.node(null,machine.empty,node));
+        const key=JSON.stringify([index,node.name??null,node.terminal??null,tagId,this.valueTests[index]?node.value??null:null,structure]);
         let match=this.matches.get(key);
         if (match === undefined) {
-          match=localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value);
+          match=machine ? machine.matches(/** @type {number} */ (structure),step.pattern)
+            : localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value);
           this.matches.set(key,match);
         }
         if (match && (p<q || step.step!=='leftmost-longest')) {
@@ -27119,7 +27466,7 @@
       const pending=[root];
       for (let node=pending.pop();node;node=pending.pop()) {
         if (!("read" in node) && node.production.erased){
-          if(!node.production.helper&&node.start<node.end)profile=this.sum(profile,this.occurrence({name:node.production.lhs,tags:this.interner?.get(node.item.tagId)??new Set()},node.start,node.end));
+          if(!node.production.helper&&node.start<node.end)profile=this.sum(profile,this.occurrence({name:node.production.lhs,tags:this.interner?.get(node.item.tagId)??new Set(),structure:node.item.structure},node.start,node.end));
           continue;
         }
         if (!("read" in node) && node.production.error) profile=this.charge(profile,measures.own(node.start,node.end));
@@ -27129,7 +27476,7 @@
           const token=tokens?.[node.start];
           if(token) profile=this.sum(profile,this.occurrence({terminal:node.read.terminal,tags:token.tags,value:token.value},node.start,node.end));
         } else {
-          if (!node.production.helper) profile=this.sum(profile,this.occurrence({name:node.production.lhs,tags:this.interner?.get(node.item.tagId)??new Set()},node.start,node.end));
+          if (!node.production.helper) profile=this.sum(profile,this.occurrence({name:node.production.lhs,tags:this.interner?.get(node.item.tagId)??new Set(),structure:node.item.structure},node.start,node.end));
           for(let i=node.children.length-1;i>=0;i--) pending.push(node.children[i]);
         }
       }
@@ -35466,6 +35813,7 @@
 
 
 
+
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -37651,6 +37999,8 @@
       if (Array.isArray(node)) return node.map(item => this.patternCalls(item));
       if (!node || typeof node !== "object") return node;
       const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "args" ? value : this.patternCalls(value)]));
+      copyPatternLocation(node, copy);
+      patternDocuments.set(copy, this.path);
       if (typeof node.call === "string" && Array.isArray(node.args)) {
         this.noteCall(node);
         copy.args = node.args.map((/** @type {any} */ arg) => this.argument(arg));
@@ -39790,8 +40140,10 @@
     // set operation, which DOM 50 gives one.
     const isTest = node.test !== undefined && node.expr !== undefined;
     const isSet = ["union", "intersection", "difference"].some(key => Array.isArray(node[key]));
-    return Object.fromEntries(Object.entries(node).filter(([key]) => !((isTest || isSet) && key === "at"))
+    const pattern = Object.fromEntries(Object.entries(node).filter(([key]) => !((isTest || isSet) && key === "at"))
       .map(/** @returns {any} */ ([key, value]) => [key, withoutTestPositions(value)]));
+    if (isTest && node.at) patternLocations.set(pattern, node.at);
+    return pattern;
   }
 
   /**
@@ -42451,6 +42803,7 @@
 
 
 
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -42486,6 +42839,7 @@
     ranker.interner = chart.context.interner;
     ranker.space.interner = chart.context.interner;
     ranker.space.tokens = chart.context.recon && !chart.context.recon.raw ? chart.context.recon.observed.tokens : tokens;
+    ranker.space.context = chart.context;
     if (chart.context.lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart, chart.context.lowered.ranked);
     return ranker;
   }
@@ -42709,6 +43063,7 @@
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
         copyBoundaryLocation(node, copy);
+        copyPatternLocation(node, copy);
         copies.set(node, copy);
         return copy;
       };
@@ -42759,6 +43114,7 @@
         const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, foldTerm(value)]));
         if (Object.entries(copy).every(([key, value]) => value === node[key])) return node;
         copyBoundaryLocation(node, copy);
+        copyPatternLocation(node, copy);
         return copy;
       };
       /**
@@ -42918,7 +43274,7 @@
       // Each constant version that the recognizer reads has its value in
       // this invocation, which the runtime evaluator computes. The answers
       // depend only on the features and the input keys of the invocation.
-      const { literals, failures: constantFailures, key: literalKey } = /** @type {any} */ (special).constants ??= this.constantLiterals(data);
+      const { literals, failures: constantFailures, nonPatterns, key: literalKey } = /** @type {any} */ (special).constants ??= this.constantLiterals(data);
       const values = new Map();
       /** @type {Map<string, GencmuError>} the failure of each closed part, and of each part of a clause that the bridge did not lower, which the recognizer raises where it reaches the part */
       const failures = new Map(this.failures50);
@@ -42942,7 +43298,7 @@
       if (!this.grammars.has(key)) {
         // A build of the grammar that reads a constant whose value failed
         // raises that failure (grammar.js, withConstantFailures).
-        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals))));
+        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals))), nonPatterns);
         // A read of a constant whose value failed, or of one whose value
         // reads it, raises the failure by its name where recognition reaches
         // the read (grammar.js, failingTest50).
@@ -42978,12 +43334,14 @@
      * keeps the placeholder, and the failure of the final version of its name
      * waits for a read of the constant (earley.js, the term of a constant).
      * @param {any} data
-     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, nonPatterns:Set<string>, key: string}}
      */
     constantLiterals(data) {
       const literals = new Map();
       /** @type {Map<string, GencmuError>} */
       const failures = new Map();
+      /** @type {Set<string>} */
+      const nonPatterns = new Set();
       for (const id of this.staged) {
         const { constant, document, staged, form, inputs } = this.origins.get(id);
         const placeholder = this.placeholders.get(id);
@@ -42995,6 +43353,8 @@
           if (form === "pattern") literal = this.chosenPattern(this.origins.get(id).choice, data, document, this.origins.get(id).constant?.at);
           else {
             const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
+            if (typeof value !== "string") nonPatterns.add(constant.name);
+            else nonPatterns.delete(constant.name);
             literal = literalOf(value, form, placeholder);
           }
           if (!literal) {
@@ -43010,7 +43370,7 @@
         if (failure) failures.set(constant.name, failure);
         else failures.delete(constant.name);
       }
-      return { literals, failures, key: literals.size ? JSON.stringify([...literals]) : "" };
+      return { literals, failures, nonPatterns, key: literals.size ? JSON.stringify([[...literals], [...nonPatterns]]) : "" };
     }
 
     /**

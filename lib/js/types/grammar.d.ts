@@ -79,6 +79,8 @@ export declare class Grammar {
     spliceConflicts50: Set<string> | undefined;
     /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
     patternUncertain50: boolean;
+    /** @internal @type {Set<string>} */
+    failedStepTargets: Set<string>;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */
@@ -434,9 +436,10 @@ export declare function conditionVariables(condition: Condition): string[];
  * @template T
  * @param {Map<string, Error>} failures
  * @param {() => T} build
+ * @param {Set<string>} [nonPatterns] concrete constants whose recognizer representation can look like a pattern atom
  * @returns {T}
  */
-export declare function withConstantFailures<T>(failures: Map<string, Error>, build: () => T): T;
+export declare function withConstantFailures<T>(failures: Map<string, Error>, build: () => T, nonPatterns?: Set<string>): T;
 /**
  * Builds the grammar that a format 50 stage stitches at load, whose
  * configured ranking patterns specialization checks on their actual values

@@ -206,11 +206,12 @@ export declare class Stage50 {
      * keeps the placeholder, and the failure of the final version of its name
      * waits for a read of the constant (earley.js, the term of a constant).
      * @param {any} data
-     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, nonPatterns:Set<string>, key: string}}
      */
     constantLiterals(data: any): {
         literals: Map<string, any>;
         failures: Map<string, GencmuError>;
+        nonPatterns: Set<string>;
         key: string;
     };
     /**

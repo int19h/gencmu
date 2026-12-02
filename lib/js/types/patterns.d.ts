@@ -19,20 +19,35 @@ export declare function patternParts(node: any): any[];
  * Inspect substitution before copying values. The cache records the greatest
  * depth already visited for each shared node and flattening context.
  * @param {any} term
- * @param {(name:string) => any} constant
+ * @param {(name:string, at:[number,number], endpoint?:boolean) => any} constant
  * @returns {{at?:[number,number]}|null}
  */
-export declare function patternDepthProblem(term: any, constant: (name: string) => any): {
+export declare function patternDepthProblem(term: any, constant: (name: string, at: [number, number], endpoint?: boolean) => any): {
     at?: [number, number];
 } | null;
 /**
  * @param {any} root
- * @param {(name:string, at:[number,number]) => any} constant
+ * @param {(name:string, at:[number,number], endpoint?:boolean) => any} constant
  * @param {(term:any, test:any) => any} value
  * @param {import("./unicode.js").UnicodeTable} unicode
  * @returns {any}
  */
-export declare function resolvePattern(root: any, constant: (name: string, at: [number, number]) => any, value: (term: any, test: any) => any, unicode: import("./unicode.js").UnicodeTable): any;
+export declare function resolvePattern(root: any, constant: (name: string, at: [number, number], endpoint?: boolean) => any, value: (term: any, test: any) => any, unicode: import("./unicode.js").UnicodeTable): any;
+export type PatternColumn = {
+    own: number;
+    first: number;
+    last: number;
+    any: number;
+    relation?: bigint[];
+};
+export type ContextualPatternState = {
+    count: number;
+    columns: PatternColumn[][];
+};
+export type AncestorContext = (column: number) => number;
+/** @typedef {{own:number, first:number, last:number, any:number, relation?:bigint[]}} PatternColumn */
+/** @typedef {{count:number, columns:PatternColumn[][]}} ContextualPatternState */
+/** @typedef {(column:number) => number} AncestorContext */
 export declare class PatternMachine {
     /** @type {any[]} */ predicates: any[];
     /** @type {any[]} */ machines: any[];
@@ -40,16 +55,24 @@ export declare class PatternMachine {
     /** @type {any[]} */ states: any[];
     /** @type {Map<string,number>} */ stateIds: Map<string, number>;
     /** @type {Map<string,number>} */ transitions: Map<string, number>;
+    /** @internal @type {{predicate:number, above:boolean, width:number}[]} */ ancestors: {
+        predicate: number;
+        above: boolean;
+        width: number;
+    }[];
+    /** @type {Map<string,number>} */ faultIds: Map<string, number>;
+    /** @type {Error[]} */ faults: Error[];
     /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue, number> | undefined;
     /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ refusalOf: ((tag: string) => Error) | null;
     nodeTags: boolean;
     nodeValues: boolean;
+    /** @internal */ contextual: boolean;
     empty: number;
     seal: number;
     /** @param {any[]} roots */
     constructor(roots: any[]);
-    /** @param {any} n @returns {number} */
-    compile(n: any): number;
+    /** @param {any} n @param {boolean} [anchored] @returns {number} */
+    compile(n: any, anchored?: boolean): number;
     /** @param {any} body @returns {any} */
     sequence(body: any): any;
     /** @param {any} s @returns {number} */
