@@ -1050,13 +1050,15 @@ export declare class Bridge {
     shownReceiver(receiver: any): string;
     /** @param {any} receiver */
     receiverTags(receiver: any): {
-        forestRoot: boolean;
-    } | {
         method: string;
-        receiver: {
-            capture: string;
-        };
+        receiver: any;
         args: never[];
+        forestRoot?: undefined;
+    } | {
+        method?: undefined;
+        receiver?: undefined;
+        args?: undefined;
+        forestRoot: boolean;
     };
     /** @param {any} forest @param {string} [method] */
     forestTags(forest: any, method?: string): {
@@ -1099,13 +1101,15 @@ export declare class Bridge {
             tag: string;
         };
         right: {
-            forestRoot: boolean;
-        } | {
             method: string;
-            receiver: {
-                capture: string;
-            };
+            receiver: any;
             args: never[];
+            forestRoot?: undefined;
+        } | {
+            method?: undefined;
+            receiver?: undefined;
+            args?: undefined;
+            forestRoot: boolean;
         };
     } | {
         op: string;
@@ -1117,13 +1121,15 @@ export declare class Bridge {
             }[];
         };
         right: {
-            forestRoot: boolean;
-        } | {
             method: string;
-            receiver: {
-                capture: string;
-            };
+            receiver: any;
             args: never[];
+            forestRoot?: undefined;
+        } | {
+            method?: undefined;
+            receiver?: undefined;
+            args?: undefined;
+            forestRoot: boolean;
         };
         all?: undefined;
     } | {
@@ -1136,13 +1142,15 @@ export declare class Bridge {
                 tag: string;
             };
             right: {
-                forestRoot: boolean;
-            } | {
                 method: string;
-                receiver: {
-                    capture: string;
-                };
+                receiver: any;
                 args: never[];
+                forestRoot?: undefined;
+            } | {
+                method?: undefined;
+                receiver?: undefined;
+                args?: undefined;
+                forestRoot: boolean;
             };
         } | {
             op: string;
@@ -1154,13 +1162,15 @@ export declare class Bridge {
                 }[];
             };
             right: {
-                forestRoot: boolean;
-            } | {
                 method: string;
-                receiver: {
-                    capture: string;
-                };
+                receiver: any;
                 args: never[];
+                forestRoot?: undefined;
+            } | {
+                method?: undefined;
+                receiver?: undefined;
+                args?: undefined;
+                forestRoot: boolean;
             };
             not?: undefined;
         } | {
@@ -1170,13 +1180,15 @@ export declare class Bridge {
                     tag: string;
                 };
                 right: {
-                    forestRoot: boolean;
-                } | {
                     method: string;
-                    receiver: {
-                        capture: string;
-                    };
+                    receiver: any;
                     args: never[];
+                    forestRoot?: undefined;
+                } | {
+                    method?: undefined;
+                    receiver?: undefined;
+                    args?: undefined;
+                    forestRoot: boolean;
                 };
             } | {
                 not: {
@@ -1185,13 +1197,15 @@ export declare class Bridge {
                         tag: string;
                     };
                     right: {
-                        forestRoot: boolean;
-                    } | {
                         method: string;
-                        receiver: {
-                            capture: string;
-                        };
+                        receiver: any;
                         args: never[];
+                        forestRoot?: undefined;
+                    } | {
+                        method?: undefined;
+                        receiver?: undefined;
+                        args?: undefined;
+                        forestRoot: boolean;
                     };
                 };
             } | {
@@ -1201,13 +1215,15 @@ export declare class Bridge {
                         tag: string;
                     };
                     right: {
-                        forestRoot: boolean;
-                    } | {
                         method: string;
-                        receiver: {
-                            capture: string;
-                        };
+                        receiver: any;
                         args: never[];
+                        forestRoot?: undefined;
+                    } | {
+                        method?: undefined;
+                        receiver?: undefined;
+                        args?: undefined;
+                        forestRoot: boolean;
                     };
                 } | {
                     not: {
@@ -1216,13 +1232,15 @@ export declare class Bridge {
                             tag: string;
                         };
                         right: {
-                            forestRoot: boolean;
-                        } | {
                             method: string;
-                            receiver: {
-                                capture: string;
-                            };
+                            receiver: any;
                             args: never[];
+                            forestRoot?: undefined;
+                        } | {
+                            method?: undefined;
+                            receiver?: undefined;
+                            args?: undefined;
+                            forestRoot: boolean;
                         };
                     };
                 })[];
@@ -1238,13 +1256,15 @@ export declare class Bridge {
                     tag: string;
                 };
                 right: {
-                    forestRoot: boolean;
-                } | {
                     method: string;
-                    receiver: {
-                        capture: string;
-                    };
+                    receiver: any;
                     args: never[];
+                    forestRoot?: undefined;
+                } | {
+                    method?: undefined;
+                    receiver?: undefined;
+                    args?: undefined;
+                    forestRoot: boolean;
                 };
             } | {
                 op: string;
@@ -1256,13 +1276,15 @@ export declare class Bridge {
                     }[];
                 };
                 right: {
-                    forestRoot: boolean;
-                } | {
                     method: string;
-                    receiver: {
-                        capture: string;
-                    };
+                    receiver: any;
                     args: never[];
+                    forestRoot?: undefined;
+                } | {
+                    method?: undefined;
+                    receiver?: undefined;
+                    args?: undefined;
+                    forestRoot: boolean;
                 };
             };
         })[];
@@ -1273,13 +1295,15 @@ export declare class Bridge {
                 tag: string;
             };
             right: {
-                forestRoot: boolean;
-            } | {
                 method: string;
-                receiver: {
-                    capture: string;
-                };
+                receiver: any;
                 args: never[];
+                forestRoot?: undefined;
+            } | {
+                method?: undefined;
+                receiver?: undefined;
+                args?: undefined;
+                forestRoot: boolean;
             };
         }[] | {
             all: {
@@ -1288,13 +1312,15 @@ export declare class Bridge {
                     tag: string;
                 };
                 right: {
-                    forestRoot: boolean;
-                } | {
                     method: string;
-                    receiver: {
-                        capture: string;
-                    };
+                    receiver: any;
                     args: never[];
+                    forestRoot?: undefined;
+                } | {
+                    method?: undefined;
+                    receiver?: undefined;
+                    args?: undefined;
+                    forestRoot: boolean;
                 };
             }[];
         }[];
@@ -1318,13 +1344,15 @@ export declare class Bridge {
                 tag: string;
             };
             right: {
-                forestRoot: boolean;
-            } | {
                 method: string;
-                receiver: {
-                    capture: string;
-                };
+                receiver: any;
                 args: never[];
+                forestRoot?: undefined;
+            } | {
+                method?: undefined;
+                receiver?: undefined;
+                args?: undefined;
+                forestRoot: boolean;
             };
         } | {
             all: {
@@ -1333,13 +1361,15 @@ export declare class Bridge {
                     tag: string;
                 };
                 right: {
-                    forestRoot: boolean;
-                } | {
                     method: string;
-                    receiver: {
-                        capture: string;
-                    };
+                    receiver: any;
                     args: never[];
+                    forestRoot?: undefined;
+                } | {
+                    method?: undefined;
+                    receiver?: undefined;
+                    args?: undefined;
+                    forestRoot: boolean;
                 };
             }[];
         } | {
@@ -1349,13 +1379,15 @@ export declare class Bridge {
                     tag: string;
                 };
                 right: {
-                    forestRoot: boolean;
-                } | {
                     method: string;
-                    receiver: {
-                        capture: string;
-                    };
+                    receiver: any;
                     args: never[];
+                    forestRoot?: undefined;
+                } | {
+                    method?: undefined;
+                    receiver?: undefined;
+                    args?: undefined;
+                    forestRoot: boolean;
                 };
             }[] | {
                 all: {
@@ -1364,13 +1396,15 @@ export declare class Bridge {
                         tag: string;
                     };
                     right: {
-                        forestRoot: boolean;
-                    } | {
                         method: string;
-                        receiver: {
-                            capture: string;
-                        };
+                        receiver: any;
                         args: never[];
+                        forestRoot?: undefined;
+                    } | {
+                        method?: undefined;
+                        receiver?: undefined;
+                        args?: undefined;
+                        forestRoot: boolean;
                     };
                 }[];
             }[];
@@ -1384,6 +1418,8 @@ export declare class Bridge {
      * @returns {any}
      */
     forestPredicate(node: any): any;
+    /** @param {any} node @returns {any} */
+    treeOperand(node: any): any;
     /** @param {any} node */
     comparison(node: any): any;
     /** @param {any} node */

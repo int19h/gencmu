@@ -1589,6 +1589,8 @@ For a pattern with a path step, each structural state holds answers for the poss
 
 The chart shares states when all their context answers agree. It retains the proof edges that support each state. A reader at a walk root uses the context with no ancestors. An inherited fault propagates through a step as it does through an intersection. The reader reports a fault only when it reaches that test on a supporting proof.
 
+Each node subtraction tests its mask in the source context. A matching node gives an absent view. Each other result joins its surviving children under the original node. The next operation starts with the projected structure and its own contexts. Exact view equality demands typed identities of the surviving trees.
+
 A rule pattern demands visible key presence or the certified rule value. An omitted leaf exposes its terminal key and resolved default, with empty image. The pattern atom `_` matches any written or omitted leaf.
 
 A spliced occurrence uses an anonymous child-sequence observation instead of its named constructor. Recognition retains the transparent call mode wherever structural predicates or tree identities distinguish it. That mode never changes the rule-and-span cycle key. A caller captures the working call. Patterns on its parent see the flattened child sequence.

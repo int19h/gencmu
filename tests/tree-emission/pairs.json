@@ -19496,5 +19496,681 @@
         }
       }
     ]
+  },
+  {
+    "id": "structural-subtraction",
+    "description": "A subtraction keeps the source proof and removes matching nodes from the view.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Removing nodes from a tree"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "4.1 Shared candidate observations"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $a:r $b:r",
+        "%conditions ($a ∖ #·aside) ≅ $b",
+        "%rule r \"a\" [wrap]",
+        "%rule wrap aside",
+        "%rule aside \"b\""
+      ],
+      "input": "aba",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%rule text $a:r",
+        "%conditions ($a ∖ \"s\").present",
+        "%rule r \"a\" aside",
+        "%rule aside \"b\""
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "recognition",
+        "cause": "Node subtraction needs a pattern.",
+        "at": {
+          "line": 4,
+          "column": 17
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions $a ∖ #·aside ≅ $b",
+          "%rule r \"a\" [wrap]",
+          "%rule wrap aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ¬($a ∖ #·r).present",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ($a ∖ #·r) ≅ #r",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ($a ∖ #·\"a\").present",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ($a ∖ #·r) ≇ #r",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·r) ≅ ($b ∖ #·r)",
+          "%rule r \"a\" [wrap]",
+          "%rule wrap aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aa",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·r) ≇ ($b ∖ #·r)",
+          "%rule r \"a\" [wrap]",
+          "%rule wrap aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aa",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·hide) ≅ $b",
+          "%rule r \"a\" [hide]",
+          "%rule hide (\"b\" ≻ \"x\")"
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·\"b\") ≅ $b",
+          "%rule r \"a\" [hide]",
+          "%rule hide (\"b\" ≻ \"x\")"
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ¬(($a ∖ #·aside) ∖ #·r⁅ \"a\" ⁆).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ¬($a ∖ #(·aside ∪ ·r⁅ \"a\" ⁆)).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions (\"s\" ∖ #·aside).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "Node subtraction needs a structural node.",
+          "at": {
+            "line": 4,
+            "column": 18
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ($a ∖ #·aside.present).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A pattern cannot receive a presence test."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r | \"b\"",
+          "%conditions ¬(($a ∖ \"s\") ∖ #·r⁅ \"a\" ⁆).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {original, shown}",
+          "%rule text $a:r $b:r",
+          "%emit (($a ∖ #·aside) ≅ $b)? $a{original: ($a ∖ #·aside).source-text, shown: ($a ∖ #·aside)'value}",
+          "%rule r \"a\" [wrap] → {value:\"held\", image:\"ab\"}",
+          "%rule wrap aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/original",
+              "equals": "ab"
+            },
+            {
+              "path": "/stages/0/output/0/props/shown",
+              "equals": "held"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:s",
+          "%conditions ($a ∖ #·\"a\") ≇ ($b ∖ #·\"b\")",
+          "%rule r \"a\"",
+          "%rule s \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·aside) ≅ $b",
+          "%rule r \"a\" [wrap]",
+          "%rule wrap inner",
+          "%rule inner aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ¬($a ∖ #aside).present",
+          "%rule r wrap",
+          "%rule wrap aside",
+          "%rule aside \"b\""
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ¬($a ∖ #·aside).present",
+          "%rule r wrap",
+          "%rule wrap aside",
+          "%rule aside \"b\""
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·K) ≅ ($b ∖ #·K)",
+          "%rule r \"a\" [+K]"
+        ],
+        "input": "a k a",
+        "expect": {
+          "outcome": "accept"
+        },
+        "tokens": [
+          {
+            "text": "a",
+            "props": {}
+          },
+          {
+            "text": "k",
+            "props": {
+              "K": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions $a ≅ $b",
+          "%rule r \"a\" [+K]"
+        ],
+        "input": "a k a",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "a",
+            "props": {}
+          },
+          {
+            "text": "k",
+            "props": {
+              "K": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·K) ≅ ($b ∖ #·K)",
+          "%rule r \"a\" [+K<_Elided>]"
+        ],
+        "input": "a k a",
+        "expect": {
+          "outcome": "rejected"
+        },
+        "tokens": [
+          {
+            "text": "a",
+            "props": {}
+          },
+          {
+            "text": "k",
+            "props": {
+              "K": true
+            }
+          },
+          {
+            "text": "a",
+            "props": {}
+          }
+        ]
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions ($a ∖ #·aside) ≅ $b",
+          "%rule r \"a\" [hide]",
+          "%rule hide aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions $a ≅ $b",
+          "%rule r \"a\" [hide]",
+          "%rule hide aside",
+          "%erased",
+          "%rule aside \"b\""
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions $a ≅ #·r⁅ \"x\" ⁆",
+          "%rule r mark \"x\"",
+          "%rule mark ε",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions $a ≅ #·r⁅ \"x\" ⁆",
+          "%rule r mark \"x\"",
+          "%rule mark ε"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:route",
+          "%conditions ($x ∖ #(foo↘h)) ≅ #·route⁅ foo⁅ \"a\" ⁆ other⁅ h \"b\" ⁆ ⁆",
+          "%rule route foo other",
+          "%rule foo \"a\" h",
+          "%rule other h \"b\"",
+          "%rule h [+K<_Elided>]",
+          "%const $DEFAULTS $n ↦ {value: \"\", image: \"\"}"
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $ASIDES #·aside",
+          "%const $MASK $ASIDES ∖ #(·quoted-text↘⋮$ASIDES)",
+          "%rule text quoted-text",
+          "%rule quoted-text $a:verb \"p\" $b:verb",
+          "%conditions ($a ∖ $MASK) ≅ ($b ∖ $MASK)",
+          "%rule verb \"a\" [aside] | \"[\" quoted-inner \"]\"",
+          "%rule quoted-inner quoted-text | quoted-leaf",
+          "%rule quoted-leaf \"a\" [aside]",
+          "%rule aside \"d\""
+        ],
+        "input": "apad",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $ASIDES #·aside",
+          "%const $MASK $ASIDES ∖ #(·quoted-text↘⋮$ASIDES)",
+          "%rule text quoted-text",
+          "%rule quoted-text $a:verb \"p\" $b:verb | quoted-leaf",
+          "%conditions ($a ∖ $MASK) ≅ ($b ∖ $MASK)",
+          "%rule verb \"a\" [aside] | \"[\" quoted-inner \"]\"",
+          "%rule quoted-inner quoted-text",
+          "%rule quoted-leaf \"a\" [aside]",
+          "%rule aside \"d\""
+        ],
+        "input": "[a]p[ad]",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"b\" | ($a:s $b:s)",
+          "%conditions ($a ∖ #·s) ≅ $b",
+          "%rule s \"a\" | s"
+        ],
+        "input": "b",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"b\" | ($a:s $b:s)",
+          "%conditions ($a ∖ #·s) ≅ $b",
+          "%rule s \"a\" | s"
+        ],
+        "input": "aa",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "The comparison demands a same-span cycle.",
+          "at": {
+            "line": 4,
+            "column": 24
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions ($a ∖ #·absent).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The mask names an unknown rule.",
+          "at": {
+            "line": 4,
+            "column": 21
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r",
+          "%conditions $a ≅ #(·r ∖ $a)",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "A capture cannot stand in a pattern.",
+          "at": {
+            "line": 4,
+            "column": 25
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text {$a:r}",
+          "%conditions ($a ∖ #·aside).present",
+          "%rule r \"a\" aside",
+          "%rule aside \"b\""
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "Node subtraction needs a structural node.",
+          "at": {
+            "line": 4,
+            "column": 17
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $a:r $b:r",
+          "%conditions $a ≅ $b",
+          "%rule r \"a\" [hide]",
+          "%rule hide aside",
+          "%rule aside \"b\""
+        ],
+        "input": "aba",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $mark:mark \"x\"",
+          "%conditions $mark ≅ #·mark⁅ ⋯ ⁆",
+          "%rule mark ε"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $mark:mark \"x\"",
+          "%conditions $mark ≅ #·mark⁅ ⋯ ⁆",
+          "%rule mark ε",
+          "%erased"
+        ],
+        "input": "x",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
   }
 ]

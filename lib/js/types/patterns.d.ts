@@ -46,13 +46,22 @@ export type PatternColumn = {
     any: number;
     relation?: bigint[];
 };
+export type ProjectionRow = {
+    state: number;
+    fault: number;
+    present: boolean;
+};
 export type ContextualPatternState = {
     count: number;
     columns: PatternColumn[][];
+    projections: ProjectionRow[][];
+    sequence?: number;
+    identity?: number;
 };
 export type AncestorContext = (column: number) => number;
 /** @typedef {{own:number, first:number, last:number, any:number, relation?:bigint[]}} PatternColumn */
-/** @typedef {{count:number, columns:PatternColumn[][]}} ContextualPatternState */
+/** @typedef {{state:number, fault:number, present:boolean}} ProjectionRow */
+/** @typedef {{count:number, columns:PatternColumn[][], projections:ProjectionRow[][], sequence?:number, identity?:number}} ContextualPatternState */
 /** @typedef {(column:number) => number} AncestorContext */
 export declare class PatternMachine {
     /** @type {any[]} */ predicates: any[];
@@ -66,6 +75,7 @@ export declare class PatternMachine {
         above: boolean;
         width: number;
     }[];
+    /** @internal @type {import("./tree-identities.js").TreeIdentities | null} */ trees: import("./tree-identities.js").TreeIdentities | null;
     /** @type {Map<string,number>} */ faultIds: Map<string, number>;
     /** @type {Error[]} */ faults: Error[];
     /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue, number> | undefined;
@@ -74,10 +84,15 @@ export declare class PatternMachine {
     nodeTags: boolean;
     nodeValues: boolean;
     /** @internal */ contextual: boolean;
+    /** @internal @type {{predicate:number, machine:PatternMachine}[]} */
+    projections: {
+        predicate: number;
+        machine: PatternMachine;
+    }[];
     empty: number;
     seal: number;
-    /** @param {any[]} roots */
-    constructor(roots: any[]);
+    /** @param {any[]} roots @param {any[][]} [plans] ordered masks for each projected read @param {boolean} [projected] */
+    constructor(roots: any[], plans?: any[][], projected?: boolean);
     /** @param {any} n @param {boolean} [anchored] @returns {number} */
     compile(n: any, anchored?: boolean): number;
     /** @param {any} body @returns {any} */
@@ -90,8 +105,9 @@ export declare class PatternMachine {
     concat(left: number, right: number): number;
     /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
     nodeState(bits: bigint, empty: boolean, poison?: bigint, error?: Error): number;
-    /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
-    node(name: string | null, children: number, leaf?: any, tags?: Set<any>, value?: any): number;
+    /** @param {string|null} name @param {number} children @param {any} [leaf] @param {Set<string>} [tags] @param {any} [value]
+     * @param {number|true} [typed] a leaf identity, or true for a named or anonymous root @returns {number} */
+    node(name: string | null, children: number, leaf?: any, tags?: Set<string>, value?: any, typed?: number | true): number;
     /**
      * The name of an unread value in the keys of the states.
      * @param {UnreadValue} value

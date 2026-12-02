@@ -106,5 +106,7 @@
   "pattern-step-written/control/23": "NONE is not defined",
   "pattern-step-written/control/24": "NONE is not defined",
   "pattern-step-written/control/25": "unknown parameter @X",
-  "pattern-step-written/control/26": "unknown template bad"
+  "pattern-step-written/control/26": "unknown template bad",
+  "structural-subtraction/control/31": "absent is not a rule of stage main",
+  "structural-subtraction/control/32": "stage syntax"
 }
