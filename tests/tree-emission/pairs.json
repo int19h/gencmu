@@ -20172,5 +20172,176 @@
         }
       }
     ]
+  },
+  {
+    "id": "pattern-binding-and-ranking",
+    "description": "Written references bind in source order and ranking checks each operand.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Tree patterns"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $MASK #·r",
+        "%rule text $x:r",
+        "%conditions ¬($x ∖ $MASK).present",
+        "%rule r \"a\""
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "accept"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $MASK #·missing",
+        "%rule text $x:r",
+        "%conditions ($x ∖ $MASK).present",
+        "%rule r \"a\""
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "The pattern names an undeclared rule.",
+        "at": {
+          "line": 3,
+          "column": 16
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text missing $x:r",
+          "%conditions $x ≅ #(r↘othermissing)",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The first reference names an undeclared rule.",
+          "at": {
+            "line": 3,
+            "column": 1
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text missing $x:r",
+          "%conditions ($x ∖ #(r↘othermissing)).present",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The first reference names an undeclared rule.",
+          "at": {
+            "line": 3,
+            "column": 1
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text $x:r",
+          "%conditions (\"s\" ∖ #·missing).present",
+          "%rule r \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The first reference names an undeclared rule.",
+          "at": {
+            "line": 4,
+            "column": 22
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text \"a\"",
+          "%rule f(@X) $x:@X",
+          "%conditions ($x ∖ #·missing).present"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The first reference names an undeclared rule.",
+          "at": {
+            "line": 5,
+            "column": 21
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution fewest #(r ∪ (foo↘r))",
+          "%rule text r",
+          "%rule r \"a\"",
+          "%rule foo \"b\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "lowering",
+          "cause": "The independent operand needs an exact local pattern."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution fewest #(·r ∪ (foo↘r))",
+          "%rule text r",
+          "%rule r \"a\"",
+          "%rule foo \"b\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule text real | skip",
+          "%rule real pre check \"t\"",
+          "%rule skip \"p\" \"a\" \"t\"",
+          "%rule pre \"p\"",
+          "%conditions $.followed-by(other)",
+          "%rule check $x:foo",
+          "%conditions ($x ∖ #(foo↘bar=\"a\")).present",
+          "%rule foo bar",
+          "%rule bar \"a\" → {value:\"wrong\"}",
+          "%rule other \"a\""
+        ],
+        "input": "pat",
+        "pending": "Wait for te-js round 13 (AF1).",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
   }
 ]

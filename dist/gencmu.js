@@ -6285,7 +6285,7 @@
 
   /** @param {any} pattern @returns {string|null} */
   function rankingPatternProblem(pattern) {
-    if (hasPathStep(pattern)) return null;
+    if (pattern.step) return null;
     if (pattern.union || pattern.intersection || pattern.difference) {
       for (const operand of pattern.union ?? pattern.intersection ?? pattern.difference) {
         const problem=rankingPatternProblem(operand);
@@ -6293,6 +6293,7 @@
       }
       return null;
     }
+    if ((pattern.path || pattern.children) && hasPathStep(pattern)) return null;
     if (!pattern.exact || pattern.children || pattern.path || pattern.any && !pattern.test) return 'a ranking step requires an exact local node pattern';
     return null;
   }
@@ -24246,6 +24247,7 @@
 
 
 
+
   /**
    * @typedef {{kind: "class-reference", name: string, document: string, line?: number, column?: number}
    *   | {kind: "unreachable-target", target: string, rule: string, document: string, line?: number, column?: number}
@@ -24306,12 +24308,14 @@
       visit(step.pattern, `ranking step ${index + 1} (${step.step})`, document, true, true);
     }
     for (const rule of grammar.rules.values()) for (const [index, alternative] of rule.alternatives.entries()) {
-      const pending = [alternative.clauses, alternative.tags];
+      const pending = [[alternative.clauses, false], [alternative.tags, false]];
       while (pending.length) {
-        const node = pending.pop();
+        const [node, mask] = /** @type {any[]} */ (pending.pop());
         if (!node || typeof node !== "object" || node instanceof Set) continue;
-        if (node.pattern) visit(node.pattern, `alternative ${index + 1} of ${rule.name}`, alternative.document, true, false);
-        else for (const value of Object.values(node)) if (value && typeof value === "object") pending.push(value);
+        const use = `alternative ${index + 1} of ${rule.name}`;
+        if (node.pattern) visit(node.pattern, mask ? `subtraction mask in ${use}` : use, alternative.document, !mask, mask);
+        else if (node.method === NATIVE_VIEW) pending.push([node.receiver,false],[node.args[0],true]);
+        else for (const value of Object.values(node)) if (value && typeof value === "object") pending.push([value,mask]);
       }
     }
     return notes;
@@ -45602,48 +45606,53 @@
   }
 
   /**
-   * Bind the written endpoints against the declarations of this stage.
-   * A pattern constant has its own declaration and binds its own references.
+   * Bind body and pattern names in the order of their written declarations.
+   * Work on the stitched source so that an unused template or a deferred
+   * expression keeps its directly written names.
    * @internal
    * @param {any} stage
    * @param {Map<string, any>} constants
    */
-  function bindStepEndpoints(stage, constants) {
+  function bindWrittenRulesAndPatterns50(stage, constants) {
     const rules = new Map();
     for (const run of stage.documents) for (const rule of run.dom.rules) {
-      if (rule.op === "define") rules.set(rule.name, rule);
+      if (rule.op !== "extend") rules.set(rule.name, rule);
     }
     for (const run of stage.documents) {
-      /** @type {[any, string | undefined, boolean][]} */
-      const pending = [[run.dom, "document", false]];
-      while (pending.length) {
-        const [node, slot, endpoint] = /** @type {[any, string | undefined, boolean]} */ (pending.pop());
-        const kind = recordKind50(node, slot);
-        if (endpoint) {
-          let message;
-          if (kind === "patternName" && !rules.has(node.name)) message = `${node.name} is not a rule of stage ${stage.name}`;
-          if (node.constant && node.constant !== "INPUTS" && !constants.has(node.constant)) {
-            message = `$${node.constant} is not defined in stage ${stage.name}`;
+      /** @type {[any, string][]} */
+      const declarations = [...run.dom.rules.map((/** @type {any} */ node) => [node,"rules"]),
+        ...run.dom.constants.map((/** @type {any} */ node) => [node,"constants"]),
+        ...run.dom.directives.map((/** @type {any} */ node) => [node,"directives"])];
+      declarations.sort(([a],[b]) => a.at[0]-b.at[0] || a.at[1]-b.at[1]);
+      for (const [declaration, slot] of declarations) {
+        /** @type {[any, string | undefined, any][]} */
+        const pending = [[declaration, slot, declaration.at]];
+        while (pending.length) {
+          const [node, place, inherited] = /** @type {[any, string | undefined, any]} */ (pending.pop());
+          const kind = recordKind50(node, place);
+          const at = kind ? node.at ?? inherited : inherited;
+          const name = kind === "patternName" ? node.name :
+            kind === "reference" && !/^[A-Z_]/.test(node.ref) ? node.ref :
+            kind === "ruleTarget" ? node.rule : undefined;
+          if (name !== undefined && !rules.has(name)) {
+            throw located(`${name} is not a rule of stage ${stage.name}`,run.path,at);
           }
-          if (node.call) {
+          if (kind === "patternConstant" && node.constant !== "INPUTS" && !constants.has(node.constant)) {
+            throw located(`$${node.constant} is not defined in stage ${stage.name}`,run.path,at);
+          }
+          if (kind === "patternCall" || kind === "patternCallWithChildren") {
             const params = rules.get(node.call)?.params;
-            if (!params) message = `unknown template ${node.call}`;
-            else if (params.length !== node.args.length) message = `template ${node.call} expects ${params.length} arguments`;
+            if (!params) throw located(`unknown template ${node.call}`,run.path,at);
+            if (params.length !== node.args.length) {
+              throw located(`template ${node.call} expects ${params.length} arguments`,run.path,at);
+            }
           }
-          if (message) throw located(message, run.path, node.at);
-        }
-        for (const [, child, childSlot] of operandFields50(node, slot).reverse()) {
-          const mask = kind === "difference" && Array.isArray(node.difference) && child === node.difference;
-          pending.push([child, childSlot, endpoint || kind === "patternStep" || mask && structuralSource(node.difference[0])]);
+          for (const [, child, childPlace] of operandFields50(node, place).reverse()) {
+            pending.push([child, childPlace, at]);
+          }
         }
       }
     }
-  }
-
-  /** @param {any} node @returns {boolean} */
-  function structuralSource(node) {
-    return node?.capture !== undefined || !!node?.item ||
-      !!node?.difference && structuralSource(node.difference[0]);
   }
 
   // The methods whose arguments are no expressions: a query body, neighbor
@@ -46380,7 +46389,7 @@
         versions.push({ record: constant, document: run.path });
       }
     }
-    bindStepEndpoints(stage, constants);
+    bindWrittenRulesAndPatterns50(stage, constants);
     const context = { constants, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
     const origins = new Map();
     /** @type {Map<any, string>} the DOM 50 of each run, with its path */
