@@ -159,9 +159,18 @@ export declare function keptIndexes(fixed: number[], guards: Map<string, number[
  * @param {PreparedClause} prepared
  * @param {(name: string) => boolean} has
  * @param {CaptureNames} names
+ * @param {any[] | null} [origins] receives the written part of each kept item, in order
  * @returns {any[]}
  */
-export declare function partsFor(prepared: PreparedClause, has: (name: string) => boolean, names: CaptureNames): any[];
+export declare function partsFor(prepared: PreparedClause, has: (name: string) => boolean, names: CaptureNames, origins?: any[] | null): any[];
+/**
+ * The captures of the binding tests of a condition, which its simplified
+ * form can lose where a production declares them.
+ * @param {any} node
+ * @param {Set<string>} [tested]
+ * @returns {Set<string>}
+ */
+export declare function bindingTests50(node: any, tested?: Set<string>): Set<string>;
 /**
  * A prepared clause simplified for a production, the same as simplify
  * gives (engine §3.6).

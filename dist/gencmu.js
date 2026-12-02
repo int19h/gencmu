@@ -7925,18 +7925,40 @@
    * @param {PreparedClause} prepared
    * @param {(name: string) => boolean} has
    * @param {CaptureNames} names
+   * @param {any[] | null} [origins] receives the written part of each kept item, in order
    * @returns {any[]}
    */
-  function partsFor(prepared, has, names) {
+  function partsFor(prepared, has, names, origins = null) {
     const { join, parts, values } = prepared;
     /** @type {any[]} */
     const items = [];
     for (const index of keptIndexes(prepared.fixed, prepared.guards, has, names)) {
       let value = values[index];
       if (value === undefined) value = prepared.list ? simplifyFor(prepareClause(parts[index]), has, names) : simplify(parts[index], has);
-      if (join === "union" ? !isEmptySet(value) : join === "any" ? value !== DOM_FALSE : value !== DOM_TRUE) items.push(value);
+      if (join === "union" ? !isEmptySet(value) : join === "any" ? value !== DOM_FALSE : value !== DOM_TRUE) {
+        items.push(value);
+        origins?.push(parts[index]);
+      }
     }
     return items;
+  }
+
+  /**
+   * The captures of the binding tests of a condition, which its simplified
+   * form can lose where a production declares them.
+   * @param {any} node
+   * @param {Set<string>} [tested]
+   * @returns {Set<string>}
+   */
+  function bindingTests50(node, tested = new Set()) {
+    if (!node || typeof node !== "object") return tested;
+    if (Array.isArray(node)) {
+      for (const item of node) bindingTests50(item, tested);
+      return tested;
+    }
+    if (typeof node.captured === "string") tested.add(node.captured);
+    for (const value of Object.values(node)) if (value && typeof value === "object") bindingTests50(value, tested);
+    return tested;
   }
 
   /**
@@ -13330,15 +13352,21 @@
       commonConditions = admittedConditions(commonConditions, alternative);
       // An item condition attaches to the helper of its braces (engine §3.6).
       if (this.itemNames.size) commonConditions = commonConditions.filter((c) => !capturesMentioned(c).some((name) => this.itemNames.has(name)));
-      for (const condition of partsFor(prepareConditions(commonConditions), has, names)) {
+      /** @type {any[]} */
+      const origins = [];
+      for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
         // A condition false for this production removes it.
         if (condition === DOM_FALSE) return;
         const variables = conditionVariables(condition);
         if (!variables.every((name) => names.has(name))) continue;
         // A condition is ready once its last capture is read, and one that
-        // reads `$` once the constituent is complete (engine §4).
+        // reads `$` once the constituent is complete (engine §4). A binding
+        // test of a capture that the production declares stays in the
+        // condition of format 50, so the condition waits for that capture
+        // before a later part runs (docs/engine.md, "3.6 Clauses").
+        const tested = BODY_MARKS50.has(alternative.expr) ? [...bindingTests50(origins[index])].filter(name => names.has(name)) : [];
         let readyAt = -1;
-        for (const name of variables) {
+        for (const name of [...variables, ...tested]) {
           readyAt = Math.max(readyAt, name === "" ? sequence.length - 1 : /** @type {number} */ (positionOf.get(name)));
         }
         conditions.push({ condition, readyAt });
@@ -14881,6 +14909,29 @@
   const INVALID_RESTORATION = Symbol("invalid restoration");
   /** @type {WeakMap<(value:any)=>any, ()=>any>} */
   const restorationRecoveries = new WeakMap();
+  /** @type {WeakMap<(value:any)=>any, (error: GencmuError)=>any>} */
+  const faultRecoveries = new WeakMap();
+
+  /**
+   * Runs an action whose grammar error becomes a value, across the halts of
+   * nested parses too.
+   * @template T
+   * @param {()=>T|Halt} action
+   * @param {(error: GencmuError)=>T} failed
+   * @returns {T|Halt}
+   */
+  function faultStep(action, failed) {
+    try {
+      const value = action();
+      if (value !== HALT) return value;
+      const frame = (/** @type {any} */ result) => result;
+      faultRecoveries.set(frame, failed);
+      return pause(frame);
+    } catch (error) {
+      if (!(error instanceof GencmuError)) throw error;
+      return failed(error);
+    }
+  }
 
   /**
    * @template T
@@ -14914,11 +14965,18 @@
       try {
         value = frames[index](value);
       } catch (error) {
-        if (error !== INVALID_RESTORATION) throw error;
-        while (++index < frames.length && !restorationRecoveries.has(frames[index])) {}
-        const recover = restorationRecoveries.get(frames[index]);
-        if (!recover) throw error;
-        value = recover();
+        if (error instanceof GencmuError) {
+          while (++index < frames.length && !faultRecoveries.has(frames[index])) {}
+          const recover = faultRecoveries.get(frames[index]);
+          if (!recover) throw error;
+          value = recover(error);
+        } else {
+          if (error !== INVALID_RESTORATION) throw error;
+          while (++index < frames.length && !restorationRecoveries.has(frames[index])) {}
+          const recover = restorationRecoveries.get(frames[index]);
+          if (!recover) throw error;
+          value = recover();
+        }
       }
       if (value === HALT) {
         const inner = /** @type {Pending} */ (halting).frames;
@@ -15319,24 +15377,35 @@
     // Adds the item `previous` makes advanced over `child`, or over the token
     // before the set when `child` is null; a prediction when both are null.
     // `strict` says whether the step that makes it is strict (engine §7.4).
-    /** @type {(set: ChartSet, production: Production, dot: number, origin: number, slots: Captured, previous: Item | null, child: Item | null, tagId: number, strict?: boolean, obligations?: any[], status50?: number) => void} */
-    const add = (set, production, dot, origin, slots, previous, child, tagId, strict = false, obligations = [], status50 = 0) => {
+    /** @type {(set: ChartSet, production: Production, dot: number, origin: number, slots: Captured, previous: Item | null, child: Item | null, tagId: number, strict?: boolean, obligations?: any[], status50?: number, fault50?: any) => void} */
+    const add = (set, production, dot, origin, slots, previous, child, tagId, strict = false, obligations = [], status50 = 0, fault50 = null) => {
       // A strict item never completes (engine §7.4).
       if (strict && dot === production.rhs.length) return;
       // An item of a repetition or a chain of format 50 that can match no
       // tokens fails where a completed item takes it at zero width
       // (grammar.js, checkBraceItems).
       const part = /** @type {any} */ (production).itemPart50;
-      if (part && dot === production.rhs.length && emptyItemPart(previous, dot, origin, set.position, part.from, part.to)) throw part.error;
+      let own = fault50;
+      if (part && dot === production.rhs.length && emptyItemPart(previous, dot, origin, set.position, part.from, part.to)) own ??= part.error;
+      // Without neighbor tests, a fault of a completion has no obligation to
+      // wait for, and it fails at once.
+      if (own && !context.boundaries) throw own;
       const fail = (/** @type {any} */ literal, /** @type {number} */ at, /** @type {import("./boundary-annotations.js").BoundarySource|undefined} */ annotation) => boundaryFailures.push({literal,at,end:set.position,annotation});
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
       const boundary = bounded?.record ?? null;
       if (context.boundaries && !bounded) return;
-      if (context.boundaries && !query && dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end &&
+      const root = dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end;
+      if (context.boundaries && !query && root &&
           !context.boundaries.accepts(boundary,literal => {
             const edge = boundary.start & literal.bit ? "start" : "end";
             fail(literal,edge === "start" ? origin : set.position,bounded?.annotations[edge].get(literal.bit));
           })) return;
+      // A fault of a completion waits for the neighbor obligations of its
+      // proof. It fails once they hold, on an item that keeps the proof, or
+      // on a root that the boundaries accept. A proof whose obligations fail
+      // drops the item, and the fault with it (docs/engine.md, "4.2 Boundary
+      // obligations").
+      const faults50 = pendingFaults50(previous, child, own, boundary, root);
       const projected = structuralStep(context, production, dot, previous, child, set.position);
       if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
       // Local clauses already ran against structuralStep's working view (§4.1).
@@ -15356,6 +15425,7 @@
       if (close) key = `${key}/c${close.prefix.id}/${close.observation.id}`;
       if (summary) key = `${key}/family${summary.id}`;
       if (boundary) key = `${key}/b${boundary.id}`;
+      if (faults50) key = `${key}/x${faults50.map(pending => faultId50(pending.error)).join(",")}`;
       if (twoItems && strict) key = "strict" + key;
       let item = set.index.get(key);
       if (item) {
@@ -15412,6 +15482,7 @@
       }
       item.boundary = boundary;
       if (bounded) item.boundaryAnnotations = bounded.annotations;
+      if (faults50) /** @type {any} */ (item).faults50 = faults50;
       item.prefix = projected.prefix;
       if(tree)Object.assign(item,tree);
       item.structure = projected.structure;
@@ -15594,7 +15665,12 @@
     /** @type {(set: ChartSet, production: Production, strict: boolean, next: Token | null, step: StepScope, part: number, value: any) => void | Halt} */
     const predictFrom = (set, production, strict, next, step, part, value) => {
       if (part === PART_CONDITIONS) {
-        const failed = failedCondition(context, production, -1, null, set.position, set.position, step);
+        const failed = context.boundaries
+          ? faultStep(() => failedCondition(context, production, -1, null, set.position, set.position, step), error => {
+            step.fault50 ??= error;
+            return null;
+          })
+          : failedCondition(context, production, -1, null, set.position, set.position, step);
         if (failed === HALT) return pause((/** @type {Condition | null} */ found) => predictFrom(set, production, strict, next, step, PART_TAGS, found));
         value = failed;
         part = PART_TAGS;
@@ -15623,7 +15699,7 @@
         }
       }
       if (step.scope?.invalidRestoration) return;
-      add(set, production, 0, set.position, null, null, null, value, strict && !fault("F16", "item"), step.obligations);
+      add(set, production, 0, set.position, null, null, null, value, strict && !fault("F16", "item"), step.obligations, 0, step.fault50 ?? null);
     };
 
     // The item advanced over its next symbol, which spans [from, to) and was
@@ -15691,7 +15767,14 @@
     const advanceFrom = (item, to, slots, step, part, value) => {
       const production = item.production;
       if (part === PART_CONDITIONS) {
-        const failed = failedCondition(context, production, item.dot, slots, item.origin, to, step);
+        // With neighbor tests, a failure of a condition waits for the
+        // obligations of its proof, as a fault of a completion does (add).
+        const failed = context.boundaries
+          ? faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
+            step.fault50 ??= error;
+            return null;
+          })
+          : failedCondition(context, production, item.dot, slots, item.origin, to, step);
         if (failed === HALT) return pause((/** @type {Condition | null} */ found) => advanceFrom(item, to, slots, step, PART_TAGS, found));
         value = failed;
         part = PART_TAGS;
@@ -15713,7 +15796,7 @@
         }
       }
       if (step.scope?.invalidRestoration) return null;
-      return { dot: item.dot + 1, slots, tagId: value, obligations:step.obligations, status50: step.status50 ?? 0 };
+      return { dot: item.dot + 1, slots, tagId: value, obligations:step.obligations, status50: step.status50 ?? 0, fault50: step.fault50 ?? null };
     };
 
     // Whether a symbol after an item's next symbol can read (engine §7.4).
@@ -15807,14 +15890,14 @@
             const current = /** @type {Item} */ (entry);
             if (kind === PREDICT) predictIndex++;
             else if (kind === EMPTIES) {
-              if (value) add(set, current.production, value.dot, current.origin, value.slots, current, waiting[next], value.tagId, current.strict, value.obligations, value.status50);
+              if (value) add(set, current.production, value.dot, current.origin, value.slots, current, waiting[next], value.tagId, current.strict, value.obligations, value.status50, value.fault50);
               next++;
             } else if (kind === TERMINAL) {
-              if (value) add(setAt(at + 1), current.production, value.dot, current.origin, value.slots, current, null, value.tagId, strictly, value.obligations, value.status50);
+              if (value) add(setAt(at + 1), current.production, value.dot, current.origin, value.slots, current, null, value.tagId, strictly, value.obligations, value.status50, value.fault50);
               kind = NEXT;
             } else {
               const waiter = waiting[next];
-              if (value) add(set, waiter.production, value.dot, waiter.origin, value.slots, waiter, current, value.tagId, current.origin === at && waiter.strict, value.obligations, value.status50);
+              if (value) add(set, waiter.production, value.dot, waiter.origin, value.slots, waiter, current, value.tagId, current.origin === at && waiter.strict, value.obligations, value.status50, value.fault50);
               next++;
             }
           }
@@ -15937,7 +16020,7 @@
                   const advanced = advance(current, at, at, done);
                   if (advanced === HALT) break pausing;
                   if (advanced) {
-                    add(set, current.production, advanced.dot, current.origin, advanced.slots, current, done, advanced.tagId, current.strict, advanced.obligations, advanced.status50);
+                    add(set, current.production, advanced.dot, current.origin, advanced.slots, current, done, advanced.tagId, current.strict, advanced.obligations, advanced.status50, advanced.fault50);
                   }
                 }
                 break;
@@ -15946,7 +16029,7 @@
                 const advanced = advance(current, at, at + 1, null);
                 if (advanced === HALT) break pausing;
                 if (advanced) {
-                  add(setAt(at + 1), current.production, advanced.dot, current.origin, advanced.slots, current, null, advanced.tagId, strictly, advanced.obligations, advanced.status50);
+                  add(setAt(at + 1), current.production, advanced.dot, current.origin, advanced.slots, current, null, advanced.tagId, strictly, advanced.obligations, advanced.status50, advanced.fault50);
                 }
                 break;
               }
@@ -15961,7 +16044,7 @@
                   const advanced = advance(waiter, current.origin, at, current);
                   if (advanced === HALT) break pausing;
                   if (advanced) {
-                    add(set, waiter.production, advanced.dot, waiter.origin, advanced.slots, waiter, current, advanced.tagId, empty && waiter.strict, advanced.obligations, advanced.status50);
+                    add(set, waiter.production, advanced.dot, waiter.origin, advanced.slots, waiter, current, advanced.tagId, empty && waiter.strict, advanced.obligations, advanced.status50, advanced.fault50);
                   }
                 }
                 break;
@@ -15992,7 +16075,7 @@
   /**
    * An item advanced: its new dot, its captured parts, and its tags if it is
    * complete, or -1.
-   * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number}} Advanced
+   * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number, fault50?: any}} Advanced
    */
 
   /**
@@ -16478,9 +16561,14 @@
     // rule fails where it completes, and so does an error production that
     // completes at zero width (grammar.js, routeFault50).
     const marked = /** @type {any} */ (production);
-    if (marked.routeFault50) throw marked.routeFault50;
-    if (marked.guardFault50) throw marked.guardFault50;
-    if (marked.emptyError50 && origin === end) throw marked.emptyError50;
+    const fault = marked.routeFault50 ?? marked.guardFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
+    if (fault) {
+      if (!context.boundaries) throw fault;
+      // The fault waits for the neighbor obligations of the step (add). A
+      // reader of the tags of the item raises it.
+      step.fault50 = fault;
+      return context.interner.intern(tagSet([REFUSE_PREFIX + [...new TextEncoder().encode(`#${statusFailures(context).push(fault) - 1}`)].map(byte => byte.toString(16).padStart(2, "0")).join("")]));
+    }
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.treeIdentity = step.tree?.treeIdentity;
     scope.status50 = step.status50 ?? 0;
@@ -16494,7 +16582,7 @@
    * between its conditions and its tag term, so that the tag term runs at
    * most once in the step. This saves time only: how many times a step
    * evaluates its tag term is not observable (engine §4).
-   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number}} StepScope
+   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any}} StepScope
    */
 
   /** @type {WeakMap<Production, Map<string, number>>} */
@@ -17324,6 +17412,45 @@
   function hiddenKeyOf(tag) {
     const fact = privateFact(tag);
     return fact && fact.kind !== "written" && fact.kind !== "refuse" ? fact.key : null;
+  }
+
+  /** @type {WeakMap<object, number>} */
+  const faultIds50 = new WeakMap();
+  let faultCount50 = 0;
+
+  /**
+   * The number of a pending fault, which keeps items with different faults
+   * apart.
+   * @param {object} error
+   */
+  function faultId50(error) {
+    let id = faultIds50.get(error);
+    if (id === undefined) faultIds50.set(error, id = faultCount50++);
+    return id;
+  }
+
+  /**
+   * The faults of completions that an item keeps, each with the neighbor
+   * obligations that it still waits for. A fault whose obligations all hold
+   * on the item fails at once, and so does each fault on an accepted root.
+   * @param {any} previous
+   * @param {any} child
+   * @param {any} own the fault of this completion, or null
+   * @param {any} boundary the boundary record of the item
+   * @param {boolean} root whether the item is a root of the run
+   * @returns {{error: any, bits: bigint}[] | null}
+   */
+  function pendingFaults50(previous, child, own, boundary, root) {
+    /** @type {bigint} */
+    const open = boundary ? BigInt(boundary.start) | BigInt(boundary.end) : 0n;
+    // One fault stands once, with the obligations of each of its proofs.
+    /** @type {Map<any, bigint>} */
+    const merged = new Map();
+    for (const pending of [...(previous?.faults50 ?? []), ...(child?.faults50 ?? [])]) merged.set(pending.error, (merged.get(pending.error) ?? 0n) | (pending.bits & open));
+    if (own) merged.set(own, (merged.get(own) ?? 0n) | open);
+    const faults = [...merged].map(([error, bits]) => ({ error, bits }));
+    for (const pending of faults) if (root || pending.bits === 0n) throw pending.error;
+    return faults.length ? faults : null;
   }
 
   /**
@@ -33344,9 +33471,9 @@
         }
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
-        // The stage checks report their own errors before this one.
-        this.deferred.push(error);
-        copy.conditions = [];
+        // The rule fails where recognition completes it, not at load
+        // (docs/engine.md, "Load and specialization").
+        copy.conditions = [this.failing(error, { capture: "" })];
       }
       // A message runs after the choice of a parse, where the stage
       // evaluates it (engine §12.1). The recognizer gets its lowered form,
@@ -33367,7 +33494,13 @@
         this.assertObserved([copy.conditions, copy.tags, (copy.alternatives ?? []).map((/** @type {any} */ alternative) => [alternative.tags, alternative.expr])]);
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
-        this.deferred.push(error);
+        // The read refuses where recognition completes the rule, and a reader
+        // of its keys refuses too. A grammar where no parse reaches the rule
+        // loads and parses (docs/engine.md, "Load and specialization").
+        const fact = { tag: this.refuseTag(error) };
+        copy.conditions = [this.failing(error, { capture: "" })];
+        if (copy.tags !== undefined) copy.tags = fact;
+        for (const alternative of copy.alternatives ?? []) if (alternative.tags !== undefined) alternative.tags = fact;
       }
       return copy;
     }
@@ -43481,11 +43614,10 @@
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
         // Each constant that a rule or a constant reads has a definition in
-        // the stage (the binding rule). A load rule decides before a deferred
-        // error of the bridge, which can be a refusal.
+        // the stage (the binding rule). A fault that the bridge finds in a
+        // rule fails where recognition completes that rule.
         undefinedConstants(written, stageConstants, stage.name);
         definedConstantReads(stageConstants);
-        for (const document of documents) if (document.deferred.length) throw document.deferred[0];
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);

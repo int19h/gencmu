@@ -436,11 +436,12 @@ export type Advanced = {
     tagId: number;
     obligations?: any[];
     status50?: number;
+    fault50?: any;
 };
 /**
  * An item advanced: its new dot, its captured parts, and its tags if it is
  * complete, or -1.
- * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number}} Advanced
+ * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number, fault50?: any}} Advanced
  */
 /**
  * A symbol as the diagnostics write it: its name, followed by its test if
@@ -487,6 +488,7 @@ export type StepScope = {
     observation: CloseObservation | null;
     obligations?: any[];
     status50?: number;
+    fault50?: any;
 };
 /** @implements {Scope} */
 declare class ChartScope implements Scope {
