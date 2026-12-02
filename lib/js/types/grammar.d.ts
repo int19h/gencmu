@@ -69,6 +69,10 @@ export declare class Grammar {
     buildFailures50: Map<string, GencmuError>;
     /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
     format50: boolean;
+    /** @type {GencmuError[]} the failures of ranking patterns that a load build leaves to specialization */
+    rankingFailures50: GencmuError[];
+    /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
+    erased50: Set<string> | undefined;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */
@@ -279,6 +283,17 @@ export declare class Grammar {
      * @returns {string | null}
      */
     failedConstant50(error: unknown): string | null;
+    /**
+     * The check of a pattern of format 50 against erased rules, where a reader
+     * resolves the pattern (docs/engine.md, "Load and specialization"). An
+     * atom with an attached child list other than ⁅ ⋯ ⁆ cannot name a rule
+     * whose effective alternatives are all erased. A family atom fails only
+     * where every instance of the family is erased.
+     * @param {any} pattern
+     * @param {string} path
+     * @param {[number, number]} item
+     */
+    erasure50(pattern: any, path: string, item: [number, number]): void;
     /**
      * A term of format 50 that raises a failure where an operation reads it.
      * Lowering gives the failure its name (Lowering, guardFailures50).
