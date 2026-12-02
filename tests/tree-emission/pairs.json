@@ -18676,6 +18676,283 @@
           "phase": "load",
           "cause": "format 50 retires .starts-input; use the ⊢ marker"
         }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) @X %conditions @X.starts-input(\"a\")",
+          "%rule text \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 3,
+            "column": 35
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) @X %conditions @X.starts-input(\"a\")",
+          "%rule text unused(\"a\")"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 3,
+            "column": 35
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) @X %conditions @X.starts-input(\"a\")",
+          "%redefine-rule unused(@X) @X",
+          "%rule text \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 3,
+            "column": 35
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) @X %conditions @X.ends-input(\"a\")",
+          "%rule text \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 3,
+            "column": 35
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) @X %conditions @X.ends-input(\"a\")",
+          "%rule text unused(\"a\")"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 3,
+            "column": 35
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) @X %conditions @X.ends-input(\"a\")",
+          "%redefine-rule unused(@X) @X",
+          "%rule text \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 3,
+            "column": 35
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) $a:@X %conditions $a.starts-input(@X)",
+          "%rule text \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 3,
+            "column": 38
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) $a:@X %conditions $a.starts-input(@X)",
+          "%rule text unused(\"a\")"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 3,
+            "column": 38
+          }
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%rule unused(@X) $a:@X %conditions $a.starts-input(@X)",
+          "%redefine-rule unused(@X) @X",
+          "%rule text \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 3,
+            "column": 38
+          }
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[{\"name\":\"features\",\"args\":[\"f\"],\"at\":[1,1],\"conditions\":[{\"method\":\"starts-input\",\"receiver\":{\"capture\":\"\"},\"args\":[],\"at\":[2,14]}]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[{\"name\":\"features\",\"args\":[\"f\"],\"at\":[1,1],\"conditions\":[{\"method\":\"starts-input\",\"receiver\":{\"capture\":\"\"},\"args\":[],\"at\":[2,14]}]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[{\"name\":\"features\",\"args\":[\"f\"],\"at\":[1,1],\"conditions\":[{\"method\":\"starts-input\",\"receiver\":{\"capture\":\"\"},\"args\":[{\"string\":\"x\"}],\"at\":[2,14]}]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[{\"name\":\"features\",\"args\":[\"f\"],\"at\":[1,1],\"conditions\":[{\"method\":\"ends-input\",\"receiver\":{\"capture\":\"\"},\"args\":[],\"at\":[2,14]}]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[{\"name\":\"features\",\"args\":[\"f\"],\"at\":[1,1],\"conditions\":[{\"method\":\"ends-input\",\"receiver\":{\"capture\":\"\"},\"args\":[{\"string\":\"x\"}],\"at\":[2,14]}]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[],\"directives\":[{\"name\":\"features\",\"args\":[\"f\"],\"at\":[1,1],\"conditions\":[{\"method\":\"starts-input\",\"receiver\":{\"string\":\"x\"},\"args\":[],\"at\":[2,14]}]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"ref\":\"A\"}}],\"conditions\":[{\"method\":\"starts-input\",\"receiver\":{\"string\":\"a\"},\"args\":[],\"at\":[3,14]}],\"at\":[2,1]}],\"directives\":[],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker"
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"ref\":\"A\"}}],\"conditions\":[{\"method\":\"ends-input\",\"receiver\":{\"string\":\"a\"},\"args\":[],\"at\":[3,14]}],\"at\":[2,1]}],\"directives\":[],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker"
+        }
+      },
+      {
+        "source": [
+          "%rule a A",
+          "%conditions $.ends-input"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker",
+          "at": {
+            "line": 2,
+            "column": 14
+          }
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[{\"name\":\"a\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"ref\":\"A\"}}],\"conditions\":[{\"method\":\"ends-input\",\"receiver\":{\"capture\":\"\"},\"args\":[],\"at\":[3,14]}],\"at\":[2,1]}],\"directives\":[],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "format 50 retires .ends-input; use the ⊣ marker"
+        }
+      },
+      {
+        "document": "# A document\n\nSome prose.\n\n```jbogenbau\n%rule g $a:A %conditions $a.starts-input, ¬($a.tokens-after-first.starts-input)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 6,
+            "column": 28
+          }
+        }
+      },
+      {
+        "document": "# A document\n\nSome prose.\n\n```jbogenbau\n%rule g $a:A %conditions $a.present     , ¬($a.tokens-after-first.starts-input)\n```\n",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "format 50 retires .starts-input; use the ⊢ marker",
+          "at": {
+            "line": 6,
+            "column": 66
+          }
+        }
       }
     ]
   }

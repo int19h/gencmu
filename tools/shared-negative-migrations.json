@@ -5994,9 +5994,9 @@
       "document": "notation.md",
       "line": 3,
       "column": 14,
-      "description": "method .starts-input omits parentheses"
+      "description": "format 50 retires .starts-input; use the ⊢ marker"
     },
-    "reason": "Keep the written construct that causes the same source fault.",
+    "reason": "Keep the old selector as a format 50 retirement test.",
     "document": "```jbogenbau\n%rule text A\n%conditions $.starts-input({A})\n```\n"
   },
   "notation/diagnostic-method-unknown.json": {
@@ -6664,9 +6664,9 @@
       "document": "p.md",
       "line": 7,
       "column": 26,
-      "description": "method .starts-input omits parentheses"
+      "description": "format 50 retires .starts-input; use the ⊢ marker"
     },
-    "reason": "Keep the written construct that causes the same source fault.",
+    "reason": "Keep the old selector as a format 50 retirement test.",
     "documents": {
       "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%features f %conditions $.starts-input(\"x\")\n%ambiguity-resolution greedy\n%rule text f? A\n%redefine-stage second\n%ambiguity-resolution greedy\n%rule text A\n```\n"
     },
