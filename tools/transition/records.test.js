@@ -52,7 +52,7 @@ const sources = [
 %const $KEY {A}.has(A)
 %const $LIST ["a", *["b"]]`,
   `%const $ATOMS #⁅ some-rule f(A) f(A)⁅ A ⁆ A "a" "a".."z" _ $L A<T> A="a" ⁆
-%const $PATHS #⁅ ⋮A ⋱B C⋰ ⁆
+%const $PATHS #⁅ ⋮A ⋱B C⋰ (A↘⋮B) ⁆
 %const $CHILDREN #·⁅ [A] {A} {(B | C) / D} ⋯ ⁆
 %const $SET #(A ∪ B ∩ C ∖ d)
 %rule patterns(@X) "a" %conditions $ ≅ #@X, $ ≅ #@X⁅ A ⁆

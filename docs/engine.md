@@ -2908,7 +2908,7 @@ item = prefix ["*"] expr
 pattern-literal = "#" pattern-primary
 pattern-union = pattern-intersection {("∪" | "∖") pattern-intersection}
 pattern-intersection = pattern-path {"∩" pattern-path}
-pattern-path = ("⋮" | "⋱") pattern-primary | pattern-primary ["⋰"]
+pattern-path = ("⋮" | "⋱") pattern-primary | pattern-primary ["⋰" | (("↘" | "↘⋮") pattern-primary)]
 pattern-primary = pattern-node | bare-child-list | "(" pattern-union ")"
 pattern-node = [$exact:"·"] $atom:pattern-atom [$list:child-list]
   assert $exact.all(.onward.parse(pattern-exact-start …))
@@ -2926,7 +2926,7 @@ child-set-operation = child-intersection ("∪" | "∖") child-intersection {("�
 child-intersection = child-path {"∩" child-path}
 child-item = child-path | child-optional | child-repetition | "⋯"
   assert ¬($.last-token.onward.parse(adjacent-item-opening …))
-child-path = ("⋮" | "⋱") child-primary | child-primary ["⋰"]
+child-path = ("⋮" | "⋱") child-primary | child-primary ["⋰" | (("↘" | "↘⋮") child-primary)]
 child-primary = pattern-node | bare-child-list | "(" child-choice ")"
 child-optional = "[" child-choice "]"
 child-repetition = "{" child-choice ["/" child-choice] "}"

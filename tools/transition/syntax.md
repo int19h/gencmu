@@ -443,7 +443,7 @@ Recognition admits repeated or reversed tests on node atoms. Each node atom acce
 
 %rule pattern-path
   ("⋮" | "⋱") pattern-primary
-  | pattern-primary ["⋰"]
+  | pattern-primary ["⋰" | ("↘" | "↘⋮") pattern-primary]
 
 %rule pattern-primary
   pattern-node | bare-child-list | "(" pattern-union ")"
@@ -492,7 +492,7 @@ Recognition admits repeated or reversed tests on node atoms. Each node atom acce
 
 %rule child-path
   ("⋮" | "⋱") child-primary
-  | child-primary ["⋰"]
+  | child-primary ["⋰" | ("↘" | "↘⋮") child-primary]
 
 %rule child-primary
   pattern-node | bare-child-list | "(" child-choice ")"
