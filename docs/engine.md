@@ -3249,7 +3249,7 @@ Inspect pattern references and types together in written order, then depth, then
 
 Templates and their arguments follow §2.3. Retain each argument's parsed category. A symbol parameter is a plain symbol after substitution. Only a whole unnegated requirement can receive a requirement list. A marked expression must close after substitution. Arguments never read caller captures.
 
-Feature expressions use the input span and the restricted observations in §13. Inspect the full expression for invalid forms. A disabled branch does not permit an invalid method, name or scope.
+Feature expressions use the input span and the restricted observations in §13. The loader checks written forms and names in every branch. Specialization reports a forbidden observation at the read when evaluation reaches it.
 
 A rule bag that reads its own unfinished key is cyclic, including through a called function. Inside a message, reject dependencies on queries, publication, verbatim claims and private bindings. A message must supply a string.
 
@@ -3271,7 +3271,7 @@ Use written item order. An error that needs a value can wait. An error that know
 
 Branch only on presence tests that the clause actually reaches during simplification. Reuse the first compatible witness and its capture names. If a new guard conflicts, query for a replacement. Discard an assignment with no structural witness. Do not enumerate combinations of unrelated optional captures.
 
-Check each boundary atom in expanded rule order, then alternative order and written target order. Its target is a rule, exact instance, user tag terminal or a choice of these. A rule target must name a declared rule. A target that no body reaches from `text` or from a query body has no neighbor. Its test gives false, and the audit notes the target. Include all structural alternatives regardless of gates or reachability on a particular input.
+Check each boundary atom in expanded rule order, then alternative order and written target order. Its target is a rule, exact instance, user tag terminal, directional marker or a choice of these. A rule target must name a declared rule. A target that no body reaches from `text` or from a query body has no neighbor. Its test gives false, and the audit notes the target. Include all structural alternatives regardless of gates or reachability on a particular input.
 
 A condition item allows one boundary atom. If its receiver is a named capture, the item cannot also read another capture or `$`. Report the first violation at the atom, the invalid target or the second atom, as applicable. Rule terms and output guards follow their own restrictions in §3.7 and §11.1.
 

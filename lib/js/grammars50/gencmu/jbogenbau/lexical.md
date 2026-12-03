@@ -328,7 +328,7 @@ Whitespace and comments separate tokens. A comment starts with two hyphens and e
 %rule comment
   "-" "-" [{comment-character}]
 %conditions
-  $.following-tokens.first-token.tokens!'value.join() ∈ ["", "‹U+000A›", "‹U+000D›"]
+  $.following-tokens.parse((⊣ | "‹U+000A›" | "‹U+000D›") …)
 
 %rule comment-character
   _
