@@ -2,6 +2,8 @@
 
 The transition compiler uses the format 49 JavaScript engine. Its lexical and syntax stages build a tree. The DOM builder turns the tree into written declarations.
 
+For resource generation, the transition compiler builds only the seed. The seed contains the records for the notation grammar. The native reader starts from that seed and builds the other format 50 caches.
+
 Run a command from the repository root.
 
 ```sh
@@ -11,7 +13,7 @@ node tools/write-bootstrap50.js
 node tools/check-seed50.js
 ```
 
-The document command prints one format 50 DOM. The pipeline command prints the documents that the pipeline includes, with their source fingerprints. If a document has different readings, the command prints each entry with its inherited names files.
+Use the document and pipeline commands to inspect what the seed compiler reads. The document command prints one format 50 DOM. The pipeline command prints the documents that the pipeline includes, with their source fingerprints. If a document has different readings, the command prints each entry with its inherited names files.
 
 The bootstrap command writes the required seed and prints its SHA-256 digest. The seed check compares the package copy and inspects the method calls and property selectors.
 

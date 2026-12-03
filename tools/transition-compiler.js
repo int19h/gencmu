@@ -26,6 +26,48 @@ export function readFile(file) {
   }
 }
 
+export function pipelineReadings(entry, read, documentEntry) {
+  const documents = new Map();
+  const active = [];
+  const reached = new Set();
+  const target = (document, directive) => {
+    try {
+      return resolvePath(document, directive.args[0]);
+    } catch (error) {
+      if (!(error instanceof GencmuError)) throw error;
+      throw new GencmuError(error.kind, error.description,
+        { document, line: directive.at[0], column: directive.at[1] });
+    }
+  };
+  const visit = (document, inherited, from) => {
+    const chain = () => [...active, document].join(" → ");
+    if (active.includes(document)) {
+      throw new GencmuError("grammar", `${document} includes itself (${chain()})`, from);
+    }
+    const identity = JSON.stringify([document, inherited]);
+    if (reached.has(identity)) return;
+    const text = read(document);
+    if (text === undefined) {
+      throw new GencmuError("grammar", `${document} was not found (${chain()})`, from ?? { document });
+    }
+    const compiled = documentEntry(text, document, inherited);
+    reached.add(identity);
+    if (!documents.has(document)) documents.set(document, []);
+    documents.get(document).push({ inherited, entry: compiled });
+    active.push(document);
+    const names = [...inherited, ...compiled.dom.directives.filter(item => item.name === "names")
+      .map(item => target(document, item))];
+    const scope = [...new Set(names)].sort(compareCodePoints);
+    for (const directive of compiled.dom.directives) {
+      if (directive.name === "include") visit(target(document, directive), scope,
+        { document, line: directive.at[0], column: directive.at[1] });
+    }
+    active.pop();
+  };
+  visit(entry, []);
+  return new Map([...documents].sort(([a], [b]) => compareCodePoints(a, b)));
+}
+
 export function createTransitionCompiler(read, { observeDocument } = {}) {
   const bundled = file => readFile(path.join(root, file));
   const loader = new Loader(bundled);
@@ -90,56 +132,16 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
     return { hash: fnv1a64(markdown), ...(names.dependencies && { names: names.dependencies }), dom };
   }
 
-  function pipelineReadings(entry) {
-    const documents = new Map();
-    const active = [];
-    const reached = new Set();
-    const target = (document, directive) => {
-      try {
-        return resolvePath(document, directive.args[0]);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        throw new GencmuError(error.kind, error.description,
-          { document, line: directive.at[0], column: directive.at[1] });
-      }
-    };
-    const visit = (document, inherited, from) => {
-      const chain = () => [...active, document].join(" → ");
-      if (active.includes(document)) {
-        throw new GencmuError("grammar", `${document} includes itself (${chain()})`, from);
-      }
-      const identity = JSON.stringify([document, inherited]);
-      if (reached.has(identity)) return;
-      const text = read ? read(document) : bundled(document);
-      if (text === undefined) {
-        throw new GencmuError("grammar", `${document} was not found (${chain()})`, from ?? { document });
-      }
-      const compiled = documentEntry(text, document, inherited);
-      reached.add(identity);
-      if (!documents.has(document)) documents.set(document, []);
-      documents.get(document).push({ inherited, entry: compiled });
-      active.push(document);
-      const names = [...inherited, ...compiled.dom.directives.filter(item => item.name === "names")
-        .map(item => target(document, item))];
-      const scope = [...new Set(names)].sort(compareCodePoints);
-      for (const directive of compiled.dom.directives) {
-        if (directive.name === "include") visit(target(document, directive), scope,
-          { document, line: directive.at[0], column: directive.at[1] });
-      }
-      active.pop();
-    };
-    visit(entry, []);
-    return new Map([...documents].sort(([a], [b]) => compareCodePoints(a, b)));
-  }
+  const readPipeline = entry => pipelineReadings(entry, read ?? bundled, documentEntry);
 
   function compilePipeline(entry) {
-    return Object.fromEntries([...pipelineReadings(entry)].map(([file, readings]) => {
+    return Object.fromEntries([...readPipeline(entry)].map(([file, readings]) => {
       const first = readings[0].entry;
       return [file, readings.every(reading => isDeepStrictEqual(reading.entry, first)) ?
         first : { readings }];
     }));
   }
-  return { compileDocument, compilePipeline, pipelineReadings, documentEntry, unicode };
+  return { compileDocument, compilePipeline, pipelineReadings: readPipeline, documentEntry, unicode };
 }
 
 function main() {

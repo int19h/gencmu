@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { GencmuError } from "../lib/js/src/errors.js";
+import { Loader50 } from "../lib/js/src/format50/loader.js";
 import { extractGrammarText, resolvePath } from "../lib/js/src/markdown.js";
-import { loaderWith } from "../lib/js/test/shared.js";
-import { createTransitionCompiler } from "./transition-compiler.js";
+import { loaderWith, readGrammarFile } from "../lib/js/test/shared.js";
 import { MigrationRequired, translateDom49 } from "./translate-dom49.js";
 import { retireNegative49, translateNegative49 } from "./translate-negative49.js";
 import { childValue49, omittedTerminals49, omittedValueSuppliers49 } from "./translate-value49.js";
@@ -18,7 +18,7 @@ const handMigrations = JSON.parse(fs.readFileSync(new URL("./shared-case-migrati
 const demandOutcomes = JSON.parse(fs.readFileSync(new URL("./shared-demand-outcomes.json", import.meta.url), "utf8"));
 const negativeMigrations = JSON.parse(fs.readFileSync(new URL("./shared-negative-migrations.json", import.meta.url), "utf8"));
 const portableTag = /^[A-Z][A-Za-z0-9_-]*$/;
-let transition;
+let notationReader;
 
 function coordinate(line, column) {
   return `${line}:${column}`;
@@ -181,9 +181,10 @@ function convertedNegative(id, testCase, { source, ...record }) {
   const markdown = fence(source.join("\n"));
   const fixture = { ...caseInput(testCase), pipelineDocument: document, documents: { [document]: markdown } };
   const result = { id, oldPath: true, ...record, fixture, reference: testCase.expect ?? testCase.parses };
-  transition ??= createTransitionCompiler();
+  notationReader ??= new Loader50(file => readGrammarFile(file === "data/unicode/unicode-names-reference.txt"
+    ? "data/unicode/unicode-names.txt" : file));
   try {
-    transition.compileDocument(markdown, document);
+    notationReader.readDocument(markdown, document);
     return { ...result, status: "native-pending" };
   } catch (error) {
     if (!(error instanceof GencmuError)) throw error;
