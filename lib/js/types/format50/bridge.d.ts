@@ -656,13 +656,12 @@ export declare class Bridge {
      */
     queryCarriers(rule: any): any[];
     /**
-     * The late structural comparisons of a rule with a pattern on the right.
-     * The recognizer compiles only the patterns that its records name, so
-     * each such comparison rides to lowering on an emission item that the
-     * format 50 stage never runs (engine §4).
+     * Late comparisons and request predicates travel on an emission item.
+     * The recognizer binds their patterns and rule targets during lowering.
+     * It leaves evaluation to the selected reading.
      * @param {any} rule
      */
-    comparisonCarriers(rule: any): {
+    conditionCarriers(rule: any): {
         condition: any;
         captures: any[];
     }[];

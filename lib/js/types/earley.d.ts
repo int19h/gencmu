@@ -28,6 +28,7 @@ export type Chart = {
     closeRequested?: boolean;
     boundaryFailures?: any[];
     rootRequest?: (item: Item) => boolean;
+    slotFor50?: (item: Item, selected?: Item[]) => any;
     lexicalLeft50?: bigint;
     family?: FamilySummaries | null;
     familyTrace?: Map<Item, {
@@ -62,6 +63,7 @@ export type QualifiedObservation = {
  * @property {boolean} [closeRequested]
  * @property {any[]} [boundaryFailures]
  * @property {(item:Item)=>boolean} [rootRequest]
+ * @property {(item:Item, selected?:Item[])=>any} [slotFor50]
  * @property {bigint} [lexicalLeft50]
  * @property {FamilySummaries|null} [family]
  * @property {Map<Item,{event:CloseEvent,permitted:boolean}[]>|null} [familyTrace]

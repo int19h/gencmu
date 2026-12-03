@@ -1241,5 +1241,111 @@
       }
     ],
     "audit": true
+  },
+  {
+    "id": "Astra 10 exact target in a selected bag",
+    "lines": [
+      "%rule a \"a\"",
+      "%rule next \"x\"",
+      "%rule ask(@R) @R next",
+      "%rule text $w:a → {($w.live-prefix(ask(a)))? Match}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "matches": [
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Astra 10 a saved caller takes the head",
+    "lines": [
+      "%rule text s [\"b\"] \"!\"",
+      "%rule s holder",
+      "%rule t \"a\"",
+      "%rule holder $d:t $h:\"b\" → {($d.caller-takes($h))? Match}"
+    ],
+    "runs": [
+      {
+        "input": "ab!",
+        "result": "ok",
+        "matches": [
+          "s",
+          "holder"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Astra 10 a late predicate keeps the earlier boundary",
+    "lines": [
+      "%unit W = w",
+      "%rule w \"b\" → {($.preceded-by(lead))? K}",
+      "%rule lead \"a\"",
+      "%rule t W<K>",
+      "%rule text lead $u:\"b\" → {($u.live-prefix(t))? Match}"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "matches": [
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Astra 10 wait in a braced output",
+    "lines": [
+      "%const $OUTPUTS {Match}",
+      "%rule a \"a\"",
+      "%rule next \"x\"",
+      "%rule t a next",
+      "%rule text $w:a",
+      "%emit ${value:\"v\",image:\"i\",($w.waiting-for(t,next))? Match}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "publishedMatch": true
+      }
+    ]
+  },
+  {
+    "id": "Astra 10 a short circuit leaves a bad head dormant",
+    "lines": [
+      "%const $OUTPUTS {Match}",
+      "%rule t \"a\"",
+      "%rule text $d:t \"z\" $h:\"b\"",
+      "%emit ${value:\"v\",image:\"i\",(¬$h.present ∧ $d.caller-takes($h))? Match}"
+    ],
+    "runs": [
+      {
+        "input": "azb",
+        "result": "ok",
+        "publishedMatch": false
+      }
+    ]
+  },
+  {
+    "id": "Astra 10 publication reports the reached bad head",
+    "lines": [
+      "%const $OUTPUTS {Match}",
+      "%rule t \"a\"",
+      "%rule text $d:t \"z\" $h:\"b\"",
+      "%emit ${value:\"v\",image:\"i\",($h.present ∧ $d.caller-takes($h))? Match}"
+    ],
+    "runs": [
+      {
+        "input": "azb",
+        "result": "grammar",
+        "detail": "invalid caller-takes head"
+      }
+    ]
   }
 ]

@@ -31,6 +31,7 @@ export declare function helperSlotForest(chart: import("./earley.js").Chart, nam
         closeRequested?: boolean;
         boundaryFailures?: any[];
         rootRequest?: (item: import("./earley.js").Item) => boolean;
+        slotFor50?: (item: import("./earley.js").Item, selected?: import("./earley.js").Item[]) => any;
         lexicalLeft50?: bigint;
         family?: import("./family-summaries.js").FamilySummaries | null;
         familyTrace?: Map<import("./earley.js").Item, {

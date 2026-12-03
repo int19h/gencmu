@@ -318,6 +318,8 @@ export declare class Stage50 {
      * @returns {any}
      */
     lateQuery(data: any, kind: any, node: any, scope: any): any;
+    /** @param {any} data @param {any} node @param {any} scope */
+    lateRequest(data: any, node: any, scope: any): boolean;
     /** @param {any} data @param {any} chart @param {any} [grammar] */
     readingData(data: any, chart: any, grammar?: any): any;
     /** @param {any} data @param {any} site @param {number} limit */
@@ -506,3 +508,15 @@ export declare function readingCollection(root: any, input: any[], own: {
         record: any;
     };
 }[];
+export type SelectedRule50 = import("../types.js").DerivationRule;
+export type SelectedItem50 = import("../types.js").Item;
+export type SelectedEdge50 = {
+    waiter: SelectedItem50;
+    returned: SelectedItem50;
+};
+export type SelectedRequest50 = {
+    owner: SelectedRule50;
+    position: number;
+    edges: SelectedEdge50[];
+    parent: SelectedRequest50 | null;
+};

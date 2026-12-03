@@ -17462,6 +17462,7 @@
    * @property {boolean} [closeRequested]
    * @property {any[]} [boundaryFailures]
    * @property {(item:Item)=>boolean} [rootRequest]
+   * @property {(item:Item, selected?:Item[])=>any} [slotFor50]
    * @property {bigint} [lexicalLeft50]
    * @property {FamilySummaries|null} [family]
    * @property {Map<Item,{event:CloseEvent,permitted:boolean}[]>|null} [familyTrace]
@@ -18886,8 +18887,8 @@
     };
     /** @param {Item} item @returns {Item[]} */
     const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? probe?.outerCallers?.(item) ?? [];
-    /** @param {Production} production @param {number} origin @param {Item | null} item */
-    const slotFor = (production, origin, item) => {
+    /** @param {Production} production @param {number} origin @param {Item | null} item @param {Item[]} [selected] */
+    const slotFor = (production,origin,item,selected) => {
       const entries = production.request?.entries;
       const inherited = query?.slot;
       if (inherited && origin === query?.start) return inherited;
@@ -18895,7 +18896,8 @@
         start, outerCallers:callers, entries, item,
         /** @param {any} machine @param {number} at */
         prefixEntries(machine, at) {
-          const pending = item ? [item] : [...entries ?? []], seen = new Set(), records = new Map();
+          const pending = selected?.length ? [...selected] : item ? [item] : [...entries ?? []];
+          const seen = new Set(), records = new Map();
           while (pending.length) {
             const previous = pending.pop();
             if (seen.has(previous)) continue;
@@ -18911,6 +18913,13 @@
             : inherited?.prefixEntries(machine,at) ?? [{record:machine?.empty,left:production.unitLeft ?? 0n}];
         },
       };
+    };
+    const settledSlots = new WeakMap();
+    /** @param {Item} item @param {Item[]} [selected] */
+    const slotFor50 = (item,selected) => {
+      if (selected?.length) return slotFor(item.production,item.origin,item,selected);
+      if (!settledSlots.has(item)) settledSlots.set(item,slotFor(item.production,item.origin,item));
+      return settledSlots.get(item);
     };
     /** @type {Item[] | null} */
     const failures = (trial?.transfer || trial?.entry || trial?.collect || context.diagnose50 && !query && !continuation && !trial) ? [] : null;
@@ -19866,7 +19875,7 @@
           step = NEXT;
           /** @type {(position: number) => ChartSet} */
           const peek = (position) => sets[position - start] || new ChartSet(position);
-          return { sets, start, end, setAt: peek, furthest, context, failures, unitFailures, callers, rootRequest, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures, lexicalLeft50:rootLeft };
+          return { sets, start, end, setAt: peek, furthest, context, failures, unitFailures, callers, rootRequest, slotFor50, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures, lexicalLeft50:rootLeft };
         }
         step = kind;
         item = entry;
@@ -20436,6 +20445,8 @@
       return faultTags50(context, fault);
     }
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
+    scope.slotRequest = step.slotRequest;
+    scope.returnHead = step.returnHead;
     scope.treeIdentity = step.tree?.treeIdentity;
     scope.status50 = step.status50 ?? 0;
     const tags = restorationStep(() => scope.constituent(), () => tagSet());
@@ -22627,8 +22638,7 @@
    * @param {string} name @param {any} bound @param {any} head
    * @param {any} slot @param {(item:Item)=>Item[]} callers */
   function callerTakes50(context,item,child,name,bound,head,slot,callers) {
-    const parents = [...slot?.entries ?? []];
-    if (!parents.length || !bound || !head || bound.end > head.start) return false;
+    if (!slot?.entries?.size) return false;
     const capture = item.production.captureSlot.get(name);
     const waiting = [item], seen = new Set(), boundItems = new Set();
     if (child && item.production.captureAt[item.dot] === capture &&
@@ -22643,15 +22653,37 @@
         if ("previous" in edge) waiting.push(edge.previous);
       }
     }
+    return returnTakesHead50(context,boundItems,head,slot,callers);
+  }
+
+  /** @internal @param {ParseContext} context @param {Iterable<Item>} boundItems
+   * @param {any} head @param {any} slot @param {(item:Item)=>Item[]} [callers] */
+  function returnTakesHead50(context,boundItems,head,slot,callers) {
+    const parents = [...slot?.entries ?? []];
+    if (!parents.length) return false;
     const {from,to,terminal,unit:face} = head.action50;
     for (const bound of boundItems) {
       if (bound.end !== from || !bound.complete) continue;
       const compatible = parents.filter(waiter => waiter.end === bound.origin);
       if (!compatible.length) continue;
-      const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
-        reads:[],blocked:[],head:{start:head.start,end:head.end,from,to,terminal,family:face?.family,key:face?.key}};
-      const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
-      if (readAtCut50(chart,probe)) return true;
+      const active = JSON.stringify(["return",bound.production.lhs,bound.origin,bound.end,from,to,terminal,face?.family,face?.key]);
+      if (context.inProgress.has(active)) throw new GencmuError("grammar","recursive prefix inquiry");
+      const key = JSON.stringify([active,context.inputStart,context.inputEnd,slotIdentity(slot),slotIdentity(bound),
+        compatible.map(waiter => slotIdentity(waiter))]);
+      const known = context.prefixAnswers50.get(key);
+      if (known === true) return true;
+      if (known === false) continue;
+      context.inProgress.add(active);
+      try {
+        const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
+          reads:[],blocked:[],head:{start:head.start,end:head.end,from,to,terminal,family:face?.family,key:face?.key}};
+        const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
+        const answer = readAtCut50(chart,probe);
+        context.prefixAnswers50.set(key,answer);
+        if (answer) return true;
+      } finally {
+        context.inProgress.delete(active);
+      }
     }
     return false;
   }
@@ -22669,7 +22701,12 @@
       if (!edge.action50 || edge.start >= edge.end || bound.end !== edge.action50.from || edge.space !== bound.space) {
         throw fault("invalid caller-takes head",arg);
       }
-      return scope.returnHead?.(condition.receiver.capture,bound,edge) ?? false;
+      try {
+        return scope.returnHead?.(condition.receiver.capture,bound,edge) ?? false;
+      } catch (error) {
+        if (!(error instanceof GencmuError) || error.where.document || error.description !== "recursive prefix inquiry") throw error;
+        throw fault(error.description,dot);
+      }
     }
     if (edge.start < bound.start || edge.end > bound.end) throw fault("invalid live-prefix endpoint",arg);
     const rule = target.rule;
@@ -34790,6 +34827,13 @@
       if (name === "classify" && !(receiver instanceof Bag)) {
         this.fail(`${classifierLabel(node.receiver)} is not a bag, so it cannot classify`, node.receiver ?? node, scope);
       }
+      if (receiverFault && receiver instanceof Occurrence) {
+        const operand = name === "caller-takes" ? args[0] : name === "live-prefix" ? args[1] : undefined;
+        const endpoint = operand ? this.evaluate(operand,scope) : receiver;
+        if (!(endpoint instanceof Occurrence)) this.fail(name === "caller-takes" ? "invalid caller-takes head" : "invalid live-prefix endpoint",operand,scope);
+        if (!this.stage.lateQuery) throw lateRefusal(`.${name} cannot run here`,node.at,scope.document);
+        return this.stage.lateQuery("request",node,{...scope,requestReceiver:receiver,requestEndpoint:endpoint});
+      }
       if (receiver instanceof Occurrence) {
         switch (name) {
           case "span": return new Span(this.stage, receiver.span[0], receiver.span[1]);
@@ -37773,7 +37817,7 @@
         // emits, which the format 50 stage does itself. So one item carries
         // the late comparisons to lowering, and recognition never runs them.
         const queries = rule.erased ? [] : this.queryCarriers(rule);
-        const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
+        const carriers = rule.erased ? [] : this.conditionCarriers(rule);
         if (carriers.length || queries.length) {
           // One item carries everything, since items of one node cannot
           // overlap. A comparison carrier ends in a hidden tag, so that
@@ -38359,19 +38403,22 @@
     }
 
     /**
-     * The late structural comparisons of a rule with a pattern on the right.
-     * The recognizer compiles only the patterns that its records name, so
-     * each such comparison rides to lowering on an emission item that the
-     * format 50 stage never runs (engine §4).
+     * Late comparisons and request predicates travel on an emission item.
+     * The recognizer binds their patterns and rule targets during lowering.
+     * It leaves evaluation to the selected reading.
      * @param {any} rule
      */
-    comparisonCarriers(rule) {
+    conditionCarriers(rule) {
       /** @type {any[]} */
       const comparisons = [];
       /** @param {any} node */
       const visit = node => {
         if (!node || typeof node !== "object") return;
         if (Array.isArray(node)) return node.forEach(visit);
+        if (["live-prefix","waiting-for","caller-takes"].includes(node.method) && node.receiver?.capture !== undefined) {
+          comparisons.push(node);
+          return;
+        }
         if ((node.op === "≅" || node.op === "≇") && node.left?.capture !== undefined &&
           (node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right))) {
           comparisons.push(node);
@@ -38379,8 +38426,8 @@
         }
         for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
       };
-      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
-        rule.emit?.items.map((/** @type {any} */ item) => [item.term, item.guard])]);
+      visit([rule.term,rule.error,rule.warning,rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
+        rule.emit?.items.map((/** @type {any} */ item) => [item.term,item.guard])]);
       const carriers = [];
       for (const comparison of comparisons) {
         try {
@@ -38388,7 +38435,8 @@
           // A comparison that is constant needs no pattern.
           if (condition === DOM_TRUE || condition === DOM_FALSE) continue;
           CARRIED.set(comparison, carriers.length);
-          carriers.push({ condition, captures: [comparison.left.capture] });
+          const captures = comparison.method ? [comparison.receiver.capture,...comparison.args.map((/** @type {any} */ arg) => arg.capture)] : [comparison.left.capture];
+          carriers.push({condition,captures});
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
         }
@@ -44021,6 +44069,16 @@
     return found;
   }
 
+  /** @param {any} production @param {any} node */
+  function carriedCondition50(production,node) {
+    const index = CARRIED.get(node);
+    if (index === undefined) return undefined;
+    const tags = production.emit?.items?.[0]?.tags;
+    let entry = (tags?.union ?? (tags ? [tags] : []))[index];
+    while (entry?.then?.if !== undefined) entry = entry.then;
+    return entry?.if;
+  }
+
   /** @param {any} value @returns {any} */
   function packedUnitValue(value) {
     if (value instanceof Bag) return ["bag",value.keys().slice().sort(compareCodePoints).map(key =>
@@ -45315,6 +45373,7 @@
      * @returns {any}
      */
     lateQuery(data, kind, node, scope) {
+      if (kind === "request") return this.lateRequest(data,node,scope);
       // A structural comparison reads the captures of the node that holds it.
       if (kind === "compare") {
         const holder = scope.node;
@@ -45326,18 +45385,8 @@
         // needs no pattern, so the stage bridges it again.
         /** @type {any} */
         let condition;
-        const index = CARRIED.get(node);
-        if (index !== undefined) {
-          // The comparisons come first among the carriers, in order. The
-          // stage checks the operator and the node before it trusts the place.
-          const tags = holder.derivation.production.emit?.items?.[0]?.tags;
-          // A guard of a capture wraps the carrier, and the comparison is the
-          // innermost condition.
-          let entry = (tags?.union ?? (tags ? [tags] : []))[index];
-          while (entry?.then?.if !== undefined) entry = entry.then;
-          const lowered = entry?.if;
-          if (lowered?.op === node.op && lowered.left?.capture === node.left.capture) condition = lowered;
-        }
+        const lowered = carriedCondition50(holder.derivation.production,node);
+        if (lowered?.op === node.op && lowered.left?.capture === node.left.capture) condition = lowered;
         if (condition === undefined) {
           const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
           bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
@@ -45393,6 +45442,57 @@
       }
       const condition = bridge.truth(rebase(node));
       return settled(() => holds(data.context, condition, recognizerScope));
+    }
+
+    /** @param {any} data @param {any} node @param {any} scope */
+    lateRequest(data,node,scope) {
+      const holder = scope.node, receiver = scope.requestReceiver, endpoint = scope.requestEndpoint;
+      const caller = node.method === "caller-takes";
+      const operand = caller ? node.args[0] : node.args[1];
+      if (!holder?.derivation || !data.context || !receiver.reading || receiver.reading !== holder.reading || receiver.erased) {
+        throw evaluationError(caller ? "caller-takes needs a completed rule call" : node.method + " needs an ordinary occurrence",node.at,scope.document);
+      }
+      if (endpoint.reading !== receiver.reading || endpoint.erased) {
+        throw evaluationError(caller ? "invalid caller-takes head" : "invalid live-prefix endpoint",operand?.at ?? node.at,scope.document);
+      }
+      const item = holder.derivation.item;
+      const carrier = carriedCondition50(item.production,node);
+      /** @param {any} condition */
+      const requestAtom = condition => condition?.method === NATIVE_PREFIX ? condition :
+        condition?.all?.find((/** @type {any} */ part) => part.method === NATIVE_PREFIX);
+      let lowered = requestAtom(carrier);
+      if (lowered?.args[0].string !== node.method) lowered = undefined;
+      if (!lowered) {
+        const bridge = new Bridge({rules:[],directives:[],constants:[]},scope.document ?? "",new Map(),undefined,{constants:this.constants,siteOf:()=>null});
+        bridge.hidden = {demanded:new Set(),domains:new Map(),roots:new Map()};
+        const condition = bridge.truth({...node,receiver:{capture:"receiver"},args:node.args.map((/** @type {any} */ arg) =>
+          arg === operand ? {capture:"head",at:arg.at} : arg)});
+        lowered = requestAtom(condition);
+      }
+      if (!lowered) throw evaluationError("expected a rule target",node.at,scope.document);
+      const args = [...lowered.args];
+      if (!caller && !args[1].rule) throw evaluationError("expected a rule target",node.args[0]?.at ?? node.at,scope.document);
+      if (node.method === "waiting-for" && !args[3].rule) throw evaluationError("expected a rule target",node.args[1]?.at ?? node.at,scope.document);
+      if (operand) args[2] = {capture:"head"};
+      const condition = {...lowered,receiver:{capture:"receiver"},args};
+      const start = receiver.span[0];
+      holder.reading.requestSlots ??= new WeakMap();
+      let slots = holder.reading.requestSlots.get(holder.derivation);
+      if (!slots) holder.reading.requestSlots.set(holder.derivation,slots = new Map());
+      if (!slots.has(start)) {
+        const selected = selectedPrefixes50(holder.derivation,start);
+        slots.set(start,data.chart?.slotFor50?.(item,selected));
+      }
+      const slot = slots.get(start);
+      /** @param {any} occurrence */
+      const bound = occurrence => ({start:occurrence.span[0],end:occurrence.span[1],action50:occurrence.action50});
+      const recognizerScope = {
+        slotRequest:slot,
+        capture:(/** @type {string} */ name) => bound(name === "head" ? endpoint : receiver),
+        returnHead:(/** @type {string} */ _name, /** @type {any} */ _bound, /** @type {any} */ head) =>
+          returnTakesHead50(data.context,receiver.derivation?.item ? [receiver.derivation.item] : [],head,slot),
+      };
+      return settled(() => holds(data.context,condition,recognizerScope));
     }
 
     /** @param {any} data @param {any} chart @param {any} [grammar] */
@@ -45838,7 +45938,10 @@
         if (Array.isArray(node)) return node.map(substitute);
         if (!node || typeof node !== "object") return node;
         if (node.param !== undefined && env.has(node.param)) return env.get(node.param);
-        return Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, key === "body" ? bodySubstitute(value) : substitute(value)]));
+        const found = Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, key === "body" ? bodySubstitute(value) : substitute(value)]));
+        const carrier = CARRIED.get(node);
+        if (carrier !== undefined) CARRIED.set(found,carrier);
+        return found;
       };
       /**
        * @param {any} node
@@ -45874,8 +45977,9 @@
     leaf(derivation, data) {
       if ("read" in derivation) {
         const unit = derivation.read.unit;
+        const action50 = {from:derivation.start,to:derivation.end,terminal:derivation.read.terminal,unit};
         if (unit) return new Occurrence("token", {
-          terminal: unit.key, family: unit.family, token: unit.core.span[0],
+          action50,reading:data.reading,terminal: unit.key, family: unit.family, token: unit.core.span[0],
           span: unit.core.span, source: unit.core.source,
           advance: [derivation.start, derivation.end], producer: unit.producer,
           input: data.tokens[unit.core.span[0]], lexicalData:unit.lexical, makeBag: () => unit.producer.bag(),
@@ -45883,7 +45987,7 @@
         const index = derivation.read.token;
         const token = data.tokens[index];
         return new Occurrence("token", {
-          terminal: derivation.read.terminal, token: index, span: [derivation.start, derivation.end],
+          action50,reading:data.reading,terminal: derivation.read.terminal, token: index, span: [derivation.start, derivation.end],
           source: token.source, input: token, makeBag: () => token.props,
         });
       }
@@ -45894,7 +45998,7 @@
       const family = production.elidedFamily50 ?? (defaultUnit?.keys.has(production.elided) ? defaultUnit.family : undefined);
       const occurrence = new Occurrence("elided", {
         ...(family && {family}),
-        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at],
+        reading:data.reading,terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at],
         ...(production.elidedValue !== undefined ? { default: production.elidedValue, value: production.elidedValue } : {}),
       });
       /** @type {[string, import("./bag.js").Entry][]} */
@@ -46986,6 +47090,63 @@
     return 0n;
   }
 
+  /** @internal @typedef {import("../types.js").DerivationRule} SelectedRule50 */
+  /** @internal @typedef {import("../types.js").Item} SelectedItem50 */
+  /** @internal @typedef {{waiter: SelectedItem50, returned: SelectedItem50}} SelectedEdge50 */
+  /** @internal @typedef {{owner: SelectedRule50, position: number, edges: SelectedEdge50[], parent: SelectedRequest50 | null}} SelectedRequest50 */
+
+  /**
+   * Recover the edges that built this sequence of selected children.
+   * Walk backwards from the return, then discard prefixes with no matching
+   * path from the prediction. A shared chart item can hold either kind.
+   * @param {SelectedRule50} owner
+   */
+  function selectedEdges50(owner) {
+    /** @type {SelectedEdge50[][]} */
+    const levels = Array.from(owner.children, () => []);
+    let returns = new Set([owner.item]);
+    for (let position = levels.length - 1; position >= 0; position--) {
+      const child = owner.children[position];
+      /** @type {Set<SelectedItem50>} */
+      const before = new Set();
+      for (const returned of returns) {
+        for (const edge of returned.edges) {
+          if (edge.kind === "seed" || edge.kind === "restore") continue;
+          if (edge.kind === "complete") {
+            if (!("item" in child) || edge.child !== child.item) continue;
+          } else if (!("read" in child) || edge.token !== child.read.token || edge.terminal !== child.read.terminal ||
+            edge.previous.unitFace?.token !== child.read.unit?.token) continue;
+          levels[position].push({waiter: edge.previous, returned});
+          before.add(edge.previous);
+        }
+      }
+      returns = before;
+    }
+    let valid = returns;
+    for (let position = 0; position < levels.length; position++) {
+      const edges = levels[position].filter(edge => valid.has(edge.waiter));
+      levels[position] = edges;
+      valid = new Set(edges.map(edge => edge.returned));
+    }
+    return levels;
+  }
+
+
+  /** The waiting prefixes from the chosen proof that stand at this entry.
+   * @param {SelectedRule50} root @param {number} at
+   */
+  function selectedPrefixes50(root,at) {
+    const pending = [root], found = new Set();
+    for (const node of pending) {
+      const levels = selectedEdges50(node);
+      node.children.forEach((child,index) => {
+        if (child.start === at) for (const {waiter} of levels[index]) found.add(waiter);
+        if ("item" in child && child.start < at && child.end > at) pending.push(child);
+      });
+    }
+    return [...found];
+  }
+
   /**
    * Bind each retained bearer to its opening on one selected reading. The
    * adapter resolves the strict instance and exit from the grammar positions.
@@ -46995,46 +47156,6 @@
    * @returns {Generator<{bearer: import("../types.js").DerivationRule, request: any, role: T}>}
    */
   function* retainedOpenings(root, roleAt) {
-    /** @internal @typedef {import("../types.js").DerivationRule} SelectedRule50 */
-    /** @internal @typedef {import("../types.js").Item} SelectedItem50 */
-    /** @internal @typedef {{waiter: SelectedItem50, returned: SelectedItem50}} SelectedEdge50 */
-    /** @internal @typedef {{owner: SelectedRule50, position: number, edges: SelectedEdge50[], parent: SelectedRequest50 | null}} SelectedRequest50 */
-
-    /**
-     * Recover the edges that built this sequence of selected children.
-     * Walk backwards from the return, then discard prefixes with no matching
-     * path from the prediction. A shared chart item can hold either kind.
-     * @param {SelectedRule50} owner
-     */
-    function selectedEdges(owner) {
-      /** @type {SelectedEdge50[][]} */
-      const levels = Array.from(owner.children, () => []);
-      let returns = new Set([owner.item]);
-      for (let position = levels.length - 1; position >= 0; position--) {
-        const child = owner.children[position];
-        /** @type {Set<SelectedItem50>} */
-        const before = new Set();
-        for (const returned of returns) {
-          for (const edge of returned.edges) {
-            if (edge.kind === "seed" || edge.kind === "restore") continue;
-            if (edge.kind === "complete") {
-              if (!("item" in child) || edge.child !== child.item) continue;
-            } else if (!("read" in child) || edge.token !== child.read.token || edge.terminal !== child.read.terminal) continue;
-            levels[position].push({waiter: edge.previous, returned});
-            before.add(edge.previous);
-          }
-        }
-        returns = before;
-      }
-      let valid = returns;
-      for (let position = 0; position < levels.length; position++) {
-        const edges = levels[position].filter(edge => valid.has(edge.waiter));
-        levels[position] = edges;
-        valid = new Set(edges.map(edge => edge.returned));
-      }
-      return levels;
-    }
-
     /** @type {{node: SelectedRule50, request: SelectedRequest50 | null}[]} */
     const stack = [{node: root, request: null}];
     while (stack.length) {
@@ -47045,7 +47166,7 @@
         if (role !== null) yield {bearer: node, request, role};
       }
       if (!node.children.some(child => "item" in child)) continue;
-      const levels = selectedEdges(node);
+      const levels = selectedEdges50(node);
       for (let position = node.children.length - 1; position >= 0; position--) {
         const child = node.children[position];
         if ("item" in child) stack.push({node: child, request: {owner: node, position, edges: levels[position], parent: request}});
