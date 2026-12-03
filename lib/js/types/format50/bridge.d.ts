@@ -67,8 +67,8 @@ export declare class Bridge {
     hidden: HiddenKeys;
     /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
     forestRootRule: string | undefined;
-    /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
-    rootValueReads: string[] | undefined;
+    /** @type {WeakMap<object,string> | undefined} each value check at the comparison that needs it */
+    rootValueReads: WeakMap<object, string> | undefined;
     /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
     failures50: Map<string, GencmuError>;
     /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
@@ -1147,6 +1147,56 @@ export declare class Bridge {
                 args: never[];
             };
         } | {
+            not: {
+                op: string;
+                left: {
+                    tag: string;
+                };
+                right: {
+                    forestRoot: boolean;
+                } | {
+                    method: string;
+                    receiver: {
+                        capture: string;
+                    };
+                    args: never[];
+                };
+            } | {
+                op: string;
+                left: {
+                    method: string;
+                    receiver: any;
+                    args: {
+                        string: string;
+                    }[];
+                };
+                right: {
+                    forestRoot: boolean;
+                } | {
+                    method: string;
+                    receiver: {
+                        capture: string;
+                    };
+                    args: never[];
+                };
+            };
+        })[];
+    } | {
+        all: ({
+            op: string;
+            left: {
+                tag: string;
+            };
+            right: {
+                forestRoot: boolean;
+            } | {
+                method: string;
+                receiver: {
+                    capture: string;
+                };
+                args: never[];
+            };
+        } | {
             op: string;
             left: {
                 method: string;
@@ -1301,9 +1351,6 @@ export declare class Bridge {
             }[];
         }[];
     } | {
-        op?: undefined;
-        left?: undefined;
-        right?: undefined;
         all: (Readonly<{
             not: {
                 op: string;

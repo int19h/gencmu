@@ -1328,15 +1328,17 @@ A parse query returns one forest of eligible finite proofs. It performs no emiss
 
 Each witness reads the offers, identity and closes of its own proof. An outer binding keeps its original proof and its lexical scope. A query stays active while its predicate evaluates its witnesses.
 
-Order eligible roots by the start and end of their input windows, then by written target ordinal. Then compare complete physical action sequences lexicographically, including transparent closes. A read precedes a close. Compare reads by terminal name in scalar order, then by physical token index. Compare closes by expanded production number, physical start and physical end.
+Order eligible roots by the start and end of their input windows, then by written target ordinal. Within each group, compare the number of physical actions, including transparent closes. At equal counts, compare complete action sequences in lexical order. A read precedes a close. Compare reads by terminal name in scalar order, then by physical token index. Compare closes by expanded production number, physical start and physical end.
 
-For equal prefixes, the shorter sequence comes first. This uses the canonical action keys of §6 without computing ranking profiles. This order chooses an error and never filters eligible proofs by rank. Proofs with identical keys and action sequences have the same bindings and predicate outcome in the same outer context.
+This order uses the canonical action keys of §6. It selects the error and leaves ranking, reconstruction and eligibility unchanged. Proofs with identical keys and action sequences have the same bindings and predicate outcome in the same outer context.
 
 Evaluate every eligible root of a predicate, even after a decisive truth value. If any predicate fails, return the first failing root’s first reached error in this order. Otherwise return the existential or universal result. Empty forests give false for `.any` and true for `.all`. Predicate-free `.any()` tests eligibility without demanding any payload.
 
 A forest in a truth position requests the same existence observation. The error-free filter retains eligible roots of zero blame. A flags aggregate unions root presences, never payloads across distinct proofs.
 
-Ports can group roots with identical demanded observations, errors and outer bindings. Preserve each group’s least canonical root for error selection. Do not rely on chart insertion or hash iteration order. Two roots can fail different computed delimiters while a third gives true. Include input observations, outer observations, gate outcomes, query kinds and alignment constraints in the applicable memo key.
+Ports can group roots with identical demanded observations, errors and outer bindings. Keep the least root of each group for error selection. Chart insertion and hash iteration order never decide which error to report. Two roots can fail different computed delimiters while a third gives true. Include input observations, outer observations, gate outcomes, query kinds and alignment constraints in the applicable memo key.
+
+If the work bound prevents the engine from establishing coverage or the least failing root, report a marked refusal at the forest predicate. A partial traversal cannot supply a predicate result or select a reached error.
 
 A proof tree of an item shows how the rules of recognition justify the item from the chart. A predicted item, with its dot at the start, is a leaf. An advance of an item over a token or over a completed item is a node. Its children are a proof tree of the item before the advance and, for a completion, a proof tree of the completed item. Each advance follows the rules of this section, with its tests and conditions satisfied.
 

@@ -1042,12 +1042,15 @@
 
   /**
    * @internal The condition of the bridge that a read of the value of the
-   * roots of a forest checks first: it holds where no root of its receiver,
-   * a tag term, has a value status that is not equal, and fails at the read
-   * otherwise. Its argument names the read. The record check admits it only
+   * root of a forest checks first. Its tag term holds the root facts.
+   * Its argument names the read. The record check admits it only
    * in a document of the bridge.
    */
   const NATIVE_VALUE_EQUAL = "native50:value-equal";
+
+  /** @internal A recognition forest predicate and the bound root's facts. */
+  const NATIVE_FOREST_ANY = "native50:forest-any";
+  const NATIVE_ROOT_TAGS = "native50:root-tags";
 
   /**
    * @internal The read of each value test of the format 50 bridge on a rule,
@@ -1132,7 +1135,7 @@
   }
 
   /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_ISOLATED, NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
+  const BRIDGE_NATIVES = new Set([NATIVE_ISOLATED, NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_FOREST_ANY, NATIVE_ROOT_TAGS, NATIVE_INSTALL]);
 
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
@@ -1183,6 +1186,12 @@
       if (mode === "dropif") return args.length > 2 && object(args[1]) && args.slice(2).every(named) ? null : METHOD_SIGNATURE_PROBLEM;
       return mode === "splat" && args.length === 2 && object(args[1]) ? null : METHOD_SIGNATURE_PROBLEM;
     }
+    if (name === NATIVE_FOREST_ANY) {
+      return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) ? null : METHOD_SIGNATURE_PROBLEM;
+    }
+    if (name === NATIVE_ROOT_TAGS) {
+      return object(receiver) && Array.isArray(args) && args.length === 0 ? null : METHOD_SIGNATURE_PROBLEM;
+    }
     if (!METHODS.has(name)) return `unknown method ${name}`;
     if (!object(receiver) || !Array.isArray(args)) return "a malformed method";
     const bare = typeof receiver.capture === "string" && Object.keys(receiver).length === 1 || "param" in receiver || "call" in receiver;
@@ -1224,7 +1233,7 @@
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
-    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
+    if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_FOREST_ANY || name === NATIVE_ROOT_TAGS || name === NATIVE_INSTALL) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
     const span = type === "span";
     const string = type === "string" || type === "any" || span;
@@ -1276,10 +1285,10 @@
   function methodType(name) {
     if (name === "parse" || name === "error-free") return "forest";
     if (SPAN_METHODS.has(name)) return "span";
-    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
+    if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL || name === NATIVE_FOREST_ANY) return "condition";
     if (name === "emitted") return "emitted";
     if (name === "split" || name === "ngrams") return "strings";
-    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS || name === NATIVE_INSTALL) return "tags";
+    if (name === "tags" || name === "classes" || name === "classify" || name === NATIVE_PAYLOAD || name === NATIVE_VISIBLE || name === NATIVE_KEYS || name === NATIVE_VALUE_STATUS || name === NATIVE_ROOT_TAGS || name === NATIVE_INSTALL) return "tags";
     return "string";
   }
 
@@ -6571,7 +6580,7 @@
    * @typedef {{item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null, state:QueryProofState, size:number}} QueryProof
    */
 
-  /** @typedef {(item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null)=>QueryProofState} QueryProofStep */
+  /** @typedef {(item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null, spend:()=>void)=>QueryProofState} QueryProofStep */
 
   /**
    * The completed items of the queried rule with an eligible proof tree in
@@ -6800,9 +6809,9 @@
      * Whether this concrete prefix permits the following omission. A group
      * uses the actual earlier dot in the proof, including its captures and
      * boundary record.
-     * @param {Item} item @param {Edge} edge @param {QueryProof|null} prefix
+     * @param {Item} item @param {Edge} edge @param {QueryProof|null} prefix @param {()=>void} spend
      */
-    const permitsNext = (item,edge,prefix) => {
+    const permitsNext = (item,edge,prefix,spend) => {
       const kind = next[at(item)];
       if (kind === "alone") return !reads.has(item);
       if (kind === "constituent" && edge.kind === "complete") {
@@ -6812,20 +6821,21 @@
       const group = /** @type {import("./logical.js").LogicalSymbol} */ (precedingGroups.get(item));
       if (item.dot === group.from) return (groupFurther.get(fixedKey(item,group)) ?? -1) < item.end;
       for (let before = prefix; before; before = before.previous) {
+        spend();
         if (before.item.dot === group.from) return (groupFurther.get(fixedKey(before.item,group)) ?? -1) < item.end;
       }
       return false;
     };
 
     /** @type {QueryProofStep} */
-    const proofStep = (item,edge,previous,child) => {
+    const proofStep = (item,edge,previous,child,spend) => {
       const mayOmit = child !== null && omitted(child.item);
       /** @param {"raw"|"eligible"} channel @param {"rawPermits"|"permits"} permitted */
       const advance = (channel,permitted) => edge.kind === "seed" || edge.kind === "restore" ? dirtyRead(edge) ? 2 : 1
         : edge.kind === "scan" && previous ? previous.state[channel] && (dirtyRead(edge) ? 2 : previous.state[channel])
         : previous && child ? combine(previous.state[mayOmit ? permitted : channel],child.state[channel]) : 0;
       let raw = advance("raw","rawPermits"), eligible = advance("eligible","permits");
-      const permits = permitsNext(item,edge,previous);
+      const permits = permitsNext(item,edge,previous,spend);
       let rawPermits = permits ? raw : 0, ownPermits = permits ? eligible : 0;
       if (item.complete && item.production.erased) {
         raw = raw ? 1 : 0;
@@ -6880,6 +6890,338 @@
       }
     }
     return witnesses.filter(witness => errorFree ? !!(eligible[at(witness)] & 1) : eligible[at(witness)] !== 0);
+  }
+
+  // ---- measures.js
+  // Additive diagnostic charges and profile order (engine §1, §6).
+
+
+  /** @typedef {number|bigint} Count */
+  /** @typedef {[Count,Count,Count]} Measure */
+  /** @type {Measure} */
+  const ZERO_MEASURE=Object.freeze(/** @type {any} */([0,0,0]));
+
+  /** @param {Count} left @param {Count} right @returns {Count} */
+  function addCount(left,right){
+    if(typeof left==='number' && typeof right==='number'){
+      const sum=left+right;
+      if(sum<=Number.MAX_SAFE_INTEGER || sum===Infinity)return sum;
+    }
+    if(left===Infinity || right===Infinity)return Infinity;
+    return BigInt(left)+BigInt(right);
+  }
+
+  /** @param {Measure} left @param {Measure} right @returns {Measure} */
+  function sumMeasure(left,right){
+    if(left===ZERO_MEASURE)return right;
+    if(right===ZERO_MEASURE)return left;
+    return [addCount(left[0],right[0]),addCount(left[1],right[1]),addCount(left[2],right[2])];
+  }
+
+  /** Negative means that the left measure wins. @param {ArrayLike<any>} left @param {ArrayLike<any>} right */
+  function compareMeasure(left,right){
+    for(let index=0;index<3;index++)if(left[index]<right[index] || left[index]>right[index]){
+      const order=left[index]<right[index]?-1:1;
+      return index===2?-order:order;
+    }
+    return 0;
+  }
+
+  // Public diagnostic objects carry no charge or identity fields. Copies
+  // retain this private record rather than deriving a charge from new spans.
+  /** @type {WeakMap<object,{measure:Measure,identity:object}>} */
+  const records=new WeakMap();
+  /** @param {object} diagnostic @param {Measure} measure @param {object} [identity] */
+  function recordDiagnostic(diagnostic,measure,identity={}){
+    records.set(diagnostic,{measure:/** @type {Measure} */(Object.freeze([...measure])),identity});
+    return diagnostic;
+  }
+  /** @param {object} diagnostic */
+  function diagnosticRecord(diagnostic){
+    const record=records.get(diagnostic);
+    if(!record)throw new Error('An engine diagnostic requires a fixed charge and identity.');
+    return record;
+  }
+  /** @param {object} original @param {object} copy */
+  function copyDiagnosticRecord(original,copy){
+    const record=records.get(original);
+    if(record)records.set(copy,record);
+    return copy;
+  }
+
+  class Measures {
+    /** @param {import('./tokens.js').Token[]} tokens @param {Sources} [sources] */
+    constructor(tokens,sources=new Sources(tokens)){
+      this.sources=sources;
+      /** @type {{measures:Measures,project:number[]}|null} */ this.original=null;
+      this.nonempty=[0];
+      /** @type {Measure[]} */
+      this.carried=[];
+      for(const token of tokens){
+        this.nonempty.push(this.nonempty[this.nonempty.length-1]+(token.source[0]<token.source[1]?1:0));
+        let measure=ZERO_MEASURE;
+        for(const diagnostic of token.errors)measure=sumMeasure(measure,diagnosticRecord(diagnostic).measure);
+        this.carried.push(measure);
+      }
+    }
+    /** @param {number} start @param {number} end @returns {Measure} */
+    own(start,end){
+      if(this.original)return this.original.measures.own(this.original.project[start],this.original.project[end]);
+      if(this.nonempty[end]===this.nonempty[start])return [0,1,1];
+      const [low,high]=this.sources.of(start,end);
+      return [high-low,0,1];
+    }
+  }
+
+  // ---- query-witnesses.js
+  /**
+   * @import {DerivationRule, Edge, Item} from "./types.js"
+   * @import {QueryProof, QueryProofStep} from "./eligible.js"
+   */
+
+
+
+
+  /**
+   * A completed proof and its dot prefixes, in order. Copies of the same
+   * subproof on different edges receive separate occurrences.
+   * @param {QueryProof} proof
+   * @param {boolean} [rootOnly] when the caller reads root facts only
+   * @returns {DerivationRule}
+   */
+  function witnessDerivation(proof,rootOnly = false) {
+    /** @param {QueryProof} part @returns {DerivationRule} */
+    const node = ({item}) => ({item,production:item.production,children:[],start:item.origin,end:item.end});
+    const root = node(proof);
+    if (rootOnly) return root;
+    const pending = [{proof,node:root}];
+    while (pending.length) {
+      const frame = /** @type {{proof:QueryProof,node:DerivationRule}} */ (pending.pop());
+      /** @type {Item[]} */
+      const prefixes = [];
+      frame.node.prefixes = prefixes;
+      for (let link = /** @type {QueryProof|null} */ (frame.proof); link; link = link.previous) {
+        const {item,edge,child} = link;
+        prefixes[item.dot] = item;
+        if (edge.kind === "scan" || edge.kind === "restore") {
+          frame.node.children[edge.kind === "restore" ? 0 : item.dot - 1] = {
+            read:{kind:"read",token:edge.token,terminal:edge.terminal},start:edge.token,end:edge.token + 1,
+          };
+        }
+        if (child) {
+          const next = node(child);
+          frame.node.children[item.dot - 1] = next;
+          pending.push({proof:child,node:next});
+        }
+      }
+    }
+    return root;
+  }
+
+  const PROOF_WORK_LIMIT = 131072;
+  const WITNESS_WORK_LIMIT = Symbol("query witness work limit");
+
+  class WitnessWork {
+    constructor() {
+      this.left = PROOF_WORK_LIMIT;
+    }
+
+    spend(units = 1) {
+      this.left -= units;
+      if (this.left < 0) throw WITNESS_WORK_LIMIT;
+    }
+  }
+
+  /**
+   * @typedef {QueryProof & {previous:WitnessProof|null, child:WitnessProof|null,
+   *   actions:number|bigint, id:number, prefix:number}} WitnessProof
+   * @typedef {{proofs:Map<string,WitnessProof>, users:Link[], prefixes:Map<number,number>}} ItemStates
+   * @typedef {{item:Item, edge:Edge, ordinal:number, out:ItemStates,
+   *   before:ItemStates|null, child:ItemStates|null}} Link
+   * @typedef {["read",string,number] | ["close",number,number,number]} ActionKey
+   */
+
+  /**
+   * The physical action order includes all closes and uses no ranking profile.
+   * Walk the backpointers without copying their action sequences.
+   * @param {WitnessProof} proof @param {WitnessWork} work
+   * @returns {Generator<ActionKey>}
+   */
+  function* actionsOf(proof,work) {
+    /** @type {(WitnessProof|ActionKey)[]} */
+    const pending = [proof];
+    while (pending.length) {
+      work.spend();
+      const next = /** @type {WitnessProof|ActionKey} */ (pending.pop());
+      if (Array.isArray(next)) {
+        yield next;
+        continue;
+      }
+      const {item,edge,previous,child} = next;
+      if (item.complete) pending.push(["close",item.production.id,item.origin,item.end]);
+      if (edge.kind === "scan" || edge.kind === "restore") pending.push(["read",edge.terminal,edge.token]);
+      if (child) pending.push(child);
+      if (previous) pending.push(previous);
+    }
+  }
+
+  /** @param {WitnessProof} left @param {WitnessProof} right @param {WitnessWork} work */
+  function compareActions(left,right,work) {
+    if (left === right) return 0;
+    if (left.actions !== right.actions) return left.actions < right.actions ? -1 : 1;
+    const other = actionsOf(right,work);
+    for (const a of actionsOf(left,work)) {
+      const b = /** @type {ActionKey} */ (other.next().value);
+      if (a[0] !== b[0]) return a[0] === "read" ? -1 : 1;
+      const order = a[0] === "read" && b[0] === "read"
+        ? compareCodePoints(a[1],b[1]) || a[2] - b[2]
+        : a[0] === "close" && b[0] === "close" ? a[1] - b[1] || a[2] - b[2] || a[3] - b[3] : 0;
+      if (order) return order;
+    }
+    return 0;
+  }
+
+  /**
+   * One forest has one written target, so its target ordinal is constant.
+   * @param {WitnessProof} left @param {WitnessProof} right @param {WitnessWork} work
+   */
+  function compareWitnesses(left,right,work) {
+    work.spend();
+    return left.item.origin - right.item.origin || left.item.end - right.item.end || compareActions(left,right,work);
+  }
+
+  /**
+   * Merge newly distinguished proofs into the pending error order.
+   * @param {WitnessProof[]} proofs @param {WitnessWork} work
+   */
+  function witnessQueue(proofs,work) {
+    const heap = proofs.sort((a,b) => compareWitnesses(a,b,work));
+    return {
+      /** @param {WitnessProof} proof */
+      add(proof) {
+        let index = heap.length;
+        while (index > 0) {
+          const parent = Math.floor((index - 1) / 2);
+          if (compareWitnesses(heap[parent],proof,work) <= 0) break;
+          heap[index] = heap[parent];
+          index = parent;
+        }
+        heap[index] = proof;
+      },
+      /** @returns {WitnessProof|undefined} */
+      next() {
+        const first = heap[0], last = heap.pop();
+        if (!last || !heap.length) return first;
+        let index = 0;
+        for (;;) {
+          let child = index * 2 + 1;
+          if (child >= heap.length) break;
+          if (child + 1 < heap.length && compareWitnesses(heap[child+1],heap[child],work) < 0) child++;
+          if (compareWitnesses(heap[child],last,work) >= 0) break;
+          heap[index] = heap[child];
+          index = child;
+        }
+        heap[index] = last;
+        return first;
+      },
+    };
+  }
+
+  /**
+   * Relax eligible proof states to a fixed point. A prefix keeps the earlier
+   * dotted items that can affect written priority. A completed child only
+   * lends its eligibility states to the caller. For a proof-sensitive reader,
+   * keep distinct traces so that no observation can be lost by relaxation.
+   * @param {Item[]} roots @param {QueryProofStep} step @param {boolean} errorFree
+   * @param {WitnessWork} work @param {boolean} [traces]
+   * @returns {WitnessProof[]}
+   */
+  function witnessProofs(roots,step,errorFree,work,traces = false) {
+    /** @type {Map<Item,ItemStates>} */
+    const items = new Map();
+    /** @type {Set<Link>} */
+    const pending = new Set();
+    /** @param {Item} item @returns {ItemStates} */
+    const statesOf = item => {
+      let states = items.get(item);
+      if (!states) {
+        work.spend();
+        states = {proofs:new Map(),users:[],prefixes:new Map()};
+        items.set(item,states);
+      }
+      return states;
+    };
+    for (const root of roots) statesOf(root);
+    // This map's iterator visits the dependencies that statesOf adds below.
+    for (const [item,out] of items) {
+      let ordinal = 0;
+      for (const edge of item.edges) {
+        work.spend();
+        const before = "previous" in edge ? statesOf(edge.previous) : null;
+        const child = edge.kind === "complete" ? statesOf(edge.child) : null;
+        const link = {item,edge,ordinal:ordinal++,out,before,child};
+        before?.users.push(link);
+        if (child !== before) child?.users.push(link);
+        if (!before && !child) pending.add(link);
+      }
+    }
+
+    const spend = () => work.spend();
+    let nextPrefix = 1, nextProof = 1;
+    for (const link of pending) {
+      pending.delete(link);
+      work.spend();
+      const {item,edge,ordinal,out,before,child} = link;
+      // Snapshot any self dependency. A new state schedules another relaxation.
+      if (before === out || child === out) work.spend(out.proofs.size);
+      const snapshot = before === out || child === out ? [...out.proofs.values()] : [];
+      const prefixes = before === out ? snapshot : before?.proofs.values() ?? [null];
+      for (const previous of prefixes) {
+        const children = child === out ? snapshot : child?.proofs.values() ?? [null];
+        for (const completed of children) {
+          work.spend();
+          let prefix = 0;
+          if (!item.complete && !traces) {
+            const parent = previous?.prefix ?? 0;
+            const saved = out.prefixes.get(parent);
+            prefix = saved ?? nextPrefix++;
+            if (saved === undefined) out.prefixes.set(parent,prefix);
+          }
+          const state = step(item,edge,previous,completed,spend);
+          if (!state.raw && !state.eligible) continue;
+          const key = traces ? `${ordinal}:${previous?.id ?? 0}:${completed?.id ?? 0}`
+            : `${prefix}:${state.raw}${state.rawPermits}${state.eligible}${state.permits}`;
+          const prior = out.proofs.get(key);
+          if (traces && prior) continue;
+          const local = Number(edge.kind === "scan" || edge.kind === "restore") + Number(item.complete);
+          const actions = addCount(addCount(previous?.actions ?? 0,completed?.actions ?? 0),local);
+          const size = Math.min(PROOF_WORK_LIMIT + 1,1 + (previous?.size ?? 0) + (completed?.size ?? 0));
+          const proof = {item,edge,previous,child:completed,state,size,actions,id:nextProof,prefix};
+          if (prior && compareActions(proof,prior,work) >= 0) continue;
+          nextProof++;
+          out.proofs.set(key,proof);
+          for (const user of out.users) {
+            work.spend();
+            pending.add(user);
+          }
+        }
+      }
+    }
+
+    /** @type {WitnessProof[]} */
+    const proofs = [];
+    for (const root of roots) {
+      /** @type {WitnessProof|undefined} */
+      let least;
+      for (const proof of statesOf(root).proofs.values()) {
+        work.spend();
+        if (errorFree ? proof.state.eligible !== 1 : proof.state.eligible === 0) continue;
+        if (traces) proofs.push(proof);
+        else if (!least || compareActions(proof,least,work) < 0) least = proof;
+      }
+      if (least) proofs.push(least);
+    }
+    return proofs;
   }
 
   // ---- nullable-errors.js
@@ -7467,7 +7809,7 @@
         if (!hasOneForm(value, [["method", "receiver", "args"], ["op", "left", "right"], ["not"], ["any"], ["all"], ["captured"], ["if", "then"], ["nonempty"]])) return "a malformed condition";
         if ("method" in value) {
           // A condition of the bridge stands where a document of it holds it.
-          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL))) return "a malformed query";
+          if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL || value.method === NATIVE_FOREST_ANY))) return "a malformed query";
           push("term", value, depth, { query: true });
         }
         else if ("nonempty" in value) push("term", value.nonempty, depth + 1, {});
@@ -15003,6 +15345,7 @@
 
 
 
+
   /**
    * @import { Argument, CharacterClass, Condition, Derivation, DerivationRule, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
@@ -15941,6 +16284,46 @@
   }
 
   /**
+   * A predicate that halts keeps its forest active until its own continuation
+   * takes over. The suspended frame marks that point in the ordinary stack.
+   * @typedef {{context:ParseContext,key:string}} ActiveWitness
+   */
+  /** @type {WeakMap<(value:any)=>any,ActiveWitness>} */
+  const witnessFrames = new WeakMap();
+  /** @type {WeakMap<Pending,Map<(value:any)=>any,ActiveWitness>>} */
+  const runningWitnesses = new WeakMap();
+
+  /** @param {((value:any)=>any)[]} frames */
+  function holdWitnesses(frames) {
+    /** @type {Map<(value:any)=>any,ActiveWitness>|undefined} */
+    let held;
+    for (const frame of frames) {
+      const owner = witnessFrames.get(frame);
+      if (!owner || owner.context.inProgress.has(owner.key)) continue;
+      owner.context.inProgress.add(owner.key);
+      (held ??= new Map()).set(frame,owner);
+    }
+    return held;
+  }
+
+  /** @param {Map<(value:any)=>any,ActiveWitness>|undefined} held */
+  function releaseWitnesses(held) {
+    if (held) for (const {context,key} of held.values()) context.inProgress.delete(key);
+  }
+
+  /**
+   * @param {Map<(value:any)=>any,ActiveWitness>|undefined} held
+   * @param {(value:any)=>any} frame
+   */
+  function leaveWitness(held,frame) {
+    const owner = held?.get(frame);
+    if (owner) {
+      owner.context.inProgress.delete(owner.key);
+      held?.delete(frame);
+    }
+  }
+
+  /**
    * Goes on with a halted evaluation: the answer goes through its frames, the
    * innermost first. A frame that halts again keeps the frames outside it,
    * which the new halt adds after its own.
@@ -15949,30 +16332,37 @@
    * @returns {any}
    */
   function proceed(frames, value) {
-    for (let index = 0; index < frames.length; index++) {
-      try {
-        value = frames[index](value);
-      } catch (error) {
-        if (error instanceof GencmuError) {
-          while (++index < frames.length && !faultRecoveries.has(frames[index])) {}
-          const recover = faultRecoveries.get(frames[index]);
-          if (!recover) throw error;
-          value = recover(error);
-        } else {
-          if (error !== INVALID_RESTORATION) throw error;
-          while (++index < frames.length && !restorationRecoveries.has(frames[index])) {}
-          const recover = restorationRecoveries.get(frames[index]);
-          if (!recover) throw error;
-          value = recover();
+    const held = holdWitnesses(frames);
+    try {
+      for (let index = 0; index < frames.length; index++) {
+        const frame = frames[index];
+        leaveWitness(held,frame);
+        try {
+          value = frame(value);
+        } catch (error) {
+          if (error instanceof GencmuError) {
+            while (++index < frames.length && !faultRecoveries.has(frames[index])) leaveWitness(held,frames[index]);
+            const recover = faultRecoveries.get(frames[index]);
+            if (!recover) throw error;
+            value = recover(error);
+          } else {
+            if (error !== INVALID_RESTORATION) throw error;
+            while (++index < frames.length && !restorationRecoveries.has(frames[index])) leaveWitness(held,frames[index]);
+            const recover = restorationRecoveries.get(frames[index]);
+            if (!recover) throw error;
+            value = recover();
+          }
+        }
+        if (value === HALT) {
+          const inner = /** @type {Pending} */ (halting).frames;
+          for (let outer = index + 1; outer < frames.length; outer++) inner.push(frames[outer]);
+          return HALT;
         }
       }
-      if (value === HALT) {
-        const inner = /** @type {Pending} */ (halting).frames;
-        for (let outer = index + 1; outer < frames.length; outer++) inner.push(frames[outer]);
-        return HALT;
-      }
+      return value;
+    } finally {
+      releaseWitnesses(held);
     }
-    return value;
   }
 
   /**
@@ -16121,6 +16511,19 @@
    * @returns {Run}
    */
   function startQuery(query) {
+    const held = holdWitnesses(query.frames);
+    try {
+      const run = beginQuery(query);
+      if (held) runningWitnesses.set(query,held);
+      return run;
+    } catch (error) {
+      releaseWitnesses(held);
+      throw error;
+    }
+  }
+
+  /** @param {Pending} query */
+  function beginQuery(query) {
     const { context, rule, start, end, unseen } = query;
     // The recursion that fault F25 lets through ends at a bound, not in
     // running out of memory.
@@ -16175,6 +16578,8 @@
     context.inputEnd = run.outerEnd;
     context.ambient = run.outerAmbient;
     if (query === null) return;
+    releaseWitnesses(runningWitnesses.get(query));
+    runningWitnesses.delete(query);
     const suffix = isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     if (suffix) {
       sharingOf(context).suffixActive--;
@@ -18314,6 +18719,66 @@
   }
 
   /**
+   * The bridge lowers recognition predicates to a tag read on one root at
+   * a time. Its outer operands still use the caller's scope.
+   * @param {ParseContext} context @param {Extract<Condition,{method:string}>} condition @param {Scope} scope
+   * @returns {boolean | Halt}
+   */
+  function readForestPredicate(context,condition,scope) {
+    let query = /** @type {any} */ (condition.receiver), errorFree = false;
+    while (query.method === "error-free") { errorFree = true; query = query.receiver; }
+    /** @type {{answer?:QueryWitnesses}} */
+    const found = {};
+    /** @returns {boolean|Halt} */
+    const reduce = () => {
+      const answer = /** @type {QueryWitnesses} */ (found.answer);
+      const work = new WitnessWork();
+      /** @type {import("./query-witnesses.js").WitnessProof[]} */
+      let proofs;
+      try {
+        proofs = witnessProofs(answer.roots,answer.step,errorFree,work);
+        proofs.sort((a,b) => compareWitnesses(a,b,work));
+      } catch (error) {
+        if (error !== WITNESS_WORK_LIMIT) throw error;
+        const site = boundaryLocations.get(condition);
+        throw refusal(new GencmuError("grammar","the forest predicate exceeds the work limit for eligible proofs",
+          {document:site?.document,line:site?.at?.[0],column:site?.at?.[1]}));
+      }
+      let result = false, index = 0;
+      const active = answer.context.inProgress;
+      const key = requireInactive(answer.context,answer.rule,answer.start,answer.receiverEnd);
+      /** @returns {boolean|Halt} */
+      const visit = () => {
+        while (index < proofs.length) {
+          const item = proofs[index++].item;
+          const bound = Object.assign(Object.create(scope),{forestRootTags:answer.context.interner.get(item.tagId)});
+          active.add(key);
+          try {
+            const read = evaluate(context,condition.args[0],bound);
+            // With complete coverage in error order, the first failing
+            // predicate can use the caller's ordinary fault continuation.
+            if (read === HALT) {
+              const next = (/** @type {TermValue} */ value) => {
+                result = asSet(value).size > 0 || result;
+                return visit();
+              };
+              witnessFrames.set(next,{context:answer.context,key});
+              return pause(next);
+            }
+            result = asSet(read).size > 0 || result;
+          } finally {
+            active.delete(key);
+          }
+        }
+        return result;
+      };
+      return visit();
+    };
+    const value = readQuery(context,query,scope,errorFree,false,answer => { found.answer = answer; });
+    return value === HALT ? pause(reduce) : reduce();
+  }
+
+  /**
    * Where a query that a condition starts runs (engine §7.6): in the check,
    * over the projected span, with the main grammar in its ordinary mode and
    * the main parse's memo. A fault can send it elsewhere.
@@ -18434,6 +18899,8 @@
       const receiver = term.receiver;
       const args = term.args;
       switch (term.method) {
+        case NATIVE_ROOT_TAGS:
+          return {set:/** @type {TagSet} */ (scope.forestRootTags)};
         case "value": case "image": {
           const where = observe(context, spanOf(context, receiver, scope), scope, term.method);
           return { string: where.context.tokens.slice(where.start, where.end).map(token => token[/** @type {"value" | "image"} */ (term.method)]).join("") };
@@ -19674,14 +20141,13 @@
       if (condition.method === NATIVE_FAILS) {
         throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (condition.args[0]).string) ?? new GencmuError("grammar", "a closed part of a condition failed");
       }
-      // A read of the value of the roots of a forest needs each root's value
-      // to equal the join of its input (docs/engine.md, "Recognition reads
-      // of a rule value").
+      if (condition.method === NATIVE_FOREST_ANY) return readForestPredicate(context,condition,scope);
+      // The current root's value must equal the join of its input.
       if (condition.method === NATIVE_VALUE_EQUAL) {
         const read = /** @type {any} */ (condition.args[0]).string;
         const value = evaluate(context, /** @type {any} */ (condition.receiver), scope);
-        if (value === HALT) return pause((/** @type {TermValue} */ found) => rootsEqual(context, asSet(found), read));
-        return rootsEqual(context, asSet(value), read);
+        if (value === HALT) return pause((/** @type {TermValue} */ found) => rootValueEqual(context, asSet(found), read));
+        return rootValueEqual(context, asSet(value), read);
       }
       if (condition.method === "parse" || condition.method === "error-free") {
         let query = /** @type {any} */ (condition), errorFree = false;
@@ -20911,15 +21377,13 @@
   }
 
   /**
-   * Whether the roots of a forest whose value a predicate reads all have
-   * values equal to the joins of their input: true, or the diagnostic of the
-   * read (methods.js, NATIVE_VALUE_EQUAL).
+   * The value status of the current root, at a reached recognition read.
    * @param {ParseContext} context
-   * @param {TagSet} tags the union of the tags of the roots
+   * @param {TagSet} tags the root's facts
    * @param {string} name the read
    * @returns {boolean}
    */
-  function rootsEqual(context, tags, name) {
+  function rootValueEqual(context, tags, name) {
     for (const tag of tags) {
       if (!isStatusFact(tag) || tag === EQUAL_STATUS) continue;
       const status = /** @type {ValueStatus} */ (statusOfTags(context, tagSet([tag])));
@@ -21232,87 +21696,6 @@
     // Shared definition clauses can supply one note through several alternatives.
     const seen=new Set();
     return notes.filter(note=>{const key=JSON.stringify(note);if(seen.has(key)) return false;seen.add(key);return true;});
-  }
-
-  // ---- measures.js
-  // Additive diagnostic charges and profile order (engine §1, §6).
-
-
-  /** @typedef {number|bigint} Count */
-  /** @typedef {[Count,Count,Count]} Measure */
-  /** @type {Measure} */
-  const ZERO_MEASURE=Object.freeze(/** @type {any} */([0,0,0]));
-
-  /** @param {Count} left @param {Count} right @returns {Count} */
-  function addCount(left,right){
-    if(typeof left==='number' && typeof right==='number'){
-      const sum=left+right;
-      if(sum<=Number.MAX_SAFE_INTEGER || sum===Infinity)return sum;
-    }
-    if(left===Infinity || right===Infinity)return Infinity;
-    return BigInt(left)+BigInt(right);
-  }
-
-  /** @param {Measure} left @param {Measure} right @returns {Measure} */
-  function sumMeasure(left,right){
-    if(left===ZERO_MEASURE)return right;
-    if(right===ZERO_MEASURE)return left;
-    return [addCount(left[0],right[0]),addCount(left[1],right[1]),addCount(left[2],right[2])];
-  }
-
-  /** Negative means that the left measure wins. @param {ArrayLike<any>} left @param {ArrayLike<any>} right */
-  function compareMeasure(left,right){
-    for(let index=0;index<3;index++)if(left[index]<right[index] || left[index]>right[index]){
-      const order=left[index]<right[index]?-1:1;
-      return index===2?-order:order;
-    }
-    return 0;
-  }
-
-  // Public diagnostic objects carry no charge or identity fields. Copies
-  // retain this private record rather than deriving a charge from new spans.
-  /** @type {WeakMap<object,{measure:Measure,identity:object}>} */
-  const records=new WeakMap();
-  /** @param {object} diagnostic @param {Measure} measure @param {object} [identity] */
-  function recordDiagnostic(diagnostic,measure,identity={}){
-    records.set(diagnostic,{measure:/** @type {Measure} */(Object.freeze([...measure])),identity});
-    return diagnostic;
-  }
-  /** @param {object} diagnostic */
-  function diagnosticRecord(diagnostic){
-    const record=records.get(diagnostic);
-    if(!record)throw new Error('An engine diagnostic requires a fixed charge and identity.');
-    return record;
-  }
-  /** @param {object} original @param {object} copy */
-  function copyDiagnosticRecord(original,copy){
-    const record=records.get(original);
-    if(record)records.set(copy,record);
-    return copy;
-  }
-
-  class Measures {
-    /** @param {import('./tokens.js').Token[]} tokens @param {Sources} [sources] */
-    constructor(tokens,sources=new Sources(tokens)){
-      this.sources=sources;
-      /** @type {{measures:Measures,project:number[]}|null} */ this.original=null;
-      this.nonempty=[0];
-      /** @type {Measure[]} */
-      this.carried=[];
-      for(const token of tokens){
-        this.nonempty.push(this.nonempty[this.nonempty.length-1]+(token.source[0]<token.source[1]?1:0));
-        let measure=ZERO_MEASURE;
-        for(const diagnostic of token.errors)measure=sumMeasure(measure,diagnosticRecord(diagnostic).measure);
-        this.carried.push(measure);
-      }
-    }
-    /** @param {number} start @param {number} end @returns {Measure} */
-    own(start,end){
-      if(this.original)return this.original.measures.own(this.original.project[start],this.original.project[end]);
-      if(this.nonempty[end]===this.nonempty[start])return [0,1,1];
-      const [low,high]=this.sources.of(start,end);
-      return [high-low,0,1];
-    }
   }
 
   // ---- diagnostic-flow.js
@@ -36498,7 +36881,7 @@
       this.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       /** @type {string | undefined} the rule at the root of the forest of the predicate being lowered */
       this.forestRootRule = undefined;
-      /** @type {string[] | undefined} the reads of the value of a root in the predicate being lowered */
+      /** @type {WeakMap<object,string> | undefined} each value check at the comparison that needs it */
       this.rootValueReads = undefined;
       /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
       this.failures50 = new Map();
@@ -38973,13 +39356,6 @@
           return { op: "≠", left: inside ? { intersection: [grams, set] } : { difference: [grams, set] }, right: { emptySet: true } };
         }
       }
-      // A forest has a root with a visible key where the union of the keys
-      // of its roots has that key.
-      if (node.method === "any" && (node.receiver?.method === "parse" || node.receiver?.method === "error-free") &&
-          node.args[0]?.lambda === "" && node.args[0].body?.property !== undefined && node.args[0].body.receiver?.item &&
-          isVisibleKey(node.args[0].body.property)) {
-        return { op: "⊆", left: { tag: node.args[0].body.property }, right: this.forestTags(node.receiver) };
-      }
       // An overlap of two key sets is a nonempty intersection.
       if (node.method === "overlaps") {
         return { op: "≠", left: { intersection: [this.keySet(node.receiver), this.keySet(node.args[0])] }, right: { emptySet: true } };
@@ -39585,11 +39961,12 @@
       // A read of the value of a root in recognition compares the stored value
       // of its rule with the join of its input, as any recognition read of a
       // rule value does (docs/engine.md, "Recognition reads of a rule value").
+      let rootValueRead;
       for (const side of [left, right]) {
         if (side && side.property === "value" && rootRead(side)) {
           const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
           this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm, template: this.currentTemplate });
-          this.rootValueReads?.push(this.valueRead(shown, node.at));
+          rootValueRead = this.valueRead(shown, node.at);
         }
       }
       /**
@@ -39621,9 +39998,11 @@
         const kind = other === undefined ? "string" : scalarKind(other);
         const wrong = [{ not: valued }, ...(this.hidden.domains.get(side.property) ?? [])
           .filter(value => scalarKind(value) !== kind).map(value => tagTest(side, value))];
-        // A root of a forest reads through the union of the tags of its roots,
-        // whose predicate holds one membership atom per root.
-        if (onRoot(side)) return node.op === "=" ? test : { all: [valued, { not: test }] };
+        if (onRoot(side)) {
+          const condition = node.op === "=" ? test : { all: [valued, { not: test }] };
+          if (rootValueRead !== undefined) this.rootValueReads?.set(condition,rootValueRead);
+          return condition;
+        }
         const fails = this.failing(new GencmuError("grammar", `${node.op} requires comparable operands of one type`,
           { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
         const guard = { if: wrong.length === 1 ? wrong[0] : { any: wrong }, then: fails };
@@ -39681,9 +40060,8 @@
       return { all: [{ if: wrong.length === 1 ? wrong[0] : { any: wrong }, then: fails }, answer] };
     }
 
-    // A predicate on a forest. Each disjunct of its normal form may test one
-    // key of the root, beside tests that do not read the root. Then a root
-    // passes the predicate exactly where the union of the root keys passes.
+    // Keep the recognition bridge's admitted predicate forms. Read the
+    // original Boolean expression for each root, with value checks at use.
     /**
      * @param {any} node
      * @returns {any}
@@ -39698,8 +40076,8 @@
       this.forestRoot = predicate.lambda || " item";
       this.forestRootRule = forestRootRule(node.receiver);
       const savedReads = this.rootValueReads;
-      /** @type {string[]} the reads of the value of a root, which check the roots first */
-      const reads = this.rootValueReads = [];
+      /** @type {WeakMap<object,string>} */
+      const reads = this.rootValueReads = new WeakMap();
       let body;
       try {
         body = this.truth(predicate.body);
@@ -39725,12 +40103,10 @@
         const values = root.filter((/** @type {any} */ atom) => { const fact = factOf(atom); return fact?.kind === "payload" && fact.value !== undefined; });
         const kept = root.filter((/** @type {any} */ atom) => values.includes(atom) || keyOf(atom) === undefined ||
           !values.some((/** @type {any} */ value) => keyOf(value) === keyOf(atom)));
-        // A root atom reads the union of the tags of the roots. That is
-        // exact only for a test that one tag is among them: some root holds
-        // the tag where the union holds it. Any other test of a root is not.
         if (kept.length > 1 || kept.some((/** @type {any} */ atom) => !isRootMembership(atom))) return null;
-        for (let index = conjuncts.length - 1; index >= 0; index--) if (root.includes(conjuncts[index]) && !kept.includes(conjuncts[index])) conjuncts.splice(index, 1);
       }
+      if (node.method !== "any") return null;
+      const rootTags = { method: NATIVE_ROOT_TAGS, receiver: { string: "" }, args: [] };
       /**
        * @param {any} value
        * @returns {any}
@@ -39740,19 +40116,22 @@
         // The simplifier tests its shared constants by identity, so a copy
         // keeps each one as it is.
         if (!value || typeof value !== "object" || isDomConstant(value)) return value;
-        if (value.forestRoot) return forest;
+        if (value.forestRoot) return rootTags;
         const copy = Object.fromEntries(Object.entries(value).map(/** @returns {any} */ ([key, item]) => [key, replace(item)]));
         // A copy keeps the row of the read that it copies.
         if (this.observed.has(value)) this.observed.add(copy);
-        return copy;
+        const location = boundaryLocations.get(value);
+        if (location) boundaryLocations.set(copy,location);
+        const read = reads.get(value);
+        if (read === undefined) return copy;
+        const check = { method: NATIVE_VALUE_EQUAL, receiver: rootTags, args: [{ string: read }] };
+        return { all: [check, copy] };
       };
-      // .any is false on an empty forest, so each disjunct needs a root.
-      const nonempty = this.truth(node.receiver);
-      const any = replace({ any: disjuncts.map((/** @type {any} */ conjuncts) => ({ all: [nonempty, ...conjuncts] })) });
-      if (node.method !== "any") return null;
-      const found = any.any.length === 1 ? any.any[0] : any;
-      // A read of the value of a root checks every root first.
-      return reads.length ? { all: [...reads.map(name => ({ method: NATIVE_VALUE_EQUAL, receiver: forest, args: [{ string: name }] })), found] } : found;
+      const lowered = { method: NATIVE_FOREST_ANY, receiver: forest.receiver,
+        args: [{ if: replace(body), then: { tag: "ForestPredicateTrue" } }] };
+      const at = node.at ?? this.ownerAt;
+      if (at) boundaryLocations.set(lowered,{document:this.path,at});
+      return lowered;
     }
 
     /** @param {any} node */
@@ -41790,115 +42169,6 @@
     }
     // The tags of a capture, a span or a forest.
     return term;
-  }
-
-  // ---- query-witnesses.js
-  /**
-   * @import {DerivationRule, Item} from "./types.js"
-   * @import {QueryProof, QueryProofStep} from "./eligible.js"
-   */
-
-  /**
-   * A completed proof and its dot prefixes, in order. Copies of the same
-   * subproof on different edges receive separate occurrences.
-   * @param {QueryProof} proof
-   * @returns {DerivationRule}
-   */
-  function witnessDerivation(proof) {
-    /** @param {QueryProof} part @returns {DerivationRule} */
-    const node = ({item}) => ({item,production:item.production,children:[],start:item.origin,end:item.end});
-    const root = node(proof);
-    const pending = [{proof,node:root}];
-    while (pending.length) {
-      const frame = /** @type {{proof:QueryProof,node:DerivationRule}} */ (pending.pop());
-      /** @type {Item[]} */
-      const prefixes = [];
-      frame.node.prefixes = prefixes;
-      for (let link = /** @type {QueryProof|null} */ (frame.proof); link; link = link.previous) {
-        const {item,edge,child} = link;
-        prefixes[item.dot] = item;
-        if (edge.kind === "scan" || edge.kind === "restore") {
-          frame.node.children[edge.kind === "restore" ? 0 : item.dot - 1] = {
-            read:{kind:"read",token:edge.token,terminal:edge.terminal},start:edge.token,end:edge.token + 1,
-          };
-        }
-        if (child) {
-          const next = node(child);
-          frame.node.children[item.dot - 1] = next;
-          pending.push({proof:child,node:next});
-        }
-      }
-    }
-    return root;
-  }
-
-  const PROOF_WORK_LIMIT = 131072;
-
-  /**
-   * Expand the eligible edges of a query when a predicate demands a proof.
-   * The shared prefixes have their own E/P states. A cycle needs a further
-   * summary before the traversal can claim that it visited all proofs.
-   * @param {Item[]} roots
-   * @param {QueryProofStep} step
-   * @param {boolean} errorFree
-   * @returns {{proofs:QueryProof[], incomplete:"cycle"|"work"|null}}
-   */
-  function witnessProofs(roots, step, errorFree) {
-    /** @type {Map<Item,QueryProof[]>} */
-    const made = new Map();
-    const active = new Set();
-    let budget = PROOF_WORK_LIMIT;
-    let cyclic = false;
-    /** @param {Item} item */
-    const frame = item => ({item,edges:item.edges,index:0,proofs:/** @type {QueryProof[]} */ ([])});
-    for (const root of roots) {
-      if (made.has(root)) continue;
-      const pending = [frame(root)];
-      active.add(root);
-      while (pending.length) {
-        if (--budget < 0) return {proofs:[],incomplete:"work"};
-        const here = pending[pending.length - 1], edge = here.edges[here.index];
-        if (!edge) {
-          made.set(here.item,here.proofs);
-          active.delete(here.item);
-          pending.pop();
-          continue;
-        }
-        const before = "previous" in edge ? edge.previous : null;
-        const child = edge.kind === "complete" ? edge.child : null;
-        const missing = before && !made.has(before) ? before : child && !made.has(child) ? child : null;
-        if (missing) {
-          if (active.has(missing)) {
-            cyclic = true;
-            here.index++;
-          } else {
-            pending.push(frame(missing));
-            active.add(missing);
-          }
-          continue;
-        }
-        here.index++;
-        const prefixes = before ? made.get(before) ?? [] : [null];
-        const children = child ? made.get(child) ?? [] : [null];
-        for (const previous of prefixes) for (const completed of children) {
-          if (--budget < 0) return {proofs:[],incomplete:"work"};
-          const state = step(here.item,edge,previous,completed);
-          if (!state.raw && !state.eligible) continue;
-          const size = 1 + (previous?.size ?? 0) + (completed?.size ?? 0);
-          if (size > PROOF_WORK_LIMIT) return {proofs:[],incomplete:"work"};
-          here.proofs.push({item:here.item,edge,previous,child:completed,state,size});
-        }
-      }
-    }
-    /** @type {QueryProof[]} */
-    const proofs = [];
-    let materialized = PROOF_WORK_LIMIT;
-    for (const root of roots) for (const proof of made.get(root) ?? []) {
-      if (errorFree ? proof.state.eligible !== 1 : proof.state.eligible === 0) continue;
-      if ((materialized -= proof.size) < 0) return {proofs:[],incomplete:"work"};
-      proofs.push(proof);
-    }
-    return {proofs,incomplete:cyclic ? "cycle" : null};
   }
 
   // ---- format50/oracle.js
@@ -44277,6 +44547,8 @@
         // Each operand keeps its own proof, in the common identity domain
         // of this stage invocation.
         if (lexical && paired && leftNode?.derivation && rightNode?.derivation) {
+          leftNode.reading?.needProof?.();
+          rightNode.reading?.needProof?.();
           const left = derivationIdentity(data.context,leftNode.derivation,node.left.capture === "");
           const right = derivationIdentity(data.context,rightNode.derivation,node.right.capture === "");
           return (left === right) === (node.op === "≅");
@@ -44396,35 +44668,41 @@
       }
       const query = bridge.expression(target);
       return readQueryProofs(data.context,query,recognizerScope,errorFree,answer => {
-        const {proofs,incomplete} = witnessProofs(answer.roots,answer.step,errorFree);
+        const work = new WitnessWork();
+        const refine = Symbol("read the witness proof");
+        const detailedRoots = new Set();
         let result = node.method === "all";
         /** @type {GencmuError|undefined} */
         let fault;
         /** @type {Fn|undefined} */
         let predicate;
-        for (const proof of proofs) {
-          const occurrence = this.witnessOccurrence(witnessDerivation(proof),data,answer);
-          try {
-            // The function keeps its lexical scope. The occurrence supplies
-            // the other link, to this witness's proof.
-            predicate ??= data.evaluator.predicate(node.args[0],scope);
-            const value = data.evaluator.toTruth(data.evaluator.applyFunction(predicate,occurrence,node),node,scope);
-            result = node.method === "all" ? result && value : result || value;
-          } catch (error) {
-            if (!(error instanceof GencmuError)) throw error;
-            fault ??= error;
+        try {
+          const pending = witnessQueue(witnessProofs(answer.roots,answer.step,errorFree,work),work);
+          for (let proof; (proof = pending.next());) {
+            const rootOnly = !detailedRoots.has(proof.item);
+            work.spend(rootOnly ? 1 : proof.size);
+            const needProof = rootOnly ? () => { throw refine; } : undefined;
+            const occurrence = this.witnessOccurrence(witnessDerivation(proof,rootOnly),data,answer,needProof);
+            try {
+              // The function keeps its lexical scope. The occurrence keeps
+              // this witness's proof.
+              predicate ??= data.evaluator.predicate(node.args[0],scope);
+              const value = data.evaluator.toTruth(data.evaluator.applyFunction(predicate,occurrence,node),node,scope);
+              result = node.method === "all" ? result && value : result || value;
+            } catch (error) {
+              if (error === refine) {
+                // The coarse proof was the least of its root. No refinement
+                // can precede the witnesses we already applied.
+                detailedRoots.add(proof.item);
+                for (const detail of witnessProofs([proof.item],answer.step,errorFree,work,true)) pending.add(detail);
+              } else if (!(error instanceof GencmuError)) throw error;
+              else fault ??= error;
+            }
           }
+        } catch (error) {
+          if (error !== WITNESS_WORK_LIMIT) throw error;
+          throw lateRefusal("the forest predicate exceeds the work limit for eligible proofs",node.at,scope.document);
         }
-        // A single key test has the same answer on every proof packed in
-        // this root. Each qualified item must have an eligible example.
-        // A failure would still need the witness order.
-        if (incomplete === "cycle" && !fault && predicate && rootKeyTest(predicate)) {
-          const seen = new Set(proofs.map(proof => proof.item));
-          if (answer.roots.every(root => seen.has(root))) return result;
-        }
-        if (incomplete) throw lateRefusal(incomplete === "cycle"
-          ? "the forest predicate cannot settle recursive witness coverage under the signed order"
-          : "the forest predicate exceeds the work limit for eligible proofs",node.at,scope.document);
         if (fault) throw fault;
         return result;
       });
@@ -44435,11 +44713,12 @@
      * It has no publication recipe or private children.
      * @param {import("../types.js").DerivationRule} proof
      * @param {any} data @param {import("../earley.js").QueryWitnesses} answer
+     * @param {(() => never)} [needProof]
      */
-    witnessOccurrence(proof,data,answer) {
+    witnessOccurrence(proof,data,answer,needProof) {
       const {context,ambient} = answer;
       const {start,end,item} = proof;
-      const reading = {root:proof,first:null,last:null,closes:null,queryProof:true};
+      const reading = {root:proof,first:null,last:null,closes:null,queryProof:true,needProof};
       const tags = context.interner.get(item.tagId);
       const read = (/** @type {string} */ key, /** @type {string} */ shown, /** @type {import("../types.js").ErrorLocation} */ where) =>
         witnessPayload(context,item,tags,key,shown,where);
@@ -45361,7 +45640,7 @@
     /**
      * @param {any} node
      * @param {any} context
-     * @param {{root: any, first: Map<number, Set<string>> | null, last: Map<number, Set<string>> | null}} reading
+     * @param {{root: any, first: Map<number, Set<string>> | null, last: Map<number, Set<string>> | null, needProof?: () => never}} reading
      * @param {Map<string,any>} [bindings]
      */
     constructor(node, context, reading, bindings = new Map()) {
@@ -45374,7 +45653,11 @@
     /** @param {any} name */
     treeIdentityOf(name) {
       const bound = this.bindings.get(name);
-      if (bound?.derivation) return derivationIdentity(this.context,bound.derivation);
+      if (bound?.derivation) {
+        bound.reading?.needProof?.();
+        return derivationIdentity(this.context,bound.derivation);
+      }
+      this.reading.needProof?.();
       if (name === "") return derivationIdentity(this.context, this.node, true);
       return derivationIdentity(this.context, capturedNode(this.node, name));
     }
@@ -45386,6 +45669,7 @@
      * @param {any} atom
      */
     boundary(atom) {
+      this.reading.needProof?.();
       if (!this.reading.first || !this.reading.last) {
         /** @type {Map<number, Set<string>>} */
         const first = new Map();
@@ -45827,13 +46111,6 @@
     });
   }
 
-  /** @param {Fn} predicate */
-  function rootKeyTest(predicate) {
-    const {body,param} = predicate;
-    if (body.method !== "has") return false;
-    return param ? body.receiver?.capture === param : !body.receiver || body.receiver.item === true;
-  }
-
   /** @param {string} hex */
   function keyFromHex(hex) {
     return new TextDecoder().decode(Uint8Array.from(hex.match(/../g) ?? [],part => Number.parseInt(part,16)));
@@ -45847,6 +46124,7 @@
 
   /** @param {any} data @param {any} reading @param {any} proof */
   function publicationClose(data,reading,proof) {
+    reading.needProof?.();
     reading.closes ??= selectedCloses(data.closeContext(),reading.root);
     return reading.closes.get(proof);
   }
@@ -48849,6 +49127,7 @@
    * Where a term looks up its captures.
    * @typedef {object} Scope
    * @property {boolean} [boundaryValue]
+   * @property {TagSet} [forestRootTags] the bound root facts in a forest predicate
    * @property {Map<string,()=>string>} [lateStrings50] deferred reads of a chosen query predicate
    * @property {(atom:any)=>boolean} [boundary]
    * @property {(name: string) => SpanValue} capture

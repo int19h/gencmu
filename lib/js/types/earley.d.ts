@@ -419,6 +419,10 @@ declare class Pending {
  */
 declare const HALT: unique symbol;
 export type Halt = typeof HALT;
+export type ActiveWitness = {
+    context: ParseContext;
+    key: string;
+};
 export type Run = {
     context: ParseContext;
     /**

@@ -253,8 +253,9 @@ export declare class Stage50 {
      * It has no publication recipe or private children.
      * @param {import("../types.js").DerivationRule} proof
      * @param {any} data @param {import("../earley.js").QueryWitnesses} answer
+     * @param {(() => never)} [needProof]
      */
-    witnessOccurrence(proof: import("../types.js").DerivationRule, data: any, answer: import("../earley.js").QueryWitnesses): Occurrence;
+    witnessOccurrence(proof: import("../types.js").DerivationRule, data: any, answer: import("../earley.js").QueryWitnesses, needProof?: (() => never)): Occurrence;
     /**
      * The messages of the chosen tree (engine §12.1): each %error, and each
      * %warning whose code is on and not suppressed, in preorder. Erased
