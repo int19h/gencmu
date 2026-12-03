@@ -5008,6 +5008,31 @@
   }
 
 
+  // ---- format50/versions.js
+  // The version of a constant that a use selects (docs/notation.md,
+  // "Constants"). Inside version k of a constant, a use of its own name
+  // selects version k − 1. Every other use selects the final version. The
+  // runtime evaluator and the static evaluator both read this rule, and no
+  // other code selects a version.
+
+  /**
+   * @typedef {{name: string, index: number}} VersionSite the version of a constant whose value holds a use
+   */
+
+  /**
+   * The index of the version that a use of a name selects, or -1 where none.
+   * @param {string} name
+   * @param {VersionSite | null | undefined} self the version that holds the use
+   * @param {number} count the number of versions of the name
+   */
+  function versionIndex(name, self, count) {
+    if (!count) return -1;
+    return self && self.name === name ? self.index - 1 : count - 1;
+  }
+
+  /** @param {VersionSite} site */
+  const versionKey = site => `${site.name}@${site.index}`;
+
   // ---- pattern-shapes.js
   /** Source positions of pattern operands and tag requirements. */
   const patternLocations = new WeakMap();
@@ -5796,7 +5821,8 @@
 
 
 
-  /** @typedef {{keys:Set<string>,open:boolean,required?:Set<string>,value?:string}} UnitVocabulary */
+
+  /** @typedef {{keys:Set<string>,open:boolean,required?:Set<string>,value?:string,transferValue?:(captured:(name:string)=>UnitVocabulary)=>string|undefined}} UnitVocabulary */
   /** @typedef {UnitVocabulary & {family:string,input:Set<string>}} DefaultUnitVocabulary */
 
   /** @param {string} key */
@@ -5893,6 +5919,90 @@
       }
     } while (changed);
     return {named,routes,capture};
+  }
+
+
+  /**
+   * Transfer the known intrinsic value along one unfinished route. Unknown
+   * expressions supply no fact. An absent splat entry leaves the prior value.
+   * @param {any} origin @param {boolean} sole @param {Set<string>} features
+   * @param {Map<string,any[]>} constants
+   * @returns {NonNullable<UnitVocabulary["transferValue"]>}
+   */
+  function unitRouteValue(origin,sole,features,constants) {
+    const entries = [origin.rule.term,origin.alternative.term].flatMap(term => term?.bag ?? []);
+    const primary = origin.primary;
+    return captured => {
+      /** @typedef {string | null | undefined} Value */
+      /** @typedef {import("./versions.js").VersionSite} Version */
+      const active = new Set();
+      /** @param {any} node @param {boolean} bag @param {Version} [self] @returns {Value} */
+      const read = (node,bag,self) => {
+        if (!node) return undefined;
+        if (node.const !== undefined) {
+          const choices = constants.get(node.const) ?? [];
+          const index = versionIndex(node.const,self,choices.length);
+          const record = choices[index]?.record;
+          if (!record || active.has(record)) return undefined;
+          active.add(record);
+          const value = read(record.value,bag,{name:node.const,index});
+          active.delete(record);
+          return value;
+        }
+        if (node.if !== undefined) {
+          const guard = fixedTruth(node.if);
+          if (guard !== undefined) return read(guard ? node.then : node.else,bag,self);
+          const yes = read(node.then,bag,self), no = read(node.else,bag,self);
+          return yes === no ? yes : undefined;
+        }
+        if (bag) {
+          if (node.capture !== undefined) return captured(node.capture).value;
+          if (node.bag) return apply(node.bag,null,self);
+          if (["flags","classes"].includes(node.method)) return null;
+          if (node.method === "select" && node.args[0]?.bag?.every(
+            (/** @type {any} */ entry) => entry.kind === "bare" && !entry.guard && !entry.gates.length)) {
+            return node.args[0].bag.some((/** @type {any} */ entry) => entry.key === "value")
+              ? read(node.receiver,true,self) : null;
+          }
+          return undefined;
+        }
+        if (typeof node.string === "string") return node.string;
+        if (node.concat) {
+          const pieces = node.concat.map((/** @type {any} */ part) => read(part,false,self));
+          return pieces.every((/** @type {Value} */ part) => typeof part === "string") ? pieces.join("") : undefined;
+        }
+        if (node.property === "value" && node.receiver?.capture !== undefined) return captured(node.receiver.capture).value;
+        return undefined;
+      };
+      /** @param {any[]} writers @param {Value} value @param {Version} [self] @returns {Value} */
+      const apply = (writers,value,self) => {
+        for (const entry of writers) {
+          if (entry.gates.some((/** @type {any} */ gate) => features.has(gate.feature) === gate.negated)) continue;
+          const guard = entry.guard ? fixedTruth(entry.guard) : true;
+          if (guard === false) continue;
+          /** @type {Value} */
+          let next;
+          if (entry.kind === "splat" || entry.kind === "copy" && entry.key === "value") {
+            next = read(entry.kind === "splat" ? entry.value : entry.source,true,self);
+            if (next === null) continue;
+          } else if (entry.kind === "write" && entry.keys.includes("value")) next = read(entry.value,false,self);
+          else if (entry.key === "value") next = entry.kind === "delete" ? null : undefined;
+          else continue;
+          value = guard === undefined && value !== next ? undefined : next;
+        }
+        return value;
+      };
+      const base = primary ?? (sole && !entries.length ? "" : undefined);
+      const value = apply(entries,base === undefined ? undefined : captured(base).value);
+      return value ?? undefined;
+    };
+  }
+
+  /** @param {any} node @returns {boolean | undefined} */
+  function fixedTruth(node) {
+    if (typeof node?.constant === "boolean") return node.constant;
+    if (node?.bag?.length === 0) return false;
+    return undefined;
   }
 
   // ---- unit-ranking.js
@@ -23025,23 +23135,68 @@
   /** @typedef {import("./format50/unit-vocabulary.js").UnitVocabulary} UnitOutput50 */
 
   /** Output facts of a reached route, including the child on an open call.
-   * @param {ParseContext} context @param {Item} item @param {UnitOutput50} [child]
+   * @param {ParseContext} context @param {Item} item @param {Map<Item,string|undefined>} values @param {UnitOutput50} [child]
    */
-  function liveUnitOutput50(context,item,child) {
+  function liveUnitOutput50(context,item,values,child) {
     const {production} = item, base = production.baseProduction ?? production;
     const summary = context.unitOutput50?.get(base);
-    const result = keysOf(base.tags,name => {
-      const index = production.captureSlot.get(name);
-      if (child && index !== undefined && index === production.captureAt[item.dot]) return child;
+    /** @param {string} name @returns {UnitOutput50} */
+    const captured = name => {
+      const index = name === "" ? production.captureAt[0] : production.captureSlot.get(name);
+      if (child && index !== undefined && index >= 0 && index === production.captureAt[item.dot]) return child;
       for (let part = item.slots; part; part = part.parent) if (part.index === index) {
         const tags = context.interner.get(part.tags);
         const keys = new Set([...tags].filter(key => /^[A-Z]/.test(key)));
-        return {keys,required:keys,open:[...tags].some(tag => tag.startsWith(REFUSE_PREFIX))};
+        return {keys,required:keys,open:[...tags].some(tag => tag.startsWith(REFUSE_PREFIX)),get value() {
+          return part.action50?.unit?.token.value ?? reachedCaptureValue50(context,item,part.index,values);
+        }};
+      }
+      if (name === "" && production.rhs.length === 1) {
+        if (child && item.dot === 0) return child;
+        if (item.complete) return {keys:new Set(),open:true,get value() {
+          return reachedCaptureValue50(context,item,production.captureAt[0],values);
+        }};
       }
       return context.unitCaptured50?.(base,name) ?? {keys:new Set(),open:true};
-    });
-    if (summary?.value !== undefined) return {...result,value:summary.value};
-    return result;
+    };
+    const result = keysOf(base.tags,captured);
+    return summary?.transferValue ? {...result,value:summary.transferValue(captured)} : result;
+  }
+
+  /** Read a completed capture only when the value transfer needs it.
+   * @param {ParseContext} context @param {Item} item @param {number} index
+   * @param {Map<Item,string|undefined>} values
+   */
+  function reachedCaptureValue50(context,item,index,values) {
+    const pending = [item], seen = new Set();
+    let value;
+    while (pending.length) {
+      const next = /** @type {Item} */ (pending.pop());
+      if (seen.has(next)) continue;
+      seen.add(next);
+      if (seen.size > ENTRY_LIMIT50) return undefined;
+      if (!next.dot) continue;
+      for (const edge of next.edges) {
+        if (!("previous" in edge)) continue;
+        if (next.production.captureAt[next.dot - 1] !== index) {
+          pending.push(edge.previous);
+          continue;
+        }
+        let known;
+        if (edge.kind === "scan") {
+          if (!context.synthetic?.[edge.token]) known = edge.previous.unitFace?.token.value ?? context.tokens[edge.token]?.value;
+        } else {
+          if (!values.has(edge.child)) {
+            values.set(edge.child,undefined);
+            values.set(edge.child,liveUnitOutput50(context,edge.child,values).value);
+          }
+          known = values.get(edge.child);
+        }
+        if (known === undefined || value !== undefined && value !== known) return undefined;
+        value = known;
+      }
+    }
+    return value;
   }
 
   /** Restrict a possible face by the filter on this reached use.
@@ -23062,9 +23217,9 @@
 
   /** Read each supported path to an open production inside a failed unit.
    * @param {any} use @param {number} cut @param {string|undefined} waiting
-   * @param {Map<any,UnitOutput50[]>} memo @returns {UnitOutput50[]}
+   * @param {Map<any,UnitOutput50[]>} memo @param {Map<Item,string|undefined>} [values] @returns {UnitOutput50[]}
    */
-  function pendingUnitOutputs50(use,cut,waiting,memo) {
+  function pendingUnitOutputs50(use,cut,waiting,memo,values = new Map()) {
     const known = memo.get(use);
     if (known) return known;
     /** @type {UnitOutput50[]} */
@@ -23081,13 +23236,13 @@
       if (!next) continue;
       if (waiting ? next.terminal || next.name !== waiting :
           (reading.get(item.production.baseProduction ?? item.production) ?? -1) < item.dot) continue;
-      pending.push({item,record:item.boundary,facts:liveUnitOutput50(context,item)});
+      pending.push({item,record:item.boundary,facts:liveUnitOutput50(context,item,values)});
     }
     for (const child of producer.unitFailures?.values() ?? []) {
       if (child.finished || child.item.end >= cut) continue;
       const item = child.item;
-      for (const facts of pendingUnitOutputs50(child,cut,waiting,memo)) {
-        pending.push({item,record:item.boundary,facts:liveUnitOutput50(context,item,facts)});
+      for (const facts of pendingUnitOutputs50(child,cut,waiting,memo,values)) {
+        pending.push({item,record:item.boundary,facts:liveUnitOutput50(context,item,values,facts)});
       }
     }
     const seen = new Map();
@@ -23108,7 +23263,7 @@
       }
       for (const caller of producer.callers(item)) {
         const joined = machine?.advance(caller.boundary,record,() => {});
-        if (!machine || joined) pending.push({item:caller,record:joined,facts:liveUnitOutput50(context,caller,facts)});
+        if (!machine || joined) pending.push({item:caller,record:joined,facts:liveUnitOutput50(context,caller,values,facts)});
       }
     }
     return outputs;
@@ -27693,31 +27848,6 @@
     }
     return false;
   }
-
-  // ---- format50/versions.js
-  // The version of a constant that a use selects (docs/notation.md,
-  // "Constants"). Inside version k of a constant, a use of its own name
-  // selects version k − 1. Every other use selects the final version. The
-  // runtime evaluator and the static evaluator both read this rule, and no
-  // other code selects a version.
-
-  /**
-   * @typedef {{name: string, index: number}} VersionSite the version of a constant whose value holds a use
-   */
-
-  /**
-   * The index of the version that a use of a name selects, or -1 where none.
-   * @param {string} name
-   * @param {VersionSite | null | undefined} self the version that holds the use
-   * @param {number} count the number of versions of the name
-   */
-  function versionIndex(name, self, count) {
-    if (!count) return -1;
-    return self && self.name === name ? self.index - 1 : count - 1;
-  }
-
-  /** @param {VersionSite} site */
-  const versionKey = site => `${site.name}@${site.index}`;
 
   // ---- format50/audit.js
 
@@ -44793,18 +44923,6 @@
     return Array.isArray(value) ? ["list",value.map(packedUnitValue)] : value;
   }
 
-  /** A value written unconditionally on the producer route.
-   * @param {any} origin @param {Set<string>} features */
-  function fixedUnitValue(origin,features) {
-    let value;
-    for (const term of [origin.rule.term,origin.alternative.term]) for (const entry of term?.bag ?? []) {
-      if (entry.gates.some((/** @type {any} */ gate) => features.has(gate.feature) === gate.negated)) continue;
-      if (entry.kind === "splat" || entry.key === "value") value = undefined;
-      if (entry.kind === "write" && entry.keys.includes("value")) value = entry.guard ? undefined : entry.value.string;
-    }
-    return value;
-  }
-
   /** A token that a stage hands on, or a token of the origin table. */
   class Token50 {
     /**
@@ -45112,7 +45230,7 @@
         if (!origin) continue;
         const bridge = new Bridge(origin.dom ?? {},origin.document,this.origins,undefined,{constants:this.constants,siteOf:()=>null});
         const output = routes.get(production);
-        if (output) output.value = fixedUnitValue(origin,data.features);
+        if (output) output.transferValue = unitRouteValue(origin,isPlainSymbol(origin.alternative.expr),data.features,this.constants);
         const message = production.erased ? null : origin.rule.error ??
           (data.features.has(this.effectiveName(production.spliceOf ?? production.lhs,data)) ? origin.rule.warning : null);
         const reads = writtenNeighbors([origin.rule.term,origin.alternative.term,origin.rule.emit,message],this.constants);

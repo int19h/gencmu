@@ -1020,7 +1020,7 @@ A late expression uses the selected occurrence and its request for each prefix, 
 
 Each producer starts with the lexical offers on its actual waiting edge. A selected unit passes on the producer's last offers, including offers from attached layout. These offers do not add children to the syntax tree.
 
-An unfinished unit supplies prefix and wait evidence through the same producer states. The states must belong to the requesting path and remain compatible with its filter. A copying rule uses the output facts of the child on that path. An unfinished nested unit supplies facts on its own request. One selected action covers every cut from its core end through its advance. A cut in attached layout adds no separate read.
+An unfinished unit supplies prefix and wait evidence through the same producer states. The states must belong to the requesting path and remain compatible with its filter. A copying rule uses the output facts of the child on that path. A primary copy keeps the child's known value through edits that preserve it. Only a writer of that value can replace it or leave it unknown. An unfinished nested unit supplies facts on its own request. One selected action covers every cut from its core end through its advance. A cut in attached layout adds no separate read.
 
 A bare key resolves against the specialized input and default producer vocabularies. Output analysis follows copied keys and constant splats, and removes keys that a route deletes. A key mentioned in a guard is a read. Bodies, neighbors, patterns and the wait audit use the same default rule. Restoration keeps the family on a synthetic terminator and does not start a physical producer for it.
 

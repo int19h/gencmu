@@ -3,6 +3,7 @@ export type UnitVocabulary = {
     open: boolean;
     required?: Set<string>;
     value?: string;
+    transferValue?: (captured: (name: string) => UnitVocabulary) => string | undefined;
 };
 export type DefaultUnitVocabulary = UnitVocabulary & {
     family: string;
@@ -28,3 +29,11 @@ export declare function unitVocabularies(lowered: any, targets: Map<string, stri
     routes: Map<any, any>;
     capture: (production: any, name: string) => UnitVocabulary;
 };
+/**
+ * Transfer the known intrinsic value along one unfinished route. Unknown
+ * expressions supply no fact. An absent splat entry leaves the prior value.
+ * @param {any} origin @param {boolean} sole @param {Set<string>} features
+ * @param {Map<string,any[]>} constants
+ * @returns {NonNullable<UnitVocabulary["transferValue"]>}
+ */
+export declare function unitRouteValue(origin: any, sole: boolean, features: Set<string>, constants: Map<string, any[]>): NonNullable<UnitVocabulary["transferValue"]>;
