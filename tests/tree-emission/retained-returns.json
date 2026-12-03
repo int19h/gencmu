@@ -306,5 +306,44 @@
       "why(word)"
     ],
     "warning": "reason"
+  },
+  {
+    "id": "Astra 8 reason replaces the bearer message",
+    "lines": [
+      "%rule text \"a\" slot",
+      "%rule slot normal? need | debris",
+      "%rule need \"x\"",
+      "%diagnose why",
+      "%rule why \"!\"",
+      "%error \"selected\"",
+      "%rule debris \"!\"",
+      "%warning 9"
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "why"
+    ],
+    "warning": "selected"
+  },
+  {
+    "id": "Astra 8 disabled warning defers the selected message",
+    "lines": [
+      "%rule text \"a\" slot",
+      "%rule slot normal? need | debris",
+      "%rule need \"x\"",
+      "%diagnose why",
+      "%rule why \"!\"",
+      "%error 9",
+      "%rule debris \"!\"",
+      "%warning \"fallback\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [
+      "why"
+    ],
+    "warning": "unused",
+    "warningError": "main.md:9:8: a message needs a string"
   }
 ]
