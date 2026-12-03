@@ -1024,6 +1024,8 @@ An unfinished unit supplies prefix and wait evidence through the same producer s
 
 A bare key resolves against the specialized input and default producer vocabularies. Output analysis follows copied keys and constant splats, and removes keys that a route deletes. A key mentioned in a guard is a read. Bodies, neighbors, patterns and the wait audit use the same default rule. Restoration keeps the family on a synthetic terminator and does not start a physical producer for it.
 
+The diagnostic frontier finds the greatest ordinary progress on the shared chart before it lists requests. A shorter failure supplies no trial at that frontier. Tied paths still supply the returns that decide containment.
+
 A retained damage role can name a written ordinary arm and its strict call. The replay enters that arm on the selected owner and at the saved call position. It passes only the designated feature gate. It rebuilds the ordinary captures and bag before it resumes the selected outer request.
 
 A private return drops a fault that only that entry reaches. A demanded trial keeps its own error. A return that covers the episode keeps the original warning. Otherwise the eligible trial can supply the warning's reason and span. The trial runs with the warning enabled or disabled.

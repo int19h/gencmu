@@ -688,5 +688,84 @@
     "messages": [
       "hit"
     ]
+  },
+  {
+    "id": "Short diagnostic stays below the frontier",
+    "lines": [
+      "%rule text r0 | unused",
+      "%rule r0 l0 | u0",
+      "%rule l0 r1",
+      "%rule u0 r1",
+      "%rule r1 l1 | u1",
+      "%rule l1 r2",
+      "%rule u1 r2",
+      "%rule r2 l2 | u2",
+      "%rule l2 r3",
+      "%rule u2 r3",
+      "%rule r3 l3 | u3",
+      "%rule l3 r4",
+      "%rule u3 r4",
+      "%rule r4 l4 | u4",
+      "%rule l4 r5",
+      "%rule u4 r5",
+      "%rule r5 l5 | u5",
+      "%rule l5 r6",
+      "%rule u5 r6",
+      "%rule r6 \"a\" \"b\"",
+      "%rule unused \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"a\" \"!\"",
+      "%error \"bad\""
+    ],
+    "input": "a!",
+    "ok": false,
+    "trials": [],
+    "diagnostics": [],
+    "maxTraversals": 60
+  },
+  {
+    "id": "Unrelated tied path supplies no diagnostic request",
+    "lines": [
+      "%rule text r0 | unused",
+      "%rule r0 l0 | u0",
+      "%rule l0 r1",
+      "%rule u0 r1",
+      "%rule r1 l1 | u1",
+      "%rule l1 r2",
+      "%rule u1 r2",
+      "%rule r2 l2 | u2",
+      "%rule l2 r3",
+      "%rule u2 r3",
+      "%rule r3 l3 | u3",
+      "%rule l3 r4",
+      "%rule u3 r4",
+      "%rule r4 l4 | u4",
+      "%rule l4 r5",
+      "%rule u4 r5",
+      "%rule r5 l5 | u5",
+      "%rule l5 r6",
+      "%rule u5 r6",
+      "%rule r6 \"a\" \"b\"",
+      "%rule unused \"a\" \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"a\" \"!\"",
+      "%error \"bad\""
+    ],
+    "input": "a!",
+    "ok": false,
+    "trials": [
+      "wrong"
+    ],
+    "diagnostics": [
+      [
+        "wrong",
+        0,
+        2
+      ]
+    ],
+    "maxTraversals": 60,
+    "messages": [
+      "bad"
+    ]
   }
 ]
