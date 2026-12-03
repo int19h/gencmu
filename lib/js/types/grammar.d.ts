@@ -63,7 +63,16 @@ export type PendingHelper = {
      */
     elidedFault50?: GencmuError;
 };
+export type FilterConstant50 = {
+    description?: string;
+    string?: string;
+    keys?: string[];
+    failure?: GencmuError;
+    maskFailure?: GencmuError;
+};
+/** @typedef {{description?:string,string?:string,keys?:string[],failure?:GencmuError,maskFailure?:GencmuError}} FilterConstant50 */
 export declare class Grammar {
+    filters50: Map<string, FilterConstant50> | undefined;
     /** @type {Map<string, Error> | null} */
     constantFailures50: Map<string, Error> | null;
     /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
@@ -223,6 +232,7 @@ export declare class Grammar {
      *   the loader's table, for the tags of a range in a constant's value and
      *   the canonical value of a string constant in a test
      * @param {{call:any,document:string}} [trial]
+     * @param {Map<string,FilterConstant50>} [filters50] the actual filter operands of this specialization
      */
     constructor(stageName: string, documents: {
         path: string;
@@ -230,7 +240,7 @@ export declare class Grammar {
     }[], unicode: import("./unicode.js").UnicodeTable, trial?: {
         call: any;
         document: string;
-    });
+    }, filters50?: Map<string, FilterConstant50>);
     /**
      * @param {string} path
      * @param {GrammarDom} dom
@@ -391,6 +401,10 @@ export declare class Grammar {
         requirements?: import("./types.js").Requirement[];
         expr?: Expr;
     }, name: string, path: string, at: ErrorLocation): SymbolTest;
+    /** The actual operand is bound before this use tests its category.
+     * @param {string} path @param {Term} term @param {ErrorLocation} at @param {"string"|"keys"} form
+     */
+    filterOperand50(path: string, term: Term, at: ErrorLocation, form: "string" | "keys"): any;
     /**
      * A test of a body with its value, from the constants' final values
      * (engine §2, §4).

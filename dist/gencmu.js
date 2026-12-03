@@ -14594,6 +14594,8 @@
    * @type {WeakMap<object,{pattern:any,where:any}[]>} */
   const erasurePatternUses = new WeakMap();
 
+  /** @typedef {{description?:string,string?:string,keys?:string[],failure?:GencmuError,maskFailure?:GencmuError}} FilterConstant50 */
+
   class Grammar {
     /** @internal @type {Map<string, Resolution>} local orders of format 50 unit families */
     unitOrders50 = new Map();
@@ -14607,8 +14609,10 @@
      *   the loader's table, for the tags of a range in a constant's value and
      *   the canonical value of a string constant in a test
      * @param {{call:any,document:string}} [trial]
+     * @param {Map<string,FilterConstant50>} [filters50] the actual filter operands of this specialization
      */
-    constructor(stageName, documents, unicode, trial) {
+    constructor(stageName, documents, unicode, trial, filters50) {
+      this.filters50 = filters50;
       erasurePatternUses.set(this,[]);
       // The failure of each format 50 constant whose value failed for the
       // invocation, which a closed read of the constant raises
@@ -15684,6 +15688,22 @@
       return found;
     }
 
+    /** The actual operand is bound before this use tests its category.
+     * @param {string} path @param {Term} term @param {ErrorLocation} at @param {"string"|"keys"} form
+     */
+    filterOperand50(path,term,at,form) {
+      if (!this.format50 || !("const" in term)) return this.closedOrFailing50(path,term,at);
+      if (!this.filters50) return form === "string" ? {string:STAGED_STRING50} : {set:tagSet()};
+      const actual = this.filters50.get(term.const);
+      const failure = actual?.failure ?? (form === "keys" ? actual?.maskFailure : undefined);
+      if (failure) return {operandFault50:failure};
+      if (form === "string" && actual?.string !== undefined) return {string:actual.string};
+      if (form === "keys" && actual?.keys) return {set:tagSet(actual.keys)};
+      const message = form === "string" ? `${actual?.description ?? "the operand"} is not a string`
+        : `${actual?.description ?? "the operand"} is not a key set`;
+      return {operandFault50:this.faultError(path,term,[at.line ?? 0,at.column ?? 0],message)};
+    }
+
     /**
      * A test of a body with its value, from the constants' final values
      * (engine §2, §4).
@@ -15700,7 +15720,11 @@
           const negative = new Set();
           const requirements50 = [];
           for (const requirement of /** @type {import("./types.js").Requirement[]} */ (test.requirements)) {
-            const value = this.closedOrFailing50(path, requirement.value, at);
+            const value = this.filterOperand50(path,requirement.value,at,"keys");
+            if (value.operandFault50) {
+              requirements50.push({negated:false,keys:tagSet(),failure:value.operandFault50});
+              continue;
+            }
             if (value.failed !== undefined) {
               requirements50.push({negated:false, keys:tagSet([refuseFact(`$${value.failed}`)])});
               break;
@@ -15720,9 +15744,11 @@
           const ruleFault = [...negative].find(name => name.startsWith("native50:rulefault:"));
           if (ruleFault !== undefined) /** @type {any} */ (found).ruleFault50 = ruleFault;
         } else {
-          const value = this.closedOrFailing50(path, /** @type {Term} */ (test.value), at);
+          const value = this.filterOperand50(path,/** @type {Term} */ (test.value),at,"string");
           if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
-          found = { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
+          found = value.operandFault50
+            ? {op:test.test,value:"",written:test.test,operandFault50:value.operandFault50}
+            : { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
           const failure = VALUE_TEST_FAILURES50.get(test);
           if (failure) /** @type {any} */ (found).refuse50 = failure;
           // A value test of the format 50 bridge on a rule names its read.
@@ -20187,13 +20213,17 @@
     // A value test of format 50 on a rule reads its stored value, which must
     // equal the join of its input (docs/engine.md, "Recognition reads of a
     // rule value").
-    if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
+    /** @param {SymbolTest} part */
+    const checkStoredValue = part => {
+      if (child && /** @type {any} */ (part).read50 !== undefined) valueTestStatus(context,part,child);
+      return undefined;
+    };
     if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
     // A test that applies only to a token fails on a node of a rule.
     for (let part = /** @type {any} */ (test); part; part = part.inner) {
       if (part.ruleFault50 !== undefined && child !== null) throw refusalOf(context, REFUSE_PREFIX + part.ruleFault50.slice("native50:rulefault:".length));
     }
-    if (unit) return testHolds(context,test,from,to,unitTags(unit),unit.token.value);
+    if (unit) return testHolds(context,test,from,to,unitTags(unit),() => unit.token.value);
     if (child === null) {
       const synthetic = context.synthetic !== null && context.synthetic[from];
       if (synthetic && fault("F11", "test")) return true;
@@ -20206,9 +20236,9 @@
       return testHolds(context, test, from, to, context.tokens[from].tags);
     }
     const tags = context.interner.get(child.tagId);
-    if (recon === null) return testHolds(context, test, from, to, tags);
-    if (recon.raw || fault("F9")) return testHolds(context, test, from, to, tagUnion(tags, syntheticTags(context, from, to)));
-    return testHolds(recon.observed, test, recon.project[from], recon.project[to], tags);
+    if (recon === null) return testHolds(context, test, from, to, tags,checkStoredValue);
+    if (recon.raw || fault("F9")) return testHolds(context, test, from, to, tagUnion(tags, syntheticTags(context, from, to)),checkStoredValue);
+    return testHolds(recon.observed, test, recon.project[from], recon.project[to], tags,checkStoredValue);
   }
 
   /**
@@ -20246,15 +20276,17 @@
    * @param {number} from
    * @param {number} to
    * @param {TagSet} tags
-   * @param {string} [value] the stored value of a selected face
+   * @param {string|((part:SymbolTest)=>string|undefined)} [value] the stored value of a selected face
    * @returns {boolean}
    */
   function testHolds(context, test, from, to, tags, value) {
     if (test.inner && !testHolds(context, test.inner, from, to, tags, value)) return false;
+    if (test.operandFault50) throw test.operandFault50;
     const {refuse50,requirements50} = /** @type {any} */ (test);
     if (refuse50 !== undefined && !requirements50) checkRefusals(context,tagSet([refuse50]));
     if (requirements50) {
       for (const requirement of requirements50) {
+        if (requirement.failure) throw requirement.failure;
         checkRefusals(context,requirement.keys);
         for (const tag of requirement.keys) {
           if (hooks.work) countWork(hooks.work, "tags");
@@ -20274,7 +20306,8 @@
       }
       return true;
     }
-    return (value === undefined ? valueIs(context,/** @type {string} */ (test.value),from,to) : value === test.value) === (test.op === "=");
+    const stored = typeof value === "function" ? value(test) : value;
+    return (stored === undefined ? valueIs(context,/** @type {string} */ (test.value),from,to) : stored === test.value) === (test.op === "=");
   }
 
   /**
@@ -38986,7 +39019,13 @@
           this.argumentTerms50.set(written, placeholder);
           return placeholder;
         }
-        case "literalArgument": return withWrittenAt50(arg, this.stringOperand(rest.literal));
+        case "literalArgument": {
+          if (rest.literal.const !== undefined) {
+            this.noteConstantRead(rest.literal.const,rest.literal.at ?? at);
+            return withWrittenAt50(arg,{...rest.literal});
+          }
+          return withWrittenAt50(arg,this.stringOperand(rest.literal));
+        }
         case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
         case "bodyArgument": case "targetsArgument": {
           const value = kind === "bodyArgument" ? { body: this.body(rest.body, { name: null }) }
@@ -39029,6 +39068,7 @@
     /** @param {any} item */
     requirementItem(item) {
       if (item.value.tag === "_Elided") return { negated: !item.negated, value: { tag: WRITTEN } };
+      if (item.value.const !== undefined) return {negated:item.negated,value:{...item.value}};
       // A requirement that recognition cannot read refuses where the test
       // runs: the test holds the private fact of the refusal (earley.js,
       // symbolTestHolds).
@@ -39099,7 +39139,7 @@
           }
           if (node.value) {
             try {
-              copy.value = this.stringOperand(node.value);
+              copy.value = node.value.const === undefined ? this.stringOperand(node.value) : {...node.value};
             } catch (error) {
               if (!(error instanceof GencmuError)) throw error;
               copy.value = {string:""};
@@ -45162,7 +45202,7 @@
       // Each constant version that the recognizer reads has its value in
       // this invocation, which the runtime evaluator computes. The answers
       // depend only on the features and the input keys of the invocation.
-      const { literals, failures: constantFailures, key: literalKey } = /** @type {any} */ (special).constants ??= this.constantLiterals(data);
+      const { literals, failures: constantFailures, filters, key: literalKey } = /** @type {any} */ (special).constants ??= this.constantLiterals(data);
       const values = new Map();
       /** @type {Map<string, GencmuError>} the failure of each closed part, and of each part of a clause that the bridge did not lower, which the recognizer raises where it reaches the part */
       const failures = new Map(this.failures50);
@@ -45186,7 +45226,7 @@
       if (!this.grammars.has(key)) {
         // A build of the grammar that reads a constant whose value failed
         // raises that failure (grammar.js, withConstantFailures).
-        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals),trial)));
+        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals),trial,filters)));
         // A read of a constant whose value failed, or of one whose value
         // reads it, raises the failure by its name where recognition reaches
         // the read (grammar.js, failingTest50).
@@ -45222,12 +45262,14 @@
      * keeps the placeholder, and the failure of the final version of its name
      * waits for a read of the constant (earley.js, the term of a constant).
      * @param {any} data
-     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, filters:Map<string,import("../grammar.js").FilterConstant50>, key: string}}
      */
     constantLiterals(data) {
       const literals = new Map();
       /** @type {Map<string, GencmuError>} */
       const failures = new Map();
+      /** @type {Map<string,import("../grammar.js").FilterConstant50>} */
+      const filters = new Map();
       for (const id of this.staged) {
         const { constant, document, staged, form, inputs } = this.origins.get(id);
         const placeholder = this.placeholders.get(id);
@@ -45235,10 +45277,21 @@
         let literal = null;
         /** @type {GencmuError | null} */
         let failure = null;
+        const operand = /** @type {import("../grammar.js").FilterConstant50} */ ({});
         try {
           if (form === "pattern") literal = this.chosenPattern(this.origins.get(id).choice, data, document, this.origins.get(id).constant?.at);
           else {
             const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
+            operand.description = describe(value);
+            if (typeof value === "string") operand.string = value;
+            if (value instanceof Bag) {
+              try {
+                if (isKeySet(value) && value.keys().every(isVisibleKey)) operand.keys = value.keys();
+              } catch (error) {
+                if (!(error instanceof GencmuError)) throw error;
+                operand.maskFailure = error;
+              }
+            }
             literal = literalOf(value, form, placeholder);
           }
           if (!literal) {
@@ -45248,13 +45301,16 @@
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           failure = error;
+          if (!operand.maskFailure) operand.failure = error;
         }
+        filters.set(constant.name,operand);
         literals.set(id, literal ?? placeholder);
         // A read in recognition reads the final version of the name.
         if (failure) failures.set(constant.name, failure);
         else failures.delete(constant.name);
       }
-      return { literals, failures, key: literals.size ? JSON.stringify([...literals]) : "" };
+      return {literals,failures,filters,key:literals.size ? JSON.stringify([[...literals],[...filters]],
+        (_key,value) => value instanceof GencmuError ? [value.description,value.where] : value) : ""};
     }
 
     /**
@@ -48551,12 +48607,13 @@
         // rule fails where recognition completes that rule.
         undefinedConstants(written, stageConstants, stage.name);
         definedConstantReads(stageConstants);
-        /** @param {any} runs @param {{call:any,document:string}} [trial] */
-        const grammar = (runs, trial) => withNativeMethods(() => {
+        /** @param {any} runs @param {{call:any,document:string}} [trial]
+         * @param {Map<string,import("../grammar.js").FilterConstant50>} [filters] */
+        const grammar = (runs, trial, filters) => withNativeMethods(() => {
           const failures = documents.flatMap(document => [...document.failures50]);
           let made;
           try {
-            made = new Grammar(stage.name, runs, this.unicode, trial);
+            made = new Grammar(stage.name, runs, this.unicode, trial, filters);
           } catch (error) {
             throw argumentRefusal50(error, failures) ?? error;
           }
@@ -50593,6 +50650,7 @@
    * @property {TagSet} [positive]
    * @property {TagSet} [negative]
    * @property {SymbolTest} [inner]
+   * @property {Error} [operandFault50]
    * @property {string} written
    */
 

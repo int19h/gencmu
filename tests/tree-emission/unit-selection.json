@@ -1701,5 +1701,181 @@
         "detail": "ambiguous terminal K"
       }
     ]
+  },
+  {
+    "id": "Filter keeps split fault W<K>=$V",
+    "lines": [
+      "%const $V \"x\".split(\"\")",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\",image:\"a\"}",
+      "%rule text \"z\" W<K>=$V | \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "p.md:4:14: split has an empty delimiter",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Filter keeps split fault _<K>=$V",
+    "lines": [
+      "%const $V \"x\".split(\"\")",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\",image:\"a\"}",
+      "%rule text \"z\" _<K>=$V | \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "p.md:4:14: split has an empty delimiter",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Filter keeps split fault W<K $V>",
+    "lines": [
+      "%const $V \"x\".split(\"\")",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\",image:\"a\"}",
+      "%rule text \"z\" W<K $V> | \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "p.md:4:14: split has an empty delimiter",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Filter keeps split fault _<K $V>",
+    "lines": [
+      "%const $V \"x\".split(\"\")",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\",image:\"a\"}",
+      "%rule text \"z\" _<K $V> | \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "p.md:4:14: split has an empty delimiter",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Filter reads the chosen kind of a conditional",
+    "lines": [
+      "%const $V (\"a\" = \"a\" ? \"a\" | {K})",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\",image:\"a\"}",
+      "%rule text W<K>=$V"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Rule value proof follows the operand fault",
+    "lines": [
+      "%const $V \"x\".split(\"\")",
+      "%rule text i=$V",
+      "%rule i \"a\" → {value:\"different\"}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "grammar",
+        "detail": "p.md:4:14: split has an empty delimiter"
+      }
+    ]
+  },
+  {
+    "id": "Bound mask keeps its operand fault",
+    "lines": [
+      "%const $V \"x\".split(\"\")",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule text \"z\" use($V) | \"a\"",
+      "%rule use(@M) W<K @M>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok"
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "p.md:4:14: split has an empty delimiter"
+      }
+    ]
   }
 ]

@@ -682,6 +682,7 @@ export type SymbolTest = {
     positive?: TagSet;
     negative?: TagSet;
     inner?: SymbolTest;
+    operandFault50?: Error;
     written: string;
 };
 export type CharacterClass = {
