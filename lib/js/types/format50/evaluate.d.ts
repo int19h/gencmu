@@ -54,7 +54,7 @@ export type StageData = {
     /**
      * the input leaf of a token
      */
-    leaf: (token: any, index: number) => any;
+    leaf: (token: any, index: number, ambient?: [number, number]) => any;
     /**
      * the features that are on
      */
@@ -87,7 +87,7 @@ export type StageData = {
  * @typedef {object} StageData
  * @property {any[]} tokens the input tokens of the stage, as format 50 tokens
  * @property {string[]} sourceText the original text as code points
- * @property {(token: any, index: number) => any} leaf the input leaf of a token
+ * @property {(token: any, index: number, ambient?: [number,number]) => any} leaf the input leaf of a token
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
@@ -540,6 +540,7 @@ export declare class Occurrence {
     /** @type {any} */ rule: any;
     /** @type {any} */ origin: any;
     /** @type {any} */ derivation: any;
+    /** @type {[number,number]|undefined} */ ambient: [number, number] | undefined;
     /** @type {any} */ span: any;
     /** @type {any} */ source: any;
     /** @type {any} */ terminal: any;
