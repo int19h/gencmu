@@ -23386,8 +23386,9 @@
   }
 
   /** @internal @param {ParseContext} context @param {Iterable<Item>} boundItems
-   * @param {any} head @param {any} slot @param {(item:Item)=>Item[]} [callers] @param {(demand: NestedDemand50)=>void} [demandFault] */
-  function returnTakesHead50(context,boundItems,head,slot,callers,demandFault) {
+   * @param {any} head @param {any} slot @param {(item:Item)=>Item[]} [callers]
+   * @param {(demand: NestedDemand50)=>void} [demandFault] @param {<T>(run:()=>T)=>T} [recognizeTarget] */
+  function returnTakesHead50(context,boundItems,head,slot,callers,demandFault,recognizeTarget = run => run()) {
     const parents = [...slot?.entries ?? []];
     if (!parents.length) return false;
     const {from} = head.action50;
@@ -23410,9 +23411,10 @@
       try {
         const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
           reads:[],blocked:[],head:action};
-        const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
-        const answer = readAtCut50(chart,probe);
-        const source = readerFaults50(chart);
+        const {answer,source} = recognizeTarget(() => {
+          const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
+          return {answer:readAtCut50(chart,probe),source:readerFaults50(chart)};
+        });
         /** @type {NestedDemand50[]} */
         const demands = source ? [{source, kind:"predicate"}] : [];
         context.prefixAnswers50.set(key,{held:answer,demands});
@@ -23469,6 +23471,7 @@
     }
     context.inProgress.add(key);
     try {
+      const recognizeTarget = scope.recognizeTarget50 ?? ((/** @type {()=>any} */ run) => run());
       /** @type {NestedDemand50[]} */
       const demands = [];
       const finish = (/** @type {boolean} */ held) => {
@@ -23480,8 +23483,19 @@
         const prefixes = machine ? [record] : [];
         /** @type {any} */
         const probe = {reads:[],blocked:[],waits:[],units:[],waiting:waiting.rule,prefixes,left};
-        const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
-        const source = readerFaults50(chart);
+        const {source,held} = recognizeTarget(() => {
+          const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
+          const source = readerFaults50(chart);
+          let held;
+          if (waiting.rule && start < end) {
+            held = probe.waits.some((/** @type {Item} */ item) => supportsPrefix50(chart,item,item.boundary,prefixes));
+          } else if (!waiting.rule && start === end) {
+            held = chart.setAt(end).items.some((/** @type {Item} */ item) =>
+              item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes));
+          } else if (!waiting.rule) held = readAtCut50(chart,probe);
+          held ||= start < end && probe.units.some((/** @type {any} */ use) => pendingUnitAtCut50(chart,use,prefixes,waiting.rule));
+          return {source,held};
+        });
         if (source) {
           const where = {document,line:dot?.[0],column:dot?.[1]};
           /** @type {NestedDemand50} */
@@ -23489,13 +23503,7 @@
             inherited: inheritedFaultRelay50(scope.slotRequest, start)};
           demands.push(demand);
         }
-        if (waiting.rule && start < end) {
-          for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return finish(true);
-        } else if (!waiting.rule && start === end) {
-          if (chart.setAt(end).items.some((/** @type {Item} */ item) =>
-            item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes))) return finish(true);
-        } else if (!waiting.rule && readAtCut50(chart,probe)) return finish(true);
-        if (start < end && probe.units.some((/** @type {any} */ use) => pendingUnitAtCut50(chart,use,prefixes,waiting.rule))) return finish(true);
+        if (held) return finish(true);
       }
       return finish(false);
     } finally {
@@ -46451,13 +46459,16 @@
       }
       /** @param {any} occurrence */
       const bound = occurrence => ({start:occurrence.span[0],end:occurrence.span[1],action50:occurrence.action50});
+      /** @template T @param {()=>T} run */
+      const recognizeTarget = run => inPhase("recognition",this.name,run);
       const recognizerScope = {
         slotRequest:slot,
-        recognitionFault50:(/** @type {GencmuError} */ error) => inPhase("recognition",this.name,() => { throw error; }),
+        recognizeTarget50:recognizeTarget,
+        recognitionFault50:(/** @type {GencmuError} */ error) => recognizeTarget(() => { throw error; }),
         capture:(/** @type {string} */ name) => bound(name === "head" ? endpoint : receiver),
         returnHead:(/** @type {string} */ _name, /** @type {any} */ _bound, /** @type {any} */ head,
           /** @type {Parameters<typeof returnTakesHead50>[5]} */ demandFault) =>
-          returnTakesHead50(data.context,receiver.derivation?.item ? [receiver.derivation.item] : [],head,slot,undefined,demandFault),
+          returnTakesHead50(data.context,receiver.derivation?.item ? [receiver.derivation.item] : [],head,slot,undefined,demandFault,recognizeTarget),
       };
       return settled(() => holds(data.context,condition,recognizerScope));
     }

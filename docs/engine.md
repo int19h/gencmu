@@ -1044,7 +1044,7 @@ A prefix or wait uses the rest of its target in the ambient input. It can cross 
 
 One proof meets the open tests of the failed prefix and of its request. If both rely on an inherited caller, they use the same choices on that caller. A span query carries those choices with the fault. The siblings of a predicate's requester meet only that requester's tests. The inquiry adds no match, action or value. A selected predicate uses the caller of its occurrence even inside a named function. The function keeps its own constants and bindings. Preparing a recipe reserves its request evidence without running the recipe.
 
-A supported fault keeps its original location and phase. A proof settles an earlier open inquiry of the same operation. If support stays open, the demanding reader gives a marked refusal that names the original fault. A fault reached only during the inquiry gives no separate error.
+A predicate executes its target in recognition. The demanding reader checks its own operands. A supported fault keeps its original location and phase. A proof settles an earlier open inquiry of the same operation. If support stays open, the demanding reader gives a marked refusal that names the original fault. A fault reached only during the inquiry gives no separate error.
 
 A private replay can reach a second damage bearer on its failure frontier. That bearer opens a child episode on its own waiting edge. The child keeps its failed sites. The parent tries the remaining sites, and each episode keeps its own warning reason.
 
