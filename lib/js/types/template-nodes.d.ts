@@ -88,3 +88,8 @@ export declare function argumentReadsCapture(root: any): boolean;
 export declare function patternTerm(root: any, patterns: Set<string>): boolean;
 /** @param {any[]} definitions @returns {Set<string>} */
 export declare function patternConstantNames(definitions: any[]): Set<string>;
+/** A named target argument retains each alternative and its writer position.
+ * @param {any} argument
+ * @returns {any[]}
+ */
+export declare function argumentTargets(argument: any): any[];

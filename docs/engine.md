@@ -1540,6 +1540,10 @@ A memo stores earlier answers. A format 50 answer key distinguishes stage invoca
 
 A token occurrence from `.tokens` forwards span methods with the ambient bounds of its list. The occurrence keeps the input token and its bag. An ordinary view of that token keeps its own ambient bounds.
 
+A bound target list supplies separate alternatives to a neighbor test. In a body it supplies one choice. Recognition and publication use the same marker alternatives when they decide whether a rule copies a sole symbol.
+
+A failed marker actual keeps its argument position until a caller demands the instance. The caller supplies the glyph position, including when an intervening call forwards the parameter.
+
 Use these distinctions in retained suffix computations, forest qualifications, nested errors and chosen-neighbor answers. A grammar plan can share structure independently. Reusing an answer across inputs or bounds requires equivalent observations, including outside lookaheads. Equal receiver tokens alone do not establish this equivalence. A query over Y in X Y Z can observe Z, while the same query in X Y W can observe W. An isolated query on Y can see its right marker in either input.
 
 Before using any cached answer, look up the active recursion identity. Use the target and projected receiver in the same stage input. Mode, alignment, restoration, forest filters and isolation do not change that identity. Thus `$.isolated.parse(R)` inside R on its own extent gives the recursive-query error.
