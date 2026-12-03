@@ -1,6 +1,6 @@
 import { BoundaryRecords } from "../boundary.js";
 import { GencmuError } from "../errors.js";
-import { ParseContext, readerFaults50 } from "../earley.js";
+import { ParseContext, StructuralReads, readerFaults50 } from "../earley.js";
 import { Token } from "../tokens.js";
 import { Bag } from "./bag.js";
 import { Occurrence } from "./evaluate.js";
@@ -251,12 +251,13 @@ export declare class Stage50 {
      * keeps the placeholder, and the failure of the final version of its name
      * waits for a read of the constant (earley.js, the term of a constant).
      * @param {any} data
-     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, filters:Map<string,import("../grammar.js").FilterConstant50>, key: string}}
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, filters:Map<string,import("../grammar.js").FilterConstant50>, nonPatterns:Set<string>, key: string}}
      */
     constantLiterals(data: any): {
         literals: Map<string, any>;
         failures: Map<string, GencmuError>;
         filters: Map<string, import("../grammar.js").FilterConstant50>;
+        nonPatterns: Set<string>;
         key: string;
     };
     /**
@@ -291,6 +292,19 @@ export declare class Stage50 {
         elisionOnly?: boolean;
         stageErrors?: number;
     }): any;
+    /**
+     * @param {Token50[]} tokens
+     * @param {string[]} sourceText
+     * @param {any} unicode
+     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {StructuralReads} structuralReads
+     */
+    runWithStructuralReads(tokens: Token50[], sourceText: string[], unicode: any, options: {
+        features: Set<string>;
+        inputKeys: Set<string>;
+        elisionOnly?: boolean;
+        stageErrors?: number;
+    }, structuralReads: StructuralReads): any;
     /** @param {Occurrence} root @param {any} data */
     wordView(root: Occurrence, data: any): {
         words: {
@@ -437,10 +451,11 @@ export declare class Stage50 {
      * @param {any} production
      * @param {any} source
      * @param {any} data
-     * @param {any} entry the calls that led to this occurrence
+     * @param {any} [entry] the calls that led to this occurrence
+     * @param {any} [proof] the selected occurrence
      * @returns {any}
      */
-    instanceOrigin(production: any, source: any, data: any, entry: any): any;
+    instanceOrigin(production: any, source: any, data: any, entry?: any, proof?: any): any;
     /**
      * @param {any} derivation
      * @param {any} data

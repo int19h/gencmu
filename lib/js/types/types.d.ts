@@ -505,6 +505,10 @@ export type Splice = {
         ref: string;
     } | TemplateCall;
 };
+export type PositionMarker50 = {
+    marker: "⊢" | "⊣";
+    at: Position;
+};
 export type Expr = {
     choice: Expr[];
 } | {
@@ -542,7 +546,7 @@ export type Expr = {
     expr: TestedSymbol;
 } | {
     empty: true;
-} | TemplateCall | Parameter;
+} | TemplateCall | Parameter | PositionMarker50;
 export type TestOp = "tags" | "=" | "≠";
 export type TestedSymbol = TemplateCall | Parameter | Splice | {
     ref: string;
@@ -637,7 +641,7 @@ export type Argument = Term | {
     classifier: string;
 } | {
     integer: string;
-};
+} | PositionMarker50;
 export type GrammarSymbol = {
     slot?: import("./ranked.js").RankedGroup;
     name: string;
@@ -675,6 +679,14 @@ export type GrammarSymbol = {
      * records the written range (engine §4)
      */
     characters?: CharacterClass;
+    /**
+     * the completion name for a same-span call
+     */
+    cycleCall?: string;
+    /**
+     * the span constraint of a recursive route
+     */
+    cycleWidth?: "empty" | "nonempty";
 };
 export type Requirement = {
     negated: boolean;
@@ -725,6 +737,7 @@ export type Production = {
      * the left offers of the request for this variant
      */
     unitLeft?: bigint;
+    positionMarker?: PositionMarker50["marker"];
     treeRequested?: boolean;
     observesTrees?: boolean;
     walksTrees?: boolean;
@@ -755,8 +768,37 @@ export type Production = {
     rankedConditions?: ReadyCondition[];
     parentTags?: Term;
     lexicalFrame?: any;
+    lateClose50?: {
+        whole: boolean;
+        parts: Set<number>;
+        uses: {
+            query: any;
+            restoration: any;
+            witness?: any;
+            site?: {
+                document: string;
+                at: any;
+            };
+        }[];
+    };
     closeRequested?: boolean;
     observesCloses?: boolean;
+    /**
+     * the original production of a recursive route
+     */
+    cycleBase?: Production;
+    /**
+     * the route's completion name
+     */
+    cycleReturn?: string;
+    /**
+     * the requested width of this invocation
+     */
+    cycleSpan?: "empty" | "nonempty";
+    /**
+     * the last consuming position of the route
+     */
+    cycleLast?: number;
     baseProduction?: Production;
     writtenTags?: Term[];
     id: number;
@@ -812,6 +854,14 @@ export type Production = {
     tags: Term | null;
     emit: Emission | null;
     erased: boolean;
+    /**
+     * format 50 erasure exports an empty structural sequence
+     */
+    emptyExport?: boolean;
+    /**
+     * hide output and messages, and settle the interior locally
+     */
+    silent?: boolean;
     value?: Recipe;
     image?: Recipe;
 };
@@ -843,12 +893,17 @@ export type Resolution = {
     elisionOnly: boolean;
 };
 export type LoweredGrammar = {
+    format50?: boolean;
     queryTargets: Map<string, string>;
     queryNames: Map<string, string>;
     /**
      * the failures of neighbour guards of format 50, which recognition raises where it reads them
      */
     guardFailures50?: Map<string, import("./errors.js").GencmuError>;
+    /**
+     * captures that reach a same-span identity cycle in a view comparison
+     */
+    viewFaults?: Map<object, Map<string, import("./errors.js").GencmuError>>;
     treeComparisons: boolean;
     boundarySites: WeakMap<object, WeakMap<object, {
         rule: string;
@@ -895,6 +950,7 @@ export type Captured = {
     observation: import("./close-observations.js").CloseObservation | null;
     treeIdentity?: number;
     action50?: ReadAction50;
+    splice?: boolean;
     id: number;
 } | null;
 export type Edge = {
@@ -927,7 +983,16 @@ export type ReadAction50 = {
     unit?: any;
 };
 export type SpanValue = {
+    /**
+     * the source is an anonymous compound binding
+     */
+    compound?: boolean;
+    /**
+     * context in original coordinates
+     */
+    ambient?: [number, number];
     treeIdentity?: number;
+    splice?: boolean;
     patternName?: string | null;
     patternPrefix?: number;
     observation?: import("./close-observations.js").CloseObservation | null;
@@ -967,6 +1032,10 @@ export type AlignedSpan = {
 };
 export type Scope = {
     boundaryValue?: boolean;
+    /**
+     * deferred reads of a chosen query predicate
+     */
+    lateStrings50?: Map<string, () => string>;
     boundary?: (atom: any) => boolean;
     capture: (name: string) => SpanValue;
 };
@@ -977,6 +1046,7 @@ export type Rope = {
 export type RopeLeaf = {
     leaf: Action;
     size: number;
+    interior?: Rope;
 };
 export type RopeConcat = {
     left: Rope;

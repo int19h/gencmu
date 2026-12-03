@@ -437,6 +437,8 @@ declare class Pending {
     failedRequest: ((error: GencmuError) => void) | null;
     /** @type {((source: EntryRun50) => void) | null} */
     readFaults: ((source: EntryRun50) => void) | null;
+    /** @type {import("./testing.js").QueryWindow50 | undefined} */
+    observedWindow: import("./testing.js").QueryWindow50 | undefined;
     /** The count of aligned queries when the query halted (engine §4.3). */
     asked: number;
     /** @type {import("./types.js").AlignedSpan|null} */
@@ -734,6 +736,13 @@ export type EntrySupport50 = {
     proof?: EntryProof50;
     choices?: EntryChoice50;
     accepts: (record: EntryBoundary50, end: number, complete: boolean, choices?: EntryChoice50) => boolean | string;
+};
+/** @param {any} origin @param {any} call @param {GencmuError} error
+ * @returns {{origin:any}|{error:GencmuError}} */
+export declare function followActual50(origin: any, call: any, error: GencmuError): {
+    origin: any;
+} | {
+    error: GencmuError;
 };
 /** @param {Chart} chart */
 export declare function readerFaults50(chart: Chart): EntryRun50 | undefined;

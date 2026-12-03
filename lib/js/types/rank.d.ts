@@ -207,7 +207,19 @@ export declare class Ranker {
      * @param {(item:Item, proofs:WinningProofs) => void} visit
      * @param {() => void} charge
      */
-    visitWinningProofs(visit: (item: Item, proofs: WinningProofs) => void, charge: () => void): void;
+    visitWinningReturns(visit: (item: Item, proofs: WinningProofs) => void, charge: () => void): void;
+    /**
+     * Unit publication compares the bags of all winning proofs.
+     * @param {(proof:Rope) => void} visit
+     * @param {() => void} charge
+     */
+    visitWinningProofs(visit: (proof: Rope) => void, charge: () => void): void;
+    /**
+     * @param {WinningProofs} proofs
+     * @param {() => void} charge
+     * @returns {Generator<Rope>}
+     */
+    winningRopes(proofs: WinningProofs, charge: () => void): Generator<Rope>;
     /** @param {Rope} seq @returns {WinningProofs} */
     winningLeaf(seq: Rope): WinningProofs;
     /** @param {WinningProofs} prefix @param {WinningProofs} suffix @returns {WinningProofs} */
@@ -419,6 +431,7 @@ export declare class Profiles {
     valueTests: boolean[];
     /** @internal */ structuralTests: boolean[];
     /** @internal @type {import("./earley.js").ParseContext|null} */ context: import("./earley.js").ParseContext | null;
+    /** @type {import("./patterns.js").PatternMachine|null} */ patterns: import("./patterns.js").PatternMachine | null;
     /** @type {Map<string,string>|null} */ spanValues: Map<string, string> | null;
     /** @type {Map<string,number>} */ tagKeys: Map<string, number>;
     /** @type {Profile} */
@@ -430,8 +443,12 @@ export declare class Profiles {
     constructor(steps: KeyStep[]);
     /** @param {any} node @returns {boolean} */
     possible(node: any): boolean;
-    /** @param {any} node @param {number} p @param {number} q @returns {Profile} */
-    occurrence(node: any, p: number, q: number): Profile;
+    /**
+     * @param {any} node @param {number} p @param {number} q
+     * @param {import("./patterns.js").PatternMachine|null} [patterns]
+     * @returns {Profile}
+     */
+    occurrence(node: any, p: number, q: number, patterns?: import("./patterns.js").PatternMachine | null): Profile;
     /**
      * One occurrence in the component of a step. An empty span counts
      * nothing under `leftmost-longest`.
@@ -471,7 +488,8 @@ export declare class Profiles {
      * @param {Derivation} root
      * @param {any} [tokens]
      * @returns {Profile}
+     * @param {import("./patterns.js").PatternMachine|null} [patterns]
      */
-    derivationProfile(root: Derivation, tokens?: any): Profile;
+    derivationProfile(root: Derivation, tokens?: any, patterns?: import("./patterns.js").PatternMachine | null): Profile;
 }
 export {};

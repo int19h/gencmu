@@ -1,8 +1,13 @@
+export { canonicalArgument, templateBodyText } from "./format50/print.js";
 export { hasUnresolved, argumentOfExpression, normalizeArgument } from "./template-nodes.js";
-/** @param {any} n @param {any} unicode @returns {string} */
-export declare function canonicalArgument(n: any, unicode: any): string;
-/** @param {any} n @param {any} unicode @param {string} [parent] @returns {string} */
-export declare function templateBodyText(n: any, unicode: any, parent?: string): string;
+/**
+ * The nominal category a reached selector requires from its argument.
+ * @param {any} arg @param {string} param @param {string} method
+ * @param {{has:(name:string)=>boolean}} families @param {any} unicode
+ */
+export declare function templateTargetProblem50(arg: any, param: string, method: string, families: {
+    has: (name: string) => boolean;
+}, unicode: any): string | null;
 /** @param {any[]} documents @param {any} unicode @param {{call:any,document:string}} [trial] @returns {any} */
 export declare function expandTemplates(documents: any[], unicode: any, trial?: {
     call: any;

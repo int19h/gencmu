@@ -37,14 +37,25 @@ export declare class Span {
     stage: StageData;
     start: number;
     end: number;
-    viewSource: Occurrence | undefined;
+    ambient: [number, number];
+    source: Occurrence | undefined;
+    closeBinding: any;
+    restored: {
+        method: string;
+        args: any[];
+    } | undefined;
     /**
      * @param {StageData} stage
      * @param {number} start
      * @param {number} end
-     * @param {Occurrence} [viewSource] the occurrence of a subtracted view
+     * @param {[number,number]} [ambient]
+     * @param {Occurrence} [source]
+     * @param {{method:string,args:any[]}} [restored]
      */
-    constructor(stage: StageData, start: number, end: number, viewSource?: Occurrence);
+    constructor(stage: StageData, start: number, end: number, ambient?: [number, number], source?: Occurrence, restored?: {
+        method: string;
+        args: any[];
+    });
 }
 export type StageData = {
     /**
@@ -544,6 +555,8 @@ export declare class Occurrence {
     /** @type {any} */ rule: any;
     /** @type {any} */ origin: any;
     /** @type {any} */ derivation: any;
+    /** @type {any} the selected proof edge that supplies restoration evidence */ closeBinding: any;
+    /** @type {Map<string,Occurrence|Occurrence[]>|undefined} */ closeCaptures: Map<string, Occurrence | Occurrence[]> | undefined;
     /** @type {[number,number]|undefined} */ ambient: [number, number] | undefined;
     /** @type {any} */ span: any;
     /** @type {any} */ source: any;

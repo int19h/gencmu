@@ -62,9 +62,10 @@ export declare class Loader50 {
      * @param {string} path
      * @param {string[]} [inherited] the names resources of the including documents
      * @param {boolean} [stitched] whether the document is read for a pipeline (validate.js, DocumentValidation)
+     * @param {boolean} [preserveRetiredSelectors] only for packaging unmigrated sources
      * @returns {{hash: string, names?: any, dom: any}}
      */
-    readDocument(markdown: string, path: string, inherited?: string[], stitched?: boolean): {
+    readDocument(markdown: string, path: string, inherited?: string[], stitched?: boolean, preserveRetiredSelectors?: boolean): {
         hash: string;
         names?: any;
         dom: any;
