@@ -247,11 +247,12 @@ export declare class Stage50 {
      * keeps the placeholder, and the failure of the final version of its name
      * waits for a read of the constant (earley.js, the term of a constant).
      * @param {any} data
-     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
+     * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, filters:Map<string,import("../grammar.js").FilterConstant50>, key: string}}
      */
     constantLiterals(data: any): {
         literals: Map<string, any>;
         failures: Map<string, GencmuError>;
+        filters: Map<string, import("../grammar.js").FilterConstant50>;
         key: string;
     };
     /**
@@ -525,4 +526,14 @@ export type SelectedRequest50 = {
     position: number;
     edges: SelectedEdge50[];
     parent: SelectedRequest50 | null;
+};
+export type FrontierStep50 = {
+    item: any;
+    hidden: boolean;
+    boundary: any;
+    progress: number;
+    pos: number;
+    site: boolean;
+    parents: Map<any, Set<FrontierStep50>>;
+    root: boolean;
 };

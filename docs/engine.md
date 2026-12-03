@@ -1000,7 +1000,7 @@ A unit producer ranks complete proofs at all ends in one comparison. Each resolu
 
 A resolution tests each option against the adjacent reads on that proof. A positive sibling supplies its first or last read. An empty sibling preserves the surrounding edge. The dominance test compares the original open requirements and offers of the eligible options.
 
-At an exposed edge, the neighboring unit read can be absent. A present read has one family, one terminal key, one origin and one bag. All filters test that same read. A value test compares its string operand with the stored payload. The filters determine the possible results without a call to the neighboring producer.
+At an exposed edge, the neighboring unit read can be absent. A present read has one family, one terminal key, one origin and one bag. All filters test that same read. A value test compares its string operand with the stored payload. A filter first reads its operand. If that read fails, the error keeps the site of the failed operation. The filters determine the possible results without a call to the neighboring producer.
 
 A terminal that names a unit reads a producer from its entry to the ambient end. The producer can return at any earlier gap. Ranking selects the best proofs before the caller tests the selected bag. The caller advances to the end of that proof. The default family reads possible output keys after ordered writes, splats and deletions. A capture uses the core, which the primary or sole symbol supplies. The consuming action keeps both the core and the full advance. Two keys on the same unit face give distinct actions. A selected face keeps its payload writers. A presence test reads the entry kind. A payload test reads the winning writer for its key.
 

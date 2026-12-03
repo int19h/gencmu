@@ -521,10 +521,10 @@ export declare function readingOf(lowered: LoweredGrammar): Reading;
  * @param {number} from
  * @param {number} to
  * @param {TagSet} tags
- * @param {string} [value] the stored value of a selected face
+ * @param {string|((part:SymbolTest)=>string|undefined)} [value] the stored value of a selected face
  * @returns {boolean}
  */
-export declare function testHolds(context: ParseContext, test: SymbolTest, from: number, to: number, tags: TagSet, value?: string): boolean;
+export declare function testHolds(context: ParseContext, test: SymbolTest, from: number, to: number, tags: TagSet, value?: string | ((part: SymbolTest) => string | undefined)): boolean;
 /**
  * The completed items of `rule` spanning [start, end).
  * @param {Chart} chart
