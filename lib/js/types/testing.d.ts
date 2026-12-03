@@ -75,6 +75,22 @@ export type WorkCounts = {
      */
     structuralTransitions: number;
     /**
+     * subtraction rows with a matching ancestor
+     */
+    projectionWithAncestor: number;
+    /**
+     * subtraction rows without a matching ancestor
+     */
+    projectionWithoutAncestor: number;
+    /**
+     * reused subtraction rows with a matching ancestor
+     */
+    projectionCacheWithAncestor: number;
+    /**
+     * reused subtraction rows without a matching ancestor
+     */
+    projectionCacheWithoutAncestor: number;
+    /**
      * distinct packed forest edges
      */
     packedEdges: number;
@@ -233,7 +249,7 @@ export type WorkCounts = {
      */
     budget?: Partial<Record<WorkKind, number>>;
 };
-export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports";
+export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "projectionWithAncestor" | "projectionWithoutAncestor" | "projectionCacheWithAncestor" | "projectionCacheWithoutAncestor" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports";
 /**
  * What the check of engine §7 hands its test hook.
  * @typedef {object} ElisionCheckRun
@@ -263,6 +279,10 @@ export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "
  * @property {number} closeSequences shared close sequence links interned
  * @property {number} structuralStates finite structural states interned
  * @property {number} structuralTransitions structural transitions computed
+ * @property {number} projectionWithAncestor subtraction rows with a matching ancestor
+ * @property {number} projectionWithoutAncestor subtraction rows without a matching ancestor
+ * @property {number} projectionCacheWithAncestor reused subtraction rows with a matching ancestor
+ * @property {number} projectionCacheWithoutAncestor reused subtraction rows without a matching ancestor
  * @property {number} packedEdges distinct packed forest edges
  * @property {number} summaryContexts summary results stored per traversal
  * @property {number} boundaryRecords distinct boundary records used in recognitions
@@ -326,7 +346,7 @@ export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "
  * @property {Partial<Record<WorkKind, number>>} [budget] the most of each
  *   count that the work may reach
  */
-/** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
+/** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "projectionWithAncestor" | "projectionWithoutAncestor" | "projectionCacheWithAncestor" | "projectionCacheWithoutAncestor" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
 /** @type {readonly WorkKind[]} */
 export declare const WORK_KINDS: readonly WorkKind[];
 /**
