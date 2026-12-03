@@ -45073,14 +45073,7 @@
       const reached = entry?.call.instance === instance.canonical ? entry : null;
       const call = reached?.call ?? instance.origin;
       const params = new Map(template.rule.params.map((/** @type {any} */ param, /** @type {number} */ position) => {
-        let caller = reached;
-        let index = position;
-        while (caller?.call.args[index]?.from) {
-          const from = caller.call.args[index].from;
-          caller = caller.parent;
-          while (caller && caller.call.instance !== from.instance) caller = caller.parent;
-          index = from.index;
-        }
+        const {caller,index} = reachedArgument50(reached,position);
         const provider = caller?.call ?? instance.origin;
         const writtenAt = Array.isArray(provider.at) ? provider.at : [provider.at?.line, provider.at?.column];
         const written = this.origins.get(`call:${provider.document}#${writtenAt[0]}:${writtenAt[1]}`)?.args?.[index];
@@ -45740,6 +45733,22 @@
   }
 
   /**
+   * Find the selected call that supplies an argument. A bare link can
+   * change the formal's slot or skip a lexical helper.
+   * @param {any} caller @param {number} index
+   * @param {{instance:string,index:number}} [from]
+   */
+  function reachedArgument50(caller,index,from = caller?.call.args[index]?.from) {
+    while (from) {
+      caller = caller?.parent;
+      while (caller && caller.call.instance !== from.instance) caller = caller.parent;
+      index = from.index;
+      from = caller?.call.args[index]?.from;
+    }
+    return {caller,index};
+  }
+
+  /**
    * Resolve forwarded parts of a marked expression on the selected call chain.
    * @param {any} node @param {any} entry @returns {any}
    */
@@ -45748,9 +45757,8 @@
     if (Array.isArray(node)) return node.map(child => reachedExpression50(child,entry));
     const from = FORWARDED_EXPRESSION50.get(node);
     if (from) {
-      let caller = entry?.parent;
-      while (caller && caller.call.instance !== from.instance) caller = caller.parent;
-      const expression = caller?.call.args[from.index]?.expression;
+      const {caller,index} = reachedArgument50(entry,from.index,from);
+      const expression = caller?.call.args[index]?.expression;
       return expression ? reachedExpression50(expression,caller) : node;
     }
     const pairs = Object.entries(node);

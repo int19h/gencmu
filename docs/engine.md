@@ -983,7 +983,7 @@ The loader rewrites expanded validation definitions before inspecting retained a
 
 Expanded-definition diagnostics use the effective rule name, including its canonical instance spelling or public binding. Internal validation does not substitute placeholder names for rule definitions. Capture and test bases use the same effective-name predicate as other rule references.
 
-An error at a parameter use names the template definition and the originating call and argument. An argument error names that argument. An error inside a marked expression keeps its operand path. The reached call supplies the written position for that path, also after forwarding. Source locations stay separate from the position-free key. A wrong arity, unknown template, duplicate parameter, or undeclared parameter is a load error. Binder and flow errors also apply to uncalled templates. Kind-dependent errors require an instance.
+An error at a parameter use names the template definition and the originating call and argument. An argument error names that argument. An error inside a marked expression keeps its operand path. Follow each forwarding link on the selected call chain. A marked expression can forward one of its operands through several bare arguments. The last supplying call gives the written position. Source locations stay separate from the position-free key. A wrong arity, unknown template, duplicate parameter, or undeclared parameter is a load error. Binder and flow errors also apply to uncalled templates. Kind-dependent errors require an instance.
 
 The audit determines each event's scope from the template's recorded event indexes. It indexes expanded rule positions before sorting instances.
 
