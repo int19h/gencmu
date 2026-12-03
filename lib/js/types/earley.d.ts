@@ -127,6 +127,8 @@ export declare class ParseContext {
     unitDefault50: import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined;
     /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
     unitOutput50: Map<Production, import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined;
+    /** @type {Map<string,()=>string> | undefined} */
+    unitPayloads50: Map<string, () => string> | undefined;
     /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
     unitAt50: ((family: string, start: number, left: bigint, purpose: string) => any) | undefined;
     /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
