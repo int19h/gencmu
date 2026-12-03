@@ -6,7 +6,7 @@ import { FamilySummaries } from "./family-summaries.js";
 import { GencmuError } from "./errors.js";
 import { Sources } from "./tokens.js";
 import { rankedFrameTable } from "./ranked-frame.js";
-import type { Argument, Condition, Edge, Expectation, LoweredGrammar, Production, Scope, Captured, SpanValue, SymbolTest, TagSet, TermValue } from "./types.js";
+import type { Argument, Condition, Derivation, Edge, Expectation, LoweredGrammar, Production, Scope, Captured, SpanValue, SymbolTest, TagSet, TermValue } from "./types.js";
 import type { CloseEvent, CloseObservation } from "./close-observations.js";
 import type { Token } from "./tokens.js";
 import type { UnicodeTable } from "./unicode.js";
@@ -45,7 +45,7 @@ export type QualifiedObservation = {
     proof?: Item;
 };
 /**
- * @import { Argument, CharacterClass, Condition, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
+ * @import { Argument, CharacterClass, Condition, Derivation, DerivationRule, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
  * @import { CloseEvent, CloseObservation } from "./close-observations.js"
  * @import { Token } from "./tokens.js"
  * @import { UnicodeTable } from "./unicode.js"
@@ -120,6 +120,17 @@ export declare function workingStructure(context: ParseContext, item: Item): num
  * @returns {CloseObservation|null}
  */
 export declare function terminalObservation(context: ParseContext, terminal: string, at: number): CloseObservation | null;
+/**
+ * Read close evidence from an already chosen proof. The table belongs to
+ * publication. Recognition items, erased classes and the ranker never
+ * read it. Ranked entries use the actual selected prefix and capture slots.
+ * @param {ParseContext} context @param {Derivation} root
+ * @returns {WeakMap<Derivation,{observation:CloseObservation,edges:CloseObservation[]}>}
+ */
+export declare function selectedCloses(context: ParseContext, root: Derivation): WeakMap<Derivation, {
+    observation: CloseObservation;
+    edges: CloseObservation[];
+}>;
 export declare class ParseContext {
     lowered: LoweredGrammar;
     /** @type {Map<string, any> | undefined} */
