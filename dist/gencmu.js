@@ -5795,6 +5795,7 @@
   // ---- format50/unit-vocabulary.js
 
 
+
   /** @typedef {{keys:Set<string>,open:boolean,required?:Set<string>,value?:string}} UnitVocabulary */
   /** @typedef {UnitVocabulary & {family:string,input:Set<string>}} DefaultUnitVocabulary */
 
@@ -5812,7 +5813,8 @@
 
   /** @param {UnitVocabulary[]} facts @returns {UnitVocabulary} */
   function union(facts) {
-    return {keys:new Set(facts.flatMap(part => [...part.keys])),open:facts.some(part => part.open)};
+    return {keys:new Set(facts.flatMap(part => [...part.keys])),open:facts.some(part => part.open),
+      required:new Set(facts.flatMap(part => [...part.required ?? []]))};
   }
 
   /** An upper bound on a term's visible keys. A guard reads no output key.
@@ -5821,22 +5823,39 @@
   function keysOf(term,captured) {
     if (!term) return {keys:new Set(),open:false};
     const exact = knownTags(term);
-    if (exact) return {keys:new Set([...exact].filter(userKey)),open:false};
-    if (term.if) return union([keysOf(term.then,captured),keysOf(term.else,captured)]);
+    if (exact) {
+      const keys = new Set([...exact].filter(userKey));
+      return {keys,required:keys,open:false};
+    }
+    if (term.if) {
+      const yes = keysOf(term.then,captured), no = keysOf(term.else,captured);
+      return {...union([yes,no]),required:new Set([...yes.required ?? []].filter(key => no.required?.has(key)))};
+    }
     if (term.union) return union(term.union.map((/** @type {any} */ part) => keysOf(part,captured)));
     if (term.intersection) {
       const parts = term.intersection.map((/** @type {any} */ part) => keysOf(part,captured));
       const keys = union(parts).keys;
       for (const key of keys) if (parts.some((/** @type {UnitVocabulary} */ part) => !part.open && !part.keys.has(key))) keys.delete(key);
-      return {keys,open:parts.every((/** @type {UnitVocabulary} */ part) => part.open)};
+      const required = new Set([...parts[0].required ?? []].filter(key =>
+        parts.every((/** @type {UnitVocabulary} */ part) => part.required?.has(key))));
+      return {keys,required,open:parts.every((/** @type {UnitVocabulary} */ part) => part.open)};
     }
     if (term.difference) {
-      const {keys,open} = keysOf(term.difference[0],captured);
-      const gone = knownTags(term.difference[1]);
-      return {keys:new Set([...keys].filter(key => !gone?.has(key))),open};
+      const {keys,required,open} = keysOf(term.difference[0],captured);
+      const gone = keysOf(term.difference[1],captured);
+      return {keys:new Set([...keys].filter(key => !gone.required?.has(key))),open,
+        required:gone.open ? new Set() : new Set([...required ?? []].filter(key => !gone.keys.has(key)))};
     }
     if (term.method === "tags" && term.receiver.capture) return captured(term.receiver.capture);
-    if (["native50:visible","native50:keys","native50:install"].includes(term.method)) return keysOf(term.receiver,captured);
+    if (term.method === NATIVE_KEYS) {
+      const mode = term.args[0].string;
+      if (mode === "take") return {keys:new Set(),open:false};
+      const prior = keysOf(term.receiver,captured);
+      if (mode === "splat") return union([prior,keysOf(term.args[1],captured)]);
+      // Drop and dropif remove hidden groups. Visible deletions are set differences.
+      return prior;
+    }
+    if (term.method === NATIVE_VISIBLE || term.method === NATIVE_INSTALL) return keysOf(term.receiver,captured);
     if (term.value) return keysOf(term.value,captured);
     return {keys:new Set(),open:true};
   }
@@ -5854,25 +5873,26 @@
     const routes = new Map();
     const physical = {keys:new Set([...input].filter(userKey)),open:false};
     const empty = {keys:new Set(),open:false};
+    /** @param {any} production @param {string} name @returns {UnitVocabulary} */
+    const capture = (production,name) => {
+      const index = production.captures.find((/** @type {any} */ slot) => slot.name === name)?.index;
+      const symbol = production.rhs[index];
+      if (!symbol) return {keys:new Set(),open:true};
+      if (!symbol.terminal) return named.get(symbol.name) ?? empty;
+      const target = targets.get(symbol.name);
+      return target ? named.get(target) ?? empty : physical;
+    };
     let changed;
     do {
       changed = false;
       for (const [name,old] of named) for (const production of lowered.byLhs.get(name) ?? []) {
-        const facts = keysOf(production.tags,capture => {
-          const index = production.captures.find((/** @type {any} */ slot) => slot.name === capture)?.index;
-          const symbol = production.rhs[index];
-          if (!symbol) return {keys:new Set(),open:true};
-          if (!symbol.terminal) return named.get(symbol.name) ?? empty;
-          const target = targets.get(symbol.name);
-          return target ? named.get(target) ?? empty : physical;
-        });
-        const fixed = knownTags(production.tags);
-        routes.set(production,{...facts,...(fixed && {required:fixed})});
+        const facts = keysOf(production.tags,name => capture(production,name));
+        routes.set(production,facts);
         if (facts.open && !old.open) { old.open = true; changed = true; }
         for (const key of facts.keys) if (!old.keys.has(key)) { old.keys.add(key); changed = true; }
       }
     } while (changed);
-    return {named,routes};
+    return {named,routes,capture};
   }
 
   // ---- unit-ranking.js
@@ -18001,6 +18021,8 @@
       this.unitDefault50 = undefined;
       /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
       this.unitOutput50 = undefined;
+      /** @type {((production:Production,name:string)=>import("./format50/unit-vocabulary.js").UnitVocabulary)|undefined} */
+      this.unitCaptured50 = undefined;
       /** @type {Map<string,()=>string> | undefined} */
       this.unitPayloads50 = undefined;
       /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
@@ -19025,8 +19047,8 @@
     };
     /** @type {Item[] | null} */
     const failures = (trial?.transfer || trial?.entry || trial?.collect || context.diagnose50 && !query && !continuation && !trial) ? [] : null;
-    /** @type {Map<Item,Chart> | null} */
-    const unitFailures = failures && context.unitFamilies50 ? new Map() : null;
+    /** @type {Map<Item, any> | null} */
+    const unitFailures = (failures || unitRun) && context.unitFamilies50 ? new Map() : null;
     const trackEntries = () => {
       return entries50 ??= run.entries50 = new EntryRun50(context, callers, rootRequest, () => end, closedRoot, waiter => {
         const set = setAt(waiter.end);
@@ -19959,9 +19981,12 @@
                     entryAt(current, error.where.document || !where ? error : error.withLocation(where));
                     break;
                   }
-                  if (unit?.failed && !unit.finished && probe?.units) probe.units.push({item:current,chart:unit.failed,selector,left:entryLeft(current)});
+                  if (unit?.failed) {
+                    const use = {item:current,chart:unit.failed,selector,left:entryLeft(current),finished:unit.finished};
+                    unitFailures?.set(current,use);
+                    if (!use.finished) probe?.units?.push(use);
+                  }
                   if (!unit || unit.failed || unit.end > end && (!probe || unit.core.span[1] > end)) {
-                    if (unit?.failed) unitFailures?.set(current, unit.failed);
                     failures?.push(current);
                     break;
                   }
@@ -22707,33 +22732,102 @@
     return false;
   }
 
-  /** @param {any} chart @param {any} use @param {any[]} prefixes @param {string|undefined} waiting */
-  function pendingUnitAtCut50(chart,use,prefixes,waiting) {
+  /** @typedef {import("./format50/unit-vocabulary.js").UnitVocabulary} UnitOutput50 */
+
+  /** Output facts of a reached route, including the child on an open call.
+   * @param {ParseContext} context @param {Item} item @param {UnitOutput50} [child]
+   */
+  function liveUnitOutput50(context,item,child) {
+    const {production} = item, base = production.baseProduction ?? production;
+    const summary = context.unitOutput50?.get(base);
+    const result = keysOf(base.tags,name => {
+      const index = production.captureSlot.get(name);
+      if (child && index !== undefined && index === production.captureAt[item.dot]) return child;
+      for (let part = item.slots; part; part = part.parent) if (part.index === index) {
+        const tags = context.interner.get(part.tags);
+        const keys = new Set([...tags].filter(key => /^[A-Z]/.test(key)));
+        return {keys,required:keys,open:[...tags].some(tag => tag.startsWith(REFUSE_PREFIX))};
+      }
+      return context.unitCaptured50?.(base,name) ?? {keys:new Set(),open:true};
+    });
+    if (summary?.value !== undefined) return {...result,value:summary.value};
+    return result;
+  }
+
+  /** Restrict a possible face by the filter on this reached use.
+   * @param {UnitOutput50} facts @param {import("./format50/unit-selectors.js").UnitSelector} selector
+   * @returns {UnitOutput50 | null}
+   */
+  function restrictUnitOutput50(facts,{positive,negative,values}) {
+    if (!facts.open && [...positive].some(key => key !== WRITTEN_FACT && !facts.keys.has(key))) return null;
+    if ([...negative].some(key => facts.required?.has(key))) return null;
+    const equal = [...new Set(values.filter(test => test.equal).map(test => test.text))];
+    if (equal.length > 1) return null;
+    const value = facts.value ?? equal[0];
+    if (value !== undefined && !values.every(test => (value === test.text) === test.equal)) return null;
+    const required = new Set([...facts.required ?? [], ...[...positive].filter(key => key !== WRITTEN_FACT)]);
+    const keys = new Set([...facts.keys, ...required].filter(key => !negative.has(key)));
+    return {keys,required,open:facts.open,value};
+  }
+
+  /** Read each supported path to an open production inside a failed unit.
+   * @param {any} use @param {number} cut @param {string|undefined} waiting
+   * @param {Map<any,UnitOutput50[]>} memo @returns {UnitOutput50[]}
+   */
+  function pendingUnitOutputs50(use,cut,waiting,memo) {
+    const known = memo.get(use);
+    if (known) return known;
+    /** @type {UnitOutput50[]} */
+    const outputs = [];
+    memo.set(use,outputs);
     const producer = use.chart, context = producer.context;
     const machine = context.boundaries;
-    if (!supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return false;
     const before = use.left ? machine?.intern(false,0n,0n,0n,use.left) : machine?.empty;
     const reading = readingOf(context.lowered).last;
-    /** @param {Item} root */
-    const compatible = root => {
-      if (root.complete || root.production.error) return false;
-      const facts = context.unitOutput50?.get(root.production.baseProduction ?? root.production);
-      if (!facts) return true;
-      const {positive,negative,values} = use.selector;
-      if (!facts.open && [...positive].some(key => key !== WRITTEN_FACT && !facts.keys.has(key))) return false;
-      if ([...negative].some(key => facts.required?.has(key))) return false;
-      const equal = [...new Set(values.filter((/** @type {any} */ test) => test.equal).map((/** @type {any} */ test) => test.text))];
-      if (equal.length > 1) return false;
-      const fixed = facts.value ?? equal[0];
-      return fixed === undefined || values.every((/** @type {any} */ test) => (fixed === test.text) === test.equal);
-    };
-    return producer.setAt(chart.end).items.some((/** @type {Item} */ item) => {
+    /** @type {{item:Item,record:any,facts:UnitOutput50}[]} */
+    const pending = [];
+    for (const item of producer.setAt(cut).items) {
       const next = item.production.rhs[item.dot];
-      if (!next || item.production.error) return false;
+      if (!next) continue;
       if (waiting ? next.terminal || next.name !== waiting :
-          (reading.get(item.production.baseProduction ?? item.production) ?? -1) < item.dot) return false;
-      return supportsPrefix50(producer,item,item.boundary,machine ? [before] : [],compatible);
-    });
+          (reading.get(item.production.baseProduction ?? item.production) ?? -1) < item.dot) continue;
+      pending.push({item,record:item.boundary,facts:liveUnitOutput50(context,item)});
+    }
+    for (const child of producer.unitFailures?.values() ?? []) {
+      if (child.finished || child.item.end >= cut) continue;
+      const item = child.item;
+      for (const facts of pendingUnitOutputs50(child,cut,waiting,memo)) {
+        pending.push({item,record:item.boundary,facts:liveUnitOutput50(context,item,facts)});
+      }
+    }
+    const seen = new Map();
+    while (pending.length) {
+      const {item,record,facts} = /** @type {typeof pending[number]} */ (pending.pop());
+      if (item.production.erased || item.production.error) continue;
+      let signatures = seen.get(item);
+      if (!signatures) seen.set(item,signatures = new Set());
+      const signature = JSON.stringify([record?.id,facts.open,[...facts.keys].sort(),[...facts.required ?? []].sort(),facts.value]);
+      if (signatures.has(signature)) continue;
+      signatures.add(signature);
+      if (producer.rootRequest(item)) {
+        const entry = machine?.advance(before,record,() => {});
+        if (!machine || entry && machine.accepts(entry)) {
+          const face = restrictUnitOutput50(facts,use.selector);
+          if (face) outputs.push(face);
+        }
+      }
+      for (const caller of producer.callers(item)) {
+        const joined = machine?.advance(caller.boundary,record,() => {});
+        if (!machine || joined) pending.push({item:caller,record:joined,facts:liveUnitOutput50(context,caller,facts)});
+      }
+    }
+    return outputs;
+  }
+
+  /** @param {any} chart @param {any} use @param {any[]} prefixes @param {string|undefined} waiting */
+  function pendingUnitAtCut50(chart,use,prefixes,waiting) {
+    return supportsPrefix50(chart,use.item,use.item.boundary,prefixes) &&
+      pendingUnitOutputs50(use,chart.end,waiting,new Map()).length > 0;
   }
 
   /** The physical action is the same across query and ordinary selections.
@@ -44512,13 +44606,14 @@
       const physicalNeighbors = context.physicalNeighbors50 = new Map();
       const users = new Map(), sensitive = context.unitLeftSensitive = new Set();
       const defaultUnit = [...this.units].find(([,binding]) => binding.default);
-      const {named,routes} = unitVocabularies(context.lowered,data.grammar.unitTargets50,data.inputKeys);
+      const {named,routes,capture} = unitVocabularies(context.lowered,data.grammar.unitTargets50,data.inputKeys);
       if (defaultUnit) {
         const family = defaultUnit[0], target = data.grammar.unitTargets50.get(family);
         const facts = named.get(target);
         context.unitDefault50 = {family,keys:facts?.keys ?? new Set(),open:!!facts?.open,input:data.inputKeys};
       }
       context.unitOutput50 = routes;
+      context.unitCaptured50 = capture;
       if (context.patterns) context.patterns.resolveTerminal50 = name => resolveDefaultUnit(name,context.unitDefault50);
       const producers = new Set(data.grammar.unitTargets50.values());
       const pending = [...producers];
@@ -44630,6 +44725,7 @@
         restored.unitFamilies50 = context.unitFamilies50;
         restored.unitDefault50 = context.unitDefault50;
         restored.unitOutput50 = context.unitOutput50;
+        restored.unitCaptured50 = context.unitCaptured50;
         restored.unitPayloads50 = context.unitPayloads50;
         restored.unitNeighbors50 = context.unitNeighbors50;
         restored.physicalNeighbors50 = context.physicalNeighbors50;
@@ -47444,7 +47540,7 @@
           const production = item.production;
           if (!origins.has(production)) origins.set(production, !!sourceOf(production)?.rule?.diagnose);
           if (origins.get(production)) return true;
-          const unit = next.unitFailures?.get(item);
+          const unit = next.unitFailures?.get(item)?.chart;
           if (unit) charts.add(unit);
         }
         for (const caller of next.callers(item)) items.add(caller);
@@ -47513,7 +47609,7 @@
         if (last === impossible) return;
         // A failed unit is entered on this waiter. Its producer can make
         // ordinary progress before it reaches the failed slot.
-        const unit = !hidden && chart.unitFailures?.get(item);
+        const unit = !hidden && chart.unitFailures?.get(item)?.chart;
         if (unit && !nestedFrontiers.has(unit)) nestedFrontiers.set(unit, diagnosticFrontier50(unit, sourceOf));
         const nested = unit && nestedFrontiers.get(unit);
         const pos = hidden ? empty : Math.max(last,nested?.position ?? empty);
