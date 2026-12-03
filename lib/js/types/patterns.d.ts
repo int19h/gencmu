@@ -34,6 +34,7 @@ export declare function patternDepthProblem(term: any, constant: (name: string) 
  */
 export declare function resolvePattern(root: any, constant: (name: string, at: [number, number]) => any, value: (term: any, test: any) => any, unicode: import("./unicode.js").UnicodeTable): any;
 export declare class PatternMachine {
+    anonymousRoots: boolean;
     /** @type {any[]} */ predicates: any[];
     /** @type {any[]} */ machines: any[];
     /** @type {Map<string,number>} */ ids: Map<string, number>;
@@ -46,8 +47,8 @@ export declare class PatternMachine {
     nodeValues: boolean;
     empty: number;
     seal: number;
-    /** @param {any[]} roots */
-    constructor(roots: any[]);
+    /** @param {any[]} roots @param {boolean} [anonymousRoots] */
+    constructor(roots: any[], anonymousRoots?: boolean);
     /** @param {any} n @returns {number} */
     compile(n: any): number;
     /** @param {any} body @returns {any} */

@@ -123,6 +123,8 @@ for (const pair of pairs) {
     const lines = entry.source ?? entry.overlay;
     if (!entry.document && !lines) continue;
     const markdown = entry.document ?? ["```jbogenbau", ...lines, "```"].join("\n");
+    // The seed compiler predates %silent. These cases run on the native reader.
+    if (/^\s*%silent\b/m.test(markdown)) continue;
     const id = `${pair.id}/${name}`;
     test(id, () => {
       const pattern = sourceErrors.get(id);

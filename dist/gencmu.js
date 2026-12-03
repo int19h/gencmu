@@ -5730,8 +5730,9 @@
   }
 
   class PatternMachine {
-    /** @param {any[]} roots */
-    constructor(roots) {
+    /** @param {any[]} roots @param {boolean} [anonymousRoots] */
+    constructor(roots,anonymousRoots = false) {
+      this.anonymousRoots = anonymousRoots;
       /** @type {any[]} */ this.predicates = [];
       /** @type {any[]} */ this.machines = [];
       /** @type {Map<string,number>} */ this.ids = new Map();
@@ -5852,7 +5853,7 @@
         else if(p.test) holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value);
         // A bare list can read an anonymous root built here. A ranked seal
         // enters through nodeState, so it never offers a root to this reader.
-        else if(p.any || p.children) holds=!!p.children || name!==null || leaf!==null;
+        else if(p.any || p.children) holds=!!p.children && (this.anonymousRoots || !p.any) || name!==null || leaf!==null;
         else if(p.path) {
           holds=!!(bits&(1n<<BigInt(p.child)));
           const child=p.path==='descendant'?s.any:p.path==='first'?s.first:s.last;
@@ -10255,9 +10256,10 @@
         continue;
       }
       if (kind === "arg") {
+        // The format 50 bridge keeps a validated expression with its own binders.
+        if (nativeDepth && "expression" in value && exact(value, ["expression"])) continue;
         if (argumentReadsCapture(value)) return "an argument cannot read or declare captures";
         if ("capture" in value || "classifier" in value || "integer" in value) return "an argument cannot read or declare captures";
-        if (nativeDepth && "expression" in value && exact(value, ["expression"])) continue;
         if ("body" in value) {
           if (!exact(value,["body"])) return "a malformed body argument";
           push("expr",value.body,depth,{params:task.params,whole:true});
@@ -14422,7 +14424,10 @@
         n.args.forEach((/** @type {any} */ arg,/** @type {number} */ i)=>{
           let normalized;
           for(const part of templateNodes(arg)) {
-            if(part.capture!==undefined || part.captured!==undefined) fail(event,part,'an argument cannot read or declare captures');
+            // Marked expressions already passed the format 50 lexical scope check.
+            if (!(demand50 && arg.expression) && (part.capture !== undefined || part.captured !== undefined)) {
+              fail(event,part,'an argument cannot read or declare captures');
+            }
             if (part.param && params.includes(part.param)) {
               const from = rule.name + ':' + params.indexOf(part.param);
               const to = n.call + ':' + i;
@@ -14742,7 +14747,7 @@
           for(const requirement of value) {
             const replacement=requirement.value.param?env.get(requirement.value.param):null;
             if (demand50 && replacement) {
-              result.requirements.push(...bindRequirement(replacement, requirement, event, position));
+              for (const bound of bindRequirement(replacement, requirement, event, position)) result.requirements.push(bound);
             } else if(replacement && Object.keys(replacement).length===1 && 'requirements' in replacement) {
               if(requirement.negated) fail(event,requirement.value,'a requirement list cannot replace a negated requirement');
               for(const entry of replacement.requirements) result.requirements.push(entry);
@@ -19026,7 +19031,7 @@
       const terms = demandedPatterns(lowered.productions);
       const keys = lowered.resolution?.steps.map(step => step.pattern).filter(rankingChildren) ?? [];
       const patterns = keys.length ? [...terms,...keys] : terms;
-      this.patterns = patterns.length ? new PatternMachine(patterns) : null;
+      this.patterns = patterns.length ? new PatternMachine(patterns,!!/** @type {any} */ (lowered).failures50) : null;
       // A tag test of a pattern on a node whose keys have no tag form fails
       // where a reader reads it (patterns.js).
       if (this.patterns) this.patterns.refusalOf = tag => refusalOf(this, tag);
@@ -22894,14 +22899,18 @@
    * The installation check of engine memberships: a membership without
    * evidence adds the fact of its error. The check reads every engine
    * membership of the node, so a failure that can reach an engine key stands
-   * for every reader ("Engine-tag provenance" in docs/engine.md).
+   * for every reader. A reach with unknown keys does not establish a stored
+   * engine membership ("Engine-tag provenance" in docs/engine.md).
    * @param {TermValue} found
    * @param {TermValue} evidenced
    * @param {string} fact
    * @returns {TermValue}
    */
   function installed50(found, evidenced, fact) {
-    const tags = asSet(found);
+    const tags = tagSet([...asSet(found)].map(tag => {
+      const reach = tag.startsWith(REFUSE_PREFIX) ? refuseReach(tag) : null;
+      return reach && !reach.all && [...reach.keys].some(key => key.startsWith("5f")) ? tag.slice(0, tag.lastIndexOf(":")) : tag;
+    }));
     const backed = asSet(evidenced);
     for (const tag of tags) if (tag.startsWith("_") && !backed.has(tag)) return { set: tagSet([...tags, fact]) };
     return { set: tags };
@@ -41500,7 +41509,7 @@
       const part = pending.pop();
       if (!part || typeof part !== "object") continue;
       if ((part.method || part.property) && part.receiver?.param) return true;
-      pending.push(...Object.values(part));
+      for (const child of Object.values(part)) pending.push(child);
     }
     return false;
   }
@@ -46574,7 +46583,9 @@
         if (capture) throw located(capture,document,at);
         const name = typeof node.const === "string" ? node.const : node.apply ?? node.constant;
         if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) {
-          throw located(`$${name} is not defined in stage ${stage}`,document,at);
+          const description = slot === "constants" ? `the constant $${name} is not defined`
+            : `$${name} is not defined in stage ${stage}`;
+          throw located(description,document,at);
         }
         if (firstVersion && (node.const === rule.name || node.apply === rule.name)) {
           throw located(`$${rule.name} calls itself, a cycle of constants`,document,rule.at);

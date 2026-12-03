@@ -460,6 +460,8 @@ The lexical grammar performs no name lookup. Its string tokens retain their esca
 
 A stored engine membership needs evidence from an input token or a derived observation with that membership. Each engine entry carries one bit of evidence. An installation of an entry without evidence on a node fails at the installing entry, where a parse reaches it ("Load and specialization" in §2). An equal key set can carry different evidence.
 
+A failed guard on a known engine membership leaves an installation fault. A failed splat with unknown keys keeps the fault on its unresolved keys. A later writer can settle those keys.
+
 A grammar can name a supported engine key in a mask and can delete it. These operations create no stored membership. For example, `$x.select({_Script_Latin})` retains the membership only if it exists on `$x`. A splat of `$INPUTS` into `$OUTPUTS` grants permissions without adding those memberships to a token.
 
 `_Elided` is an origin test. It works only in body filters, tree patterns and elidable heads. The loader rejects it as a stored entry, mask member, deletion, named property or presence argument.
@@ -1547,6 +1549,8 @@ Each sibling gap has a private consuming loop. Its loop cannot consume children 
 Each structural machine reuses one seal state for ranked options and format 49 erased occurrences.
 
 A node test evaluates its atom and attached child list together at the current node. Unless `exact:true` is present, it propagates that complete local answer through a sole child. A bare child list follows the same rule without an atom. Each child pattern computes its own complete answer, with its own exact prefix.
+
+In format 50, a bare child list can read an anonymous captured root. Format 49 requires a named root or a terminal for `any:true`.
 
 A bare child list uses the ordinary node form with `any:true` and its `children` array. Internal empty patterns use this same form. A list with one sibling gap uses the same sequence form as every other child list.
 
