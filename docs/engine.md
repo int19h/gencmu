@@ -812,6 +812,8 @@ After type resolution, term-level intersections with pattern type also flatten n
 
 For example, a template condition can contain `#(@P ∩ A)`. With argument `= #(A ∩ B)`, substitution produces `#(A ∩ B ∩ A)`. The expanded pattern has one intersection array with three operands. Term-level intersections of pattern values also flatten, through groups and after substitution.
 
+Recognition and publication bind a parameter according to its pattern operand. This includes tested atoms, child items, and path endpoints. A failed substitution waits for the pattern reader. A path endpoint that cannot supply a pattern reports `path step needs two patterns` where the reader reaches it.
+
 ```jbogenbau
 %rule t(@P) A
 %conditions $ ≅ #(@P ∩ A)

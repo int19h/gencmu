@@ -653,8 +653,231 @@
     return found;
   }
 
+  // ---- pattern-shapes.js
+  /** Source positions of pattern operands and tag requirements. */
+  const patternLocations = new WeakMap();
+  /** @internal @type {WeakMap<object,string>} */
+  const patternDocuments = new WeakMap();
+  /** @internal @type {WeakMap<object, import("./errors.js").GencmuError>} */
+  const patternBindingFaults = new WeakMap();
+  /** @param {any} source @param {any} target */
+  function copyPatternLocation(source,target) {
+    const position=patternLocations.get(source);
+    if(position) patternLocations.set(target,position);
+    const document=patternDocuments.get(source);
+    if(document) patternDocuments.set(target,document);
+    const fault=patternBindingFaults.get(source);
+    if(fault) patternBindingFaults.set(target,fault);
+  }
+
+  /** @internal @param {number[]} at @param {import("./errors.js").GencmuError} fault */
+  function failedPatternBinding(at, fault) {
+    const atom = { wildcard: true, at };
+    patternBindingFaults.set(atom, fault);
+    return atom;
+  }
+
+  // Layered pattern constructors (docs/output.md, "Pattern values").
+  // This walk keeps pattern and item positions distinct before substitution.
+
+  /**
+   * @param {any} root
+   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
+   * @returns {string|null}
+   */
+  function layeredPatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false);
+  }
+
+  /** @internal @param {any} root @param {Parameters<typeof layeredPatternProblem>[1]} inspect */
+  function bridgePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false, true);
+  }
+
+  /**
+   * @internal
+   * @param {any} root
+   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
+   * @returns {string|null}
+   */
+  function sourcePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, true);
+  }
+
+  /**
+   * @param {any} root
+   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
+   * @param {boolean} [steps] whether the format 50 bridge admits a path step
+   * @param {boolean} deferGroups
+   * @returns {string|null}
+   */
+  function inspectPattern(root, inspect, deferGroups, steps = false) {
+    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
+    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
+    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
+    const stringTerm = (/** @type {any} */ n) => object(n) && (
+      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
+      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
+    );
+    const requirementTerm = (/** @type {any} */ n) => stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
+    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
+    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
+    while (stack.length) {
+      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
+      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
+      if (!object(n)) return 'a malformed pattern';
+      const keys = Object.keys(n);
+      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
+      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
+      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
+        if (!Array.isArray(array) || !empty && !array.length) return false;
+        for (const node of array) push(node,true,inRepeat);
+        return true;
+      };
+      if (item) {
+        if (deferGroups && exact(['sequence'])) {
+          if (!items(n.sequence)) return 'a malformed pattern sequence';
+        } else if (exact(['child'])) push(n.child,false,false);
+        else if (exact(['siblings'])) {
+          if (n.siblings !== true) return 'a malformed sibling ellipsis';
+          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
+        } else if (exact(['optional'])) {
+          if (!items(n.optional)) return 'a malformed pattern optional';
+        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
+          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
+        } else if (exact(['choice'])) {
+          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
+          for (const arm of n.choice) {
+            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
+          }
+        } else return 'a malformed pattern child item';
+        continue;
+      }
+      const compound = ['union','intersection','difference'].find(k => k in n);
+      if (compound) {
+        const operands = n[compound];
+        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
+        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
+        for (const node of operands) push(node,false,false);
+        continue;
+      }
+      if (steps && 'step' in n) {
+        if (!exact(['step','left','right','at']) || !['child','below'].includes(n.step) || !position(n.at)) return 'a malformed pattern step';
+        push(n.right,false,false);
+        push(n.left,false,false);
+        continue;
+      }
+      if ('path' in n) {
+        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
+        push(n.pattern,false,false);
+        continue;
+      }
+      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
+      if (form.length !== 1) return 'a malformed pattern node test';
+      const key = form[0];
+      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
+      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
+      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
+      if (key === 'test') {
+        if (n.test === 'tags') {
+          fields.push('requirements', 'expr');
+          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
+          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
+          for (const requirement of n.requirements) {
+            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
+          }
+        } else {
+          fields.push('value','expr');
+          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
+          if (!stringTerm(n.value)) return 'a malformed pattern value test';
+        }
+        const problem = inspect.test?.(n);
+        if (problem) return problem;
+        if ("expr" in n) push(n.expr,false,false,true);
+      } else if (key === 'any') {
+        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
+      } else {
+        fields.push('at');
+        if (!position(n.at)) return 'a malformed pattern position';
+        if (key === 'call') {
+          fields.push('args');
+          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
+        } else if (key === 'name') {
+          if (!ruleName(n.name)) return 'a malformed pattern rule name';
+        } else if (key === 'param' || key === 'constant') {
+          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
+        } else if (key === 'terminal') {
+          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
+          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
+        } else if (key === 'wildcard') {
+          if (n.wildcard !== true) return 'a malformed pattern wildcard';
+        } else if (key === 'literal') {
+          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
+        } else if (key === 'range') {
+          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
+        }
+      }
+      if (!exact(fields)) return 'a malformed pattern node test';
+      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
+    }
+    return null;
+  }
+
+  /**
+   * @param {any} root
+   * @param {(term:any)=>string} term
+   * @param {boolean} [literal]
+   * @returns {string}
+   */
+  function layeredPatternText(root, term, literal = true) {
+    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path','step'].some(k => k in n);
+    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
+    /** @type {(items:any[])=>string} */
+    const items = array => array.map(n => {
+      let text;
+      if (n.child) text = pattern(n.child);
+      else if (n.siblings) return '⋯';
+      else if (n.optional) return '['+items(n.optional)+']';
+      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
+      else text = n.choice.map(items).join(' | ');
+      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
+    }).join(' ');
+    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
+    /** @type {(n:any)=>string} */
+    const pattern = n => {
+      const operandText = (/** @type {any} */ child) => atom(child) ? pattern(child) : '('+pattern(child)+')';
+      if (n.step) return operandText(n.left)+(n.step === 'below' ? '↘⋮' : '↘')+operandText(n.right);
+      if (n.path) {
+        const operand = operandText(n.pattern);
+        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
+      }
+      if (set(n)) {
+        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
+        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
+          const grouped = key === 'intersection' && (x.union || x.difference)
+            || key === 'difference' && i === 1 && (x.union || x.difference)
+            || key === 'union' && i > 0 && x.difference;
+          const text = pattern(x);
+          return grouped ? '('+text+')' : text;
+        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
+      }
+      let text;
+      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
+      else if (n.any) text = '';
+      else if (n.literal) text = term(n.literal);
+      else if (n.range) text = n.range.map(term).join('..');
+      else if (n.wildcard) text = '_';
+      else if (n.constant) text = '$'+n.constant;
+      else text = term(n);
+      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
+    };
+    const text = pattern(root);
+    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
+  }
+
   // ---- template-nodes.js
   // Shared unresolved template nodes. This module has no loader dependencies.
+
 
   /** @param {any} node @returns {string[]} */
   function sourceKeys(node) {
@@ -694,9 +917,10 @@
    * Bind a pattern parameter in its written position. An actual keeps its
    * category until this read, and the use supplies the node decorations.
    * @param {any} actual @param {any} use
-   * @param {() => any} children @param {(message:string)=>never} fail
+   * @param {() => any} children @param {(message:string)=>any} fail
+   * @param {boolean} [endpoint]
    */
-  function bindPatternArgument(actual, use, children, fail) {
+  function bindPatternArgument(actual, use, children, fail, endpoint = false) {
     const at = use.at;
     const arg = actual?.expression ?? actual?.literal ?? actual;
     /** @param {any} value @returns {any} */
@@ -708,9 +932,10 @@
       if (value.const) return {constant:value.const,at};
       if (value.test) return {...value,expr:atom(argumentOfExpression(value.expr))};
       if (value.range || value.wildcard || value.call) return {...value,at};
-      return fail("a pattern parameter requires a rule, terminal, string or pattern");
+      return fail(endpoint ? "path step needs two patterns" : "a pattern parameter requires a rule, terminal, string or pattern");
     };
     const result = atom(arg);
+    if (patternBindingFaults.has(result)) return result;
     if (!use.exact && !("children" in use)) return result;
     if (["union","intersection","difference","path","step"].some(key => key in result)) {
       return fail("a compound pattern cannot carry node decorations");
@@ -727,6 +952,22 @@
       bound.children = children();
     }
     return bound;
+  }
+
+  /**
+   * A test uses the prefix of its atom. Only an undecorated node atom, or a
+   * tag test inside a value test, can sit inside a test.
+   * @param {any} test @param {(message:string)=>any} fail
+   */
+  function bindPatternTest(test, fail) {
+    const atom = test.expr;
+    const valid = ["name", "call", "terminal", "literal", "range", "wildcard", "constant", "param"].some(key => key in atom)
+      || test.test !== "tags" && atom.test === "tags";
+    if (!valid || atom.children) return fail("a tested pattern parameter requires a node atom");
+    if (!atom.exact) return test;
+    if (test.exact) return fail("an exact prefix conflicts with an argument prefix");
+    const { exact, ...expr } = atom;
+    return { ...test, exact, expr };
   }
 
   /** @param {any} value @param {((source:any,target:any)=>void)|null} [copyLocation] @param {Set<string>} [patterns] @returns {any} */
@@ -5336,217 +5577,6 @@
     return table(root).get(root).identity;
   }
 
-  // ---- pattern-shapes.js
-  /** Source positions of pattern operands and tag requirements. */
-  const patternLocations = new WeakMap();
-  /** @internal @type {WeakMap<object,string>} */
-  const patternDocuments = new WeakMap();
-  /** @param {any} source @param {any} target */
-  function copyPatternLocation(source,target) {
-    const position=patternLocations.get(source);
-    if(position) patternLocations.set(target,position);
-    const document=patternDocuments.get(source);
-    if(document) patternDocuments.set(target,document);
-  }
-
-  // Layered pattern constructors (docs/output.md, "Pattern values").
-  // This walk keeps pattern and item positions distinct before substitution.
-
-  /**
-   * @param {any} root
-   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
-   * @returns {string|null}
-   */
-  function layeredPatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, false);
-  }
-
-  /** @internal @param {any} root @param {Parameters<typeof layeredPatternProblem>[1]} inspect */
-  function bridgePatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, false, true);
-  }
-
-  /**
-   * @internal
-   * @param {any} root
-   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
-   * @returns {string|null}
-   */
-  function sourcePatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, true);
-  }
-
-  /**
-   * @param {any} root
-   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
-   * @param {boolean} [steps] whether the format 50 bridge admits a path step
-   * @param {boolean} deferGroups
-   * @returns {string|null}
-   */
-  function inspectPattern(root, inspect, deferGroups, steps = false) {
-    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
-    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
-    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
-    const stringTerm = (/** @type {any} */ n) => object(n) && (
-      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
-      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
-    );
-    const requirementTerm = (/** @type {any} */ n) => stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
-    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
-    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
-    while (stack.length) {
-      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
-      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
-      if (!object(n)) return 'a malformed pattern';
-      const keys = Object.keys(n);
-      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
-      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
-      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
-        if (!Array.isArray(array) || !empty && !array.length) return false;
-        for (const node of array) push(node,true,inRepeat);
-        return true;
-      };
-      if (item) {
-        if (deferGroups && exact(['sequence'])) {
-          if (!items(n.sequence)) return 'a malformed pattern sequence';
-        } else if (exact(['child'])) push(n.child,false,false);
-        else if (exact(['siblings'])) {
-          if (n.siblings !== true) return 'a malformed sibling ellipsis';
-          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
-        } else if (exact(['optional'])) {
-          if (!items(n.optional)) return 'a malformed pattern optional';
-        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
-          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
-        } else if (exact(['choice'])) {
-          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
-          for (const arm of n.choice) {
-            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
-          }
-        } else return 'a malformed pattern child item';
-        continue;
-      }
-      const compound = ['union','intersection','difference'].find(k => k in n);
-      if (compound) {
-        const operands = n[compound];
-        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
-        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
-        for (const node of operands) push(node,false,false);
-        continue;
-      }
-      if (steps && 'step' in n) {
-        if (!exact(['step','left','right','at']) || !['child','below'].includes(n.step) || !position(n.at)) return 'a malformed pattern step';
-        push(n.right,false,false);
-        push(n.left,false,false);
-        continue;
-      }
-      if ('path' in n) {
-        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
-        push(n.pattern,false,false);
-        continue;
-      }
-      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
-      if (form.length !== 1) return 'a malformed pattern node test';
-      const key = form[0];
-      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
-      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
-      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
-      if (key === 'test') {
-        if (n.test === 'tags') {
-          fields.push('requirements', 'expr');
-          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
-          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
-          for (const requirement of n.requirements) {
-            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
-          }
-        } else {
-          fields.push('value','expr');
-          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
-          if (!stringTerm(n.value)) return 'a malformed pattern value test';
-        }
-        const problem = inspect.test?.(n);
-        if (problem) return problem;
-        if ("expr" in n) push(n.expr,false,false,true);
-      } else if (key === 'any') {
-        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
-      } else {
-        fields.push('at');
-        if (!position(n.at)) return 'a malformed pattern position';
-        if (key === 'call') {
-          fields.push('args');
-          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
-        } else if (key === 'name') {
-          if (!ruleName(n.name)) return 'a malformed pattern rule name';
-        } else if (key === 'param' || key === 'constant') {
-          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
-        } else if (key === 'terminal') {
-          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
-          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
-        } else if (key === 'wildcard') {
-          if (n.wildcard !== true) return 'a malformed pattern wildcard';
-        } else if (key === 'literal') {
-          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
-        } else if (key === 'range') {
-          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
-        }
-      }
-      if (!exact(fields)) return 'a malformed pattern node test';
-      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
-    }
-    return null;
-  }
-
-  /**
-   * @param {any} root
-   * @param {(term:any)=>string} term
-   * @param {boolean} [literal]
-   * @returns {string}
-   */
-  function layeredPatternText(root, term, literal = true) {
-    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path','step'].some(k => k in n);
-    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
-    /** @type {(items:any[])=>string} */
-    const items = array => array.map(n => {
-      let text;
-      if (n.child) text = pattern(n.child);
-      else if (n.siblings) return '⋯';
-      else if (n.optional) return '['+items(n.optional)+']';
-      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
-      else text = n.choice.map(items).join(' | ');
-      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
-    }).join(' ');
-    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
-    /** @type {(n:any)=>string} */
-    const pattern = n => {
-      const operandText = (/** @type {any} */ child) => atom(child) ? pattern(child) : '('+pattern(child)+')';
-      if (n.step) return operandText(n.left)+(n.step === 'below' ? '↘⋮' : '↘')+operandText(n.right);
-      if (n.path) {
-        const operand = operandText(n.pattern);
-        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
-      }
-      if (set(n)) {
-        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
-        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
-          const grouped = key === 'intersection' && (x.union || x.difference)
-            || key === 'difference' && i === 1 && (x.union || x.difference)
-            || key === 'union' && i > 0 && x.difference;
-          const text = pattern(x);
-          return grouped ? '('+text+')' : text;
-        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
-      }
-      let text;
-      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
-      else if (n.any) text = '';
-      else if (n.literal) text = term(n.literal);
-      else if (n.range) text = n.range.map(term).join('..');
-      else if (n.wildcard) text = '_';
-      else if (n.constant) text = '$'+n.constant;
-      else text = term(n);
-      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
-    };
-    const text = pattern(root);
-    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
-  }
-
   // ---- trampoline.js
   // Runs mutually recursive readers and walks without the call stack, so a
   // document's nesting cannot exhaust it (engine §9).
@@ -5791,6 +5821,8 @@
         for(const child of node) items.push(yield resolve(child, endpoint));
         return items;
       }
+      const bindingFault = patternBindingFaults.get(node);
+      if (bindingFault) throw bindingFault;
       let result={...node};
       if (node.constant) {
         const resolved=constant(node.constant,node.at,endpoint);
@@ -5807,7 +5839,7 @@
         let base=node.expr;
         while(base?.test) base=base.expr;
         if(base?.constant && 'pattern' in constant(base.constant,base.at)) return fault(base,'a tested pattern atom requires a string constant');
-        if (node.expr) result.expr=yield resolve(node.expr);
+        if (node.expr) result.expr=yield resolve(node.expr, endpoint);
         if (node.test==='tags') result.requirements=node.requirements.map((/** @type {any} */ requirement)=>({...requirement,value:value(requirement.value,node)}));
         else result.value=value(node.value,node);
         if (node.test === 'tags' && result.expr?.name) for(let i=0;i<result.requirements.length;i++) {
@@ -11439,15 +11471,20 @@
       } else if(position==='term' && !arg.body && !arg.targets && !arg.requirements && !arg.rule && !arg.call && !arg.splice && !arg.test && !arg.range && !arg.wildcard) return arg;
       fail(event,use,`argument ${canonicalArgument(arg,unicode)} is invalid at @${use.param} in ${position} position`);
     };
-    /** @type {(root:any,env:Map<string,any>,event:any,position?:string)=>any} */
-    const substitute=(root,env,event,position='term')=>{
+    /** @param {any} event @param {any} node @param {string} message */
+    const patternFault = (event, node, message) => {
+      if (!demand50) return fail(event,node,message);
+      return failedPatternBinding(node.at ?? patternLocations.get(node) ?? event.rule.at,failure(event,node,message));
+    };
+    /** @type {(root:any,env:Map<string,any>,event:any,position?:string,endpoint?:boolean)=>any} */
+    const substitute=(root,env,event,position='term',endpoint=false)=>{
       if(!root || typeof root!=='object' || isDomConstant(root)) return root;
-      if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position));
+      if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position,endpoint));
       if(root.param) {
         const actual = env.get(root.param);
         if (position === "pattern") {
           return bindPatternArgument(actual,root,() => substitute(root.children,env,event,"pattern-item"),
-            message => fail(event,root,message));
+            message => patternFault(event,root,message),endpoint);
         }
         return convert(actual,position,event,root);
       }
@@ -11505,7 +11542,9 @@
         if(key==='expr') next=position==='pattern'?'pattern':'expr';
         if(key==='pattern' || key==='child' || root.step && (key==='left' || key==='right')) next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
-        result[key]=substitute(value,env,event,next);
+        const endpointPart = root.step && (key === 'left' || key === 'right') ||
+          endpoint && next === 'pattern' && ['union','intersection','difference','expr'].includes(key);
+        result[key]=substitute(value,env,event,next,endpointPart);
         if (demand50 && key === "range") {
           for (const [index, endpoint] of value.entries()) {
             if (!endpoint.param) continue;
@@ -11526,11 +11565,13 @@
           copyRecipeLocation(value,result[key]);
         }
       }
-      if(position==='pattern' && result.test && result.expr?.exact) {
-        if(result.exact) {let use=root.expr;while(use.expr) use=use.expr;fail(event,use,'an exact prefix conflicts with an argument prefix');}
-        result.exact=true;
-        const {exact,...expr}=result.expr;
-        result.expr=expr;
+      if(position==='pattern' && result.test && result.expr) {
+        let use = root.expr;
+        while (use.expr) use = use.expr;
+        const test = bindPatternTest(result,message => patternFault(event,use,message));
+        if (!test.test) return test;
+        result.expr = test.expr;
+        if (test.exact) result.exact = true;
       }
       if(result.concat) result.concat=result.concat.flatMap((/** @type {any} */ x)=>x.concat??[x]);
       if(result.union) result.union=result.union.flatMap((/** @type {any} */ x)=>x.union??[x]);
@@ -45187,28 +45228,44 @@
       const args = instance.call.args.map((/** @type {any} */ arg, /** @type {number} */ position) =>
         written?.[position] !== undefined && !JSON.stringify(written[position]).includes('"param"') ? written[position] : arg);
       const env = new Map(template.rule.params.map((/** @type {any} */ param, /** @type {number} */ index) => [param,args[index]]));
+      /** @param {any} node @param {string} message */
+      const patternFault = (node, message) => {
+        const at = node.at ?? template.rule.at;
+        return failedPatternBinding(at,evaluationError(message,at,template.document));
+      };
       /**
        * @param {any} node
        * @param {string} [slot]
+       * @param {boolean} [endpoint]
        * @returns {any}
        */
-      const substitute = (node, slot) => {
-        if (Array.isArray(node)) return node.map(item => substitute(item,slot?.replace(/\[\]$/, "")));
+      const substitute = (node, slot, endpoint = false) => {
+        if (Array.isArray(node)) return node.map(item => substitute(item,slot?.replace(/\[\]$/, ""),endpoint));
         if (!node || typeof node !== "object") return node;
+        const pattern = slot === "pattern" || slot === "patternAtom" || slot === "resolutionPattern";
         if (node.param !== undefined && env.has(node.param)) {
           const actual = env.get(node.param);
-          if (slot === "pattern" || slot === "resolutionPattern") {
-            return bindPatternArgument(actual,node,() => substitute(node.children,"childItem[]"), message => {
-              throw evaluationError(message,node.at ?? template.rule.at,template.document);
-            });
+          if (pattern) {
+            return bindPatternArgument(actual,node,() => substitute(node.children,"childItem[]"),
+              message => patternFault(node,message),endpoint);
           }
           if (slot === "argument") return actual;
           if (slot === "body" || slot === "spliceTarget") return argumentBody(actual);
           return expressionOfArgument(actual);
         }
         const copy = {...node};
-        for (const [key,value,place] of operandFields50(node,slot)) copy[key] = substitute(value,place);
-        return copy;
+        for (const [key,value,place] of operandFields50(node,slot)) {
+          const endpointPart = pattern && typeof node.step === "string" && (key === "left" || key === "right") ||
+            endpoint && ["union","intersection","difference","expr"].includes(key);
+          copy[key] = substitute(value,place,endpointPart);
+        }
+        const result = pattern && copy.test && copy.expr ? bindPatternTest(copy,message => {
+          let use = node.expr;
+          while (use.expr) use = use.expr;
+          return patternFault(use,message);
+        }) : copy;
+        if (result.test || result === copy) copyPatternLocation(node,result);
+        return result;
       };
       // The alternative is the one of the substituted rule, so that each of
       // its operands has the written path of its statement (oracle.js,

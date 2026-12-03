@@ -10,9 +10,16 @@ export declare function templateDeclaration(rule: any): "alias" | "exact" | "fam
  * Bind a pattern parameter in its written position. An actual keeps its
  * category until this read, and the use supplies the node decorations.
  * @param {any} actual @param {any} use
- * @param {() => any} children @param {(message:string)=>never} fail
+ * @param {() => any} children @param {(message:string)=>any} fail
+ * @param {boolean} [endpoint]
  */
-export declare function bindPatternArgument(actual: any, use: any, children: () => any, fail: (message: string) => never): any;
+export declare function bindPatternArgument(actual: any, use: any, children: () => any, fail: (message: string) => any, endpoint?: boolean): any;
+/**
+ * A test uses the prefix of its atom. Only an undecorated node atom, or a
+ * tag test inside a value test, can sit inside a test.
+ * @param {any} test @param {(message:string)=>any} fail
+ */
+export declare function bindPatternTest(test: any, fail: (message: string) => any): any;
 /** @param {any} value @param {((source:any,target:any)=>void)|null} [copyLocation] @param {Set<string>} [patterns] @returns {any} */
 export declare function normalizeArgument(value: any, copyLocation?: ((source: any, target: any) => void) | null, patterns?: Set<string>): any;
 /** @param {any} root @returns {boolean} */
