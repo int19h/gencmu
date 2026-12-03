@@ -6,6 +6,10 @@ export type Reach = {
     all: boolean;
     keys: Set<string>;
 };
+/** A bound format 50 expression argument, read at its use. */
+export declare const NATIVE_ARGUMENT = "native50:argument";
+/** A template argument whose actual key set a body filter reads. */
+export declare const ARGUMENT_KEYS50 = "native50:argument-keys:";
 /**
  * The condition of the bridge that stands for a closed part whose early
  * evaluation failed: the recognizer raises that failure where the condition
@@ -21,6 +25,11 @@ export declare const NATIVE_FAILS = "native50:fails";
  * @type {WeakSet<object>}
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
+/**
+ * A template conversion failure can stand in any typed operand.
+ * @param {any} term
+ */
+export declare function isArgumentFailure50(term: any): boolean;
 /**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the

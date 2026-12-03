@@ -11,14 +11,6 @@ export declare const SYMBOL_KEYS: string[];
  */
 export declare function isVisibleKey(key: any): boolean;
 /**
- * The refusals of template arguments that the recognizer cannot pass. The
- * term that stands for such an argument fails where the template reads it.
- * The shared builder rejects it where the template needs another form, and
- * the loader then gives this refusal (loader.js, argumentRefusal50).
- * @type {WeakSet<GencmuError>}
- */
-export declare const ARGUMENT_REFUSALS50: WeakSet<GencmuError>;
-/**
  * The format 49 records of one DOM 50 document, for recognition.
  * @param {any} dom a valid DOM 50
  * @param {string} path the document
@@ -70,7 +62,6 @@ export declare class Bridge {
     /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
     failures50: Map<string, GencmuError>;
     /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
-    argumentTerms50: Map<string, any>;
     /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
@@ -653,8 +644,12 @@ export declare class Bridge {
      * name. A query that only a bag term or an emission term reads after the
      * choice of a parse rides to lowering on an emission item too.
      * @param {any} rule
+     * @param {number} offset
      */
-    queryCarriers(rule: any): any[];
+    queryCarriers(rule: any, offset: number): {
+        condition: any;
+        captures: string[];
+    }[];
     /**
      * The late structural comparisons of a rule with a pattern on the right.
      * The recognizer compiles only the patterns that its records name, so
@@ -711,11 +706,6 @@ export declare class Bridge {
     lateMessage(node: any): any;
     /** @param {any} node */
     message(node: any): any;
-    /** @param {any} expression */
-    markedArgument(expression: any): {
-        expression: any;
-        print: (/** @type {any} */ unicode: any) => string;
-    };
     /** @param {any} arg */
     argument(arg: any): any;
     /** @param {any} target */
@@ -1422,6 +1412,8 @@ export declare const WRITTEN = "native50:written";
  * @type {WeakMap<object, number>}
  */
 export declare const CARRIED: WeakMap<object, number>;
+/** The index of a late query that accompanies a production to lowering. */
+export declare const QUERIES_CARRIED: WeakMap<object, any>;
 /**
  * The hidden recognizer key for a payload of a key, or for one value.
  * @param {any} key
@@ -1461,9 +1453,11 @@ export declare function alternativeKey(document: any, at: any, index: any): stri
 export declare function argumentExpression(arg: any): any;
 /**
  * @param {any} node
- * @returns {any}
+ * @param {Set<string>} [bound]
+ * @param {boolean} [allowParams]
+ * @returns {boolean}
  */
-export declare function isClosed(node: any, bound?: Set<any>): any;
+export declare function isClosed(node: any, bound?: Set<string>, allowParams?: boolean): boolean;
 /**
  * The name of the termless rule that a compound binding stands for in the
  * value statuses.

@@ -154,6 +154,14 @@ export declare class Bag {
      */
     keysWhere(test: (key: string) => boolean): string[];
     /**
+     * The keys a reader of this bag can name explicitly. A failed splat can
+     * still affect other keys. The caller reads each candidate separately
+     * against the complete writer order.
+     */
+    candidateKeys(): any[];
+    /** Read the splats that can affect a key outside the candidate set. */
+    readUnlistedKey(): void;
+    /**
      * Whether the entry that wins a key has evidence for an engine membership
      * (docs/engine.md, "Engine-tag provenance"). An entry with no written place
      * comes from an input token or a node, whose memberships the engine

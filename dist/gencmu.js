@@ -770,10 +770,22 @@
   // ---- template-nodes.js
 
 
-  /** Written marked expressions beside the recognizer terms used to read them. */
-  const MARKED_ARGUMENTS50 = new WeakMap();
   /** The reader and use site of a lowered expression parameter. */
   const PARAMETER_READERS50 = new WeakMap();
+  /** A closed expression whose reader needs the template's bound values. */
+  const PARAMETER_TRUTHS50 = new WeakMap();
+  /** @type {WeakMap<object,{document:string,at:number[]|undefined}>} */
+  const ARGUMENT_SOURCE50 = new WeakMap();
+
+  /** @param {any} root @param {string} document @param {number[]|undefined} at */
+  function markArgumentSource50(root, document, at) {
+    if (!root || typeof root !== "object") return;
+    const site = root.at ?? at;
+    if (!Array.isArray(root)) ARGUMENT_SOURCE50.set(root, { document, at: site });
+    for (const [key, value] of Object.entries(root)) {
+      if (key !== "at") markArgumentSource50(value, document, site);
+    }
+  }
 
   /** An expression operand and the call that supplied its template argument. */
   const EXPRESSION_ARGUMENTS50 = new WeakMap();
@@ -781,7 +793,7 @@
   /** @param {any} arg @param {boolean} format50 */
   function isBodyArgument(arg, format50) {
     return Boolean(arg.body || arg.targets || arg.requirements || arg.rule || arg.call ||
-      arg.splice || arg.test || arg.range || arg.wildcard || format50 && arg.tag && !MARKED_ARGUMENTS50.has(arg));
+      arg.splice || arg.test || arg.range || arg.wildcard || format50 && arg.tag);
   }
 
   /** @param {string} param @param {string} template */
@@ -844,7 +856,12 @@
       copyLocation?.(value,result);
       return result;
     }
-    if(value.body) {
+    if (value.expression && typeof value.expression.string === "string") {
+      const result = { string: value.expression.string };
+      copyLocation?.(value, result);
+      return result;
+    }
+    if(value.body && value.lambda === undefined) {
       const converted=argumentOfExpression(normalizeArgument(value.body,copyLocation,patterns));
       copyLocation?.(value,converted);
       return converted;
@@ -973,14 +990,14 @@
   /**
    * @internal The parts of a private fact, or null for any other tag.
    * @param {string} tag
-   * @returns {{kind: "written"} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse", key: string, value?: string} | {kind: "rulefault", key: string} | null}
+   * @returns {{kind: "written"} | {kind: "argument-keys", key: string} | {kind: "present", key: string} | {kind: "payload", key: string, value?: string} | {kind: "refuse", key: string, value?: string} | {kind: "rulefault", key: string} | null}
    */
   function privateFact(tag) {
     if (!isPrivateTag(tag)) return null;
     if (tag === WRITTEN_FACT) return { kind: "written" };
     const [kind, key, value, ...rest] = tag.slice(PRIVATE_TAG.length).split(":");
     if (rest.length || !/^[0-9a-f]*$/.test(key ?? "x") || value !== undefined && !/^[0-9a-f]*$/.test(value)) return null;
-    if (kind === "present" && value === undefined) return { kind, key };
+    if ((kind === "present" || kind === "argument-keys") && value === undefined) return { kind, key };
     if (kind === "payload") return value === undefined ? { kind, key } : { kind, key, value };
     if (kind === "refuse") return value === undefined ? { kind, key } : { kind, key, value };
     if (kind === "rulefault" && value === undefined) return { kind, key };
@@ -1069,6 +1086,12 @@
    */
   const NATIVE_KEYS = "native50:keys";
 
+  /** A bound format 50 expression argument, read at its use. */
+  const NATIVE_ARGUMENT = "native50:argument";
+
+  /** A template argument whose actual key set a body filter reads. */
+  const ARGUMENT_KEYS50 = `${PRIVATE_TAG}argument-keys:`;
+
   /**
    * @internal The join of the values or the images of the original tokens of
    * a span, which a synthetic token of a reconstruction does not join. Its one
@@ -1094,13 +1117,10 @@
   const ENTRY_FAULTS50 = new WeakSet();
 
   /**
-   * @internal Whether a term stands for a template argument that the bridge
-   * cannot pass. The term fails where the template reads it, and it has every
-   * type, as a parameter has (format50/bridge.js, argument).
+   * A template conversion failure can stand in any typed operand.
    * @param {any} term
-   * @returns {boolean}
    */
-  function isArgumentPlaceholder50(term) {
+  function isArgumentFailure50(term) {
     return term?.method === NATIVE_FAILS && /!argument[0-9]+$/.test(term.args?.[0]?.string ?? "");
   }
 
@@ -1228,7 +1248,7 @@
   }
 
   /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
+  const BRIDGE_NATIVES = new Set([NATIVE_ARGUMENT, NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
 
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
@@ -1257,7 +1277,7 @@
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && Object.keys(args[0]).length === 1 &&
         (key === "value" || key === "image") ? null : METHOD_SIGNATURE_PROBLEM;
     }
-    if (name === NATIVE_FAILS) {
+    if (name === NATIVE_FAILS || name === NATIVE_ARGUMENT) {
       return object(receiver) && Array.isArray(args) && args.length === 1 && object(args[0]) && typeof args[0].string === "string" ? null : METHOD_SIGNATURE_PROBLEM;
     }
     if (name === NATIVE_VALUE_STATUS) {
@@ -1280,12 +1300,12 @@
         const validLength = args.length === 2 || mode === "require" && args.length === 3 && object(args[2]);
         return validLength && typeof args[1]?.tag === "string" && refuseReach(args[1].tag)?.all ? null : METHOD_SIGNATURE_PROBLEM;
       }
-      return mode === "splat" && args.length === 2 && object(args[1]) ? null : METHOD_SIGNATURE_PROBLEM;
+      return (mode === "splat" || mode === "select") && args.length === 2 && object(args[1]) ? null : METHOD_SIGNATURE_PROBLEM;
     }
     if (!METHODS.has(name)) return `unknown method ${name}`;
     if (!object(receiver) || !Array.isArray(args)) return "a malformed method";
     const bare = typeof receiver.capture === "string" && Object.keys(receiver).length === 1 || "param" in receiver || "call" in receiver;
-    const span = bare || SPAN_METHODS.has(receiver.method);
+    const span = bare || SPAN_METHODS.has(receiver.method) || receiver.method === NATIVE_FAILS;
     const named = (/** @type {any} */ arg, /** @type {string} */ key) => object(arg) && Object.keys(arg).length === 1 && typeof arg[key] === "string";
     const rule = (/** @type {any} */ arg) => named(arg,"rule") || object(arg) && ("param" in arg || "call" in arg);
     const term = (/** @type {any} */ arg) => object(arg) && !["rule", "classifier", "terminal", "integer"].some(key => key in arg);
@@ -1322,11 +1342,12 @@
     // The receiver of the bridge's value tag is a string, and the receiver of
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
+    if (name === NATIVE_ARGUMENT) return null;
     if (name === NATIVE_KEYS && ["require", "truth"].includes(args[0]?.string)) return null;
     if (name === NATIVE_VISIBLE || name === NATIVE_KEYS) return type === "tags" || type === "set" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
     if (name === NATIVE_JOIN || name === NATIVE_FAILS || name === NATIVE_VALUE_STATUS || name === NATIVE_EARLY_VALUE || name === NATIVE_STORED_VALUE || name === NATIVE_VALUE_EQUAL || name === NATIVE_INSTALL) return null;
     if (!METHODS.has(name)) return `unknown method ${name}`;
-    const span = type === "span";
+    const span = type === "span" || receiver?.method === NATIVE_FAILS;
     const string = type === "string" || type === "any" || span;
     const rule = (/** @type {number} */ index) => args[index] && typeof args[index].rule === "string";
     if (name === "parse") {
@@ -1374,6 +1395,7 @@
 
   /** @param {string} name @returns {string} */
   function methodType(name) {
+    if (name === NATIVE_ARGUMENT) return "any";
     if (name === "parse" || name === "error-free") return "forest";
     if (SPAN_METHODS.has(name)) return "span";
     if (QUERY_METHODS.has(name) || name === NATIVE_FAILS || name === NATIVE_VALUE_EQUAL) return "condition";
@@ -9607,6 +9629,7 @@
       if (kind === "arg") {
         if (argumentReadsCapture(value)) return "an argument cannot read or declare captures";
         if ("capture" in value || "classifier" in value || "integer" in value) return "an argument cannot read or declare captures";
+        if (nativeDepth && "expression" in value && exact(value, ["expression"])) continue;
         if ("body" in value) {
           if (!exact(value,["body"])) return "a malformed body argument";
           push("expr",value.body,depth,{params:task.params,whole:true});
@@ -11732,7 +11755,7 @@
    * @returns {Generator<Step, {type: TermType} | TypeFault, any>}
    */
   function* typingOnce(term, constants) {
-    if (term.param || isArgumentPlaceholder50(term)) return {type:"any"};
+    if (term.param || isArgumentFailure50(term)) return {type:"any"};
     if (term.call) return {type:"any"};
     if ("pattern" in term) {
       const pending = [term.pattern];
@@ -12810,88 +12833,661 @@
     visit("image");
   }
 
-  // ---- templates.js
-  // Load-time template expansion (engine §2.3). Source DOMs stay unresolved.
+  // ---- format50/signatures.js
 
 
+  // Method arities from Engine §10, including short map selectors.
+  const zero = [
+    "span", "children", "present", "without-elision", "tokens", "flags", "classes",
+    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
+    "preceding-tokens", "starts-input", "ends-input", "source-text",
+    "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
+  ];
+  const unary = [
+    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
+    "classify", "all", "split", "ngrams", "at-most",
+  ];
 
+  /**
+   * The arity of each of these methods.
+   * @param {string[]} names
+   * @param {number} min
+   * @param {number} max
+   * @returns {[string, {min: number, max: number}][]}
+   */
+  const arity = (names, min, max) => names.map(name => [name, { min, max }]);
 
+  const methods50 = new Map([
+    ...arity(zero, 0, 0),
+    ...arity(unary, 1, 1),
+    ...arity(["any", "join"], 0, 1),
+    ...arity(["followed-by", "preceded-by"], 1, Infinity),
+  ]);
 
-
-
-
-
-
-
-
-
-
-  /** @param {any} node @returns {string[]} */
-  function orderedKeys(node) {
-    const order = ['if', 'then', 'op', 'left', 'right', 'not', 'any', 'all', 'body', 'targets', 'requirements', 'negated', 'value', 'pattern', 'child', 'children', 'expr', 'repeat', 'separator', 'optional', 'seq', 'choice', 'ranked', 'and', 'union', 'intersection', 'difference', 'concat', 'items', 'tags', 'image', 'before', 'after'];
-    return [...order.filter(key=>Object.hasOwn(node,key)), ...Object.keys(node).filter(key=>key!=='at' && !order.includes(key)).sort()];
+  /**
+   * @param {any} name
+   * @param {any} unicode
+   */
+  function validProperty50(name, unicode) {
+    return typeof name === "string" && (/^(?!.*--)[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
+      (name !== "_Elided" && (unicode ? unicode.canonicalTag(name) === name :
+        Object.hasOwn(PROPERTY_CATALOG.tags, name))));
   }
 
+  // ---- format50/records.js
+  // The written DOM forms in Output formats, "A grammar DOM". A slot selects
+  // its forms. Within a slot, a form's identifying members select the form.
+  // The fields follow semantic traversal order. A string names the operand's
+  // slot. Scalar and name members have no operands.
+  /** @internal @typedef {true | 0 | string | typeof flag50} Field50 */
+  /** @internal @typedef {{slots: string[], fields: Record<string, Field50>, when: string[], tag?: string, open?: boolean}} Form50 */
+  const scalar50 = true;
+  const name50 = 0;
+  const flag50 = Symbol("true member");
 
-  /** @param {any} value @param {Set<string>} [patterns] @returns {any} */
-  function normalizeTemplateArgument(value, patterns = new Set()) {
-    return normalizeArgument(value,(source,target)=>{
-      const marked = MARKED_ARGUMENTS50.get(source);
-      if (marked) MARKED_ARGUMENTS50.set(target, marked);
-      const at = WRITTEN_AT50.get(source);
-      if (at) WRITTEN_AT50.set(target, at);
-      copyRankedLocation(source,target);
-      copyRecipeLocation(source,target);
-      copyBoundaryLocation(source,target);
-      copyPatternLocation(source,target);
-      copyTestRead(source,target);
-    },patterns);
+  /** @param {string} slots @param {string} when @param {Record<string, Field50>} fields
+   *  @param {{ tag?: string, open?: boolean }} [options] @returns {Form50} */
+  function form50(slots, when, fields, options) {
+    return { slots: slots.split(" "), when: when ? when.split(" ") : [], fields, ...options };
+  }
+
+  /** @type {Record<string, Field50>} */
+  const ruleFields50 = {
+    name: name50, op: scalar50, term: "expression", alternatives: "alternative[]",
+    conditions: "expression[]", error: "expression", warning: "expression",
+    emit: "emission", suppressWarnings: name50, erased: flag50, silent: flag50, at: scalar50,
+  };
+  /** @type {Record<string, Field50>} */
+  const entryPrefix50 = { kind: scalar50, gates: "gate[]", guard: "expression" };
+  /** @type {Record<string, Field50>} */
+  const outputPrefix50 = { gates: "gate[]", guard: "expression" };
+  /** @type {Record<string, Field50>} */
+  const position50 = { at: scalar50 };
+  /** @type {Record<string, Field50>} */
+  const exact50 = { exact: flag50, at: scalar50 };
+  /** @type {Record<string, Field50>} */
+  const pathFields50 = { name: scalar50, args: scalar50, at: scalar50 };
+
+  /** @type {Record<string, Form50>} */
+  const recordTable50 = {
+    document: form50("document", "", { format: scalar50, rules: "rules[]", directives: "directives[]", constants: "constants[]" }),
+    binding: form50("rules", "instance", { name: name50, op: scalar50, instance: "instance", conditions: "expression[]", at: scalar50 }),
+    edit: form50("rules", "args", { args: "argument[]", ...ruleFields50 }),
+    template: form50("rules", "params", { ...ruleFields50, params: name50 }),
+    rule: form50("rules", "", ruleFields50),
+    constant: form50("constants", "", { name: name50, op: scalar50, value: "expression", at: scalar50 }),
+    stage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "stage", open: true }),
+    extendStage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "extend-stage", open: true }),
+    redefineStage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "redefine-stage", open: true }),
+    include: form50("directives", "name", pathFields50, { tag: "include", open: true }),
+    names: form50("directives", "name", pathFields50, { tag: "names", open: true }),
+    features: form50("directives", "name", { ...pathFields50, args: name50, conditions: "expression[]" }, { tag: "features", open: true }),
+    elisionPolicy: form50("directives", "name", pathFields50, { tag: "elision-only", open: true }),
+    resolution: form50("directives", "name", { name: scalar50, steps: "step[]", at: scalar50 }, { tag: "ambiguity-resolution", open: true }),
+    step: form50("step", "step", { step: name50, pattern: "resolutionPattern" }),
+    alternative: form50("alternative", "expr gates", { gates: "gate[]", expr: "body", term: "expression" }),
+    emission: form50("emission", "items", { items: "output[]" }),
+    insert: form50("output", "insert", { ...outputPrefix50, insert: flag50, term: "expression", at: scalar50 }),
+    braced: form50("output", "capture term", { ...outputPrefix50, capture: name50, term: "expression", at: scalar50 }),
+    forward: form50("output", "capture gates", { ...outputPrefix50, capture: name50, at: scalar50 }),
+    gate: form50("gate", "kind", { feature: name50, kind: scalar50, negated: scalar50 }, { tag: "gate" }),
+    bare: form50("bagEntry", "kind", { ...entryPrefix50, key: name50, at: scalar50 }, { tag: "bare" }),
+    write: form50("bagEntry", "kind", { ...entryPrefix50, keys: name50, value: "expression", at: scalar50 }, { tag: "write" }),
+    copy: form50("bagEntry", "kind", { ...entryPrefix50, source: "expression", key: name50, at: scalar50 }, { tag: "copy" }),
+    delete: form50("bagEntry", "kind", { ...entryPrefix50, key: name50, at: scalar50 }, { tag: "delete" }),
+    splat: form50("bagEntry listItem", "kind", { ...entryPrefix50, value: "expression", at: scalar50 }, { tag: "splat" }),
+    item: form50("listItem", "kind", { ...entryPrefix50, value: "expression", at: scalar50 }, { tag: "item" }),
+
+    sequence: form50("body", "seq", { seq: "body[]" }),
+    choice: form50("body", "choice", { choice: "body[]" }),
+    ranked: form50("body", "ranked", { ranked: "body[]" }),
+    subset: form50("body", "and", { and: "body[]" }),
+    elidable: form50("body", "optional elidable", { optional: "body", elidable: flag50, default: "stringTerm" }),
+    optional: form50("body", "optional", { optional: "body" }),
+    chain: form50("body", "repeat chain", { repeat: "body", separator: "body", chain: scalar50 }),
+    repeat: form50("body", "repeat", { repeat: "body", separator: "body" }),
+    reference: form50("body spliceTarget", "ref", { ref: name50 }),
+    literal: form50("body", "literal", { literal: "stringTerm" }),
+    literalArgument: form50("argument", "literal", { literal: "stringTerm", ...position50 }),
+    range: form50("body", "range", { range: "stringTerm[]" }),
+    rangeArgument: form50("argument", "range", { range: "stringTerm[]", ...position50 }),
+    wildcard: form50("body", "wildcard", { wildcard: flag50 }),
+    wildcardArgument: form50("argument", "wildcard", { wildcard: flag50, ...position50 }),
+    empty: form50("body", "empty", { empty: flag50 }),
+    remainder: form50("body", "remainder", { remainder: flag50 }),
+    splice: form50("body", "splice", { splice: "spliceTarget" }),
+    spliceArgument: form50("argument", "splice", { splice: "spliceTarget", ...position50 }),
+    captureSymbol: form50("body", "capture expr", { capture: name50, expr: "body" }),
+    primary: form50("body", "primary", { primary: "body" }),
+    bodyTags: form50("body argument", "test", { test: scalar50, expr: "body", requirements: "requirement[]", at: scalar50 }, { tag: "tags" }),
+    bodyTest: form50("body argument", "test", { test: scalar50, expr: "body", value: "stringTerm", at: scalar50 }),
+    call: form50("body argument target methodArgument instance spliceTarget", "call", { call: name50, args: "argument[]", at: scalar50 }),
+    parameter: form50("body argument target methodArgument expression selector stringTerm requirementValue", "param", { param: name50, at: scalar50 }),
+    expressionArgument: form50("argument", "expression", { expression: "expression", at: scalar50 }),
+    ruleArgument: form50("argument", "rule", { rule: name50, ...position50 }),
+    ruleTarget: form50("target methodArgument", "rule", { rule: name50 }),
+    tagArgument: form50("argument", "tag", { tag: name50, ...position50 }),
+    tagRequirement: form50("requirementValue", "tag", { tag: name50 }),
+    terminalTarget: form50("target methodArgument", "terminal", { terminal: name50 }),
+    bodyArgument: form50("argument", "body", { body: "body", ...position50 }),
+    query: form50("methodArgument", "body", { body: "body" }),
+    targetsArgument: form50("argument", "targets", { targets: "target[]", at: scalar50 }),
+    requirementsArgument: form50("argument", "requirements", { requirements: "requirement[]", at: scalar50 }),
+    requirement: form50("requirement", "negated value", { negated: scalar50, value: "requirementValue" }),
+    keyArgument: form50("methodArgument", "key", { key: name50 }),
+
+    conditional: form50("expression methodArgument", "if else", { if: "expression", then: "expression", else: "expression", at: scalar50 }),
+    implication: form50("expression methodArgument", "if", { if: "expression", then: "expression", at: scalar50 }),
+    lambda: form50("expression methodArgument selector", "lambda body", { lambda: name50, body: "expression", at: scalar50 }),
+    disjunction: form50("expression methodArgument", "any", { any: "expression[]", at: scalar50 }),
+    conjunction: form50("expression methodArgument", "all", { all: "expression[]", at: scalar50 }),
+    negation: form50("expression methodArgument", "not", { not: "expression", at: scalar50 }),
+    comparison: form50("expression methodArgument", "op", { op: scalar50, left: "expression", right: "expression", at: scalar50 }),
+    union: form50("expression methodArgument", "union", { union: "expression[]", at: scalar50 }),
+    intersection: form50("expression methodArgument", "intersection", { intersection: "expression[]", at: scalar50 }),
+    difference: form50("expression methodArgument", "difference", { difference: "expression[]", at: scalar50 }),
+    concat: form50("expression methodArgument", "concat", { concat: "expression[]", at: scalar50 }),
+    flatten: form50("expression methodArgument", "flatten", { flatten: "expression", at: scalar50 }),
+    property: form50("expression methodArgument", "property receiver", { property: name50, receiver: "expression", at: scalar50 }),
+    method: form50("expression methodArgument", "method receiver", { method: name50, receiver: "expression", args: "methodArgument[]", at: scalar50 }),
+    shortProperty: form50("selector", "property", { property: name50, at: scalar50 }),
+    shortMethod: form50("selector", "method", { method: name50, args: "methodArgument[]", at: scalar50 }),
+    map: form50("expression methodArgument", "map", { map: "expression", by: "selector", at: scalar50 }),
+    capture: form50("expression methodArgument selector", "capture", { capture: name50 }),
+    constantReference: form50("expression methodArgument selector stringTerm requirementValue resolutionPattern", "const", { const: name50, at: scalar50 }),
+    application: form50("expression methodArgument", "apply", { apply: name50, arg: "expression", at: scalar50 }),
+    string: form50("expression methodArgument stringTerm", "string", { string: scalar50 }),
+    integer: form50("expression methodArgument", "integer", { integer: scalar50 }),
+    pattern: form50("expression methodArgument", "pattern", { pattern: "pattern" }),
+    emptyPattern: form50("expression methodArgument", "emptySet", { emptySet: flag50 }),
+    implicitItem: form50("expression methodArgument", "item", { item: flag50 }),
+    bag: form50("expression methodArgument", "bag", { bag: "bagEntry[]" }),
+    list: form50("expression methodArgument", "list", { list: "listItem[]" }),
+
+    exactBareChildren: form50("pattern resolutionPattern", "any children exact", { any: flag50, exact: flag50, children: "childItem[]" }),
+    bareChildren: form50("pattern resolutionPattern", "any children", { any: flag50, children: "childItem[]" }),
+    patternName: form50("pattern patternAtom resolutionPattern", "name", { name: name50, ...exact50, children: "childItem[]" }),
+    patternCallWithChildren: form50("pattern resolutionPattern", "call children", { call: name50, args: "argument[]", ...exact50, children: "childItem[]" }),
+    patternCall: form50("pattern patternAtom resolutionPattern", "call", { call: name50, args: "argument[]", ...exact50 }),
+    patternParameterWithChildren: form50("pattern resolutionPattern", "param children", { param: name50, ...exact50, children: "childItem[]" }),
+    patternParameter: form50("pattern patternAtom resolutionPattern", "param", { param: name50, ...exact50 }),
+    patternTerminal: form50("pattern patternAtom resolutionPattern", "terminal", { terminal: name50, ...exact50 }),
+    patternLiteral: form50("pattern patternAtom resolutionPattern", "literal", { literal: "stringTerm", ...exact50 }),
+    patternRange: form50("pattern patternAtom resolutionPattern", "range", { range: "stringTerm[]", ...exact50 }),
+    patternWildcard: form50("pattern patternAtom resolutionPattern", "wildcard", { wildcard: flag50, ...exact50 }),
+    patternConstant: form50("pattern patternAtom resolutionPattern", "constant", { constant: name50, ...exact50 }),
+    patternTags: form50("pattern patternAtom resolutionPattern", "test", { test: scalar50, expr: "patternAtom", requirements: "requirement[]", ...exact50 }, { tag: "tags" }),
+    patternTest: form50("pattern resolutionPattern", "test", { test: scalar50, expr: "patternAtom", value: "stringTerm", ...exact50 }),
+    patternUnion: form50("pattern resolutionPattern", "union", { union: "pattern[]", ...position50 }),
+    patternIntersection: form50("pattern resolutionPattern", "intersection", { intersection: "pattern[]", ...position50 }),
+    patternDifference: form50("pattern resolutionPattern", "difference", { difference: "pattern[]", ...position50 }),
+    patternPath: form50("pattern resolutionPattern", "path pattern", { path: scalar50, pattern: "pattern" }),
+    child: form50("childItem", "child", { child: "pattern" }),
+    siblings: form50("childItem", "siblings", { siblings: flag50 }),
+    childOptional: form50("childItem", "optional", { optional: "childItem[]" }),
+    childRepeatSeparated: form50("childItem", "repeat separator", { repeat: "childItem[]", separator: "childItem[]" }),
+    childRepeat: form50("childItem", "repeat", { repeat: "childItem[]" }),
+    childChoice: form50("childItem", "choice", { choice: "childItem[][]" }),
+  };
+
+  /** @internal @typedef {{kind: string, when: string[], tag?: string, members: Set<string>, names: string[],
+   *             operands: [string, string][], flags: string[], open?: boolean}} Record50 */
+  /** @type {Map<string, Record50[]>} */
+  const recordSlots50 = new Map();
+  for (const [kind, form] of Object.entries(recordTable50)) {
+    const entries = Object.entries(form.fields);
+    const record = {
+      kind, when: form.when, tag: form.tag, open: form.open,
+      members: new Set(entries.map(([key]) => key)),
+      names: entries.filter(([, field]) => field === name50).map(([key]) => key),
+      flags: entries.filter(([, field]) => field === flag50).map(([key]) => key),
+      operands: /** @type {[string, string][]} */ (entries.filter(([, field]) => typeof field === "string")),
+    };
+    for (const slot of form.slots) {
+      const records = recordSlots50.get(slot) ?? [];
+      if (slot === "patternAtom") {
+        const members = new Set(record.members);
+        members.delete("exact");
+        members.delete("children");
+        records.push({ ...record, members, operands: record.operands.filter(([key]) => key !== "children") });
+      } else records.push(record);
+      recordSlots50.set(slot, records);
+    }
+    // The local semantic walks receive known structural subtrees. A host or a
+    // more specific form wins before a form that shares its leading member.
+    if (!["document", "rules", "directives", "constants"].some(slot => form.slots.includes(slot))) {
+      const records = recordSlots50.get("operand") ?? [];
+      records.push(record);
+      recordSlots50.set("operand", records);
+    }
+  }
+  /** @type {Map<string, Map<string, Record50[]>>} */
+  const recordDispatch50 = new Map();
+  for (const [slot, records] of recordSlots50) {
+    records.sort((a, b) => b.when.length - a.when.length || Number(b.tag !== undefined) - Number(a.tag !== undefined));
+    /** @type {Map<string, Record50[]>} */
+    const groups = new Map();
+    for (const record of records) {
+      const field = record.when[0] ?? "";
+      const group = groups.get(field) ?? [];
+      group.push(record);
+      groups.set(field, group);
+    }
+    recordDispatch50.set(slot, groups);
+  }
+
+  /** @param {any} node @param {string} [slot] */
+  function describeRecord50(node, slot = "operand") {
+    for (const [field, records] of recordDispatch50.get(slot) ?? []) {
+      if (field && !Object.hasOwn(node, field)) continue;
+      for (const record of records) {
+        if ((record.tag === undefined || node[field] === record.tag) &&
+            record.when.every(key => Object.hasOwn(node, key))) return record;
+      }
+    }
   }
 
   /**
-   * A copy of a value test of the format 50 bridge keeps the read that it
-   * names (methods.js, VALUE_TEST_READS). A copy of a binder or a body keeps
-   * its route marks (methods.js, BODY_MARKS50).
-   * @param {any} source
-   * @param {any} target
+   * @internal
+   * @param {any} node
+   * @param {string} [slot]
+   * @returns {any} the name of the form, or undefined for none
    */
-  function copyTestRead(source,target) {
-    const read=VALUE_TEST_READS.get(source);
-    if(read!==undefined) VALUE_TEST_READS.set(target,read);
-    const marks=BODY_MARKS50.get(source);
-    if(marks!==undefined) BODY_MARKS50.set(target,marks);
+  function recordKind50(node, slot) {
+    return node && typeof node === "object" && !Array.isArray(node) ? describeRecord50(node, slot)?.kind : undefined;
   }
 
-  /** @param {any} test @returns {any} */
-  function distributeFamilyTest(test) {
-    for(const key of ['union','intersection','difference']) if(test.expr?.[key]) {
-      const result={ [key]:test.expr[key].map((/** @type {any} */ part)=>distributeFamilyTest({...test,expr:part})) };
-      copyPatternLocation(test,result);
+  /** @internal @param {any} node @param {string} [slot] @returns {[string, any, string?][]} */
+  function operandFields50(node, slot) {
+    if (Array.isArray(node)) {
+      const item = slot?.endsWith("[]") ? slot.slice(0, -2) : slot;
+      return Array.from(node.entries(), ([index, child]) => [String(index), child, item]);
+    }
+    const record = describeRecord50(node, slot);
+    /** @type {[string, any, string?][]} */
+    const children = [];
+    for (const [key, operand] of record?.operands ?? []) {
+      const child = node[key];
+      if (child && typeof child === "object" && Object.hasOwn(node, key)) children.push([key, child, operand]);
+    }
+    return children;
+  }
+
+  /** @internal @param {any} node @param {string} [slot] */
+  function nameFields50(node, slot) {
+    return describeRecord50(node, slot)?.names ?? [];
+  }
+
+  // The constraints of each form beyond its member names ("A grammar DOM"):
+  // the members that it needs, the values of its scalar members, the bounds
+  // of its arrays, and the forms that some operands take.
+  /** @internal @typedef {{required?: string[], values?: Record<string, any[]>, types?: Record<string, string>,
+   *   min?: Record<string, number>, max?: Record<string, number>, kinds?: Record<string, string[]>,
+   *   notKinds?: Record<string, string[]>, check?: (node: any, kindOf: (child: any, slot: string) => string | undefined) => string | undefined}} Constraint50 */
+  const COMPARATORS50 = ["=", "≠", "<", "≤", ">", "≥", "∈", "∉", "⊆", "⊈", "≅", "≇", "+"];
+  // The symbol slots of a body: a base symbol, a symbol, and a symbol or its
+  // capture.
+  const SYMBOL_BASE50 = ["reference", "call", "splice", "literal", "wildcard", "range", "parameter"];
+  const SYMBOL50 = [...SYMBOL_BASE50, "bodyTags", "bodyTest"];
+  // The atoms that a test in a pattern takes.
+  const TEST_ATOM50 = ["patternTerminal", "patternLiteral", "patternRange", "patternWildcard", "patternConstant",
+    "patternName", "patternCall", "patternParameter"];
+  const TARGET50 = ["ruleTarget", "terminalTarget", "call", "parameter"];
+  // The argument grammar of a method, chosen by its name (engine, "Expression
+  // grammar"). Any other method takes ordinary expressions.
+  /** @type {Record<string, string[]>} */
+  const METHOD_ARGUMENTS50 = {
+    parse: ["query"],
+    "followed-by": TARGET50,
+    "preceded-by": TARGET50,
+    "without-elision-except": ["ruleTarget", "call", "parameter"],
+    has: ["keyArgument"],
+    "has-value": ["keyArgument"],
+    ngrams: ["integer"],
+    "at-most": ["integer"],
+  };
+  const AT50 = { required: ["at"] };
+  const ENTRY50 = { required: ["kind", "gates", "at"] };
+  const RULE50 = { required: ["name", "op", "alternatives", "conditions", "at"], values: { op: ["define", "extend", "redefine"] },
+    min: { alternatives: 1 }, kinds: { term: ["bag"] } };
+  /** @param {any} node @param {(child: any, slot: string) => string | undefined} kindOf */
+  function methodArgumentFault50(node, kindOf) {
+    if (!Array.isArray(node.args)) return undefined;
+    for (const arg of node.args) {
+      const kind = kindOf(arg, "methodArgument");
+      const allowed = METHOD_ARGUMENTS50[node.method];
+      if (allowed ? !allowed.includes(/** @type {string} */ (kind)) : !ORDINARY50.has(/** @type {string} */ (kind))) {
+        return `.${node.method} cannot take a ${kind} argument`;
+      }
+    }
+    return undefined;
+  }
+  const METHOD50 = { required: ["args", "at"], check: methodArgumentFault50 };
+  /** @type {Record<string, Constraint50>} */
+  const constraints50 = {
+    document: { required: ["format", "rules", "directives", "constants"], values: { format: [50] } },
+    rule: RULE50,
+    template: { ...RULE50, min: { alternatives: 1, params: 1 } },
+    edit: { ...RULE50, min: { alternatives: 1, args: 1 } },
+    binding: { required: ["name", "op", "instance", "conditions", "at"], max: { conditions: 0 } },
+    constant: { required: ["name", "op", "value", "at"], values: { op: ["define", "redefine"] } },
+    alternative: { required: ["gates", "expr"], kinds: { term: ["bag"] } },
+    insert: { required: ["gates", "insert", "term", "at"], kinds: { term: ["bag"] } },
+    braced: { required: ["gates", "capture", "term", "at"], kinds: { term: ["bag"] } },
+    forward: { required: ["gates", "capture", "at"] },
+    gate: { required: ["feature", "kind", "negated"], types: { negated: "boolean" } },
+    bare: ENTRY50, copy: ENTRY50, delete: ENTRY50, splat: ENTRY50, item: ENTRY50,
+    write: { ...ENTRY50, min: { keys: 1 } },
+    // Body records.
+    sequence: { min: { seq: 2 } }, choice: { min: { choice: 2 } }, ranked: { min: { ranked: 2 } },
+    subset: { min: { and: 2 } },
+    range: { min: { range: 2 }, max: { range: 2 } },
+    chain: { values: { chain: ["left", "right"] } },
+    // A label binds one symbol or one compound operand (docs/output.md, "A grammar DOM").
+    captureSymbol: { kinds: { expr: [...SYMBOL50, "sequence", "choice", "ranked", "subset", "optional", "elidable", "repeat"] } },
+    primary: { kinds: { primary: [...SYMBOL50, "captureSymbol"] } },
+    bodyTags: { required: ["at"], kinds: { expr: SYMBOL_BASE50 } },
+    bodyTest: { required: ["at"], values: { test: ["=", "≠"] }, kinds: { expr: [...SYMBOL_BASE50, "bodyTags"] } },
+    call: { required: ["at"], min: { args: 1 } },
+    parameter: AT50,
+    // Template arguments each end with a position.
+    literalArgument: AT50, wildcardArgument: AT50, spliceArgument: AT50, expressionArgument: AT50,
+    ruleArgument: AT50, tagArgument: AT50, bodyArgument: AT50, requirementsArgument: AT50,
+    rangeArgument: { required: ["at"], min: { range: 2 }, max: { range: 2 } },
+    targetsArgument: { required: ["at"], min: { targets: 2 } },
+    requirement: { required: ["negated", "value"], types: { negated: "boolean" } },
+    // Expression records.
+    string: { types: { string: "string" } },
+    integer: { types: { integer: "string" } },
+    conditional: AT50, implication: AT50, lambda: AT50, negation: AT50, flatten: AT50, property: AT50,
+    map: AT50, constantReference: AT50, application: AT50,
+    disjunction: { required: ["at"], min: { any: 2 } }, conjunction: { required: ["at"], min: { all: 2 } },
+    // The reader flattens unions and concatenations, and keeps the binary
+    // nesting of an intersection.
+    union: { required: ["at"], min: { union: 2 }, notKinds: { union: ["union"] } },
+    concat: { required: ["at"], min: { concat: 2 }, notKinds: { concat: ["concat"] } },
+    intersection: { required: ["at"], min: { intersection: 2 }, max: { intersection: 2 } },
+    difference: { required: ["at"], min: { difference: 2 }, max: { difference: 2 } },
+    // The validator checks the left side of a structural comparison.
+    comparison: { required: ["at"], values: { op: COMPARATORS50 } },
+    method: METHOD50, shortMethod: METHOD50,
+    // Pattern records.
+    patternName: AT50, patternCall: AT50, patternCallWithChildren: AT50, patternParameter: AT50,
+    patternParameterWithChildren: AT50, patternTerminal: AT50, patternRange: AT50, patternWildcard: AT50, patternConstant: AT50,
+    patternLiteral: { required: ["at"], kinds: { literal: ["string"] } },
+    patternTags: { required: ["at"], kinds: { expr: TEST_ATOM50 } },
+    patternTest: { required: ["at"], values: { test: ["=", "≠"] }, kinds: { expr: [...TEST_ATOM50, "patternTags"] } },
+    patternPath: { values: { path: ["descendant", "first", "last"] } },
+    // The reader flattens unions and intersections of patterns.
+    patternUnion: { required: ["at"], min: { union: 2 }, notKinds: { union: ["patternUnion"] } },
+    patternIntersection: { required: ["at"], min: { intersection: 2 }, notKinds: { intersection: ["patternIntersection"] } },
+    patternDifference: { required: ["at"], min: { difference: 2 }, max: { difference: 2 } },
+    childChoice: {
+      min: { choice: 2 },
+      check: node => Array.isArray(node.choice) && node.choice.some((/** @type {any} */ arm) => Array.isArray(arm) && !arm.length)
+        ? "each alternative of a child choice needs at least 1 item" : undefined,
+    },
+    childRepeat: { min: { repeat: 1 } }, childOptional: { min: { optional: 1 } },
+    childRepeatSeparated: { min: { repeat: 1, separator: 1 } },
+  };
+  // The forms of an ordinary expression, which a method that takes no special
+  // argument accepts.
+  const ORDINARY50 = new Set(Object.entries(recordTable50).filter(([, form]) => form.slots.includes("expression")).map(([kind]) => kind));
+
+  /** @param {string} word the word with its article */
+  const an50 = word => (/^(?:[aeio]|u(?!ni))/.test(word) ? "an " : "a ") + word;
+
+  /**
+   * The fault of a record against the constraints of its form, or undefined.
+   * @param {any} node
+   * @param {Record50} record
+   */
+  function constraintFault50(node, record) {
+    const constraint = constraints50[record.kind];
+    // A position is a line and a column, each a positive integer.
+    if (Object.hasOwn(node, "at") && !(Array.isArray(node.at) && node.at.length === 2 && node.at.every((/** @type {any} */ part) => Number.isInteger(part) && part > 0))) {
+      return `${an50(record.kind)} record has an invalid position`;
+    }
+    if (!constraint) return undefined;
+    for (const key of constraint.required ?? []) if (!Object.hasOwn(node, key)) return `${an50(record.kind)} record needs "${key}"`;
+    for (const [key, values] of Object.entries(constraint.values ?? {})) {
+      if (Object.hasOwn(node, key) && !values.includes(node[key])) return `"${key}" of ${an50(record.kind)} record cannot be ${JSON.stringify(node[key])}`;
+    }
+    for (const [key, type] of Object.entries(constraint.types ?? {})) {
+      if (Object.hasOwn(node, key) && typeof node[key] !== type) return `"${key}" of ${an50(record.kind)} record needs ${an50(type)}`;
+    }
+    for (const [key, least] of Object.entries(constraint.min ?? {})) {
+      if (Array.isArray(node[key]) && node[key].length < least) return `"${key}" of ${an50(record.kind)} record needs at least ${least} ${least === 1 ? "item" : "items"}`;
+    }
+    for (const [key, most] of Object.entries(constraint.max ?? {})) {
+      if (Array.isArray(node[key]) && node[key].length > most) return `"${key}" of ${an50(record.kind)} record takes at most ${most} ${most === 1 ? "item" : "items"}`;
+    }
+    const kindOf = (/** @type {any} */ child, /** @type {string} */ slot) =>
+      child && typeof child === "object" && !Array.isArray(child) ? describeRecord50(child, slot)?.kind : undefined;
+    // The kinds of an operand, or of each item of an array operand.
+    const operandKinds = (/** @type {string} */ key) => {
+      const slot = record.operands.find(([name]) => name === key)?.[1] ?? "operand";
+      return Array.isArray(node[key]) ? node[key].map((/** @type {any} */ child) => kindOf(child, slot.replace(/\[\]$/, ""))) : [kindOf(node[key], slot)];
+    };
+    for (const [key, kinds] of Object.entries(constraint.kinds ?? {})) {
+      if (!Object.hasOwn(node, key)) continue;
+      const kind = operandKinds(key).find(kind => !kinds.includes(/** @type {string} */ (kind)));
+      if (kind !== undefined || operandKinds(key).includes(undefined)) {
+        return `"${key}" of ${an50(record.kind)} record cannot be ${kind === undefined ? "this form" : an50(kind) + " record"}`;
+      }
+    }
+    for (const [key, kinds] of Object.entries(constraint.notKinds ?? {})) {
+      if (!Object.hasOwn(node, key)) continue;
+      const kind = operandKinds(key).find(kind => kinds.includes(/** @type {string} */ (kind)));
+      if (kind !== undefined) return `"${key}" of ${an50(record.kind)} record cannot be ${an50(kind)} record`;
+    }
+    return constraint.check?.(node, kindOf);
+  }
+
+  /** @internal @param {any} node @param {string} slot */
+  function memberFault50(node, slot) {
+    if (slot.endsWith("[]")) return Array.isArray(node) ? undefined : `a ${slot.slice(0, -2)} list needs an array`;
+    if (!node || typeof node !== "object" || Array.isArray(node)) return `a ${slot} needs a record`;
+    const record = describeRecord50(node, slot);
+    if (!record) return `invalid ${slot} record`;
+    if (!record.open) {
+      let extra;
+      for (const key of Object.keys(node)) {
+        if (!record.members.has(key) && (extra === undefined || key < extra)) extra = key;
+      }
+      if (extra === "children" && (slot === "pattern" || slot === "patternAtom" || slot === "resolutionPattern")) {
+        return "only an untested rule atom, call or parameter can have a child list";
+      }
+      if (extra !== undefined) return `unknown member "${extra}" on a ${record.kind} record`;
+    }
+    for (const key of record.flags) {
+      if (Object.hasOwn(node, key) && node[key] !== true) return `"${key}" must be true on a ${record.kind} record`;
+    }
+    for (const [key, operand] of record.operands) {
+      if (!Object.hasOwn(node, key)) continue;
+      const child = node[key];
+      if (!child || typeof child !== "object" || Array.isArray(child) !== operand.endsWith("[]")) {
+        return `invalid operand "${key}" on a ${record.kind} record`;
+      }
+    }
+    return constraintFault50(node, record);
+  }
+
+  /** @internal */
+  const recordKinds50 = Object.keys(recordTable50);
+
+  /**
+   * A single literal has one argument record, with or without the marker.
+   * Apply this after checking the written record.
+   * @param {any} arg
+   */
+  function normalizeStringArgument(arg) {
+    const term = arg.expression;
+    if (typeof term?.string !== "string") return arg;
+    return { literal: term, at: term.at ?? arg.at };
+  }
+
+  /**
+   * Normalize actuals in a validated document from a cache or a supply.
+   * The same argument records occur in bodies, patterns and exact edits.
+   * @param {any} dom
+   */
+  function normalizeStoredArguments50(dom) {
+    const copies = new WeakMap();
+    /** @param {any} record @returns {any} */
+    const visit = record => {
+      if (!record || typeof record !== "object") return record;
+      if (copies.has(record)) return copies.get(record);
+      let result = record;
+      for (const [key, value] of Object.entries(record)) {
+        let child = value;
+        if (key === "args" && Array.isArray(value) && (record.call || record.name && record.op)) {
+          const normalized = value.map(normalizeStringArgument);
+          if (normalized.some((arg, index) => arg !== value[index])) child = normalized;
+        }
+        child = visit(child);
+        if (child === value) continue;
+        if (result === record) result = Array.isArray(record) ? record.slice() : { ...record };
+        result[key] = child;
+      }
+      copies.set(record, result);
       return result;
-    }
-    return test;
+    };
+    return visit(dom);
   }
 
-  /** @param {any} value @returns {any} */
-  function templateIdentity(value) {
-    if(Array.isArray(value)) return value.map(templateIdentity);
-    if(!value || typeof value!=="object") return value;
-    const marked = MARKED_ARGUMENTS50.get(value);
-    if (marked) return { expression: templateIdentity(marked.expression) };
-    return Object.fromEntries(Object.keys(value).filter((/** @type {any} */ k)=>k!=="at").sort().map((/** @type {any} */ k)=>[k,templateIdentity(value[k])]));
+  // ---- format50/print.js
+  // The canonical spelling of a template call of format 50 (engine §2.3,
+  // "Identity and names"). A marked expression argument prints `= ` and its
+  // normalized expression, with the parentheses that recover its tree
+  // (docs/engine.md, "Expression grammar"). Other arguments keep the spellings of format 49.
+
+
+
+
+
+
+  // Binding strength, strongest first (docs/engine.md, "Expression grammar").
+  const LEVEL = { atom: 0, post: 1, sum: 2, inter: 3, union: 4, comparison: 5, neg: 6, conj: 7, disj: 8, implication: 9 };
+
+  /** @param {any} node */
+  function levelOf(node) {
+    if (node.concat || node.op === "+") return LEVEL.sum;
+    if (node.intersection) return LEVEL.inter;
+    if (node.union || node.difference) return LEVEL.union;
+    if (node.op !== undefined) return LEVEL.comparison;
+    if (node.not !== undefined) return LEVEL.neg;
+    if (node.all) return LEVEL.conj;
+    if (node.any) return LEVEL.disj;
+    if (node.if !== undefined && node.else === undefined) return LEVEL.implication;
+    if (node.lambda !== undefined && node.lambda !== "") return LEVEL.implication;
+    if (node.property !== undefined || node.method !== undefined || node.map !== undefined || node.flatten !== undefined) return LEVEL.post;
+    return LEVEL.atom;
   }
 
-  /** @param {any} root @returns {any[]} */
-  function templateNodes(root) {
-    const found=[],pending=[root];
-    while(pending.length) {
-      const n=pending.pop();
-      if(!n || typeof n!=="object") continue;
-      if(!Array.isArray(n)) found.push(n);
-      const children=(Array.isArray(n) ? n : sourceKeys(n).filter(k=>k!=="at").map(k=>n[k])).filter(v=>v && typeof v==="object");
-      for(let i=children.length-1;i>=0;i--) pending.push(children[i]);
+  /**
+   * The canonical spelling of an expression.
+   * @param {any} node
+   * @param {any} unicode
+   * @returns {any}
+   */
+  function printExpression(node, unicode) {
+    /** @param {any} item */
+    const print = item => printExpression(item, unicode);
+    // An operand that binds more weakly than its place takes parentheses.
+    /**
+     * @param {any} item
+     * @param {any} limit
+     */
+    const operand = (item, limit) => levelOf(item) > limit ? `(${print(item)})` : print(item);
+    if (node.string !== undefined) return stringName(node.string, unicode);
+    if (node.integer !== undefined) return node.integer;
+    if (node.capture !== undefined) return `$${node.capture}`;
+    if (node.const !== undefined) return `$${node.const}`;
+    if (node.apply !== undefined) return `$${node.apply}(${print(node.arg)})`;
+    if (node.param !== undefined) return `@${node.param}`;
+    if (node.item) return "'";
+    if (node.pattern !== undefined) return canonicalArgument({ pattern: node.pattern }, unicode);
+    if (node.emptySet) return "∅";
+    if (node.bag) return `{${node.bag.map((/** @type {any} */ entry) => printEntry(entry, unicode)).join(", ")}}`;
+    if (node.list) return `[${node.list.map((/** @type {any} */ item) => prefix(item, unicode) + (item.kind === "splat" ? "*" : "") + print(item.value)).join(", ")}]`;
+    if (node.if !== undefined && node.else !== undefined) return `(${print(node.if)} ? ${print(node.then)} | ${print(node.else)})`;
+    if (node.if !== undefined) return `${operand(node.if, LEVEL.implication - 1)} ⟹ ${operand(node.then, LEVEL.implication)}`;
+    if (node.lambda !== undefined) return node.lambda === "" ? print(node.body) : `$${node.lambda} ↦ ${print(node.body)}`;
+    if (node.any) return node.any.map((/** @type {any} */ item) => operand(item, LEVEL.disj - 1)).join(" ∨ ");
+    if (node.all) return node.all.map((/** @type {any} */ item) => operand(item, LEVEL.conj - 1)).join(" ∧ ");
+    if (node.not !== undefined) return `¬${operand(node.not, LEVEL.neg)}`;
+    if (node.op === "+") return `${operand(node.left, LEVEL.sum)} + ${operand(node.right, LEVEL.sum - 1)}`;
+    if (node.op !== undefined) return `${operand(node.left, LEVEL.comparison - 1)} ${node.op} ${operand(node.right, LEVEL.comparison - 1)}`;
+    if (node.concat) return node.concat.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.sum - 1 : LEVEL.sum)).join(" ++ ");
+    if (node.intersection) return node.intersection.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.inter - 1 : LEVEL.inter)).join(" ∩ ");
+    // A union is flat. A difference after its first operand takes parentheses.
+    if (node.union) return node.union.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.union - 1 : LEVEL.union)).join(" ∪ ");
+    if (node.difference) return `${operand(node.difference[0], LEVEL.union)} ∖ ${operand(node.difference[1], LEVEL.union - 1)}`;
+    const receiver = node.receiver ? operand(node.receiver, LEVEL.post) : "";
+    if (node.property !== undefined) return `${receiver}'${node.property}`;
+    if (node.flatten !== undefined) return `${operand(node.flatten, LEVEL.post)}↓`;
+    if (node.map !== undefined) {
+      const by = node.by;
+      const selector = by.property !== undefined && !by.receiver ? `'${by.property}`
+        : by.method !== undefined && !by.receiver ? `.${method(by, unicode)}` : `(${print(by)})`;
+      return `${operand(node.map, LEVEL.post)}!${selector}`;
     }
-    return found;
+    if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
+    if (node.body || node.rule || node.call || node.tag || node.targets || node.requirements) return canonicalArgument(node, unicode);
+    return JSON.stringify(node);
+  }
+
+  /**
+   * @param {any} node
+   * @param {any} unicode
+   */
+  function method(node, unicode) {
+    const takes = (methods50.get(node.method)?.max ?? 0) > 0;
+    if (!takes) return node.method;
+    const args = node.args.map((/** @type {any} */ arg) => {
+      if (arg.key !== undefined) return arg.key;
+      if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
+      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
+      return printExpression(arg, unicode);
+    });
+    const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
+    return `${node.method}(${args.join(separator)})`;
+  }
+
+  /**
+   * @param {any} item
+   * @param {any} unicode
+   */
+  function prefix(item, unicode) {
+    const gates = (item.gates ?? []).map((/** @type {any} */ gate) => `${gate.negated ? "¬" : ""}${gate.feature}? `).join("");
+    return gates + (item.guard ? `${printExpression(item.guard, unicode)}? ` : "");
+  }
+
+  /**
+   * @param {any} entry
+   * @param {any} unicode
+   */
+  function printEntry(entry, unicode) {
+    const head = prefix(entry, unicode);
+    switch (entry.kind) {
+      case "bare": return head + entry.key;
+      case "write": return head + entry.keys.map((/** @type {any} */ key) => `${key}: `).join("") + printExpression(entry.value, unicode);
+      case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
+      case "splat": return head + `*${printExpression(entry.value, unicode)}`;
+      case "delete": return head + `¬${entry.key}`;
+      default: return head + JSON.stringify(entry);
+    }
+  }
+
+  /**
+   * The canonical spelling of a template call of format 50.
+   * @param {any} call a call record of a DOM 50
+   * @param {any} unicode
+   */
+  function printCall(call, unicode) {
+    const args = call.args.map(normalizeStringArgument).map((/** @type {any} */ arg) => canonicalArgument(arg, unicode));
+    return `${call.call}(${args.join(", ")})`;
   }
 
   /** @param {any} value @param {any} unicode @returns {string} */
@@ -12900,8 +13496,7 @@
   /** @param {any} n @param {any} unicode @returns {string} */
   function canonicalArgument(n,unicode) {
     const print=(/** @type {any} */ x)=>canonicalArgument(x,unicode);
-    const marked = MARKED_ARGUMENTS50.get(n);
-    if (marked) return marked.print(unicode);
+    if (n.expression) return `= ${printExpression(n.expression, unicode)}`;
     if(n.set instanceof Set) return [...n.set].sort().join(' ') || '∅';
     if(n.call) return `${n.call}(${n.args.map(print).join(", ")})`;
     if(n.param) return '@'+n.param;
@@ -12988,6 +13583,100 @@
     return canonicalArgument(n,unicode);
   }
 
+  // ---- templates.js
+  // Load-time template expansion (engine §2.3). Source DOMs stay unresolved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /** @param {any} node @returns {string[]} */
+  function orderedKeys(node) {
+    const order = ['if', 'then', 'op', 'left', 'right', 'not', 'any', 'all', 'body', 'targets', 'requirements', 'negated', 'value', 'pattern', 'child', 'children', 'expr', 'repeat', 'separator', 'optional', 'seq', 'choice', 'ranked', 'and', 'union', 'intersection', 'difference', 'concat', 'items', 'tags', 'image', 'before', 'after'];
+    return [...order.filter(key=>Object.hasOwn(node,key)), ...Object.keys(node).filter(key=>key!=='at' && !order.includes(key)).sort()];
+  }
+
+
+  /** @param {any} value @param {Set<string>} [patterns] @returns {any} */
+  function normalizeTemplateArgument(value, patterns = new Set()) {
+    return normalizeArgument(value,(source,target)=>{
+      const at = WRITTEN_AT50.get(source);
+      if (at) WRITTEN_AT50.set(target, at);
+      copyRankedLocation(source,target);
+      copyRecipeLocation(source,target);
+      copyBoundaryLocation(source,target);
+      copyPatternLocation(source,target);
+      copyTestRead(source,target);
+      const site = ARGUMENT_SOURCE50.get(source);
+      if (site) ARGUMENT_SOURCE50.set(target, site);
+    },patterns);
+  }
+
+  /**
+   * A copy of a value test of the format 50 bridge keeps the read that it
+   * names (methods.js, VALUE_TEST_READS). A copy of a binder or a body keeps
+   * its route marks (methods.js, BODY_MARKS50).
+   * @param {any} source
+   * @param {any} target
+   */
+  function copyTestRead(source,target) {
+    const read=VALUE_TEST_READS.get(source);
+    if(read!==undefined) VALUE_TEST_READS.set(target,read);
+    const marks=BODY_MARKS50.get(source);
+    if(marks!==undefined) BODY_MARKS50.set(target,marks);
+  }
+
+  /** @param {any} test @returns {any} */
+  function distributeFamilyTest(test) {
+    for(const key of ['union','intersection','difference']) if(test.expr?.[key]) {
+      const result={ [key]:test.expr[key].map((/** @type {any} */ part)=>distributeFamilyTest({...test,expr:part})) };
+      copyPatternLocation(test,result);
+      return result;
+    }
+    return test;
+  }
+
+  /** @param {any} value @returns {any} */
+  function templateIdentity(value) {
+    if(Array.isArray(value)) return value.map(templateIdentity);
+    if(!value || typeof value!=="object") return value;
+    return Object.fromEntries(Object.keys(value).filter((/** @type {any} */ k)=>k!=="at").sort().map((/** @type {any} */ k)=>[k,templateIdentity(value[k])]));
+  }
+
+  /** @param {any} root @returns {any[]} */
+  function templateNodes(root) {
+    const found=[],pending=[root];
+    while(pending.length) {
+      const n=pending.pop();
+      if(!n || typeof n!=="object") continue;
+      if(!Array.isArray(n)) found.push(n);
+      const children=(Array.isArray(n) ? n : sourceKeys(n).filter(k=>k!=="at").map(k=>n[k])).filter(v=>v && typeof v==="object");
+      for(let i=children.length-1;i>=0;i--) pending.push(children[i]);
+    }
+    return found;
+  }
+
+  /**
+   * The nominal category a reached selector requires from its argument.
+   * @param {any} arg @param {string} param @param {string} method
+   * @param {{has:(name:string)=>boolean}} families @param {any} unicode
+   */
+  function templateTargetProblem50(arg, param, method, families, unicode) {
+    if (arg.rule && families.has(arg.rule)) return "a bare template reference must name one instance";
+    if (arg.rule || arg.call || method !== "without-elision-except" && (arg.tag || arg.terminal)) return null;
+    return `argument ${canonicalArgument(arg, unicode)} is invalid at @${param} in target position`;
+  }
+
   /**
    * Whether a clause as written mentions a parameter (engine §3.6).
    * @param {any} node
@@ -13033,8 +13722,6 @@
     // the failure of a pending reference where the dot of its production
     // reaches it (docs/engine.md, "Load and specialization").
     const demand50=bridgeBuild();
-    /** @type {WeakMap<GencmuError, number>} formal whose actual cannot be captured as one symbol */
-    const captureActual = new WeakMap();
     /** @param {any} instance @param {any} doc @param {any} callAt @param {any} at */
     const badCapture = (instance, doc, callAt, at) => new GencmuError("grammar",
       `rule ${instance}: a malformed capture, in ${instance} called at ${doc}:${callAt[0]}:${callAt[1]}`,
@@ -13049,6 +13736,8 @@
     const siteKey=(path,node)=>`${path}:${node.at?.[0]}:${node.at?.[1]}:${node.call}`;
     /** @type {Map<string, GencmuError>} the failure of each pending reference, by its name */
     const pending=new Map();
+    /** @type {Map<string, any>} Expressions that a reached operand can demand. */
+    const argumentValues = new Map();
     /** @type {(error:GencmuError)=>string} */
     const pendingName=(error)=>{
       // The form of an instance name, which no written name takes.
@@ -13104,7 +13793,8 @@
             if (part.param && params.includes(part.param)) {
               const from = rule.name + ':' + params.indexOf(part.param);
               const to = n.call + ':' + i;
-              const wraps = (normalized ??= normalize(arg)).param !== part.param;
+              normalized ??= normalize(arg);
+              const wraps = normalized.param !== part.param && normalized.expression?.param !== part.param;
               edges.get(from)?.push({to, growing:wraps, event, node:n, argument:arg});
               if (demand50) {
                 const key = siteKey(event.path, n);
@@ -13245,53 +13935,93 @@
         discover(body,event);
       }
     }
+    /** @param {any} arg @param {any} event @param {any} use @param {string} message @param {number[]} [site] */
+    function argumentFailure(arg, event, use, message, site = use.at ?? event.rule.at) {
+      const index = event.rule.params.indexOf(use.param);
+      const at = WRITTEN_AT50.get(arg) ?? event.actuals?.[index]?.at ?? event.origin.at;
+      const error = templateArgumentError50(message, { document: event.origin.document, at },
+        { document: event.path, at: site }, event.origin, event.instance);
+      RANGE_ORIGINS50.set(error, { instance: event.instance, index, at: site,
+        argumentUse: { document: event.path, at: site, reason: message } });
+      return error;
+    }
+
+    /** @param {any} arg @param {any} requirement @param {any} event @param {string} position */
+    function bindRequirement(arg, requirement, event, position) {
+      const use = requirement.value;
+      const negated = requirement.negated;
+      if (arg.requirements && !negated) return arg.requirements;
+      if (arg.tag || arg.const) return [{ negated, value: arg }];
+      const expression = arg.expression;
+      if (expression?.const) return [{ negated, value: expression }];
+      if (expression?.emptySet) return [];
+      if (expression?.bag?.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
+        return expression.bag.map((/** @type {any} */ entry) => ({ negated, value: { tag: entry.key } }));
+      }
+      if (expression && position === "expr") {
+        const name = String(argumentValues.size);
+        argumentValues.set(name, { expression, document: event.path, at: use.at ?? event.rule.at,
+          reader: { kind: "keys", message: "a tag set is needed here", at: use.at },
+          error: (/** @type {string} */ reason) => argumentFailure(arg, event, use, reason) });
+        return [{ negated, value: { tag: ARGUMENT_KEYS50 + name } }];
+      }
+      const message = arg.requirements ? "a requirement list cannot replace a negated requirement" : "a tag set is needed here";
+      const name = pendingName(argumentFailure(arg, event, use, message));
+      return [{ negated: false, value: { tag: refuseFact(name) } }];
+    }
     /** @type {(arg:any,position:string,event:any,use:any)=>any} */
     const convert=(arg,position,event,use)=>{
       arg=normalize(arg);
       if(position==='arg') return arg;
       /** @param {string} message @param {number[]} [site] */
-      const argumentError = (message, site = use.at ?? event.rule.at) => {
-        const index = event.rule.params.indexOf(use.param);
-        const at = WRITTEN_AT50.get(arg) ?? event.actuals?.[index]?.at ?? event.origin.at;
-        return templateArgumentError50(message, { document: event.origin.document, at },
-          { document: event.path, at: site }, event.origin, event.instance);
-      };
-      const literal = typeof arg.string === 'string' && !MARKED_ARGUMENTS50.has(arg);
+      const argumentError = (message, site = use.at ?? event.rule.at) => argumentFailure(arg, event, use, message, site);
+      if (demand50 && arg.expression) {
+        if (position === "term") {
+          const name = String(argumentValues.size);
+          argumentValues.set(name, { expression: arg.expression, document: event.path, at: use.at ?? event.rule.at,
+            error: argumentError, reader: PARAMETER_READERS50.get(use) });
+          return { method: NATIVE_ARGUMENT, receiver: { emptySet: true }, args: [{ string: name }] };
+        }
+        if (position === "expr") {
+          const message = `argument ${canonicalArgument(arg, unicode)} is invalid at @${use.param} in body position`;
+          return { ref: pendingName(argumentError(message)) };
+        }
+      }
       if(position==='expr') {
         if(arg.body) return arg.body;
         if(arg.targets) return {choice:arg.targets.map((/** @type {any} */ x)=>convert(x,'expr',event,use))};
         if(arg.rule || arg.tag || arg.terminal) return {ref:arg.rule??arg.tag??arg.terminal};
-        if('string' in arg && !MARKED_ARGUMENTS50.has(arg) || arg.const) return {literal:arg};
+        if('string' in arg || arg.const) return {literal:arg};
         if(arg.call || arg.splice || arg.test || arg.range || arg.wildcard) return arg;
       } else if(position==='pattern') {
         if(arg.rule) return {name:arg.rule,at:use.at};
         if(arg.tag || arg.terminal) return {terminal:arg.tag??arg.terminal,at:use.at};
         if(arg.pattern) return arg.pattern;
-        if('string' in arg && !MARKED_ARGUMENTS50.has(arg)) return {literal:arg,at:use.at};
+        if('string' in arg) return {literal:arg,at:use.at};
         if(arg.const) return {constant:arg.const,at:use.at};
         if(arg.test) return {...arg,expr:convert(argumentOfExpression(arg.expr),'pattern',event,use)};
         if(arg.range || arg.wildcard || arg.call) return {...arg,at:use.at};
       } else if(position==='target') {
+        if (demand50) {
+          const message = templateTargetProblem50(arg, use.param, use.method, templates, unicode);
+          if (message) throw argumentError(message);
+        }
         if(arg.tag) return {terminal:arg.tag};
         if(arg.rule || arg.terminal || arg.call) return arg;
-        if(demand50 && literal) {
-          throw argumentError(`argument ${canonicalArgument(arg,unicode)} is invalid at @${use.param} in target position`);
-        }
       } else if(position==='term') {
         const reader = PARAMETER_READERS50.get(use);
         const nonExpression = isBodyArgument(arg, demand50);
         const wrongType = nonExpression || typeof arg.string === 'string' || arg.integer !== undefined;
-        const checkList = reader?.kind === "list" && (wrongType || MARKED_ARGUMENTS50.get(arg)?.expression.bag);
+        const checkList = reader?.kind === "list" && (wrongType);
         const checkSet = reader && reader.kind !== "list";
         if (demand50 && (nonExpression || checkSet || checkList)) {
           const reason = nonExpression && reader?.kind === "truth" || !reader ? expressionArgumentMessage(use.param, event.rule.name) : reader.message;
           const name = `\u0000pending!argument${pending.size}`;
           pending.set(name, argumentError(reason, reader?.at));
-          if (!reader || reader.kind === "list" || reader.kind === "truth" && wrongType) {
+          if (!reader || reader.kind === "list" || wrongType) {
             return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
           }
           const fault = { tag: keyedRefuseFact(name, { all: true, keys: new Set() }) };
-          if (wrongType) return fault;
           const mode = reader.kind === "truth" ? "truth" : "require";
           return { method: NATIVE_KEYS, receiver: arg, args: [{ string: mode }, fault, ...(reader.fallback ? [reader.fallback] : [])] };
         }
@@ -13303,6 +14033,17 @@
     const substitute=(root,env,event,position='term')=>{
       if(!root || typeof root!=='object' || isDomConstant(root)) return root;
       if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position));
+      const truth = PARAMETER_TRUTHS50.get(root);
+      if (truth) {
+        const name = String(argumentValues.size);
+        const expression = bindArgumentExpression(truth.expression, env, event, true);
+        argumentValues.set(name, { ...truth, expression, reader: { kind: "truth" } });
+        return { ...root, args: [{ string: name }] };
+      }
+      if (root.expression && position === "arg") {
+        const expression = bindArgumentExpression(root.expression, env, event);
+        return withArgumentSite(root, normalize({ expression }));
+      }
       if(root.param) {
         const converted=convert(env.get(root.param),position,event,root);
         if(position!=='pattern' || !root.exact && !('children' in root)) return converted;
@@ -13328,8 +14069,6 @@
             const arg=substitute(x,env,event,'arg');
             if (!demand50 || !x.param) return arg;
             const copy={...arg};
-            const marked = MARKED_ARGUMENTS50.get(arg);
-            if (marked) MARKED_ARGUMENTS50.set(copy, marked);
             const at = WRITTEN_AT50.get(arg);
             if (at) WRITTEN_AT50.set(copy, at);
             RANGE_ORIGINS50.set(copy, {instance:event.instance,index:event.rule.params.indexOf(x.param),at:x.at});
@@ -13339,15 +14078,27 @@
         }
         if(key==='args' && root.method) {
           result.args=[];
-          for(const arg of value) {
-            const replacement=arg.param?env.get(arg.param):null;
-            const query=['followed-by','preceded-by'].includes(root.method);
-            const target=query || ['tags','without-elision-except'].includes(root.method);
-            if(query && replacement?.targets) {
-              for(const target of replacement.targets) result.args.push(convert(target,'target',event,arg));
+          const neighbor = root.method === "followed-by" || root.method === "preceded-by";
+          const target = neighbor || root.method === "tags" || root.method === "without-elision-except";
+          if (root.method === "parse") {
+            result.args = [{ body: substitute(value[0].body, env, event, "expr") }];
+            continue;
+          }
+          for (const arg of value) {
+            if (demand50 && target && arg.param && env.has(arg.param)) {
+              const actual = env.get(arg.param);
+              const use = { ...arg, method: root.method, at: root.at ?? arg.at };
+              try {
+                const choices = neighbor && actual.targets ? actual.targets : [actual];
+                for (const choice of choices) result.args.push(convert(choice, "target", event, use));
+              } catch (error) {
+                if (!(error instanceof GencmuError)) throw error;
+                const receiver = substitute(root.receiver, env, event, "term");
+                return { method: NATIVE_FAILS, receiver, args: [{ string: pendingName(error) }] };
+              }
+            } else {
+              result.args.push(substitute(arg, env, event, target ? "target" : "term"));
             }
-            else if(root.method==='parse') result.args.push({body:substitute(arg.body,env,event,'expr')});
-            else result.args.push(substitute(arg,env,event,target?'target':'term'));
           }
           continue;
         }
@@ -13355,7 +14106,9 @@
           result.requirements=[];
           for(const requirement of value) {
             const replacement=requirement.value.param?env.get(requirement.value.param):null;
-            if(replacement && Object.keys(replacement).length===1 && 'requirements' in replacement) {
+            if (demand50 && replacement) {
+              result.requirements.push(...bindRequirement(replacement, requirement, event, position));
+            } else if(replacement && Object.keys(replacement).length===1 && 'requirements' in replacement) {
               if(requirement.negated) fail(event,requirement.value,'a requirement list cannot replace a negated requirement');
               for(const entry of replacement.requirements) result.requirements.push(entry);
             } else result.requirements.push({...requirement,value:substitute(requirement.value,env,event,'term')});
@@ -13389,7 +14142,8 @@
           const index = event.rule.params.indexOf(value.param);
           const at = event.actuals?.[index]?.at ?? event.origin.at;
           const error = badCapture(event.instance, event.origin.document, event.origin.at, at);
-          captureActual.set(error, index);
+          RANGE_ORIGINS50.set(error, { instance: event.instance, index, at: value.at,
+            argumentUse: { document: event.path, at: value.at ?? event.rule.at, reason: `rule ${event.instance}: a malformed capture` } });
           throw error;
         }
         if(key==='default') {
@@ -13413,6 +14167,42 @@
       copyTestRead(root,result);
       return result;
     };
+    /** @param {any} source @param {any} result */
+    function withArgumentSite(source, result) {
+      const at = WRITTEN_AT50.get(source);
+      if (at) WRITTEN_AT50.set(result, at);
+      return result;
+    }
+    /**
+     * Operands inside a marked expression are expression operands. A plain
+     * forwarding argument follows the original category at its binding.
+     * @param {any} node @param {Map<string,any>} env @param {any} event
+     * @param {boolean} [reading]
+     * @returns {any}
+     */
+    function bindArgumentExpression(node, env, event, reading = false) {
+      if (Array.isArray(node)) return node.map(item => bindArgumentExpression(item, env, event, reading));
+      if (!node || typeof node !== "object") return node;
+      if (node.param && env.has(node.param)) {
+        const arg = env.get(node.param);
+        if (!reading) return arg.expression ?? arg;
+        const operand = { ...(arg.expression ?? arg) };
+        const source = arg.expression && ARGUMENT_SOURCE50.get(arg.expression);
+        if (source) ARGUMENT_SOURCE50.set(operand, source);
+        const index = event.rule.params.indexOf(node.param);
+        const at = WRITTEN_AT50.get(arg) ?? event.actuals?.[index]?.at ?? event.origin.at;
+        const use = { document: event.path, at: node.at ?? event.rule.at };
+        EXPRESSION_ARGUMENTS50.set(operand, { instance: event.instance, index,
+          actual: { document: event.origin.document, at }, call: event.origin, use,
+          invalid: isBodyArgument(arg, true) ? expressionArgumentMessage(node.param, event.rule.name) : null });
+        return operand;
+      }
+      if (node.call) return substitute(node, env, event, "arg");
+      const bound = Object.fromEntries(Object.entries(node).map(([name, value]) => [name, bindArgumentExpression(value, env, event, reading)]));
+      const source = ARGUMENT_SOURCE50.get(node);
+      if (source) ARGUMENT_SOURCE50.set(bound, source);
+      return bound;
+    }
     // ARG preserves its category while parameters nested in another call bind.
     // Calls in expanded definitions stay structural until the complete queue exists.
     for(let cursor=0;cursor<queue.length;cursor++) {
@@ -13507,25 +14297,16 @@
         const reference = ref => {
           const node = { ref };
           if (flow) TEMPLATE_FLOW50.set(node, flow);
+          if (demand50 && position === "expr") {
+            RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: event.path, at: root.at, args: root.args.map(
+              (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? recipeLocations.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg)})) });
+          }
           return node;
         };
-        if(waiting) {
-          const index = captureActual.get(waiting);
-          if (index !== undefined) {
-            const arg = root.args[index];
-            const at = recipeLocations.get(arg) ?? arg.at ?? root.at;
-            return {ref:pendingName(badCapture(instance.canonical, event.path, root.at, at))};
-          }
-          return reference(pendingName(waiting));
-        }
+        if (waiting) return reference(pendingName(waiting));
         const name=instance?effective(instance):canonicalArgument(root,unicode);
         erasedCheck([name],name);
-        if (demand50 && position === "expr") {
-          const ref = reference(name);
-          RANGE_ORIGINS50.set(ref, {instance: instance?.canonical, document: event.path, at: root.at, args: root.args.map(
-            (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? recipeLocations.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg)}))});
-          return ref;
-        }
+        if (demand50 && position === "expr") return reference(name);
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
       }
       if(position==='pattern' && root.name && templates.has(root.name)) {
@@ -13580,6 +14361,7 @@
       const owner={path:event.path,kind:event.kind??0,origin:event.origin,instance:event.instance,inspectionRun:rewrittenDefinitions.get(event)?.inspectionRun??event.inspectionRun,at:event.rule.at,position:references[0].at};
       const add=(/** @type {any} */ term,tags=false)=>argumentsToCheck.push({...owner,term:rewrite(term,event),tags});
       const arg=normalize(argument);
+      if (arg.expression) return; // The written format 50 reader binds its references.
       if(arg.body || arg.splice || arg.test || arg.range || arg.wildcard) {
         const rule={...(parts.some(n=>n.param)?{params:event.rule.params}:{}),name:extraIndexes.has(event.index)?'text':event.rule.name,op:'define',conditions:[],alternatives:[{gates:[],expr:rewrite(arg.body??arg,event,'expr')}],at:event.rule.at};
         argumentsToCheck.push({...owner,rule,fragment:true});
@@ -13621,7 +14403,7 @@
     const expandedDocs=documents.map((/** @type {any} */ d,inspectionRun)=>({...d,inspectionRun,dom:{...d.dom,rules:[],...Object.fromEntries(['constants','directives','classifiers','implications'].map(key=>[key,d.dom[key].map((/** @type {any} */ item)=>rewrite(item,{path:d.path,rule:item}))]))}}));
     for(const event of output) expandedDocs.push({path:event.path,inspectionRun:event.inspectionRun,dom:{format:documents[0].dom.format,rules:[event.rule],directives:[],constants:[],classifiers:[],implications:[]}});
     const parameterRules=output.filter((/** @type {any} */ event)=>event.templateConditions).map((/** @type {any} */ event)=>({path:event.path,inspectionRun:event.inspectionRun,at:event.rule.at,name:event.rule.name,templateConditions:event.templateConditions}));
-    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,pending50:pending,order:[...slots.filter((/** @type {any} */ n)=>(current.has(n)||ordinary.has(n)) && !failedNames.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name && !x.failure).map(effective)],templates:[...templates.values()],instances:queue};
+    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,pending50:pending,argumentValues50:argumentValues,order:[...slots.filter((/** @type {any} */ n)=>(current.has(n)||ordinary.has(n)) && !failedNames.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name && !x.failure).map(effective)],templates:[...templates.values()],instances:queue};
   }
 
   /** @param {any} grammar @returns {{templates:any[],instances:any[]}} */
@@ -14265,6 +15047,8 @@
       this.erased50 = undefined;
       /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (templates.js, demand50) */
       this.pending50 = undefined;
+      /** @type {Map<string, any> | undefined} */
+      this.argumentValues50 = undefined;
       /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
       this.spliceConflicts50 = undefined;
       /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
@@ -14316,6 +15100,7 @@
         // The pending references of format 50 fail where recognition enters
         // them (templates.js, demand50).
         this.pending50 = new Map(expansion.pending50 ?? []);
+        this.argumentValues50 = expansion.argumentValues50;
         const argumentsBySite = new Map();
         for (const argument of expansion.argumentsToCheck ?? []) {
           const key = argumentSite(argument.inspectionRun,argument.path,argument.at);
@@ -15157,7 +15942,9 @@
         const operand = wide < 0 ? ends.find(end => end.const || RANGE_ORIGINS50.has(end)) : ends[wide];
         const origin = operand && RANGE_ORIGINS50.get(operand);
         const error = this.faultError(path, operand ?? ends, origin?.at ?? at, problem);
-        if (wide >= 0 && origin) RANGE_ORIGINS50.set(error, origin);
+        if (wide >= 0 && origin) {
+          RANGE_ORIGINS50.set(error, { ...origin, argumentUse: { document: path, at: origin.at ?? at, reason: problem } });
+        }
         throw error;
       }
     }
@@ -15323,7 +16110,13 @@
         if (test.test === "tags") {
           const positive = new Set();
           const negative = new Set();
+          const argumentKeys50 = [];
           for (const requirement of /** @type {import("./types.js").Requirement[]} */ (test.requirements)) {
+            const term = requirement.value;
+            if ("tag" in term && term.tag.startsWith(ARGUMENT_KEYS50)) {
+              argumentKeys50.push({ name: term.tag.slice(ARGUMENT_KEYS50.length), negated: requirement.negated });
+              continue;
+            }
             const value = this.closedOrFailing50(path, requirement.value, at);
             if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
             for (const name of /** @type {{set: TagSet}} */ (value).set) (requirement.negated ? negative : positive).add(name);
@@ -15333,7 +16126,7 @@
           const refused = [...positive, ...negative].find(name => name.startsWith("native50:refuse:"));
           const names = [...new Set([...positive, ...negative])].sort(compareCodePoints);
           const written = "<" + names.flatMap(name => [...(positive.has(name) ? [name] : []), ...(negative.has(name) ? ["¬" + name] : [])]).join(" ") + ">";
-          found = { op: "tags", positive, negative, written };
+          found = { op: "tags", positive, negative, written, ...(argumentKeys50.length && { argumentKeys50 }) };
           if (refused !== undefined) /** @type {any} */ (found).refuse50 = refused;
           // A test that applies only to a token fails where it applies to a
           // node of a rule (earley.js, symbolTestHolds).
@@ -16646,11 +17439,13 @@
       const waiting = "ref" in expr ? this.grammar.pending50?.get(expr.ref) : undefined;
       if (waiting && "ref" in expr) {
         const flow50 = TEMPLATE_FLOW50.get(expr);
-        if (flow50) return [[{ symbol: { name: expr.ref, terminal: false, flow50, pendingCall50: waiting } }]];
+        const call = RANGE_ORIGINS50.get(expr);
+        const sites = call && { callSites50: call };
+        if (flow50) return [[{ symbol: { name: expr.ref, terminal: false, ...sites, flow50, pendingCall50: waiting } }]];
         const name = `pending50:${this.guardFailures50.size}`;
         ENTRY_FAULTS50.add(waiting);
         this.guardFailures50.set(name, waiting);
-        return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false }, spliceFault50: { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] } })]];
+        return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false, ...sites }, spliceFault50: { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] } })]];
       }
       if ("ref" in expr) {
         const call = RANGE_ORIGINS50.get(expr);
@@ -17116,6 +17911,7 @@
 
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
+
 
 
 
@@ -18576,9 +19372,14 @@
     // item to the chart or advance its requester through the witness input.
     /** @param {Production} production @param {number} dot @param {number} origin @param {number} at @param {Captured} slots @param {Item|null} previous @param {Item|null} child @param {StepScope} scope */
     const saveQueryRequest = (production, dot, origin, at, slots, previous, child, scope) => {
-      if (!deferFaults) return;
+      if (!deferFaults && !/** @type {any} */ (lowered).failures50) return;
       const request = /** @type {Pending} */ (halting);
       request.failedRequest = error => {
+        if (!context.boundaries) {
+          const item = new Item(production, dot, origin, slots, previous, child);
+          item.end = at;
+          throw scanSites50(item, error, callers)[0].error;
+        }
         const prefix = boundaryStep(context, production, dot, origin, at, previous, child, scope.obligations ?? [], () => {}, true);
         if (!prefix) return;
         const item = new Item(production, dot, origin, slots, previous, child);
@@ -18610,7 +19411,12 @@
       if (part && dot === production.rhs.length && emptyItemPart(previous, dot, origin, set.position, part.from, part.to)) own ??= part.error;
       // Without neighbor tests, a fault of a completion has no obligation to
       // wait for, and it fails at once.
-      if (own && (!context.boundaries || continuation)) throw own;
+      if (own && (!context.boundaries || continuation)) {
+        if (continuation || !RANGE_ORIGINS50.has(own)) throw own;
+        const demand = new Item(production, dot, origin, slots, previous, child);
+        demand.end = set.position;
+        throw scanSites50(demand, own, callers)[0].error;
+      }
       const fail = (/** @type {any} */ literal, /** @type {number} */ at, /** @type {import("./boundary-annotations.js").BoundarySource|undefined} */ annotation) => boundaryFailures.push({literal,at,end:set.position,annotation});
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
       const boundary = bounded?.record ?? null;
@@ -18902,8 +19708,9 @@
     /** @type {(set: ChartSet, production: Production, strict: boolean, next: Token | null, step: StepScope, part: number, value: any) => void | Halt} */
     const predictFrom = (set, production, strict, next, step, part, value) => {
       if (part === PART_CONDITIONS) {
-        const failed = deferFaults
+        const failed = /** @type {any} */ (lowered).failures50
           ? faultStep(() => failedCondition(context, production, -1, null, set.position, set.position, step), error => {
+            if (!deferFaults && !RANGE_ORIGINS50.has(error)) throw error;
             step.fault50 ??= error;
             return null;
           })
@@ -18952,14 +19759,16 @@
       if (entries50 && child) entries50.delivery(item, child);
       // A tested symbol's test must hold of its own span and tags, which is
       // checked before any condition the advance makes ready (engine §4).
-      const test = production.rhs[item.dot].test;
+      const symbol = production.rhs[item.dot];
+      const tagsOfChild = child && tagsAtCall50(context,child,/** @type {any} */ (symbol).callSites50);
+      const test = symbol.test;
       let testFault = null;
       let held = true;
       if (test !== undefined) {
         try {
-          held = symbolTestHolds(context, test, from, to, child);
+          held = symbolTestHolds(context, test, from, to, child, tagsOfChild);
         } catch (error) {
-          if (!(error instanceof GencmuError) || !deferFaults) throw error;
+          if (!(error instanceof GencmuError) || !deferFaults && !RANGE_ORIGINS50.has(error)) throw error;
           testFault = error;
         }
       }
@@ -18976,7 +19785,7 @@
         // A terminal that reads a synthetic token captures no tags (engine
         // §7.5), unless a fault gives it the token's, to a capture and to a
         // production that inherits from the terminal (F7:capture).
-        const tags = child ? child.tagId
+        const tags = tagsOfChild ? context.interner.intern(tagsOfChild)
           : context.interner.intern(synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
         let structure=child ? child.structure : terminalState(context,production,item.dot,from);
         let observation=child ? closeChild(context,item,child) : terminalObservation(context,production.rhs[item.dot].name,from);
@@ -19029,8 +19838,9 @@
       if (part === PART_CONDITIONS) {
         // With neighbor tests, a failure of a condition waits for the
         // obligations of its proof, as a fault of a completion does (add).
-        const failed = deferFaults
+        const failed = /** @type {any} */ (lowered).failures50
           ? faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
+            if (!deferFaults && !RANGE_ORIGINS50.has(error)) throw error;
             step.fault50 ??= error;
             return null;
           })
@@ -19501,15 +20311,15 @@
    * @param {number} from
    * @param {number} to
    * @param {Item | null} child
+   * @param {TagSet | null} [childTags]
    * @returns {boolean}
    */
-  function symbolTestHolds(context, test, from, to, child) {
+  function symbolTestHolds(context, test, from, to, child, childTags = null) {
     const recon = context.recon;
     // A value test of format 50 on a rule reads its stored value, which must
     // equal the join of its input (docs/engine.md, "Recognition reads of a
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
-    if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
     // A test whose requirement has no form in recognition refuses here, and
     // a test that applies only to a token fails on a node of a rule.
     for (let part = /** @type {any} */ (test); part; part = part.inner) {
@@ -19527,7 +20337,7 @@
       }
       return testHolds(context, test, from, to, context.tokens[from].tags);
     }
-    const tags = context.interner.get(child.tagId);
+    const tags = childTags ?? context.interner.get(child.tagId);
     if (recon === null) return testHolds(context, test, from, to, tags);
     if (recon.raw || fault("F9")) return testHolds(context, test, from, to, tagUnion(tags, syntheticTags(context, from, to)));
     return testHolds(recon.observed, test, recon.project[from], recon.project[to], tags);
@@ -19573,12 +20383,21 @@
   function testHolds(context, test, from, to, tags) {
     if (test.inner && !testHolds(context, test.inner, from, to, tags)) return false;
     if (test.op === "tags") {
+      for (const requirement of /** @type {any} */ (test).argumentKeys50 ?? []) {
+        const value = /** @type {any} */ (context.lowered).argumentValue50(requirement.name);
+        for (const key of value.set) {
+          checkRefusals(context, tags, new Set([hexOfText(key)]));
+          if (tags.has(key) === requirement.negated) return false;
+        }
+      }
       for (const tag of /** @type {TagSet} */ (test.positive)) {
         if (hooks.work) countWork(hooks.work, "tags");
+        checkRefusals(context, tags, new Set([writtenKeyOf(tag) ?? hexOfText(tag)]));
         if (!tags.has(tag)) return false;
       }
       for (const tag of /** @type {TagSet} */ (test.negative)) {
         if (hooks.work) countWork(hooks.work, "tags");
+        checkRefusals(context, tags, new Set([writtenKeyOf(tag) ?? hexOfText(tag)]));
         if (tags.has(tag)) return false;
       }
       return true;
@@ -20131,6 +20950,10 @@
   function spanOf(context, span, scope) {
     if (hooks.work) countWork(hooks.work, "visits");
     if ("capture" in span) return scope.capture(span.capture);
+    if ("method" in span && span.method === NATIVE_FAILS) {
+      throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (span.args[0]).string)
+        ?? new GencmuError("grammar", "a closed part of a term failed");
+    }
     if ("method" in span && (span.method === "without-elision" || span.method === "without-elision-except")) {
       const captured = scope.capture(/** @type {{capture:string}} */ (span.receiver).capture);
       const inner = projectedArgument(captured,scope,span.method);
@@ -20503,6 +21326,18 @@
           const evidenced = evaluate(context, /** @type {any} */ (args[0]), scope);
           return evidenced === HALT ? pause((/** @type {TermValue} */ inner) => checked(found, inner)) : checked(found, evidenced);
         }
+        case NATIVE_ARGUMENT: {
+          const found = /** @type {any} */ (context.lowered).argumentValue50(/** @type {any} */ (args[0]).string);
+          if (!found.failures?.length) return found;
+          const possible = new Set(/** @type {string[]} */ (found.keys).map(hexOfText));
+          const facts = found.failures.map((/** @type {{key?:string,error:GencmuError,payload?:boolean}} */ failure) => {
+            const { key, error, payload } = failure;
+            if (key === undefined) return keyedRefuse(context, error, { all: true, keys: possible });
+            if (!payload) return keyedRefuse(context, error, { all: false, keys: new Set([hexOfText(key)]) });
+            return unreadPayloadFact(hexOfText(key), `#${statusFailures(context).push(error) - 1}`);
+          });
+          return { set: tagSet([...found.set, ...facts]) };
+        }
         case NATIVE_FAILS:
           // A part whose failure the bridge knows raises it where it runs.
           throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (args[0]).string) ?? new GencmuError("grammar", "a closed part of a term failed");
@@ -20571,8 +21406,24 @@
           // The hidden tags of format 50 by key (methods.js).
           const mode = /** @type {{string: string}} */ (args[0]).string;
           if (mode === "splat") return setsFrom(context, [receiver, args[1]], 0, [], scope, splatKeys);
-          if (mode === "require") return evaluateBag50(context, term, scope);
-          if (mode === "truth") {
+          if (mode === "select") {
+            KEYED_READS50.add(receiver);
+            const mask = evaluate(context, args[1], scope);
+            /** @param {TermValue} value */
+            const select = value => {
+              const allowed = asSet(value);
+              const found = evaluate(context, receiver, scope);
+              /** @param {TermValue} source */
+              const filter = source => {
+                const tags = asSet(source);
+                checkRefusals(context, tags, new Set([...allowed].map(hexOfText)));
+                return { set: tagIntersection(tags, allowed) };
+              };
+              return found === HALT ? pause(filter) : filter(found);
+            };
+            return mask === HALT ? pause(select) : select(mask);
+          }
+          if (mode === "require" || mode === "truth") {
             /** @param {TermValue} value */
             const read = value => {
               checkRefusals(context, asSet(value));
@@ -20751,17 +21602,69 @@
   const ENTRY_LIMIT50 = 65536;
 
   /**
-   * A failed range in a shared instance can have a different argument site
-   * for each caller. Keep the waiting edges together until the boundary
-   * machine selects a compatible caller. A nested call can forward an
-   * argument from a more distant caller.
+   * Move an operand fault through one bound call. A forwarding actual
+   * supplies the next formal slot, while a concrete actual supplies its site.
+   * @param {GencmuError} error @param {any} call
+   */
+  function argumentAtCall50(error, call) {
+    const origin = RANGE_ORIGINS50.get(error);
+    if (!origin || !call || call.instance !== origin.instance) return error;
+    const actual = call.args[origin.index];
+    if (!actual) return error;
+    const use = origin.argumentUse;
+    const consumer = origin.consumer ?? { instance: origin.instance, document: call.document, at: call.at };
+    if (actual.from) {
+      const next = error.withLocation(error.where);
+      RANGE_ORIGINS50.set(next, { ...actual.from, argumentUse: use, consumer });
+      return next;
+    }
+    if (use) return templateArgumentError50(use.reason, { document: call.document, at: actual.at }, use, consumer, consumer.instance);
+    const [line,column] = actual.at;
+    return error.withLocation({ document: call.document, line, column });
+  }
+
+  /** @type {WeakMap<object, Map<string,string>>} */
+  const boundTagFaults50 = new WeakMap();
+
+  /**
+   * Retain the path of a deferred bag fault when a capture binds the child.
+   * @param {ParseContext} context @param {Item} child @param {any} call
+   * @returns {TagSet}
+   */
+  function tagsAtCall50(context, child, call) {
+    const tags = context.interner.get(child.tagId);
+    if (!call) return tags;
+    let hasFault = false;
+    for (const tag of tags) if (tag.startsWith(REFUSE_PREFIX)) { hasFault = true; break; }
+    if (!hasFault) return tags;
+    let known = boundTagFaults50.get(context);
+    if (!known) boundTagFaults50.set(context, known = new Map());
+    return tagSet([...tags].map(tag => {
+      if (!tag.startsWith(REFUSE_PREFIX)) return tag;
+      const key = JSON.stringify([call.instance, call.document, call.at, tag]);
+      const cached = known.get(key);
+      if (cached) return cached;
+      const error = refusalOf(context, tag);
+      if (!(error instanceof GencmuError)) return tag;
+      const rebound = argumentAtCall50(error, call);
+      const result = rebound === error ? tag : keyedRefuse(context, rebound, refuseReach(tag) ?? { all: true, keys: new Set() });
+      known.set(key, result);
+      return result;
+    }));
+  }
+
+  /**
+   * Find suppliers along the reached waiting edges of a shared instance.
+   * Keep the edges for the boundary machine to settle on the same proof.
    * @param {Item} seed @param {GencmuError} error @param {(item: Item) => Item[]} callers
    * @returns {{error: GencmuError, edges?: Map<Item,Item>}[]}
    */
   function scanSites50(seed, error, callers) {
-    const origin = RANGE_ORIGINS50.get(error);
-    if (!origin) return [{error}];
-    const pending = [{item: seed, origin, edges: new Map()}];
+    if (!RANGE_ORIGINS50.has(error)) return [{ error }];
+    const callOf = (/** @type {Item} */ item) => /** @type {any} */ (item.production.rhs[item.dot])?.callSites50;
+    const start = argumentAtCall50(error, callOf(seed));
+    if (!RANGE_ORIGINS50.has(start)) return [{ error: start }];
+    const pending = [{ item: seed, error: start, edges: new Map() }];
     const sites = [];
     let work = 0;
     while (pending.length) {
@@ -20770,20 +21673,12 @@
       for (const waiter of callers(path.item)) {
         if (++work > ENTRY_LIMIT50) throw entryRefusal50(error, "the argument search exceeds its work limit");
         const edges = new Map(path.edges).set(path.item, waiter);
-        const call = /** @type {any} */ (waiter.production.rhs[waiter.dot]).callSites50;
-        if (call?.instance !== path.origin.instance) {
-          pending.push({item: waiter, origin: path.origin, edges});
-          continue;
-        }
-        const arg = call.args[path.origin.index];
-        if (arg.from) pending.push({item: waiter, origin: arg.from, edges});
-        else {
-          const [line, column] = arg.at;
-          sites.push({error: error.withLocation({document: call.document, line, column}), edges});
-        }
+        const found = argumentAtCall50(path.error, callOf(waiter));
+        if (RANGE_ORIGINS50.has(found)) pending.push({ item: waiter, error: found, edges });
+        else sites.push({ error: found, edges });
       }
     }
-    return sites.length ? sites : [{error}];
+    return sites.length ? sites : [{ error }];
   }
 
   /**
@@ -21036,7 +21931,8 @@
       // No later failure can erase an unconditional demand from the root.
       const step = this.steps.get(seed);
       // An omitted default is needed only by a caller that takes the empty return.
-      const roots = step === "omission" ? [] : [seed], visited = new Set();
+      const roots = step === "omission" || step === "advance" &&
+        [...this.seeds.get(seed) ?? []].some(error => RANGE_ORIGINS50.has(error)) ? [] : [seed], visited = new Set();
       while (roots.length) {
         const item = /** @type {Item} */ (roots.pop());
         if (visited.has(item) || item.boundary.start || item.boundary.end) continue;
@@ -21300,10 +22196,7 @@
    * @returns {TermValue}
    */
   function installed50(found, evidenced, fact) {
-    const tags = tagSet([...asSet(found)].map(tag => {
-      const reach = tag.startsWith(REFUSE_PREFIX) ? refuseReach(tag) : null;
-      return reach && (reach.all || [...reach.keys].some(key => key.startsWith("5f"))) ? tag.slice(0, tag.lastIndexOf(":")) : tag;
-    }));
+    const tags = asSet(found);
     const backed = asSet(evidenced);
     for (const tag of tags) if (tag.startsWith("_") && !backed.has(tag)) return { set: tagSet([...tags, fact]) };
     return { set: tags };
@@ -23557,520 +24450,6 @@
       for(const change of grammar.changes)if(named.has(change.rule))changes.push({...change,step:index});
     }
     return {keySteps:reports,countedChanges:changes};
-  }
-
-  // ---- format50/records.js
-  // The written DOM forms in Output formats, "A grammar DOM". A slot selects
-  // its forms. Within a slot, a form's identifying members select the form.
-  // The fields follow semantic traversal order. A string names the operand's
-  // slot. Scalar and name members have no operands.
-  /** @internal @typedef {true | 0 | string | typeof flag50} Field50 */
-  /** @internal @typedef {{slots: string[], fields: Record<string, Field50>, when: string[], tag?: string, open?: boolean}} Form50 */
-  const scalar50 = true;
-  const name50 = 0;
-  const flag50 = Symbol("true member");
-
-  /** @param {string} slots @param {string} when @param {Record<string, Field50>} fields
-   *  @param {{ tag?: string, open?: boolean }} [options] @returns {Form50} */
-  function form50(slots, when, fields, options) {
-    return { slots: slots.split(" "), when: when ? when.split(" ") : [], fields, ...options };
-  }
-
-  /** @type {Record<string, Field50>} */
-  const ruleFields50 = {
-    name: name50, op: scalar50, term: "expression", alternatives: "alternative[]",
-    conditions: "expression[]", error: "expression", warning: "expression",
-    emit: "emission", suppressWarnings: name50, erased: flag50, silent: flag50, at: scalar50,
-  };
-  /** @type {Record<string, Field50>} */
-  const entryPrefix50 = { kind: scalar50, gates: "gate[]", guard: "expression" };
-  /** @type {Record<string, Field50>} */
-  const outputPrefix50 = { gates: "gate[]", guard: "expression" };
-  /** @type {Record<string, Field50>} */
-  const position50 = { at: scalar50 };
-  /** @type {Record<string, Field50>} */
-  const exact50 = { exact: flag50, at: scalar50 };
-  /** @type {Record<string, Field50>} */
-  const pathFields50 = { name: scalar50, args: scalar50, at: scalar50 };
-
-  /** @type {Record<string, Form50>} */
-  const recordTable50 = {
-    document: form50("document", "", { format: scalar50, rules: "rules[]", directives: "directives[]", constants: "constants[]" }),
-    binding: form50("rules", "instance", { name: name50, op: scalar50, instance: "instance", conditions: "expression[]", at: scalar50 }),
-    edit: form50("rules", "args", { args: "argument[]", ...ruleFields50 }),
-    template: form50("rules", "params", { ...ruleFields50, params: name50 }),
-    rule: form50("rules", "", ruleFields50),
-    constant: form50("constants", "", { name: name50, op: scalar50, value: "expression", at: scalar50 }),
-    stage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "stage", open: true }),
-    extendStage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "extend-stage", open: true }),
-    redefineStage: form50("directives", "name", { ...pathFields50, args: name50 }, { tag: "redefine-stage", open: true }),
-    include: form50("directives", "name", pathFields50, { tag: "include", open: true }),
-    names: form50("directives", "name", pathFields50, { tag: "names", open: true }),
-    features: form50("directives", "name", { ...pathFields50, args: name50, conditions: "expression[]" }, { tag: "features", open: true }),
-    elisionPolicy: form50("directives", "name", pathFields50, { tag: "elision-only", open: true }),
-    resolution: form50("directives", "name", { name: scalar50, steps: "step[]", at: scalar50 }, { tag: "ambiguity-resolution", open: true }),
-    step: form50("step", "step", { step: name50, pattern: "resolutionPattern" }),
-    alternative: form50("alternative", "expr gates", { gates: "gate[]", expr: "body", term: "expression" }),
-    emission: form50("emission", "items", { items: "output[]" }),
-    insert: form50("output", "insert", { ...outputPrefix50, insert: flag50, term: "expression", at: scalar50 }),
-    braced: form50("output", "capture term", { ...outputPrefix50, capture: name50, term: "expression", at: scalar50 }),
-    forward: form50("output", "capture gates", { ...outputPrefix50, capture: name50, at: scalar50 }),
-    gate: form50("gate", "kind", { feature: name50, kind: scalar50, negated: scalar50 }, { tag: "gate" }),
-    bare: form50("bagEntry", "kind", { ...entryPrefix50, key: name50, at: scalar50 }, { tag: "bare" }),
-    write: form50("bagEntry", "kind", { ...entryPrefix50, keys: name50, value: "expression", at: scalar50 }, { tag: "write" }),
-    copy: form50("bagEntry", "kind", { ...entryPrefix50, source: "expression", key: name50, at: scalar50 }, { tag: "copy" }),
-    delete: form50("bagEntry", "kind", { ...entryPrefix50, key: name50, at: scalar50 }, { tag: "delete" }),
-    splat: form50("bagEntry listItem", "kind", { ...entryPrefix50, value: "expression", at: scalar50 }, { tag: "splat" }),
-    item: form50("listItem", "kind", { ...entryPrefix50, value: "expression", at: scalar50 }, { tag: "item" }),
-
-    sequence: form50("body", "seq", { seq: "body[]" }),
-    choice: form50("body", "choice", { choice: "body[]" }),
-    ranked: form50("body", "ranked", { ranked: "body[]" }),
-    subset: form50("body", "and", { and: "body[]" }),
-    elidable: form50("body", "optional elidable", { optional: "body", elidable: flag50, default: "stringTerm" }),
-    optional: form50("body", "optional", { optional: "body" }),
-    chain: form50("body", "repeat chain", { repeat: "body", separator: "body", chain: scalar50 }),
-    repeat: form50("body", "repeat", { repeat: "body", separator: "body" }),
-    reference: form50("body spliceTarget", "ref", { ref: name50 }),
-    literal: form50("body", "literal", { literal: "stringTerm" }),
-    literalArgument: form50("argument", "literal", { literal: "stringTerm", ...position50 }),
-    range: form50("body", "range", { range: "stringTerm[]" }),
-    rangeArgument: form50("argument", "range", { range: "stringTerm[]", ...position50 }),
-    wildcard: form50("body", "wildcard", { wildcard: flag50 }),
-    wildcardArgument: form50("argument", "wildcard", { wildcard: flag50, ...position50 }),
-    empty: form50("body", "empty", { empty: flag50 }),
-    remainder: form50("body", "remainder", { remainder: flag50 }),
-    splice: form50("body", "splice", { splice: "spliceTarget" }),
-    spliceArgument: form50("argument", "splice", { splice: "spliceTarget", ...position50 }),
-    captureSymbol: form50("body", "capture expr", { capture: name50, expr: "body" }),
-    primary: form50("body", "primary", { primary: "body" }),
-    bodyTags: form50("body argument", "test", { test: scalar50, expr: "body", requirements: "requirement[]", at: scalar50 }, { tag: "tags" }),
-    bodyTest: form50("body argument", "test", { test: scalar50, expr: "body", value: "stringTerm", at: scalar50 }),
-    call: form50("body argument target methodArgument instance spliceTarget", "call", { call: name50, args: "argument[]", at: scalar50 }),
-    parameter: form50("body argument target methodArgument expression selector stringTerm requirementValue", "param", { param: name50, at: scalar50 }),
-    expressionArgument: form50("argument", "expression", { expression: "expression", at: scalar50 }),
-    ruleArgument: form50("argument", "rule", { rule: name50, ...position50 }),
-    ruleTarget: form50("target methodArgument", "rule", { rule: name50 }),
-    tagArgument: form50("argument", "tag", { tag: name50, ...position50 }),
-    tagRequirement: form50("requirementValue", "tag", { tag: name50 }),
-    terminalTarget: form50("target methodArgument", "terminal", { terminal: name50 }),
-    bodyArgument: form50("argument", "body", { body: "body", ...position50 }),
-    query: form50("methodArgument", "body", { body: "body" }),
-    targetsArgument: form50("argument", "targets", { targets: "target[]", at: scalar50 }),
-    requirementsArgument: form50("argument", "requirements", { requirements: "requirement[]", at: scalar50 }),
-    requirement: form50("requirement", "negated value", { negated: scalar50, value: "requirementValue" }),
-    keyArgument: form50("methodArgument", "key", { key: name50 }),
-
-    conditional: form50("expression methodArgument", "if else", { if: "expression", then: "expression", else: "expression", at: scalar50 }),
-    implication: form50("expression methodArgument", "if", { if: "expression", then: "expression", at: scalar50 }),
-    lambda: form50("expression methodArgument selector", "lambda body", { lambda: name50, body: "expression", at: scalar50 }),
-    disjunction: form50("expression methodArgument", "any", { any: "expression[]", at: scalar50 }),
-    conjunction: form50("expression methodArgument", "all", { all: "expression[]", at: scalar50 }),
-    negation: form50("expression methodArgument", "not", { not: "expression", at: scalar50 }),
-    comparison: form50("expression methodArgument", "op", { op: scalar50, left: "expression", right: "expression", at: scalar50 }),
-    union: form50("expression methodArgument", "union", { union: "expression[]", at: scalar50 }),
-    intersection: form50("expression methodArgument", "intersection", { intersection: "expression[]", at: scalar50 }),
-    difference: form50("expression methodArgument", "difference", { difference: "expression[]", at: scalar50 }),
-    concat: form50("expression methodArgument", "concat", { concat: "expression[]", at: scalar50 }),
-    flatten: form50("expression methodArgument", "flatten", { flatten: "expression", at: scalar50 }),
-    property: form50("expression methodArgument", "property receiver", { property: name50, receiver: "expression", at: scalar50 }),
-    method: form50("expression methodArgument", "method receiver", { method: name50, receiver: "expression", args: "methodArgument[]", at: scalar50 }),
-    shortProperty: form50("selector", "property", { property: name50, at: scalar50 }),
-    shortMethod: form50("selector", "method", { method: name50, args: "methodArgument[]", at: scalar50 }),
-    map: form50("expression methodArgument", "map", { map: "expression", by: "selector", at: scalar50 }),
-    capture: form50("expression methodArgument selector", "capture", { capture: name50 }),
-    constantReference: form50("expression methodArgument selector stringTerm requirementValue resolutionPattern", "const", { const: name50, at: scalar50 }),
-    application: form50("expression methodArgument", "apply", { apply: name50, arg: "expression", at: scalar50 }),
-    string: form50("expression methodArgument stringTerm", "string", { string: scalar50 }),
-    integer: form50("expression methodArgument", "integer", { integer: scalar50 }),
-    pattern: form50("expression methodArgument", "pattern", { pattern: "pattern" }),
-    emptyPattern: form50("expression methodArgument", "emptySet", { emptySet: flag50 }),
-    implicitItem: form50("expression methodArgument", "item", { item: flag50 }),
-    bag: form50("expression methodArgument", "bag", { bag: "bagEntry[]" }),
-    list: form50("expression methodArgument", "list", { list: "listItem[]" }),
-
-    exactBareChildren: form50("pattern resolutionPattern", "any children exact", { any: flag50, exact: flag50, children: "childItem[]" }),
-    bareChildren: form50("pattern resolutionPattern", "any children", { any: flag50, children: "childItem[]" }),
-    patternName: form50("pattern patternAtom resolutionPattern", "name", { name: name50, ...exact50, children: "childItem[]" }),
-    patternCallWithChildren: form50("pattern resolutionPattern", "call children", { call: name50, args: "argument[]", ...exact50, children: "childItem[]" }),
-    patternCall: form50("pattern patternAtom resolutionPattern", "call", { call: name50, args: "argument[]", ...exact50 }),
-    patternParameterWithChildren: form50("pattern resolutionPattern", "param children", { param: name50, ...exact50, children: "childItem[]" }),
-    patternParameter: form50("pattern patternAtom resolutionPattern", "param", { param: name50, ...exact50 }),
-    patternTerminal: form50("pattern patternAtom resolutionPattern", "terminal", { terminal: name50, ...exact50 }),
-    patternLiteral: form50("pattern patternAtom resolutionPattern", "literal", { literal: "stringTerm", ...exact50 }),
-    patternRange: form50("pattern patternAtom resolutionPattern", "range", { range: "stringTerm[]", ...exact50 }),
-    patternWildcard: form50("pattern patternAtom resolutionPattern", "wildcard", { wildcard: flag50, ...exact50 }),
-    patternConstant: form50("pattern patternAtom resolutionPattern", "constant", { constant: name50, ...exact50 }),
-    patternTags: form50("pattern patternAtom resolutionPattern", "test", { test: scalar50, expr: "patternAtom", requirements: "requirement[]", ...exact50 }, { tag: "tags" }),
-    patternTest: form50("pattern resolutionPattern", "test", { test: scalar50, expr: "patternAtom", value: "stringTerm", ...exact50 }),
-    patternUnion: form50("pattern resolutionPattern", "union", { union: "pattern[]", ...position50 }),
-    patternIntersection: form50("pattern resolutionPattern", "intersection", { intersection: "pattern[]", ...position50 }),
-    patternDifference: form50("pattern resolutionPattern", "difference", { difference: "pattern[]", ...position50 }),
-    patternPath: form50("pattern resolutionPattern", "path pattern", { path: scalar50, pattern: "pattern" }),
-    child: form50("childItem", "child", { child: "pattern" }),
-    siblings: form50("childItem", "siblings", { siblings: flag50 }),
-    childOptional: form50("childItem", "optional", { optional: "childItem[]" }),
-    childRepeatSeparated: form50("childItem", "repeat separator", { repeat: "childItem[]", separator: "childItem[]" }),
-    childRepeat: form50("childItem", "repeat", { repeat: "childItem[]" }),
-    childChoice: form50("childItem", "choice", { choice: "childItem[][]" }),
-  };
-
-  /** @internal @typedef {{kind: string, when: string[], tag?: string, members: Set<string>, names: string[],
-   *             operands: [string, string][], flags: string[], open?: boolean}} Record50 */
-  /** @type {Map<string, Record50[]>} */
-  const recordSlots50 = new Map();
-  for (const [kind, form] of Object.entries(recordTable50)) {
-    const entries = Object.entries(form.fields);
-    const record = {
-      kind, when: form.when, tag: form.tag, open: form.open,
-      members: new Set(entries.map(([key]) => key)),
-      names: entries.filter(([, field]) => field === name50).map(([key]) => key),
-      flags: entries.filter(([, field]) => field === flag50).map(([key]) => key),
-      operands: /** @type {[string, string][]} */ (entries.filter(([, field]) => typeof field === "string")),
-    };
-    for (const slot of form.slots) {
-      const records = recordSlots50.get(slot) ?? [];
-      if (slot === "patternAtom") {
-        const members = new Set(record.members);
-        members.delete("exact");
-        members.delete("children");
-        records.push({ ...record, members, operands: record.operands.filter(([key]) => key !== "children") });
-      } else records.push(record);
-      recordSlots50.set(slot, records);
-    }
-    // The local semantic walks receive known structural subtrees. A host or a
-    // more specific form wins before a form that shares its leading member.
-    if (!["document", "rules", "directives", "constants"].some(slot => form.slots.includes(slot))) {
-      const records = recordSlots50.get("operand") ?? [];
-      records.push(record);
-      recordSlots50.set("operand", records);
-    }
-  }
-  /** @type {Map<string, Map<string, Record50[]>>} */
-  const recordDispatch50 = new Map();
-  for (const [slot, records] of recordSlots50) {
-    records.sort((a, b) => b.when.length - a.when.length || Number(b.tag !== undefined) - Number(a.tag !== undefined));
-    /** @type {Map<string, Record50[]>} */
-    const groups = new Map();
-    for (const record of records) {
-      const field = record.when[0] ?? "";
-      const group = groups.get(field) ?? [];
-      group.push(record);
-      groups.set(field, group);
-    }
-    recordDispatch50.set(slot, groups);
-  }
-
-  /** @param {any} node @param {string} [slot] */
-  function describeRecord50(node, slot = "operand") {
-    for (const [field, records] of recordDispatch50.get(slot) ?? []) {
-      if (field && !Object.hasOwn(node, field)) continue;
-      for (const record of records) {
-        if ((record.tag === undefined || node[field] === record.tag) &&
-            record.when.every(key => Object.hasOwn(node, key))) return record;
-      }
-    }
-  }
-
-  /**
-   * @internal
-   * @param {any} node
-   * @param {string} [slot]
-   * @returns {any} the name of the form, or undefined for none
-   */
-  function recordKind50(node, slot) {
-    return node && typeof node === "object" && !Array.isArray(node) ? describeRecord50(node, slot)?.kind : undefined;
-  }
-
-  /** @internal @param {any} node @param {string} [slot] @returns {[string, any, string?][]} */
-  function operandFields50(node, slot) {
-    if (Array.isArray(node)) {
-      const item = slot?.endsWith("[]") ? slot.slice(0, -2) : slot;
-      return Array.from(node.entries(), ([index, child]) => [String(index), child, item]);
-    }
-    const record = describeRecord50(node, slot);
-    /** @type {[string, any, string?][]} */
-    const children = [];
-    for (const [key, operand] of record?.operands ?? []) {
-      const child = node[key];
-      if (child && typeof child === "object" && Object.hasOwn(node, key)) children.push([key, child, operand]);
-    }
-    return children;
-  }
-
-  /** @internal @param {any} node @param {string} [slot] */
-  function nameFields50(node, slot) {
-    return describeRecord50(node, slot)?.names ?? [];
-  }
-
-  // The constraints of each form beyond its member names ("A grammar DOM"):
-  // the members that it needs, the values of its scalar members, the bounds
-  // of its arrays, and the forms that some operands take.
-  /** @internal @typedef {{required?: string[], values?: Record<string, any[]>, types?: Record<string, string>,
-   *   min?: Record<string, number>, max?: Record<string, number>, kinds?: Record<string, string[]>,
-   *   notKinds?: Record<string, string[]>, check?: (node: any, kindOf: (child: any, slot: string) => string | undefined) => string | undefined}} Constraint50 */
-  const COMPARATORS50 = ["=", "≠", "<", "≤", ">", "≥", "∈", "∉", "⊆", "⊈", "≅", "≇", "+"];
-  // The symbol slots of a body: a base symbol, a symbol, and a symbol or its
-  // capture.
-  const SYMBOL_BASE50 = ["reference", "call", "splice", "literal", "wildcard", "range", "parameter"];
-  const SYMBOL50 = [...SYMBOL_BASE50, "bodyTags", "bodyTest"];
-  // The atoms that a test in a pattern takes.
-  const TEST_ATOM50 = ["patternTerminal", "patternLiteral", "patternRange", "patternWildcard", "patternConstant",
-    "patternName", "patternCall", "patternParameter"];
-  const TARGET50 = ["ruleTarget", "terminalTarget", "call", "parameter"];
-  // The argument grammar of a method, chosen by its name (engine, "Expression
-  // grammar"). Any other method takes ordinary expressions.
-  /** @type {Record<string, string[]>} */
-  const METHOD_ARGUMENTS50 = {
-    parse: ["query"],
-    "followed-by": TARGET50,
-    "preceded-by": TARGET50,
-    "without-elision-except": ["ruleTarget", "call", "parameter"],
-    has: ["keyArgument"],
-    "has-value": ["keyArgument"],
-    ngrams: ["integer"],
-    "at-most": ["integer"],
-  };
-  const AT50 = { required: ["at"] };
-  const ENTRY50 = { required: ["kind", "gates", "at"] };
-  const RULE50 = { required: ["name", "op", "alternatives", "conditions", "at"], values: { op: ["define", "extend", "redefine"] },
-    min: { alternatives: 1 }, kinds: { term: ["bag"] } };
-  /** @param {any} node @param {(child: any, slot: string) => string | undefined} kindOf */
-  function methodArgumentFault50(node, kindOf) {
-    if (!Array.isArray(node.args)) return undefined;
-    for (const arg of node.args) {
-      const kind = kindOf(arg, "methodArgument");
-      const allowed = METHOD_ARGUMENTS50[node.method];
-      if (allowed ? !allowed.includes(/** @type {string} */ (kind)) : !ORDINARY50.has(/** @type {string} */ (kind))) {
-        return `.${node.method} cannot take a ${kind} argument`;
-      }
-    }
-    return undefined;
-  }
-  const METHOD50 = { required: ["args", "at"], check: methodArgumentFault50 };
-  /** @type {Record<string, Constraint50>} */
-  const constraints50 = {
-    document: { required: ["format", "rules", "directives", "constants"], values: { format: [50] } },
-    rule: RULE50,
-    template: { ...RULE50, min: { alternatives: 1, params: 1 } },
-    edit: { ...RULE50, min: { alternatives: 1, args: 1 } },
-    binding: { required: ["name", "op", "instance", "conditions", "at"], max: { conditions: 0 } },
-    constant: { required: ["name", "op", "value", "at"], values: { op: ["define", "redefine"] } },
-    alternative: { required: ["gates", "expr"], kinds: { term: ["bag"] } },
-    insert: { required: ["gates", "insert", "term", "at"], kinds: { term: ["bag"] } },
-    braced: { required: ["gates", "capture", "term", "at"], kinds: { term: ["bag"] } },
-    forward: { required: ["gates", "capture", "at"] },
-    gate: { required: ["feature", "kind", "negated"], types: { negated: "boolean" } },
-    bare: ENTRY50, copy: ENTRY50, delete: ENTRY50, splat: ENTRY50, item: ENTRY50,
-    write: { ...ENTRY50, min: { keys: 1 } },
-    // Body records.
-    sequence: { min: { seq: 2 } }, choice: { min: { choice: 2 } }, ranked: { min: { ranked: 2 } },
-    subset: { min: { and: 2 } },
-    range: { min: { range: 2 }, max: { range: 2 } },
-    chain: { values: { chain: ["left", "right"] } },
-    // A label binds one symbol or one compound operand (docs/output.md, "A grammar DOM").
-    captureSymbol: { kinds: { expr: [...SYMBOL50, "sequence", "choice", "ranked", "subset", "optional", "elidable", "repeat"] } },
-    primary: { kinds: { primary: [...SYMBOL50, "captureSymbol"] } },
-    bodyTags: { required: ["at"], kinds: { expr: SYMBOL_BASE50 } },
-    bodyTest: { required: ["at"], values: { test: ["=", "≠"] }, kinds: { expr: [...SYMBOL_BASE50, "bodyTags"] } },
-    call: { required: ["at"], min: { args: 1 } },
-    parameter: AT50,
-    // Template arguments each end with a position.
-    literalArgument: AT50, wildcardArgument: AT50, spliceArgument: AT50, expressionArgument: AT50,
-    ruleArgument: AT50, tagArgument: AT50, bodyArgument: AT50, requirementsArgument: AT50,
-    rangeArgument: { required: ["at"], min: { range: 2 }, max: { range: 2 } },
-    targetsArgument: { required: ["at"], min: { targets: 2 } },
-    requirement: { required: ["negated", "value"], types: { negated: "boolean" } },
-    // Expression records.
-    string: { types: { string: "string" } },
-    integer: { types: { integer: "string" } },
-    conditional: AT50, implication: AT50, lambda: AT50, negation: AT50, flatten: AT50, property: AT50,
-    map: AT50, constantReference: AT50, application: AT50,
-    disjunction: { required: ["at"], min: { any: 2 } }, conjunction: { required: ["at"], min: { all: 2 } },
-    // The reader flattens unions and concatenations, and keeps the binary
-    // nesting of an intersection.
-    union: { required: ["at"], min: { union: 2 }, notKinds: { union: ["union"] } },
-    concat: { required: ["at"], min: { concat: 2 }, notKinds: { concat: ["concat"] } },
-    intersection: { required: ["at"], min: { intersection: 2 }, max: { intersection: 2 } },
-    difference: { required: ["at"], min: { difference: 2 }, max: { difference: 2 } },
-    // The validator checks the left side of a structural comparison.
-    comparison: { required: ["at"], values: { op: COMPARATORS50 } },
-    method: METHOD50, shortMethod: METHOD50,
-    // Pattern records.
-    patternName: AT50, patternCall: AT50, patternCallWithChildren: AT50, patternParameter: AT50,
-    patternParameterWithChildren: AT50, patternTerminal: AT50, patternRange: AT50, patternWildcard: AT50, patternConstant: AT50,
-    patternLiteral: { required: ["at"], kinds: { literal: ["string"] } },
-    patternTags: { required: ["at"], kinds: { expr: TEST_ATOM50 } },
-    patternTest: { required: ["at"], values: { test: ["=", "≠"] }, kinds: { expr: [...TEST_ATOM50, "patternTags"] } },
-    patternPath: { values: { path: ["descendant", "first", "last"] } },
-    // The reader flattens unions and intersections of patterns.
-    patternUnion: { required: ["at"], min: { union: 2 }, notKinds: { union: ["patternUnion"] } },
-    patternIntersection: { required: ["at"], min: { intersection: 2 }, notKinds: { intersection: ["patternIntersection"] } },
-    patternDifference: { required: ["at"], min: { difference: 2 }, max: { difference: 2 } },
-    childChoice: {
-      min: { choice: 2 },
-      check: node => Array.isArray(node.choice) && node.choice.some((/** @type {any} */ arm) => Array.isArray(arm) && !arm.length)
-        ? "each alternative of a child choice needs at least 1 item" : undefined,
-    },
-    childRepeat: { min: { repeat: 1 } }, childOptional: { min: { optional: 1 } },
-    childRepeatSeparated: { min: { repeat: 1, separator: 1 } },
-  };
-  // The forms of an ordinary expression, which a method that takes no special
-  // argument accepts.
-  const ORDINARY50 = new Set(Object.entries(recordTable50).filter(([, form]) => form.slots.includes("expression")).map(([kind]) => kind));
-
-  /** @param {string} word the word with its article */
-  const an50 = word => (/^(?:[aeio]|u(?!ni))/.test(word) ? "an " : "a ") + word;
-
-  /**
-   * The fault of a record against the constraints of its form, or undefined.
-   * @param {any} node
-   * @param {Record50} record
-   */
-  function constraintFault50(node, record) {
-    const constraint = constraints50[record.kind];
-    // A position is a line and a column, each a positive integer.
-    if (Object.hasOwn(node, "at") && !(Array.isArray(node.at) && node.at.length === 2 && node.at.every((/** @type {any} */ part) => Number.isInteger(part) && part > 0))) {
-      return `${an50(record.kind)} record has an invalid position`;
-    }
-    if (!constraint) return undefined;
-    for (const key of constraint.required ?? []) if (!Object.hasOwn(node, key)) return `${an50(record.kind)} record needs "${key}"`;
-    for (const [key, values] of Object.entries(constraint.values ?? {})) {
-      if (Object.hasOwn(node, key) && !values.includes(node[key])) return `"${key}" of ${an50(record.kind)} record cannot be ${JSON.stringify(node[key])}`;
-    }
-    for (const [key, type] of Object.entries(constraint.types ?? {})) {
-      if (Object.hasOwn(node, key) && typeof node[key] !== type) return `"${key}" of ${an50(record.kind)} record needs ${an50(type)}`;
-    }
-    for (const [key, least] of Object.entries(constraint.min ?? {})) {
-      if (Array.isArray(node[key]) && node[key].length < least) return `"${key}" of ${an50(record.kind)} record needs at least ${least} ${least === 1 ? "item" : "items"}`;
-    }
-    for (const [key, most] of Object.entries(constraint.max ?? {})) {
-      if (Array.isArray(node[key]) && node[key].length > most) return `"${key}" of ${an50(record.kind)} record takes at most ${most} ${most === 1 ? "item" : "items"}`;
-    }
-    const kindOf = (/** @type {any} */ child, /** @type {string} */ slot) =>
-      child && typeof child === "object" && !Array.isArray(child) ? describeRecord50(child, slot)?.kind : undefined;
-    // The kinds of an operand, or of each item of an array operand.
-    const operandKinds = (/** @type {string} */ key) => {
-      const slot = record.operands.find(([name]) => name === key)?.[1] ?? "operand";
-      return Array.isArray(node[key]) ? node[key].map((/** @type {any} */ child) => kindOf(child, slot.replace(/\[\]$/, ""))) : [kindOf(node[key], slot)];
-    };
-    for (const [key, kinds] of Object.entries(constraint.kinds ?? {})) {
-      if (!Object.hasOwn(node, key)) continue;
-      const kind = operandKinds(key).find(kind => !kinds.includes(/** @type {string} */ (kind)));
-      if (kind !== undefined || operandKinds(key).includes(undefined)) {
-        return `"${key}" of ${an50(record.kind)} record cannot be ${kind === undefined ? "this form" : an50(kind) + " record"}`;
-      }
-    }
-    for (const [key, kinds] of Object.entries(constraint.notKinds ?? {})) {
-      if (!Object.hasOwn(node, key)) continue;
-      const kind = operandKinds(key).find(kind => kinds.includes(/** @type {string} */ (kind)));
-      if (kind !== undefined) return `"${key}" of ${an50(record.kind)} record cannot be ${an50(kind)} record`;
-    }
-    return constraint.check?.(node, kindOf);
-  }
-
-  /** @internal @param {any} node @param {string} slot */
-  function memberFault50(node, slot) {
-    if (slot.endsWith("[]")) return Array.isArray(node) ? undefined : `a ${slot.slice(0, -2)} list needs an array`;
-    if (!node || typeof node !== "object" || Array.isArray(node)) return `a ${slot} needs a record`;
-    const record = describeRecord50(node, slot);
-    if (!record) return `invalid ${slot} record`;
-    if (!record.open) {
-      let extra;
-      for (const key of Object.keys(node)) {
-        if (!record.members.has(key) && (extra === undefined || key < extra)) extra = key;
-      }
-      if (extra === "children" && (slot === "pattern" || slot === "patternAtom" || slot === "resolutionPattern")) {
-        return "only an untested rule atom, call or parameter can have a child list";
-      }
-      if (extra !== undefined) return `unknown member "${extra}" on a ${record.kind} record`;
-    }
-    for (const key of record.flags) {
-      if (Object.hasOwn(node, key) && node[key] !== true) return `"${key}" must be true on a ${record.kind} record`;
-    }
-    for (const [key, operand] of record.operands) {
-      if (!Object.hasOwn(node, key)) continue;
-      const child = node[key];
-      if (!child || typeof child !== "object" || Array.isArray(child) !== operand.endsWith("[]")) {
-        return `invalid operand "${key}" on a ${record.kind} record`;
-      }
-    }
-    return constraintFault50(node, record);
-  }
-
-  /** @internal */
-  const recordKinds50 = Object.keys(recordTable50);
-
-  /**
-   * A single literal has one argument record, with or without the marker.
-   * Apply this after checking the written record.
-   * @param {any} arg
-   */
-  function normalizeStringArgument(arg) {
-    const term = arg.expression;
-    if (typeof term?.string !== "string") return arg;
-    return { literal: term, at: term.at ?? arg.at };
-  }
-
-  /**
-   * Normalize actuals in a validated document from a cache or a supply.
-   * The same argument records occur in bodies, patterns and exact edits.
-   * @param {any} dom
-   */
-  function normalizeStoredArguments50(dom) {
-    const pending = [dom];
-    while (pending.length) {
-      const record = pending.pop();
-      for (const [key, value] of Object.entries(record)) {
-        if (key === "args" && Array.isArray(value) && (record.call || record.name && record.op)) {
-          record[key] = value.map(normalizeStringArgument);
-        }
-        const child = record[key];
-        if (child && typeof child === "object") pending.push(child);
-      }
-    }
-    return dom;
-  }
-
-  // ---- format50/signatures.js
-
-
-  // Method arities from Engine §10, including short map selectors.
-  const zero = [
-    "span", "children", "present", "without-elision", "tokens", "flags", "classes",
-    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
-    "preceding-tokens", "starts-input", "ends-input", "source-text",
-    "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
-  ];
-  const unary = [
-    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
-    "classify", "all", "split", "ngrams", "at-most",
-  ];
-
-  /**
-   * The arity of each of these methods.
-   * @param {string[]} names
-   * @param {number} min
-   * @param {number} max
-   * @returns {[string, {min: number, max: number}][]}
-   */
-  const arity = (names, min, max) => names.map(name => [name, { min, max }]);
-
-  const methods50 = new Map([
-    ...arity(zero, 0, 0),
-    ...arity(unary, 1, 1),
-    ...arity(["any", "join"], 0, 1),
-    ...arity(["followed-by", "preceded-by"], 1, Infinity),
-  ]);
-
-  /**
-   * @param {any} name
-   * @param {any} unicode
-   */
-  function validProperty50(name, unicode) {
-    return typeof name === "string" && (/^(?!.*--)[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
-      (name !== "_Elided" && (unicode ? unicode.canonicalTag(name) === name :
-        Object.hasOwn(PROPERTY_CATALOG.tags, name))));
   }
 
   // ---- format50/validate.js
@@ -32852,6 +33231,48 @@
     }
 
     /**
+     * The keys a reader of this bag can name explicitly. A failed splat can
+     * still affect other keys. The caller reads each candidate separately
+     * against the complete writer order.
+     */
+    candidateKeys() {
+      const candidates = new Set();
+      const seen = new Set();
+      const pending = [this];
+      while (pending.length) {
+        const bag = /** @type {Bag} */ (pending.pop());
+        if (seen.has(bag)) continue;
+        seen.add(bag);
+        for (const write of bag.writes) {
+          if (write.kind === "write") {
+            for (const key of write.keys) candidates.add(key);
+          } else if (write.kind === "splat") {
+            try {
+              if (!write.guard || write.guard()) pending.push(write.source.force());
+            } catch (error) {
+              if (!(error instanceof GencmuError)) throw error;
+            }
+          } else {
+            candidates.add(write.key);
+          }
+        }
+      }
+      return [...candidates].sort(compareCodePoints);
+    }
+
+    /** Read the splats that can affect a key outside the candidate set. */
+    readUnlistedKey() {
+      this.listed(() => {
+        for (let index = this.writes.length - 1; index >= 0; index--) {
+          const write = this.writes[index];
+          if (write.kind === "splat" && (!write.guard || write.guard())) {
+            write.source.force().readUnlistedKey();
+          }
+        }
+      });
+    }
+
+    /**
      * Whether the entry that wins a key has evidence for an engine membership
      * (docs/engine.md, "Engine-tag provenance"). An entry with no written place
      * comes from an input token or a node, whose memberships the engine
@@ -33022,145 +33443,6 @@
    */
   function isKeySet(bag) {
     return bag.keys().every(key => bag.entry(key) === BARE);
-  }
-
-  // ---- format50/print.js
-  // The canonical spelling of a template call of format 50 (engine §2.3,
-  // "Identity and names"). A marked expression argument prints `= ` and its
-  // normalized expression, with the parentheses that recover its tree
-  // (docs/engine.md, "Expression grammar"). Other arguments keep the spellings of format 49.
-
-
-
-
-
-
-  // Binding strength, strongest first (docs/engine.md, "Expression grammar").
-  const LEVEL = { atom: 0, post: 1, sum: 2, inter: 3, union: 4, comparison: 5, neg: 6, conj: 7, disj: 8, implication: 9 };
-
-  /** @param {any} node */
-  function levelOf(node) {
-    if (node.concat || node.op === "+") return LEVEL.sum;
-    if (node.intersection) return LEVEL.inter;
-    if (node.union || node.difference) return LEVEL.union;
-    if (node.op !== undefined) return LEVEL.comparison;
-    if (node.not !== undefined) return LEVEL.neg;
-    if (node.all) return LEVEL.conj;
-    if (node.any) return LEVEL.disj;
-    if (node.if !== undefined && node.else === undefined) return LEVEL.implication;
-    if (node.lambda !== undefined && node.lambda !== "") return LEVEL.implication;
-    if (node.property !== undefined || node.method !== undefined || node.map !== undefined || node.flatten !== undefined) return LEVEL.post;
-    return LEVEL.atom;
-  }
-
-  /**
-   * The canonical spelling of an expression.
-   * @param {any} node
-   * @param {any} unicode
-   * @returns {any}
-   */
-  function printExpression(node, unicode) {
-    /** @param {any} item */
-    const print = item => printExpression(item, unicode);
-    // An operand that binds more weakly than its place takes parentheses.
-    /**
-     * @param {any} item
-     * @param {any} limit
-     */
-    const operand = (item, limit) => levelOf(item) > limit ? `(${print(item)})` : print(item);
-    if (node.string !== undefined) return stringName(node.string, unicode);
-    if (node.integer !== undefined) return node.integer;
-    if (node.capture !== undefined) return `$${node.capture}`;
-    if (node.const !== undefined) return `$${node.const}`;
-    if (node.apply !== undefined) return `$${node.apply}(${print(node.arg)})`;
-    if (node.param !== undefined) return `@${node.param}`;
-    if (node.item) return "'";
-    if (node.pattern !== undefined) return canonicalArgument({ pattern: node.pattern }, unicode);
-    if (node.emptySet) return "∅";
-    if (node.bag) return `{${node.bag.map((/** @type {any} */ entry) => printEntry(entry, unicode)).join(", ")}}`;
-    if (node.list) return `[${node.list.map((/** @type {any} */ item) => prefix(item, unicode) + (item.kind === "splat" ? "*" : "") + print(item.value)).join(", ")}]`;
-    if (node.if !== undefined && node.else !== undefined) return `(${print(node.if)} ? ${print(node.then)} | ${print(node.else)})`;
-    if (node.if !== undefined) return `${operand(node.if, LEVEL.implication - 1)} ⟹ ${operand(node.then, LEVEL.implication)}`;
-    if (node.lambda !== undefined) return node.lambda === "" ? print(node.body) : `$${node.lambda} ↦ ${print(node.body)}`;
-    if (node.any) return node.any.map((/** @type {any} */ item) => operand(item, LEVEL.disj - 1)).join(" ∨ ");
-    if (node.all) return node.all.map((/** @type {any} */ item) => operand(item, LEVEL.conj - 1)).join(" ∧ ");
-    if (node.not !== undefined) return `¬${operand(node.not, LEVEL.neg)}`;
-    if (node.op === "+") return `${operand(node.left, LEVEL.sum)} + ${operand(node.right, LEVEL.sum - 1)}`;
-    if (node.op !== undefined) return `${operand(node.left, LEVEL.comparison - 1)} ${node.op} ${operand(node.right, LEVEL.comparison - 1)}`;
-    if (node.concat) return node.concat.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.sum - 1 : LEVEL.sum)).join(" ++ ");
-    if (node.intersection) return node.intersection.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.inter - 1 : LEVEL.inter)).join(" ∩ ");
-    // A union is flat. A difference after its first operand takes parentheses.
-    if (node.union) return node.union.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.union - 1 : LEVEL.union)).join(" ∪ ");
-    if (node.difference) return `${operand(node.difference[0], LEVEL.union)} ∖ ${operand(node.difference[1], LEVEL.union - 1)}`;
-    const receiver = node.receiver ? operand(node.receiver, LEVEL.post) : "";
-    if (node.property !== undefined) return `${receiver}'${node.property}`;
-    if (node.flatten !== undefined) return `${operand(node.flatten, LEVEL.post)}↓`;
-    if (node.map !== undefined) {
-      const by = node.by;
-      const selector = by.property !== undefined && !by.receiver ? `'${by.property}`
-        : by.method !== undefined && !by.receiver ? `.${method(by, unicode)}` : `(${print(by)})`;
-      return `${operand(node.map, LEVEL.post)}!${selector}`;
-    }
-    if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
-    return JSON.stringify(node);
-  }
-
-  /**
-   * @param {any} node
-   * @param {any} unicode
-   */
-  function method(node, unicode) {
-    const takes = (methods50.get(node.method)?.max ?? 0) > 0;
-    if (!takes) return node.method;
-    const args = node.args.map((/** @type {any} */ arg) => {
-      if (arg.key !== undefined) return arg.key;
-      if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
-      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
-      return printExpression(arg, unicode);
-    });
-    const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
-    return `${node.method}(${args.join(separator)})`;
-  }
-
-  /**
-   * @param {any} item
-   * @param {any} unicode
-   */
-  function prefix(item, unicode) {
-    const gates = (item.gates ?? []).map((/** @type {any} */ gate) => `${gate.negated ? "¬" : ""}${gate.feature}? `).join("");
-    return gates + (item.guard ? `${printExpression(item.guard, unicode)}? ` : "");
-  }
-
-  /**
-   * @param {any} entry
-   * @param {any} unicode
-   */
-  function printEntry(entry, unicode) {
-    const head = prefix(entry, unicode);
-    switch (entry.kind) {
-      case "bare": return head + entry.key;
-      case "write": return head + entry.keys.map((/** @type {any} */ key) => `${key}: `).join("") + printExpression(entry.value, unicode);
-      case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
-      case "splat": return head + `*${printExpression(entry.value, unicode)}`;
-      case "delete": return head + `¬${entry.key}`;
-      default: return head + JSON.stringify(entry);
-    }
-  }
-
-  /**
-   * The canonical spelling of a template call of format 50.
-   * @param {any} call a call record of a DOM 50
-   * @param {any} unicode
-   */
-  function printCall(call, unicode) {
-    const args = call.args.map(normalizeStringArgument).map((/** @type {any} */ arg) => {
-      if (arg.expression) return `= ${printExpression(arg.expression, unicode)}`;
-      if (arg.call !== undefined) return printCall(arg, unicode);
-      const { at, ...rest } = arg;
-      void at;
-      return canonicalArgument(rest, unicode);
-    });
-    return `${call.call}(${args.join(", ")})`;
   }
 
   // ---- format50/naturals.js
@@ -33586,6 +33868,9 @@
      * @returns {any}
      */
     evaluate(node, scope, truthPosition = false, reader) {
+      const argumentSource = ARGUMENT_SOURCE50.get(node);
+      if (argumentSource && argumentSource.document !== scope?.document) scope = { ...scope, document: argumentSource.document };
+      const writtenAt = node.at ?? argumentSource?.at;
       try {
         const argument = EXPRESSION_ARGUMENTS50.get(node);
         if (argument?.invalid) this.operandFault(reader?.message ?? argument.invalid, node, scope, reader?.site);
@@ -33593,14 +33878,14 @@
         // marked actual owns the whole expression that it supplies.
         const branchReader = argument ? undefined : reader;
         const read = () => this.evaluateHere(node, scope, truthPosition, branchReader);
-        const value = node.at !== undefined && node.at !== this.ownerAt ? this.owned(node.at, read) : read();
+        const value = writtenAt !== undefined && writtenAt !== this.ownerAt ? this.owned(writtenAt, read) : read();
         if (reader && !reader.accept(value)) this.operandFault(reader.message, node, scope, reader.site);
         return value;
       } catch (error) {
         // A fault that a bag or a value raises has no place of its own. The
         // innermost read that reaches it is the reader, whose place it takes
         // (docs/engine.md, "Load and specialization").
-        const at = node.at ?? this.ownerAt;
+        const at = writtenAt ?? this.ownerAt;
         if (error instanceof GencmuError && error.kind === "grammar" && error.where?.line === undefined && at) {
           const placed = error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
           // The copy keeps the reason of a late refusal, which a reader of
@@ -33624,7 +33909,10 @@
       const argument = EXPRESSION_ARGUMENTS50.get(node);
       if (argument) {
         const use = site?.at ? { ...argument.use, at: site.at } : argument.use;
-        throw templateArgumentError50(message, argument.actual, use, argument.call, argument.instance);
+        const error = templateArgumentError50(message, argument.actual, use, argument.call, argument.instance);
+        if (argument.index !== undefined) RANGE_ORIGINS50.set(error, { instance: argument.instance, index: argument.index,
+          at: use.at, argumentUse: { ...use, reason: message } });
+        throw error;
       }
       return this.fail(message, site, scope);
     }
@@ -34061,7 +34349,7 @@
      * @param {any} scope
      */
     property(receiver, key, node, scope) {
-      const bag = receiver instanceof Occurrence ? receiver.bag() : receiver;
+      const bag = receiver instanceof Occurrence ? receiver.bag(key) : receiver;
       if (!(bag instanceof Bag)) this.fail("a property read needs a node or bag", node, scope);
       const entry = bag.entry(key);
       if (entry === null) return false;
@@ -34108,7 +34396,11 @@
           case "span": return new Span(this.stage, receiver.span[0], receiver.span[1]);
           case "children": return receiver.workingChildren();
           case "present": return true;
-          case "keys": case "flags": case "classes": case "select": case "has": case "has-value":
+          case "has": case "has-value":
+            return this.bagMethod(receiver.bag(node.args[0].key), node, scope);
+          case "select":
+            return this.bagMethod(receiver.bag(null), node, scope, receiver);
+          case "keys": case "flags": case "classes":
             return this.bagMethod(receiver.bag(), node, scope);
           default:
             return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1]), node, scope);
@@ -34165,7 +34457,7 @@
       if (isNumber(receiver) && name === "at-most") return minNatural(receiver, naturalOf(args[0].integer));
       // A receiver of the wrong type has the diagnostic of the written check
       // (docs/engine.md, "Operators and truth").
-      return this.fail("a method has the wrong receiver or arguments", node, scope);
+      return this.operandFault("a method has the wrong receiver or arguments", node.receiver ?? node, scope, node);
     }
 
     /**
@@ -34173,8 +34465,9 @@
      * @param {any} node
      * @param {any} scope
      * @returns {any}
+     * @param {Occurrence} [occurrence]
      */
-    bagMethod(bag, node, scope) {
+    bagMethod(bag, node, scope, occurrence) {
       const name = node.method;
       switch (name) {
         case "keys": return this.view(bag, () => true);
@@ -34184,11 +34477,14 @@
         case "has-value": return bag.hasValue(node.args[0].key);
         case "select": {
           const mask = new Set(this.keys(this.evaluate(node.args[0], scope), node.args[0], scope, "a method has the wrong receiver or arguments", node));
-          const kept = bag.keys().filter((/** @type {any} */ key) => mask.has(key));
-          // A selection keeps the entries of the receiver with their evidence,
-          // and the mask gives none.
+          // A selection demands just the keys of its mask. Keep the evidence
+          // from each entry of the original bag.
           const out = new Bag();
-          for (const key of kept) out.write([key], bag.entry(key), null, bag.evidenceOf(key) ? undefined : WITHOUT_EVIDENCE);
+          for (const key of mask) {
+            const source = occurrence?.bag(key) ?? bag;
+            const entry = source.entry(key);
+            if (entry !== null) out.write([key], entry, null, source.evidenceOf(key) ? undefined : WITHOUT_EVIDENCE);
+          }
           return out;
         }
         case "overlaps": {
@@ -34690,17 +34986,27 @@
    * @param {Bag} bag
    */
   function checkInstallation(bag) {
-    for (const key of bag.keysWhere(key => key.startsWith("_") || key === "value" || key === "image")) {
-      const entry = bag.entry(key);
-      if (key === "value" || key === "image") {
-        if (entry === BARE) throw nodeStringError(bag, key);
-        continue;
-      }
-      const site = bag.writerSite(key);
-      if (entry !== BARE) throw new GencmuError("grammar", `a constructor cannot write the engine key ${key}`, locationOf(site?.document, site?.at));
-      if (!bag.evidenceOf(key)) {
-        throw new GencmuError("grammar", "a permission set such as $INPUTS cannot supply stored engine memberships", locationOf(site?.document, site?.at));
-      }
+    for (const key of bag.keysWhere(installationKey)) checkInstalledKey(bag, key);
+  }
+
+  /** @param {string} key */
+  function installationKey(key) {
+    return key.startsWith("_") || key === "value" || key === "image";
+  }
+
+  /** @param {Bag} bag @param {string} key */
+  function checkInstalledKey(bag, key) {
+    if (!installationKey(key)) return;
+    const entry = bag.entry(key);
+    if (entry === null) return;
+    if (key === "value" || key === "image") {
+      if (entry === BARE) throw nodeStringError(bag, key);
+      return;
+    }
+    const site = bag.writerSite(key);
+    if (entry !== BARE) throw new GencmuError("grammar", `a constructor cannot write the engine key ${key}`, locationOf(site?.document, site?.at));
+    if (!bag.evidenceOf(key)) {
+      throw new GencmuError("grammar", "a permission set such as $INPUTS cannot supply stored engine memberships", locationOf(site?.document, site?.at));
     }
   }
 
@@ -34749,9 +35055,10 @@
      * The bag of the node. A node that the grammar builds installs its bag
      * here, which checks its engine memberships and its two strings before
      * any reader sees its keys (docs/engine.md, "Engine-tag provenance").
+     * @param {string|null} [key] one observed key, or null to prepare the bag
      * @returns {Bag}
      */
-    bag() {
+    bag(key) {
       if (this.bagCache === null) {
         // A term that reaches the bag that it builds fails there
         // (docs/engine.md, "Load and specialization").
@@ -34766,11 +35073,14 @@
       // The check keeps the bag, so a deep read that stops it and runs it
       // again finds the values that it already computed (bag.js, Deferred).
       // A read of the bag from inside its own check sees the bag.
-      if (!this.installed && !this.installing) {
+      if (key !== null && !this.installed && !this.installing) {
         this.installing = true;
         try {
-          if (INSTALLED.has(this.kind)) checkInstallation(this.bagCache);
-          this.installed = true;
+          if (INSTALLED.has(this.kind)) {
+            if (key === undefined) checkInstallation(this.bagCache);
+            else checkInstalledKey(this.bagCache, key);
+          }
+          if (key === undefined) this.installed = true;
         } finally {
           this.installing = false;
         }
@@ -36199,15 +36509,6 @@
   }
 
   /**
-   * The refusals of template arguments that the recognizer cannot pass. The
-   * term that stands for such an argument fails where the template reads it.
-   * The shared builder rejects it where the template needs another form, and
-   * the loader then gives this refusal (loader.js, argumentRefusal50).
-   * @type {WeakSet<GencmuError>}
-   */
-  const ARGUMENT_REFUSALS50 = new WeakSet();
-
-  /**
    * The format 49 records of one DOM 50 document, for recognition.
    * @param {any} dom a valid DOM 50
    * @param {string} path the document
@@ -36321,7 +36622,6 @@
       /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
       this.failures50 = new Map();
       /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
-      this.argumentTerms50 = new Map();
       /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
       this.dormant = false;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
@@ -37020,21 +37320,19 @@
         // The recognizer evaluates the tags of an emission item only when it
         // emits, which the format 50 stage does itself. So one item carries
         // the late comparisons to lowering, and recognition never runs them.
-        const queries = rule.erased || rule.silent ? [] : this.queryCarriers(rule);
         const carriers = rule.erased || rule.silent ? [] : this.comparisonCarriers(rule);
+        const queries = rule.erased || rule.silent ? [] : this.queryCarriers(rule, carriers.length);
         if (carriers.length || queries.length) {
           // One item carries everything, since items of one node cannot
           // overlap. A comparison carrier ends in a hidden tag, so that
           // lowering does not fold it away. It reads its captures only where
           // they are present, since a route can lack one.
-          const tags = carriers.map(({ condition, captures }) => {
+          const tags = [...carriers, ...queries].map(({ condition, captures }) => {
             /** @type {any} */
             let tag = { if: condition, then: { tag: WRITTEN } };
             for (const name of captures) if (name !== undefined && name !== "") tag = { if: { captured: name }, then: tag };
             return tag;
           });
-          // A query is a term, which lowering keeps even with an empty value.
-          for (const query of queries) tags.push({ if: query, then: { emptySet: true } });
           copy.emit = { items: [{ capture: "", tags: tags.length === 1 ? tags[0] : { union: tags } }] };
         }
       } catch (error) {
@@ -37595,32 +37893,47 @@
      * name. A query that only a bag term or an emission term reads after the
      * choice of a parse rides to lowering on an emission item too.
      * @param {any} rule
+     * @param {number} offset
      */
-    queryCarriers(rule) {
-      /** @type {any[]} */
-      const queries = [];
-      /** @param {any} node */
-      const visit = node => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if (node.method === "parse" || node.method === "error-free") {
-          queries.push(node);
+    queryCarriers(rule, offset) {
+      /** @type {{condition: any, captures: string[]}[]} */
+      const carriers = [];
+      const seen = new WeakSet();
+      /** @param {any} node @param {boolean} [fromDefinition] */
+      const visit = (node, fromDefinition = false) => {
+        if (!node || typeof node !== "object" || seen.has(node)) return;
+        seen.add(node);
+        if (Array.isArray(node)) {
+          for (const item of node) visit(item, fromDefinition);
           return;
         }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
-      };
-      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => item.term)]);
-      const carriers = [];
-      for (const query of queries) {
-        let base = query;
-        while (base.receiver) base = base.receiver;
-        if (base.capture === undefined) continue;
-        try {
-          carriers.push(this.expression(query));
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
+        if (node.method === "parse" || node.method === "error-free") {
+          let base = node;
+          while (base.receiver) base = base.receiver;
+          if (base.capture === undefined && !base.item) return;
+          const rebase = fromDefinition || base.item;
+          // A function or an item can supply a receiver that the rule itself
+          // does not bind. Its query still needs the same lowered body.
+          /** @param {any} item @returns {any} */
+          const withSelf = item => item === base ? { capture: "" } : { ...item, receiver: withSelf(item.receiver) };
+          try {
+            const condition = this.expression(rebase ? withSelf(node) : node);
+            if (!rebase) QUERIES_CARRIED.set(node, offset + carriers.length);
+            carriers.push({ condition, captures: rebase ? [] : [base.capture] });
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+          }
+          return;
         }
-      }
+        const name = node.apply ?? node.const;
+        if (typeof name === "string") {
+          for (const version of this.stage.constants.get(name) ?? []) visit(version.record.value, true);
+        }
+        for (const value of Object.values(node)) visit(value, fromDefinition);
+      };
+      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
+        rule.emit?.items.map((/** @type {any} */ item) => [item.term, item.guard])]);
+      for (const defaults of this.stage.constants.get("DEFAULTS") ?? []) visit(defaults.record.value, true);
       return carriers;
     }
 
@@ -37854,7 +38167,8 @@
         return { if: this.observe("presence", "list", { captured: capture }), then: term };
       }
       if (node.method === "select") {
-        return { intersection: [this.tagsOf(node.receiver, at), this.keySet(node.args[0], "a method has the wrong receiver or arguments", node.at ?? at)] };
+        return { method: NATIVE_KEYS, receiver: this.tagsOf(node.receiver, at),
+          args: [{ string: "select" }, this.keySet(node.args[0], "a method has the wrong receiver or arguments", node.at ?? at)] };
       }
       if (node.method === "classify" && node.receiver.const !== undefined) {
         const at50 = node.at ?? at ?? [1, 1];
@@ -37895,14 +38209,8 @@
       return string.concat ? string : { concat: [string] };
     }
 
-    /** @param {any} expression */
-    markedArgument(expression) {
-      return { expression, print: (/** @type {any} */ unicode) => `= ${printExpression(expression, unicode)}` };
-    }
-
-    // Each template argument form, by its record kind. A form that the
-    // recognizer reads as written passes as it is. An expression argument
-    // becomes the recognizer's term for it. Any other form fails.
+    // Template argument identity uses the written tree. Substitution binds that
+    // tree before a reached reader asks for its value.
     /** @param {any} arg */
     argument(arg) {
       // The recognizer's argument records carry no position. The format 50
@@ -37910,36 +38218,9 @@
       const { at, ...rest } = arg;
       const kind = recordKind50(arg, "argument");
       switch (kind) {
-        case "expressionArgument": {
-          if (arg.expression.const !== undefined) this.noteConstantRead(arg.expression.const, arg.expression.at ?? at);
-          const term = argumentTerm(arg.expression) ?? foldedArgument(arg.expression);
-          if (term !== null) {
-            MARKED_ARGUMENTS50.set(term, this.markedArgument(arg.expression));
-            return withWrittenAt50(arg, term);
-          }
-          // The template reads the argument where it needs it, so the refusal
-          // waits for that read, and an unused argument never fails
-          // (docs/engine.md, "Load and specialization").
-          // Equal written arguments keep one term, so that they name one
-          // instance of the template.
-          const written = JSON.stringify(arg.expression, (key, value) => key === "at" ? undefined : value);
-          const known = this.argumentTerms50.get(written);
-          if (known) {
-            const term = { ...known };
-            MARKED_ARGUMENTS50.set(term, this.markedArgument(arg.expression));
-            return withWrittenAt50(arg, term);
-          }
-          const site = at ?? this.ownerAt;
-          const name = `${this.path}!argument${this.argumentTerms50.size}`;
-          const failure = refusal(new GencmuError("grammar", "the format 50 recognizer cannot yet pass this expression to a template",
-            { document: this.path, ...(site ? { line: site[0], column: site[1] } : {}) }));
-          ARGUMENT_REFUSALS50.add(failure);
-          this.failures50.set(name, failure);
-          const placeholder = { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
-          MARKED_ARGUMENTS50.set(placeholder, this.markedArgument(arg.expression));
-          this.argumentTerms50.set(written, placeholder);
-          return withWrittenAt50(arg, placeholder);
-        }
+        case "expressionArgument":
+          markArgumentSource50(rest.expression, this.path, at);
+          return withWrittenAt50(arg, { expression: rest.expression });
         case "literalArgument": return withWrittenAt50(arg, this.stringOperand(rest.literal));
         case "rangeArgument": return withWrittenAt50(arg, { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) });
         case "bodyArgument": case "targetsArgument": {
@@ -38719,6 +39000,13 @@
       if (isClosed(node) && !this.loweringClosed) {
         this.hasClosed = true;
         return { closed50: this.origin({ closed: node, owner: this.ownerAt, ...this.closedFallback(node) }) };
+      }
+      // A formal receiver can change the method's category at its use.
+      // Read a closed predicate after binding its operands for this call.
+      if (closedFormalReceiver(node)) {
+        const term = { method: NATIVE_ARGUMENT, receiver: { emptySet: true }, args: [{ string: "unbound" }] };
+        PARAMETER_TRUTHS50.set(term, { expression: node, document: this.path, at: node.at ?? this.ownerAt });
+        return { op: "≠", left: term, right: { emptySet: true } };
       }
       if (node.param !== undefined) {
         const parameter = { ...node };
@@ -39821,6 +40109,9 @@
    */
   const CARRIED = new WeakMap();
 
+  /** The index of a late query that accompanies a production to lowering. */
+  const QUERIES_CARRIED = new WeakMap();
+
   /**
    * The hidden recognizer key for a payload of a key, or for one value.
    * @param {any} key
@@ -40485,43 +40776,6 @@
   }
 
   /**
-   * The recognizer's term for a closed argument that reads no constant: its
-   * value, computed now. Null for any other argument.
-   * @param {any} node
-   */
-  function foldedArgument(node) {
-    if (!isClosed(node) || JSON.stringify(node).includes('"const"') || JSON.stringify(node).includes('"apply"')) return null;
-    let value;
-    try {
-      value = new Evaluator({ tokens: [], sourceText: [], features: new Set(), constants: new Map(), leaf: () => null }).evaluate(node, { items: [], names: new Map() });
-    } catch (error) {
-      if (error instanceof GencmuError) return null;
-      throw error;
-    }
-    if (typeof value === "string") return { string: value };
-    if (isNumber(value)) return { integer: String(value) };
-    if (value instanceof Bag && value.keys().every(key => !value.hasValue(key))) {
-      const tags = value.keys().map(tag => ({ tag }));
-      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-    }
-    return null;
-  }
-
-  // The recognizer's term for an expression argument of a template, or null.
-  /** @param {any} node */
-  function argumentTerm(node) {
-    if (node.string !== undefined) return { string: node.string };
-    if (node.integer !== undefined) return { integer: node.integer };
-    if (node.const !== undefined) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
-    if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
-    if (node.bag?.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
-      const tags = node.bag.map((/** @type {any} */ entry) => ({ tag: entry.key }));
-      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-    }
-    return null;
-  }
-
-  /**
    * A pattern with the positions of its test records left out.
    * @param {any} node
    * @returns {any}
@@ -40559,21 +40813,36 @@
 
   // Whether an expression reads no capture, no item, no parameter and no
   // occurrence, outside the functions that it holds.
+  /** @param {any} node */
+  function closedFormalReceiver(node) {
+    if (!isClosed(node, new Set(), true)) return false;
+    const pending = [node];
+    while (pending.length) {
+      const part = pending.pop();
+      if (!part || typeof part !== "object") continue;
+      if ((part.method || part.property) && part.receiver?.param) return true;
+      pending.push(...Object.values(part));
+    }
+    return false;
+  }
+
   /**
    * @param {any} node
-   * @returns {any}
+   * @param {Set<string>} [bound]
+   * @param {boolean} [allowParams]
+   * @returns {boolean}
    */
-  function isClosed(node, bound = new Set()) {
+  function isClosed(node, bound = new Set(), allowParams = false) {
     if (node === null || typeof node !== "object") return true;
-    if (Array.isArray(node)) return node.every(item => isClosed(item, bound));
+    if (Array.isArray(node)) return node.every(item => isClosed(item, bound, allowParams));
     if (node.capture !== undefined) return node.capture !== "" && bound.has(node.capture);
-    if (node.item || node.param !== undefined || node.body !== undefined && node.lambda === undefined) return false;
+    if (node.item || !allowParams && node.param !== undefined || node.body !== undefined && node.lambda === undefined) return false;
     if (node.lambda !== undefined) {
       if (node.lambda === "") return false;
-      return isClosed(node.body, new Set([...bound, node.lambda]));
+      return isClosed(node.body, new Set([...bound, node.lambda]), allowParams);
     }
     if (node.pattern !== undefined) return false;
-    return Object.entries(node).every(([key, value]) => key === "at" || isClosed(value, bound));
+    return Object.entries(node).every(([key, value]) => key === "at" || isClosed(value, bound, allowParams));
   }
 
   // The body of a predicate with its item replaced by a capture.
@@ -41617,7 +41886,7 @@
     if (term.if !== undefined) return { if: term.if, then: evidencedTags(term.then) };
     if (term.method === "classify" || term.method === NATIVE_VALUE_STATUS || term.method === NATIVE_PAYLOAD) return none;
     if (term.method === NATIVE_KEYS || term.method === NATIVE_VISIBLE || term.method === NATIVE_INSTALL) {
-      const args = term.method === NATIVE_KEYS && ["splat", "dropif"].includes(term.args[0]?.string)
+      const args = term.method === NATIVE_KEYS && ["splat", "dropif", "select"].includes(term.args[0]?.string)
         ? [term.args[0], term.args[0].string === "splat" ? evidencedTags(term.args[1]) : term.args[1], ...term.args.slice(2)] : term.args;
       return term.method === NATIVE_INSTALL ? evidencedTags(term.receiver) : { ...term, receiver: evidencedTags(term.receiver), args };
     }
@@ -43318,6 +43587,10 @@
         copyBoundaryLocation(node, copy);
         const reader = PARAMETER_READERS50.get(node);
         if (reader) PARAMETER_READERS50.set(copy, reader);
+        const source = ARGUMENT_SOURCE50.get(node);
+        if (source) ARGUMENT_SOURCE50.set(copy, source);
+        const argumentTruth = PARAMETER_TRUTHS50.get(node);
+        if (argumentTruth) PARAMETER_TRUTHS50.set(copy, argumentTruth);
         const at = WRITTEN_AT50.get(node);
         if (at) WRITTEN_AT50.set(copy, at);
         copies.set(node, copy);
@@ -43627,6 +43900,40 @@
     }
 
     /**
+     * Read a closed bound argument within the current invocation.
+     * @param {string} name @param {any} data
+     */
+    argumentValue(name, data) {
+      const plan = data.grammar.argumentValues50.get(name);
+      const { expression, reader, document, at, error } = plan;
+      const scope = { document, items: [], names: new Map() };
+      if (isBodyArgument(expression, true)) throw error("a marked argument needs an expression");
+      if (reader?.kind === "truth") {
+        const held = data.evaluator.owned(at, () => data.evaluator.truth(expression, scope));
+        return { set: tagSet(held ? ["true"] : []) };
+      }
+      const value = data.evaluator.owned(at, () => data.evaluator.evaluate(expression, scope));
+      if (reader?.kind === "keys") {
+        if (!(value instanceof Bag) || !isKeySet(value)) throw error(reader.message, reader.at);
+        return { set: tagSet(value.keys().filter(isVisibleKey)) };
+      }
+      if (reader?.kind === "bag" && !(value instanceof Bag)) throw error(reader.message, reader.at);
+      if (typeof value === "string") return { string: value };
+      if (value instanceof Bag && reader?.kind === "bag") return argumentBag50(value);
+      if (value instanceof Bag) {
+        const tags = new Set();
+        for (const key of value.keys()) {
+          if (isVisibleKey(key)) tags.add(key);
+          tags.add(presentTag(key));
+          if (value.hasValue(key)) tags.add(payloadTag(key, value.value(key)));
+        }
+        return { set: tagSet(tags) };
+      }
+      if (Array.isArray(value) && value.every(item => typeof item === "string")) return { set: tagSet(value) };
+      throw error("the format 50 recognizer cannot yet hold this expression argument", reader?.at);
+    }
+
+    /**
      * Runs the stage over its input tokens.
      * @param {Token50[]} tokens
      * @param {string[]} sourceText
@@ -43667,6 +43974,7 @@
           lowered.failures50 = lowered.guardFailures50?.size ? new Map([...failures, ...lowered.guardFailures50]) : failures;
           // A read of a constant whose value failed raises that failure.
           lowered.constantFailures50 = data.grammar.constantFailures50 ?? new Map();
+          lowered.argumentValue50 = (/** @type {string} */ name) => this.argumentValue(name, data);
           // The reads of values and the suppliers of their statuses, which a
           // message of a read names (earley.js, nodeValue).
           lowered.reads50 = this.reads50;
@@ -43874,6 +44182,33 @@
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
         }
       }
+      const holder = scope.node;
+      const queryNode = kind === "keys" ? node.receiver : node;
+      const queryIndex = QUERIES_CARRIED.get(queryNode);
+      if (queryIndex !== undefined && holder?.derivation && data.context) {
+        const tags = holder.derivation.production.emit?.items?.[0]?.tags;
+        let carrier = (tags?.union ?? (tags ? [tags] : []))[queryIndex];
+        while (carrier?.then?.if !== undefined) carrier = carrier.then;
+        const query = carrier?.if;
+        if (query?.method === queryNode.method) {
+          const queryScope = new LateScope(holder.derivation, data.context, holder.reading);
+          try {
+            if (kind === "truth") return settled(() => holds(data.context, query, /** @type {any} */ (queryScope)));
+            const term = { method: "tags", receiver: query, args: [] };
+            return keySet([...asSet(settled(() => evaluate(data.context, term, /** @type {any} */ (queryScope))))].filter(key => !isHiddenKey(key)));
+          } catch (error) {
+            const site = error instanceof GencmuError ? RANGE_ORIGINS50.get(error) : undefined;
+            const bindings = holder.origin?.argumentSites;
+            const binding = site && bindings?.instance === site.instance ? bindings.actuals[site.index] : undefined;
+            if (error instanceof GencmuError && binding) {
+              const use = site.argumentUse ?? { document: error.where.document ?? scope.document,
+                at: site.at ?? queryNode.at, reason: error.description };
+              throw templateArgumentError50(use.reason, binding.actual, use, bindings.call, bindings.instance);
+            }
+            throw error;
+          }
+        }
+      }
       let base = node;
       while (base.receiver) base = base.receiver;
       if (base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, scope.document);
@@ -43895,12 +44230,17 @@
       bridge.ownerAt = data.evaluator.ownerAt;
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
-      if (kind === "keys") {
-        const term = bridge.tagsOf(rebase(node), node.at);
-        return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
+      try {
+        if (kind === "keys") {
+          const term = bridge.tagsOf(rebase(node), node.at);
+          return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
+        }
+        const condition = bridge.truth(rebase(node));
+        return settled(() => holds(data.context, condition, recognizerScope));
+      } catch (error) {
+        if (!(error instanceof Error) || error.message !== "a body query has no lowered target") throw error;
+        throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
       }
-      const condition = bridge.truth(rebase(node));
-      return settled(() => holds(data.context, condition, recognizerScope));
     }
 
     /**
@@ -44176,17 +44516,18 @@
       const grammar = data.grammar;
       if (!grammar?.instances?.length) return name;
       if (!this.instanceNames || this.instanceNames.grammar !== grammar) {
-        const names = new Map();
-        for (const item of grammar.instances) {
-          if (item.name) continue;
-          const at = Array.isArray(item.origin?.at) ? item.origin.at : [item.origin?.at?.line, item.origin?.at?.column];
-          const call = this.origins.get(`call:${item.origin?.document}#${at[0]}:${at[1]}`);
-          if (!call || JSON.stringify(call.args).includes('"param"')) continue;
-          names.set(item.canonical, printCall(call, data.unicode));
-        }
-        this.instanceNames = { grammar, names };
+        const origins = new Map(grammar.instances.filter((/** @type {any} */ item) => !item.name)
+          .map((/** @type {any} */ item) => [item.canonical, item.origin]));
+        this.instanceNames = { grammar, origins, names: new Map() };
       }
-      return this.instanceNames.names.get(name) ?? name;
+      const { origins, names } = this.instanceNames;
+      if (!names.has(name)) {
+        const origin = origins.get(name);
+        const at = origin?.at;
+        const call = at && this.origins.get(`call:${origin.document}#${at[0]}:${at[1]}`);
+        names.set(name, call && !hasUnresolvedParameters(call.args) ? printCall(call, data.unicode) : name);
+      }
+      return names.get(name);
     }
 
     /**
@@ -44252,19 +44593,23 @@
           WRITTEN_AT50.get(lowered) ?? writtenAt };
         return [param, { arg, actual }];
       }));
+      const families = new Set(grammar.templates.map((/** @type {any} */ rule) => rule.name));
       /**
        * @param {any} node
        * @param {"expression"|"body"|"pattern"|"target"} [position]
+       * @param {any} [reader]
+       * @param {any} [targetChoice]
        * @returns {any}
        */
-      const substitute = (node, position = "expression") => {
-        if (Array.isArray(node)) return node.map(item => substitute(item, position));
+      const substitute = (node, position = "expression", reader, targetChoice) => {
+        if (Array.isArray(node)) return node.map(item => substitute(item, position, reader));
         if (!node || typeof node !== "object") return node;
         const binding = params.get(node.param);
         if (binding) {
-          const { arg, actual } = binding;
+          const { actual } = binding;
+          const arg = targetChoice ?? binding.arg;
           if (position === "body") return argumentBody(arg);
-          const literal = arg.literal ?? (typeof arg.string === "string" && !MARKED_ARGUMENTS50.has(arg) ? arg : undefined);
+          const literal = arg.literal ?? (typeof arg.string === "string" ? arg : undefined);
           if (position === "pattern") {
             const { param, ...atom } = node;
             if (literal) return { ...atom, literal };
@@ -44272,17 +44617,28 @@
             if (arg.tag) return { ...atom, terminal: arg.tag };
             if (arg.pattern) return { ...arg.pattern, ...atom };
           }
-          if (position === "target" && !literal) {
-            if (arg.tag) return { terminal: arg.tag };
-            if (arg.rule || arg.call) return arg;
+          let invalid;
+          if (position === "target") {
+            invalid = templateTargetProblem50(arg, node.param, reader?.method, families, data.unicode);
+            if (!invalid) {
+              if (arg.tag) return { terminal: arg.tag };
+              if (arg.call) {
+                const canonical = canonicalArgument(arg, data.unicode);
+                const instance = grammar.instances.find((/** @type {any} */ item) => item.canonical === canonical);
+                return { rule: instance?.name ?? canonical };
+              }
+              return arg;
+            }
+          } else {
+            invalid = isBodyArgument(arg, true) ? expressionArgumentMessage(node.param, instance.call.call) : null;
           }
-          const invalid = position === "target" && literal
-            ? `argument ${canonicalArgument(literal, data.unicode)} is invalid at @${node.param} in target position`
-            : isBodyArgument(arg, true) ? expressionArgumentMessage(node.param, instance.call.call) : null;
-          const operand = invalid ? {} : { ...expressionOfArgument(arg) };
+          const expression = invalid ? null : expressionOfArgument(arg);
+          const operand = { ...expression };
+          const location = expression && ARGUMENT_SOURCE50.get(expression);
+          if (location) ARGUMENT_SOURCE50.set(operand, location);
           EXPRESSION_ARGUMENTS50.set(operand, {
             actual, call, instance: instance.canonical,
-            use: { document: source.document, at: node.at ?? [source.at.line, source.at.column] },
+            use: { document: source.document, at: reader?.at ?? node.at ?? [source.at.line, source.at.column] },
             invalid, position,
           });
           return operand;
@@ -44293,10 +44649,19 @@
           else if (key === "body" && node.lambda === undefined) child = "body";
           else if (key === "args" && PUBLICATION_TARGET_METHODS.has(node.method)) child = "target";
           else if (key === "value" || position === "body" && !BODY_FIELDS.has(key)) child = "expression";
-          return [key, substitute(value, child)];
+          if (key === "args" && ["followed-by", "preceded-by"].includes(node.method)) {
+            return [key, value.flatMap((/** @type {any} */ target) => {
+              const choices = params.get(target.param)?.arg.targets;
+              return choices ? choices.map((/** @type {any} */ choice) => substitute(target, "target", node, choice))
+                : [substitute(target, "target", node)];
+            })];
+          }
+          return [key, substitute(value, child, child === "target" ? node : undefined)];
         }));
         const carrier = CARRIED.get(node);
         if (carrier !== undefined) CARRIED.set(copy, carrier);
+        const queryCarrier = QUERIES_CARRIED.get(node);
+        if (queryCarrier !== undefined) QUERIES_CARRIED.set(copy, queryCarrier);
         return copy;
       };
       /** @param {any} rule */
@@ -44311,6 +44676,7 @@
       return {
         ...template,
         rule: expanded,
+        argumentSites: { instance: instance.canonical, call, actuals: [...params.values()] },
         alternative: position >= 0 ? expanded.alternatives[position] : inAlternative(template.alternative),
       };
     }
@@ -44868,6 +45234,51 @@
   }
 
   // The fields of a body record that hold bodies.
+  /** @param {any} node @returns {boolean} */
+  function hasUnresolvedParameters(node) {
+    return node && typeof node === "object" &&
+      (typeof node.param === "string" || Object.values(node).some(hasUnresolvedParameters));
+  }
+
+  /**
+   * Stage a bound bag's available keys and its faults for the recognizer.
+   * An entry read follows the bag's normal last-writer order.
+   * @param {Bag} bag
+   */
+  function argumentBag50(bag) {
+    const keys = bag.candidateKeys();
+    const set = new Set();
+    /** @type {{error:GencmuError,key?:string,payload?:boolean}[]} */
+    const failures = [];
+    for (const key of keys) {
+      let entry;
+      try {
+        entry = bag.entry(key);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        failures.push({ key, error });
+        continue;
+      }
+      if (entry === null) continue;
+      if (isVisibleKey(key)) set.add(key);
+      set.add(presentTag(key));
+      if (entry === BARE) continue;
+      try {
+        set.add(payloadTag(key, entry.deferred.force()));
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        failures.push({ key, error, payload: true });
+      }
+    }
+    try {
+      bag.readUnlistedKey();
+    } catch (error) {
+      if (!(error instanceof GencmuError)) throw error;
+      failures.push({ error });
+    }
+    return { set: tagSet(set), failures, keys };
+  }
+
   const PUBLICATION_TARGET_METHODS = new Set(["followed-by", "preceded-by", "tags", "without-elision-except"]);
   const BODY_FIELDS = new Set(["seq", "choice", "ranked", "and", "expr", "primary", "optional", "repeat", "separator"]);
 
@@ -44877,8 +45288,6 @@
    * @param {any} arg
    */
   function expressionOfArgument(arg) {
-    const marked = MARKED_ARGUMENTS50.get(arg);
-    if (marked) return marked.expression;
     if (arg && typeof arg === "object" && arg.expression !== undefined) return arg.expression;
     if (arg && typeof arg === "object" && arg.literal !== undefined && Object.keys(arg).every(key => key === "literal" || key === "at")) return arg.literal;
     return argumentExpression(arg);
@@ -44898,7 +45307,7 @@
     if (arg.wildcard !== undefined) return { wildcard: arg.wildcard };
     if (arg.range !== undefined) return { range: arg.range };
     if (arg.literal !== undefined) return { literal: arg.literal };
-    if (typeof arg.string === "string" && !MARKED_ARGUMENTS50.has(arg)) return { literal: arg };
+    if (typeof arg.string === "string") return { literal: arg };
     return arg;
   }
 
@@ -45402,12 +45811,12 @@
   }
 
   /**
-   * Each constant that a clause of a stage reads has a definition in the
+   * Each constant that a declaration of a stage reads has a definition in the
    * stage, as the loader rejects unknown names (docs/notation.md, "Constants"). The
    * recognizer checks the clauses that it reads, when the stage builds its
    * grammar. This check runs after that, and it also covers the clauses that
    * only the stage evaluates, such as the items of an emission list. The
-   * first unknown read of a rule, in written order, fails.
+   * first unknown read of a declaration, in written order, fails.
    * @param {{rule: any, document: string}[]} rules
    * @param {Map<string, any>} constants the versions of each constant of the stage
    * @param {string} stage the name of the stage
@@ -45416,8 +45825,7 @@
     for (const { rule, document } of rules) {
       /** @type {any[]} */
       const unknown = [];
-      const pending = [rule.term, rule.conditions, rule.error, rule.warning, rule.emit,
-        ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)];
+      const pending = [rule];
       while (pending.length) {
         const node = pending.pop();
         if (!node || typeof node !== "object") continue;
@@ -45427,7 +45835,7 @@
         }
         for (const field of ["const", "apply", "constant"]) {
           const name = node[field];
-          if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) unknown.push({ name, at: node.at });
+          if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) unknown.push({ name, at: node.at ?? rule.at });
         }
         for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
       }
@@ -45643,23 +46051,6 @@
     }
   }
 
-  /**
-   * The refusal of a template argument that the shared builder rejects. The
-   * argument stands as a term that fails where it is read. Where the template
-   * needs another form, such as a pattern, the builder names that term in its
-   * message, and the argument's own refusal replaces the message.
-   * @param {unknown} error
-   * @param {[string, GencmuError][]} failures
-   * @returns {GencmuError | undefined}
-   */
-  function argumentRefusal50(error, failures) {
-    if (!(error instanceof GencmuError)) return undefined;
-    for (const [name, failure] of failures) {
-      if (ARGUMENT_REFUSALS50.has(failure) && error.message.includes(`(${JSON.stringify(name)})`)) return failure;
-    }
-    return undefined;
-  }
-
   class Loader50 {
     /**
      * @param {(path: string) => string | undefined} read
@@ -45792,7 +46183,7 @@
         // An entry made with other names resources is a miss too.
         if (valid && this.namesMatch(entry.names, selectedNames(path, entry.dom, inherited), entry.registry)) {
           this.cacheHits.push(path);
-          return normalizeStoredArguments50(entry.dom);
+          return entry.normalizedDom ??= normalizeStoredArguments50(entry.dom);
         }
       }
       return this.readDocument(text, path, inherited, stitched).dom;
@@ -45838,7 +46229,7 @@
       // dependency is then compared with the resources that it names.
       const registry = namesRegistry(data.bundledNames);
       for (const [path, entry] of Object.entries(data.documents)) {
-        if (entry && typeof entry.hash === "string" && entry.dom && !this.preparsed.has(path)) this.preparsed.set(path, { ...entry, registry });
+        if (entry && typeof entry.hash === "string" && entry.dom && !this.preparsed.has(path)) this.preparsed.set(path, { ...entry, registry, normalizedDom: undefined });
       }
     }
 
@@ -45915,7 +46306,7 @@
       const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
       /** @type {(() => void)[]} the checks of the obligatory closed roles, in stage order */
       const roles = [];
-      const stages = spliced.stages.map(({ stage, bridged, origins }) => {
+      const stages = spliced.stages.map(({ stage, writtenStage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
         // recognizer test of the stage reads the keys of its rule.
         const documents = [...new Set(stage.documents.map(run => run.path))].map(document => bridged.get(document));
@@ -45971,25 +46362,14 @@
         // Each constant that a rule or a constant reads has a definition in
         // the stage (the binding rule). A fault that the bridge finds in a
         // rule fails where recognition completes that rule.
-        undefinedConstants(written, stageConstants, stage.name);
+        const declarations = writtenStage.documents.flatMap(run =>
+          [...run.dom.rules, ...run.dom.constants, ...run.dom.directives]
+            .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1])
+            .map(rule => ({ rule, document: run.path })));
+        undefinedConstants(declarations, stageConstants, stage.name);
         definedConstantReads(stageConstants);
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => {
-          const failures = documents.flatMap(document => [...document.failures50]);
-          let made;
-          try {
-            made = new Grammar(stage.name, runs, this.unicode);
-          } catch (error) {
-            throw argumentRefusal50(error, failures) ?? error;
-          }
-          // A pending reference whose failure names the term of an argument
-          // that the bridge cannot pass fails with that argument's refusal.
-          for (const [name, error] of made.pending50 ?? []) {
-            const refused = argumentRefusal50(error, failures);
-            if (refused) made.pending50?.set(name, refused);
-          }
-          return made;
-        });
+        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
           .filter(directive => directive.name === "features")
@@ -46033,7 +46413,7 @@
    * order.
    * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
    * @param {Map<any, any>} owners the DOM 50 that holds each written record
-   * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
+   * @returns {{stage: import("../splice.js").SplicedStage, writtenStage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
    */
   function lowerStage(stage, owners) {
     /** @type {Map<string, {record: any, document: string}[]>} */
@@ -46099,7 +46479,7 @@
       origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
       documents[0].dom.constants.unshift({ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id });
     }
-    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins };
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, writtenStage: stage, bridged, origins };
   }
 
   /**
