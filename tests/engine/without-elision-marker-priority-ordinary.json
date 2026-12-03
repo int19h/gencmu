@@ -1,0 +1,9 @@
+{
+  "description": "An ordinary query tests terminator priority inside its receiver.",
+  "grammar": "%rule text $x:c T\n%conditions $x.parse(rival)\n%rule c X [+T]\n%rule rival X [+T]",
+  "tokens": [
+    { "text": "x", "tags": ["X"] },
+    { "text": "t", "tags": ["T"] }
+  ],
+  "expect": {}
+}

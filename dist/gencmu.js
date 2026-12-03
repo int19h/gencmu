@@ -422,7 +422,7 @@
    *   rule: string, kind: string, ambient: [number, number],
    *   coverage: [number, number], priorityEnd: number, restored: boolean}} QueryWindow50
    */
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, queryContext50: ((window: QueryWindow50) => [number, number] | undefined) | null, queryAnswer50: ((window: QueryWindow50, result: boolean | import("./types.js").TagSet) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, queryContext50: ((window: QueryWindow50) => [number, number] | undefined) | null, queryFailure50: ((window: QueryWindow50, error: import("./errors.js").GencmuError) => void) | null, queryAnswer50: ((window: QueryWindow50, result: boolean | import("./types.js").TagSet) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -437,7 +437,7 @@
     oracle50: null,
     // The comparison can replace the ambient interval of a nominated query.
     // Its coverage, written priority and close constraints stay as before.
-    queryContext50: null, queryAnswer50: null,
+    queryContext50: null, queryAnswer50: null, queryFailure50: null,
     // A function that takes each phase that the format 50 engine enters and
     // leaves (inPhase), or null.
     phase50: null };
@@ -15560,6 +15560,8 @@
       this.errorFree = false;
       /** @type {((error: GencmuError) => void) | null} */
       this.failedRequest = null;
+      /** @type {import("./testing.js").QueryWindow50 | undefined} */
+      this.observedWindow = undefined;
       /** The count of aligned queries when the query halted (engine §4.3). */
       this.asked = 0;
       /** @type {import("./types.js").AlignedSpan|null} */
@@ -15786,6 +15788,7 @@
           if (chart instanceof Pending) {
             const known = failures.get(chart.context);
             if (known && chart.failedRequest) answer = known.get(failedQueryKey(chart));
+            if (answer instanceof GencmuError && chart.observedWindow) hooks.queryFailure50?.(chart.observedWindow,answer);
             if (!answer) runs.push(startQuery(chart));
             continue;
           }
@@ -15801,7 +15804,11 @@
           if (runs.length === 0) return chart;
         } catch (error) {
           const query = run.query;
-          if (!(error instanceof GencmuError) || !query?.failedRequest) throw error;
+          if (!(error instanceof GencmuError)) throw error;
+          if (!query?.failedRequest) {
+            if (query?.observedWindow) hooks.queryFailure50?.(query.observedWindow,error);
+            throw error;
+          }
           // A witness settles its own boundary. Its fault returns to the
           // predicate at the requester's position, even for a negative test.
           if (runs[runs.length - 1] === run) {
@@ -15816,6 +15823,7 @@
           }
           discardSuffixRun(query);
           answer = /** @type {GencmuError} */ (error);
+          if (query.observedWindow) hooks.queryFailure50?.(query.observedWindow,answer);
           let known = failures.get(query.context);
           if (!known) failures.set(query.context, known = new Map());
           known.set(failedQueryKey(query), answer);
@@ -18002,14 +18010,21 @@
     const call = { ...target, errorFree };
     /** @type {import("./testing.js").QueryWindow50 | undefined} */
     let window;
-    if (target.ambient && (hooks.queryContext50 || hooks.queryAnswer50)) {
+    if (target.ambient && (hooks.queryContext50 || hooks.queryAnswer50 || hooks.queryFailure50)) {
       window = { site:boundaryLocations.get(query), rule, kind, ambient:target.ambient,
         coverage:[target.start,target.aligned?.matchEnd ?? target.end], priorityEnd:target.end,
         restored:!!target.aligned };
       const replacement = hooks.queryContext50?.(window);
       if (replacement) window.ambient = call.ambient = replacement;
     }
-    const answer = nested(target.context,/** @type {any} */ (kind),rule,target.start,target.end,call);
+    let answer;
+    try {
+      answer = nested(target.context,/** @type {any} */ (kind),rule,target.start,target.end,call);
+    } catch (error) {
+      if (window && error instanceof GencmuError) hooks.queryFailure50?.(window,error);
+      throw error;
+    }
+    if (window && answer === HALT && hooks.queryFailure50) /** @type {Pending} */ (halting).observedWindow = window;
     if (!window || !hooks.queryAnswer50) return answer;
     const observation = window;
     const record = (/** @type {boolean | TagSet} */ value) => {

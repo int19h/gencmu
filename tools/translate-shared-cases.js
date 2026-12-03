@@ -260,11 +260,11 @@ function markerTwins(outcome) {
     fixture: { ...sources.fixture, ...(markers.options !== undefined && {options:markers.options}) },
     reference: markers.reference ?? sources.reference,
   };
-  if (!markers.old) return real;
+  if (!markers.old) return {...real, queryAnswers:markers.queryAnswers};
   const old = markerSources(sources, markers.old);
   return { ...real, queryAnswers:markers.queryAnswers,
     markerTwin: { id: real.id + "#old-window", observation: markers.observation, fixture: old.fixture,
-      reference: old.reference, replayRestored:markers.replayRestored, queryAnswers:markers.oldQueryAnswers } };
+      reference: markers.oldReference ?? old.reference, replayRestored:markers.replayRestored, queryAnswers:markers.oldQueryAnswers } };
 }
 
 export function translateSharedCase(family, file, testCase) {

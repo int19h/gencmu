@@ -2141,10 +2141,12 @@
       },
       "observation": "Only isolated B supplies the start marker.",
       "queryAnswers": [
-        "start-b=false"
+        {"site": {"document": "case/main.md", "at": [4, 16]}, "rule": "start-b", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 48]}, "rule": "start-b", "kind": "whole", "ambient": [0, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "start-b=true"
+        {"site": {"document": "case/main.md", "at": [4, 16]}, "rule": "start-b", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 57]}, "rule": "start-b", "kind": "whole", "ambient": [1, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true}
       ]
     }
   },
@@ -2159,10 +2161,12 @@
       ],
       "observation": "An internal B has a right marker only in isolation.",
       "queryAnswers": [
-        "inner=true"
+        {"site": {"document": "case/main.md", "at": [6, 14]}, "rule": "inner", "kind": "whole", "ambient": [0, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true}
       ],
       "oldQueryAnswers": [
-        "inner=true"
+        {"site": {"document": "case/main.md", "at": [6, 23]}, "rule": "inner", "kind": "whole", "ambient": [1, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true}
       ]
     }
   },
@@ -2210,10 +2214,10 @@
       },
       "observation": "The start marker holds only on isolated X.",
       "queryAnswers": [
-        "anchored=false"
+        {"site": {"document": "case/main.md", "at": [4, 15]}, "rule": "anchored", "kind": "whole", "ambient": [0, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "anchored=true"
+        {"site": {"document": "case/main.md", "at": [4, 24]}, "rule": "anchored", "kind": "whole", "ambient": [1, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true}
       ]
     }
   },
@@ -2511,10 +2515,14 @@
       ],
       "observation": "The second query succeeds in both contexts.",
       "queryAnswers": [
-        "yes=true"
+        {"site": {"document": "case/main.md", "at": [3, 32]}, "rule": "no", "kind": "prefix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 1], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [3, 49]}, "rule": "yes", "kind": "prefix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
       ],
       "oldQueryAnswers": [
-        "yes=true"
+        {"site": {"document": "case/main.md", "at": [3, 41]}, "rule": "no", "kind": "prefix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 1], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [3, 67]}, "rule": "yes", "kind": "prefix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
       ]
     }
   },
@@ -2524,13 +2532,19 @@
         ["%rule start-b B\n%conditions $.starts-input", "%rule start-b ⊢ B"],
         ["%rule start-b B %conditions $.starts-input", "%rule start-b ⊢ B"]
       ],
-      "old": [],
+      "old": [
+        ["$.parse(… start-b …)", "$.isolated.parse(… start-b …)"]
+      ],
       "observation": "The part search of the whole input misses in both contexts.",
       "queryAnswers": [
-        "start-b=false"
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "start-b", "kind": "part", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "start-b", "kind": "part", "ambient": [0, 3], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "start-b", "kind": "part", "ambient": [0, 3], "coverage": [0, 3], "priorityEnd": 3, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "start-b=false"
+        {"site": {"document": "case/main.md", "at": [4, 23]}, "rule": "start-b", "kind": "part", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 23]}, "rule": "start-b", "kind": "part", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 23]}, "rule": "start-b", "kind": "part", "ambient": [0, 3], "coverage": [0, 3], "priorityEnd": 3, "restored": false, "answer": false}
       ]
     }
   },
@@ -2556,10 +2570,11 @@
       },
       "observation": "q sees B at the start only with isolation.",
       "queryAnswers": [
-        "q=false"
+        {"site": {"document": "case/main.md", "at": [9, 15]}, "rule": "q", "kind": "whole", "ambient": [0, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "q=true"
+        {"site": {"document": "case/main.md", "at": [14, 84]}, "rule": "cc", "kind": "whole", "ambient": [1, 3], "coverage": [2, 3], "priorityEnd": 3, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [9, 24]}, "rule": "q", "kind": "whole", "ambient": [1, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": false, "answer": true}
       ]
     }
   },
@@ -2599,7 +2614,12 @@
         [".starts-input", ".preceding-tokens.parse(… ⊢)"],
         [".ends-input", ".following-tokens.parse(⊣ …)"]
       ],
-      "options": {}
+      "options": {},
+      "reference": {
+        "error": "grammar",
+        "message": "a %features condition cannot use .parse",
+        "where": { "document": "p.md", "line": 8, "column": 31 }
+      }
     }
   },
   "engine/stage-features-illegal-unreachable.json": {
@@ -2633,7 +2653,21 @@
         ["$x.parse(", "$x.isolated.parse("],
         [".preceding-tokens.onward.parse(", ".preceding-tokens.onward.isolated.parse("]
       ],
-      "observation": "The active query still fails when it asks for the same target and receiver."
+      "observation": "The active query still fails when it asks for the same target and receiver.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 15]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [7, 71]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"},
+        {"site": {"document": "case/main.md", "at": [4, 28]}, "rule": "r", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 24]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [7, 80]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"},
+        {"site": {"document": "case/main.md", "at": [4, 46]}, "rule": "r", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"}
+      ]
     }
   },
   "engine/suffix-recursion-local.json": {
@@ -2646,7 +2680,23 @@
         ["$x.parse(", "$x.isolated.parse("],
         [".preceding-tokens.onward.parse(", ".preceding-tokens.onward.isolated.parse("]
       ],
-      "observation": "The active query still fails when it asks for the same target and receiver."
+      "observation": "The active query still fails when it asks for the same target and receiver.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [9, 15]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 15]}, "rule": "wrap", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [9, 15]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"},
+        {"site": {"document": "case/main.md", "at": [7, 71]}, "rule": "wrap", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [9, 24]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 24]}, "rule": "wrap", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [9, 24]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"},
+        {"site": {"document": "case/main.md", "at": [7, 80]}, "rule": "wrap", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"}
+      ]
     }
   },
   "engine/suffix-recursion-tags.json": {
@@ -2659,7 +2709,23 @@
         ["$x.parse(", "$x.isolated.parse("],
         [".preceding-tokens.onward.parse(", ".preceding-tokens.onward.isolated.parse("]
       ],
-      "observation": "The active query still fails when it asks for the same target and receiver."
+      "observation": "The active query still fails when it asks for the same target and receiver.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [9, 15]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 16]}, "rule": "wrap", "kind": "tags", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": []},
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [9, 15]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"},
+        {"site": {"document": "case/main.md", "at": [7, 71]}, "rule": "wrap", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 0], "priorityEnd": 0, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [9, 24]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 25]}, "rule": "wrap", "kind": "tags", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": []},
+        {"site": {"document": "case/main.md", "at": [7, 32]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [9, 24]}, "rule": "r", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"},
+        {"site": {"document": "case/main.md", "at": [7, 80]}, "rule": "wrap", "kind": "whole", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "error": "a condition asks whether its own span parses as r from inside the parse of that span as r: the grammar defines r in terms of itself over the same text"}
+      ]
     }
   },
   "engine/tree-boundary-31.json": {
@@ -2690,10 +2756,10 @@
       },
       "observation": "The right marker holds only on isolated A.",
       "queryAnswers": [
-        "w=false"
+        {"site": {"document": "case/main.md", "at": [4, 15]}, "rule": "w", "kind": "whole", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "w=true"
+        {"site": {"document": "case/main.md", "at": [4, 24]}, "rule": "w", "kind": "whole", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
       ]
     }
   },
@@ -2714,7 +2780,15 @@
       "old": [
         ["$.parse(a)", "$.isolated.parse(a)"]
       ],
-      "observation": "The reached neighbor trial still raises the recursive query error."
+      "observation": "The reached neighbor trial still raises the recursive query error.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [5, 34]}, "rule": "a", "kind": "whole", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "error": "a condition asks whether its own span parses as a from inside the parse of that span as a: the grammar defines a in terms of itself over the same text"}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [5, 43]}, "rule": "a", "kind": "whole", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "error": "a condition asks whether its own span parses as a from inside the parse of that span as a: the grammar defines a in terms of itself over the same text"}
+      ],
+      "reference": {"error": "grammar", "message": "a condition asks whether its own span parses as a from inside the parse of that span as a: the grammar defines a in terms of itself over the same text", "result": {"ok": false, "error": {"kind": "grammar"}}},
+      "oldReference": {"error": "grammar", "message": "a condition asks whether its own span parses as a from inside the parse of that span as a: the grammar defines a in terms of itself over the same text", "result": {"ok": false, "error": {"kind": "grammar"}}}
     }
   },
   "engine/tree-boundary-60.json": {
@@ -2767,14 +2841,20 @@
         "error": "rejected"
       },
       "observation": "The real-context rival agrees with the original X.",
-      "replayRestored": [
-        "choice"
-      ],
       "queryAnswers": [
-        "choice=true"
+        {"site": {"document": "case/main.md", "at": [6, 38]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 80]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 33]}, "rule": "choice", "kind": "whole", "ambient": [0, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": true, "answer": true}
       ],
       "oldQueryAnswers": [
-        "choice=false"
+        {"site": {"document": "case/main.md", "at": [6, 38]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 80]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 38]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [1, 3], "coverage": [1, 1], "priorityEnd": 1, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [6, 80]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [1, 3], "coverage": [1, 1], "priorityEnd": 1, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 33]}, "rule": "choice", "kind": "whole", "ambient": [1, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": true, "answer": false}
+      ],
+      "replayRestored": [
+        {"site": {"document": "case/main.md", "at": [4, 33]}, "rule": "choice", "kind": "whole", "coverage": [1, 3], "priorityEnd": 3, "restored": true}
       ]
     }
   },
@@ -2789,14 +2869,20 @@
         "error": "rejected"
       },
       "observation": "The real-context rival agrees with the original X.",
-      "replayRestored": [
-        "choice"
-      ],
       "queryAnswers": [
-        "choice=true"
+        {"site": {"document": "case/main.md", "at": [6, 43]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [8, 41]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 33]}, "rule": "choice", "kind": "whole", "ambient": [0, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": true, "answer": true}
       ],
       "oldQueryAnswers": [
-        "choice=false"
+        {"site": {"document": "case/main.md", "at": [6, 43]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [8, 41]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [0, 3], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 43]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [1, 3], "coverage": [1, 1], "priorityEnd": 1, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [8, 41]}, "rule": "\u0000parse:0", "kind": "suffix", "ambient": [1, 3], "coverage": [1, 1], "priorityEnd": 1, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 33]}, "rule": "choice", "kind": "whole", "ambient": [1, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": true, "answer": false}
+      ],
+      "replayRestored": [
+        {"site": {"document": "case/main.md", "at": [4, 33]}, "rule": "choice", "kind": "whole", "coverage": [1, 3], "priorityEnd": 3, "restored": true}
       ]
     }
   },
@@ -2807,14 +2893,14 @@
       ],
       "old": [],
       "observation": "Both contexts find the start on X.",
-      "replayRestored": [
-        "rival"
-      ],
       "queryAnswers": [
-        "rival=true"
+        {"site": {"document": "case/main.md", "at": [3, 55]}, "rule": "rival", "kind": "whole", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": true, "answer": true}
       ],
       "oldQueryAnswers": [
-        "rival=true"
+        {"site": {"document": "case/main.md", "at": [3, 55]}, "rule": "rival", "kind": "whole", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": true, "answer": true}
+      ],
+      "replayRestored": [
+        {"site": {"document": "case/main.md", "at": [3, 55]}, "rule": "rival", "kind": "whole", "coverage": [0, 1], "priorityEnd": 1, "restored": true}
       ]
     }
   },
@@ -2839,10 +2925,10 @@
       },
       "observation": "Real lookbehind includes A.",
       "queryAnswers": [
-        "check=false"
+        {"site": {"document": "case/main.md", "at": [4, 15]}, "rule": "check", "kind": "whole", "ambient": [0, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "check=true"
+        {"site": {"document": "case/main.md", "at": [4, 24]}, "rule": "check", "kind": "whole", "ambient": [1, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": false, "answer": true}
       ]
     }
   },
@@ -2860,10 +2946,25 @@
       },
       "observation": "Real lookbehind includes A.",
       "queryAnswers": [
-        "check=false"
+        {"site": {"document": "case/main.md", "at": [4, 22]}, "rule": "check", "kind": "prefix", "ambient": [0, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": false, "answer": false}
       ],
       "oldQueryAnswers": [
-        "check=true"
+        {"site": {"document": "case/main.md", "at": [4, 31]}, "rule": "check", "kind": "prefix", "ambient": [1, 3], "coverage": [1, 3], "priorityEnd": 3, "restored": false, "answer": true}
+      ]
+    }
+  },
+  "engine/backward-ends-bounded-error.json": {
+    "markers": {
+      "real": [],
+      "old": [
+        ["$p.parse(… tail)", "$p.isolated.parse(… tail)"]
+      ],
+      "observation": "Neither query consumes outside the A receiver.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 15]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 24]}, "rule": "tail", "kind": "suffix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
       ]
     }
   },
@@ -2879,7 +2980,15 @@
       "reference": {
         "error": "rejected"
       },
-      "observation": "Real lookbehind sees A in both queries."
+      "observation": "Real lookbehind sees A in both queries.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 44]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 14]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 53]}, "rule": "tail", "kind": "suffix", "ambient": [1, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": false}
+      ]
     }
   },
   "engine/backward-ends-end-dependent.json": {
@@ -2894,7 +3003,14 @@
       "reference": {
         "error": "rejected"
       },
-      "observation": "The clipped receiver still sees B in real context."
+      "observation": "The clipped receiver still sees B in real context.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 18]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 27]}, "rule": "tail", "kind": "suffix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 46]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true}
+      ]
     }
   },
   "engine/backward-ends-end-dependent-body.json": {
@@ -2909,7 +3025,14 @@
       "reference": {
         "error": "rejected"
       },
-      "observation": "The clipped receiver still sees B in real context."
+      "observation": "The clipped receiver still sees B in real context.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 18]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 27]}, "rule": "tail", "kind": "suffix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 46]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true}
+      ]
     }
   },
   "engine/backward-ends-end-dependent-tags.json": {
@@ -2924,7 +3047,14 @@
       "reference": {
         "error": "rejected"
       },
-      "observation": "The clipped receiver still sees B in real context."
+      "observation": "The clipped receiver still sees B in real context.",
+      "queryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 18]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
+      ],
+      "oldQueryAnswers": [
+        {"site": {"document": "case/main.md", "at": [4, 27]}, "rule": "tail", "kind": "suffix", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 46]}, "rule": "tail", "kind": "suffix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true}
+      ]
     }
   },
   "engine/without-elision-memo-context-end.json": {
@@ -2942,10 +3072,17 @@
       },
       "observation": "The real rival can see Y from both driver requests.",
       "queryAnswers": [
-        "rival=true"
+        {"site": {"document": "case/main.md", "at": [9, 31]}, "rule": "tail", "kind": "prefix", "ambient": [0, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [6, 57]}, "rule": "rival", "kind": "whole", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 2, "restored": true, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 17]}, "rule": "driver", "kind": "whole", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": true}
       ],
       "oldQueryAnswers": [
-        "rival=false"
+        {"site": {"document": "case/main.md", "at": [9, 31]}, "rule": "tail", "kind": "prefix", "ambient": [0, 1], "coverage": [1, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [6, 57]}, "rule": "rival", "kind": "whole", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": true, "answer": false},
+        {"site": {"document": "case/main.md", "at": [4, 26]}, "rule": "driver", "kind": "whole", "ambient": [0, 1], "coverage": [0, 1], "priorityEnd": 1, "restored": false, "answer": false},
+        {"site": {"document": "case/main.md", "at": [9, 31]}, "rule": "tail", "kind": "prefix", "ambient": [0, 2], "coverage": [1, 2], "priorityEnd": 2, "restored": false, "answer": true},
+        {"site": {"document": "case/main.md", "at": [6, 57]}, "rule": "rival", "kind": "whole", "ambient": [0, 2], "coverage": [0, 1], "priorityEnd": 2, "restored": true, "answer": true},
+        {"site": {"document": "case/main.md", "at": [4, 61]}, "rule": "driver", "kind": "prefix", "ambient": [0, 2], "coverage": [0, 2], "priorityEnd": 2, "restored": false, "answer": true}
       ]
     }
   },

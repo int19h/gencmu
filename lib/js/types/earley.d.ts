@@ -352,6 +352,8 @@ declare class Pending {
     errorFree: boolean;
     /** @type {((error: GencmuError) => void) | null} */
     failedRequest: ((error: GencmuError) => void) | null;
+    /** @type {import("./testing.js").QueryWindow50 | undefined} */
+    observedWindow: import("./testing.js").QueryWindow50 | undefined;
     /** The count of aligned queries when the query halted (engine §4.3). */
     asked: number;
     /** @type {import("./types.js").AlignedSpan|null} */

@@ -1,0 +1,9 @@
+{
+  "description": "An outside token of another kind cannot block the restored terminator.",
+  "grammar": "%rule text $x:c U\n%conditions $x.without-elision.parse(rival)\n%rule c X [+T]\n%rule rival X [+T]",
+  "tokens": [
+    { "text": "x", "tags": ["X"] },
+    { "text": "u", "tags": ["U"] }
+  ],
+  "expect": {}
+}
