@@ -334,13 +334,6 @@ export const fixtureShapes = {
   "tree-emission/unit-readers.json": { shape: caseList(object({ id: nonempty, lines: caseList(string) }, {
     documents: map(strings), ordinary: string, error: nonempty, phase: choice("specialization"), ...coordinates,
   }, [together("error", "line")])), scalarStrings: true },
-  "tree-emission/eberban-joined-cases.jsonl": { format: "jsonl", scalarStrings: true, shape: object({
-    id: nonempty, text: string, pipeline: choice("eberban/joined"), expect: choice("accept", "reject"),
-    reason: nonempty, authority: nonempty,
-  }, {
-    errors: list(object({ code: nonempty })),
-    episodes: list(object({ owner: choice("note", "quote"), fault: nonempty })),
-  }) },
   "tree-emission/pairs.json": { shape: treeEmissionPairs, scalarStrings: true },
   "engine/*.json": { shape: engine },
   "notation/*.json": { shape: notation },
