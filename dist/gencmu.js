@@ -12417,16 +12417,28 @@
     if (bound) return bound;
     /** @type {{node:any, owner?:any, slot:string | undefined, use:string}[]} */
     const sources = [
+      { node: rule.instance, slot: "instance", use: "head" },
+      { node: rule.args, slot: "argument[]", use: "head" },
       { node: rule.term, slot: "expression", use: "term" },
-      ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => ({ node: alternative.term, slot: "expression", use: "term" })),
+      ...(rule.alternatives ?? []).flatMap((/** @type {any} */ alternative) => [
+        { node: alternative.expr, slot: "body", use: "body" },
+        { node: alternative.term, slot: "expression", use: "term" },
+      ]),
       ...(rule.conditions ?? []).map((/** @type {any} */ node) => ({ node, owner: node, slot: "expression", use: "condition" })),
       { node: rule.error, slot: "expression", use: "message" },
       { node: rule.warning, slot: "expression", use: "message" },
       { node: rule.emit, slot: "emission", use: "output" },
     ];
+    const records = writtenOperands(sources);
+    bindings.set(rule, records);
+    return records;
+  }
+
+  /** @param {{node:any, owner?:any, slot:string | undefined, use:string}[]} sources */
+  function writtenOperands(sources) {
     /** @type {typeof sources} */
     const records = [];
-    const pending = sources.reverse();
+    const pending = sources.slice().reverse();
     while (pending.length) {
       const item = /** @type {typeof sources[number]} */ (pending.pop());
       const { node, owner, slot, use } = item;
@@ -12438,7 +12450,6 @@
         pending.push({ node: child, owner, slot: field, use });
       }
     }
-    bindings.set(rule, records);
     return records;
   }
 
@@ -12452,33 +12463,52 @@
   }
 
   /**
-   * Each constant that a clause of a stage reads has a definition in the
-   * stage, as the loader rejects unknown names (docs/notation.md, "Constants"). The
-   * recognizer checks the clauses that it reads, when the stage builds its
-   * grammar. This check runs after that, and it also covers the clauses that
-   * only the stage evaluates, such as the items of an emission list. The
-   * first unknown read of a rule, in written order, fails.
+   * Bind the written names before any specialization can discard an arm.
+   * A reference retains its written role through a function or actual.
    * @internal
    * @param {{rule: any, document: string}[]} rules
-   * @param {Map<string, any>} constants the versions of each constant of the stage
+   * @param {Map<string, {record:any, document:string}[]>} constants the versions of each constant of the stage
    * @param {string} stage the name of the stage
    * @param {Parameters<typeof bindWrittenRulesAndPatterns50>[1]} bindings
    */
-  function undefinedConstants(rules, constants, stage, bindings) {
-    for (const { rule, document } of rules) {
-      /** @type {any[]} */
-      const unknown = [];
-      for (const { node } of bindWrittenRulesAndPatterns50(rule, bindings)) {
-        for (const field of ["const", "apply", "constant"]) {
-          const name = node[field];
-          if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) unknown.push({ name, at: node.at });
+  function bindWrittenNames50(rules, constants, stage, bindings) {
+    const names = new Set(rules.map(({rule}) => rule.name));
+    const templates = new Set(rules.filter(({rule}) => rule.params).map(({rule}) => rule.name));
+    /**
+     * @param {ReturnType<typeof writtenOperands>} operands
+     * @param {string} document
+     * @param {any} declaration
+     * @param {{name:string, index:number}} [version]
+     */
+    const inspect = (operands, document, declaration, version) => {
+      for (const {node, slot} of operands) {
+        const constant = node.const ?? node.apply ?? node.constant;
+        if (typeof constant === "string" && constant !== "INPUTS" && !constants.has(constant)) {
+          throw located(version ? `the constant $${constant} is not defined` : `$${constant} is not defined in stage ${stage}`,
+            document,node.at ?? declaration.at);
+        }
+        if (version?.index === 0 && constant === version.name) {
+          throw located(`$${constant} calls itself, a cycle of constants`,document,declaration.at);
+        }
+        const kind = recordKind50(node,slot);
+        const name = kind === "patternName" ? node.name :
+          kind === "ruleArgument" || kind === "ruleTarget" ? node.rule :
+            kind === "reference" && !/^[A-Z_]/.test(node.ref) ? node.ref : undefined;
+        if (typeof name === "string" && !names.has(name)) {
+          throw located(`${name} is not a rule of stage ${stage}`,document,node.at ?? declaration.at).withLocation({stage});
+        }
+        if (typeof node.call === "string" && !templates.has(node.call)) {
+          throw located(`unknown template ${node.call}`,document,node.at ?? declaration.at).withLocation({stage});
         }
       }
-      if (!unknown.length) continue;
-      const position = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
-      unknown.sort((left, right) => position(left.at) - position(right.at));
-      throw located(`$${unknown[0].name} is not defined in stage ${stage}`, document, unknown[0].at);
+    };
+    for (const { rule, document } of rules) {
+      inspect(bindWrittenRulesAndPatterns50(rule, bindings), document, rule);
     }
+    for (const [name, versions] of constants) versions.forEach(({record,document},index) => {
+      const operands = writtenOperands([{ node:record.value, slot:"expression", use:"constant" }]);
+      inspect(operands,document,record,{name,index});
+    });
   }
 
   // The methods whose arguments are no expressions: a query body, neighbor
@@ -45977,11 +46007,12 @@
           const origin = origins.get(rule.params ? `template:${alternativeKey(run.path, rule.at, 0)}` : alternativeKey(run.path, rule.at, 0));
           if (origin) written.push({ rule: origin.rule, document: run.path });
         }
+        /** @type {Map<string, {record:any, document:string}[]>} */
         const stageConstants = new Map();
         for (const run of stage.documents) for (const placeholder of run.dom.constants) {
           const { constant, document } = origins.get(/** @type {any} */ (placeholder).origin50);
           if (!stageConstants.has(constant.name)) stageConstants.set(constant.name, []);
-          stageConstants.get(constant.name).push({ record: constant, document });
+          stageConstants.get(constant.name)?.push({ record: constant, document });
         }
         // An argument fits each position of its parameter. The steps of the
         // resolution directives can call templates in their patterns.
@@ -46015,11 +46046,7 @@
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
-        // Each constant that a rule or a constant reads has a definition in
-        // the stage (the binding rule). A fault that the bridge finds in a
-        // rule fails where recognition completes that rule.
-        undefinedConstants(written, stageConstants, stage.name, bindings);
-        definedConstantReads(stageConstants);
+        bindWrittenNames50(written, stageConstants, stage.name, bindings);
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => {
           const failures = documents.flatMap(document => [...document.failures50]);
@@ -46600,38 +46627,6 @@
       }
       for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
     }
-  }
-
-  /**
-   * Each constant that a constant reads has a definition in the stage (the
-   * binding rule).
-   * @param {Map<string, any[]>} constants
-   */
-  function definedConstantReads(constants) {
-    for (const [name, versions] of constants) versions.forEach(({ record, document }, index) => {
-      /** @type {any[]} */
-      const stack = [record.value];
-      while (stack.length) {
-        const node = stack.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) stack.push(item);
-          continue;
-        }
-        if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) {
-          const at = node.at;
-          throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": the constant $" + node.const + " is not defined",
-            { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-        }
-        // A use of the name in its first definition has no version before it
-        // to select (docs/notation.md, "Constants").
-        if (index === 0 && (node.const === name || node.apply === name)) {
-          const at = record.at;
-          throw new GencmuError("grammar", `$${name} calls itself, a cycle of constants`, { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-        }
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-      }
-    });
   }
 
   /**
