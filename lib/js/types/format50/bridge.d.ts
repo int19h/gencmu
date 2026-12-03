@@ -1394,8 +1394,8 @@ export declare class Bridge {
     comparison(node: any): any;
     /** @param {any} node */
     strings(node: any): any;
-    /** @param {any} node */
-    keySet(node: any): any;
+    /** @param {any} node @param {string} [message] @param {any} [at] */
+    keySet(node: any, message?: string, at?: any): any;
     /**
      * @param {any} node
      * @returns {any}

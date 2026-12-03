@@ -779,6 +779,8 @@ An exact prefix requires an argument without an exact prefix. An attached list r
 
 An expanded use must satisfy the original position's syntax and type rules. For example, `$x:@P` requires one capturable symbol. A sequence or choice cannot acquire a hidden wrapper rule. A value-test operand still requires a string literal or string constant.
 
+When a reached conversion fails, report the actual argument and name the consuming instance, the use, and the call. Follow forwarded arguments back to the call that supplied them. A bag splat requires a bag or node during recognition and publication. A list splat requires a list. A guard that skips the splat leaves its argument unread.
+
 A parameter cannot construct a declaration name, gate, method, key or binder. An elidable head needs one untested user terminal. Grouping a single user terminal keeps its category.
 
 Only two positions splice an argument's children into the surrounding list:

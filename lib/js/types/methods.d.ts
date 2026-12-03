@@ -71,8 +71,9 @@ export declare function methodShapeProblem(name: unknown, receiver: any, args: a
  * @param {string} type
  * @param {string[]} argumentTypes
  * @param {boolean} [recipe]
+ * @param {boolean} [deferSplit] a format 50 split checks the delimiter when it runs
  * @returns {string | null}
  */
-export declare function methodProblem(name: string, receiver: any, args: any[], type: string, argumentTypes: string[], recipe?: boolean): string | null;
+export declare function methodProblem(name: string, receiver: any, args: any[], type: string, argumentTypes: string[], recipe?: boolean, deferSplit?: boolean): string | null;
 /** @param {string} name @returns {string} */
 export declare function methodType(name: string): string;

@@ -189,17 +189,35 @@ export declare class Evaluator {
      * @param {any} node
      * @param {any} scope
      * @param {boolean} [truthPosition] whether a missing capture gives false
+     * @param {{accept: (value:any) => boolean, message:string, site:any}} [reader]
      * @returns {any}
      */
-    evaluate(node: any, scope: any, truthPosition?: boolean): any;
+    evaluate(node: any, scope: any, truthPosition?: boolean, reader?: {
+        accept: (value: any) => boolean;
+        message: string;
+        site: any;
+    }): any;
+    /**
+     * A conversion belongs to the reached actual if a template supplied it.
+     * @param {string} message
+     * @param {any} node
+     * @param {any} scope
+     * @param {any} [site]
+     */
+    operandFault(message: string, node: any, scope: any, site?: any): never;
     /**
      * Evaluates an expression record inside the place of its owner.
      * @param {any} node
      * @param {any} scope
      * @param {boolean} [truthPosition]
+     * @param {{accept: (value:any) => boolean, message:string, site:any}} [reader]
      * @returns {any}
      */
-    evaluateHere(node: any, scope: any, truthPosition?: boolean): any;
+    evaluateHere(node: any, scope: any, truthPosition?: boolean, reader?: {
+        accept: (value: any) => boolean;
+        message: string;
+        site: any;
+    }): any;
     /**
      * Whether the gates of an entry or an item hold. A feature decision
      * reads no gate of its own stage, so it fails at the gate that it reaches.
@@ -244,10 +262,17 @@ export declare class Evaluator {
      */
     payload(node: any, scope: any, key?: string, writer?: any): any;
     /**
+     * @param {any} node
+     * @param {any} site
+     * @param {any} scope
+     * @param {string} message
+     */
+    readBag(node: any, site: any, scope: any, message: string): any;
+    /**
      * @param {any} value
      * @param {any} node
      * @param {any} scope
-     * @param {string} [message] the diagnostic of a value with no entries
+     * @param {string} [message]
      */
     bagOf(value: any, node: any, scope: any, message?: string): Bag;
     /**
@@ -282,8 +307,9 @@ export declare class Evaluator {
      * @param {any} node
      * @param {any} scope
      * @param {string} message the diagnostic of another value
+     * @param {any} [site]
      */
-    keys(value: any, node: any, scope: any, message: string): string[];
+    keys(value: any, node: any, scope: any, message: string, site?: any): any;
     /**
      * A key view of a bag: its keys of a class, bare, each with the evidence
      * of its entry (docs/engine.md, "Engine-tag provenance").
