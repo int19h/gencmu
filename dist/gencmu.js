@@ -790,6 +790,48 @@
   /** An expression operand and the call that supplied its template argument. */
   const EXPRESSION_ARGUMENTS50 = new WeakMap();
 
+  /** The formal whose actual supplied an operand inside a marked expression. */
+  const FORWARDED_EXPRESSION50 = new WeakMap();
+
+  /**
+   * Find the operand that gave an expression error its location.
+   * @param {any} root @param {GencmuError} error @param {any} [origin]
+   */
+  function argumentErrorOrigin50(root,error,origin) {
+    const pending = [{node:root, origin, path:/** @type {string[]} */ ([]) }];
+    while (pending.length) {
+      const entry = /** @type {typeof pending[number]} */ (pending.pop());
+      const {node} = entry;
+      if (!node || typeof node !== "object") continue;
+      const owner = EXPRESSION_ARGUMENTS50.get(node);
+      const actual = owner ?? entry.origin;
+      const path = owner ? [] : entry.path;
+      const site = ARGUMENT_SOURCE50.get(node);
+      if (actual && site?.document === error.where.document && site?.at &&
+          site.at[0] === error.where.line && site.at[1] === error.where.column) {
+        return {instance:actual.instance,index:actual.index,operandPath:path};
+      }
+      for (const [field,child] of Object.entries(node)) {
+        if (field !== "at") pending.push({node:child,origin:actual,path:[...path,field]});
+      }
+    }
+    return null;
+  }
+
+  /** @param {any} root @param {string[]} path */
+  function argumentOperand50(root,path) {
+    let node = root;
+    for (let index = 0; index <= path.length; index++) {
+      if (!node || typeof node !== "object") return {};
+      const forwarded = FORWARDED_EXPRESSION50.get(node);
+      if (forwarded) return {from:{...forwarded,operandPath:path.slice(index)}};
+      if (index === path.length) return {site:ARGUMENT_SOURCE50.get(node)};
+      node = node[path[index]];
+    }
+    return {};
+  }
+
+
   /** @param {any} arg @param {boolean} format50 */
   function isBodyArgument(arg, format50) {
     return Boolean(arg.body || arg.targets || arg.requirements || arg.rule || arg.call ||
@@ -14120,6 +14162,8 @@
       copyTestRead(source,target);
       const site = ARGUMENT_SOURCE50.get(source);
       if (site) ARGUMENT_SOURCE50.set(target, site);
+      const forwarded = FORWARDED_EXPRESSION50.get(source);
+      if (forwarded) FORWARDED_EXPRESSION50.set(target,forwarded);
     },patterns);
   }
 
@@ -14462,6 +14506,7 @@
       if (expression && position === "expr") {
         const name = String(argumentValues.size);
         argumentValues.set(name, { expression, document: event.path, at: use.at ?? event.rule.at,
+          origin: {instance:event.instance,index:event.rule.params.indexOf(use.param)},
           reader: { kind: "keys", message: "a tag set is needed here", at: use.at },
           error: (/** @type {string} */ reason) => argumentFailure(arg, event, use, reason) });
         return [{ negated, value: { tag: ARGUMENT_KEYS50 + name } }];
@@ -14480,6 +14525,7 @@
         if (position === "term") {
           const name = String(argumentValues.size);
           argumentValues.set(name, { expression: arg.expression, document: event.path, at: use.at ?? event.rule.at,
+            origin: {instance:event.instance,index:event.rule.params.indexOf(use.param)},
             error: argumentError, reader: PARAMETER_READERS50.get(use) });
           return { method: NATIVE_ARGUMENT, receiver: { emptySet: true }, args: [{ string: name }] };
         }
@@ -14686,11 +14732,14 @@
       if (!node || typeof node !== "object") return node;
       if (node.param && env.has(node.param)) {
         const arg = env.get(node.param);
-        if (!reading) return arg.expression ?? arg;
         const operand = { ...(arg.expression ?? arg) };
         const source = arg.expression && ARGUMENT_SOURCE50.get(arg.expression);
         if (source) ARGUMENT_SOURCE50.set(operand, source);
         const index = event.rule.params.indexOf(node.param);
+        if (!reading) {
+          FORWARDED_EXPRESSION50.set(operand,{instance:event.instance,index});
+          return operand;
+        }
         const at = WRITTEN_AT50.get(arg) ?? event.actuals?.[index]?.at ?? event.origin.at;
         const use = { document: event.path, at: node.at ?? event.rule.at };
         EXPRESSION_ARGUMENTS50.set(operand, { instance: event.instance, index,
@@ -14702,6 +14751,8 @@
       const bound = Object.fromEntries(Object.entries(node).map(([name, value]) => [name, bindArgumentExpression(value, env, event, reading)]));
       const source = ARGUMENT_SOURCE50.get(node);
       if (source) ARGUMENT_SOURCE50.set(bound, source);
+      const forwarded = FORWARDED_EXPRESSION50.get(node);
+      if (forwarded) FORWARDED_EXPRESSION50.set(bound,forwarded);
       return bound;
     }
     // ARG preserves its category while parameters nested in another call bind.
@@ -14800,7 +14851,7 @@
           if (flow) TEMPLATE_FLOW50.set(node, flow);
           if (demand50 && position === "expr") {
             RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: event.path, at: root.at, args: root.args.map(
-              (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? recipeLocations.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg)})) });
+              (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? recipeLocations.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg),expression:arg.expression})) });
           }
           return node;
         };
@@ -21196,7 +21247,7 @@
     const marked = /** @type {any} */ (production);
     const fault = step.fault50 ?? marked.routeFault50 ?? marked.guardFault50 ?? marked.rankedFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
     if (fault) {
-      if (!context.boundaries) throw fault;
+      if (!context.boundaries && !RANGE_ORIGINS50.has(fault)) throw fault;
       // The fault waits for the neighbor obligations of the step (add). A
       // reader of the tags of the item raises it.
       step.fault50 = fault;
@@ -22127,10 +22178,17 @@
     if (!actual) return error;
     const use = origin.argumentUse;
     const consumer = origin.consumer ?? { instance: origin.instance, document: call.document, at: call.at };
-    if (actual.from) {
+    const path = origin.operandPath;
+    const operand = path && argumentOperand50(actual.expression,path);
+    const from = actual.from ? {...actual.from,operandPath:path} : operand?.from;
+    if (from) {
       const next = error.withLocation(error.where);
-      RANGE_ORIGINS50.set(next, { ...actual.from, argumentUse: use, consumer });
+      RANGE_ORIGINS50.set(next, { ...from, argumentUse: use, consumer });
       return next;
+    }
+    if (operand?.site?.at) {
+      const [line,column] = operand.site.at;
+      return error.withLocation({document:operand.site.document,line,column});
     }
     if (use) return templateArgumentError50(use.reason, { document: call.document, at: actual.at }, use, consumer, consumer.instance);
     const [line,column] = actual.at;
@@ -22149,19 +22207,22 @@
     const tags = context.interner.get(child.tagId);
     if (!call) return tags;
     let hasFault = false;
-    for (const tag of tags) if (tag.startsWith(REFUSE_PREFIX)) { hasFault = true; break; }
+    for (const tag of tags) if (tag.startsWith(REFUSE_PREFIX) || unreadPayloadKey50(tag) !== undefined) { hasFault = true; break; }
     if (!hasFault) return tags;
     let known = boundTagFaults50.get(context);
     if (!known) boundTagFaults50.set(context, known = new Map());
     return tagSet([...tags].map(tag => {
-      if (!tag.startsWith(REFUSE_PREFIX)) return tag;
+      const payload = unreadPayloadKey50(tag);
+      if (!tag.startsWith(REFUSE_PREFIX) && payload === undefined) return tag;
       const key = JSON.stringify([call.instance, call.document, call.at, tag]);
       const cached = known.get(key);
       if (cached) return cached;
-      const error = refusalOf(context, tag);
+      const error = payload !== undefined ? unreadPayloadError50(context,tag,payload) : refusalOf(context,tag);
       if (!(error instanceof GencmuError)) return tag;
-      const rebound = argumentAtCall50(error, call);
-      const result = rebound === error ? tag : keyedRefuse(context, rebound, refuseReach(tag) ?? { all: true, keys: new Set() });
+      const rebound = argumentAtCall50(error,call);
+      const result = rebound === error ? tag : payload !== undefined
+        ? unreadPayloadFact(payload,`#${statusFailures(context).push(rebound) - 1}`)
+        : keyedRefuse(context,rebound,refuseReach(tag) ?? {all:true,keys:new Set()});
       known.set(key, result);
       return result;
     }));
@@ -24358,10 +24419,20 @@
     const prefix = `native50:payload:${fact.key}:21`;
     for (const tag of tags) {
       if (!tag.startsWith(prefix)) continue;
-      const name = textOfHex(tag.slice(prefix.length));
-      if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
-      throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
+      throw unreadPayloadError50(context,tag,fact.key);
     }
+  }
+
+  /** @param {string} tag */
+  function unreadPayloadKey50(tag) {
+    return /^native50:payload:([0-9a-f]*):21/.exec(tag)?.[1];
+  }
+
+  /** @param {ParseContext} context @param {string} tag @param {string} key @returns {Error} */
+  function unreadPayloadError50(context,tag,key) {
+    const name = textOfHex(tag.slice(`native50:payload:${key}:21`.length));
+    if (name.startsWith("#")) return statusFailures(context)[Number(name.slice(1))];
+    return /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
   }
 
   // ---- competitor-rejection.js
@@ -43811,9 +43882,9 @@
       // valued, the payload of each valued key, and the value of each string
       // or number payload (observations.js, "hidden-key", "payload-string").
       for (const key of this.props.keys()) {
-        tags.add(presentTag(key));
-        if (!this.props.hasValue(key)) continue;
-        tags.add(payloadTag(key));
+        const valued = this.props.hasValue(key);
+        addKeyFacts50(tags,key,valued);
+        if (!valued) continue;
         if (key === "value" || key === "image") continue;
         const value = this.props.value(key);
         // A payload that the recognizer cannot read gives the fact of an
@@ -44316,30 +44387,38 @@
      */
     argumentValue(name, data) {
       const plan = data.grammar.argumentValues50.get(name);
-      const { expression, reader, document, at, error } = plan;
+      const { expression, reader, document, at, error, origin } = plan;
       const scope = { document, items: [], names: new Map() };
+      /** @param {GencmuError} failure */
+      const locate = failure => {
+        if (!RANGE_ORIGINS50.has(failure)) {
+          const owner = argumentErrorOrigin50(expression,failure,origin);
+          if (owner) {
+            const located = failure.withLocation(failure.where);
+            RANGE_ORIGINS50.set(located,owner);
+            return located;
+          }
+        }
+        return failure;
+      };
       if (isBodyArgument(expression, true)) throw error("a marked argument needs an expression");
-      if (reader?.kind === "truth") {
-        const held = data.evaluator.owned(at, () => data.evaluator.truth(expression, scope));
-        return { set: tagSet(held ? ["true"] : []) };
-      }
-      const value = data.evaluator.owned(at, () => data.evaluator.evaluate(expression, scope));
-      if (reader?.kind === "keys") {
-        if (!(value instanceof Bag) || !isKeySet(value)) throw error(reader.message, reader.at);
-        return { set: tagSet(value.keys().filter(isVisibleKey)) };
+      let value;
+      try {
+        if (reader?.kind === "truth") {
+          const held = data.evaluator.owned(at, () => data.evaluator.truth(expression, scope));
+          return { set: tagSet(held ? ["true"] : []) };
+        }
+        value = data.evaluator.owned(at, () => data.evaluator.evaluate(expression, scope));
+        if (reader?.kind === "keys") {
+          if (!(value instanceof Bag) || !isKeySet(value)) throw error(reader.message, reader.at);
+          return { set: tagSet(value.keys().filter(isVisibleKey)) };
+        }
+      } catch (failure) {
+        throw failure instanceof GencmuError ? locate(failure) : failure;
       }
       if (reader?.kind === "bag" && !(value instanceof Bag)) throw error(reader.message, reader.at);
       if (typeof value === "string") return { string: value };
-      if (value instanceof Bag && reader?.kind === "bag") return argumentBag50(value);
-      if (value instanceof Bag) {
-        const tags = new Set();
-        for (const key of value.keys()) {
-          if (isVisibleKey(key)) tags.add(key);
-          tags.add(presentTag(key));
-          if (value.hasValue(key)) tags.add(payloadTag(key, value.value(key)));
-        }
-        return { set: tagSet(tags) };
-      }
+      if (value instanceof Bag) return argumentBag50(value,locate);
       if (Array.isArray(value) && value.every(item => typeof item === "string")) return { set: tagSet(value) };
       throw error("the format 50 recognizer cannot yet hold this expression argument", reader?.at);
     }
@@ -44615,6 +44694,10 @@
             const bindings = holder.origin?.argumentSites;
             const binding = site && bindings?.instance === site.instance ? bindings.actuals[site.index] : undefined;
             if (error instanceof GencmuError && binding) {
+              if (site.operandPath) {
+                const operand = argumentOperand50(binding.arg.expression,site.operandPath).site;
+                if (operand?.at) throw error.withLocation({document:operand.document,line:operand.at[0],column:operand.at[1]});
+              }
               const use = site.argumentUse ?? { document: error.where.document ?? scope.document,
                 at: site.at ?? queryNode.at, reason: error.description };
               throw templateArgumentError50(use.reason, binding.actual, use, bindings.call, bindings.instance);
@@ -45002,7 +45085,9 @@
         const writtenAt = Array.isArray(provider.at) ? provider.at : [provider.at?.line, provider.at?.column];
         const written = this.origins.get(`call:${provider.document}#${writtenAt[0]}:${writtenAt[1]}`)?.args?.[index];
         const lowered = instance.call.args[position];
-        const arg = written && written.param === undefined && !JSON.stringify(written).includes('"param"') ? written : lowered;
+        const expression = caller?.call.args[index]?.expression;
+        const arg = expression ? {...lowered,expression:reachedExpression50(expression,caller)}
+          : written && written.param === undefined && !JSON.stringify(written).includes('"param"') ? written : lowered;
         const actual = { document: provider.document, at: caller?.call.args[index]?.at ?? written?.at ??
           WRITTEN_AT50.get(lowered) ?? writtenAt };
         return [param, { arg, actual }];
@@ -45655,11 +45740,41 @@
   }
 
   /**
+   * Resolve forwarded parts of a marked expression on the selected call chain.
+   * @param {any} node @param {any} entry @returns {any}
+   */
+  function reachedExpression50(node,entry) {
+    if (!node || typeof node !== "object") return node;
+    if (Array.isArray(node)) return node.map(child => reachedExpression50(child,entry));
+    const from = FORWARDED_EXPRESSION50.get(node);
+    if (from) {
+      let caller = entry?.parent;
+      while (caller && caller.call.instance !== from.instance) caller = caller.parent;
+      const expression = caller?.call.args[from.index]?.expression;
+      return expression ? reachedExpression50(expression,caller) : node;
+    }
+    const pairs = Object.entries(node);
+    const parts = pairs.map(([key,child]) => key === "at" ? child : reachedExpression50(child,entry));
+    if (pairs.every(([,child],index) => child === parts[index])) return node;
+    const result = Object.fromEntries(pairs.map(([key],index) => [key,parts[index]]));
+    const site = ARGUMENT_SOURCE50.get(node);
+    if (site) ARGUMENT_SOURCE50.set(result,site);
+    return result;
+  }
+
+  /** @param {Set<string>} tags @param {string} key @param {boolean} valued */
+  function addKeyFacts50(tags,key,valued) {
+    if (isVisibleKey(key)) tags.add(key);
+    tags.add(presentTag(key));
+    if (valued) tags.add(payloadTag(key));
+  }
+
+  /**
    * Stage a bound bag's available keys and its faults for the recognizer.
    * An entry read follows the bag's normal last-writer order.
-   * @param {Bag} bag
+   * @param {Bag} bag @param {(error:GencmuError)=>GencmuError} locate
    */
-  function argumentBag50(bag) {
+  function argumentBag50(bag,locate) {
     const keys = bag.candidateKeys();
     const set = new Set();
     /** @type {{error:GencmuError,key?:string,payload?:boolean}[]} */
@@ -45670,25 +45785,24 @@
         entry = bag.entry(key);
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
-        failures.push({ key, error });
+        failures.push({ key, error:locate(error) });
         continue;
       }
       if (entry === null) continue;
-      if (isVisibleKey(key)) set.add(key);
-      set.add(presentTag(key));
+      addKeyFacts50(set,key,entry !== BARE);
       if (entry === BARE) continue;
       try {
         set.add(payloadTag(key, entry.deferred.force()));
       } catch (error) {
         if (!(error instanceof GencmuError)) throw error;
-        failures.push({ key, error, payload: true });
+        failures.push({ key, error:locate(error), payload: true });
       }
     }
     try {
       bag.readUnlistedKey();
     } catch (error) {
       if (!(error instanceof GencmuError)) throw error;
-      failures.push({ error });
+      failures.push({ error:locate(error) });
     }
     return { set: tagSet(set), failures, keys };
   }

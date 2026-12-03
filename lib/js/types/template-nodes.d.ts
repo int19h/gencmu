@@ -12,6 +12,31 @@ export declare const ARGUMENT_SOURCE50: WeakMap<object, {
 export declare function markArgumentSource50(root: any, document: string, at: number[] | undefined): void;
 /** An expression operand and the call that supplied its template argument. */
 export declare const EXPRESSION_ARGUMENTS50: WeakMap<object, any>;
+/** The formal whose actual supplied an operand inside a marked expression. */
+export declare const FORWARDED_EXPRESSION50: WeakMap<object, any>;
+/**
+ * Find the operand that gave an expression error its location.
+ * @param {any} root @param {GencmuError} error @param {any} [origin]
+ */
+export declare function argumentErrorOrigin50(root: any, error: GencmuError, origin?: any): {
+    instance: any;
+    index: any;
+    operandPath: string[];
+} | null;
+/** @param {any} root @param {string[]} path */
+export declare function argumentOperand50(root: any, path: string[]): {
+    from?: undefined;
+    site?: undefined;
+} | {
+    from: any;
+    site?: undefined;
+} | {
+    from?: undefined;
+    site: {
+        document: string;
+        at: number[] | undefined;
+    } | undefined;
+};
 /** @param {any} arg @param {boolean} format50 */
 export declare function isBodyArgument(arg: any, format50: boolean): boolean;
 /** @param {string} param @param {string} template */
