@@ -817,9 +817,9 @@ export type LoweredGrammar = {
      */
     guardFailures50?: Map<string, import("./errors.js").GencmuError>;
     /**
-     * exact view comparisons that reach a same-span identity cycle
+     * captures that reach a same-span identity cycle in a view comparison
      */
-    viewFaults?: Map<object, import("./errors.js").GencmuError>;
+    viewFaults?: Map<object, Map<string, import("./errors.js").GencmuError>>;
     treeComparisons: boolean;
     boundarySites: WeakMap<object, WeakMap<object, {
         rule: string;
@@ -1550,7 +1550,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {Map<string,string>} queryTargets
  * @property {Map<string,string>} queryNames
  * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
- * @property {Map<object, import("./errors.js").GencmuError>} [viewFaults] exact view comparisons that reach a same-span identity cycle
+ * @property {Map<object, Map<string, import("./errors.js").GencmuError>>} [viewFaults] captures that reach a same-span identity cycle in a view comparison
  * @property {boolean} treeComparisons
  * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
  * @property {Production[]} productions

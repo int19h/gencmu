@@ -1,5 +1,8 @@
 /** Source positions of pattern operands and tag requirements. */
 export declare const patternLocations: WeakMap<object, any>;
+/** A reached structural read needs one more observation in the chart. */
+export declare class StructuralPlanRequest extends Error {
+}
 /** @param {any} source @param {any} target */
 export declare function copyPatternLocation(source: any, target: any): void;
 /**

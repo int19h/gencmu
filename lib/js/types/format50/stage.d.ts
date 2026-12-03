@@ -1,4 +1,5 @@
 import { GencmuError } from "../errors.js";
+import { StructuralReads } from "../earley.js";
 import { Token } from "../tokens.js";
 import { Bag } from "./bag.js";
 import { Occurrence } from "./evaluate.js";
@@ -229,6 +230,19 @@ export declare class Stage50 {
         elisionOnly?: boolean;
         stageErrors?: number;
     }): any;
+    /**
+     * @param {Token50[]} tokens
+     * @param {string[]} sourceText
+     * @param {any} unicode
+     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {StructuralReads} structuralReads
+     */
+    runWithStructuralReads(tokens: Token50[], sourceText: string[], unicode: any, options: {
+        features: Set<string>;
+        inputKeys: Set<string>;
+        elisionOnly?: boolean;
+        stageErrors?: number;
+    }, structuralReads: StructuralReads): any;
     /**
      * The check of elision-only (engine §7), run by the format 49 checker on
      * the chosen derivation. Its readings become occurrence trees.

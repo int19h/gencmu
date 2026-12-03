@@ -130,6 +130,240 @@
     return false;
   }
 
+  // ---- pattern-shapes.js
+  /** Source positions of pattern operands and tag requirements. */
+  const patternLocations = new WeakMap();
+  /** @internal @type {WeakMap<object,string>} */
+  const patternDocuments = new WeakMap();
+  /** @internal @type {WeakMap<object, import("./errors.js").GencmuError>} */
+  const patternBindingFaults = new WeakMap();
+  /** @internal @type {WeakSet<import("./errors.js").GencmuError>} */
+  const knownPatternBindingFailures = new WeakSet();
+  /** @internal @type {WeakSet<object>} */
+  const propertyReaders50 = new WeakSet();
+  /** @internal @type {WeakMap<object, import("./errors.js").GencmuError|null>} */
+  const structuralComparisons50 = new WeakMap();
+
+  /** A reached structural read needs one more observation in the chart. */
+  class StructuralPlanRequest extends Error {}
+  /** @param {any} source @param {any} target */
+  function copyPatternLocation(source,target) {
+    const position=patternLocations.get(source);
+    if(position) patternLocations.set(target,position);
+    const document=patternDocuments.get(source);
+    if(document) patternDocuments.set(target,document);
+    const fault=patternBindingFaults.get(source);
+    if(fault) patternBindingFaults.set(target,fault);
+    if(propertyReaders50.has(source)) propertyReaders50.add(target);
+    if(structuralComparisons50.has(source)) structuralComparisons50.set(target,structuralComparisons50.get(source) ?? null);
+  }
+
+  /** @internal @param {number[]} at @param {import("./errors.js").GencmuError} fault */
+  function failedPatternBinding(at, fault) {
+    const atom = { wildcard: true, at };
+    patternBindingFaults.set(atom, fault);
+    knownPatternBindingFailures.add(fault);
+    return atom;
+  }
+
+  // Layered pattern constructors (docs/output.md, "Pattern values").
+  // This walk keeps pattern and item positions distinct before substitution.
+
+  /**
+   * @param {any} root
+   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
+   * @returns {string|null}
+   */
+  function layeredPatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false);
+  }
+
+  /** @internal @param {any} root @param {Parameters<typeof layeredPatternProblem>[1]} inspect */
+  function bridgePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false, true);
+  }
+
+  /**
+   * @internal
+   * @param {any} root
+   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
+   * @returns {string|null}
+   */
+  function sourcePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, true);
+  }
+
+  /**
+   * @param {any} root
+   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
+   * @param {boolean} [steps] whether the format 50 bridge admits a path step
+   * @param {boolean} deferGroups
+   * @returns {string|null}
+   */
+  function inspectPattern(root, inspect, deferGroups, steps = false) {
+    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
+    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
+    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
+    const stringTerm = (/** @type {any} */ n) => object(n) && (
+      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
+      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
+    );
+    const requirementTerm = (/** @type {any} */ n) => stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
+    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
+    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
+    while (stack.length) {
+      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
+      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
+      if (!object(n)) return 'a malformed pattern';
+      const keys = Object.keys(n);
+      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
+      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
+      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
+        if (!Array.isArray(array) || !empty && !array.length) return false;
+        for (const node of array) push(node,true,inRepeat);
+        return true;
+      };
+      if (item) {
+        if (deferGroups && exact(['sequence'])) {
+          if (!items(n.sequence)) return 'a malformed pattern sequence';
+        } else if (exact(['child'])) push(n.child,false,false);
+        else if (exact(['siblings'])) {
+          if (n.siblings !== true) return 'a malformed sibling ellipsis';
+          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
+        } else if (exact(['optional'])) {
+          if (!items(n.optional)) return 'a malformed pattern optional';
+        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
+          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
+        } else if (exact(['choice'])) {
+          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
+          for (const arm of n.choice) {
+            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
+          }
+        } else return 'a malformed pattern child item';
+        continue;
+      }
+      const compound = ['union','intersection','difference'].find(k => k in n);
+      if (compound) {
+        const operands = n[compound];
+        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
+        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
+        for (const node of operands) push(node,false,false);
+        continue;
+      }
+      if (steps && 'step' in n) {
+        if (!exact(['step','left','right','at']) || !['child','below'].includes(n.step) || !position(n.at)) return 'a malformed pattern step';
+        push(n.right,false,false);
+        push(n.left,false,false);
+        continue;
+      }
+      if ('path' in n) {
+        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
+        push(n.pattern,false,false);
+        continue;
+      }
+      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
+      if (form.length !== 1) return 'a malformed pattern node test';
+      const key = form[0];
+      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
+      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
+      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
+      if (key === 'test') {
+        if (n.test === 'tags') {
+          fields.push('requirements', 'expr');
+          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
+          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
+          for (const requirement of n.requirements) {
+            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
+          }
+        } else {
+          fields.push('value','expr');
+          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
+          if (!stringTerm(n.value)) return 'a malformed pattern value test';
+        }
+        const problem = inspect.test?.(n);
+        if (problem) return problem;
+        if ("expr" in n) push(n.expr,false,false,true);
+      } else if (key === 'any') {
+        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
+      } else {
+        fields.push('at');
+        if (!position(n.at)) return 'a malformed pattern position';
+        if (key === 'call') {
+          fields.push('args');
+          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
+        } else if (key === 'name') {
+          if (!ruleName(n.name)) return 'a malformed pattern rule name';
+        } else if (key === 'param' || key === 'constant') {
+          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
+        } else if (key === 'terminal') {
+          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
+          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
+        } else if (key === 'wildcard') {
+          if (n.wildcard !== true) return 'a malformed pattern wildcard';
+        } else if (key === 'literal') {
+          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
+        } else if (key === 'range') {
+          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
+        }
+      }
+      if (!exact(fields)) return 'a malformed pattern node test';
+      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
+    }
+    return null;
+  }
+
+  /**
+   * @param {any} root
+   * @param {(term:any)=>string} term
+   * @param {boolean} [literal]
+   * @returns {string}
+   */
+  function layeredPatternText(root, term, literal = true) {
+    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path','step'].some(k => k in n);
+    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
+    /** @type {(items:any[])=>string} */
+    const items = array => array.map(n => {
+      let text;
+      if (n.child) text = pattern(n.child);
+      else if (n.siblings) return '⋯';
+      else if (n.optional) return '['+items(n.optional)+']';
+      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
+      else text = n.choice.map(items).join(' | ');
+      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
+    }).join(' ');
+    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
+    /** @type {(n:any)=>string} */
+    const pattern = n => {
+      const operandText = (/** @type {any} */ child) => atom(child) ? pattern(child) : '('+pattern(child)+')';
+      if (n.step) return operandText(n.left)+(n.step === 'below' ? '↘⋮' : '↘')+operandText(n.right);
+      if (n.path) {
+        const operand = operandText(n.pattern);
+        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
+      }
+      if (set(n)) {
+        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
+        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
+          const grouped = key === 'intersection' && (x.union || x.difference)
+            || key === 'difference' && i === 1 && (x.union || x.difference)
+            || key === 'union' && i > 0 && x.difference;
+          const text = pattern(x);
+          return grouped ? '('+text+')' : text;
+        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
+      }
+      let text;
+      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
+      else if (n.any) text = '';
+      else if (n.literal) text = term(n.literal);
+      else if (n.range) text = n.range.map(term).join('..');
+      else if (n.wildcard) text = '_';
+      else if (n.constant) text = '$'+n.constant;
+      else text = term(n);
+      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
+    };
+    const text = pattern(root);
+    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
+  }
+
   // ---- testing.js
   // Switches and hooks for the library's own tests. Nothing here is part of
   // the API, and index.js does not export it.
@@ -218,6 +452,7 @@
   // the step. A loop that rescanned or copied a growing list would count
   // the square of the input, so the tests that read these kinds fail on it.
   // Tools outside the library count through the same hook.
+
 
 
 
@@ -480,6 +715,7 @@
       outcome = failed(value);
       return value;
     } catch (error) {
+      if (error instanceof StructuralPlanRequest) outcome = false;
       refused = isRefusal(error);
       throw error;
     } finally {
@@ -653,228 +889,6 @@
     return found;
   }
 
-  // ---- pattern-shapes.js
-  /** Source positions of pattern operands and tag requirements. */
-  const patternLocations = new WeakMap();
-  /** @internal @type {WeakMap<object,string>} */
-  const patternDocuments = new WeakMap();
-  /** @internal @type {WeakMap<object, import("./errors.js").GencmuError>} */
-  const patternBindingFaults = new WeakMap();
-  /** @param {any} source @param {any} target */
-  function copyPatternLocation(source,target) {
-    const position=patternLocations.get(source);
-    if(position) patternLocations.set(target,position);
-    const document=patternDocuments.get(source);
-    if(document) patternDocuments.set(target,document);
-    const fault=patternBindingFaults.get(source);
-    if(fault) patternBindingFaults.set(target,fault);
-  }
-
-  /** @internal @param {number[]} at @param {import("./errors.js").GencmuError} fault */
-  function failedPatternBinding(at, fault) {
-    const atom = { wildcard: true, at };
-    patternBindingFaults.set(atom, fault);
-    return atom;
-  }
-
-  // Layered pattern constructors (docs/output.md, "Pattern values").
-  // This walk keeps pattern and item positions distinct before substitution.
-
-  /**
-   * @param {any} root
-   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
-   * @returns {string|null}
-   */
-  function layeredPatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, false);
-  }
-
-  /** @internal @param {any} root @param {Parameters<typeof layeredPatternProblem>[1]} inspect */
-  function bridgePatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, false, true);
-  }
-
-  /**
-   * @internal
-   * @param {any} root
-   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
-   * @returns {string|null}
-   */
-  function sourcePatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, true);
-  }
-
-  /**
-   * @param {any} root
-   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
-   * @param {boolean} [steps] whether the format 50 bridge admits a path step
-   * @param {boolean} deferGroups
-   * @returns {string|null}
-   */
-  function inspectPattern(root, inspect, deferGroups, steps = false) {
-    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
-    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
-    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
-    const stringTerm = (/** @type {any} */ n) => object(n) && (
-      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
-      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
-    );
-    const requirementTerm = (/** @type {any} */ n) => stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
-    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
-    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
-    while (stack.length) {
-      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
-      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
-      if (!object(n)) return 'a malformed pattern';
-      const keys = Object.keys(n);
-      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
-      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
-      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
-        if (!Array.isArray(array) || !empty && !array.length) return false;
-        for (const node of array) push(node,true,inRepeat);
-        return true;
-      };
-      if (item) {
-        if (deferGroups && exact(['sequence'])) {
-          if (!items(n.sequence)) return 'a malformed pattern sequence';
-        } else if (exact(['child'])) push(n.child,false,false);
-        else if (exact(['siblings'])) {
-          if (n.siblings !== true) return 'a malformed sibling ellipsis';
-          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
-        } else if (exact(['optional'])) {
-          if (!items(n.optional)) return 'a malformed pattern optional';
-        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
-          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
-        } else if (exact(['choice'])) {
-          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
-          for (const arm of n.choice) {
-            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
-          }
-        } else return 'a malformed pattern child item';
-        continue;
-      }
-      const compound = ['union','intersection','difference'].find(k => k in n);
-      if (compound) {
-        const operands = n[compound];
-        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
-        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
-        for (const node of operands) push(node,false,false);
-        continue;
-      }
-      if (steps && 'step' in n) {
-        if (!exact(['step','left','right','at']) || !['child','below'].includes(n.step) || !position(n.at)) return 'a malformed pattern step';
-        push(n.right,false,false);
-        push(n.left,false,false);
-        continue;
-      }
-      if ('path' in n) {
-        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
-        push(n.pattern,false,false);
-        continue;
-      }
-      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
-      if (form.length !== 1) return 'a malformed pattern node test';
-      const key = form[0];
-      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
-      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
-      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
-      if (key === 'test') {
-        if (n.test === 'tags') {
-          fields.push('requirements', 'expr');
-          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
-          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
-          for (const requirement of n.requirements) {
-            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
-          }
-        } else {
-          fields.push('value','expr');
-          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
-          if (!stringTerm(n.value)) return 'a malformed pattern value test';
-        }
-        const problem = inspect.test?.(n);
-        if (problem) return problem;
-        if ("expr" in n) push(n.expr,false,false,true);
-      } else if (key === 'any') {
-        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
-      } else {
-        fields.push('at');
-        if (!position(n.at)) return 'a malformed pattern position';
-        if (key === 'call') {
-          fields.push('args');
-          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
-        } else if (key === 'name') {
-          if (!ruleName(n.name)) return 'a malformed pattern rule name';
-        } else if (key === 'param' || key === 'constant') {
-          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
-        } else if (key === 'terminal') {
-          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
-          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
-        } else if (key === 'wildcard') {
-          if (n.wildcard !== true) return 'a malformed pattern wildcard';
-        } else if (key === 'literal') {
-          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
-        } else if (key === 'range') {
-          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
-        }
-      }
-      if (!exact(fields)) return 'a malformed pattern node test';
-      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
-    }
-    return null;
-  }
-
-  /**
-   * @param {any} root
-   * @param {(term:any)=>string} term
-   * @param {boolean} [literal]
-   * @returns {string}
-   */
-  function layeredPatternText(root, term, literal = true) {
-    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path','step'].some(k => k in n);
-    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
-    /** @type {(items:any[])=>string} */
-    const items = array => array.map(n => {
-      let text;
-      if (n.child) text = pattern(n.child);
-      else if (n.siblings) return '⋯';
-      else if (n.optional) return '['+items(n.optional)+']';
-      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
-      else text = n.choice.map(items).join(' | ');
-      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
-    }).join(' ');
-    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
-    /** @type {(n:any)=>string} */
-    const pattern = n => {
-      const operandText = (/** @type {any} */ child) => atom(child) ? pattern(child) : '('+pattern(child)+')';
-      if (n.step) return operandText(n.left)+(n.step === 'below' ? '↘⋮' : '↘')+operandText(n.right);
-      if (n.path) {
-        const operand = operandText(n.pattern);
-        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
-      }
-      if (set(n)) {
-        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
-        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
-          const grouped = key === 'intersection' && (x.union || x.difference)
-            || key === 'difference' && i === 1 && (x.union || x.difference)
-            || key === 'union' && i > 0 && x.difference;
-          const text = pattern(x);
-          return grouped ? '('+text+')' : text;
-        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
-      }
-      let text;
-      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
-      else if (n.any) text = '';
-      else if (n.literal) text = term(n.literal);
-      else if (n.range) text = n.range.map(term).join('..');
-      else if (n.wildcard) text = '_';
-      else if (n.constant) text = '$'+n.constant;
-      else text = term(n);
-      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
-    };
-    const text = pattern(root);
-    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
-  }
-
   // ---- template-nodes.js
   // Shared unresolved template nodes. This module has no loader dependencies.
 
@@ -967,6 +981,7 @@
     if (!atom.exact) return test;
     if (test.exact) return fail("an exact prefix conflicts with an argument prefix");
     const { exact, ...expr } = atom;
+    copyPatternLocation(atom,expr);
     return { ...test, exact, expr };
   }
 
@@ -1225,6 +1240,12 @@
   const NATIVE_VIEW = "native50:view";
   /** @internal */
   const NATIVE_VIEW_PRESENT = "native50:view-present";
+
+  /** @internal @param {any} operand @returns {boolean} */
+  function proofLocalTreeOperand(operand) {
+    return operand?.method === NATIVE_VIEW || operand?.else !== undefined ||
+      (operand?.union ?? operand?.intersection ?? operand?.difference ?? []).some(proofLocalTreeOperand);
+  }
   /**
    * The failures of format 50 that a pending call or a splice raises where a
    * caller enters it. Recognition returns such a failure to the callers that
@@ -1424,7 +1445,7 @@
     if (!METHODS.has(name)) return `unknown method ${name}`;
     if (!object(receiver) || !Array.isArray(args)) return "a malformed method";
     const bare = typeof receiver.capture === "string" && Object.keys(receiver).length === 1 || "param" in receiver || "call" in receiver;
-    const span = bare || SPAN_METHODS.has(receiver.method) || receiver.method === NATIVE_VIEW;
+    const span = bare || SPAN_METHODS.has(receiver.method) || receiver.method === NATIVE_VIEW || receiver.else !== undefined;
     const named = (/** @type {any} */ arg, /** @type {string} */ key) => object(arg) && Object.keys(arg).length === 1 && typeof arg[key] === "string";
     const rule = (/** @type {any} */ arg) => named(arg,"rule") || object(arg) && ("param" in arg || "call" in arg);
     const term = (/** @type {any} */ arg) => object(arg) && !["rule", "classifier", "terminal", "integer"].some(key => key in arg);
@@ -5243,10 +5264,11 @@
 
 
 
-  /** @param {any} operand @returns {string|undefined} */
-  function capturedName(operand) {
+  /** @param {any} operand @returns {string[]} */
+  function capturedNames(operand) {
     while (operand?.method === NATIVE_VIEW) operand = operand.receiver;
-    return operand?.capture;
+    if (operand?.else !== undefined) return capturedNames(operand.then).concat(capturedNames(operand.else));
+    return operand?.capture === undefined ? [] : [operand.capture];
   }
 
   /** @param {any} root @returns {any[]} */
@@ -5256,7 +5278,7 @@
       const node=pending.pop();
       if(!node || typeof node!=='object' || seen.has(node)) continue;
       seen.add(node);
-      if((node.op==='≅' || node.op==='≇') && capturedName(node.right)!==undefined) result.push(node);
+      if((node.op==='≅' || node.op==='≇') && capturedNames(node.right).length) result.push(node);
       else for (const child of clauseChildren(node).slice().reverse()) pending.push(child);
     }
     return result;
@@ -5301,7 +5323,8 @@
       if(byKey.has(key))return byKey.get(key);
       const bound=frame ? frames.production(p,frame) : p;
       const result={whole:false,parts:new Set(),names:new Set(),outer:new Set(),parentPrefix:false,prefixUntil:0};
-      for(const comparison of constituentComparisons([bound.conditions,bound.tags,bound.parentTags]).filter(c=>!lowered.viewFaults?.has(c)))for(const name of [capturedName(comparison.left),capturedName(comparison.right)]) {
+      for (const comparison of constituentComparisons([bound.conditions,bound.tags,bound.parentTags])) for (const name of comparedCaptures(comparison)) {
+        if (lowered.viewFaults?.get(comparison)?.has(name)) continue;
         result.names.add(name);
         if(name==='') {result.whole=true;result.parentPrefix=!!p.helper&&!p.spliceOf;}
         else {
@@ -5461,7 +5484,12 @@
     return {treePrefix:sealed?sequence:prefix,treeIdentity:identity,treeSequence:sequence};
   }
 
-  /** @param {any} lowered @returns {{comparison:any,production:any,cycle:string[]}|null} */
+  /** @param {any} comparison */
+  function comparedCaptures(comparison) {
+    return new Set([...capturedNames(comparison.left),...capturedNames(comparison.right)]);
+  }
+
+  /** @param {any} lowered @returns {{comparison:any,production:any,capture:string,cycle:string[]}|null} */
   function treeIdentityCycle(lowered) {
     const rows=lowered.structural, byName=new Map(), nullable=new Set();
     for(const row of rows) {const list=byName.get(row.lhs) ?? [];list.push(row);byName.set(row.lhs,list);}
@@ -5502,17 +5530,16 @@
     }
     const ordinal=(/** @type {any} */ site)=>order.get(site.comparison)??hints.get(JSON.stringify([(site.production.logicalSource??site.production.source)?.document,boundaryLocations.get(site.comparison)?.at,site.comparison]))??nextOrder;
     sites.sort((a,b)=>ordinal(a)-ordinal(b)||a.production.id-b.production.id);
-    for(const {comparison,production,bindings,prefix} of sites) {
-        if (lowered.viewFaults?.has(comparison)) continue;
+    for (const {comparison,production,bindings,prefix} of sites) {
+      for (const capture of comparedCaptures(comparison)) {
+        if (lowered.viewFaults?.get(comparison)?.has(capture)) continue;
         const roots=[];
-        for(const name of [capturedName(comparison.left),capturedName(comparison.right)]) {
-          if(name==='') {
-            for (const name of prefix) roots.push(name);
-            if(production.treeRoot) for (const symbol of production.rhs) if (!symbol.terminal && !seals.has(symbol.name)) roots.push(symbol.name);
-          } else {
-            const binding=bindings.get(name);
-            if(binding && !binding[0])roots.push(binding[1]);
-          }
+        if (capture === "") {
+          for (const name of prefix) roots.push(name);
+          if (production.treeRoot) for (const symbol of production.rhs) if (!symbol.terminal && !seals.has(symbol.name)) roots.push(symbol.name);
+        } else {
+          const binding=bindings.get(capture);
+          if (binding && !binding[0]) roots.push(binding[1]);
         }
         const reachable=[],known=new Set(),todo=roots.slice().reverse();
         while(todo.length) {const name=todo.pop();if(known.has(name))continue;known.add(name);reachable.push(name);for(const edge of (edges.get(name)??[]).slice().reverse())todo.push(edge.name);}
@@ -5530,11 +5557,12 @@
             if(!edge.marked || done.has(edge.name))continue;
             if(active.has(edge.name)) {
               const cycle=path.slice(active.get(edge.name)).concat(edge.name).filter(name=>!name.startsWith('\u0000'));
-              return {comparison,production,cycle};
+              return {comparison,production,capture,cycle};
             }
             stack.push({name:edge.name,next:0});
           }
         }
+      }
     }
     return null;
   }
@@ -5770,6 +5798,8 @@
         for (let i=node.length-1;i>=0;i--) pending.push({...entry,node:node[i]});
         continue;
       }
+      const bindingFault = patternBindingFaults.get(node);
+      if (bindingFault) throw bindingFault;
       const name = entry.term ? node.const : node.constant;
       if (name) {
         const value = constant(name,node.at,entry.endpoint);
@@ -6127,6 +6157,17 @@
       if (row.fault) throw this.faults[row.fault-2];
       const machine = this.projections[index].machine;
       return {state:row.state, present:row.present, machine, identity:machine.states[row.state].identity};
+    }
+
+    /** @internal @param {any} mask */
+    hasProjection(mask) {
+      const predicate = this.ids.get(this.predicateKey(mask));
+      return this.projections.some(entry => entry.predicate === predicate);
+    }
+
+    /** @internal @param {any} pattern */
+    hasPattern(pattern) {
+      return this.ids.has(this.predicateKey(pattern));
     }
 
     /**
@@ -7480,6 +7521,7 @@
 
 
 
+
   /** @import { Argument, GrammarDom, Term } from "./types.js" */
   /** @import { Step } from "./trampoline.js" */
 
@@ -7911,7 +7953,7 @@
         }
         else if ("nonempty" in value) push("term", value.nonempty, depth + 1, {});
         else if (value.op) {
-          if (!DOM_COMPARATORS.has(value.op) || ["≅", "≇"].includes(value.op) && !((typeof value.left?.capture === "string" && Object.keys(value.left).length === 1 || bridgeBuild() && value.left?.method === NATIVE_VIEW))) return "a malformed comparison";
+          if (!DOM_COMPARATORS.has(value.op) || ["≅", "≇"].includes(value.op) && !((typeof value.left?.capture === "string" && Object.keys(value.left).length === 1 || bridgeBuild() && (structuralComparisons50.has(value) || proofLocalTreeOperand(value.left))))) return "a malformed comparison";
           child("term", value.left); child("term", value.right);
         } else if ("captured" in value) { if (typeof value.captured !== "string" || value.captured !== "" && !CAPTURE_NAME.test(value.captured)) return "a malformed presence"; }
         else if (value.not) child("condition", value.not);
@@ -10095,7 +10137,7 @@
       const right = /** @type {{type: TermType} | TypeFault} */ (yield typing(condition.right, constants));
       if ("problem" in right) return right;
       if ((condition.op === "≅" || condition.op === "≇") && bridgeBuild() &&
-          (condition.left.method === NATIVE_VIEW || condition.right.method === NATIVE_VIEW)) return null;
+          (structuralComparisons50.has(condition) || proofLocalTreeOperand(condition.left) || proofLocalTreeOperand(condition.right))) return null;
       if ((condition.op === "≅" || condition.op === "≇") && typeof condition.right.capture === "string") {
         return condition.left.capture === condition.right.capture ? {problem:"a tree comparison cannot compare a capture with itself",node:condition} : null;
       }
@@ -11474,7 +11516,16 @@
     /** @param {any} event @param {any} node @param {string} message */
     const patternFault = (event, node, message) => {
       if (!demand50) return fail(event,node,message);
-      return failedPatternBinding(node.at ?? patternLocations.get(node) ?? event.rule.at,failure(event,node,message));
+      const at = node.at ?? patternLocations.get(node) ?? event.rule.at;
+      const error = new GencmuError("grammar",message,{document:event.path,line:at[0],column:at[1]});
+      return failedPatternBinding(at,error);
+    };
+    /** @param {any} actual @returns {any[]|null} */
+    const patternKeys = actual => {
+      if (actual.tag || actual.const) return [actual];
+      if (actual.emptySet) return [];
+      if (actual.union?.every((/** @type {any} */ term) => term.tag)) return actual.union;
+      return null;
     };
     /** @type {(root:any,env:Map<string,any>,event:any,position?:string,endpoint?:boolean)=>any} */
     const substitute=(root,env,event,position='term',endpoint=false)=>{
@@ -11524,9 +11575,28 @@
             if(replacement && Object.keys(replacement).length===1 && 'requirements' in replacement) {
               if(requirement.negated) fail(event,requirement.value,'a requirement list cannot replace a negated requirement');
               for(const entry of replacement.requirements) result.requirements.push(entry);
+            } else if (demand50 && position === "pattern" && replacement) {
+              const keys = patternKeys(replacement);
+              if (keys === null) return patternFault(event,requirement.value,"a pattern test needs a key set");
+              for (const value of keys) result.requirements.push({...requirement,value});
             } else result.requirements.push({...requirement,value:substitute(requirement.value,env,event,'term')});
           }
           continue;
+        }
+        if (demand50 && position === "pattern" && key === "value" && value.param) {
+          const actual = env.get(value.param);
+          if (typeof actual.string !== "string" && !actual.const) {
+            return patternFault(event,value,"a pattern test needs a string");
+          }
+        }
+        if (demand50 && position === "pattern" && key === "range") {
+          for (const end of value) {
+            if (!end.param) continue;
+            const actual = env.get(end.param);
+            if (typeof actual.string !== "string" && !actual.const) {
+              return patternFault(event,end,"a range endpoint needs a string");
+            }
+          }
         }
         if(key==='optional' && root.elidable) {
           let head=value.seq?value.seq[0]:value;
@@ -12298,6 +12368,7 @@
 
   // A stage's grammar: its documents stitched together (engine §2) and
   // lowered to productions for one set of features (engine §3).
+
 
 
 
@@ -13238,8 +13309,8 @@
             patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern"));
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
-            this.patternUncertain50 = true;
-            if (part.node.pattern && hasPathStep(part.node.pattern)) {
+            if (!part.conditional && !knownPatternBindingFailures.has(error)) this.patternUncertain50 = true;
+            if (!part.conditional && part.node.pattern && hasPathStep(part.node.pattern)) {
               writtenPatternNames(part.node.pattern, this.failedStepTargets);
             }
             if (this.failedConstant50(error) === null || part.node.pattern && hasPathStep(part.node.pattern)) {
@@ -13688,15 +13759,17 @@
           if (BOUNDARY_METHODS.has(node.method)) for (const target of node.args) if(target.rule) prohibited.add(target.rule);
           // The written inventory retains each mask arm with its guard.
           // Still visit guards here for neighbour targets in recognition.
-          if (this.format50 && node.method === NATIVE_VIEW && node.args[0]?.else !== undefined) {
-            pending.push(node.receiver);
-            const masks = [node.args[0]];
+          if (this.format50 && (node.method === NATIVE_VIEW ||
+              (node.op === "≅" || node.op === "≇") && proofLocalTreeOperand(node.right))) {
+            pending.push(node.receiver ?? node.left);
+            const masks = [node.method === NATIVE_VIEW ? node.args[0] : node.right];
             while (masks.length) {
               const mask = masks.pop();
+              if (mask?.method === NATIVE_VIEW) pending.push(mask);
               if (mask?.else !== undefined) {
                 pending.push(mask.if);
                 masks.push(mask.then,mask.else);
-              }
+              } else for (const part of mask.union ?? mask.intersection ?? mask.difference ?? []) masks.push(part);
             }
             continue;
           }
@@ -13794,23 +13867,28 @@
 
   /** The value-bearing parts of a definition, in written order.
    * @param {any} root
-   * @returns {Generator<{node:any,pattern:boolean}>}
+   * @returns {Generator<{node:any,pattern:boolean,conditional:boolean}>}
    */
   function* valueParts(root) {
-    const pending = [{node:root,pattern:false}];
+    const pending = [{node:root,pattern:false,conditional:false}];
     while (pending.length) {
-      const part = /** @type {{node:any,pattern:boolean}} */ (pending.pop());
+      const part = /** @type {{node:any,pattern:boolean,conditional:boolean}} */ (pending.pop());
       const node = part.node;
       if (!node || typeof node !== "object" || node instanceof Set) continue;
       yield part;
       if (part.pattern || node.pattern) continue;
       if (node.method === NATIVE_VIEW) {
         const mask = node.args[0];
-        pending.push({node:mask,pattern:!!mask.pattern},{node:node.receiver,pattern:false});
+        pending.push({...part,node:mask,pattern:!!mask.pattern},{...part,node:node.receiver,pattern:false});
         continue;
       }
       if (node.op === "≅" || node.op === "≇") {
-        pending.push({node:node.right,pattern:!(typeof node.right?.capture === "string" || node.right?.method === NATIVE_VIEW)},{node:node.left,pattern:false});
+        pending.push({...part,node:node.right,pattern:!(typeof node.right?.capture === "string" || proofLocalTreeOperand(node.right))},
+          {...part,node:node.left,pattern:false});
+        continue;
+      }
+      if (node.else !== undefined) {
+        pending.push({...part,node:node.else,conditional:true},{...part,node:node.then,conditional:true},{...part,node:node.if});
         continue;
       }
       const expressions = expressionChildren(node);
@@ -13826,7 +13904,7 @@
         : node.range ? node.range
         : expressions.length ? expressions
         : clauseChildren(node);
-      for (let index=children.length-1; index>=0; index--) pending.push({node:children[index],pattern:false});
+      for (let index=children.length-1; index>=0; index--) pending.push({...part,node:children[index],pattern:false});
     }
   }
 
@@ -14134,18 +14212,21 @@
       this.contextual = this.productions.some((production) => production.contextual);
       if(this.grammar.treeComparisons)this.treeSites=[];
       prepareRankedFrames(this,this.grammar.ranked);
-      /** @type {Map<any,GencmuError>} */
+      /** @type {Map<any,Map<string,GencmuError>>} */
       this.viewFaults = new Map();
       if(this.grammar.treeComparisons) {
         for (let cycle=treeIdentityCycle(this); cycle; cycle=treeIdentityCycle(this)) {
           const source=cycle.production.logicalSource ?? cycle.production.source;
-          const view = cycle.comparison.left?.method === NATIVE_VIEW || cycle.comparison.right?.method === NATIVE_VIEW;
+          const view = structuralComparisons50.has(cycle.comparison) ||
+            proofLocalTreeOperand(cycle.comparison.left) || proofLocalTreeOperand(cycle.comparison.right);
           const location=boundaryLocations.get(cycle.comparison)?.at ?? (view ? WRITTEN_AT50.get(cycle.comparison) : undefined);
           const at={...source.at,...(location ? {line:location[0],column:location[1]} : {})};
           const error = loweringError(at,`tree comparison demands a cycle ${cycle.cycle.join(" → ")} that can repeat a demanded rule over one span`);
           if (!location) boundaryDocumentErrors.set(error,{document:source.document,node:cycle.comparison});
           if (!view) throw error;
-          this.viewFaults.set(cycle.comparison,error);
+          let captures = this.viewFaults.get(cycle.comparison);
+          if (!captures) this.viewFaults.set(cycle.comparison,captures = new Map());
+          captures.set(cycle.capture,error);
         }
         prepareTreeDemands(this,rankedFrameTable({lowered:this}));
       }
@@ -15403,6 +15484,7 @@
 
 
 
+
   /**
    * @import { Argument, CharacterClass, Condition, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
@@ -15505,7 +15587,7 @@
     else index.set(previous, new Set([child]));
   }
 
-  /** @type {WeakMap<Production[], {patterns:any[], plans:any[][]}>} */
+  /** @type {WeakMap<Production[], {patterns:any[], plans:any[][], views:boolean}>} */
   const patternDemands = new WeakMap();
 
   /** @param {any} term */
@@ -15513,23 +15595,26 @@
     return term.union ? "union" : term.intersection ? "intersection" : term.difference ? "difference" : undefined;
   }
 
-  /** @param {any} term @returns {any[]} */
-  function possiblePatterns(term) {
+  /** @param {any} term @returns {any} */
+  function staticPattern(term) {
     const literal = term.pattern ?? term.value?.pattern;
-    if (literal) return [literal];
-    if (term.else !== undefined) return possiblePatterns(term.then).concat(possiblePatterns(term.else));
+    if (literal) return literal;
     const operation = operandSetOperation(term);
-    if (!operation) return [];
-    /** @type {any[][]} */
-    let candidates = [[]];
-    for (const part of term[operation]) {
-      const possible = possiblePatterns(part);
-      candidates = candidates.flatMap(prefix => possible.map(pattern => [...prefix,pattern]));
-    }
-    return candidates.map(parts => ({[operation]:parts}));
+    if (!operation) return null;
+    const parts = term[operation].map(staticPattern);
+    return parts.every(Boolean) ? {[operation]:parts} : null;
   }
 
-  /** @param {Production[]} productions @returns {{patterns:any[],plans:any[][]}} */
+  /** @param {any} operand @returns {any[]|null} */
+  function staticView(operand) {
+    if (operand.capture !== undefined) return [];
+    if (operand.method !== NATIVE_VIEW) return null;
+    const prior = staticView(operand.receiver);
+    const mask = staticPattern(operand.args[0]);
+    return prior && mask ? [...prior,mask] : null;
+  }
+
+  /** @param {Production[]} productions @returns {{patterns:any[],plans:any[][],views:boolean}} */
   function demandedPatterns(productions) {
     const old = patternDemands.get(productions);
     if (old) return old;
@@ -15538,6 +15623,7 @@
     const seen = new WeakSet();
     const patterns = [];
     const plans = [];
+    let views = false;
     for (let index = productions.length - 1; index >= 0; index--) {
       const production = productions[index];
       const stack = [...productionClauses(production), production.value, production.image,
@@ -15547,25 +15633,52 @@
         if (!value || typeof value !== "object" || seen.has(value)) continue;
         seen.add(value);
         if (value.op === "≅" || value.op === "≇") {
-          for (const pattern of possiblePatterns(value.right)) patterns.push(pattern);
+          const pattern = staticPattern(value.right);
+          if (pattern) patterns.push(pattern);
+          else if (proofLocalTreeOperand(value.right)) views = true;
         }
         if (value.method === NATIVE_VIEW) {
-          /** @param {any} term @returns {any[][]} */
-          const paths = term => {
-            if (term.capture !== undefined) return [[]];
-            if (term.else) return [...paths(term.then),...paths(term.else)];
-            if (term.method !== NATIVE_VIEW) return [];
-            const last = possiblePatterns(term.args[0]);
-            return paths(term.receiver).flatMap(path => last.map(mask => [...path,mask]));
-          };
-          for (const plan of paths(value)) plans.push(plan);
+          views = true;
+          const plan = staticView(value);
+          if (plan) plans.push(plan);
         }
         for (const child of clauseChildren(value)) stack.push(child);
       }
     }
-    const found = {patterns,plans};
+    const found = {patterns,plans,views};
     patternDemands.set(productions, found);
     return found;
+  }
+
+  /** The structural reads reached so far in one stage invocation. */
+  class StructuralReads {
+    /** @type {Map<string, any>} */
+    patterns = new Map();
+    /** @type {Map<string, any[]>} */
+    plans = new Map();
+    size = 0;
+    work = 0;
+
+    /** @param {any[]} masks @param {any} pattern @param {any} reader @returns {never} */
+    request(masks, pattern, reader) {
+      // A restart refines the packed chart with the requested observation.
+      // Charge it for the previous observations that it will prepare again.
+      let size = this.size + 1;
+      const pending = pattern ? [pattern] : [...masks];
+      while (pending.length) {
+        if (this.work + ++size > ENTRY_LIMIT50) {
+          throw refusal(structuralReadError(reader,"the structural observation exceeds its work limit"));
+        }
+        for (const part of patternParts(pending.pop())) pending.push(part);
+      }
+      const key = projectionKey(masks,pattern);
+      const observations = pattern ? this.patterns : this.plans;
+      if (observations.has(key)) throw new Error("a reached structural read did not receive its observation");
+      observations.set(key,pattern ?? masks);
+      this.size = size;
+      this.work += size;
+      throw new StructuralPlanRequest();
+    }
   }
 
   /** @param {any} context @param {number} start @param {number} end @returns {string} */
@@ -15889,15 +16002,19 @@
      * @param {TagInterner} [interner] the interner of another context whose
      *   tag numbers this one shares, as the check of engine §7 shares the
      *   main parse's
+     * @param {StructuralReads} [structuralReads]
      */
-    constructor(lowered, tokens, sourceText, unicode, interner) {
+    constructor(lowered, tokens, sourceText, unicode, interner, structuralReads) {
       this.lowered = lowered;
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
       this.emissionBoundaries = null;
       const demands = demandedPatterns(lowered.productions);
-      const patterns = [...demands.patterns, ...(lowered.resolution?.steps ?? []).map(step => step.pattern).filter(hasPathStep)];
-      this.patterns = patterns.length || demands.plans.length ? new PatternMachine(patterns,demands.plans) : null;
+      const patterns = [...demands.patterns, ...structuralReads?.patterns.values() ?? [],
+        ...(lowered.resolution?.steps ?? []).map(step => step.pattern).filter(hasPathStep)];
+      const plans = [...demands.plans, ...structuralReads?.plans.values() ?? []];
+      this.structuralReads = structuralReads;
+      this.patterns = patterns.length || plans.length || demands.views ? new PatternMachine(patterns,plans) : null;
       // A tag test of a pattern on a node whose keys have no tag form fails
       // where a reader reads it (patterns.js).
       if (this.patterns) this.patterns.refusalOf = (tag,key) => {
@@ -18324,6 +18441,9 @@
     };
   }
 
+  /** @type {WeakMap<SpanValue,string>} */
+  const viewSourceCaptures = new WeakMap();
+
   /**
    * @param {ParseContext} context
    * @param {Argument} span
@@ -18335,12 +18455,13 @@
     if (hooks.work) countWork(hooks.work, "visits");
     if ("capture" in span) return scope.capture(span.capture);
     if ("method" in span && span.method === NATIVE_SPAN) return spanOf(context,span.receiver,scope,reader);
-    if ("method" in span && span.method === NATIVE_VIEW) {
-      return readThen(readView(context,span,scope), view => {
-        if (!view.present) {
-          const property = reader.method === NATIVE_EARLY_VALUE || reader.method === NATIVE_STORED_VALUE;
+    if ("method" in span && span.method === NATIVE_VIEW || "else" in span) {
+      return readThen(readOperand(context,span,scope), view => {
+        if (!("span" in view) || !view.present) {
+          const property = propertyReaders50.has(reader) || reader.method === NATIVE_EARLY_VALUE || reader.method === NATIVE_STORED_VALUE;
           throw structuralReadError(reader,property ? "a property read needs a node or bag" : "a method has the wrong receiver or arguments");
         }
+        viewSourceCaptures.set(view.span,view.capture);
         return view.span;
       });
     }
@@ -18626,7 +18747,7 @@
     const observed = recon.observed;
     const lowered = observed.lowered;
     const tokens = name === "F3" || name === "F13" ? r.tokens : observed.tokens;
-    found = new ParseContext(lowered, tokens, observed.sourceText, observed.unicode);
+    found = new ParseContext(lowered, tokens, observed.sourceText, observed.unicode, undefined, observed.structuralReads);
     if (name === "F13" || name === "F2") {
       found.mode = "mandatory";
       found.synthetic = name === "F13" ? r.synthetic : tokens.map(() => false);
@@ -18724,9 +18845,14 @@
           const evidenced = evaluate(context, /** @type {any} */ (args[0]), scope);
           return evidenced === HALT ? pause((/** @type {TermValue} */ inner) => checked(found, inner)) : checked(found, evidenced);
         }
-        case NATIVE_FAILS:
+        case NATIVE_FAILS: {
           // A part whose failure the bridge knows raises it where it runs.
-          throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (args[0]).string) ?? new GencmuError("grammar", "a closed part of a term failed");
+          const fail = () => {
+            throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (args[0]).string) ??
+              new GencmuError("grammar", "a closed part of a term failed");
+          };
+          return propertyReaders50.has(term) ? readThen(spanOf(context,receiver,scope,term),fail) : fail();
+        }
         case NATIVE_VALUE_STATUS: {
           const status = valueStatus(context, term, /** @type {ChartScope} */ (scope));
           /** @type {any} */ (scope).ownStatus50 = status;
@@ -18818,7 +18944,7 @@
           if (receiver && (/** @type {any} */ (receiver).method === "parse" || /** @type {any} */ (receiver).method === "error-free")) return forestTags(context, receiver, scope);
           if (args.length) throw new GencmuError("grammar", "a method outlived lowering as a term");
           return readThen(spanOf(context,receiver,scope,term),span => {
-            if ("capture" in receiver || "method" in receiver && receiver.method === NATIVE_VIEW) {
+            if ("capture" in receiver || proofLocalTreeOperand(receiver)) {
               const tags = /** @type {TagSet | Halt} */ (span.tags);
               // A condition reads the keys, and a tag term copies them. A test
               // of some keys checks the failures for those keys (compareWith).
@@ -18834,7 +18960,7 @@
         }
         case "classes": {
           return readThen(spanOf(context,receiver,scope,term),span => {
-            if (!("capture" in receiver || "method" in receiver && receiver.method === NATIVE_VIEW)) return classesAmong(observedTokenTags(observe(context, span, scope, "classes"), scope));
+            if (!("capture" in receiver || proofLocalTreeOperand(receiver))) return classesAmong(observedTokenTags(observe(context, span, scope, "classes"), scope));
             const tags = /** @type {TagSet | Halt} */ (span.tags);
             const read = (/** @type {TagSet} */ found) => {
               if (!(/** @type {any} */ (scope).termDepth > 0)) checkRefusals(context, found);
@@ -19920,7 +20046,7 @@
     return value === HALT ? pause(next) : next(/** @type {T} */ (value));
   }
 
-  /** @typedef {{state:number,machine:PatternMachine,present:boolean,identity?:number,span:SpanValue}} ReadView */
+  /** @typedef {{state:number,machine:PatternMachine,present:boolean,identity?:number,span:SpanValue,masks:any[],capture:string}} ReadView */
   /**
    * @param {ParseContext} context @param {any} operand @param {Scope} scope
    * @returns {ReadView|TermValue|Halt}
@@ -19934,7 +20060,8 @@
     if (operation) return readOperandSet(context,operand,operation,scope,0,[]);
     if (typeof operand.capture !== "string") return evaluate(context,operand,scope);
     const captured = scope.capture(operand.capture);
-    return {state:captured.structure ?? -1,machine:/** @type {PatternMachine} */ (captured.patterns),present:true,identity:captured.treeIdentity,span:captured};
+    return {state:captured.structure ?? -1,machine:/** @type {PatternMachine} */ (captured.patterns),
+      present:true,identity:captured.treeIdentity,span:captured,masks:[],capture:operand.capture};
   }
 
   /**
@@ -19971,7 +20098,10 @@
         if (!("span" in source) || source.span.splice || !("pattern" in mask)) {
           throw structuralReadError(operand,"node subtraction needs a structural node and a pattern");
         }
-        return source.present ? {...source.machine.projection(source.state,mask.pattern),span:source.span} : source;
+        if (!source.present) return source;
+        const masks = [...source.masks,mask.pattern];
+        if (!source.machine.hasProjection(mask.pattern)) context.structuralReads?.request(masks,null,operand);
+        return {...source.machine.projection(source.state,mask.pattern),span:source.span,masks,capture:source.capture};
       }));
   }
 
@@ -20007,7 +20137,8 @@
     if ("method" in condition) {
       // A closed part of the bridge whose early evaluation failed raises that
       // failure where the condition reaches it.
-      if (condition.method === NATIVE_VIEW_PRESENT) return readThen(readView(context,condition.receiver,scope),view => view.present);
+      if (condition.method === NATIVE_VIEW_PRESENT) return readThen(readOperand(context,condition.receiver,scope),view =>
+        "span" in view && view.present);
       if (condition.method === NATIVE_FAILS) {
         throw /** @type {any} */ (context.lowered).failures50?.get(/** @type {any} */ (condition.args[0]).string) ?? new GencmuError("grammar", "a closed part of a condition failed");
       }
@@ -20058,24 +20189,26 @@
     const comparison = condition;
     if (comparison.op === "≅" || comparison.op === "≇") {
       const viewComparison = /** @type {any} */ (comparison);
-      if (viewComparison.left.method === NATIVE_VIEW || viewComparison.right.method === NATIVE_VIEW) {
+      if (structuralComparisons50.has(comparison) || proofLocalTreeOperand(viewComparison.left) || proofLocalTreeOperand(viewComparison.right)) {
         return readThen(readOperand(context,viewComparison.left,scope), left =>
           readThen(readOperand(context,viewComparison.right,scope), right => {
-            const fault = (/** @type {any} */ (context.lowered)).viewFaults?.get(comparison);
-            if (fault) throw fault;
+            const self = structuralComparisons50.get(comparison);
+            if (self) throw self;
             if (!("span" in left)) throw structuralReadError(comparison,"node equality cannot compare these operands");
             if ("pattern" in right) {
+              if (left.present && !left.machine.hasPattern(right.pattern)) context.structuralReads?.request([],right.pattern,comparison);
               return (left.present && left.machine.matches(left.state,right.pattern)) === (comparison.op === "≅");
             }
             if (!("span" in right)) throw structuralReadError(comparison,"node equality cannot compare these operands");
-            for (const [operand,view] of [[viewComparison.left,left],[viewComparison.right,right]]) {
+            for (const view of [left,right]) {
               const kind = view.span.splice ? "splice" : view.span.compound ? "compound" : null;
               if (kind) {
-                let source = operand;
-                while (source.method === NATIVE_VIEW) source = source.receiver;
-                throw structuralReadError(comparison,`node equality cannot compare the ${kind} binding $${source.capture}`);
+                throw structuralReadError(comparison,`node equality cannot compare the ${kind} binding $${view.capture}`);
               }
             }
+            const faults = context.lowered.viewFaults?.get(comparison);
+            const fault = faults?.get(left.capture) ?? faults?.get(right.capture);
+            if (fault) throw fault;
             if (left.present && right.present && (left.identity === undefined || right.identity === undefined)) {
               throw structuralReadError(comparison,"node equality cannot compare these operands");
             }
@@ -21168,7 +21301,7 @@
     if (status === null) {
       // A token gives its leaf value, written or restored. A node of a rule
       // with no value status gives no stored value to recognition.
-      const capture = term.receiver?.capture;
+      const capture = viewSourceCaptures.get(span) ?? term.receiver?.capture;
       if (typeof capture !== "string" || capture === "" || !capturesToken(scope, capture)) {
         throw refusal(located(`the format 50 recognizer cannot yet compute the stored value for ${read.shown}, whose node has no value status`));
       }
@@ -24174,7 +24307,8 @@
         if (!sameElementType(left, elementOf(right))) typed(node, `${node.op} requires compatible operands`);
       }
       if (["≅", "≇"].includes(node.op)) {
-        if (node.left.capture === undefined && !node.left.item && !node.left.difference) {
+        if (node.left.capture === undefined && !node.left.item && !node.left.difference &&
+            node.left.else === undefined && node.left.apply === undefined) {
           fail(node, "a structural comparison needs one capture or bound item on its left");
         }
         if (structuralSelfComparison50(node)) {
@@ -24588,7 +24722,7 @@
   function structuralSelfComparison50(node) {
     const {left,right} = node;
     return left.capture !== undefined && left.capture === right.capture || left.item && right.item ||
-      left.difference && right.difference && sameStructuralExpression(left,right);
+      (left.difference || left.else !== undefined || left.apply !== undefined) && sameStructuralExpression(left,right);
   }
 
   /** @param {any} left @param {any} right @returns {boolean} */
@@ -24720,7 +24854,9 @@
       const maskUse = `subtraction mask in ${use}`;
       const masks = (/** @type {any} */ (alternative).latePatterns50 ?? []).filter((/** @type {any} */ item) => item.mask);
       for (const item of masks) {
-        const direct = item.rootCapture === "" ? rule.name : directCapture(alternative.expr,item.rootCapture);
+        const captures = item.rootCaptures?.map((/** @type {string} */ capture) =>
+          capture === "" ? rule.name : directCapture(alternative.expr,capture));
+        const direct = captures?.every((/** @type {string} */ name) => name === captures[0]) ? captures[0] : undefined;
         visit(item.pattern,maskUse,alternative.document,false,true,direct);
       }
       const pending = [alternative.clauses, alternative.tags,
@@ -24731,16 +24867,11 @@
         if (node.pattern) visit(node.pattern,use,alternative.document,true,false);
         else if (node.method === NATIVE_VIEW) {
           pending.push(node.receiver);
-          const direct = directViewRoot(node.receiver,alternative.expr,rule.name);
           const operands = [node.args[0]];
           while (operands.length) {
             const mask = operands.pop();
             if (!mask || typeof mask !== "object") continue;
-            if (mask.pattern) visit(mask.pattern,maskUse,alternative.document,false,true,direct);
-            else if (mask.const && mask.value?.pattern) {
-              const document = grammar.constants.get(mask.const)?.document ?? alternative.document;
-              visit(mask.value.pattern,maskUse,document,false,true,direct);
-            } else if (mask.else !== undefined) {
+            if (mask.else !== undefined) {
               pending.push(mask.if);
               operands.push(mask.then,mask.else);
             } else {
@@ -24751,17 +24882,6 @@
       }
     }
     return notes;
-  }
-
-  /** @param {any} source @param {any} expr @param {string} rule @returns {string|undefined} */
-  function directViewRoot(source,expr,rule) {
-    if (!source) return undefined;
-    if (source.method === NATIVE_VIEW) return directViewRoot(source.receiver,expr,rule);
-    if (source.else !== undefined) {
-      const name = directViewRoot(source.then,expr,rule);
-      return name === directViewRoot(source.else,expr,rule) ? name : undefined;
-    }
-    return source.capture === "" ? rule : directCapture(expr,source.capture);
   }
 
   /** @param {any} expr @param {string|undefined} capture */
@@ -29065,7 +29185,7 @@
         }
       }
       const {restored,synthetic,originalAt,recordAt,recordOf,project} = restoreTokens(tokens,records,order,fault("F12"));
-      const r = new ParseContext(lowered, restored, main.sourceText, main.unicode, main.interner);
+      const r = new ParseContext(lowered, restored, main.sourceText, main.unicode, main.interner, main.structuralReads);
       r.closes = main.closes;
       r.mode = old ? "mandatory" : "reconstruction";
       r.synthetic = synthetic;
@@ -34610,7 +34730,11 @@
       const term = (operand,atom) => {
         const value = operand.tag ? keySet([operand.tag]) : this.evaluate(operand,scope);
         if (atom.range) {
-          const ends = atom.range.map((/** @type {any} */ end) => ({string:this.string(end,scope)}));
+          const ends = atom.range.map((/** @type {any} */ end) => {
+            const value = this.evaluate(end,scope);
+            if (typeof value !== "string") return this.fail("a range endpoint needs a string",end.at ? end : atom,scope);
+            return {string:value};
+          });
           bound?.range?.(atom.range,ends,atom.at);
           return ends[atom.range.indexOf(operand)];
         }
@@ -37737,7 +37861,12 @@
       // reports.
       if (rule.error) copy.error = this.lateMessage(rule.error);
       if (rule.warning) copy.warning = this.lateMessage(rule.warning);
-      const late = this.latePatternUses(rule.erased ? rule.conditions : [rule.conditions, rule.term, rule.error, rule.warning, rule.emit,
+      const admitted = rule.conditions.flatMap((/** @type {any} */ condition) => {
+        const uses = rule.alternatives.some((/** @type {any} */ alternative) =>
+          conditionApplies50(condition,captureSlots50(bodies.get(alternative) ?? alternative.expr)));
+        return uses ? [condition] : [];
+      });
+      const late = this.latePatternUses(rule.erased ? admitted : [admitted, rule.term, rule.error, rule.warning, rule.emit,
         ...rule.alternatives.map((/** @type {any} */ alternative) => alternative.term)]);
       if (late.length) copy.latePatterns50 = late;
       if (rule.suppressWarnings) copy.suppressWarnings = rule.suppressWarnings;
@@ -38317,25 +38446,53 @@
           const result = boundPresence(test.not);
           return result === undefined ? undefined : !result;
         }
+        if (test.op === "=" || test.op === "≠") {
+          const left = literalPayload(test.left), right = literalPayload(test.right);
+          if (left !== undefined && right !== undefined && samePayloadType(left,right)) {
+            return samePayload(left,right) === (test.op === "=");
+          }
+        }
         const name = test.capture ?? (test.method === "present" ? test.receiver?.capture : undefined);
         if (name === undefined) return undefined;
         if (name === "" || this.bindings?.every((/** @type {any} */ counts) => (counts.min.get(name) ?? 0) > 0)) return true;
         if (this.bindings?.every((/** @type {any} */ counts) => !(counts.max.get(name) ?? 0))) return false;
         return undefined;
       };
-      /** @param {any} node @param {boolean} mask @param {any[]} choices @param {string|undefined} [rootCapture] */
-      const visit = (node, mask, choices, rootCapture) => {
+      /** @param {any} source @param {Set<string>} [calls] @returns {string[]|undefined} */
+      const roots = (source, calls = new Set()) => {
+        if (source.capture !== undefined) return [source.capture];
+        if (source.apply !== undefined && !calls.has(source.apply) && calls.size < MAX_INLINING) {
+          const body = inlineFunction(source,this.stage.constants,false,this.definingSite);
+          return body ? roots(body,new Set([...calls,source.apply])) : undefined;
+        }
+        if (this.structuralDifference(source)) return roots(source.difference[0],calls);
+        if (source.else !== undefined) {
+          const known = boundPresence(source.if);
+          if (known !== undefined) return roots(known ? source.then : source.else,calls);
+          const yes = roots(source.then,calls), no = roots(source.else,calls);
+          return yes && no ? [...new Set([...yes,...no])] : undefined;
+        }
+        return undefined;
+      };
+      /** @param {any} node @param {boolean} mask @param {any[]} choices @param {string[]} [rootCaptures] */
+      const visit = (node, mask, choices, rootCaptures) => {
         if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(item => visit(item,mask,choices,rootCapture));
-        if (node.pattern !== undefined && node.path === undefined) {
-          const home = this.definingSite && this.stage.constants.get(this.definingSite.name)?.[this.definingSite.index]?.document;
-          const pattern = this.patternCalls(withoutTestPositions(node.pattern),home ?? undefined);
-          patterns.push({ pattern, mask, choices, ...(rootCapture === undefined ? {} : {rootCapture}) });
+        if (Array.isArray(node)) return node.forEach(item => visit(item,mask,choices,rootCaptures));
+        if (node.lambda !== undefined) {
+          if (node !== root) visit(node.body,false,choices);
           return;
         }
-        if (node.const !== undefined && mask) {
-          const version = this.writtenVersion(node.const);
-          if (!version) return;
+        if (node.pattern !== undefined && node.path === undefined || mask && node.param !== undefined) {
+          const home = this.definingSite && this.stage.constants.get(this.definingSite.name)?.[this.definingSite.index]?.document;
+          const pattern = this.patternCalls(withoutTestPositions(node.pattern ?? node),home ?? undefined);
+          patterns.push({ pattern, mask, choices, ...(rootCaptures && {rootCaptures}) });
+          return;
+        }
+        if (node.apply !== undefined || node.const !== undefined && mask) {
+          const version = this.writtenVersion(node.apply ?? node.const);
+          const value = node.apply === undefined ? version?.value : inlineFunction(node,this.stage.constants,false,this.definingSite);
+          if (node.apply !== undefined) visit(node.arg,false,choices);
+          if (!version || !value) return;
           const {name,index} = version.site;
           const key = `${name}#${index}`;
           if (reading.has(key)) return;
@@ -38343,7 +38500,7 @@
           reading.add(key);
           this.definingSite = version.site;
           try {
-            visit(version.value,true,choices,rootCapture);
+            visit(value,mask,choices,rootCaptures);
           } finally {
             this.definingSite = previous;
             reading.delete(key);
@@ -38352,24 +38509,32 @@
         }
         if (node.if !== undefined && node.else !== undefined) {
           visit(node.if,false,choices);
-          const known = boundPresence(node.if);
-          if (known !== undefined) {
-            visit(known ? node.then : node.else,mask,choices,rootCapture);
+          // Only a choice of a pattern changes the effective target inventory.
+          // A Boolean choice cannot hide a fixed mask in an admitted clause.
+          if (!mask && this.operandKind(node) !== "pattern") {
+            visit(node.then,false,choices);
+            visit(node.else,false,choices);
             return;
           }
-          const id = this.origin({latePatternChoice:isClosed(node.if) ? node.if : undefined, owner:this.ownerAt});
-          visit(node.then,mask,[...choices,[id,true]],rootCapture);
-          visit(node.else,mask,[...choices,[id,false]],rootCapture);
+          const known = boundPresence(node.if);
+          if (known !== undefined) {
+            visit(known ? node.then : node.else,mask,choices,rootCaptures);
+            return;
+          }
+          const site = this.definingSite;
+          const definition = site && this.stage.constants.get(site.name)?.[site.index];
+          const id = this.origin({latePatternChoice:isClosed(node.if) ? node.if : undefined,
+            owner:definition?.record.at ?? this.ownerAt, choiceDocument:definition?.document, choiceConstant:site});
+          visit(node.then,mask,[...choices,[id,true]],rootCaptures);
+          visit(node.else,mask,[...choices,[id,false]],rootCaptures);
           return;
         }
         if (node.difference && this.structuralDifference(node)) {
-          let source = node.difference[0];
-          while (this.structuralDifference(source)) source = source.difference[0];
           visit(node.difference[0],false,choices);
-          visit(node.difference[1],true,choices,source.capture);
+          visit(node.difference[1],true,choices,roots(node.difference[0]));
           return;
         }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value,mask,choices,rootCapture);
+        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value,mask,choices,rootCaptures);
       };
       visit(root,false,[]);
       return patterns;
@@ -38553,7 +38718,7 @@
         if (receiver?.capture !== undefined) return keys(method === "tags" ? this.capturedTags(receiver.capture) : this.nodeKeys(method, receiver.capture));
         if (receiver?.method === "parse" || receiver?.method === "error-free") return keys(this.forestTags(receiver, method));
         // The keys of a span are those of its input tokens.
-        if (this.structuralDifference(receiver) || receiver?.method !== undefined) {
+        if (this.viewResult(receiver) || receiver?.method !== undefined) {
           const read = {method,receiver:this.expression(receiver),args:[]};
           patternDocuments.set(read,this.path);
           if (node.at ?? at) patternLocations.set(read,node.at ?? at);
@@ -39000,8 +39165,7 @@
       }
       const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
       if (fault === undefined) return;
-      if (node.difference && this.structuralDifference(node) ||
-          (node.op === "≅" || node.op === "≇") && (this.structuralDifference(node.left) || this.structuralDifference(node.right))) return;
+      if (node.difference && this.structuralDifference(node) || computedComparison(node)) return;
       // A node with no place of its own stands at the place of the record
       // around it, as a written diagnostic gives it (validate.js, withOwner50).
       const at = node.at ?? this.ownerAt;
@@ -39446,10 +39610,10 @@
       if (node.capture !== undefined) return node.capture === "" ? DOM_TRUE : this.observe("presence", this.receiverKind(node), { captured: node.capture }, node.at);
       // .present says what the bare name says, on a node and on a list
       // (docs/notation.md, "Captures"). The item of a predicate is bound.
-      if (node.method === "present" && node.receiver?.method === "children" && this.structuralDifference(node.receiver.receiver)) {
+      if (node.method === "present" && node.receiver?.method === "children" && this.viewResult(node.receiver.receiver)) {
         this.viewReceiverError(node.receiver);
       }
-      if (this.structuralDifference(node) || node.method === "present" && this.structuralDifference(node.receiver)) {
+      if (this.viewResult(node) || node.method === "present" && this.viewResult(node.receiver)) {
         const made = { method:NATIVE_VIEW_PRESENT, receiver:this.treeOperand(node.receiver ?? node), args:[] };
         this.observed.add(made);
         return made;
@@ -39468,6 +39632,11 @@
       }
       if (node.all || node.any) return orderedFold(node.all ? "all" : "any", (node.all ?? node.any).map((/** @type {any} */ item) => this.truth(item)));
       if (node.if !== undefined && node.else === undefined) return orderedImplication(this.truth(node.if), () => this.truth(node.then));
+      if (node.if !== undefined && node.else !== undefined) {
+        const test = this.truth(node.if);
+        if (test === DOM_TRUE || test === DOM_FALSE) return this.truth(test === DOM_TRUE ? node.then : node.else);
+        return { any:[{ all:[test,this.truth(node.then)] }, { all:[{ not:test },this.truth(node.else)] }] };
+      }
       if (node.method === "classify" && node.receiver.const !== undefined) {
         return { op: "≠", left: this.tagsOf(node), right: { emptySet: true } };
       }
@@ -39498,10 +39667,10 @@
       const fieldSet = ["keys","flags","classes"].includes(node.receiver?.method) ? node.receiver.method : undefined;
       const fieldReceiver = fieldSet ? node.receiver.receiver : node.receiver;
       const field = node.property ?? node.args?.[0]?.key;
-      if (field !== undefined && (this.structuralDifference(fieldReceiver) ||
+      if (field !== undefined && (this.viewResult(fieldReceiver) ||
           fieldSet && fieldReceiver?.capture !== undefined) &&
           (node.property !== undefined || node.method === "has" || node.method === "has-value")) {
-        const tags = this.receiverTags(fieldReceiver);
+        const tags = this.receiverTags(fieldReceiver,node);
         if (fieldSet === "flags" && !isVisibleKey(field) || fieldSet === "classes" && !CLASS_KEY.test(field)) {
           return {all:[{op:"⊆",left:{emptySet:true},right:tags},REACHED_FALSE]};
         }
@@ -39633,9 +39802,17 @@
      * its receiver can bind.
      * @param {any} receiver
      * @param {any} at
+     * @returns {void}
      */
     noteValueRead(receiver, at) {
       while (receiver?.difference) receiver = receiver.difference[0];
+      if (receiver?.else !== undefined) {
+        this.noteValueRead(receiver.then,at);
+        this.noteValueRead(receiver.else,at);
+        return;
+      }
+      const inlined = this.inline(receiver);
+      if (inlined) return this.inlinedCall(receiver, () => this.noteValueRead(inlined,at));
       const kind = this.receiverKind(receiver);
       if (kind === "token" || kind === "span") return;
       if (kind === "omitted") return this.fail(`read the value of ${this.shownReceiver(receiver)}, which can be an omitted leaf with a default`, at);
@@ -40002,6 +40179,12 @@
      */
     receiverKind(receiver) {
       if (receiver?.difference) return this.receiverKind(receiver.difference[0]);
+      if (receiver?.else !== undefined) {
+        const left = this.receiverKind(receiver.then), right = this.receiverKind(receiver.else);
+        return left === right ? left : "rule";
+      }
+      const inlined = this.inline(receiver);
+      if (inlined) return this.inlinedCall(receiver, () => this.receiverKind(inlined));
       if (receiver?.capture === undefined) return receiver?.item ? "item" : "span";
       if (receiver.capture === "") return "self";
       if (this.forestRoot !== undefined && this.forestRoot !== null && receiver.capture === this.forestRoot) return "root";
@@ -40022,18 +40205,24 @@
 
     // The tags of the receiver of a key read: a capture, the rule, or the
     // root of a forest predicate.
-    /** @param {any} receiver */
-    receiverTags(receiver) {
-      if (this.structuralDifference(receiver)) {
+    /** @param {any} receiver @param {any} [reader] */
+    receiverTags(receiver, reader) {
+      if (this.viewResult(receiver)) {
         const read = {method:"tags",receiver:this.treeOperand(receiver),args:[]};
-        patternDocuments.set(read,this.path);
-        if (receiver.at) patternLocations.set(read,receiver.at);
-        return read;
+        return this.locateViewReader(read,reader ?? receiver);
       }
       if (receiver?.capture !== undefined && this.forestRoot && receiver.capture === this.forestRoot) return { forestRoot: true };
       if (receiver?.item && this.forestRoot) return { forestRoot: true };
       if (receiver?.capture !== undefined) return this.capturedTags(receiver.capture);
       return this.fail("read the keys of this receiver", receiver?.at);
+    }
+
+    /** @param {any} read @param {any} reader */
+    locateViewReader(read, reader) {
+      if (reader.property !== undefined) propertyReaders50.add(read);
+      patternDocuments.set(read,this.path);
+      if (reader.at) patternLocations.set(read,reader.at);
+      return read;
     }
 
     // The keys of the roots of a forest, as a tag term. The rules at the root
@@ -40147,7 +40336,7 @@
         (side.receiver?.capture === this.forestRoot || !!side.receiver?.item);
       /** @param {any} side */
       const read = side => rootRead(side) || side?.property !== undefined && side.property !== "value" && side.property !== "image" &&
-        ((!isVisibleKey(side.property) || this.hidden.demanded.has(side.property)) && (side.receiver?.capture !== undefined || side.receiver?.item || this.structuralDifference(side.receiver)) ||
+        ((!isVisibleKey(side.property) || this.hidden.demanded.has(side.property)) && (side.receiver?.capture !== undefined || side.receiver?.item || this.viewResult(side.receiver)) ||
           tokenCapture(side.receiver)) ? side : null;
       const [left, right] = [read(node.left), read(node.right)];
       if (!left && !right) return null;
@@ -40170,14 +40359,14 @@
        * @param {any} side
        * @param {any} value
        */
-      const tagTest = (side, value) => ({ op: "⊆", left: { tag: payloadTag(side.property, value) }, right: this.receiverTags(side.receiver) });
+      const tagTest = (side, value) => ({ op: "⊆", left: { tag: payloadTag(side.property, value) }, right: this.receiverTags(side.receiver,side) });
       // A payload and a string: every writer of a string or number payload
       // gives the tag of its value, so equality is one tag, and inequality a
       // payload without that tag (observations.js, "payload-string").
       if ((node.op === "=" || node.op === "≠") && !left !== !right) {
         const side = left ?? right;
         const other = literalPayload(left ? node.right : node.left);
-        const tags = this.receiverTags(side.receiver);
+        const tags = this.receiverTags(side.receiver,side);
         const valued = { op: "⊆", left: { tag: payloadTag(side.property) }, right: tags };
         let test;
         // A write of the stage that cannot tag its value makes the read fail.
@@ -40324,16 +40513,39 @@
       return reads.length ? { all: [...reads.map(name => ({ method: NATIVE_VALUE_EQUAL, receiver: forest, args: [{ string: name }] })), found] } : found;
     }
 
-    /** @param {any} node */
-    operandKind(node) {
+    /** @param {any} node @param {Set<string>} [calls] @returns {string|undefined} */
+    operandKind(node, calls = new Set()) {
       if (node?.capture !== undefined) {
         return this.listSlots.has(node.capture) && !this.itemScope.has(node.capture) ? "list" : "node";
       }
       if (node?.item) return "node";
+      if (node?.apply !== undefined) {
+        if (calls.has(node.apply) || calls.size >= MAX_INLINING) return undefined;
+        const body = inlineFunction(node,this.stage.constants,false,this.definingSite);
+        return body ? this.operandKind(body,new Set([...calls,node.apply])) : undefined;
+      }
+      if (node?.else !== undefined) {
+        const kind = this.operandKind(node.then,calls);
+        return kind === this.operandKind(node.else,calls) ? kind : undefined;
+      }
+      const parts = node?.union ?? node?.intersection ?? node?.difference;
+      if (parts) {
+        const types = parts.map((/** @type {any} */ part) => this.operandKind(part,calls));
+        if (node.difference && types[0] === "node") return "node";
+        if (types.length && types.every((/** @type {any} */ kind) => kind === types[0])) return types[0];
+      }
       return expressionKind50(node,{
         slots:new Map([...this.captureTargets.keys()].map(name => [name,this.listSlots.has(name) && !this.itemScope.has(name)])),
         constantType:(/** @type {string} */ name) => this.constantType(name)
       });
+    }
+
+    /** @param {any} node @returns {boolean} */
+    viewResult(node) {
+      if (this.structuralDifference(node)) return true;
+      if (node?.else !== undefined) return this.viewResult(node.then) || this.viewResult(node.else);
+      const body = this.inline(node);
+      return body !== null && this.inlinedCall(node, () => this.viewResult(body));
     }
 
     /** @param {any} node @returns {boolean} */
@@ -40356,6 +40568,8 @@
 
     /** @param {any} node @returns {any} */
     treeOperand(node) {
+      const inlined = this.inline(node);
+      if (inlined) return this.inlinedCall(node, () => this.treeOperand(inlined));
       const kind = this.operandKind(node);
       if (node.pattern !== undefined) return {pattern:this.pattern(node.pattern)};
       if (node.const !== undefined) return this.constantRead(node,kind === "pattern" || kind === undefined ? "pattern" :
@@ -40381,7 +40595,8 @@
         return made;
       }
       const operation = node.union ? "union" : node.intersection ? "intersection" : node.difference ? "difference" : undefined;
-      if (operation && (kind === "pattern" || isPatternSet(node))) {
+      if (operation && (kind === "pattern" || isPatternSet(node) ||
+          node[operation].some((/** @type {any} */ part) => this.operandKind(part) === "pattern"))) {
         const made = {[operation]:node[operation].map((/** @type {any} */ part) =>
           this.loweredPart(() => this.treeOperand(part),"condition"))};
         patternDocuments.set(made,this.path);
@@ -40403,11 +40618,15 @@
     /** @param {any} node */
     comparison(node) {
       const op = node.op;
-      if ((op === "≅" || op === "≇") && (this.structuralDifference(node.left) || this.structuralDifference(node.right))) {
+      if (computedComparison(node)) {
         const made = {op, left:this.treeOperand(node.left), right:this.treeOperand(node.right)};
         this.observed.add(made);
         patternDocuments.set(made,this.path);
         if (node.at) patternLocations.set(made,node.at);
+        structuralComparisons50.set(made,structuralSelfComparison50(node) ?
+          new GencmuError("grammar","a structural comparison cannot compare a binding with itself",{
+            document:this.path,...(node.at && {line:node.at[0],column:node.at[1]}),
+          }) : null);
         return made;
       }
       // Node equality cannot compare a compound binding. Only a pattern on the
@@ -40505,6 +40724,24 @@
      * @returns {any}
      */
     string(node) {
+      if ((node.property === "value" || node.property === "image") && this.viewResult(node.receiver)) {
+        try {
+          return this.locateViewReader(this.stringValue(node),node);
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          // A refusal about a surviving field still needs the receiver.
+          const name = `${this.path}!${this.failures50.size}`;
+          this.failures50.set(name,error);
+          const read = {method:NATIVE_FAILS,receiver:this.treeOperand(node.receiver),args:[{string:name}]};
+          this.observed.add(read);
+          return this.locateViewReader(read,node);
+        }
+      }
+      return this.stringValue(node);
+    }
+
+    /** @param {any} node @returns {any} */
+    stringValue(node) {
       this.checkTypes(node);
       const inlined = this.inline(node);
       if (inlined) return this.inlinedCall(node, () => this.string(inlined));
@@ -40565,7 +40802,7 @@
      */
     expression(node) {
       this.checkTypes(node);
-      if (this.structuralDifference(node)) return this.treeOperand(node);
+      if (this.viewResult(node)) return this.treeOperand(node);
       if (node.capture !== undefined) {
         this.notForestRoot(node.capture);
         return { capture: node.capture };
@@ -40578,7 +40815,7 @@
         return span;
       }
       if (node.method !== undefined && SPAN_READS.has(node.method)) {
-        if (this.structuralDifference(node.receiver?.method === "span" ? node.receiver.receiver : node.receiver) &&
+        if (this.viewResult(node.receiver?.method === "span" ? node.receiver.receiver : node.receiver) &&
             ["followed-by","preceded-by","without-elision","without-elision-except"].includes(node.method)) this.viewReceiverError(node);
         // A restoration needs the close observations of the operand of a
         // compound binding, which the recognizer does not keep.
@@ -40594,6 +40831,13 @@
       }
       return this.fail("read this expression", node.at);
     }
+  }
+
+  /** @param {any} node */
+  function computedComparison(node) {
+    if (node?.op !== "≅" && node?.op !== "≇") return false;
+    return [node.left,node.right].some(operand =>
+      operand.difference || operand.else !== undefined || operand.apply !== undefined);
   }
 
   // The head of an elidable optional with its positive _Elided requirement
@@ -40785,12 +41029,15 @@
      * @param {any} item
      * @returns {any}
      */
-    const substitute = item => {
-      if (Array.isArray(item)) return item.map(substitute);
+    const substitute = (item, current = true) => {
+      if (Array.isArray(item)) return item.map(child => substitute(child,current));
       if (!item || typeof item !== "object") return item;
-      if (item.capture === value.lambda && !item.expr) return { ...node.arg };
+      if (current && item.item || item.capture === value.lambda && !item.expr) return { ...node.arg };
       if (item.lambda !== undefined && item.lambda === value.lambda) return item;
-      return Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, child]) => [key, substitute(child)]));
+      const copy = Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, child]) =>
+        [key, substitute(child,current && item.lambda === undefined)]));
+      if (current && (item.method !== undefined || item.property !== undefined) && !item.receiver) copy.receiver = { ...node.arg };
+      return copy;
     };
     return substitute(value.body);
   }
@@ -44542,10 +44789,11 @@
         }
       }
       for (const id of this.latePatternChoices) {
-        const { latePatternChoice, document, owner } = this.origins.get(id);
+        const { latePatternChoice, document, owner, choiceDocument, choiceConstant } = this.origins.get(id);
         if (latePatternChoice === undefined) continue;
         try {
-          values.set(id,data.evaluator.owned(owner, () => data.evaluator.truth(latePatternChoice,{items:[],names:new Map(),document})));
+          const scope = {items:[],names:new Map(),document:choiceDocument ?? document,constant:choiceConstant};
+          values.set(id,data.evaluator.owned(owner, () => data.evaluator.truth(latePatternChoice,scope)));
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           // This choice has no definite target. Its error belongs to the
@@ -44641,6 +44889,24 @@
      * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
      */
     run(tokens, sourceText, unicode, options) {
+      const structuralReads = new StructuralReads();
+      for (;;) {
+        try {
+          return this.runWithStructuralReads(tokens,sourceText,unicode,options,structuralReads);
+        } catch (error) {
+          if (!(error instanceof StructuralPlanRequest)) throw error;
+        }
+      }
+    }
+
+    /**
+     * @param {Token50[]} tokens
+     * @param {string[]} sourceText
+     * @param {any} unicode
+     * @param {{features: Set<string>, inputKeys: Set<string>, elisionOnly?: boolean, stageErrors?: number}} options
+     * @param {StructuralReads} structuralReads
+     */
+    runWithStructuralReads(tokens, sourceText, unicode, options, structuralReads) {
       /** @type {any} */
       const report = { name: this.name, verdict: null, witness: null, root: null, output: null, error: null, errors: [], warnings: [] };
       /** @type {any} */
@@ -44680,7 +44946,7 @@
           lowered.suppliers50 = this.suppliers50;
           return lowered;
         });
-        context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
+        context = new ParseContext(lowered, recognizerTokens, sourceText, unicode, undefined, structuralReads);
         chart = inPhase("recognition", this.name, () => recognize(context, "text", 0, recognizerTokens.length));
         roots = rootItems(chart, "text");
         data.context = context;
@@ -49083,7 +49349,7 @@
    * @property {Map<string,string>} queryTargets
    * @property {Map<string,string>} queryNames
    * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
-   * @property {Map<object, import("./errors.js").GencmuError>} [viewFaults] exact view comparisons that reach a same-span identity cycle
+   * @property {Map<object, Map<string, import("./errors.js").GencmuError>>} [viewFaults] captures that reach a same-span identity cycle in a view comparison
    * @property {boolean} treeComparisons
    * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
    * @property {Production[]} productions

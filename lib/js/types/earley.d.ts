@@ -88,6 +88,17 @@ export declare class TagInterner {
      */
     get(id: number): TagSet;
 }
+/** The structural reads reached so far in one stage invocation. */
+export declare class StructuralReads {
+    /** @type {Map<string, any>} */
+    patterns: Map<string, any>;
+    /** @type {Map<string, any[]>} */
+    plans: Map<string, any[]>;
+    size: number;
+    work: number;
+    /** @param {any[]} masks @param {any} pattern @param {any} reader @returns {never} */
+    request(masks: any[], pattern: any, reader: any): never;
+}
 /** @param {Pick<Production,"elided"|"elidedTest"|"elidedValue">} production @returns {boolean} */
 export declare function omissionAllowed(production: Pick<Production, "elided" | "elidedTest" | "elidedValue">): boolean;
 /** @param {ParseContext} context @param {string} terminal @param {number} at @returns {number} */
@@ -107,6 +118,7 @@ export declare class ParseContext {
     boundaries: import("./boundary.js").BoundaryRecords | null;
     /** @type {any} */
     emissionBoundaries: any;
+    structuralReads: StructuralReads | undefined;
     patterns: PatternMachine | null;
     closeRules: Set<string>;
     /** @type {CloseObservations|null} */
@@ -184,8 +196,9 @@ export declare class ParseContext {
      * @param {TagInterner} [interner] the interner of another context whose
      *   tag numbers this one shares, as the check of engine §7 shares the
      *   main parse's
+     * @param {StructuralReads} [structuralReads]
      */
-    constructor(lowered: LoweredGrammar, tokens: Token[], sourceText: string[], unicode: UnicodeTable, interner?: TagInterner);
+    constructor(lowered: LoweredGrammar, tokens: Token[], sourceText: string[], unicode: UnicodeTable, interner?: TagInterner, structuralReads?: StructuralReads);
 }
 export type Reconstruction = {
     /**
@@ -652,6 +665,8 @@ export type ReadView = {
     present: boolean;
     identity?: number;
     span: SpanValue;
+    masks: any[];
+    capture: string;
 };
 /**
  * Whether a condition holds (engine §10). HALT where it halts for a

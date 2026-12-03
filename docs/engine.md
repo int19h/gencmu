@@ -1535,13 +1535,15 @@ A true parent test implies a true strict-ancestor test of the same endpoint when
 
 The chart shares states when all their context answers agree. It retains the proof edges that support each state. A reader at a walk root uses the context with no ancestors. An inherited fault propagates through a step as it does through an intersection. The reader reports a fault only when it reaches that test on a supporting proof.
 
-Selected readers bind patterns against the stage's templates and erased rules. Stage-wide splice checks include definite names from bag terms, recipes, messages, and functions. A closed conditional contributes names from its selected branch. Test failures wait for the reader that reaches the selected pattern.
+Both readers bind patterns against the stage's templates and erased rules. One inventory supplies the stage-wide splice checks for conditions, bag terms, recipes, messages, and function uses. A conditional that supplies a pattern contributes names from its selected branch. A Boolean short circuit keeps the definite names in its admitted clause.
 
 Each node subtraction tests its mask in the source context. A matching node gives an absent view. Each other result joins its surviving children under the original node. The next operation starts with the projected structure and its own contexts. Exact view equality demands typed identities of the surviving trees.
 
-The reader evaluates the left operand before the right operand. It then chooses the operation by their types. A conditional mask uses the arm selected on that proof. If the splice reader cannot decide whether a possible arm names the spliced rule, it reports a refusal at the reached splice.
+The reader evaluates the left operand before the right operand. It then chooses the operation by their types. A function item gives the value bound by that function. A conditional mask uses the arm selected on that proof. If the splice reader cannot decide whether a possible arm names the spliced rule, it reports a refusal at the reached splice.
 
-Tests on a surviving node read its own keys and values. An explicit span reads the original input interval. A pattern key test requests only its named keys. The selected reader resumes a suspended match after it reads the requested field.
+The chart prepares literal masks with the other structural observations. A computed mask registers the ordered plan that its reader reaches. Recognition refines its chart when a read needs a new plan. Every proof then keeps the observations that earlier readers requested. The work limit counts this repeated preparation.
+
+Tests on a surviving node read its own keys and values. A property read on an absent view reports at its selector. An explicit span reads the original input interval. A pattern key test requests only its named keys. The selected reader resumes a suspended match after it reads the requested field.
 
 A rule pattern demands visible key presence or the certified rule value. An omitted leaf exposes its terminal key and resolved default, with empty image. The pattern atom `_` matches any written or omitted leaf.
 
