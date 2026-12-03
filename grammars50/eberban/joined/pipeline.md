@@ -7,14 +7,33 @@ The letters stage groups repeated letters and preserves their source positions. 
   multi-sentence-cai-elided contained-gibberish ri-metadata
 
 %stage letters
-%include "letters.md"
-
-%stage text
-%include "words.md"
-%include "quotes.md"
-%include "syntax.md"
-%include "recovery.md"
 ```
+
+- [Letters](letters.md)
+  ```jbogenbau
+  %include "letters.md"
+  ```
+
+```jbogenbau
+%stage text
+```
+
+- [Words](words.md)
+  ```jbogenbau
+  %include "words.md"
+  ```
+- [Quotes](quotes.md)
+  ```jbogenbau
+  %include "quotes.md"
+  ```
+- [Syntax](syntax.md)
+  ```jbogenbau
+  %include "syntax.md"
+  ```
+- [Recovery](recovery.md)
+  ```jbogenbau
+  %include "recovery.md"
+  ```
 
 Among readings with equal error counts, a specific diagnosis takes precedence over an unmatched closer or resumption. A closing word can fall as late as the text permits. A resumption attaches to the deepest matching verb.
 
