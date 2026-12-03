@@ -477,11 +477,11 @@ Flags belong to the text. Each written PO requires a sentence slot and keeps its
   $.onward.parse(starter-head …).error-free
 %rule explicit-body = explicit-body-by("strict")
 %rule at-slot(@K, @R, @X, @P, @M, @Prior, @At)
-  *slot(initial-body, initial-body-by(@P), @K, @R, @X, @P, @M, @Prior, @At)
+  *slot(initial-body, *initial-body, initial-body-by(@P), @K, @R, @X, @P, @M, @Prior, @At)
 %conditions
   @At ≠ "later"
 %extend-rule at-slot(@K, @R, @X, @P, @M, @Prior, @At)
-  *slot(explicit-body, explicit-body-by(@P), @K, @R, @X, @P, @M, @Prior, @At)
+  *slot(explicit-body, *explicit-body, explicit-body-by(@P), @K, @R, @X, @P, @M, @Prior, @At)
 %conditions
   @At = "later"
 ```
@@ -489,22 +489,22 @@ Flags belong to the text. Each written PO requires a sentence slot and keeps its
 Every erasure ends at its own RA. A restart can read a written sentence or return to its paragraph or enclosing text.
 
 ```jbogenbau
-%rule slot(@O, @D, @K, @R, @X, @P, @M, @Prior, @At)
-  | *ordinary-finish(@O, @M)
-  | erasure(@O, @D, @K, @X, @Prior) *restart(@K, @R, @X, @P, @M)
+%rule slot(@O, @Read, @D, @K, @R, @X, @P, @M, @Prior, @At)
+  | *ordinary-finish(@O, @Read, @M)
+  | erasure(@O, @Read, @D, @K, @X, @Prior) *restart(@K, @R, @X, @P, @M)
   | *damage-finish(@O, @D, @K, @X, @M, @Prior, @At)
-%rule ordinary-finish(@O, @M)
-  *@O
+%rule ordinary-finish(@O, @Read, @M)
+  @Read
 %conditions
   @M = "normal"
     ∨ @M = "before-po" ∧ $.following-tokens.parse(po-head-core …)
     ∨ @M = "before-starter" ∧ $.following-tokens.parse(starter-head …).error-free
-%extend-rule ordinary-finish(@O, @M)
-  *healthy-last(@O, @O)
+%extend-rule ordinary-finish(@O, @Read, @M)
+  *healthy-last(@Read, @O)
 %conditions
   @M = "omitted"
 %rule restart(@K, @R, @X, @P, @M)
-  *slot(restart-body-by(@R, "strict"), restart-body-by(@R, @P), @K, @R, @X, @P, @M, "yes", "restart")
+  *slot(restart-body-by(@R, "strict"), *restart-body-by(@R, "strict"), restart-body-by(@R, @P), @K, @R, @X, @P, @M, "yes", "restart")
 %diagnose erasure-needs-starter
 %rule restart-body-by(@R, @Policy)
   | *explicit-body-by(@Policy)
@@ -518,8 +518,8 @@ Every erasure ends at its own RA. A restart can read a written sentence or retur
   ε
 %conditions
   $.following-tokens.parse(@R …)
-%rule healthy-last(@Body, @O)
-  *@Body
+%rule healthy-last(@Read, @O)
+  @Read
 %conditions
   ¬$.following-tokens.parse(non-pa-cai-head …).error-free.any($h ↦
     $.onward.parse(inside-head(@O) …).any($r ↦ $r.span.last-token = $h.span.last-token))
@@ -532,17 +532,17 @@ Every erasure ends at its own RA. A restart can read a written sentence or retur
 A raw slot tests each earlier cut for progress or a return. A complete strict sentence keeps its structure when RA erases it.
 
 ```jbogenbau
-%rule erasure(@O, @D, @K, @X, @Prior)
-  *raw-slot(@O, @D, @K, @X, @Prior, erase-body(@O), eraser-end, "erase")
-%rule erase-body(@O)
-  | $s:*completed-erased(@O)
+%rule erasure(@O, @Read, @D, @K, @X, @Prior)
+  *raw-slot(@O, @D, @K, @X, @Prior, *erase-body(@O, @Read), eraser-end, *eraser-end, "erase")
+%rule erase-body(@O, @Read)
+  | $s:*completed-erased(@Read)
   | $r:erased-letters
 %conditions
-  $s.parse(completed-erased(@O)).error-free,
-  ¬$r.parse(completed-erased(@O)).error-free
+  $s.parse(completed-erased(@Read)).error-free,
+  ¬$r.parse(completed-erased(@Read)).error-free
 %silent
-%rule completed-erased(@O)
-  *@O
+%rule completed-erased(@Read)
+  @Read
 %conditions
   $.tokens.present
 %rule eraser-end
@@ -557,8 +557,8 @@ At a written closer or RA inside the payload, the strict proof stays live throug
 An open spelling body or note alone leaves no wait for `foreign-close`.
 
 ```jbogenbau
-%rule raw-slot(@O, @D, @K, @X, @Prior, @Body, @Exit, @Action)
-  $w:*@Body $e:*@Exit
+%rule raw-slot(@O, @D, @K, @X, @Prior, @ReadBody, @Exit, @ReadExit, @Action)
+  $w:@ReadBody $e:@ReadExit
 %conditions
   ¬($w.parse(past-progress(@O, @D, @K, @Prior) …)
     ∨ (@Action = "written" ∧ $.parse(@D @Exit).error-free)
@@ -596,25 +596,25 @@ The failed sentence ends before the recovery marker. Its final gap stays in the 
 
 ```jbogenbau
 %rule damage-finish(@O, @D, @K, @X, @M, @Prior, @At)
-  *failed-before(@O, @D, @K, @X, @Prior, separated-cai, "written")
+  *failed-before(@O, @D, @K, @X, @Prior, separated-cai, *separated-cai, "written")
 %conditions
   @K = "quote", @M = "written",
   $.tokens.present ∨ @At = "required"
 %extend-rule damage-finish(@O, @D, @K, @X, @M, @Prior, @At)
-  *failed-before(@O, @D, @K, @X, @Prior, separated-dai, "written")
+  *failed-before(@O, @D, @K, @X, @Prior, separated-dai, *separated-dai, "written")
 %conditions
   @K = "note", @M = "written",
   $.tokens.present ∨ @At = "required"
 %extend-rule damage-finish(@O, @D, @K, @X, @M, @Prior, @At)
-  *failed-before(@O, @D, @K, @X, @Prior, omitted-final-cai, "end")
+  *failed-before(@O, @D, @K, @X, @Prior, omitted-final-cai, *omitted-final-cai, "end")
 %conditions
   @K = "quote", @M = "end",
   $.tokens.present ∨ @At = "required"
-%rule failed-before(@O, @D, @K, @X, @Prior, @E, @A)
+%rule failed-before(@O, @D, @K, @X, @Prior, @E, @ReadExit, @A)
   *failed-slot
 %conditions
   $.following-tokens.parse(@E …).any($h ↦
-    $.onward.parse(raw-slot(@O, @D, @K, @X, @Prior, failed-slot, @E, @A) …).any($r ↦
+    $.onward.parse(raw-slot(@O, @D, @K, @X, @Prior, *failed-slot, @E, @ReadExit, @A) …).any($r ↦
       $r.span.following-tokens = $h.span.following-tokens))
 
 %rule failed-slot
