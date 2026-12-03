@@ -1,8 +1,15 @@
 import { GencmuError } from "./errors.js";
-/** Written marked expressions beside the recognizer terms used to read them. */
-export declare const MARKED_ARGUMENTS50: WeakMap<object, any>;
 /** The reader and use site of a lowered expression parameter. */
 export declare const PARAMETER_READERS50: WeakMap<object, any>;
+/** A closed expression whose reader needs the template's bound values. */
+export declare const PARAMETER_TRUTHS50: WeakMap<object, any>;
+/** @type {WeakMap<object,{document:string,at:number[]|undefined}>} */
+export declare const ARGUMENT_SOURCE50: WeakMap<object, {
+    document: string;
+    at: number[] | undefined;
+}>;
+/** @param {any} root @param {string} document @param {number[]|undefined} at */
+export declare function markArgumentSource50(root: any, document: string, at: number[] | undefined): void;
 /** An expression operand and the call that supplied its template argument. */
 export declare const EXPRESSION_ARGUMENTS50: WeakMap<object, any>;
 /** @param {any} arg @param {boolean} format50 */

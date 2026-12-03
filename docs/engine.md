@@ -749,7 +749,7 @@ The argument reader takes a marked expression after `=`. For an unmarked argumen
 4. A parenthesized body expression, optional, repetition, or `ε`.
 5. A symbol, including a rule, call, parameter, tag, range, wildcard, splice or tested symbol.
 
-The whole argument determines its category. A range or a tested symbol can start with a string. An unmarked parameter forwards the original argument.
+The whole argument determines its category. A range or a tested symbol can start with a string. An unmarked parameter forwards the original argument. The engine substitutes parameters in a marked expression before it derives the key. It evaluates the bound expression only when a reader reaches it.
 
 A parenthesized single symbol keeps its category. Other body arguments retain their structure. Parentheses alone add no DOM node. An unparenthesized run of body symbols cannot supply one argument.
 
@@ -2666,7 +2666,7 @@ The enclosing production selects the reader. Braces and brackets in a body denot
 
 A bar in a body, pattern or neighbor choice stays inside that operand. A conditional owns the bar after its question mark at the same depth. Split commas only at the current delimiter depth.
 
-A template argument that passes an expression starts with `=`. Thus `ordinary-word(= {Run-Initial}, split-first-y)` passes a key set. An unmarked braced argument passes a body repetition. The rule also distinguishes a list from an optional and a conditional from a grouped body. See [Parameterized rules](notation.md#parameterized-rules).
+A quoted string can pass as a template argument with or without `=`. Other expression arguments start with `=`. Thus `ordinary-word(= {Run-Initial}, split-first-y)` passes a key set. An unmarked braced argument passes a body repetition. The rule also distinguishes a list from an optional and a conditional from a grouped body. See [Parameterized rules](notation.md#parameterized-rules).
 
 #### Document and body grammar
 
@@ -2721,14 +2721,14 @@ value-comparator   = "=" | "≠"
 default-value      = "≝" test-operand
 test-operand       = range | rule-reference | call | tag | post
 call               = CALL-NAME "(" call-argument { "," call-argument } ")"
-call-argument      = "=" expr | requirement-argument | target-argument
+call-argument      = "=" expr | string | requirement-argument | target-argument
                    | body-argument | symbol-argument
 requirement-argument = "<" { tag-requirement } ">"
 target-argument    = target-option "|" target-option { "|" target-option }
 target-option      = rule-reference | tag | call | parameter
 body-argument      = group | optional | repetition | empty
 symbol-argument    = tested-factor | range | wildcard | splice | rule-reference
-                   | call | parameter | tag | string-terminal
+                   | call | parameter | tag | constant-reference
 conditions-clause  = "%conditions" [","] expr { "," expr }
 diagnostic-clause  = error-clause | warning-clause
 error-clause       = "%error" expr
@@ -2880,7 +2880,7 @@ Each function binds one item. Inside it, `'` denotes the item, `'k` reads its ke
 
 Reject a binder that hides another live name. Outside such a binding the implicit receiver is an error. A bag value that uses `'` reads an existing item. It never introduces a function.
 
-Read unmarked template actuals by the first complete match in the [document and body grammar](#document-and-body-grammar). See [Arguments and substitution](#arguments-and-substitution) for their conversions. A single parameter retains its category through substitution. A marked single string literal prints without the marker. The canonical spelling of any other expression actual starts with an equals sign and one space. Print its normalized expression with the parentheses required to recover its tree. Preserve entry and list order.
+Read unmarked template actuals by the first complete match in the [document and body grammar](#document-and-body-grammar). See [Arguments and substitution](#arguments-and-substitution) for their conversions. An unmarked parameter retains its category through substitution. A marked expression keeps its category after substitution, except for a single string literal. A marked single string literal prints without the marker. The canonical spelling of any other expression actual starts with an equals sign and one space. Print its normalized expression with the parentheses required to recover its tree. Preserve entry and list order.
 
 Exact instance identity includes category and normalized syntax, excluding positions. For recursive parameter flow, discard redundant grouping and the marker. A constructor or operation around a parameter still grows it. See [Templates and instances](#23-templates-and-instances).
 

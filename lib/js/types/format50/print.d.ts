@@ -11,3 +11,7 @@ export declare function printExpression(node: any, unicode: any): any;
  * @param {any} unicode
  */
 export declare function printCall(call: any, unicode: any): string;
+/** @param {any} n @param {any} unicode @returns {string} */
+export declare function canonicalArgument(n: any, unicode: any): string;
+/** @param {any} n @param {any} unicode @param {string} [parent] @returns {string} */
+export declare function templateBodyText(n: any, unicode: any, parent?: string): string;

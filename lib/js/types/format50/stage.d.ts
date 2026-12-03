@@ -94,6 +94,7 @@ export declare class Stage50 {
     probe: any;
     instanceNames: {
         grammar: any;
+        origins: Map<any, any>;
         names: Map<any, any>;
     } | undefined;
     /**
@@ -257,6 +258,25 @@ export declare class Stage50 {
         failures: Map<string, GencmuError>;
         filters: Map<string, import("../grammar.js").FilterConstant50>;
         key: string;
+    };
+    /**
+     * Read a closed bound argument within the current invocation.
+     * @param {string} name @param {any} data
+     */
+    argumentValue(name: string, data: any): {
+        set: import("../types.js").TagSet;
+        string?: undefined;
+    } | {
+        set?: undefined;
+        string: string;
+    } | {
+        set: import("../types.js").TagSet;
+        failures: {
+            error: GencmuError;
+            key?: string;
+            payload?: boolean;
+        }[];
+        keys: any[];
     };
     /**
      * Runs the stage over its input tokens.

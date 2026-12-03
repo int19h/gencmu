@@ -383,8 +383,9 @@ export declare class Evaluator {
      * @param {any} node
      * @param {any} scope
      * @returns {any}
+     * @param {Occurrence} [occurrence]
      */
-    bagMethod(bag: any, node: any, scope: any): any;
+    bagMethod(bag: any, node: any, scope: any, occurrence?: Occurrence): any;
     /**
      * @param {any} span
      * @param {any} node
@@ -574,9 +575,10 @@ export declare class Occurrence {
      * The bag of the node. A node that the grammar builds installs its bag
      * here, which checks its engine memberships and its two strings before
      * any reader sees its keys (docs/engine.md, "Engine-tag provenance").
+     * @param {string|null} [key] one observed key, or null to prepare the bag
      * @returns {Bag}
      */
-    bag(): Bag;
+    bag(key?: string | null): Bag;
     /** The children that a term reads through `.children`. */
     workingChildren(): Occurrence[];
 }

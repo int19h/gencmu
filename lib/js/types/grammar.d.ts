@@ -86,6 +86,8 @@ export declare class Grammar {
     erased50: Set<string> | undefined;
     /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (templates.js, demand50) */
     pending50: Map<string, GencmuError> | undefined;
+    /** @type {Map<string, any> | undefined} */
+    argumentValues50: Map<string, any> | undefined;
     /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
     spliceConflicts50: Set<string> | undefined;
     /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
