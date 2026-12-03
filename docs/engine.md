@@ -1544,6 +1544,8 @@ A chosen query carries the extent and ambient interval of its evaluated receiver
 
 Prepare query targets that a bag or emission reads through a constant or function. Preparation registers each target without running its query. The selected expression supplies the demand.
 
+A query twin in the conformance tests records its written call, target, mode, coverage and ambient bounds. It keeps the requested answer or reached error. An aligned replay uses the nominated call and keeps its coverage and priority window.
+
 A bound target list supplies separate alternatives to a neighbor test. In a body it supplies one choice. Recognition and publication use the same marker alternatives when they decide whether a rule copies a sole symbol.
 
 A failed marker actual keeps its argument position until a caller demands the instance. The caller supplies the glyph position, including when an intervening call forwards the parameter.
