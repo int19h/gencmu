@@ -758,6 +758,16 @@
     return patterns;
   }
 
+
+  /** A named target argument retains each alternative and its writer position.
+   * @param {any} argument
+   * @returns {any[]}
+   */
+  function argumentTargets(argument) {
+    return (argument.targets ?? [argument]).map((/** @type {any} */ target) =>
+      target.tag === undefined ? target : { terminal: target.tag, ...(target.at && {at: target.at}) });
+  }
+
   // ---- methods.js
   // Receiver-first method signatures (engine §10).
 
@@ -9427,7 +9437,7 @@
       if ("problem" in receiver) return receiver;
       const types = [];
       for (const arg of term.args) {
-        if (arg.body || arg.rule || arg.classifier || arg.terminal || arg.integer) types.push("name");
+        if (arg.body || arg.rule || arg.classifier || arg.terminal || arg.integer || arg.marker && TARGET_METHODS.has(term.method)) types.push("name");
         else {
           const found = yield typing(arg, constants);
           if ("problem" in found) return found;
@@ -10675,6 +10685,16 @@
     const demand50=bridgeBuild();
     /** @type {WeakMap<GencmuError, number>} formal whose actual cannot be captured as one symbol */
     const captureActual = new WeakMap();
+    /** @type {WeakMap<GencmuError,{index:number,member:number,description:string}>} */
+    const markerActual = new WeakMap();
+    /** @param {any} event @param {any} use @param {any} marker @param {string} description @param {number} [member] */
+    const failMarker = (event,use,marker,description,member = 0) => {
+      const index = event.rule.params?.indexOf(use?.param) ?? -1;
+      if (!demand50 || index < 0) return fail(event,marker,description);
+      const error = failure(event,marker,description);
+      markerActual.set(error,{index,member,description});
+      throw error;
+    };
     /** @param {any} instance @param {any} doc @param {any} callAt @param {any} at */
     const badCapture = (instance, doc, callAt, at) => new GencmuError("grammar",
       `rule ${instance}: a malformed capture, in ${instance} called at ${doc}:${callAt[0]}:${callAt[1]}`,
@@ -10891,7 +10911,7 @@
       if(position==='arg') return arg;
       if(arg.marker) {
         if(position==='expr' || position==='target') return arg;
-        fail(event,arg,`a marker cannot supply @${use.param} in ${position} position`);
+        failMarker(event,use,arg,`a marker cannot supply @${use.param} in ${position} position`);
       }
       if(position==='expr') {
         if(arg.body) return arg.body;
@@ -10978,15 +10998,23 @@
             const replacement=arg.param?env.get(arg.param):null;
             const query=['followed-by','preceded-by'].includes(root.method);
             const target=query || ['tags','without-elision-except'].includes(root.method);
-            if(query && replacement?.targets) {
-              for(const target of replacement.targets) result.args.push(convert(target,'target',event,arg));
+            if(query && replacement) {
+              argumentTargets(replacement).forEach((target,member) => {
+                if (target.marker && target.marker !== (root.method === "followed-by" ? "⊣" : "⊢")) {
+                  failMarker(event,arg,target,`${target.marker} cannot be a target of .${root.method}`,member);
+                }
+                result.args.push(convert(target,'target',event,arg));
+              });
             }
             else if(root.method==='parse') result.args.push({body:substitute(arg.body,env,event,'expr')});
             else result.args.push(substitute(arg,env,event,target?'target':'term'));
           }
           const wrong = result.args.find((/** @type {any} */ operand) => operand.marker &&
             (root.method === "followed-by" ? operand.marker !== "⊣" : root.method !== "preceded-by" || operand.marker !== "⊢"));
-          if (wrong) fail(event,wrong,`${wrong.marker} cannot be a target of .${root.method}`);
+          if (wrong) {
+            const use = value.find((/** @type {any} */ arg) => arg.param && env.get(arg.param)?.marker);
+            failMarker(event,use,wrong,`${wrong.marker} cannot be a target of .${root.method}`);
+          }
           continue;
         }
         if(key==='requirements') {
@@ -11005,6 +11033,7 @@
           while(head.test || head.capture) head=head.expr;
           if(head.param) {
             const arg=normalize(env.get(head.param));
+            if (arg.marker) failMarker(event,head,arg,'an elidable parameter head requires one bare user tag');
             if(!arg.tag || !/^[A-Z]/.test(arg.tag) || Object.keys(arg).length!==1) fail(event,head,'an elidable parameter head requires one bare user tag');
           }
         }
@@ -11015,8 +11044,11 @@
         if(key==='pattern' || key==='child') next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
         result[key]=substitute(value,env,event,next);
-        if (result.expr?.marker && (root.capture !== undefined || root.test)) {
-          fail(event,result.expr,"a marker cannot take a capture or a symbol test");
+        if (key === "expr" && result.expr?.marker && (root.capture !== undefined || root.test)) {
+          failMarker(event,value,result.expr,"a marker cannot take a capture or a symbol test");
+        }
+        if (key === "splice" && result.splice?.marker) {
+          failMarker(event,value,result.splice,"a marker cannot take a splice mark");
         }
         if (demand50 && key === "range") {
           for (const [index, endpoint] of value.entries()) {
@@ -11151,6 +11183,18 @@
           return node;
         };
         if(waiting) {
+          const marker = markerActual.get(waiting);
+          if (marker) {
+            const actual = root.args[marker.index];
+            const at = argumentTargets(actual)[marker.member]?.at ?? actual.at ?? root.at;
+            const [line,column] = at;
+            const error = new GencmuError("grammar",
+              `${marker.description}, in ${instance.canonical} called at ${event.path}:${root.at[0]}:${root.at[1]}`,
+              {document:event.path,line,column});
+            const from = RANGE_ORIGINS50.get(actual);
+            if (from) RANGE_ORIGINS50.set(error,{...from,member:marker.member,marker:marker.description,invocation:instance.canonical});
+            return reference(pendingName(error));
+          }
           const index = captureActual.get(waiting);
           if (index !== undefined) {
             const arg = root.args[index];
@@ -11164,7 +11208,9 @@
         if (demand50 && position === "expr") {
           const ref = reference(name);
           RANGE_ORIGINS50.set(ref, {instance: instance?.canonical, document: event.path, args: root.args.map(
-            (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg)}))});
+            (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? arg.at ?? root.at,
+              markerSites:argumentTargets(arg).map(part => part.marker ? part.at : undefined), from:RANGE_ORIGINS50.get(arg)})),
+              at:root.at});
           return ref;
         }
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
@@ -16020,6 +16066,7 @@
     context.inputEnd = end;
     const { lowered, tokens } = context;
     const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
+    const actualSites = [...lowered.guardFailures50?.values() ?? []].some(error => RANGE_ORIGINS50.has(error));
     /** @type {any[]} */
     let boundaryFailures = [];
     const boundarySeen = new Set();
@@ -16171,7 +16218,13 @@
       if (part && dot === production.rhs.length && emptyItemPart(previous, dot, origin, set.position, part.from, part.to)) own ??= part.error;
       // Without neighbor tests, a fault of a completion has no obligation to
       // wait for, and it fails at once.
-      if (own && (!context.boundaries || continuation)) throw own;
+      if (own && continuation) throw own;
+      if (own && !context.boundaries) {
+        if (!RANGE_ORIGINS50.has(own)) throw own;
+        const seed = new Item(production,dot,origin,slots,previous,child);
+        seed.end = set.position;
+        throw scanSites50(seed,own,callers)[0].error;
+      }
       const fail = (/** @type {any} */ literal, /** @type {number} */ at, /** @type {import("./boundary-annotations.js").BoundarySource|undefined} */ annotation) => boundaryFailures.push({literal,at,end:set.position,annotation});
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
       const boundary = bounded?.record ?? null;
@@ -16463,8 +16516,9 @@
     /** @type {(set: ChartSet, production: Production, strict: boolean, next: Token | null, step: StepScope, part: number, value: any) => void | Halt} */
     const predictFrom = (set, production, strict, next, step, part, value) => {
       if (part === PART_CONDITIONS) {
-        const failed = deferFaults
+        const failed = deferFaults || actualSites
           ? faultStep(() => failedCondition(context, production, -1, null, set.position, set.position, step), error => {
+            if (!context.boundaries && !RANGE_ORIGINS50.has(error)) throw error;
             step.fault50 ??= error;
             return null;
           })
@@ -16586,8 +16640,9 @@
       if (part === PART_CONDITIONS) {
         // With neighbor tests, a failure of a condition waits for the
         // obligations of its proof, as a fault of a completion does (add).
-        const failed = deferFaults
+        const failed = deferFaults || actualSites
           ? faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
+            if (!context.boundaries && !RANGE_ORIGINS50.has(error)) throw error;
             step.fault50 ??= error;
             return null;
           })
@@ -17405,7 +17460,7 @@
     const marked = /** @type {any} */ (production);
     const fault = step.fault50 ?? marked.routeFault50 ?? marked.guardFault50 ?? marked.rankedFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
     if (fault) {
-      if (!context.boundaries) throw fault;
+      if (!context.boundaries && !RANGE_ORIGINS50.has(fault)) throw fault;
       // The fault waits for the neighbor obligations of the step (add). A
       // reader of the tags of the item raises it.
       step.fault50 = fault;
@@ -18364,10 +18419,14 @@
           continue;
         }
         const arg = call.args[path.origin.index];
-        if (arg.from) pending.push({item: waiter, origin: arg.from, edges});
+        if (arg.from) pending.push({item: waiter, origin: {...path.origin,...arg.from}, edges});
         else {
-          const [line, column] = arg.at;
-          sites.push({error: error.withLocation({document: call.document, line, column}), edges});
+          const [line, column] = arg.markerSites?.[path.origin.member] ?? arg.at;
+          const where = {document: call.document, line, column};
+          const located = path.origin.marker
+            ? new GencmuError("grammar", `${path.origin.marker}, in ${path.origin.invocation} called at ${call.document}:${call.at[0]}:${call.at[1]}`, where)
+            : error.withLocation(where);
+          sites.push({error: located, edges});
         }
       }
     }
@@ -42652,6 +42711,7 @@
 
 
 
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -43858,6 +43918,11 @@
         if (Array.isArray(node)) return node.map(substitute);
         if (!node || typeof node !== "object") return node;
         if (node.param !== undefined && env.has(node.param)) return env.get(node.param);
+        if (node.method === "followed-by" || node.method === "preceded-by") {
+          const args = node.args.flatMap((/** @type {any} */ arg) =>
+            bodyArgs.has(arg.param) ? argumentTargets(bodyArgs.get(arg.param)) : [substitute(arg)]);
+          return { ...node, args, receiver: substitute(node.receiver) };
+        }
         return Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, key === "body" ? bodySubstitute(value) : substitute(value)]));
       };
       /**
@@ -44460,8 +44525,9 @@
    */
   function argumentBody(arg) {
     if (!arg || typeof arg !== "object") return arg;
+    if (arg.targets) return { choice: argumentTargets(arg).map(argumentBody) };
     if (arg.rule !== undefined) return { ref: arg.rule };
-    if (arg.tag !== undefined) return { ref: arg.tag };
+    if (arg.tag !== undefined || arg.terminal !== undefined) return { ref: arg.tag ?? arg.terminal };
     if (arg.body !== undefined) return arg.body;
     if (arg.splice !== undefined) return { splice: arg.splice };
     if (arg.wildcard !== undefined) return { wildcard: arg.wildcard };
