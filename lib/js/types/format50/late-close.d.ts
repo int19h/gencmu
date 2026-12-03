@@ -28,8 +28,32 @@ export declare class LateClosePlan {
     functions: WeakMap<object, FunctionFlow | null>;
     /** @type {Set<object>} */
     active: Set<object>;
+    /** @type {WeakMap<object,number>} */
+    ids: WeakMap<object, number>;
+    /** @type {WeakMap<Flow,number>} */
+    flowIds: WeakMap<Flow, number>;
+    /** @type {Map<string,number>} */
+    flows: Map<string, number>;
+    /** @type {WeakMap<QueryUse[],Map<object,{use:QueryUse,origins:Set<number>}>>} */
+    requests: WeakMap<QueryUse[], Map<object, {
+        use: QueryUse;
+        origins: Set<number>;
+    }>>;
+    nextId: number;
     /** @param {Map<string,any[]>} constants */
     constructor(constants: Map<string, any[]>);
+    /** @param {object|undefined} node */
+    id(node: object | undefined): number;
+    /** @param {Flow} flow */
+    flowId(flow: Flow): number;
+    /** @param {Flow[]} flows */
+    distinct(flows: Flow[]): Flow[];
+    /**
+     * Keep one request per written query and effective receiver. The
+     * receiver includes the producing binding and any restoration site.
+     * @param {QueryUse[]} queries @param {any} node @param {Flow[]} flows
+     */
+    request(queries: QueryUse[], node: any, flows: Flow[]): void;
     /** @param {any} rule @param {any} alternative @param {string} document */
     queries(rule: any, alternative: any, document: string): QueryUse[];
     /** @param {string} name @param {any} self */

@@ -32996,6 +32996,68 @@
       this.functions = new WeakMap();
       /** @type {Set<object>} */
       this.active = new Set();
+      /** @type {WeakMap<object,number>} */
+      this.ids = new WeakMap();
+      /** @type {WeakMap<Flow,number>} */
+      this.flowIds = new WeakMap();
+      /** @type {Map<string,number>} */
+      this.flows = new Map();
+      /** @type {WeakMap<QueryUse[],Map<object,{use:QueryUse,origins:Set<number>}>>} */
+      this.requests = new WeakMap();
+      this.nextId = 0;
+    }
+
+    /** @param {object|undefined} node */
+    id(node) {
+      if (!node) return 0;
+      let id = this.ids.get(node);
+      if (id === undefined) this.ids.set(node,id = ++this.nextId);
+      return id;
+    }
+
+    /** @param {Flow} flow */
+    flowId(flow) {
+      let id = this.flowIds.get(flow);
+      if (id !== undefined) return id;
+      const key = JSON.stringify([flow.kind,flow.name,this.id(flow.param),this.id(flow.node),
+        this.id(flow.query),flow.site?.document,flow.site?.at,flow.from?.map(value => this.flowId(value)).sort((a,b) => a - b)]);
+      id = this.flows.get(key);
+      if (id === undefined) this.flows.set(key,id = this.flows.size);
+      this.flowIds.set(flow,id);
+      return id;
+    }
+
+    /** @param {Flow[]} flows */
+    distinct(flows) {
+      const seen = new Set();
+      return flows.filter(flow => {
+        const id = this.flowId(flow);
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+    }
+
+    /**
+     * Keep one request per written query and effective receiver. The
+     * receiver includes the producing binding and any restoration site.
+     * @param {QueryUse[]} queries @param {any} node @param {Flow[]} flows
+     */
+    request(queries,node,flows) {
+      let sites = this.requests.get(queries);
+      if (!sites) this.requests.set(queries,sites = new Map());
+      let entry = sites.get(node);
+      if (!entry) {
+        entry = {use:{node,from:[]},origins:new Set()};
+        sites.set(node,entry);
+        queries.push(entry.use);
+      }
+      for (const flow of flows) {
+        const id = this.flowId(flow);
+        if (entry.origins.has(id)) continue;
+        entry.origins.add(id);
+        entry.use.from.push(flow);
+      }
     }
 
     /** @param {any} rule @param {any} alternative @param {string} document */
@@ -33056,9 +33118,9 @@
     /** @param {FunctionFlow} fn @param {Flow[]} actual @param {QueryUse[]} queries */
     instantiate(fn,actual,queries) {
       /** @param {Flow[]} list @returns {Flow[]} */
-      const bind = list => list.flatMap(value => value.kind === "formal" && value.param === fn.param
-        ? actual : [value.from ? {...value,from:bind(value.from)} : value]);
-      for (const use of fn.queries) queries.push({node:use.node,from:bind(use.from)});
+      const bind = list => this.distinct(list.flatMap(value => value.kind === "formal" && value.param === fn.param
+        ? actual : [value.from ? {...value,from:bind(value.from)} : value]));
+      for (const use of fn.queries) this.request(queries,use.node,bind(use.from));
       return bind(fn.result);
     }
 
@@ -33072,7 +33134,7 @@
     /** @param {any} node @param {any} state @returns {Flow[]} */
     read(node,state) {
       if (!node || typeof node !== "object") return [];
-      if (Array.isArray(node)) return node.flatMap(item => this.read(item,state));
+      if (Array.isArray(node)) return this.distinct(node.flatMap(item => this.read(item,state)));
       if (typeof node.capture === "string" && !node.expr) {
         return state.names.get(node.capture) ?? [{kind:"capture",name:node.capture}];
       }
@@ -33095,12 +33157,12 @@
       if (node.method) {
         const receiver = node.receiver ? this.read(node.receiver,state) : state.items.at(-1) ?? [];
         if (node.method === "parse") {
-          state.queries.push({node,from:receiver});
-          return [{kind:"forest",query:node}];
+          this.request(state.queries,node,receiver);
+          return [{kind:"forest",query:node,from:receiver}];
         }
         if (node.method === "all" || node.method === "any") {
           const items = receiver.map((/** @type {Flow} */ value) => value.kind === "forest"
-            ? {kind:"witness",query:value.query} : value);
+            ? {kind:"witness",query:value.query,from:value.from} : value);
           if (node.args[0]) this.predicate(node.args[0],items,state);
           return [];
         }
