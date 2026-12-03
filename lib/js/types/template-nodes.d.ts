@@ -1,7 +1,31 @@
+import { GencmuError } from "./errors.js";
 /** Written marked expressions beside the recognizer terms used to read them. */
 export declare const MARKED_ARGUMENTS50: WeakMap<object, any>;
-/** A lowered parameter that the bag reader splats, and the place of the splat. */
-export declare const SPLAT_PARAMETERS50: WeakMap<object, any>;
+/** The reader and use site of a lowered expression parameter. */
+export declare const PARAMETER_READERS50: WeakMap<object, any>;
+/** An expression operand and the call that supplied its template argument. */
+export declare const EXPRESSION_ARGUMENTS50: WeakMap<object, any>;
+/** @param {any} arg @param {boolean} format50 */
+export declare function isBodyArgument(arg: any, format50: boolean): boolean;
+/** @param {string} param @param {string} template */
+export declare function expressionArgumentMessage(param: string, template: string): string;
+/**
+ * @param {string} reason
+ * @param {{document:string, at:number[]}} actual
+ * @param {{document:string, at:number[]}} use
+ * @param {{document:string, at:number[]}} call
+ * @param {string} instance
+ */
+export declare function templateArgumentError50(reason: string, actual: {
+    document: string;
+    at: number[];
+}, use: {
+    document: string;
+    at: number[];
+}, call: {
+    document: string;
+    at: number[];
+}, instance: string): GencmuError;
 /** @param {any} node @returns {string[]} */
 export declare function sourceKeys(node: any): string[];
 /** @param {any} root @returns {boolean} */

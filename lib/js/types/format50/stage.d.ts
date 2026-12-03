@@ -417,9 +417,10 @@ export declare class Stage50 {
      * @param {any} production
      * @param {any} source
      * @param {any} data
+     * @param {any} entry the calls that led to this occurrence
      * @returns {any}
      */
-    instanceOrigin(production: any, source: any, data: any): any;
+    instanceOrigin(production: any, source: any, data: any, entry: any): any;
     /**
      * @param {any} derivation
      * @param {any} data
@@ -430,8 +431,9 @@ export declare class Stage50 {
      * @param {any} parts
      * @param {any} made
      * @param {any} data
+     * @param {any} entry
      */
-    ruleOccurrence(derivation: any, parts: any, made: any, data: any): Occurrence;
+    ruleOccurrence(derivation: any, parts: any, made: any, data: any, entry: any): Occurrence;
     /**
      * A compound binding (docs/notation.md, "Captures"): one node for each visit, over the
      * working children of its visit. It has no result record of its own.
