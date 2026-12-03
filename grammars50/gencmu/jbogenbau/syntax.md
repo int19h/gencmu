@@ -365,7 +365,7 @@ Clause keywords end the body. A resolution step can name a pattern. A unit decla
   Constant
 ```
 
-<details><summary>Railroad diagrams of the 26 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
+<details><summary>Railroad diagrams of the 27 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/conditions-clause.svg" alt="Railroad diagram of the rule conditions-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/diagnostic-clause.svg" alt="Railroad diagram of the rule diagnostic-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/error-clause.svg" alt="Railroad diagram of the rule error-clause"></p>

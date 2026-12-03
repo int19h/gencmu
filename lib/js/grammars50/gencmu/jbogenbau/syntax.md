@@ -24,7 +24,7 @@ The declarations contain the rule bodies and the clauses that belong to them. Th
 %rule rule
   | rule-keyword (rule-name | call) "=" call
   | rule-keyword (rule-name | call) (body | statement-term headed-body)
-    [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [output-clause]
+    [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [{output-clause}]
 
 %rule rule-keyword
   KW-RULE | KW-EXTEND-RULE | KW-REDEFINE-RULE
@@ -103,7 +103,7 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
 
 %rule untested-factor
   | rule-reference | call | splice | parameter | tag | string-terminal
-  | range | wildcard | group | optional | repetition | empty
+  | range | wildcard | group | optional | repetition | empty | marker
 
 %rule rule-reference
   Lowercase-Name | Emoji-Name
@@ -142,6 +142,9 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
 %rule empty
   "ε"
 
+%rule marker
+  "⊢" | "⊣"
+
 %rule splice
   $mark:"*" $target:splice-target
 %conditions
@@ -177,7 +180,7 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
   range | rule-reference | call | tag | post
 ```
 
-<details><summary>Railroad diagrams of the 30 rules from <code>choice</code> to <code>test-operand</code></summary>
+<details><summary>Railroad diagrams of the 31 rules from <code>choice</code> to <code>test-operand</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/choice.svg" alt="Railroad diagram of the rule choice"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/some-of.svg" alt="Railroad diagram of the rule some-of"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/sequence.svg" alt="Railroad diagram of the rule sequence"></p>
@@ -198,6 +201,7 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/repetition.svg" alt="Railroad diagram of the rule repetition"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/chain-separator.svg" alt="Railroad diagram of the rule chain-separator"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/empty.svg" alt="Railroad diagram of the rule empty"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/marker.svg" alt="Railroad diagram of the rule marker"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/splice.svg" alt="Railroad diagram of the rule splice"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/splice-target.svg" alt="Railroad diagram of the rule splice-target"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/feature-gate.svg" alt="Railroad diagram of the rule feature-gate"></p>
@@ -233,13 +237,13 @@ A quoted string can stand alone as an argument. An equals sign before an argumen
   target-option "|" {target-option / "|"}
 
 %rule target-option
-  rule-reference | tag | call | parameter | filtered-target
+  rule-reference | tag | call | parameter | filtered-target | marker
 
 %rule filtered-target
   (tag | wildcard) tag-test [value-test]
 
 %rule body-argument
-  group | optional | repetition | empty
+  group | optional | repetition | empty | marker
 
 %rule symbol-argument
   | tested-factor | range | wildcard | splice
@@ -293,10 +297,13 @@ Clause keywords end the body. A resolution step can name a pattern. A unit decla
   Identifier
 
 %rule output-clause
-  erased-clause | emit-clause
+  erased-clause | silent-clause | emit-clause
 
 %rule erased-clause
   KW-ERASED
+
+%rule silent-clause
+  KW-SILENT
 
 %rule emit-clause
   KW-EMIT [{output / ","}]
@@ -358,7 +365,7 @@ Clause keywords end the body. A resolution step can name a pattern. A unit decla
   Constant
 ```
 
-<details><summary>Railroad diagrams of the 26 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
+<details><summary>Railroad diagrams of the 27 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/conditions-clause.svg" alt="Railroad diagram of the rule conditions-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/diagnostic-clause.svg" alt="Railroad diagram of the rule diagnostic-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/error-clause.svg" alt="Railroad diagram of the rule error-clause"></p>
@@ -367,6 +374,7 @@ Clause keywords end the body. A resolution step can name a pattern. A unit decla
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/suppression-code.svg" alt="Railroad diagram of the rule suppression-code"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/output-clause.svg" alt="Railroad diagram of the rule output-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/erased-clause.svg" alt="Railroad diagram of the rule erased-clause"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/silent-clause.svg" alt="Railroad diagram of the rule silent-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/emit-clause.svg" alt="Railroad diagram of the rule emit-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/output.svg" alt="Railroad diagram of the rule output"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/directive.svg" alt="Railroad diagram of the rule directive"></p>
