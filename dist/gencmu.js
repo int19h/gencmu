@@ -18151,6 +18151,8 @@
       this.unitLeftSensitive = undefined;
       /** @type {bigint} */
       this.unitLeftNames = 0n;
+      /** @type {[number,number] | null} */
+      this.unitInterval50 = null;
       /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
       this.unitNeighbors50 = undefined;
       /** @type {Map<string,{terminal?:string,test:SymbolTest}>|undefined} */
@@ -18617,6 +18619,7 @@
    * @property {(answer?: boolean | TagSet | GencmuError) => Chart | Pending} resume goes
    *   on, with the answer of the nested parse it halted for, if it did
    * @property {Pending | null} query
+   * @property {[number,number] | null} outerUnitInterval50
    * @property {number} outerStart the bounds of the context's input before
    *   the run, which it restores when it ends
    * @property {number} outerEnd
@@ -18836,6 +18839,8 @@
         const run = suffix.run;
         run.outerStart = context.inputStart;
         run.outerEnd = context.inputEnd;
+        run.outerUnitInterval50 = context.unitInterval50;
+        if (context.unitFamilies50?.size) context.unitInterval50 ??= [context.inputStart,context.inputEnd];
         run.query = query;
         context.inputStart = start;
         context.inputEnd = end;
@@ -18869,6 +18874,7 @@
     const { context, query } = run;
     context.inputStart = run.outerStart;
     context.inputEnd = run.outerEnd;
+    context.unitInterval50 = run.outerUnitInterval50;
     if (query === null) return;
     const suffix = isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     if (suffix) {
@@ -19041,9 +19047,12 @@
     const closedRoot = (at, complete) => at === (probe ? outerEnd : end) || complete && prefixQuery;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
+    const outerUnitInterval50 = context.unitInterval50;
+    if (context.unitFamilies50?.size) context.unitInterval50 ??= [outerStart,outerEnd];
     context.inputStart = continuation || trial || unitRun || probe || query?.slot ? outerStart : start;
-    context.inputEnd = trial || probe || query?.slot ? outerEnd : end;
+    context.inputEnd = continuation || trial || probe || query?.slot ? outerEnd : end;
     const inquiryStart = context.inputStart;
+    const unitInterval = context.unitInterval50;
     const { lowered, tokens } = context;
     const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
     /** @type {any[]} */
@@ -19220,7 +19229,7 @@
     /** @type {Map<Item, any> | null} */
     const unitFailures = (failures || unitRun) && context.unitFamilies50 ? new Map() : null;
     const trackEntries = () => {
-      return entries50 ??= run.entries50 = new EntryRun50(context, inquiryStart, callers, rootRequest, () => probe ? outerEnd : end, closedRoot, waiter => {
+      return entries50 ??= run.entries50 = new EntryRun50(context, inquiryStart, unitInterval, callers, rootRequest, () => probe ? outerEnd : end, closedRoot, waiter => {
         const set = setAt(waiter.end);
         const key = waitingKey(waiter);
         return set.items.filter(item => item.dot === 0 && item.origin === waiter.end && completionKey(item.production) === key);
@@ -19953,6 +19962,7 @@
       query,
       outerStart,
       outerEnd,
+      outerUnitInterval50,
       entries50: null,
       resume(answer) {
         let kind = step;
@@ -21828,10 +21838,11 @@
   }
 
   class EntryRun50 {
-    /** @param {ParseContext} context @param {number} inputStart @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
-    constructor(context, inputStart, callers, root, end, closedRoot, predicted) {
+    /** @param {ParseContext} context @param {number} inputStart @param {[number,number] | null} unitInterval @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context, inputStart, unitInterval, callers, root, end, closedRoot, predicted) {
       this.context = context;
       this.inputStart = inputStart;
+      this.unitInterval = unitInterval;
       this.callers = callers;
       this.predicted = predicted;
       this.root = root;
@@ -22357,7 +22368,7 @@
     const needsLeft = family && context.unitLeftNames !== 0n;
     if (needsLeft && (waiter.end !== position || waiter.boundary !== prefix)) return null;
     const left = needsLeft ? waiter.origin < position ? waiter.unitLast : waiter.production.unitLeft ?? 0n : 0n;
-    const key = JSON.stringify([run.inputStart,context.mode,symbol.terminal,symbol.name,
+    const key = JSON.stringify([run.inputStart,run.unitInterval,context.mode,symbol.terminal,symbol.name,
       family ? slotIdentity(symbol) : null,position,end,String(left)]);
     const known = run.memo.get(key);
     if (known !== undefined) {
@@ -22367,7 +22378,7 @@
     /** @type {{record: EntryBoundary50, end: number, complete: boolean}[] | null} */
     let found = [];
     const privateView = () => Object.assign(Object.create(Object.getPrototypeOf(context)),context,{
-      inputStart:run.inputStart,inputEnd:end,nested:new Map(),qualified:new Map(),
+      inputStart:run.inputStart,inputEnd:end,unitInterval50:run.unitInterval,nested:new Map(),qualified:new Map(),
       prefixAnswers50:new Map(),inProgress:new Set(context.inProgress),trace:null,entryInquiry50:true,
     });
     if (family) {
@@ -45257,7 +45268,10 @@
       context.unitTargets50 = data.grammar.unitTargets50;
       context.unitAt50 = (family, start, left, purpose, demand, view) => {
         if (view) purpose = "inquiry";
-        const input = view ?? context;
+        const source = view ?? context;
+        const [inputStart,inputEnd] = source.unitInterval50 ?? [source.inputStart,source.inputEnd];
+        const input = inputStart === source.inputStart && inputEnd === source.inputEnd ? source
+          : Object.assign(Object.create(Object.getPrototypeOf(source)),source,{inputStart,inputEnd});
         const entry = JSON.stringify([family,start,input.inputStart,input.inputEnd,String(left)]);
         const key = purpose + ":" + entry;
         if (active.has(entry)) {
@@ -45306,12 +45320,13 @@
           if (original === undefined || restored.synthetic?.[start]) return null;
           let inquiry;
           if (view) {
-            const from = project?.[view.inputStart], end = project?.[view.inputEnd];
-            if (from === undefined || end === undefined || end - from !== view.inputEnd - view.inputStart) {
-              throw refusal(new GencmuError("grammar","the restored unit inquiry needs a contiguous input view"));
+            const [start,limit] = view.unitInterval50 ?? [view.inputStart,view.inputEnd];
+            const from = project?.[start], end = project?.[limit];
+            if (from === undefined || end === undefined) {
+              throw refusal(new GencmuError("grammar","the restored unit inquiry needs a projected input interval"));
             }
             inquiry = Object.assign(Object.create(Object.getPrototypeOf(context)),context,{
-              inputStart:from,inputEnd:end,nested:new Map(),qualified:new Map(),prefixAnswers50:new Map(),
+              inputStart:from,inputEnd:end,unitInterval50:[from,end],nested:new Map(),qualified:new Map(),prefixAnswers50:new Map(),
               inProgress:new Set(context.inProgress),unitPayloads50:view.unitPayloads50,trace:null,entryInquiry50:true,
             });
           }

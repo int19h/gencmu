@@ -116,6 +116,8 @@ export declare class ParseContext {
     unitLeftSensitive: Set<string> | undefined;
     /** @type {bigint} */
     unitLeftNames: bigint;
+    /** @type {[number,number] | null} */
+    unitInterval50: [number, number] | null;
     /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
     unitNeighbors50: Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined;
     /** @type {Map<string,{terminal?:string,test:SymbolTest}>|undefined} */
@@ -438,6 +440,7 @@ export type Run = {
      */
     resume: (answer?: boolean | TagSet | GencmuError) => Chart | Pending;
     query: Pending | null;
+    outerUnitInterval50: [number, number] | null;
     /**
      * the bounds of the context's input before
      * the run, which it restores when it ends
@@ -460,6 +463,7 @@ export type Run = {
  * @property {(answer?: boolean | TagSet | GencmuError) => Chart | Pending} resume goes
  *   on, with the answer of the nested parse it halted for, if it did
  * @property {Pending | null} query
+ * @property {[number,number] | null} outerUnitInterval50
  * @property {number} outerStart the bounds of the context's input before
  *   the run, which it restores when it ends
  * @property {number} outerEnd
@@ -690,6 +694,7 @@ export declare function readerFaults50(chart: Chart): EntryRun50 | undefined;
 declare class EntryRun50 {
     context: ParseContext;
     inputStart: number;
+    unitInterval: [number, number] | null;
     callers: (item: Item) => Item[];
     predicted: (item: Item) => Item[];
     root: (item: Item) => boolean;
@@ -722,8 +727,8 @@ declare class EntryRun50 {
         end: number;
         complete: boolean;
     }[]>;
-    /** @param {ParseContext} context @param {number} inputStart @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
-    constructor(context: ParseContext, inputStart: number, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
+    /** @param {ParseContext} context @param {number} inputStart @param {[number,number] | null} unitInterval @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context: ParseContext, inputStart: number, unitInterval: [number, number] | null, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
     /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} step */
     request(item: Item, error: GencmuError, step: "entry" | "advance" | "omission" | "query"): void;
     /** @param {Item} item @param {NestedDemand50} demand */

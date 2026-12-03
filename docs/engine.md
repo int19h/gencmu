@@ -1038,7 +1038,7 @@ A wait can observe an open production inside the ordinary target or the producer
 
 A nested fault keeps its reached step, its bindings and its open neighbor tests. The nested reader returns the evidence with every result, including a unit winner. Each actual request uses that evidence on its own waiting path. A cache hit keeps the same demand.
 
-For a unit, the inquiry first follows the producer. It then follows that unit use from the gap that the inquiry reaches. The inquiry follows the failed producer as an ordinary call. A later unit terminal still selects and filters its own face on the lexical entry. Its boundary offers come from that face. The inquiry publishes no unit.
+For a unit, the inquiry first follows the producer. It then follows that unit use from the gap that the inquiry reaches. The inquiry follows the failed producer as an ordinary call. A later unit terminal selects its face over the inherited lexical interval. The inquiry tests that face and the full advance against its remaining window. Its boundary offers come from that face. The inquiry publishes no unit.
 
 A prefix or wait uses the rest of its target in the ambient input. It can cross the cut and continue through callers that the target inherits from its slot. A return test follows the saved caller from the bound completion. A span query or a trial keeps its own witness limit.
 
