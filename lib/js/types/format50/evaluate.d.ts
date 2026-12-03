@@ -22,11 +22,15 @@ export declare class Fn {
 export declare class Forest {
     node: any;
     scope: any;
+    errorFree: boolean;
     /**
      * @param {any} node the query record
-     * @param {any} scope the scope of its evaluation
+     * @param {any} scope the scope that produced the receiver and target
+     * @param {boolean} [errorFree]
      */
-    constructor(node: any, scope: any);
+    constructor(node: any, scope: any, errorFree?: boolean);
+    filtered(): Forest;
+    query(): any;
 }
 /** A half-open window on the input of a stage. */
 export declare class Span {

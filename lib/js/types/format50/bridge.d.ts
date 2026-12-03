@@ -1428,9 +1428,10 @@ export declare class Bridge {
     string(node: any): any;
     /**
      * @param {any} node
+     * @param {any[]} [boundArgs] arguments already bound in the effective specialization
      * @returns {any}
      */
-    expression(node: any): any;
+    expression(node: any, boundArgs?: any[]): any;
 }
 /**
  * Whether a recognizer key is a private fact that the bridge adds, which no

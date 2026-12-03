@@ -1,3 +1,7 @@
+/** @type {WeakMap<object,object>} */
+export declare const selectedQuerySites: WeakMap<object, object>;
+/** @param {object} source @param {object} target */
+export declare function copySelectedQuerySite(source: object, target: object): void;
 /** @param {any} body @returns {{body:any, mode:string, problem?:string}} */
 export declare function queryBody(body: any): {
     body: any;
