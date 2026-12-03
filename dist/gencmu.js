@@ -5822,7 +5822,7 @@
 
 
 
-  /** @typedef {{keys:Set<string>,open:boolean,required?:Set<string>,value?:string,transferValue?:(captured:(name:string)=>UnitVocabulary)=>string|undefined}} UnitVocabulary */
+  /** @typedef {{keys:Set<string>,open:boolean,required?:Set<string>,value?:string|null,transferValue?:(captured:(name:string)=>UnitVocabulary)=>string|null|undefined}} UnitVocabulary */
   /** @typedef {UnitVocabulary & {family:string,input:Set<string>}} DefaultUnitVocabulary */
 
   /** @param {string} key */
@@ -5922,17 +5922,28 @@
   }
 
 
+  /** The written term layer decides whether a sole child can supply a bag.
+   * @internal @template T @param {any} origin @param {T | undefined} primary
+   * @param {T | undefined} sole
+   */
+  function ruleBagLayers50(origin,primary,sole) {
+    const terms = [origin.rule.term,origin.alternative.term].filter(Boolean);
+    return {terms,copy:primary ?? (terms.length ? undefined : sole)};
+  }
+
   /**
    * Transfer the known intrinsic value along one unfinished route. Unknown
    * expressions supply no fact. An absent splat entry leaves the prior value.
    * @param {any} origin @param {boolean} sole @param {Set<string>} features
-   * @param {Map<string,any[]>} constants
+   * @param {Map<string,any[]>} constants @param {boolean} erased
    * @returns {NonNullable<UnitVocabulary["transferValue"]>}
    */
-  function unitRouteValue(origin,sole,features,constants) {
-    const entries = [origin.rule.term,origin.alternative.term].flatMap(term => term?.bag ?? []);
-    const primary = origin.primary;
+  function unitRouteValue(origin,sole,features,constants,erased) {
+    const {terms,copy} = ruleBagLayers50(origin,origin.primary,sole ? "" : undefined);
+    const entries = terms.flatMap(term => term.bag);
+    const defaults = constants.get("DEFAULTS");
     return captured => {
+      if (erased) return "";
       /** @typedef {string | null | undefined} Value */
       /** @typedef {import("./versions.js").VersionSite} Version */
       const active = new Set();
@@ -5992,9 +6003,14 @@
         }
         return value;
       };
-      const base = primary ?? (sole && !entries.length ? "" : undefined);
-      const value = apply(entries,base === undefined ? undefined : captured(base).value);
-      return value ?? undefined;
+      const index = (defaults?.length ?? 0) - 1;
+      const fn = defaults?.[index]?.record.value;
+      let value = fn ? read(fn.body,true,{name:"DEFAULTS",index}) : null;
+      if (copy !== undefined) {
+        const inherited = captured(copy).value;
+        if (inherited !== null) value = inherited;
+      }
+      return apply(entries,value);
     };
   }
 
@@ -6002,6 +6018,9 @@
   function fixedTruth(node) {
     if (typeof node?.constant === "boolean") return node.constant;
     if (node?.bag?.length === 0) return false;
+    if (node?.bag?.some((/** @type {any} */ entry) =>
+      entry.kind === "bare" && !entry.guard && !entry.gates.length) &&
+        node.bag.every((/** @type {any} */ entry) => entry.kind === "bare")) return true;
     return undefined;
   }
 
@@ -23147,102 +23166,162 @@
 
   /** @typedef {import("./format50/unit-vocabulary.js").UnitVocabulary} UnitOutput50 */
 
+  /** @typedef {{known:(string|null)[],open:boolean}} UnitValues50 */
+  /** @typedef {UnitOutput50 & {values?:UnitValues50,tentative?:boolean}} LiveUnitOutput50 */
+  const OPEN_UNIT_VALUES50 = {known:[],open:true};
+  const UNIT_VALUE_LIMIT50 = 256;
+
   /** Output facts of a reached route, including the child on an open call.
-   * @param {ParseContext} context @param {Item} item @param {Map<Item,string|undefined>} values @param {UnitOutput50} [child]
+   * @param {ParseContext} context @param {Item} item
+   * @param {Map<Item,UnitValues50> | null} values @param {LiveUnitOutput50} [child]
+   * @returns {LiveUnitOutput50}
    */
   function liveUnitOutput50(context,item,values,child) {
     const {production} = item, base = production.baseProduction ?? production;
     const summary = context.unitOutput50?.get(base);
+    /** @param {string} name */
+    const indexOf = name => name === "" ? production.captureAt[0] : production.captureSlot.get(name);
+    /** @param {number | undefined} index */
+    const isOpenChild = index => child && index !== undefined && index >= 0 && index === production.captureAt[item.dot];
     /** @param {string} name @returns {UnitOutput50} */
     const captured = name => {
-      const index = name === "" ? production.captureAt[0] : production.captureSlot.get(name);
-      if (child && index !== undefined && index >= 0 && index === production.captureAt[item.dot]) return child;
+      const index = indexOf(name);
+      if (child && (isOpenChild(index) || name === "" && production.rhs.length === 1 && item.dot === 0)) return child;
       for (let part = item.slots; part; part = part.parent) if (part.index === index) {
         const tags = context.interner.get(part.tags);
         const keys = new Set([...tags].filter(key => /^[A-Z]/.test(key)));
-        return {keys,required:keys,open:[...tags].some(tag => tag.startsWith(REFUSE_PREFIX)),get value() {
-          return part.action50?.unit?.token.value ?? reachedCaptureValue50(context,item,part.index,values);
-        }};
-      }
-      if (name === "" && production.rhs.length === 1) {
-        if (child && item.dot === 0) return child;
-        if (item.complete) return {keys:new Set(),open:true,get value() {
-          return reachedCaptureValue50(context,item,production.captureAt[0],values);
-        }};
+        return {keys,required:keys,open:[...tags].some(tag => tag.startsWith(REFUSE_PREFIX))};
       }
       return context.unitCaptured50?.(base,name) ?? {keys:new Set(),open:true};
     };
-    const result = keysOf(base.tags,captured);
-    return summary?.transferValue ? {...result,value:summary.transferValue(captured)} : result;
+    const result = /** @type {LiveUnitOutput50} */ (keysOf(base.tags,captured));
+    result.tentative = child?.tentative;
+    if (!values) return result;
+    const transfer = summary?.transferValue;
+    result.values = transfer ? unitValueOptions50(choose => {
+      /** @type {Map<Item,Edge>} */
+      const edges = new Map();
+      /** @type {Map<number | undefined,string|null|undefined>} */
+      const captures = new Map();
+      return transfer(name => {
+        const index = indexOf(name);
+        if (!captures.has(index)) {
+          const witness = child && (isOpenChild(index) || name === "" && production.rhs.length === 1 && item.dot === 0)
+            ? child.values ?? OPEN_UNIT_VALUES50
+            : reachedCaptureValues50(context,item,index,values,edges,choose);
+          captures.set(index,choose(witness.open ? [...witness.known,undefined] : witness.known));
+        }
+        return {...captured(name),value:captures.get(index)};
+      });
+    }) : OPEN_UNIT_VALUES50;
+    return result;
   }
 
-  /** Read a completed capture only when the value transfer needs it.
-   * @param {ParseContext} context @param {Item} item @param {number} index
-   * @param {Map<Item,string|undefined>} values
+  /** Each run of the transfer follows one consistent set of choices.
+   * @param {(choose:<T>(options:T[])=>T)=>string|null|undefined} transfer @returns {UnitValues50}
    */
-  function reachedCaptureValue50(context,item,index,values) {
-    const pending = [item], seen = new Set();
-    let value;
-    while (pending.length) {
-      const next = /** @type {Item} */ (pending.pop());
-      if (seen.has(next)) continue;
-      seen.add(next);
-      if (seen.size > ENTRY_LIMIT50) return undefined;
-      if (!next.dot) continue;
-      for (const edge of next.edges) {
-        if (!("previous" in edge)) continue;
-        if (next.production.captureAt[next.dot - 1] !== index) {
-          pending.push(edge.previous);
-          continue;
+  function unitValueOptions50(transfer) {
+    /** @type {number[]} */
+    const digits = [];
+    /** @type {number[]} */
+    const widths = [];
+    /** @type {Set<string|null>} */
+    const known = new Set();
+    let open = false;
+    for (let allowed = UNIT_VALUE_LIMIT50; allowed > 0; allowed--) {
+      let next = 0;
+      const value = transfer(options => {
+        const step = next++;
+        widths[step] = options.length;
+        return options[digits[step] ?? 0];
+      });
+      if (value === undefined) open = true;
+      else known.add(value);
+      let step = next - 1;
+      for (; step >= 0; step--) {
+        const take = (digits[step] ?? 0) + 1;
+        if (take < widths[step]) {
+          digits[step] = take;
+          digits.length = step + 1;
+          break;
         }
-        let known;
-        if (edge.kind === "scan") {
-          if (!context.synthetic?.[edge.token]) known = edge.previous.unitFace?.token.value ?? context.tokens[edge.token]?.value;
-        } else {
-          if (!values.has(edge.child)) {
-            values.set(edge.child,undefined);
-            values.set(edge.child,liveUnitOutput50(context,edge.child,values).value);
-          }
-          known = values.get(edge.child);
-        }
-        if (known === undefined || value !== undefined && value !== known) return undefined;
-        value = known;
       }
+      if (step < 0) return {known:[...known],open};
     }
-    return value;
+    return {known:[...known],open:true};
+  }
+
+  /** Read the capture on this proof, with the same prefix edges for every key.
+   * @param {ParseContext} context @param {Item} item @param {number | undefined} index
+   * @param {Map<Item,UnitValues50>} values @param {Map<Item,Edge>} edges
+   * @param {<T>(options:T[])=>T} choose @returns {UnitValues50}
+   */
+  function reachedCaptureValues50(context,item,index,values,edges,choose) {
+    let next = item;
+    for (let work = 0; next.dot && work < ENTRY_LIMIT50; work++) {
+      let edge = edges.get(next);
+      if (!edge) {
+        edge = choose(next.edges);
+        if (!edge) break;
+        edges.set(next,edge);
+      }
+      if (!("previous" in edge)) break;
+      if (next.production.captureAt[next.dot - 1] !== index) {
+        next = edge.previous;
+        continue;
+      }
+      if (edge.kind === "scan") {
+        const value = edge.previous.unitFace?.token.value ?? context.tokens[edge.token]?.value;
+        return context.synthetic?.[edge.token] ? OPEN_UNIT_VALUES50 : {known:[value ?? null],open:false};
+      }
+      if (!values.has(edge.child)) {
+        values.set(edge.child,OPEN_UNIT_VALUES50);
+        values.set(edge.child,liveUnitOutput50(context,edge.child,values).values ?? OPEN_UNIT_VALUES50);
+      }
+      return values.get(edge.child) ?? OPEN_UNIT_VALUES50;
+    }
+    return OPEN_UNIT_VALUES50;
   }
 
   /** Restrict a possible face by the filter on this reached use.
-   * @param {UnitOutput50} facts @param {import("./format50/unit-selectors.js").UnitSelector} selector
-   * @returns {UnitOutput50 | null}
+   * @param {LiveUnitOutput50} facts @param {import("./format50/unit-selectors.js").UnitSelector} selector
+   * @returns {LiveUnitOutput50 | null}
    */
   function restrictUnitOutput50(facts,{positive,negative,values}) {
     if (!facts.open && [...positive].some(key => key !== WRITTEN_FACT && !facts.keys.has(key))) return null;
     if ([...negative].some(key => facts.required?.has(key))) return null;
     const equal = [...new Set(values.filter(test => test.equal).map(test => test.text))];
-    if (equal.length > 1) return null;
-    const value = facts.value ?? equal[0];
-    if (value !== undefined && !values.every(test => (value === test.text) === test.equal)) return null;
+    if (equal.length > 1 || values.some(test => !test.equal && test.text === equal[0])) return null;
+    let witness = facts.values, tentative = facts.tentative;
+    if (values.length) {
+      const known = witness?.known.filter(value => values.every(test => (value === test.text) === test.equal)) ?? [];
+      const open = !witness || witness.open;
+      if (!known.length && !open) return null;
+      witness = {known,open};
+      tentative ||= !known.length;
+    }
     const required = new Set([...facts.required ?? [], ...[...positive].filter(key => key !== WRITTEN_FACT)]);
     const keys = new Set([...facts.keys, ...required].filter(key => !negative.has(key)));
-    return {keys,required,open:facts.open,value};
+    return {keys,required,open:facts.open,values:witness,tentative};
   }
 
   /** Read each supported path to an open production inside a failed unit.
    * @param {any} use @param {number} cut @param {string|undefined} waiting
-   * @param {Map<any,UnitOutput50[]>} memo @param {Map<Item,string|undefined>} [values] @returns {UnitOutput50[]}
+   * @param {Map<any,LiveUnitOutput50[]>} memo @param {Map<Item,UnitValues50> | null} [inheritedValues]
+   * @returns {LiveUnitOutput50[]}
    */
-  function pendingUnitOutputs50(use,cut,waiting,memo,values = new Map()) {
+  function pendingUnitOutputs50(use,cut,waiting,memo,inheritedValues = null) {
+    const values = inheritedValues ?? (use.selector.values.length ? new Map() : null);
     const known = memo.get(use);
     if (known) return known;
-    /** @type {UnitOutput50[]} */
+    /** @type {LiveUnitOutput50[]} */
     const outputs = [];
     memo.set(use,outputs);
     const producer = use.chart, context = producer.context;
     const machine = context.boundaries;
     const before = use.left ? machine?.intern(false,0n,0n,0n,use.left) : machine?.empty;
     const reading = readingOf(context.lowered).last;
-    /** @type {{item:Item,record:any,facts:UnitOutput50}[]} */
+    /** @type {{item:Item,record:any,facts:LiveUnitOutput50}[]} */
     const pending = [];
     for (const item of producer.setAt(cut).items) {
       const next = item.production.rhs[item.dot];
@@ -23264,7 +23343,7 @@
       if (item.production.erased || item.production.error) continue;
       let signatures = seen.get(item);
       if (!signatures) seen.set(item,signatures = new Set());
-      const signature = JSON.stringify([record?.id,facts.open,[...facts.keys].sort(),[...facts.required ?? []].sort(),facts.value]);
+      const signature = JSON.stringify([record?.id,facts.open,[...facts.keys].sort(),[...facts.required ?? []].sort(),facts.values,facts.tentative]);
       if (signatures.has(signature)) continue;
       signatures.add(signature);
       if (producer.rootRequest(item)) {
@@ -23284,8 +23363,15 @@
 
   /** @param {any} chart @param {any} use @param {any[]} prefixes @param {string|undefined} waiting */
   function pendingUnitAtCut50(chart,use,prefixes,waiting) {
-    return supportsPrefix50(chart,use.item,use.item.boundary,prefixes) &&
-      pendingUnitOutputs50(use,chart.end,waiting,new Map()).length > 0;
+    if (!supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return false;
+    const outputs = pendingUnitOutputs50(use,chart.end,waiting,new Map());
+    if (outputs.some(facts => !facts.tentative)) return true;
+    if (outputs.length) {
+      const {production,dot} = use.item;
+      const where = production.rhs[dot].unitUseSite50 ?? production.rhs[dot].unitSite50 ?? production.source?.at;
+      throw refusal(new GencmuError("grammar","the format 50 recognizer cannot yet prove an unfinished unit's value",where));
+    }
+    return false;
   }
 
   /** The physical action is the same across query and ordinary selections.
@@ -45255,7 +45341,7 @@
         if (!origin) continue;
         const bridge = new Bridge(origin.dom ?? {},origin.document,this.origins,undefined,{constants:this.constants,siteOf:()=>null});
         const output = routes.get(production);
-        if (output) output.transferValue = unitRouteValue(origin,isPlainSymbol(origin.alternative.expr),data.features,this.constants);
+        if (output) output.transferValue = unitRouteValue(origin,isPlainSymbol(origin.alternative.expr),data.features,this.constants,production.erased);
         const message = production.erased ? null : origin.rule.error ??
           (data.features.has(this.effectiveName(production.spliceOf ?? production.lhs,data)) ? origin.rule.warning : null);
         const reads = writtenNeighbors([origin.rule.term,origin.alternative.term,origin.rule.emit,message],this.constants);
@@ -47135,12 +47221,10 @@
           return evaluator.bagOf(evaluator.applyFunction(fn, occurrence, origin.rule, {requestOwner:occurrence}), origin.rule, { document });
         }, null);
       }
-      const terms = [origin.rule.term, origin.alternative.term].filter(Boolean);
-      if (occurrence.primary) bag.splat(() => occurrence.primary.bag(), null);
-      else if (!terms.length && isPlainSymbol(origin.alternative.expr) && occurrence.children.length === 1) {
-        const sole = occurrence.children[0];
-        bag.splat(() => sole.bag(), null);
-      }
+      const sole = isPlainSymbol(origin.alternative.expr) && occurrence.children.length === 1
+        ? occurrence.children[0] : undefined;
+      const {terms,copy} = ruleBagLayers50(origin,occurrence.primary,sole);
+      if (copy) bag.splat(() => copy.bag(), null);
       const declared = new Set(occurrence.captures.keys());
       for (const [index, term] of terms.entries()) {
         const shared = index === 0 && origin.rule.term === term;

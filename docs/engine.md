@@ -1034,7 +1034,7 @@ A prefix reader takes its start and cut from bound occurrences. It keeps the amb
 
 A scan supplies evidence after its terminal tests and before newly ready conditions. An option that returns by the cut passes ordinary ranked admission. An option that can still read can supply evidence without a return. A read that makes an enclosing condition fail supplies evidence at that cut only.
 
-A wait can observe an open production inside the ordinary target or the producer of a requested unit. The recognizer uses the ambient input to select the unit. If that input completes the unit past the cut, its producer supplies no wait.
+A wait can observe an open production inside the ordinary target or the producer of a requested unit. The recognizer uses the ambient input to select the unit. If that input completes the unit past the cut, its producer supplies no wait. An unfinished unit applies the same defaults, copy rules and written terms as a completed unit. Its value test needs a compatible proof.
 
 A nested fault keeps its reached step, its bindings and its open neighbor tests. The nested reader returns the evidence with every result, including a unit winner. Each actual request uses that evidence on its own waiting path. A cache hit keeps the same demand.
 

@@ -778,6 +778,14 @@ export type Comparison = Extract<Condition, {
     op: unknown;
 }>;
 export type UnitOutput50 = import("./format50/unit-vocabulary.js").UnitVocabulary;
+export type UnitValues50 = {
+    known: (string | null)[];
+    open: boolean;
+};
+export type LiveUnitOutput50 = UnitOutput50 & {
+    values?: UnitValues50;
+    tentative?: boolean;
+};
 export type SuffixState = {
     answers: Map<number, boolean>;
     run: Run | null;
