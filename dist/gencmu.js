@@ -5162,7 +5162,7 @@
     }
     let identity=-1,sequence=prefix;
     if(sealed) {
-      sequence=context.lowered.failures50 ? 0 : m.append(0,sealIdentity(context,previous?.origin ?? end,end));
+      sequence=context.lowered?.failures50 ? 0 : m.append(0,sealIdentity(context,previous?.origin ?? end,end));
       if(production.spliceOf) identity=m.anonymous(sequence);
       else { identity=m.rule(production.lhs,sequence);sequence=m.append(0,identity); }
     } else if(dot===production.rhs.length && production.walksTrees) {
@@ -15381,7 +15381,7 @@
   /** @param {ParseContext} context @param {string|null} terminal @returns {number} */
   function omittedState(context, terminal, typed = false, value = "") {
     const m = context.patterns;
-    return m ? m.node(null,m.empty,{terminal,value,tags:new Set([terminal,"_Elided"])},undefined,undefined,
+    return m ? m.node(null,m.empty,{terminal,value:/** @type {any} */ (context.lowered).failures50 ? value : "",tags:new Set([terminal,"_Elided"])},undefined,undefined,
       typed ? context.trees?.omitted(/** @type {string} */ (terminal)) : undefined) : -1;
   }
 
@@ -33369,7 +33369,7 @@
       } else {
         const {seal,leaf,name,written,fields} = trace.sources[part.source];
         if (seal) {
-          const identity = trees?.seal(data.tokens.slice(...seal).map((/** @type {any} */ token) => token.value));
+          const identity = trees?.seal(data.tokens.slice(seal[0],seal[1]).map((/** @type {any} */ token) => token.value));
           states.set(id,identity === undefined ? machine.seal : machine.typedSeal(identity));
         } else {
           const identity = leaf ? written ? trees?.written(leaf.terminal,leaf.value) : trees?.omitted(leaf.terminal) : exact ? true : undefined;
