@@ -753,7 +753,7 @@ A parenthesized single symbol keeps its category. Other body arguments retain th
 
 An argument cannot declare or read a capture, including `$` and captured string methods. Capture reads nested inside patterns or calls also fail. Constants retain their separate closure rules. An argument inside a template can use only that definition's declared parameters.
 
-Bind nominal rule references inside written actuals against the stitched stage. This includes references in bodies, target choices and patterns. A template can ignore an actual, but its written references still must bind.
+Bind names against the stitched stage in declaration and operand order. Use that order for rule references, constant reads, calls and nested actuals. Capture and formal lookups use the same order. Look up each call and its arity before its arguments. This includes references in bodies, target choices and patterns. A template can ignore an actual, but its written references still must bind.
 
 A bag argument distinguishes an absent key, a bare key and a valued key. A test for value presence can see a valued entry without reading its payload. A fault in that payload reaches only a test that reads it.
 

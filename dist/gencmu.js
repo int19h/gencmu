@@ -25600,6 +25600,11 @@
    * @param {any} fail
    */
   function validateDefinitionNames50(rule, slots, fail) {
+    inspectDefinitionNames50(rule,slots,fail,fail);
+  }
+
+  /** @param {any} rule @param {any} slots @param {any} fail @param {any} unbound */
+  function inspectDefinitionNames50(rule,slots,fail,unbound) {
     const bindings = new Set(["", ...slots.flatMap((/** @type {any} */ slot) => [...slot.keys()])]);
     const terms = rule.alternatives.map((/** @type {any} */ alt, /** @type {any} */ index) => [alt.term, new Set(["", ...slots[index].keys()]), false, "expression"]);
     const clauses = [...rule.conditions ?? [], rule.error, rule.warning].map(root => [root, bindings, false, "expression"]);
@@ -25616,7 +25621,7 @@
       }
       if (!implicit && part.item) fail(part, "an implicit receiver needs a function binding");
       if (part.capture !== undefined && !part.expr && !scope.has(part.capture) && !bindings.has(part.capture)) {
-        fail(part, `$${part.capture} is captured by no alternative of ${rule.name}`);
+        unbound(part, `$${part.capture} is captured by no alternative of ${rule.name}`);
       }
       for (const [, child, childSlot] of operandFields50(part, slot).reverse()) pending.push([child, scope, implicit, childSlot]);
     }
@@ -26118,6 +26123,12 @@
    * @param {any} afterTerms
    */
   function validateDefinitionExpansion50(rule, alternative, slots, fail, check = validateClosedTypes, afterTerms) {
+    inspectDefinitionExpansion50(rule,alternative,slots,fail,check,afterTerms,true);
+  }
+
+  /** @param {any} rule @param {any} alternative @param {any} slots @param {any} fail
+   * @param {typeof validateClosedTypes} check @param {any} afterTerms @param {boolean} bind */
+  function inspectDefinitionExpansion50(rule,alternative,slots,fail,check,afterTerms,bind) {
     const witness = captureRoutes50(alternative.expr);
     /** @type {any} */
     let fault;
@@ -26179,7 +26190,7 @@
         // The term of an alternative reads only the captures of its own
         // alternative. A shared clause can read a capture of another
         // alternative, and fails where it reaches such a read.
-        if (node === alternative.term) checkExpansionScope(node, slots, witness, note, clauseSlot);
+        if (bind && node === alternative.term) checkExpansionScope(node, slots, witness, note, clauseSlot);
         const hiddenKeys = node === rule.term ? directKeys(alternative.term?.bag) : undefined;
         const hiddenStrings = node === rule.term ? laterStringFields50(alternative.term?.bag) : undefined;
         check(node, noteType, { slot: clauseSlot, slots, forwarding, message, nodeTerm: !message, hiddenKeys, hiddenStrings });
@@ -26195,6 +26206,21 @@
     for (const item of rule.emit?.items ?? []) visit(item, true);
     if (!fault || fault.late) afterTerms?.();
     if (fault) fail(fault.node, fault.description);
+  }
+
+  /** Collect lexical faults so the stitched binding walk can place them in order.
+   * @internal @param {any} rule */
+  function writtenCaptureFaults50(rule) {
+    const slots = rule.alternatives.map((/** @type {any} */ alternative) => captureSlots50(alternative.expr));
+    /** @type {WeakMap<object,string>} */
+    const failures = new WeakMap();
+    /** @param {object} node @param {string} description */
+    const note = (node,description) => { if (!failures.has(node)) failures.set(node,description); };
+    inspectDefinitionNames50(rule,slots,() => {},note);
+    rule.alternatives.forEach((/** @type {any} */ alternative, /** @type {number} */ index) => {
+      if (alternative.term) inspectDefinitionExpansion50(rule,alternative,slots[index],note,() => {},undefined,true);
+    });
+    return failures;
   }
 
   /** @param {any} node */
@@ -26853,6 +26879,18 @@
    * @param {any} emptyDelimiters
    */
   function validateDeclarationShape50(category, declaration, fail, unicode, emptyDelimiters = []) {
+    inspectDeclarationShape50(category,declaration,fail,unicode,emptyDelimiters,true);
+  }
+
+  /** @internal @param {any} category @param {any} declaration @param {any} fail
+   * @param {any} unicode @param {any[]} emptyDelimiters */
+  function validateStitchedDeclarationShape50(category,declaration,fail,unicode,emptyDelimiters) {
+    inspectDeclarationShape50(category,declaration,fail,unicode,emptyDelimiters,false);
+  }
+
+  /** @param {any} category @param {any} declaration @param {any} fail
+   * @param {any} unicode @param {any[]} emptyDelimiters @param {boolean} bind */
+  function inspectDeclarationShape50(category,declaration,fail,unicode,emptyDelimiters,bind) {
     const locate = withOwner50(declaration, fail, declaration, category, true);
     validateHeader(category, declaration, locate, unicode);
     if (category === "constants" && declaration.name === "INPUTS") fail(declaration, "$INPUTS is supplied by the engine");
@@ -26928,7 +26966,7 @@
       }
       if (node.param !== undefined) {
         if (!parameterName.test(node.param)) locate(node, "invalid parameter name");
-        if (!parameters.has(node.param)) locate(node, `unknown parameter @${node.param}`);
+        if (bind && !parameters.has(node.param)) locate(node, `unknown parameter @${node.param}`);
       }
       if (typeof node.call === "string" && !validRule(node.call, unicode) ||
           typeof node.rule === "string" && !validRule(node.rule, unicode) ||
@@ -27005,7 +27043,8 @@
       } else {
         preamble = false;
       }
-      validateDeclarationShape50(category, declaration, fail, unicode, configuration.stitched && featureDirective(category, declaration) ? [] : emptyDelimiters);
+      const inspect = configuration.stitched ? validateStitchedDeclarationShape50 : validateDeclarationShape50;
+      inspect(category,declaration,fail,unicode,configuration.stitched && featureDirective(category,declaration) ? [] : emptyDelimiters);
     }
   }
 
@@ -27032,13 +27071,14 @@
       if (category === "rules" && declaration.alternatives) {
         if (declaration.args) validateClosedTypes(declaration.args, locate, { slot: "argument[]" });
         const slots = declaration.alternatives.map((/** @type {any} */ alt) => captureSlots50(alt.expr));
-        validateDefinitionNames50(declaration, slots, locate);
+        const bind = !configuration.stitched;
+        inspectDefinitionNames50(declaration,slots,locate,bind ? locate : () => {});
         let earlier;
         for (const [index, alternative] of declaration.alternatives.entries()) {
           let checkingTerms = true;
           try {
-            validateDefinitionExpansion50(declaration, alternative, slots[index], locate, validateClosedTypes,
-              () => { checkingTerms = false; });
+            inspectDefinitionExpansion50(declaration,alternative,slots[index],locate,validateClosedTypes,
+              () => { checkingTerms = false; },bind);
           } catch (error) {
             if (checkingTerms || !(error instanceof GencmuError)) throw error;
             // Conditions precede the message and outputs in the declaration.
@@ -35842,7 +35882,8 @@
         // In a stitched document, the empty delimiters of a %features
         // declaration count only where it survives stitching
         // (validateFeatureDeclaration50).
-        validateDeclarationShape50(category, record, fail, configuration.unicode, configuration.stitched && featureDirective(category, record) ? [] : emptyDelimiters);
+        const inspect = configuration.stitched ? validateStitchedDeclarationShape50 : validateDeclarationShape50;
+        inspect(category,record,fail,configuration.unicode,configuration.stitched && featureDirective(category,record) ? [] : emptyDelimiters);
         // The shape walk reaches every fault that waits in the record. This
         // keeps a fault that a converted parent dropped from passing.
         if (faults.length) throw faults[0];
@@ -46332,22 +46373,23 @@
   }
 
   // ---- format50/written.js
-  // The written checks of a stitched stage that the loader runs after it
-  // lowers the stage (docs/engine.md, "Load and specialization").
+  // Bind references in the records of a stitched stage before lowering.
 
 
 
 
 
   /**
-   * @param {string} description
-   * @param {any} document
-   * @param {any} at
+   * @param {string} description @param {string} document
+   * @param {number[] | undefined} at @param {string} [stage]
    */
-  function located(description, document, at) {
-    return new GencmuError("grammar", description, { document, ...(at ? { line: at[0], column: at[1] } : {}) });
+  function located(description,document,at,stage) {
+    return new GencmuError("grammar",description,{document,
+      ...(at ? {line:at[0],column:at[1]} : {}),...(stage ? {stage} : {})});
   }
 
+  // Register the declarations before the ordered walk. A name without a
+  // position keeps the site of its containing operand.
   /**
    * Bind constant reads and rule names in actuals against the stitched stage.
    * This also covers unused arguments and publication expressions.
@@ -46356,47 +46398,81 @@
    * @param {Map<string, any>} constants the versions of each constant of the stage
    * @param {string} stage the name of the stage
    */
-  function bindWrittenNames50(rules, constants, stage) {
-    const names = new Set(rules.filter(({slot}) => slot === "rules").map(({rule}) => rule.name));
-    for (const { rule, document, slot } of rules) {
-      /** @type {any[]} */
-      const unknown = [];
-      const pending = [rule];
+  function bindWrittenNames50(rules,constants,stage) {
+    const names = new Set(), templates = new Map();
+    for (const {rule,slot} of rules) if (slot === "rules" && rule.op === "define") {
+      names.add(rule.name);
+      if (rule.params) templates.set(rule.name,rule.params.length);
+    }
+    const priorRules = new Set(), priorTemplates = new Map(), versions = new Set();
+    for (const {rule,document,slot} of rules) {
+      const captures = slot === "rules" && rule.alternatives ? writtenCaptureFaults50(rule) : null;
+      const firstVersion = slot === "constants" && !versions.has(rule.name);
+      if (slot === "constants") {
+        if (firstVersion && rule.op === "redefine") throw located(
+          `%redefine-const $${rule.name} gives a value to no constant defined before it in stage ${stage}`,document,rule.at);
+        versions.add(rule.name);
+      } else if (slot === "rules") {
+        if (rule.args) {
+          if (!priorTemplates.has(rule.name)) {
+            throw located("an instance edit requires an earlier template",document,rule.at);
+          }
+        } else if (rule.params) {
+          if (rule.op !== "define" && priorTemplates.get(rule.name) !== rule.params.length) {
+            throw located(`template ${rule.name} requires an earlier declaration with the same arity`,document,rule.at);
+          }
+          priorTemplates.set(rule.name,rule.params.length);
+        } else {
+          if (rule.op !== "define" && !priorRules.has(rule.name)) {
+            const action = rule.op === "extend" ? "extends a rule that is not defined before it" : "replaces no rule defined before it";
+            throw located(`%${rule.op}-rule ${rule.name} ${action}`,document,rule.at);
+          }
+          priorRules.add(rule.name);
+        }
+      }
+      const ranking = slot === "directives" && rule.name === "ambiguity-resolution";
+      /** @type {{node:any,slot?:string,at?:number[],actual:boolean}[]} */
+      const pending = [{node:rule,slot,at:rule.at,actual:false}];
       while (pending.length) {
-        const node = pending.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) pending.push(item);
-          continue;
-        }
-        for (const field of ["const", "apply", "constant"]) {
-          const name = node[field];
-          if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) unknown.push({ description: `$${name} is not defined in stage ${stage}`, at: node.at ?? rule.at });
-        }
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-      }
-      /** @type {{node:any, slot?:string, at?:number[], actual:boolean}[]} */
-      const operands = [{node:rule, slot, at:rule.at, actual:false}];
-      while (operands.length) {
-        const entry = /** @type {typeof operands[number]} */ (operands.pop());
-        const {node, slot} = entry;
-        const actual = entry.actual || slot === "argument";
+        const entry = /** @type {typeof pending[number]} */ (pending.pop());
+        const {node} = entry;
+        const actual = entry.actual || entry.slot === "argument";
         const at = Array.isArray(node.at) ? node.at : entry.at;
-        if (actual) {
-          const kind = recordKind50(node,slot);
-          const name = kind === "ruleArgument" || kind === "ruleTarget" ? node.rule
-            : kind === "patternName" ? node.name
-            : kind === "reference" && !isTerminalName(node.ref) ? node.ref : undefined;
-          if (name !== undefined && !names.has(name)) unknown.push({description:`${name} is not a rule of stage ${stage}`,at});
+        const kind = recordKind50(node,entry.slot);
+        const capture = captures?.get(node);
+        if (capture) throw located(capture,document,at);
+        const name = typeof node.const === "string" ? node.const : node.apply ?? node.constant;
+        if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) {
+          throw located(`$${name} is not defined in stage ${stage}`,document,at);
         }
-        for (const [, child, childSlot] of operandFields50(node,slot).reverse()) {
-          operands.push({node:child, slot:childSlot, at, actual});
+        if (firstVersion && (node.const === rule.name || node.apply === rule.name)) {
+          throw located(`$${rule.name} calls itself, a cycle of constants`,document,rule.at);
+        }
+        const call = node.call ?? (kind === "edit" ? rule.name : undefined);
+        if (call !== undefined) {
+          const arity = templates.get(call);
+          if (arity === undefined) throw located(`unknown template ${call}`,document,at,stage);
+          if (arity !== node.args.length) throw located(`template ${call} expects ${arity} arguments`,document,at,stage);
+        }
+        if (typeof node.param === "string" && !rule.params?.includes(node.param)) {
+          throw located(`unknown parameter @${node.param}`,document,at);
+        }
+        const reference = kind === "ruleArgument" || kind === "ruleTarget" ? node.rule
+          : kind === "patternName" && (actual || ranking) ? node.name
+          : kind === "reference" && !isTerminalName(node.ref) ? node.ref : undefined;
+        if (reference !== undefined) {
+          if (!actual && kind !== "patternName" && templates.has(reference)) {
+            throw located("a bare template reference must name one instance",document,at,stage);
+          }
+          if (!names.has(reference)) {
+            throw located(`${reference} is not a rule of stage ${stage}`,document,
+              actual || ranking ? at : rule.at,actual || ranking ? undefined : stage);
+          }
+        }
+        for (const [,child,childSlot] of operandFields50(node,entry.slot).reverse()) {
+          pending.push({node:child,slot:childSlot,at,actual});
         }
       }
-      if (!unknown.length) continue;
-      const position = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
-      unknown.sort((left, right) => position(left.at) - position(right.at));
-      throw located(unknown[0].description, document, unknown[0].at);
     }
   }
 
@@ -46565,44 +46641,6 @@
    */
   function validateStoredDom(dom, path, unicode, stitched = false) {
     validateDocument50(dom, { document: path, unicode, stitched });
-  }
-
-  /**
-   * The written category of a directly named target (docs/engine.md, "Load
-   * and specialization"). A body symbol, a query target or a neighbor target
-   * that names a template family, and not one instance of it, fails at load.
-   * The final definition of each name in the stitched stage decides whether
-   * it is a template. A name that an argument passes is checked where the
-   * template uses it. The error stands at the nearest written place around
-   * the name.
-   * @param {{rule: any, document: string}[]} written the written rules of the stage, in stitched order
-   * @param {string} stageName
-   */
-  function directTemplateTargets(written, stageName) {
-    /** @type {Map<string, boolean>} */
-    const templates = new Map();
-    for (const { rule } of written) if (rule.op !== "extend") templates.set(rule.name, !!rule.params);
-    for (const { rule, document } of written) {
-      /** @type {[any, [number, number] | undefined][]} */
-      const pending = [[rule, rule.at]];
-      while (pending.length) {
-        const [node, site] = /** @type {[any, [number, number] | undefined]} */ (pending.pop());
-        if (!node || typeof node !== "object") continue;
-        const at = Array.isArray(node.at) ? node.at : site;
-        if (Array.isArray(node)) {
-          for (let index = node.length - 1; index >= 0; index--) pending.push([node[index], at]);
-          continue;
-        }
-        const name = typeof node.ref === "string" ? node.ref : typeof node.rule === "string" && !node.call ? node.rule : undefined;
-        if (name !== undefined && templates.get(name)) {
-          throw new GencmuError("grammar", "a bare template reference must name one instance",
-            { document, ...(at ? { line: at[0], column: at[1] } : {}), stage: stageName });
-        }
-        // An argument of a call passes its name to the template.
-        const keys = Object.keys(node).filter(key => key !== "at" && !(key === "args" && node.call));
-        for (let index = keys.length - 1; index >= 0; index--) pending.push([node[keys[index]], at]);
-      }
-    }
   }
 
   class Loader50 {
@@ -46860,7 +46898,7 @@
       const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
       /** @type {(() => void)[]} the checks of the obligatory closed roles, in stage order */
       const roles = [];
-      const stages = spliced.stages.map(({ stage, writtenStage, bridged, origins }) => {
+      const stages = spliced.stages.map(({ stage, bridged, origins }) => {
         // A bag term whose keys have no tag term is legal only where no
         // recognizer test of the stage reads the keys of its rule.
         const documents = [...new Set(stage.documents.map(run => run.path))].map(document => bridged.get(document));
@@ -46886,9 +46924,6 @@
           if (!stageConstants.has(constant.name)) stageConstants.set(constant.name, []);
           stageConstants.get(constant.name).push({ record: constant, document });
         }
-        // A body symbol or a target that names a template family directly is
-        // the wrong written category (directTemplateTargets).
-        directTemplateTargets(written, stage.name);
         // The positions of each parameter of each template, and the actuals
         // of each call, which carry value statuses through templates.
         /** @type {Map<string, Map<string, Set<number>>>} */
@@ -46913,14 +46948,6 @@
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
-        // Bind written references even when expansion discards an actual.
-        // The bridge still defers conversion until a reader needs the value.
-        const declarations = writtenStage.documents.flatMap(run =>
-          ["rules", "constants", "directives"].flatMap(slot =>
-            /** @type {any[]} */ (/** @type {any} */ (run.dom)[slot]).map(rule => ({rule,document:run.path,slot})))
-            .sort((a,b) => a.rule.at[0] - b.rule.at[0] || a.rule.at[1] - b.rule.at[1]));
-        bindWrittenNames50(declarations, stageConstants, stage.name);
-        definedConstantReads(stageConstants);
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
@@ -46929,7 +46956,6 @@
           .map(directive => ({ directive, document: run.path })));
         for (const { directive, document } of made.featureDeclarations) {
           validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
-          for (const condition of directive.conditions50 ?? []) featureConditionNames(condition, stageConstants, document);
         }
         // An obligatory closed role fails at load where its evaluation fails
         // (closedRoles), after the written checks of every stage.
@@ -46966,7 +46992,7 @@
    * order.
    * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
    * @param {Map<any, any>} owners the DOM 50 that holds each written record
-   * @returns {{stage: import("../splice.js").SplicedStage, writtenStage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
+   * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>}}
    */
   function lowerStage(stage, owners) {
     /** @type {Map<string, {record: any, document: string}[]>} */
@@ -46981,6 +47007,12 @@
         versions.push({ record: constant, document: run.path });
       }
     }
+    // Bind names before a lowerer can discard an unused actual or clause.
+    const declarations = stage.documents.flatMap(run =>
+      ["rules","constants","directives"].flatMap(slot =>
+        /** @type {any[]} */ (/** @type {any} */ (run.dom)[slot]).map(rule => ({rule,document:run.path,slot})))
+        .sort((a,b) => a.rule.at[0] - b.rule.at[0] || a.rule.at[1] - b.rule.at[1]));
+    bindWrittenNames50(declarations,constants,stage.name);
     const context = { constants, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
     const origins = new Map();
     /** @type {Map<any, string>} the DOM 50 of each run, with its path */
@@ -47032,7 +47064,7 @@
       origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
       documents[0].dom.constants.unshift({ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id });
     }
-    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, writtenStage: stage, bridged, origins };
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins };
   }
 
   /**
@@ -47458,65 +47490,6 @@
       for (const { gate } of constantGates(stage)) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
     }
     for (const name of [...declared, ...local]) if (kinds.get(name) === "error") throw new GencmuError("grammar", `%features cannot name error code ${name}`);
-  }
-
-  /**
-   * Each constant that a %features condition reads has a definition in the
-   * stage (the binding rule). What the condition reads is checked where the
-   * stage decides its features (stage.js, declareFeatures).
-   * @param {any} condition
-   * @param {Map<string, any[]>} constants the constants of the stage
-   * @param {string} document
-   */
-  function featureConditionNames(condition, constants, document) {
-    /** @type {any[]} */
-    const stack = [condition];
-    while (stack.length) {
-      const node = stack.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) stack.push(item);
-        continue;
-      }
-      if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) {
-        const at = node.at;
-        throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": a %features condition cannot read $" + node.const + ", which is not defined",
-          { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-      }
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-    }
-  }
-
-  /**
-   * Each constant that a constant reads has a definition in the stage (the
-   * binding rule).
-   * @param {Map<string, any[]>} constants
-   */
-  function definedConstantReads(constants) {
-    for (const [name, versions] of constants) versions.forEach(({ record, document }, index) => {
-      /** @type {any[]} */
-      const stack = [record.value];
-      while (stack.length) {
-        const node = stack.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const item of node) stack.push(item);
-          continue;
-        }
-        if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) {
-          const at = node.at;
-          throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": the constant $" + node.const + " is not defined",
-            { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-        }
-        // A use of the name in its first definition has no version before it
-        // to select (docs/notation.md, "Constants").
-        if (index === 0 && (node.const === name || node.apply === name)) {
-          const at = record.at;
-          throw new GencmuError("grammar", `$${name} calls itself, a cycle of constants`, { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-        }
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-      }
-    });
   }
 
   /**
