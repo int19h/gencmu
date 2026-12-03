@@ -202,9 +202,8 @@ export declare class Ranker {
     /** @param {Item} item @param {TraversalContext} [context] @returns {ActionPair} */
     candidatePair(item: Item, context?: TraversalContext): ActionPair;
     /**
-     * Visit each winning return of the last ranking. Keep proof products
-     * packed within each sequence of visible actions. Lean compares those
-     * sequences, with the local winners of a nested silent call as one close.
+     * Visit each profile and lean winner of the last ranking. A continuation
+     * keeps the remaining comparison separate from the proof prefix.
      * @param {(item:Item, proofs:WinningProofs) => void} visit
      * @param {() => void} charge
      */
