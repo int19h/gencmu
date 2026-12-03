@@ -214,7 +214,8 @@ An enumeration uses either leading separators or separators between items. A num
 
 ```jbogenbau
 %rule enumeration-by(@Policy)
-  [{free-prefix}] PE [{free-suffix-by(@Policy)}] (prefix-form-by(@Policy) | separator-form-by(@Policy)) *enum-end
+  [{free-prefix}] PE [{free-suffix-by(@Policy)}]
+    (prefix-form-by(@Policy) | separator-form-by(@Policy)) *enum-end
 %diagnose fault-enumeration
 %rule enumeration = enumeration-by("strict")
 
@@ -426,26 +427,46 @@ Flags belong to the text. Each written PO requires a sentence slot and keeps its
   $p'finish = @M,
   $p'prior = @Prior
 %rule paragraph
-  | *paragraph-body("root", physical-end, spaced-ra, "strict", "normal", "yes") → {kind: "root", finish: "normal", prior: "yes"}
-  | *paragraph-body("root", physical-end, spaced-ra, "strict", "normal", "no") → {kind: "root", finish: "normal", prior: "no"}
-  | *paragraph-body("root", physical-end, spaced-ra, "strict", "before-po", "yes") → {kind: "root", finish: "before-po", prior: "yes"}
-  | *paragraph-body("root", physical-end, spaced-ra, "strict", "before-po", "no") → {kind: "root", finish: "before-po", prior: "no"}
-  | *paragraph-body("note", owned-dai, note-exit, "strict", "normal", "yes") → {kind: "note", finish: "normal", prior: "yes"}
-  | *paragraph-body("note", owned-dai, note-exit, "strict", "normal", "no") → {kind: "note", finish: "normal", prior: "no"}
-  | *paragraph-body("note", owned-dai, note-exit, "strict", "written", "yes") → {kind: "note", finish: "written", prior: "yes"}
-  | *paragraph-body("note", owned-dai, note-exit, "strict", "written", "no") → {kind: "note", finish: "written", prior: "no"}
-  | *paragraph-body("note", owned-dai, note-exit, "strict", "before-po", "yes") → {kind: "note", finish: "before-po", prior: "yes"}
-  | *paragraph-body("note", owned-dai, note-exit, "strict", "before-po", "no") → {kind: "note", finish: "before-po", prior: "no"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "normal", "yes") → {kind: "quote", finish: "normal", prior: "yes"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "normal", "no") → {kind: "quote", finish: "normal", prior: "no"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "written", "yes") → {kind: "quote", finish: "written", prior: "yes"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "written", "no") → {kind: "quote", finish: "written", prior: "no"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "end", "yes") → {kind: "quote", finish: "end", prior: "yes"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "end", "no") → {kind: "quote", finish: "end", prior: "no"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "omitted", "yes") → {kind: "quote", finish: "omitted", prior: "yes"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "omitted", "no") → {kind: "quote", finish: "omitted", prior: "no"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "before-po", "yes") → {kind: "quote", finish: "before-po", prior: "yes"}
-  | *paragraph-body("quote", quote-return, quote-exit, "form", "before-po", "no") → {kind: "quote", finish: "before-po", prior: "no"}
+  | *paragraph-body("root", physical-end, spaced-ra, "strict", "normal", "yes")
+      → {kind: "root", finish: "normal", prior: "yes"}
+  | *paragraph-body("root", physical-end, spaced-ra, "strict", "normal", "no")
+      → {kind: "root", finish: "normal", prior: "no"}
+  | *paragraph-body("root", physical-end, spaced-ra, "strict", "before-po", "yes")
+      → {kind: "root", finish: "before-po", prior: "yes"}
+  | *paragraph-body("root", physical-end, spaced-ra, "strict", "before-po", "no")
+      → {kind: "root", finish: "before-po", prior: "no"}
+  | *paragraph-body("note", owned-dai, note-exit, "strict", "normal", "yes")
+      → {kind: "note", finish: "normal", prior: "yes"}
+  | *paragraph-body("note", owned-dai, note-exit, "strict", "normal", "no")
+      → {kind: "note", finish: "normal", prior: "no"}
+  | *paragraph-body("note", owned-dai, note-exit, "strict", "written", "yes")
+      → {kind: "note", finish: "written", prior: "yes"}
+  | *paragraph-body("note", owned-dai, note-exit, "strict", "written", "no")
+      → {kind: "note", finish: "written", prior: "no"}
+  | *paragraph-body("note", owned-dai, note-exit, "strict", "before-po", "yes")
+      → {kind: "note", finish: "before-po", prior: "yes"}
+  | *paragraph-body("note", owned-dai, note-exit, "strict", "before-po", "no")
+      → {kind: "note", finish: "before-po", prior: "no"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "normal", "yes")
+      → {kind: "quote", finish: "normal", prior: "yes"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "normal", "no")
+      → {kind: "quote", finish: "normal", prior: "no"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "written", "yes")
+      → {kind: "quote", finish: "written", prior: "yes"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "written", "no")
+      → {kind: "quote", finish: "written", prior: "no"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "end", "yes")
+      → {kind: "quote", finish: "end", prior: "yes"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "end", "no")
+      → {kind: "quote", finish: "end", prior: "no"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "omitted", "yes")
+      → {kind: "quote", finish: "omitted", prior: "yes"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "omitted", "no")
+      → {kind: "quote", finish: "omitted", prior: "no"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "before-po", "yes")
+      → {kind: "quote", finish: "before-po", prior: "yes"}
+  | *paragraph-body("quote", quote-return, quote-exit, "form", "before-po", "no")
+      → {kind: "quote", finish: "before-po", prior: "no"}
 %rule paragraph-body(@K, @R, @X, @P, @M, @Prior)
   | po-head *sentence-list(@K, @R, @X, @P, @M, @Prior, "required")
   | *unmarked-slots(@K, @R, @X, @P, @M, @Prior)
@@ -504,7 +525,8 @@ Every erasure ends at its own RA. A restart can read a written sentence or retur
 %conditions
   @M = "omitted"
 %rule restart(@K, @R, @X, @P, @M)
-  *slot(restart-body-by(@R, "strict"), *restart-body-by(@R, "strict"), restart-body-by(@R, @P), @K, @R, @X, @P, @M, "yes", "restart")
+  *slot(restart-body-by(@R, "strict"), *restart-body-by(@R, "strict"), restart-body-by(@R, @P),
+    @K, @R, @X, @P, @M, "yes", "restart")
 %diagnose erasure-needs-starter
 %rule restart-body-by(@R, @Policy)
   | *explicit-body-by(@Policy)
@@ -551,10 +573,7 @@ A raw slot tests each earlier cut for progress or a return. A complete strict se
   [{_}]
 ```
 
-At physical end, a quote can keep a failed sentence unless its strict slot still waits for an entered foreign payload to close.
-The last condition follows ordinary entries through unfinished children. It excludes entries from probes, raw alternatives and diagnostic trials.
-At a written closer or RA inside the payload, the strict proof stays live through the marker.
-An open spelling body or note alone leaves no wait for `foreign-close`.
+At physical end, a quote can keep a failed sentence unless its strict slot still waits for an entered foreign payload to close. The last condition follows ordinary entries through unfinished children. It excludes entries from probes, raw alternatives and diagnostic trials. At a written closer or RA inside the payload, the strict proof stays live through the marker. An open spelling body or note alone leaves no wait for `foreign-close`.
 
 ```jbogenbau
 %rule raw-slot(@O, @D, @K, @X, @Prior, @ReadBody, @Exit, @ReadExit, @Action)
@@ -628,9 +647,7 @@ The failed sentence ends before the recovery marker. Its final gap stays in the 
 %warning "ungrammatical sentence in nested text"
 ```
 
-The adapter and fixtures use [the damage roles](damage-roles.json) to find the warning bearer, strict sentence target and actual exit on the selected reading.
-Alternatives start at one and include extensions in source order. Term and argument positions start at zero.
-The strict attempt starts at the opening of the retained bearer in its actual slot. The selected outer call supplies the exit range.
+The adapter and fixtures use [the damage roles](damage-roles.json) to find the warning bearer, strict sentence target and actual exit on the selected reading. Alternatives start at one and include extensions in source order. Term and argument positions start at zero. The strict attempt starts at the opening of the retained bearer in its actual slot. The selected outer call supplies the exit range.
 
 ## Differences from the staged grammar
 
