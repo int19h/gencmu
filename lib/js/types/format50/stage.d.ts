@@ -321,9 +321,10 @@ export declare class Stage50 {
      * @param {any} production
      * @param {any} source
      * @param {any} data
+     * @param {any} derivationOfOccurrence
      * @returns {any}
      */
-    instanceOrigin(production: any, source: any, data: any): any;
+    instanceOrigin(production: any, source: any, data: any, derivationOfOccurrence: any): any;
     /**
      * @param {any} derivation
      * @param {any} data

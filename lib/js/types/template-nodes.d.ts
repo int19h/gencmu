@@ -17,3 +17,9 @@ export declare function patternConstantNames(definitions: any[]): Set<string>;
  * @returns {any[]}
  */
 export declare function argumentTargets(argument: any): any[];
+/**
+ * A positional target can name only the edge in the method's direction.
+ * @param {string} method @param {any} target
+ * @returns {string|undefined}
+ */
+export declare function markerTargetProblem(method: string, target: any): string | undefined;

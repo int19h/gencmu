@@ -622,6 +622,17 @@ export type EntrySupport50 = {
     run: EntryRun50;
     accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string;
 };
+/**
+ * Follow one supplying actual. Recognition walks compatible waiting
+ * edges. Publication walks the already selected parent edges.
+ * @param {any} origin @param {any} call @param {GencmuError} error
+ * @returns {{origin:any}|{error:GencmuError}}
+ */
+export declare function followActual50(origin: any, call: any, error: GencmuError): {
+    origin: any;
+} | {
+    error: GencmuError;
+};
 declare class EntryRun50 {
     context: ParseContext;
     callers: (item: Item) => Item[];

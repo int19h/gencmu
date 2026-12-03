@@ -210,6 +210,7 @@ export declare class Grammar {
     /** @type {Map<string,string>} */ queryTargets: Map<string, string>;
     /** @type {Map<string,string>} */ queryNames: Map<string, string>;
     /** @type {Map<string,StitchedRule>} */ queryRules: Map<string, StitchedRule>;
+    /** @type {WeakMap<object,Map<string,any>>} */ selectedQueries: WeakMap<object, Map<string, any>>;
     /** @type {{rule:StitchedRule,alternative:StitchedAlternative}[]} */
     errorAlternatives: {
         rule: StitchedRule;

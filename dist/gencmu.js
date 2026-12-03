@@ -575,6 +575,17 @@
   // Body queries (engine §3.10 and §4): the outer remainder is not a symbol.
 
 
+  // The written parse site survives template substitution and constant
+  // resolution. One site can have a different bound target in each instance.
+  /** @type {WeakMap<object,object>} */
+  const selectedQuerySites = new WeakMap();
+
+  /** @param {object} source @param {object} target */
+  function copySelectedQuerySite(source,target) {
+    const written = selectedQuerySites.get(source);
+    if (written) selectedQuerySites.set(target,written);
+  }
+
   /** @param {any} body @returns {{body:any, mode:string, problem?:string}} */
   function queryBody(body) {
     const sequence = body?.seq;
@@ -766,6 +777,17 @@
   function argumentTargets(argument) {
     return (argument.targets ?? [argument]).map((/** @type {any} */ target) =>
       target.tag === undefined ? target : { terminal: target.tag, ...(target.at && {at: target.at}) });
+  }
+
+  /**
+   * A positional target can name only the edge in the method's direction.
+   * @param {string} method @param {any} target
+   * @returns {string|undefined}
+   */
+  function markerTargetProblem(method,target) {
+    if (!target.marker) return undefined;
+    const expected = method === "followed-by" ? "⊣" : method === "preceded-by" ? "⊢" : null;
+    return target.marker === expected ? undefined : `${target.marker} cannot be a target of .${method}`;
   }
 
   // ---- methods.js
@@ -10475,6 +10497,7 @@
   }
 
   // ---- templates.js
+
   // Load-time template expansion (engine §2.3). Source DOMs stay unresolved.
 
 
@@ -10503,6 +10526,7 @@
       copyRankedLocation(source,target);
       copyRecipeLocation(source,target);
       copyBoundaryLocation(source,target);
+      copySelectedQuerySite(source,target);
       copyPatternLocation(source,target);
       copyTestRead(source,target);
     },patterns);
@@ -11026,20 +11050,18 @@
             const target=query || ['tags','without-elision-except'].includes(root.method);
             if(query && replacement) {
               argumentTargets(replacement).forEach((target,member) => {
-                if (target.marker && target.marker !== (root.method === "followed-by" ? "⊣" : "⊢")) {
-                  failMarker(event,arg,target,`${target.marker} cannot be a target of .${root.method}`,member);
-                }
+                const problem = markerTargetProblem(root.method,target);
+                if (problem) failMarker(event,arg,target,problem,member);
                 result.args.push(convert(target,'target',event,arg));
               });
             }
             else if(root.method==='parse') result.args.push({body:substitute(arg.body,env,event,'expr')});
             else result.args.push(substitute(arg,env,event,target?'target':'term'));
           }
-          const wrong = result.args.find((/** @type {any} */ operand) => operand.marker &&
-            (root.method === "followed-by" ? operand.marker !== "⊣" : root.method !== "preceded-by" || operand.marker !== "⊢"));
+          const wrong = result.args.find((/** @type {any} */ operand) => markerTargetProblem(root.method,operand));
           if (wrong) {
             const use = value.find((/** @type {any} */ arg) => arg.param && env.get(arg.param)?.marker);
-            failMarker(event,use,wrong,`${wrong.marker} cannot be a target of .${root.method}`);
+            failMarker(event,use,wrong,/** @type {string} */ (markerTargetProblem(root.method,wrong)));
           }
           continue;
         }
@@ -11108,6 +11130,7 @@
       copyRankedLocation(root,result);
       copyRecipeLocation(root,result);
       copyBoundaryLocation(root,result);
+      copySelectedQuerySite(root,result);
       copyPatternLocation(root,result);
       copyTestRead(root,result);
       return result;
@@ -11282,6 +11305,7 @@
       copyRankedLocation(root,result);
       copyRecipeLocation(root,result);
       copyBoundaryLocation(root,result);
+      copySelectedQuerySite(root,result);
       copyPatternLocation(root,result);
       copyTestRead(root,result);
       if(position==='pattern' && result.test) return distributeFamilyTest(result);
@@ -12789,6 +12813,7 @@
         copyRankedLocation(source,result);
         copyRecipeLocation(source,result);
         copyBoundaryLocation(source,result);
+        copySelectedQuerySite(source,result);
         return result;
       };
       return copy(node);
@@ -13083,6 +13108,7 @@
       /** @type {Map<string,string>} */ this.queryTargets = new Map();
       /** @type {Map<string,string>} */ this.queryNames = new Map();
       /** @type {Map<string,StitchedRule>} */ this.queryRules = new Map();
+      /** @type {WeakMap<object,Map<string,any>>} */ this.selectedQueries = new WeakMap();
       const seen = new Set();
       for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
         /** @type {unknown[]} */
@@ -13092,6 +13118,12 @@
           const part = /** @type {any} */ (pending.pop());
           if (!part || typeof part !== "object" || seen.has(part)) continue;
           seen.add(part);
+          const written = selectedQuerySites.get(part);
+          if (written) {
+            let bindings = this.selectedQueries.get(written);
+            if (!bindings) this.selectedQueries.set(written,bindings = new Map());
+            bindings.set(rule.name,part);
+          }
           const queryBodies = part.method === "parse" ? [part.args[0].body] : [];
           for (const queryArg of queryBodies) {
             const body = queryBody(queryArg).body;
@@ -13119,6 +13151,7 @@
           for (let index = children.length-1; index >= 0; index--) pending.push(children[index]);
         }
       }
+
     }
 
     checkReferences() {
@@ -13441,6 +13474,7 @@
     copyRankedLocation(record,copy);
     copyRecipeLocation(record,copy);
     copyBoundaryLocation(record,copy);
+    copySelectedQuerySite(record,copy);
     return copy;
   }
 
@@ -15382,6 +15416,7 @@
         pending.push(open(part,"read" in part ? null : frames.entry(before,part.production.lhs)));
         continue;
       }
+      /** @type {Item|null} */
       const child = "read" in part ? null : Object.assign(Object.create(part.item), {observation:found.observation});
       const contribution = child ? closeChild(context,before,child) : found.observation;
       const slot = production.captureAt[index];
@@ -18570,6 +18605,23 @@
   const ENTRY_LIMIT50 = 65536;
 
   /**
+   * Follow one supplying actual. Recognition walks compatible waiting
+   * edges. Publication walks the already selected parent edges.
+   * @param {any} origin @param {any} call @param {GencmuError} error
+   * @returns {{origin:any}|{error:GencmuError}}
+   */
+  function followActual50(origin,call,error) {
+    const arg = call.args[origin.index];
+    const from = arg.markerOrigins?.[origin.member] ?? arg.from;
+    if (from) return {origin:{...origin,...from}};
+    const [line, column] = arg.markerSites?.[origin.member] ?? arg.at;
+    const where = {document:call.document,line,column};
+    return {error:origin.marker
+      ? new GencmuError("grammar", `${origin.marker}, in ${origin.invocation} called at ${call.document}:${call.at[0]}:${call.at[1]}`, where)
+      : error.withLocation(where)};
+  }
+
+  /**
    * A failed range in a shared instance can have a different argument site
    * for each caller. Keep the waiting edges together until the boundary
    * machine selects a compatible caller. A nested call can forward an
@@ -18594,17 +18646,9 @@
           pending.push({item: waiter, origin: path.origin, edges});
           continue;
         }
-        const arg = call.args[path.origin.index];
-        const from = arg.markerOrigins?.[path.origin.member] ?? arg.from;
-        if (from) pending.push({item: waiter, origin: {...path.origin,...from}, edges});
-        else {
-          const [line, column] = arg.markerSites?.[path.origin.member] ?? arg.at;
-          const where = {document: call.document, line, column};
-          const located = path.origin.marker
-            ? new GencmuError("grammar", `${path.origin.marker}, in ${path.origin.invocation} called at ${call.document}:${call.at[0]}:${call.at[1]}`, where)
-            : error.withLocation(where);
-          sites.push({error: located, edges});
-        }
+        const actual = followActual50(path.origin,call,error);
+        if ("origin" in actual) pending.push({item:waiter,origin:actual.origin,edges});
+        else sites.push({error:actual.error,edges});
       }
     }
     return sites.length ? sites : [{error}];
@@ -33231,11 +33275,21 @@
   class Forest {
     /**
      * @param {any} node the query record
-     * @param {any} scope the scope of its evaluation
+     * @param {any} scope the scope that produced the receiver and target
+     * @param {boolean} [errorFree]
      */
-    constructor(node, scope) {
+    constructor(node, scope, errorFree = false) {
       this.node = node;
       this.scope = scope;
+      this.errorFree = errorFree;
+    }
+
+    filtered() {
+      return this.errorFree ? this : new Forest(this.node,this.scope,true);
+    }
+
+    query() {
+      return this.errorFree ? {method:"error-free",receiver:this.node,args:[]} : this.node;
     }
   }
 
@@ -33499,7 +33553,7 @@
       if (Array.isArray(value)) return value.length > 0;
       if (value instanceof Bag) return value.size > 0;
       if (value instanceof Span) return value.end > value.start;
-      if (value instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", value.node, value.scope);
+      if (value instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", value.query(), {...value.scope,queryProducer:value.scope});
       if (value === undefined) return false;
       // A string, a number, a pattern and a function have no truth value
       // (docs/engine.md, "Operators and truth").
@@ -33613,7 +33667,7 @@
             : node.method === "parse" ? receiver instanceof Span || receiver instanceof Occurrence : receiver instanceof Occurrence;
           if (!fits) this.fail("a method has the wrong receiver or arguments", node, scope);
         }
-        if (node.method === "error-free") return new Forest(node,receiver.scope);
+        if (node.method === "error-free") return receiver.filtered();
         if (receiver instanceof Occurrence && !receiver.span) {
           throw lateRefusal(`.${node.method} needs an occurrence with an input span`,node.at,scope.document);
         }
@@ -33628,8 +33682,9 @@
         const receiver = this.receiverOf(node, scope);
         if (receiver instanceof Forest) {
           /** @type {any} */
-          const query = { ...node, receiver: receiver.node };
-          const bound = {...scope,querySpan:receiver.scope.querySpan};
+          const target = receiver.query();
+          const query = node.method === "any" && node.args.length === 0 ? target : {...node,receiver:target};
+          const bound = {...scope,querySpan:receiver.scope.querySpan,queryProducer:receiver.scope};
           return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)(node.method === "flags" ? "keys" : "truth",query,bound);
         }
       }
@@ -36036,6 +36091,7 @@
 
   // ---- format50/bridge.js
 
+
   // The format 50 loader recognizes a stage with the format 49 recognizer.
   // This module lowers one DOM 50 document to the records that the recognizer
   // reads. Recognition sees the visible keys of a bag as tags, the certified
@@ -37481,6 +37537,7 @@
         if (!targets.has(node)) {
           try {
             const query = this.expression({...node,receiver:{capture:""}});
+            selectedQuerySites.set(query,node);
             targets.set(node,query);
             carriers.push(query);
           } catch (error) {
@@ -39611,9 +39668,10 @@
     // A node or a span.
     /**
      * @param {any} node
+     * @param {any[]} [boundArgs] arguments already bound in the effective specialization
      * @returns {any}
      */
-    expression(node) {
+    expression(node, boundArgs) {
       this.checkTypes(node);
       if (node.capture !== undefined) {
         this.notForestRoot(node.capture);
@@ -39626,7 +39684,7 @@
         if ((node.method === "without-elision" || node.method === "without-elision-except") && this.receiverKind(node.receiver) === "compound") {
           this.fail(`restore the compound binding $${node.receiver.capture}`, node.at);
         }
-        const args = node.args.map((/** @type {any} */ arg) => {
+        const args = boundArgs ?? node.args.map((/** @type {any} */ arg) => {
           if (arg.body) return { body: this.body(arg.body, { name: null }) };
           if (arg.marker !== undefined || arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
           return this.fail(`pass this argument to .${node.method}`, node.at);
@@ -43057,6 +43115,7 @@
 
   // ---- format50/stage.js
 
+
   // One stage of a format 50 pipeline. The format 49 recognizer finds and
   // ranks the derivations. This module builds the chosen tree of
   // occurrences, gives each rule node its bag (engine §3.7) and publishes
@@ -43082,6 +43141,9 @@
 
 
   // The written form of a condition that holds nowhere, as the bridge writes it.
+  /** @type {WeakMap<object,{origin:any,proof:any,reading:any}>} */
+  const lateMarkerActuals = new WeakMap();
+
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
 
@@ -43339,6 +43401,7 @@
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
         copyBoundaryLocation(node, copy);
+        copySelectedQuerySite(node, copy);
         copies.set(node, copy);
         return copy;
       };
@@ -43901,6 +43964,8 @@
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
         }
       }
+      const marker = lateMarkerActuals.get(node);
+      if (marker) throw selectedMarkerError(marker,node.at,scope.document);
       const querySpan = scope.querySpan;
       if (querySpan?.restored || node.method === "any" || node.method === "all") data.closeContext?.();
       const occurrence = querySpan?.source;
@@ -43918,11 +43983,30 @@
           const restored = {...querySpan.restored,receiver};
           receiver = querySpan.end > occurrence.span[1] ? {method:"onward",receiver:restored,args:[]} : restored;
         }
-        return {...item,receiver};
+        const rebased = {...item,receiver};
+        if (item.method === "parse") selectedQuerySites.set(rebased,selectedQuerySites.get(item) ?? item);
+        return rebased;
       };
       const bridge = new Bridge({rules:[],directives:[],constants:[]},scope.document ?? "",new Map(),undefined,{constants:this.constants,siteOf:()=>null});
       if (data.context.lowered.failures50) bridge.failures50 = data.context.lowered.failures50;
       bridge.ownerAt = data.evaluator.ownerAt;
+      const lowerExpression = bridge.expression.bind(bridge);
+      bridge.expression = (/** @type {any} */ item) => {
+        const written = selectedQuerySites.get(item) ?? item;
+        const bindings = item.method === "parse" ? data.grammar.selectedQueries.get(written) : undefined;
+        if (!bindings?.size) return lowerExpression(item);
+        const producer = (scope.queryProducer ?? scope).node?.derivation?.production;
+        let bound = bindings.get(producer?.spliceOf ?? producer?.lhs);
+        if (!bound) {
+          // A function from a constant has no rule receiver. Its query can
+          // occur in several rules, but its operand has no template formal.
+          const alternatives = [...bindings.values()];
+          const first = alternatives[0];
+          if (alternatives.every(query => queryIdentity(query.args[0].body) === queryIdentity(first.args[0].body))) bound = first;
+        }
+        if (!bound) throw lateRefusal("the selected query has no bound target",item.at,scope.document);
+        return lowerExpression(item,bound.args);
+      };
       const holder = scope.node?.derivation ?? data.reading.root;
       const recognizerScope = /** @type {any} */ (new LateScope(holder,data.context,data.reading));
       const capture = recognizerScope.capture.bind(recognizerScope);
@@ -44311,9 +44395,10 @@
      * @param {any} production
      * @param {any} source
      * @param {any} data
+     * @param {any} derivationOfOccurrence
      * @returns {any}
      */
-    instanceOrigin(production, source, data) {
+    instanceOrigin(production, source, data, derivationOfOccurrence) {
       const grammar = data.grammar;
       const instance = grammar?.instances?.find((/** @type {any} */ item) => (item.name ?? item.canonical) === production.lhs);
       if (!instance) return undefined;
@@ -44350,11 +44435,26 @@
         if (!node || typeof node !== "object") return node;
         if (node.param !== undefined && env.has(node.param)) return env.get(node.param);
         if (node.method === "followed-by" || node.method === "preceded-by") {
-          const args = node.args.flatMap((/** @type {any} */ arg) =>
-            bodyArgs.has(arg.param) ? argumentTargets(bodyArgs.get(arg.param)) : [substitute(arg)]);
-          return { ...node, args, receiver: substitute(node.receiver) };
+          /** @type {any[]} */
+          const args = [];
+          const bound = {...node,args,receiver:substitute(node.receiver)};
+          for (const arg of node.args) {
+            const index = template.rule.params.indexOf(arg.param);
+            const targets = index >= 0 ? argumentTargets(bodyArgs.get(arg.param)) : [substitute(arg)];
+            for (const [member,target] of targets.entries()) {
+              const marker = markerTargetProblem(node.method,target);
+              if (marker && !lateMarkerActuals.has(bound)) {
+                lateMarkerActuals.set(bound,{origin:{instance:instance.canonical,index,member,marker,
+                  invocation:instance.canonical},proof:derivationOfOccurrence,reading:data.reading});
+              }
+              args.push(target);
+            }
+          }
+          return bound;
         }
-        return Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, key === "body" ? bodySubstitute(value) : substitute(value)]));
+        const copy = Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, key === "body" ? bodySubstitute(value) : substitute(value)]));
+        if (node.method === "parse") selectedQuerySites.set(copy,selectedQuerySites.get(node) ?? node);
+        return copy;
       };
       /**
        * @param {any} node
@@ -44418,7 +44518,7 @@
     ruleOccurrence(derivation, parts, made, data) {
       const production = derivation.production;
       const source = production.logicalSource ?? production.source;
-      const origin = this.writtenOrigin(production, source, data) ?? this.instanceOrigin(production, source, data);
+      const origin = this.writtenOrigin(production, source, data) ?? this.instanceOrigin(production, source, data, derivation);
       const children = parts.items.map((/** @type {any} */ item) => made.get(item));
       // A spliced call is an occurrence of its own, named by its rule.
       const occurrence = new Occurrence(production.spliceOf ? "splice" : "rule", {
@@ -45273,8 +45373,40 @@
     if (Array.isArray(node)) return node.map(item => witnessPredicate(item,name));
     if (node.item) return {capture:name};
     const copy = Object.fromEntries(Object.entries(node).map(([key,value]) => [key,witnessPredicate(value,name)]));
+    if (node.method === "parse") selectedQuerySites.set(copy,selectedQuerySites.get(node) ?? node);
     if ((copy.method || copy.property) && !copy.receiver) copy.receiver = {capture:name};
     return copy;
+  }
+
+  /**
+   * Follow the exact selected call path, including helpers and forwarding
+   * calls. A repeated specialization can have another supplying glyph.
+   * @param {{origin:any,proof:any,reading:any}} marker @param {any} at @param {any} document
+   */
+  function selectedMarkerError(marker,at,document) {
+    let {origin,proof} = marker;
+    const {reading} = marker;
+    const error = evaluationError(origin.marker,at,document);
+    if (origin.index < 0) return error;
+    if (!reading.parents) {
+      reading.parents = new WeakMap();
+      const pending = [reading.root];
+      while (pending.length) {
+        const parent = pending.pop();
+        parent.children?.forEach((/** @type {any} */ child, /** @type {number} */ index) => {
+          reading.parents.set(child,{parent,index});
+          pending.push(child);
+        });
+      }
+    }
+    for (let edge; (edge = reading.parents.get(proof)); proof = edge.parent) {
+      const call = edge.parent.production.rhs[edge.index]?.callSites50;
+      if (call?.instance !== origin.instance) continue;
+      const actual = followActual50(origin,call,error);
+      if ("error" in actual) return actual.error;
+      origin = actual.origin;
+    }
+    return error;
   }
 
   /** @param {Map<string,any>} captures @param {string} name @param {Occurrence} value */
