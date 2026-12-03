@@ -1,3 +1,4 @@
+import { Ranker } from "./rank.js";
 import { TreeIdentities } from "./tree-identities.js";
 import { BoundaryAnnotations } from "./boundary-annotations.js";
 import { PatternMachine } from "./patterns.js";
@@ -695,6 +696,11 @@ declare class EntryRun50 {
     context: ParseContext;
     inputStart: number;
     unitInterval: [number, number] | null;
+    domain: string;
+    /** @type {Chart | undefined} */
+    chart: Chart | undefined;
+    /** @type {Ranker | undefined} */
+    admissionRanker: Ranker | undefined;
     callers: (item: Item) => Item[];
     predicted: (item: Item) => Item[];
     root: (item: Item) => boolean;
@@ -727,8 +733,8 @@ declare class EntryRun50 {
         end: number;
         complete: boolean;
     }[]>;
-    /** @param {ParseContext} context @param {number} inputStart @param {[number,number] | null} unitInterval @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
-    constructor(context: ParseContext, inputStart: number, unitInterval: [number, number] | null, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
+    /** @param {ParseContext} context @param {number} inputStart @param {[number,number] | null} unitInterval @param {string} domain @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context: ParseContext, inputStart: number, unitInterval: [number, number] | null, domain: string, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
     /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} step */
     request(item: Item, error: GencmuError, step: "entry" | "advance" | "omission" | "query"): void;
     /** @param {Item} item @param {NestedDemand50} demand */
@@ -742,14 +748,26 @@ declare class EntryRun50 {
     charge(): void;
     /** @param {Item} start @returns {Set<Item>} */
     extensions(start: Item): Set<Item>;
-    /** @param {Item[]} starts @returns {Set<Item> | string} */
-    firstReads(starts: Item[]): Set<Item> | string;
+    /** @param {Item[]} starts @param {(item:Item)=>boolean} [admitted] */
+    firstReads(starts: Item[], admitted?: (item: Item) => boolean): {
+        reads: Set<Item>;
+        open: string;
+    };
+    /** @param {Item[]} starts */
+    firstOrdinaryReads(starts: Item[]): {
+        reads: Set<any>;
+        open: string;
+    };
     /** @param {Chart} chart */
     returnToReader(chart: Chart): void;
     /** @param {boolean} exhausted */
     settle(exhausted: boolean): void;
     /** @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {Generator<EntryFault50>} */
     faults(exhausted: boolean, relay?: EntryRelay50): Generator<EntryFault50>;
+    /** The operation's identity excludes its execution and caller edges.
+     * @param {Item} item @param {string} step @param {GencmuError} error
+     */
+    operation(item: Item, step: string, error: GencmuError): string;
     /** @param {Item} item @param {NestedDemand50} demand @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {Generator<EntryFault50>} */
     nestedFaults(item: Item, demand: NestedDemand50, exhausted: boolean, relay?: EntryRelay50): Generator<EntryFault50>;
     /** @param {EntryBoundary50} record @param {number} position @param {boolean} complete */
