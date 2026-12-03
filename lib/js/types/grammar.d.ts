@@ -136,6 +136,7 @@ export declare class Grammar {
         kind: number;
         check: () => void;
     }[];
+    trialInstance50: any;
     erasureChecks: any;
     templates: any;
     instances: any;
@@ -221,11 +222,15 @@ export declare class Grammar {
      * @param {import("./unicode.js").UnicodeTable} unicode
      *   the loader's table, for the tags of a range in a constant's value and
      *   the canonical value of a string constant in a test
+     * @param {{call:any,document:string}} [trial]
      */
     constructor(stageName: string, documents: {
         path: string;
         dom: GrammarDom;
-    }[], unicode: import("./unicode.js").UnicodeTable);
+    }[], unicode: import("./unicode.js").UnicodeTable, trial?: {
+        call: any;
+        document: string;
+    });
     /**
      * @param {string} path
      * @param {GrammarDom} dom

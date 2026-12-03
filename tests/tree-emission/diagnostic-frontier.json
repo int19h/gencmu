@@ -527,5 +527,94 @@
     "ok": false,
     "trials": [],
     "diagnostics": []
+  },
+  {
+    "id": "Astra 3 stage trial inherits the lexical entry",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"!\" → {($.preceded-by(lead))? K}",
+      "%rule text lead need",
+      "%rule lead \"a\"",
+      "%rule need \"x\"",
+      "%diagnose reason",
+      "%rule reason W<K>",
+      "%error \"match\""
+    ],
+    "input": "a!",
+    "ok": false,
+    "trials": [
+      "reason"
+    ],
+    "diagnostics": [
+      [
+        "reason",
+        1,
+        2
+      ]
+    ],
+    "messages": [
+      "match"
+    ]
+  },
+  {
+    "id": "Astra 9 trial instantiates a bound target",
+    "lines": [
+      "%rule text use(wrong)",
+      "%rule use(@R) \"x\"",
+      "%diagnose alarm(@R)",
+      "%rule alarm(@T) @T",
+      "%rule wrong \"!\"",
+      "%error \"reason\""
+    ],
+    "input": "!",
+    "ok": false,
+    "trials": [
+      "alarm(wrong)"
+    ],
+    "diagnostics": [
+      [
+        "wrong",
+        0,
+        1
+      ]
+    ],
+    "messages": [
+      "reason"
+    ]
+  },
+  {
+    "id": "Astra 9 unused bound target stays dormant",
+    "lines": [
+      "%rule text use(wrong)",
+      "%rule use(@R) \"x\"",
+      "%diagnose alarm(@R)",
+      "%rule alarm(@T) @T",
+      "%rule wrong \"!\"",
+      "%error \"reason\""
+    ],
+    "input": "x",
+    "ok": true,
+    "trials": [],
+    "diagnostics": []
+  },
+  {
+    "id": "Astra 9 unit tie in a trial stays ambiguous",
+    "lines": [
+      "%unit W = i",
+      "%rule i first | second",
+      "%rule first \"!\" → {K}",
+      "%rule second \"!\" → {K}",
+      "%rule text \"a\" need",
+      "%rule need \"x\"",
+      "%diagnose bad",
+      "%rule bad W<K>"
+    ],
+    "input": "a!",
+    "ok": false,
+    "errorKind": "ambiguous",
+    "trials": [
+      "bad"
+    ],
+    "diagnostics": []
   }
 ]

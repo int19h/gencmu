@@ -27,6 +27,8 @@ export type Chart = {
     frames: ReturnType<typeof rankedFrameTable> | null;
     closeRequested?: boolean;
     boundaryFailures?: any[];
+    rootRequest?: (item: Item) => boolean;
+    lexicalLeft50?: bigint;
     family?: FamilySummaries | null;
     familyTrace?: Map<Item, {
         event: CloseEvent;
@@ -59,6 +61,8 @@ export type QualifiedObservation = {
  * @property {ReturnType<typeof rankedFrameTable>|null} frames
  * @property {boolean} [closeRequested]
  * @property {any[]} [boundaryFailures]
+ * @property {(item:Item)=>boolean} [rootRequest]
+ * @property {bigint} [lexicalLeft50]
  * @property {FamilySummaries|null} [family]
  * @property {Map<Item,{event:CloseEvent,permitted:boolean}[]>|null} [familyTrace]
  */
@@ -449,9 +453,10 @@ export type Run = {
  * @param {number} start
  * @param {number} end
  * @param {boolean} [unit] collect lexical completions within the ambient interval
+ * @param {bigint} [left] lexical offers for a unit's entry
  * @returns {Chart}
  */
-export declare function recognize(context: ParseContext, rule: string, start: number, end: number, unit?: boolean): Chart;
+export declare function recognize(context: ParseContext, rule: string, start: number, end: number, unit?: boolean, left?: bigint): Chart;
 /**
  * Evaluates something outside any recognition, such as a tag term of an
  * emission (engine §11). A nested parse it needs runs first, and the

@@ -260,5 +260,51 @@
       0,
       0
     ]
+  },
+  {
+    "id": "Astra 3 private entry after the supplying caller",
+    "lines": [
+      "%unit W = unit",
+      "%rule unit \"!\" → {($.preceded-by(lead))? K}",
+      "%rule text (lead | other) slot",
+      "%rule lead \"a\"",
+      "%rule other \"c\"",
+      "%rule slot normal? need | debris",
+      "%rule need W<K>",
+      "%diagnose why(word)",
+      "%rule why(@R) @R",
+      "%rule word \"!\"",
+      "%error \"reason\"",
+      "%rule debris \"!\"",
+      "%warning \"fallback\""
+    ],
+    "arm": 0,
+    "input": "a!",
+    "trials": [],
+    "warning": "fallback"
+  },
+  {
+    "id": "Astra 3 and 9 private entry after a different caller",
+    "lines": [
+      "%unit W = unit",
+      "%rule unit \"!\" → {($.preceded-by(lead))? K}",
+      "%rule text (lead | other) slot",
+      "%rule lead \"a\"",
+      "%rule other \"c\"",
+      "%rule slot normal? need | debris",
+      "%rule need W<K>",
+      "%diagnose why(word)",
+      "%rule why(@R) @R",
+      "%rule word \"!\"",
+      "%error \"reason\"",
+      "%rule debris \"!\"",
+      "%warning \"fallback\""
+    ],
+    "arm": 0,
+    "input": "c!",
+    "trials": [
+      "why(word)"
+    ],
+    "warning": "reason"
   }
 ]

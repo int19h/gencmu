@@ -30,6 +30,8 @@ export declare function helperSlotForest(chart: import("./earley.js").Chart, nam
         frames: ReturnType<typeof import("./ranked-frame.js").rankedFrameTable> | null;
         closeRequested?: boolean;
         boundaryFailures?: any[];
+        rootRequest?: (item: import("./earley.js").Item) => boolean;
+        lexicalLeft50?: bigint;
         family?: import("./family-summaries.js").FamilySummaries | null;
         familyTrace?: Map<import("./earley.js").Item, {
             event: import("./close-observations.js").CloseEvent;
