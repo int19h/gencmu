@@ -166,6 +166,8 @@ export declare class ParseContext {
     inputStart: number;
     /** Where it ends. */
     inputEnd: number;
+    /** @type {[number,number] | undefined} the bounds in original token coordinates */
+    ambient: [number, number] | undefined;
     /**
      * When set, the recognizer records what happens at one position of the
      * top-level parse, for diagnostics (see diagnostics.js, trace).
@@ -345,6 +347,8 @@ declare class Pending {
     at: [number, number] | null;
     key: string;
     unseen: boolean;
+    /** @type {[number,number] | undefined} */ ambient: [number, number] | undefined;
+    receiverEnd: number;
     errorFree: boolean;
     /** @type {((error: GencmuError) => void) | null} */
     failedRequest: ((error: GencmuError) => void) | null;
@@ -396,6 +400,7 @@ export type Run = {
      * the run, which it restores when it ends
      */
     outerStart: number;
+    outerAmbient: [number, number] | undefined;
     outerEnd: number;
     /**
      * the supports of entry faults
@@ -414,6 +419,7 @@ export type Run = {
  * @property {Pending | null} query
  * @property {number} outerStart the bounds of the context's input before
  *   the run, which it restores when it ends
+ * @property {[number,number] | undefined} outerAmbient
  * @property {number} outerEnd
  * @property {EntryRun50 | null} [entries50] the supports of entry faults
  *   that the run reached

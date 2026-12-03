@@ -1,3 +1,12 @@
+/**
+ * A choice with a marker or an explicit empty alternative cannot copy a
+ * sole symbol. Grouping and a label around the choice leave its routes.
+ * @param {{expr:any}[]} alternatives
+ * @param {Map<string,any>} [actuals] template actuals before substitution
+ */
+export declare function hasEmptyAlternative50(alternatives: {
+    expr: any;
+}[], actuals?: Map<string, any>): boolean;
 export declare const SPAN_METHODS: Set<string>;
 export declare const QUERY_METHODS: Set<string>;
 export declare const INPUT_STRINGS: Set<string>;
@@ -61,9 +70,10 @@ export declare const METHODS: Set<string>;
  * @param {any} receiver
  * @param {any} args
  * @param {boolean} [recipe]
+ * @param {boolean} [format50]
  * @returns {string | null}
  */
-export declare function methodShapeProblem(name: unknown, receiver: any, args: any, recipe?: boolean): string | null;
+export declare function methodShapeProblem(name: unknown, receiver: any, args: any, recipe?: boolean, format50?: boolean): string | null;
 /**
  * @param {string} name
  * @param {any} receiver
@@ -71,8 +81,9 @@ export declare function methodShapeProblem(name: unknown, receiver: any, args: a
  * @param {string} type
  * @param {string[]} argumentTypes
  * @param {boolean} [recipe]
+ * @param {boolean} [format50]
  * @returns {string | null}
  */
-export declare function methodProblem(name: string, receiver: any, args: any[], type: string, argumentTypes: string[], recipe?: boolean): string | null;
+export declare function methodProblem(name: string, receiver: any, args: any[], type: string, argumentTypes: string[], recipe?: boolean, format50?: boolean): string | null;
 /** @param {string} name @returns {string} */
 export declare function methodType(name: string): string;

@@ -417,7 +417,12 @@
     if (most !== undefined && counted > most) throw new WorkBudget(`${counted} ${kind}, past the budget of ${most}`);
   }
 
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
+  /**
+   * @typedef {{site: { document?: string, at: [number, number] } | undefined,
+   *   rule: string, kind: string, ambient: [number, number],
+   *   coverage: [number, number], priorityEnd: number, restored: boolean}} QueryWindow50
+   */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, queryContext50: ((window: QueryWindow50) => [number, number] | undefined) | null, queryAnswer50: ((window: QueryWindow50, result: boolean | import("./types.js").TagSet) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -430,6 +435,9 @@
     // A function that takes the check of each chosen tree of a format 50
     // stage, from format50/oracle.js, or null.
     oracle50: null,
+    // The comparison can replace the ambient interval of a nominated query.
+    // Its coverage, written priority and close constraints stay as before.
+    queryContext50: null, queryAnswer50: null,
     // A function that takes each phase that the format 50 engine enters and
     // leaves (inPhase), or null.
     phase50: null };
@@ -757,7 +765,27 @@
 
   const METHOD_SIGNATURE_PROBLEM = "a method has the wrong receiver or arguments";
 
-  const SPAN_METHODS = new Set(["first-token", "tokens-after-first", "last-token", "onward", "following-tokens", "preceding-tokens", "without-elision", "without-elision-except"]);
+  /**
+   * A choice with a marker or an explicit empty alternative cannot copy a
+   * sole symbol. Grouping and a label around the choice leave its routes.
+   * @param {{expr:any}[]} alternatives
+   * @param {Map<string,any>} [actuals] template actuals before substitution
+   */
+  function hasEmptyAlternative50(alternatives, actuals) {
+    /** @param {any} body @returns {boolean} */
+    const empty = body => {
+      const actual = body?.param && actuals?.get(body.param);
+      return !!(body?.marker || body?.empty || actual?.marker || actual?.body && empty(actual.body) || actual?.targets?.some(empty) ||
+        body?.choice?.some(empty) || body?.capture !== undefined && empty(body.expr) ||
+        body?.compound50 && empty(body.seq[0]));
+    };
+    return alternatives.some(alternative => empty(alternative.expr));
+  }
+
+  /** @internal The isolated span of format 50. */
+  const NATIVE_ISOLATED = "native50:isolated";
+
+  const SPAN_METHODS = new Set([NATIVE_ISOLATED, "first-token", "tokens-after-first", "last-token", "onward", "following-tokens", "preceding-tokens", "without-elision", "without-elision-except"]);
   const QUERY_METHODS = new Set(["starts-input", "ends-input", "parse", "error-free", "followed-by", "preceded-by"]);
   const INPUT_STRINGS = new Set(["value", "image", "source-text", "decomposed-source-text"]);
   const TARGET_METHODS = new Set(["followed-by", "preceded-by"]);
@@ -1008,7 +1036,7 @@
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>, guardFault?: any, soleCopy?: {capture: string, wrapped: boolean, fallback: any}}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -1072,7 +1100,7 @@
   }
 
   /** The bridge's natives that the record check admits only in its documents. */
-  const BRIDGE_NATIVES = new Set([NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
+  const BRIDGE_NATIVES = new Set([NATIVE_ISOLATED, NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
 
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
@@ -1082,9 +1110,10 @@
    * @param {any} receiver
    * @param {any} args
    * @param {boolean} [recipe]
+   * @param {boolean} [format50]
    * @returns {string | null}
    */
-  function methodShapeProblem(name, receiver, args, recipe = false) {
+  function methodShapeProblem(name, receiver, args, recipe = false, format50 = false) {
     if (typeof name !== "string") return "unknown method name";
     const object = (/** @type {any} */ value) => value !== null && typeof value === "object" && !Array.isArray(value);
     if (name === NATIVE_PAYLOAD) {
@@ -1132,14 +1161,14 @@
     let valid;
     if (name === "parse") {
       if (args.length !== 1 || !object(args[0]) || Object.keys(args[0]).length !== 1 || !object(args[0].body)) return METHOD_SIGNATURE_PROBLEM;
-      if (restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
+      if (!format50 && restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
       valid = span;
     } else if (name === "error-free") valid = ["parse","error-free"].includes(receiver.method) && args.length === 0;
     else if (name === "ngrams") valid = args.length === 1 && named(args[0], "integer") && /^[1-9][0-9]*$/.test(args[0].integer);
     else if (name === "split") valid = args.length === 1 && term(args[0]) && !(hasUnresolved([receiver,args]) && args[0].string === "");
     else if (name === "classify") valid = args.length === 1 && named(args[0], "classifier");
     else if (name === "tags") valid = (span || ["parse","error-free"].includes(receiver.method)) && args.length === 0;
-    else if (name === "followed-by" || name === "preceded-by") valid = bare && args.length > 0 && args.every(arg => rule(arg) || named(arg, "terminal"));
+    else if (name === "followed-by" || name === "preceded-by") valid = bare && args.length > 0 && args.every(arg => rule(arg) || named(arg, "terminal") || arg?.marker === (name === "followed-by" ? "⊣" : "⊢"));
     else if (name === "without-elision-except") valid = bare && args.length === 1 && rule(args[0]);
     else if (name === "without-elision") valid = bare && args.length === 0;
     else if (name === "verbatim-text") valid = recipe && bare && args.length === 0;
@@ -1155,9 +1184,10 @@
    * @param {string} type
    * @param {string[]} argumentTypes
    * @param {boolean} [recipe]
+   * @param {boolean} [format50]
    * @returns {string | null}
    */
-  function methodProblem(name, receiver, args, type, argumentTypes, recipe = false) {
+  function methodProblem(name, receiver, args, type, argumentTypes, recipe = false, format50 = false) {
     // The receiver of the bridge's value tag is a string, and the receiver of
     // its visible keys is a tag set.
     if (name === NATIVE_PAYLOAD) return type === "string" || type === "any" ? null : METHOD_SIGNATURE_PROBLEM;
@@ -1169,7 +1199,7 @@
     const rule = (/** @type {number} */ index) => args[index] && typeof args[index].rule === "string";
     if (name === "parse") {
       if (!span || args.length !== 1 || !args[0]?.body) return METHOD_SIGNATURE_PROBLEM;
-      if (restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
+      if (!format50 && restored(receiver) && ["suffix","part"].includes(queryBody(args[0].body).mode)) return "suffix parse requires an ordinary span, not a restored span";
     } else if (name === "error-free") {
       if (type !== "forest" || args.length) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "without-elision") {
@@ -1185,7 +1215,7 @@
       if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "followed-by" || name === "preceded-by") {
       if (typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) return `${name} requires a bare capture`;
-      if (!args.length || args.some(arg => !(typeof arg.rule === "string" || typeof arg.terminal === "string" && /^[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)))) return METHOD_SIGNATURE_PROBLEM;
+      if (!args.length || args.some(arg => !(typeof arg.rule === "string" || typeof arg.terminal === "string" && /^[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal) || arg.marker === (name === "followed-by" ? "⊣" : "⊢")))) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "starts-input" || name === "ends-input") {
       if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "tags") {
@@ -1532,14 +1562,14 @@
     }
     /** @param {any} atom */
     demand(atom) {
-      const mask = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => bits | this.name(arg.rule ?? arg.terminal),0n);
+      const mask = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => arg.marker ? bits : bits | this.name(arg.rule ?? arg.terminal),0n);
       if (atom.method === "followed-by") this.forward |= mask;
       else this.backward |= mask;
     }
     /** @param {any} atom @param {boolean} positive */
     literal(atom,positive) {
       const direction = atom.method === "followed-by" ? "f" : "p";
-      const target = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => bits | this.name(arg.rule ?? arg.terminal),0n);
+      const target = atom.args.reduce((/** @type {bigint} */ bits,/** @type {any} */ arg) => arg.marker ? bits : bits | this.name(arg.rule ?? arg.terminal),0n);
       const key = `${direction}/${target}/${positive}`;
       let literal = this.literalKeys.get(key);
       if (!literal) {
@@ -6825,7 +6855,7 @@
     if ("splice" in expr) return consuming(expr.splice,rules);
     if ("literal" in expr || "range" in expr || "wildcard" in expr) return true;
     if ("ref" in expr) return /^[A-Z_]/.test(expr.ref) || rules.has(expr.ref);
-    if ("empty" in expr) return false;
+    if ("empty" in expr || "marker" in expr) return false;
     if ("test" in expr || "capture" in expr) return consuming(expr.expr,rules);
     if ("optional" in expr) return consuming(expr.optional,rules);
     if ("repeat" in expr) return consuming(expr.repeat,rules) || expr.separator !== undefined && consuming(expr.separator,rules);
@@ -7219,6 +7249,10 @@
         for (const arg of value.args) child("arg",arg);
         continue;
       }
+      if (nativeDepth && "marker" in value && ["expr","arg","target"].includes(kind)) {
+        if (!exact(value,["marker","at"]) || !["⊢","⊣"].includes(value.marker) || !position(value.at)) return "a malformed position marker";
+        continue;
+      }
       if (kind === "arg") {
         if (argumentReadsCapture(value)) return "an argument cannot read or declare captures";
         if ("capture" in value || "classifier" in value || "integer" in value) return "an argument cannot read or declare captures";
@@ -7245,7 +7279,7 @@
         continue;
       }
       if (kind === "method-shape") {
-        const problem = methodShapeProblem(value.method, value.receiver, value.args, task.recipe);
+        const problem = methodShapeProblem(value.method, value.receiver, value.args, task.recipe, nativeDepth > 0);
         if (problem) return problem;
       } else if (kind === "expr") {
         if ("splice" in value) {
@@ -7374,6 +7408,7 @@
               push("expr",parsed.body,depth + (Array.isArray(arg.body.seq) && !Array.isArray(parsed.body.seq) ? 2 : 1),{params:task.params});
             } else if (object(arg) && typeof arg.rule === "string") { if (Object.keys(arg).length !== 1 || !["without-elision-except", "followed-by", "preceded-by"].includes(value.method) || !ruleName(arg.rule)) return "a malformed rule argument"; }
             else if (object(arg) && typeof arg.terminal === "string") { if (Object.keys(arg).length !== 1 || !TARGET_METHODS.has(value.method) || !/^(?!.*--)[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)) return "a malformed boundary target"; }
+            else if (object(arg) && "marker" in arg && nativeDepth && TARGET_METHODS.has(value.method)) child("target", arg);
             else if (object(arg) && "integer" in arg) { if (Object.keys(arg).length !== 1 || value.method !== "ngrams" || typeof arg.integer !== "string" || !/^[1-9][0-9]*$/.test(arg.integer)) return "a malformed integer argument"; }
             else if (object(arg) && typeof arg.classifier === "string") { if (Object.keys(arg).length !== 1 || value.method !== "classify" || !CLASSIFIER_NAME.test(arg.classifier)) return "a malformed classifier argument"; }
             else child("term", arg);
@@ -9403,7 +9438,7 @@
       const args = nominal ? term.args.map((/** @type {any} */ arg) => arg.param || arg.call ? {rule:"unresolved"} : arg) : term.args;
       const receiverType = receiver.type === "any" && hasUnresolved(term.receiver) ? "span" : receiver.type;
       const receiverNode = term.receiver.param || term.receiver.call ? {capture:""} : term.receiver;
-      const problem = methodProblem(term.method, receiverNode, args, receiverType, types, true);
+      const problem = methodProblem(term.method, receiverNode, args, receiverType, types, true, bridgeBuild());
       return problem ? { problem, node: term } : { type: /** @type {TermType} */ (methodType(term.method)) };
     }
     if (typeof term.tag === "string") return { type: "tags" };
@@ -10854,6 +10889,10 @@
     const convert=(arg,position,event,use)=>{
       arg=normalize(arg);
       if(position==='arg') return arg;
+      if(arg.marker) {
+        if(position==='expr' || position==='target') return arg;
+        fail(event,arg,`a marker cannot supply @${use.param} in ${position} position`);
+      }
       if(position==='expr') {
         if(arg.body) return arg.body;
         if(arg.targets) return {choice:arg.targets.map((/** @type {any} */ x)=>convert(x,'expr',event,use))};
@@ -10873,6 +10912,27 @@
         if(arg.rule || arg.terminal || arg.call) return arg;
       } else if(position==='term' && !arg.body && !arg.targets && !arg.requirements && !arg.rule && !arg.call && !arg.splice && !arg.test && !arg.range && !arg.wildcard) return arg;
       fail(event,use,`argument ${canonicalArgument(arg,unicode)} is invalid at @${use.param} in ${position} position`);
+    };
+    // A parameter can add an empty alternative to a choice. Remove the
+    // copy prepared for a plain symbol before binding that parameter.
+    /** @param {any} alternative @returns {any} */
+    const omitSoleCopy = alternative => {
+      const written = alternative.expr;
+      const inner = written.expr;
+      const marks = BODY_MARKS50.get(written)?.soleCopy;
+      const wrapped = inner && BODY_MARKS50.get(inner)?.soleCopy;
+      const copy = marks ?? (wrapped?.wrapped && wrapped.capture === written.capture ? wrapped : null);
+      if (!copy) return alternative;
+      /** @param {any} term @returns {any} */
+      const withoutCopy = term => {
+        if (!term) return term;
+        if (term.union) return { ...term, union:term.union.map(withoutCopy) };
+        if (term.method === "tags" && term.receiver.capture === copy.capture) return {emptySet:true};
+        if (term.method === NATIVE_VALUE_STATUS && term.args[0].string === "inherit" && term.args[1].capture === copy.capture) return copy.fallback;
+        return term;
+      };
+      return { ...alternative, expr:marks ? written : inner,
+        ...(alternative.tags && {tags:withoutCopy(alternative.tags)}) };
     };
     /** @type {(root:any,env:Map<string,any>,event:any,position?:string)=>any} */
     const substitute=(root,env,event,position='term')=>{
@@ -10898,6 +10958,10 @@
       for(const key of sourceKeys(root)) {
         const value=root[key];
         if(key==='at') {result.at=value;continue;}
+        if (key === "alternatives" && demand50 && hasEmptyAlternative50(value,env)) {
+          result.alternatives = value.map((/** @type {any} */ alternative) => substitute(omitSoleCopy(alternative),env,event,"term"));
+          continue;
+        }
         if(key==='args' && root.call) {
           result.args=value.map((/** @type {any} */ x)=>{
             const arg=substitute(x,env,event,'arg');
@@ -10920,6 +10984,9 @@
             else if(root.method==='parse') result.args.push({body:substitute(arg.body,env,event,'expr')});
             else result.args.push(substitute(arg,env,event,target?'target':'term'));
           }
+          const wrong = result.args.find((/** @type {any} */ operand) => operand.marker &&
+            (root.method === "followed-by" ? operand.marker !== "⊣" : root.method !== "preceded-by" || operand.marker !== "⊢"));
+          if (wrong) fail(event,wrong,`${wrong.marker} cannot be a target of .${root.method}`);
           continue;
         }
         if(key==='requirements') {
@@ -10948,6 +11015,9 @@
         if(key==='pattern' || key==='child') next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
         result[key]=substitute(value,env,event,next);
+        if (result.expr?.marker && (root.capture !== undefined || root.test)) {
+          fail(event,result.expr,"a marker cannot take a capture or a symbol test");
+        }
         if (demand50 && key === "range") {
           for (const [index, endpoint] of value.entries()) {
             if (!endpoint.param) continue;
@@ -11743,6 +11813,7 @@
    * @property {Emission | undefined} emit
    * @property {Condition[]} conditions
    * @property {boolean} erased
+   * @property {boolean} [noSoleCopy50]
    * @property {import("./types.js").Recipe | undefined} value
    * @property {import("./types.js").Recipe | undefined} image
    * @property {import("./types.js").Recipe | undefined} error
@@ -12070,6 +12141,9 @@
           if (deferredEmissionProblem(rule) || deferredRecipeProblem(rule)) this.emissionUsers.push({path, rule, run:inspectionRun});
           const at = { document: path, line: rule.at[0], column: rule.at[1] };
           const clauses = { tags: rule.tags, emit: rule.emit, conditions: rule.conditions || [], erased: rule.erased === true, value:rule.value, image:rule.image, error:rule.error, warning:rule.warning, suppressWarnings:rule.suppressWarnings };
+          if (this.format50 && hasEmptyAlternative50(rule.alternatives)) {
+            /** @type {RuleClauses} */ (clauses).noSoleCopy50 = true;
+          }
           const alternatives = rule.alternatives.map((alternative) => ({ ...alternative, clauses, document: path, at, order:this.alternativeOrder++ }));
           const previous = this.rules.get(rule.name);
           if (rule.op === "define") {
@@ -13329,6 +13403,8 @@
       /** @type {Map<string, Production[]>} */
       this.byLhs = new Map();
       this.helperCount = 0;
+      /** @type {Map<string,import("./types.js").PositionMarker50["marker"]>} */
+      this.positionMarkers = new Map();
       /** @type {Set<string>} the item captures of the alternative being lowered (engine §3.5) */
       this.itemNames = new Set();
       /** @type {Map<string, GencmuError>} the failures of neighbour guards of format 50, by name (guardFailure50), and those of the build (Grammar.failingTerm50) */
@@ -13457,6 +13533,7 @@
       }
       return {
         productions: this.productions,
+        format50: this.grammar.format50,
         contextual: this.contextual || this.grammar.ranked.groups.length > 0,
         treeComparisons: !!this.grammar.treeComparisons,
         byLhs: this.byLhs,
@@ -13480,6 +13557,8 @@
      * @returns {Production}
      */
     addProduction(fields) {
+      const marker = this.positionMarkers.get(fields.lhs);
+      if (marker) fields.positionMarker = marker;
       if (fields.helper && this.source) this.structural.push({ lhs: fields.lhs, rhs: fields.rhs, erased:fields.erased });
       // Each position, capture and condition counts before it is indexed, so
       // that an index built by a scan of the list for each position fails
@@ -13787,7 +13866,7 @@
       let tags = written.length === 0 ? null : written.length === 1 ? written[0] : { union: written };
       const logical = logicalOf(sequence);
       const inherited = inheritedIndex(logical);
-      if (!tags && inherited !== null) {
+      if (!tags && inherited !== null && !clauses.noSoleCopy50) {
         // A production with one symbol has that symbol's tags (engine §3.7),
         // whether or not the author captured it.
         let child = captures.find(capture => capture.index === inherited);
@@ -14087,6 +14166,11 @@
      * @returns {SequenceItem[][]}
      */
     expand(expr, where) {
+      if ("marker" in expr) {
+        const name = this.helper(where, () => [[]], null);
+        this.positionMarkers.set(name,expr.marker);
+        return [[{symbol:{name,terminal:false}}]];
+      }
       if ("seq" in expr) {
         // The internal form of a compound capture of format 50 (engine §3.5):
         // its operand and a capture of the empty expression, which binds the
@@ -14702,6 +14786,7 @@
 
 
 
+
   /**
    * @import { Argument, CharacterClass, Condition, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
@@ -15216,6 +15301,8 @@
       this.inputStart = 0;
       /** Where it ends. */
       this.inputEnd = tokens.length;
+      /** @type {[number,number] | undefined} the bounds in original token coordinates */
+      this.ambient = lowered.format50 ? [0,tokens.length] : undefined;
       /**
        * When set, the recognizer records what happens at one position of the
        * top-level parse, for diagnostics (see diagnostics.js, trace).
@@ -15422,6 +15509,8 @@
       this.at = at;
       this.key = key;
       this.unseen = unseen;
+      /** @type {[number,number] | undefined} */ this.ambient = undefined;
+      this.receiverEnd = end;
       this.errorFree = false;
       /** @type {((error: GencmuError) => void) | null} */
       this.failedRequest = null;
@@ -15578,6 +15667,7 @@
    * @property {Pending | null} query
    * @property {number} outerStart the bounds of the context's input before
    *   the run, which it restores when it ends
+   * @property {[number,number] | undefined} outerAmbient
    * @property {number} outerEnd
    * @property {EntryRun50 | null} [entries50] the supports of entry faults
    *   that the run reached
@@ -15710,7 +15800,7 @@
     // The recursion that fault F25 lets through ends at a bound, not in
     // running out of memory.
     if (unseen && unseenDepth >= UNSEEN_DEPTH) throw new Error("F25: the queries of the check recurse without end");
-    const circular = requireInactive(context,rule,start,end);
+    const circular = requireInactive(context,rule,start,query.receiverEnd);
     if (!unseen) context.inProgress.add(circular);
     else unseenDepth++;
     if (query.aligned) sharingOf(context).alignedActive++;
@@ -15723,6 +15813,8 @@
         const run = suffix.run;
         run.outerStart = context.inputStart;
         run.outerEnd = context.inputEnd;
+        run.outerAmbient = context.ambient;
+        context.ambient = query.ambient ?? context.ambient;
         run.query = query;
         context.inputStart = start;
         context.inputEnd = end;
@@ -15756,12 +15848,13 @@
     const { context, query } = run;
     context.inputStart = run.outerStart;
     context.inputEnd = run.outerEnd;
+    context.ambient = run.outerAmbient;
     if (query === null) return;
     const suffix = isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     if (suffix) {
       sharingOf(context).suffixActive--;
     }
-    if (!query.unseen) context.inProgress.delete("parse\u0001" + query.rule + "\u0001" + query.start + "\u0001" + query.end);
+    if (!query.unseen) context.inProgress.delete("parse\u0001" + query.rule + "\u0001" + query.start + "\u0001" + query.receiverEnd);
     else unseenDepth--;
     if (query.aligned) sharingOf(context).alignedActive--;
     if (query.aligned && hooks.alignedQuery) hooks.alignedQuery(-1);
@@ -15916,10 +16009,13 @@
     const contains = /** @type {string | undefined} */ (query?.kind) === "part" || /** @type {string | undefined} */ (query?.kind) === "part-tags";
     const scanning = suffix || contains;
     const prefixQuery = contains || query?.kind === "prefix" || /** @type {string|undefined} */ (query?.kind) === "prefix-tags";
+    const matchEnd = query?.ambient && query.aligned ? query.aligned.matchEnd : end;
     /** @param {number} at @param {boolean} complete */
-    const closedRoot = (at, complete) => at === end || complete && prefixQuery;
+    const closedRoot = (at, complete) => at === matchEnd || complete && prefixQuery && at <= matchEnd;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
+    const outerAmbient = context.ambient;
+    context.ambient = query?.ambient ?? outerAmbient;
     context.inputStart = continuation ? outerStart : start;
     context.inputEnd = end;
     const { lowered, tokens } = context;
@@ -16322,6 +16418,7 @@
       const next = set.position < end ? tokens[set.position] : null;
       for (; predictIndex < productions.length; predictIndex++) {
         const base = productions[predictIndex];
+        if (base.positionMarker && !atPositionMarker(context,base.positionMarker,set.position)) continue;
         if (continuation) {
           continuation();
           if (predictFrame || lexical?.contextual.has(base.lhs)) throw ENTRY_UNSUPPORTED50;
@@ -16589,6 +16686,7 @@
       query,
       outerStart,
       outerEnd,
+      outerAmbient,
       entries50: null,
       resume(answer) {
         let kind = step;
@@ -17575,6 +17673,12 @@
   function spanOf(context, span, scope) {
     if (hooks.work) countWork(hooks.work, "visits");
     if ("capture" in span) return scope.capture(span.capture);
+    if ("method" in span && span.method === NATIVE_ISOLATED) {
+      const argument = spanOf(context,span.receiver,scope);
+      const projected = projectedArgument(argument,scope,span.method);
+      return { ...projected, ambient:[projected.start,projected.end],
+        ...(argument.aligned && {aligned:{...argument.aligned,contextEnd:projected.end}}) };
+    }
     if ("method" in span && (span.method === "without-elision" || span.method === "without-elision-except")) {
       const captured = scope.capture(/** @type {{capture:string}} */ (span.receiver).capture);
       const inner = projectedArgument(captured,scope,span.method);
@@ -17586,8 +17690,9 @@
         throw INVALID_RESTORATION;
       }
       const r = reconstructionOf(scope);
-      const contextEnd = r ? originalPosition(r,r.inputEnd) : context.inputEnd;
-      return { start: inner.start, end: inner.end,
+      const ambient = captured.ambient ?? r?.ambient ?? context.ambient;
+      const contextEnd = ambient?.[1] ?? (r ? originalPosition(r,r.inputEnd) : context.inputEnd);
+      return { start: inner.start, end: inner.end, ambient,
         aligned: alignedSpan(observation, inner.end, contextEnd, inner.end,
           span.method === "without-elision-except" ? /** @type {{rule:string}} */ (span.args[0]).rule : null) };
     }
@@ -17606,31 +17711,34 @@
       else result = { start: Math.max(end - 1, start), end, space };
       if (inner.reconstructed) result.reconstructed = reconstructedPart(scope, inner.reconstructed, span.method);
       if (inner.exact) result.exact = exactPart(scope, inner.exact, span.method);
+      result.ambient = inner.ambient;
       return result;
     }
     if ("method" in span && span.method === "preceding-tokens") {
       const argument = spanOf(context, span.receiver, scope);
       const inner = projectedArgument(argument, scope, span.method);
       const r = reconstructionOf(scope);
-      const start = inner.space === "raw" ? /** @type {ParseContext} */ (r).inputStart : context.inputStart;
-      return { start, end: inner.start, space: inner.space };
+      const ambient = inner.ambient ?? r?.ambient ?? context.ambient;
+      const start = ambient?.[0] ?? (inner.space === "raw" ? /** @type {ParseContext} */ (r).inputStart : context.inputStart);
+      return { start, end: inner.start, space: inner.space, ambient };
     }
     if ("method" in span && (span.method === "onward" || span.method === "following-tokens")) {
       const argument = spanOf(context, span.receiver, scope);
       if (argument.aligned) {
         const aligned = argument.aligned;
         return span.method === "onward"
-          ? { start: argument.start, end: aligned.contextEnd,
+          ? { start: argument.start, end: aligned.contextEnd, ambient:argument.ambient,
             aligned: alignedSpan(aligned.observation, aligned.candidateEnd, aligned.contextEnd, aligned.contextEnd, aligned.family) }
-          : {start:argument.end,end:aligned.contextEnd};
+          : {start:argument.end,end:aligned.contextEnd,ambient:argument.ambient};
       }
       const first = functionFirst(argument, scope, span.method);
       if (first) return first;
       const inner = projectedArgument(argument, scope, span.method);
       const r = reconstructionOf(scope);
-      const end = inner.space === "raw" ? /** @type {ParseContext} */ (r).inputEnd : context.inputEnd;
+      const ambient = inner.ambient ?? r?.ambient ?? context.ambient;
+      const end = ambient?.[1] ?? (inner.space === "raw" ? /** @type {ParseContext} */ (r).inputEnd : context.inputEnd);
       /** @type {SpanValue} */
-      const result = { start: span.method === "onward" ? inner.start : inner.end, end, space: inner.space };
+      const result = { start: span.method === "onward" ? inner.start : inner.end, end, space: inner.space, ambient };
       if (inner.reconstructed) {
         const [a, b] = inner.reconstructed;
         result.reconstructed = [span.method === "onward" ? a : b, /** @type {ParseContext} */ (r).inputEnd];
@@ -17667,7 +17775,7 @@
     if (fault("F1pos:" + observer, "observe")) return { start: span.start, end: span.end, space: "raw" };
     if (span.space !== "R") return span;
     const project = /** @type {Reconstruction} */ (r.recon).project;
-    return { start: project[span.start], end: project[span.end], reconstructed: [span.start, span.end], exact: [span.start, span.end] };
+    return { start: project[span.start], end: project[span.end], ambient:span.ambient, reconstructed: [span.start, span.end], exact: [span.start, span.end] };
   }
 
   /**
@@ -17811,6 +17919,51 @@
     return tagUnion(tags, syntheticTags(r, where.exact[0], where.exact[1]));
   }
 
+  /** @param {SpanValue} span @param {any} query */
+  function checkQueryMode(span,query) {
+    if (!span.aligned || !["suffix","part"].includes(queryBody(query.args[0].body).mode)) return;
+    const site = boundaryLocations.get(query);
+    throw new GencmuError("grammar","suffix parse requires an ordinary span, not a restored span",
+      {document:site?.document,line:site?.at[0],column:site?.at[1]});
+  }
+
+  /**
+   * Run a reached query with the coverage of its receiver.
+   * @param {ParseContext} context
+   * @param {any} query
+   * @param {Scope} scope
+   * @param {boolean} errorFree
+   * @param {boolean} tags
+   * @returns {boolean | TagSet | Halt}
+   */
+  function readQuery(context,query,scope,errorFree,tags) {
+    const span = spanOf(context,query.receiver,scope);
+    checkQueryMode(span,query);
+    const target = queryTarget(context,span,scope);
+    const body = query.args[0].body;
+    const mode = queryBody(body).mode;
+    const kind = tags ? mode === "whole" ? "tags" : mode + "-tags" : mode;
+    const rule = bodyTarget(target.context.lowered,body);
+    const call = { ...target, errorFree };
+    /** @type {import("./testing.js").QueryWindow50 | undefined} */
+    let window;
+    if (target.ambient && (hooks.queryContext50 || hooks.queryAnswer50)) {
+      window = { site:boundaryLocations.get(query), rule, kind, ambient:target.ambient,
+        coverage:[target.start,target.aligned?.matchEnd ?? target.end], priorityEnd:target.end,
+        restored:!!target.aligned };
+      const replacement = hooks.queryContext50?.(window);
+      if (replacement) window.ambient = call.ambient = replacement;
+    }
+    const answer = nested(target.context,/** @type {any} */ (kind),rule,target.start,target.end,call);
+    if (!window || !hooks.queryAnswer50) return answer;
+    const observation = window;
+    const record = (/** @type {boolean | TagSet} */ value) => {
+      hooks.queryAnswer50?.(observation,value);
+      return value;
+    };
+    return answer === HALT ? pause(record) : record(answer);
+  }
+
   /**
    * Where a query that a condition starts runs (engine §7.6): in the check,
    * over the projected span, with the main grammar in its ordinary mode and
@@ -17818,12 +17971,13 @@
    * @param {ParseContext} context
    * @param {SpanValue} span
    * @param {Scope} scope
-   * @returns {{context: ParseContext, start: number, end: number, key: [number, number] | null, aligned?: import("./types.js").AlignedSpan}}
+   * @returns {{context: ParseContext, start: number, end: number, key: [number, number] | null, aligned?: import("./types.js").AlignedSpan, ambient?: [number,number]}}
    */
   function queryTarget(context, span, scope) {
-    if (span.aligned) return {context,start:span.start,end:span.aligned.contextEnd,key:null,aligned:span.aligned};
     const r = reconstructionOf(scope);
-    if (r === null) return { context, start: span.start, end: span.end, key: null };
+    const ambient = span.ambient ?? r?.ambient ?? context.ambient;
+    if (span.aligned) return {context,start:span.start,end:span.aligned.contextEnd,key:null,aligned:span.aligned,ambient};
+    if (r === null) return { context, start: span.start, end: span.end, key: null, ambient };
     const recon = /** @type {Reconstruction} */ (r.recon);
     if (span.space === "raw") return { context: faultyContext(r, recon.raw ? "F13" : "F3"), start: span.start, end: span.end, key: null };
     // The span in R and its projection.
@@ -17837,7 +17991,7 @@
       const length = context.tokens.length;
       return { context, start: Math.min(rspan[0], length), end: Math.min(rspan[1], length), key: null };
     }
-    return { context, start, end, key: fault("F21") ? [rspan[0], rspan[1]] : null };
+    return { context, start, end, key: fault("F21") ? [rspan[0], rspan[1]] : null, ambient };
   }
 
   /**
@@ -18650,7 +18804,7 @@
   function entryCandidates50(run, symbol, position, end) {
     const { context } = run;
     if (symbol.scanFailure50) return null;
-    const key = JSON.stringify([context.inputStart, context.mode, symbol.terminal, symbol.name, position, end]);
+    const key = JSON.stringify([context.inputStart, context.ambient, context.mode, symbol.terminal, symbol.name, position, end]);
     const known = run.memo.get(key);
     if (known !== undefined) {
       if (hooks.work) countWork(hooks.work, "entryMemoHits");
@@ -19167,10 +19321,7 @@
       if (condition.method === "parse" || condition.method === "error-free") {
         let query = /** @type {any} */ (condition), errorFree = false;
         while (query.method === "error-free") { errorFree = true; query = query.receiver; }
-        const span = spanOf(context,query.receiver,scope), target = queryTarget(context,span,scope);
-        const kind = /** @type {"whole"|"prefix"|"suffix"} */ (queryBody(query.args[0].body).mode);
-        return /** @type {boolean|Halt} */ (nested(target.context,kind,bodyTarget(target.context.lowered,query.args[0].body),
-          target.start,target.end,{...target,errorFree}));
+        return /** @type {boolean|Halt} */ (readQuery(context,query,scope,errorFree,false));
       }
       if (["tags","classes","split","ngrams","classify"].includes(condition.method)) {
         const value = evaluate(context, /** @type {any} */ (condition), scope);
@@ -19178,6 +19329,8 @@
       }
       const span = spanOf(context, condition.receiver, scope);
       if (BOUNDARY_METHODS.has(condition.method)) {
+        const positioned = positionedBoundary(context,condition,scope,span);
+        if (positioned !== undefined) return positioned;
         if (scope.boundaryValue !== undefined) return scope.boundaryValue;
         return /** @type {NonNullable<Scope["boundary"]>} */ (scope.boundary)(condition);
       }
@@ -19376,7 +19529,7 @@
    * @param {string} rule
    * @param {number} start
    * @param {number} end
-   * @param {{key: [number, number] | null, aligned?: import("./types.js").AlignedSpan, errorFree?: boolean} | null} target
+   * @param {{key: [number, number] | null, aligned?: import("./types.js").AlignedSpan, ambient?: [number,number], errorFree?: boolean} | null} target
    *   where a query of the check came from
    * @returns {boolean | TagSet | Halt}
    */
@@ -19388,12 +19541,19 @@
     // One recognition answers matches and tags, so both memos share a kind (§4.3).
     const errorFree = !!target?.errorFree;
     const memoKind = (kind === "tags" ? "whole" : kind.endsWith("-tags") ? kind.slice(0, -5) : kind) + (errorFree ? ":error-free" : "");
-    const ancestry = aligned ? [...context.inProgress].sort(compareCodePoints) : null;
-    let key = isEnds(kind) ? JSON.stringify(["suffix",rule,start,end,errorFree]) : aligned ? JSON.stringify(["aligned",memoKind,rule,start,end,aligned.candidateEnd,aligned.matchEnd,aligned.family,context.closes?.identity(aligned.observation),ancestry])
-      : at !== null && end - start > CONTENT_KEY_LIMIT
-        ? JSON.stringify(["at", memoKind, rule, at[0], at[1]])
-        : nestedKey(context, memoKind, rule, start, end);
-    if (errorFree || readsCarriedErrors(context.lowered,rule)) {
+    const ambient = target?.ambient ?? context.ambient;
+    const receiverEnd = ambient && aligned ? aligned.matchEnd : end;
+    requireInactive(context,rule,start,receiverEnd);
+    const ancestry = aligned || ambient ? [...context.inProgress].sort(compareCodePoints) : null;
+    let key;
+    if (ambient) key = JSON.stringify(["format50",memoKind,rule,start,end,ambient,ancestry,
+      aligned?.candidateEnd,aligned?.matchEnd,aligned?.family,aligned && context.closes?.identity(aligned.observation)]);
+    else if (isEnds(kind)) key = JSON.stringify(["suffix",rule,start,end,errorFree]);
+    else if (aligned) key = JSON.stringify(["aligned",memoKind,rule,start,end,aligned.candidateEnd,aligned.matchEnd,
+      aligned.family,context.closes?.identity(aligned.observation),ancestry]);
+    else if (at !== null && end - start > CONTENT_KEY_LIMIT) key = JSON.stringify(["at",memoKind,rule,at[0],at[1]]);
+    else key = nestedKey(context,memoKind,rule,start,end);
+    if (!ambient && (errorFree || readsCarriedErrors(context.lowered,rule))) {
       const parts = JSON.parse(key);
       if (key.startsWith('["of"')) {
         parts.push("carried-errors");
@@ -19401,10 +19561,9 @@
       }
       key = JSON.stringify(parts);
     }
-    requireInactive(context,rule,start,end);
     let suffix = null;
     if (isEnds(kind)) {
-      suffix = sharing.suffixActive > 0 ? freshSuffix() : suffixState(context, rule, start, end, errorFree);
+      suffix = ambient || sharing.suffixActive > 0 ? freshSuffix() : suffixState(context, rule, start, end, errorFree);
       if (suffix.answers.has(end)) {
         if (suffix.dependent) sharing.asked++;
         return queryAnswer(kind, {accepted:!!suffix.answers.get(end),tags:suffixTags(suffix).get(end) ?? tagSet()});
@@ -19428,8 +19587,9 @@
         return queryAnswer(kind, entry);
       }
     }
-    const qualificationKey = aligned ? JSON.stringify([rule,start,end,ancestry,errorFree,
-      ...(aligned.family ? [aligned.family,aligned.candidateEnd,context.closes?.identity(aligned.observation)] : [])]) : null;
+    const qualificationKey = aligned ? JSON.stringify([rule,start,end,ambient,ancestry,errorFree,
+      ...(ambient ? [aligned.matchEnd] : []),
+      ...(ambient || aligned.family ? [aligned.family,aligned.candidateEnd,context.closes?.identity(aligned.observation)] : [])]) : null;
     const qualified = qualificationKey !== null && sharing.suffixActive === 0 ? context.qualified.get(qualificationKey) : undefined;
     if (qualified && aligned) {
       const entry = alignedAnswer(context,kind,aligned,qualified);
@@ -19440,6 +19600,8 @@
     halting = new Pending(context, /** @type {"whole" | "prefix" | "suffix" | "tags"} */ (/** @type {unknown} */ (kind)), rule, start, end, at, key, context.checking && fault("F25"));
     halting.errorFree = errorFree;
     halting.aligned = aligned ?? null;
+    halting.ambient = ambient;
+    halting.receiverEnd = receiverEnd;
     halting.qualificationKey = qualificationKey;
     halting.asked = sharing.asked;
     if (isEnds(kind)) {
@@ -19713,11 +19875,7 @@
   function forestTags(context, forest, scope) {
     let query = forest, errorFree = false;
     while (query.method === "error-free") { errorFree = true; query = query.receiver; }
-    const span = spanOf(context, query.receiver, scope);
-    const target = queryTarget(context, span, scope);
-    const mode = queryBody(query.args[0].body).mode;
-    const kind = mode === "whole" ? "tags" : mode + "-tags";
-    const tags = nested(target.context, /** @type {any} */ (kind), bodyTarget(target.context.lowered, query.args[0].body), target.start, target.end, {...target, errorFree});
+    const tags = readQuery(context,query,scope,errorFree,true);
     // A condition reads the keys of the roots, which raises the failure of a
     // root whose keys have no form. A tag term copies them.
     /** @param {TagSet} found */
@@ -19815,9 +19973,29 @@
     return result;
   }
 
+  /** @param {ParseContext} context @param {string} marker @param {number} at */
+  function atPositionMarker(context,marker,at) {
+    const interval = context.ambient ?? [context.inputStart,context.inputEnd];
+    return originalPosition(context,at) === interval[marker === "⊢" ? 0 : 1];
+  }
+
+  /** @param {any} context @param {any} atom @param {Scope} scope @param {SpanValue} [span] */
+  function positionedBoundary(context,atom,scope,span) {
+    const marker = atom.method === "followed-by" ? "⊣" : "⊢";
+    if (!atom.args.some((/** @type {any} */ arg) => arg.marker === marker)) return undefined;
+    const receiver = span ?? spanOf(context,atom.receiver,scope);
+    const gap = marker === "⊢" ? receiver.start : receiver.end;
+    const source = receiver.space === "R" ? reconstructionOf(scope) ?? context : context;
+    if (atPositionMarker(source,marker,gap)) return true;
+    return atom.args.every((/** @type {any} */ arg) => arg.marker) ? false : undefined;
+  }
+
   /** Evaluate each Boolean assignment in the existing order, across query halts.
    * @param {any} context @param {any} condition @param {any} scope @param {any} atom @param {any} step @param {boolean} wholeBoundary */
   function boundaryCondition(context,condition,scope,atom,step,wholeBoundary) {
+    if (positionedBoundary(context,atom,scope) !== undefined) {
+      return restorationStep(() => holds(context,condition,scope), () => false);
+    }
     scope.boundaryValue = true;
     const yes = restorationStep(() => holds(context,condition,scope), () => false);
     const withYes = (/** @type {boolean} */ value) => {
@@ -22897,6 +23075,7 @@
     ["last-token", ["span", ...spanTypes]],
     ["tokens-after-first", ["span", ...spanTypes]],
     ["onward", ["span", ...spanTypes]],
+    ["isolated", ["span", ...spanTypes]],
     ["starts-input", ["truth", ...spanTypes]],
     ["ends-input", ["truth", ...spanTypes]],
     ["source-text", ["string", ...spanTypes]],
@@ -24473,6 +24652,7 @@
     if ("method" in term) return { parts: [asTerm(term.receiver), ...term.args.map(asTerm)], combine: ([receiver, ...args]) => `${["union", "difference", "intersection", "concat"].some(key => key in term.receiver) ? `(${receiver})` : receiver}.${term.method}${args.length ? `(${args.join(["followed-by","preceded-by"].includes(term.method) ? " | " : ", ")})` : ""}` };
     if ("concat" in term) return {parts: term.concat.map(asTerm), combine: texts => texts.join(" ++ ")};
     if ("if" in term) return { parts: [asCondition(term.if), asTerm(term.then)], combine: ([guard, value]) => `(${guard} ⟹ ${value})` };
+    if ("marker" in term) return leaf(term.marker);
     if ("terminal" in term) return leaf(term.terminal);
     if ("integer" in term) return leaf(term.integer);
     if ("param" in term) return leaf(`@${term.param}`);
@@ -28026,6 +28206,7 @@
       r.mode = old ? "mandatory" : "reconstruction";
       r.synthetic = synthetic;
       r.recon = { observed: main, project, raw: old, faulty: new Map() };
+      r.ambient = main.ambient;
       // The recognition of R is not a query (engine §4, §7.6), unless a fault
       // makes it one (F18).
       const active = "parse\u0001text\u00010\u0001" + tokens.length;
@@ -32665,12 +32846,12 @@
 
   // The methods that a %features condition cannot use: queries, neighbors,
   // context beyond the input, restoration, verbatim text and classifiers.
-  const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input",
+  const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "isolated",
     "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except", "classify"]);
 
   /** The methods of a span, which a node shares. */
   const SPAN_METHODS50 = new Set(["tokens", "flags", "classes", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
-    "preceding-tokens", "starts-input", "ends-input", "source-text", "verbatim-text", "decomposed-source-text", "parse", "error-free",
+    "preceding-tokens", "isolated", "source-text", "verbatim-text", "decomposed-source-text", "parse", "error-free",
     "followed-by", "preceded-by", "without-elision", "without-elision-except"]);
 
   /** A half-open window on the input of a stage. */
@@ -32679,11 +32860,17 @@
      * @param {StageData} stage
      * @param {number} start
      * @param {number} end
+     * @param {[number,number]} [ambient]
+     * @param {Occurrence} [source]
+     * @param {{method:string,args:any[]}} [restored]
      */
-    constructor(stage, start, end) {
+    constructor(stage, start, end, ambient = [0,stage.tokens.length], source = undefined, restored = undefined) {
       this.stage = stage;
       this.start = start;
       this.end = end;
+      this.ambient = ambient;
+      this.source = source;
+      this.restored = restored;
     }
   }
 
@@ -33017,19 +33204,21 @@
         if (!this.stage.lateQuery) throw lateRefusal(`.${node.method} cannot run here`, node.at, scope?.document);
         // A query has the receiver of its kind: .error-free a forest, .parse
         // a span or a node, and a neighbor test a node (docs/engine.md, "Operators and truth").
-        // A part or suffix query needs an ordinary span (docs/engine.md, "3.10 Query helpers").
-        const shape = node.method === "parse" ? methodShapeProblem("parse", node.receiver, node.args) : null;
-        if (shape === "suffix parse requires an ordinary span, not a restored span") this.fail(shape, node, scope);
-        if (node.receiver) {
-          /** @type {any} */
-          const receiver = this.receiverOf(node, scope);
+        /** @type {any} */
+        const receiver = node.receiver ? this.receiverOf(node, scope) : this.item(node,scope);
+        if (node.method === "parse" && receiver instanceof Span && receiver.restored &&
+            ["suffix","part"].includes(queryBody(node.args[0].body).mode)) {
+          this.fail("suffix parse requires an ordinary span, not a restored span",node,scope);
+        }
+        {
           const fits = node.method === "error-free" ? receiver instanceof Forest
             : node.method === "parse" ? receiver instanceof Span || receiver instanceof Occurrence : receiver instanceof Occurrence;
           if (!fits) this.fail("a method has the wrong receiver or arguments", node, scope);
         }
         return node.method === "followed-by" || node.method === "preceded-by"
           ? /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", node, scope)
-          : new Forest(node, scope);
+          : node.method === "error-free" ? new Forest(node,receiver.scope) :
+            new Forest(node,receiver instanceof Span ? {...scope,querySpan:receiver} : scope);
       }
       if (node.method !== undefined && node.receiver && (node.method === "flags" || node.method === "any" || node.method === "all")) {
         /** @type {any} */
@@ -33406,13 +33595,15 @@
       }
       if (receiver instanceof Occurrence) {
         switch (name) {
-          case "span": return new Span(this.stage, receiver.span[0], receiver.span[1]);
+          case "span": return new Span(this.stage, receiver.span[0], receiver.span[1], undefined, receiver);
+          case "without-elision": case "without-elision-except":
+            return new Span(this.stage,receiver.span[0],receiver.span[1],undefined,receiver,{method:name,args});
           case "children": return receiver.workingChildren();
           case "present": return true;
           case "keys": case "flags": case "classes": case "select": case "has": case "has-value":
             return this.bagMethod(receiver.bag(), node, scope);
           default:
-            return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1]), node, scope);
+            return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1], undefined, receiver), node, scope);
         }
       }
       if (receiver instanceof Span) {
@@ -33514,7 +33705,7 @@
      */
     spanMethod(span, node, scope) {
       const stage = this.stage;
-      const count = stage.tokens.length;
+      const [left,right] = span.ambient;
       const name = node.method;
       switch (name) {
         case "tokens": {
@@ -33528,14 +33719,13 @@
           const pattern = name === "flags" ? /^[A-Z_]/ : CLASS_KEY;
           return keySet(keys.filter(key => pattern.test(key)));
         }
-        case "first-token": return new Span(stage, span.start, Math.min(span.end, span.start + 1));
-        case "last-token": return new Span(stage, Math.max(span.start, span.end - 1), span.end);
-        case "tokens-after-first": return new Span(stage, Math.min(span.end, span.start + 1), span.end);
-        case "onward": return new Span(stage, span.start, count);
-        case "following-tokens": return new Span(stage, span.end, count);
-        case "preceding-tokens": return new Span(stage, 0, span.start);
-        case "starts-input": return span.start === 0;
-        case "ends-input": return span.end === count;
+        case "isolated": return new Span(stage,span.start,span.end,[span.start,span.end],span.source,span.restored);
+        case "first-token": return new Span(stage, span.start, Math.min(span.end, span.start + 1),span.ambient,span.source);
+        case "last-token": return new Span(stage, Math.max(span.start, span.end - 1), span.end,span.ambient,span.source);
+        case "tokens-after-first": return new Span(stage, Math.min(span.end, span.start + 1), span.end,span.ambient,span.source);
+        case "onward": return new Span(stage, span.start, right,span.ambient,span.source,span.restored);
+        case "following-tokens": return new Span(stage, span.end, right,span.ambient,span.source);
+        case "preceding-tokens": return new Span(stage, left, span.start,span.ambient,span.source);
         case "source-text": return sourceText(stage, span);
         case "verbatim-text": return verbatimText(stage, span);
         case "decomposed-source-text": return sourceText(stage, span).normalize("NFD");
@@ -35458,6 +35648,7 @@
 
 
 
+
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -35478,7 +35669,7 @@
   const SYMBOL_KEYS = ["ref", "call", "param", "literal", "range", "wildcard", "splice", "test"];
   const SPAN_READS = new Set([
     "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens",
-    "starts-input", "ends-input", "source-text", "decomposed-source-text",
+    "isolated", "source-text", "decomposed-source-text",
     "without-elision", "without-elision-except", "followed-by", "preceded-by", "parse", "error-free",
   ]);
 
@@ -35553,9 +35744,6 @@
     }
     return false;
   }
-
-  /** The diagnostic of a part or suffix query on a restored span. */
-  const RESTORED_QUERY50 = "suffix parse requires an ordinary span, not a restored span";
 
   /**
    * The operands of an expression record that every evaluation of the record
@@ -36440,8 +36628,9 @@
         copy = { gates: alternative.gates, expr };
       }
       // The keys of a primary or a sole symbol become the keys of this rule.
+      const canCopySole = !hasEmptyAlternative50(rule.alternatives);
       const sources = primary.name !== null ? primaryNames(written)
-        : !rule.term && !alternative.term && isSingleSymbol(written) ? symbolNames(written) : new Set();
+        : canCopySole && !rule.term && !alternative.term && isSingleSymbol(written) ? symbolNames(written) : new Set();
       for (const source of sources) this.addTagSource(rule.name, source);
       // The value status of the alternative, which the loader gives it where
       // an early read reaches the rule. A sole symbol gives its value, as the
@@ -36450,8 +36639,12 @@
       const index = rule.alternatives.indexOf(alternative);
       this.typeFaults = this.termFaults(rule, alternative, written);
       const supplier = this.valueSupplier(`${rule.name}: alternative ${index + 1} writes or keeps a value that is not the join of its input`);
-      const single = primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
+      const single = canCopySole && primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
       const sole = single ? (written.capture !== undefined && !isCompoundCapture50(written) ? written.capture : uniqueCapture("sole_", used)) : null;
+      if (rule.params && sole !== null) {
+        const fallback = this.valueChoice(rule, alternative, null, null, supplier);
+        BODY_MARKS50.set(expr, { ...BODY_MARKS50.get(expr), soleCopy: { capture:sole, wrapped:sole !== written.capture, fallback } });
+      }
       const plain = single && !rule.erased && plainBody(written);
       const own = [...(primary.name !== null ? primaryNames(written) : plain ? symbolNames(written) : [])];
       this.inherited = new Set();
@@ -36883,14 +37076,13 @@
         }
         for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
       };
-      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => item.term)]);
+      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => [item.term,item.guard])]);
       const carriers = [];
+      /** @param {any} query @returns {any} */
+      const carrier = query => ({...query,receiver:query.method === "parse" ? {capture:""} : carrier(query.receiver)});
       for (const query of queries) {
-        let base = query;
-        while (base.receiver) base = base.receiver;
-        if (base.capture === undefined) continue;
         try {
-          carriers.push(this.expression(query));
+          carriers.push(this.expression(carrier(query)));
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
         }
@@ -37201,6 +37393,7 @@
           this.argumentTerms50.set(written, placeholder);
           return placeholder;
         }
+        case "marker": return { ...arg };
         case "literalArgument": return withWrittenAt50(arg, this.stringOperand(rest.literal));
         case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
         case "bodyArgument": case "targetsArgument": {
@@ -37231,7 +37424,7 @@
     target(target) {
       const kind = recordKind50(target, "target");
       switch (kind) {
-        case "ruleTarget": case "terminalTarget": case "parameter": return { ...target };
+        case "marker": case "ruleTarget": case "terminalTarget": case "parameter": return { ...target };
         case "call": return { ...target, args: target.args.map((/** @type {any} */ item) => this.argument(item)) };
         default: return this.fail(`read ${kind === undefined ? "this target" : `the target form ${kind}`}`, target.at);
       }
@@ -37315,6 +37508,7 @@
           copy.expr = this.body(node.expr, primary);
           return copy;
         }
+        case "marker": return { ...node };
         case "literal": return { literal: this.stringOperand(node.literal) };
         case "range": return { range: node.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
         case "elidable": {
@@ -37546,12 +37740,6 @@
       // a fault of one of them comes first (docs/engine.md, "Load and specialization"). A
       // lowering can take an operand as it is, so its fault is raised here.
       for (const operand of firstOperands50(node)) this.checkTypes(operand);
-      // A part or suffix query needs an ordinary span, which a restored span
-      // is not. The query fails where it runs (docs/engine.md, "3.10 Query helpers").
-      if (node?.method === "parse" && methodShapeProblem("parse", node.receiver, node.args) === RESTORED_QUERY50) {
-        const at = node.at ?? this.ownerAt;
-        throw new GencmuError("grammar", RESTORED_QUERY50, { document: this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
-      }
       const fault = node && typeof node === "object" ? this.typeFaults.get(node) : undefined;
       if (fault === undefined) return;
       // A node with no place of its own stands at the place of the record
@@ -38012,7 +38200,7 @@
       if (node.method === "classify" && node.receiver.const !== undefined) {
         return { op: "≠", left: this.tagsOf(node), right: { emptySet: true } };
       }
-      if (node.method === "parse" || node.method === "error-free" || node.method === "starts-input" || node.method === "ends-input" ||
+      if (node.method === "parse" || node.method === "error-free" ||
           node.method === "followed-by" || node.method === "preceded-by") return this.expression(node);
       // A predicate on a capture that binds at most one node: .all(P) holds
       // where the capture is absent or P holds of it, .any(P) where it is
@@ -39013,10 +39201,13 @@
         }
         const args = node.args.map((/** @type {any} */ arg) => {
           if (arg.body) return { body: this.body(arg.body, { name: null }) };
-          if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
+          if (arg.marker !== undefined || arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
           return this.fail(`pass this argument to .${node.method}`, node.at);
         });
-        return this.observe("span", this.receiverKind(node.receiver), { method: node.method, receiver: this.expression(node.receiver), args }, node.at);
+        const method = node.method === "isolated" ? NATIVE_ISOLATED : node.method;
+        const lowered = { method, receiver: this.expression(node.receiver), args };
+        if (node.at) boundaryLocations.set(lowered,{document:this.path,at:node.at});
+        return this.observe("span", this.receiverKind(node.receiver), lowered, node.at);
       }
       return this.fail("read this expression", node.at);
     }
@@ -39799,7 +39990,7 @@
 
   // The strings or the class references of a classifier entry, or null.
   /** @param {any} value */
-  const SPAN_RESULTS = new Set(["span", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens"]);
+  const SPAN_RESULTS = new Set(["span", "isolated", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens"]);
 
   /** @param {any} node */
   function isSpan(node) {
@@ -40920,6 +41111,12 @@
   // The methods that only the recognizer decides, as the late path asks it.
   const RECOGNIZER_METHODS = new Set(["parse", "followed-by", "preceded-by", "without-elision", "without-elision-except"]);
 
+  /** @param {any} node */
+  function markerOnly(node) {
+    return (node.method === "followed-by" || node.method === "preceded-by") &&
+      node.args.length !== 0 && node.args.every((/** @type {any} */ target) => target.marker !== undefined);
+  }
+
   /** A check that the oracle refuses, with its reason. */
   class OracleRefusal extends Error {
     /** @param {string} reason @param {string} detail */
@@ -40998,7 +41195,13 @@
     // The evaluator of the oracle refuses the reads that only the recognizer
     // runs, and it is the stage's evaluator in every other way.
     const evaluator = new Evaluator(Object.assign(Object.create(data), {
-      lateQuery: () => { throw new OracleRefusal(REFUSED.recognizer, ORACLE_REFUSAL); },
+      lateQuery: (/** @type {string} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => {
+        if (kind === "truth" && markerOnly(node)) {
+          const receiver = node.receiver ? evaluator.receiverOf(node,scope) : evaluator.item(node,scope);
+          return node.method === "followed-by" ? receiver.span[1] === data.tokens.length : receiver.span[0] === 0;
+        }
+        throw new OracleRefusal(REFUSED.recognizer, ORACLE_REFUSAL);
+      },
     }));
     evaluator.inputs = data.evaluator.inputs;
     const context = { data, evaluator, owner, stage, result, late: new WeakMap(), guards: new WeakMap() };
@@ -41315,7 +41518,7 @@
    */
   function holdsRecognizerForm(node, context) {
     return reaches(node, context.data.constants ?? new Map(), (/** @type {any} */ current) =>
-      RECOGNIZER_METHODS.has(current.method) || current.op === "≅" || current.op === "≇");
+      RECOGNIZER_METHODS.has(current.method) && !markerOnly(current) || current.op === "≅" || current.op === "≇");
   }
 
   /**
@@ -41655,6 +41858,10 @@
       }
       if (expr.and) return this.subsets(expr.and, routes);
       if (expr.empty) return routes;
+      if (expr.marker) return routes.filter(route => {
+        const gap = route.at ? this.children[route.at - 1].span[1] : this.node.span[0];
+        return gap === (expr.marker === "⊢" ? 0 : this.context.data.tokens.length);
+      });
       if (expr.primary) return this.match(expr.primary, routes);
       if (expr.optional) return this.optional(expr, routes);
       if (expr.repeat) {
@@ -43255,9 +43462,15 @@
       }
       let base = node;
       while (base.receiver) base = base.receiver;
-      if (base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, scope.document);
+      const querySpan = scope.querySpan;
+      if (querySpan) {
+        base = node;
+        while (base.receiver && base.method !== "parse") base = base.receiver;
+        base = base.receiver;
+      }
+      if (!querySpan && base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, scope.document);
       // The item of a predicate or a map is the innermost bound value.
-      const target = base.item ? data.evaluator.item(base, scope) : base.capture === "" ? scope.node : data.evaluator.capture(base, scope, false);
+      const target = querySpan?.source ?? (base.item ? data.evaluator.item(base, scope) : base.capture === "" ? scope.node : data.evaluator.capture(base, scope, false));
       const occurrence = Array.isArray(target) ? (target.length === 1 ? target[0] : null) : target;
       if (!occurrence?.derivation || !data.context) {
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
@@ -43266,7 +43479,13 @@
        * @param {any} item
        * @returns {any}
        */
-      const rebase = item => item === base ? { capture: "" } : item.receiver ? { ...item, receiver: rebase(item.receiver) } : item;
+      const rebase = item => {
+        if (item !== base) return item.receiver ? { ...item, receiver:rebase(item.receiver) } : item;
+        const receiver = {capture:""};
+        if (!querySpan?.restored) return receiver;
+        const restored = { ...querySpan.restored, receiver };
+        return querySpan.end > occurrence.span[1] ? {method:"onward",receiver:restored,args:[]} : restored;
+      };
       const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
@@ -43274,6 +43493,12 @@
       bridge.ownerAt = data.evaluator.ownerAt;
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
+      if (querySpan) {
+        const captured = recognizerScope.capture("");
+        recognizerScope.capture = () => ({...captured, ambient:querySpan.ambient,
+          start:querySpan.restored ? captured.start : querySpan.start,
+          end:querySpan.restored ? captured.end : querySpan.end});
+      }
       if (kind === "keys") {
         const term = bridge.tagsOf(rebase(node), node.at);
         return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
@@ -43808,7 +44033,8 @@
       }
       const terms = [origin.rule.term, origin.alternative.term].filter(Boolean);
       if (occurrence.primary) bag.splat(() => occurrence.primary.bag(), null);
-      else if (!terms.length && isPlainSymbol(origin.alternative.expr) && occurrence.children.length === 1) {
+      else if (!terms.length && isPlainSymbol(origin.alternative.expr) && occurrence.children.length === 1 &&
+               !hasEmptyAlternative50(origin.rule.alternatives)) {
         const sole = occurrence.children[0];
         bag.splat(() => sole.bag(), null);
       }
@@ -44168,7 +44394,7 @@
       /** @param {any} node */
       const tagsOf = node => "read" in node ? this.context.tokens[node.read.token].tags : this.context.interner.get(node.item.tagId);
       if (name === "") {
-        return { observation: this.node.item.observation, structure: workingStructure(this.context, this.node.item),
+        return { observation: this.node.item?.observation, structure: this.node.item ? workingStructure(this.context, this.node.item) : -1,
           patterns: this.context.patterns, start: this.node.start, end: this.node.end, tags: tagsOf(this.node) };
       }
       const production = this.node.production;
@@ -47187,6 +47413,7 @@
   /** @typedef {{child:Pattern} | {siblings:true} | {optional:PatternChildren} | {repeat:PatternChildren,separator?:PatternChildren} | {choice:PatternChildren[]}} PatternItem */
 
   /** @typedef {{splice:{ref:string}|TemplateCall}} Splice */
+  /** @typedef {{marker:"⊢"|"⊣",at:Position}} PositionMarker50 */
 
   /**
    * A rule body expression.
@@ -47194,7 +47421,7 @@
    *   | {repeat: Expr, separator?: Expr, chain?: "left" | "right"}
    *   | {optional: Expr, elidable?: true, default?: Term} | {capture: string, expr: Expr} | Splice | {ref: string}
    *   | {range: [Term, Term]} | {literal: Term} | {wildcard: true}
-   *   | {test: "="|"≠", value: Term, expr: TestedSymbol} | {test: "tags", requirements: Requirement[], expr: TestedSymbol} | {empty: true} | TemplateCall | Parameter} Expr
+   *   | {test: "="|"≠", value: Term, expr: TestedSymbol} | {test: "tags", requirements: Requirement[], expr: TestedSymbol} | {empty: true} | TemplateCall | Parameter | PositionMarker50} Expr
    */
 
   /**
@@ -47255,7 +47482,7 @@
   /**
    * A function's argument: a term, the name of a rule, or the name of a
    * classifier.
-   * @typedef {Term | {body: Expr | {seq: (Expr | {remainder:true})[]}} | {rule: string} | {terminal:string} | {classifier: string} | {integer: string}} Argument
+   * @typedef {Term | {body: Expr | {seq: (Expr | {remainder:true})[]}} | {rule: string} | {terminal:string} | {classifier: string} | {integer: string} | PositionMarker50} Argument
    */
 
   // ---- The engine ---------------------------------------------------------
@@ -47320,6 +47547,7 @@
   /**
    * A production of a lowered grammar (engine §3).
    * @typedef {object} Production
+   * @property {PositionMarker50["marker"]} [positionMarker]
    * @property {boolean} [treeRequested]
    * @property {boolean} [observesTrees]
    * @property {boolean} [walksTrees]
@@ -47397,6 +47625,7 @@
   /**
    * A grammar lowered for one set of features.
    * @typedef {object} LoweredGrammar
+   * @property {boolean} [format50]
    * @property {Map<string,string>} queryTargets
    * @property {Map<string,string>} queryNames
    * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
@@ -47447,6 +47676,7 @@
    * A span a term denotes, with the tags of the captured part when it is a
    * whole capture.
    * @typedef {object} SpanValue
+   * @property {[number,number]} [ambient] context in original coordinates
    * @property {number} [treeIdentity]
    * @property {string|null} [patternName]
    * @property {number} [patternPrefix]

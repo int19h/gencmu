@@ -497,6 +497,10 @@ export type Splice = {
         ref: string;
     } | TemplateCall;
 };
+export type PositionMarker50 = {
+    marker: "⊢" | "⊣";
+    at: Position;
+};
 export type Expr = {
     choice: Expr[];
 } | {
@@ -534,7 +538,7 @@ export type Expr = {
     expr: TestedSymbol;
 } | {
     empty: true;
-} | TemplateCall | Parameter;
+} | TemplateCall | Parameter | PositionMarker50;
 export type TestOp = "tags" | "=" | "≠";
 export type TestedSymbol = TemplateCall | Parameter | Splice | {
     ref: string;
@@ -629,7 +633,7 @@ export type Argument = Term | {
     classifier: string;
 } | {
     integer: string;
-};
+} | PositionMarker50;
 export type GrammarSymbol = {
     slot?: import("./ranked.js").RankedGroup;
     name: string;
@@ -696,6 +700,7 @@ export type ReadyCondition = {
     wholeBoundary?: boolean;
 };
 export type Production = {
+    positionMarker?: PositionMarker50["marker"];
     treeRequested?: boolean;
     observesTrees?: boolean;
     walksTrees?: boolean;
@@ -810,6 +815,7 @@ export type Resolution = {
     elisionOnly: boolean;
 };
 export type LoweredGrammar = {
+    format50?: boolean;
     queryTargets: Map<string, string>;
     queryNames: Map<string, string>;
     /**
@@ -887,6 +893,10 @@ export type TermValue = {
     set: Set<string>;
 };
 export type SpanValue = {
+    /**
+     * context in original coordinates
+     */
+    ambient?: [number, number];
     treeIdentity?: number;
     patternName?: string | null;
     patternPrefix?: number;
@@ -1350,13 +1360,14 @@ export type ParseContext = import("./earley.js").ParseContext;
 /** @typedef {PatternItem[]} PatternChildren */
 /** @typedef {{child:Pattern} | {siblings:true} | {optional:PatternChildren} | {repeat:PatternChildren,separator?:PatternChildren} | {choice:PatternChildren[]}} PatternItem */
 /** @typedef {{splice:{ref:string}|TemplateCall}} Splice */
+/** @typedef {{marker:"⊢"|"⊣",at:Position}} PositionMarker50 */
 /**
  * A rule body expression.
  * @typedef {{choice: Expr[]} | {ranked: Expr[]} | {and: Expr[]} | {seq: Expr[]}
  *   | {repeat: Expr, separator?: Expr, chain?: "left" | "right"}
  *   | {optional: Expr, elidable?: true, default?: Term} | {capture: string, expr: Expr} | Splice | {ref: string}
  *   | {range: [Term, Term]} | {literal: Term} | {wildcard: true}
- *   | {test: "="|"≠", value: Term, expr: TestedSymbol} | {test: "tags", requirements: Requirement[], expr: TestedSymbol} | {empty: true} | TemplateCall | Parameter} Expr
+ *   | {test: "="|"≠", value: Term, expr: TestedSymbol} | {test: "tags", requirements: Requirement[], expr: TestedSymbol} | {empty: true} | TemplateCall | Parameter | PositionMarker50} Expr
  */
 /**
  * The comparator of a test in a body (engine §2).
@@ -1408,7 +1419,7 @@ export type ParseContext = import("./earley.js").ParseContext;
 /**
  * A function's argument: a term, the name of a rule, or the name of a
  * classifier.
- * @typedef {Term | {body: Expr | {seq: (Expr | {remainder:true})[]}} | {rule: string} | {terminal:string} | {classifier: string} | {integer: string}} Argument
+ * @typedef {Term | {body: Expr | {seq: (Expr | {remainder:true})[]}} | {rule: string} | {terminal:string} | {classifier: string} | {integer: string} | PositionMarker50} Argument
  */
 /**
  * @typedef {object} GrammarSymbol
@@ -1464,6 +1475,7 @@ export type ParseContext = import("./earley.js").ParseContext;
 /**
  * A production of a lowered grammar (engine §3).
  * @typedef {object} Production
+ * @property {PositionMarker50["marker"]} [positionMarker]
  * @property {boolean} [treeRequested]
  * @property {boolean} [observesTrees]
  * @property {boolean} [walksTrees]
@@ -1537,6 +1549,7 @@ export type ParseContext = import("./earley.js").ParseContext;
 /**
  * A grammar lowered for one set of features.
  * @typedef {object} LoweredGrammar
+ * @property {boolean} [format50]
  * @property {Map<string,string>} queryTargets
  * @property {Map<string,string>} queryNames
  * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
@@ -1582,6 +1595,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * A span a term denotes, with the tags of the captured part when it is a
  * whole capture.
  * @typedef {object} SpanValue
+ * @property {[number,number]} [ambient] context in original coordinates
  * @property {number} [treeIdentity]
  * @property {string|null} [patternName]
  * @property {number} [patternPrefix]

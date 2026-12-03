@@ -32,12 +32,24 @@ export declare class Span {
     stage: StageData;
     start: number;
     end: number;
+    ambient: [number, number];
+    source: Occurrence | undefined;
+    restored: {
+        method: string;
+        args: any[];
+    } | undefined;
     /**
      * @param {StageData} stage
      * @param {number} start
      * @param {number} end
+     * @param {[number,number]} [ambient]
+     * @param {Occurrence} [source]
+     * @param {{method:string,args:any[]}} [restored]
      */
-    constructor(stage: StageData, start: number, end: number);
+    constructor(stage: StageData, start: number, end: number, ambient?: [number, number], source?: Occurrence, restored?: {
+        method: string;
+        args: any[];
+    });
 }
 export type StageData = {
     /**
