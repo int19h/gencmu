@@ -1540,6 +1540,8 @@ A pattern with `↘` or `↘⋮` can also use explicit paths and child lists. Ea
 
 A structural step permits its explicit walk in a ranking pattern. Each separate set operand without that walk still needs an exact local pattern.
 
+In format 50 an exact name with a silent definition can carry an attached child list. For example, `fewest #·shell⁅ "a" ⁆` counts each matching shell once. The list tests the root's visible children. Other root atoms cannot take child lists.
+
 A step takes name, family, call and terminal atoms, each with its tests. So a step can match three kinds of node. A rule node matches by its name, as `#·simple-tense-modal`, and a test can narrow it, as in `#·passed-step<Resumption>`. The origin test `_Elided` identifies an omitted leaf (see "Elided terminators").
 
 So `#·_<_Elided>` matches every elided terminator, and `#·JI<_Elided>` matches an elided `JI` only. A written leaf matches by the terminal that read it. So `fewest #·A` prefers a parse that reads a token as `B` over one that reads it as `A`. A written leaf's tags and value are the same in every parse, so a test on `#·_` never decides between written leaves.
