@@ -1,7 +1,9 @@
 /** @param {any} pattern @returns {boolean} */
 export declare function requiresElided(pattern: any): boolean;
-/** @param {any} pattern @returns {string|null} */
-export declare function rankingPatternProblem(pattern: any): string | null;
+/** @param {any} pattern @returns {boolean} */
+export declare function rankingChildren(pattern: any): boolean;
+/** @param {any} pattern @param {(name:string)=>boolean} [silent] @returns {string|null} */
+export declare function rankingPatternProblem(pattern: any, silent?: (name: string) => boolean): string | null;
 /** @param {any} pattern @returns {boolean} */
 export declare function readsNodeTags(pattern: any): boolean;
 /** @param {any} pattern @param {any} node @returns {boolean|null} */

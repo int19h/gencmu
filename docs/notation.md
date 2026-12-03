@@ -1475,7 +1475,9 @@ Equal spans count separately, so nested occurrences count each. Each named chain
 
 Erasure resets its contribution to zero. A silent root with an empty token span or a splice mode adds no candidate. Names give no priority: two rules that one pattern matches pool their occurrences.
 
-A step's pattern is exact and local. Each node test carries the prefix `·`, so the single-child search never makes a wrapper above the named node count. The pattern holds node tests with their tag and value tests, joined by `∪`, `∩` and `∖`. A step can also name a pattern constant, as a condition does, as in `late $OMITTED` after `%const $OMITTED #·_<_Elided>`. It holds no child list, no path and no bare list, because the count of a node must depend on that node alone. The prefix belongs to one node test, so a union is written `#(·a ∪ ·b)`.
+A step's pattern is exact and local. Each node test carries the prefix `·`, so the single-child search never makes a wrapper above the named node count. The pattern holds node tests with their tag and value tests, joined by `∪`, `∩` and `∖`. A step can also name a pattern constant, as a condition does, as in `late $OMITTED` after `%const $OMITTED #·_<_Elided>`. It holds no path or bare list at the root. The prefix belongs to one node test, so a union is written `#(·a ∪ ·b)`.
+
+In format 50 an exact name with a silent definition can carry an attached child list. For example, `fewest #·shell⁅ "a" ⁆` counts each matching shell once. The list tests the root's visible children. Other root atoms cannot take child lists.
 
 A step takes name, family, call and terminal atoms, each with its tests. So a step can match three kinds of node. A rule node matches by its name, as `#·simple-tense-modal`, and a test can narrow it, as in `#·passed-step<Resumption>`. The origin test `_Elided` identifies an omitted leaf (see "Elided terminators").
 

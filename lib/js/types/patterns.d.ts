@@ -11,8 +11,8 @@ export declare class UnreadValue {
     /** @param {(test: any) => Error} error the error of a test that reads the value */
     constructor(error: (test: any) => Error);
 }
-/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
-export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined): boolean;
+/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @param {((pattern:any)=>boolean)|null} [children] @returns {boolean} */
+export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined, children?: ((pattern: any) => boolean) | null): boolean;
 /** @param {any} node @returns {any[]} */
 export declare function patternParts(node: any): any[];
 /**

@@ -5000,6 +5000,754 @@
   }
 
 
+  // ---- pattern-shapes.js
+  /** Source positions of pattern operands and tag requirements. */
+  const patternLocations = new WeakMap();
+  /** @param {any} source @param {any} target */
+  function copyPatternLocation(source,target) {
+    const position=patternLocations.get(source);
+    if(position) patternLocations.set(target,position);
+  }
+
+  // Layered pattern constructors (docs/output.md, "Pattern values").
+  // This walk keeps pattern and item positions distinct before substitution.
+
+  /**
+   * @param {any} root
+   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
+   * @returns {string|null}
+   */
+  function layeredPatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false);
+  }
+
+  /**
+   * @internal
+   * @param {any} root
+   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
+   * @returns {string|null}
+   */
+  function sourcePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, true);
+  }
+
+  /**
+   * @param {any} root
+   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
+   * @param {boolean} deferGroups
+   * @returns {string|null}
+   */
+  function inspectPattern(root, inspect, deferGroups) {
+    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
+    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
+    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
+    const stringTerm = (/** @type {any} */ n) => object(n) && (
+      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
+      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
+    );
+    const requirementTerm = (/** @type {any} */ n) => stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
+    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
+    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
+    while (stack.length) {
+      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
+      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
+      if (!object(n)) return 'a malformed pattern';
+      const keys = Object.keys(n);
+      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
+      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
+      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
+        if (!Array.isArray(array) || !empty && !array.length) return false;
+        for (const node of array) push(node,true,inRepeat);
+        return true;
+      };
+      if (item) {
+        if (deferGroups && exact(['sequence'])) {
+          if (!items(n.sequence)) return 'a malformed pattern sequence';
+        } else if (exact(['child'])) push(n.child,false,false);
+        else if (exact(['siblings'])) {
+          if (n.siblings !== true) return 'a malformed sibling ellipsis';
+          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
+        } else if (exact(['optional'])) {
+          if (!items(n.optional)) return 'a malformed pattern optional';
+        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
+          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
+        } else if (exact(['choice'])) {
+          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
+          for (const arm of n.choice) {
+            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
+          }
+        } else return 'a malformed pattern child item';
+        continue;
+      }
+      const compound = ['union','intersection','difference'].find(k => k in n);
+      if (compound) {
+        const operands = n[compound];
+        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
+        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
+        for (const node of operands) push(node,false,false);
+        continue;
+      }
+      if ('path' in n) {
+        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
+        push(n.pattern,false,false);
+        continue;
+      }
+      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
+      if (form.length !== 1) return 'a malformed pattern node test';
+      const key = form[0];
+      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
+      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
+      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
+      if (key === 'test') {
+        if (n.test === 'tags') {
+          fields.push('requirements', 'expr');
+          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
+          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
+          for (const requirement of n.requirements) {
+            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
+          }
+        } else {
+          fields.push('value','expr');
+          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
+          if (!stringTerm(n.value)) return 'a malformed pattern value test';
+        }
+        const problem = inspect.test?.(n);
+        if (problem) return problem;
+        if ("expr" in n) push(n.expr,false,false,true);
+      } else if (key === 'any') {
+        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
+      } else {
+        fields.push('at');
+        if (!position(n.at)) return 'a malformed pattern position';
+        if (key === 'call') {
+          fields.push('args');
+          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
+        } else if (key === 'name') {
+          if (!ruleName(n.name)) return 'a malformed pattern rule name';
+        } else if (key === 'param' || key === 'constant') {
+          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
+        } else if (key === 'terminal') {
+          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
+          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
+        } else if (key === 'wildcard') {
+          if (n.wildcard !== true) return 'a malformed pattern wildcard';
+        } else if (key === 'literal') {
+          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
+        } else if (key === 'range') {
+          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
+        }
+      }
+      if (!exact(fields)) return 'a malformed pattern node test';
+      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
+    }
+    return null;
+  }
+
+  /**
+   * @param {any} root
+   * @param {(term:any)=>string} term
+   * @param {boolean} [literal]
+   * @returns {string}
+   */
+  function layeredPatternText(root, term, literal = true) {
+    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path'].some(k => k in n);
+    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
+    /** @type {(items:any[])=>string} */
+    const items = array => array.map(n => {
+      let text;
+      if (n.child) text = pattern(n.child);
+      else if (n.siblings) return '⋯';
+      else if (n.optional) return '['+items(n.optional)+']';
+      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
+      else text = n.choice.map(items).join(' | ');
+      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
+    }).join(' ');
+    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
+    /** @type {(n:any)=>string} */
+    const pattern = n => {
+      if (n.path) {
+        const operand = atom(n.pattern) ? pattern(n.pattern) : '('+pattern(n.pattern)+')';
+        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
+      }
+      if (set(n)) {
+        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
+        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
+          const grouped = key === 'intersection' && (x.union || x.difference)
+            || key === 'difference' && i === 1 && (x.union || x.difference)
+            || key === 'union' && i > 0 && x.difference;
+          const text = pattern(x);
+          return grouped ? '('+text+')' : text;
+        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
+      }
+      let text;
+      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
+      else if (n.any) text = '';
+      else if (n.literal) text = term(n.literal);
+      else if (n.range) text = n.range.map(term).join('..');
+      else if (n.wildcard) text = '_';
+      else if (n.constant) text = '$'+n.constant;
+      else text = term(n);
+      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
+    };
+    const text = pattern(root);
+    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
+  }
+
+  // ---- trampoline.js
+  // Runs mutually recursive readers and walks without the call stack, so a
+  // document's nesting cannot exhaust it (engine §9).
+
+  /**
+   * A step of a reader written as a generator: it yields the generator of
+   * each call it would make, and receives that call's result in its place,
+   * or the call's error, thrown at the yield.
+   * @typedef {Generator<any, any, any>} Step
+   */
+
+
+
+  // Each step of a run counts as walkSteps of `hooks.work` while a test sets
+  // it, and so does each node that a walk with an explicit stack meets. The
+  // tests of growth compare the steps across depths of nesting
+  // (tests/README.md).
+
+  /**
+   * Runs a reader to its result, keeping the chain of its calls in an
+   * explicit stack.
+   * @template T
+   * @param {Generator<any, T, any>} root
+   * @returns {T}
+   */
+  function run(root) {
+    /** @type {Step[]} */
+    const stack = [root];
+    /** @type {any} */
+    let value;
+    let failed = false;
+    /** @type {unknown} */
+    let error = null;
+    while (stack.length > 0) {
+      if (hooks.work) countWork(hooks.work, "walkSteps");
+      const top = stack[stack.length - 1];
+      let step;
+      try {
+        step = failed ? top.throw(error) : top.next(value);
+      } catch (thrown) {
+        // A count past a test's budget leaves at once, so the test sees the
+        // first count past it, not a later count of the unwinding steps.
+        if (thrown instanceof WorkBudget) throw thrown;
+        stack.pop();
+        failed = true;
+        error = thrown;
+        continue;
+      }
+      failed = false;
+      error = null;
+      if (step.done) {
+        stack.pop();
+        value = step.value;
+      } else {
+        stack.push(step.value);
+        value = undefined;
+      }
+    }
+    if (failed) throw error;
+    return value;
+  }
+
+  // ---- patterns.js
+
+  // Finite observations of structural trees (engine §4.1). A helper carries
+  // a sequence monoid: its relations concatenate without retaining trees.
+
+
+
+
+
+  /** @param {any} test @param {string} input @param {Set<string>} tags @returns {boolean} */
+  function leafTest(test, input, tags) {
+    if (test.test === "=") return input === test.value.string;
+    if (test.test === "≠") return input !== test.value.string;
+    for (const requirement of test.requirements) for (const tag of requirement.value.set) {
+      if (tags.has(tag) === requirement.negated) return false;
+    }
+    return true;
+  }
+
+  /**
+   * The value of a rule node that a value test of a pattern atom
+   * cannot read: its stored value differs from the join of its input, or has
+   * no form here (docs/engine.md, "Recognition reads of a rule value"). A
+   * test that reads it poisons its bit, and a reader of the bit fails.
+   */
+  class UnreadValue {
+    /** @param {(test: any) => Error} error the error of a test that reads the value */
+    constructor(error) {
+      this.error = error;
+    }
+  }
+
+  /**
+   * Whether a local node test reads the value of a node that it cannot read.
+   * @param {any} pattern
+   * @param {any} value
+   * @returns {boolean}
+   */
+  function readsUnread(pattern, value) {
+    if (!(value instanceof UnreadValue)) return false;
+    if (pattern.union || pattern.intersection) return (pattern.union ?? pattern.intersection).some((/** @type {any} */ p) => readsUnread(p, value));
+    if (pattern.difference) return pattern.difference.some((/** @type {any} */ p) => readsUnread(p, value));
+    if (pattern.test) return pattern.test !== "tags" || readsUnread(pattern.expr, value);
+    return false;
+  }
+
+  /**
+   * Whether a local node test reads the tags of its node.
+   * @param {any} pattern
+   * @returns {boolean}
+   */
+  function readsTags(pattern) {
+    if (pattern.union || pattern.intersection) return (pattern.union ?? pattern.intersection).some(readsTags);
+    if (pattern.difference) return pattern.difference.some(readsTags);
+    if (pattern.test) return pattern.test === "tags" || readsTags(pattern.expr);
+    return false;
+  }
+
+  /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @param {((pattern:any)=>boolean)|null} [children] @returns {boolean} */
+  function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value,children=null) {
+    if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value,children));
+    if (pattern.intersection) return pattern.intersection.every((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value,children));
+    if (pattern.difference) return localNodeMatches(pattern.difference[0],name,tags,leaf,value,children) && !localNodeMatches(pattern.difference[1],name,tags,leaf,value,children);
+    if (pattern.test) return localNodeMatches(pattern.expr,name,tags,leaf,value,children) &&
+      (pattern.test === 'tags' ? leafTest(pattern,'',tags) : value !== undefined && leafTest(pattern,value,tags));
+    if (pattern.name) return name === pattern.name && (!pattern.children || !children || children(pattern));
+    if (pattern.terminal) return !!leaf && (pattern.terminal === '_' || leaf.terminal === pattern.terminal);
+    return !!pattern.any && (name !== null || !!leaf);
+  }
+
+  /** @param {any} node @returns {any[]} */
+  function patternParts(node) {
+    if (Array.isArray(node)) return node;
+    if (node.union || node.intersection || node.difference) return node.union ?? node.intersection ?? node.difference;
+    if (node.path) return [node.pattern];
+    if (node.test) return node.expr ? [node.expr] : [];
+    if (node.child) return [node.child];
+    if (node.choice) return node.choice.flat();
+    return [...(node.children ?? []), ...(node.optional ?? node.repeat ?? []), ...(node.separator ?? [])];
+  }
+
+  /**
+   * Inspect substitution before copying values. The cache records the greatest
+   * depth already visited for each shared node and flattening context.
+   * @param {any} term
+   * @param {(name:string) => any} constant
+   * @returns {{at?:[number,number]}|null}
+   */
+  function patternDepthProblem(term, constant) {
+    const all = {any:true,children:[{siblings:true}]};
+    const empty = {difference:[all,all]};
+    /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number]}[]} */
+    const pending = [{node:term, depth:1, parent:"", term:true, at:undefined}];
+    /** @type {WeakMap<object,Map<string,number>>} */
+    const seen = new WeakMap();
+    while (pending.length) {
+      const entry = /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number]}} */ (pending.pop());
+      const {node,depth,parent,at} = entry;
+      if (Array.isArray(node)) {
+        for (let i=node.length-1;i>=0;i--) pending.push({...entry,node:node[i]});
+        continue;
+      }
+      const name = entry.term ? node.const : node.constant;
+      if (name) {
+        const value = constant(name);
+        if ("pattern" in value) pending.push({...entry,node:value.pattern,term:false,at:at ?? node.at});
+        else if (entry.term && "set" in value && value.set.size === 0) pending.push({...entry,node:empty,term:false,at:at ?? node.at});
+        else if (depth > 256) return {at};
+        continue;
+      }
+      if (entry.term && node.emptySet) {
+        pending.push({...entry,node:empty,term:false});
+        continue;
+      }
+      if (entry.term && node.pattern) {
+        pending.push({...entry,node:node.pattern,term:false});
+        continue;
+      }
+      const operation = ["union","intersection","difference"].find(key => node[key]);
+      const flat = operation !== undefined && operation !== "difference" && operation === parent;
+      if (!flat && depth > 256) return {at};
+      let visits = seen.get(node);
+      if (!visits) seen.set(node,visits=new Map());
+      const context = `${entry.term}:${parent}`;
+      if ((visits.get(context) ?? -1) >= depth) continue;
+      visits.set(context,depth);
+      if (operation) {
+        pending.push({...entry,node:node[operation],depth:depth+(flat?0:1),parent:operation});
+      } else if (!entry.term) {
+        const children = node.path ? [node.pattern] : patternParts(node);
+        pending.push({...entry,node:children,depth:depth+1,parent:""});
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param {any} root
+   * @param {(name:string, at:[number,number]) => any} constant
+   * @param {(term:any, test:any) => any} value
+   * @param {import("./unicode.js").UnicodeTable} unicode
+   * @returns {any}
+   */
+  function resolvePattern(root, constant, value, unicode) {
+    /** @param {any} atom @param {string} message @returns {never} */
+    const fault=(atom,message)=>{throw new GencmuError('grammar',message,{line:atom.at?.[0],column:atom.at?.[1]});};
+    /** @param {any} node @returns {Generator<any,any,any>} */
+    function* resolve(node) {
+      if (Array.isArray(node)) {
+        const items=[];
+        for(const child of node) items.push(yield resolve(child));
+        return items;
+      }
+      let result={...node};
+      if (node.constant) {
+        const resolved=constant(node.constant,node.at);
+        if ('pattern' in resolved) {
+          if (node.exact || node.children) return fault(node,'a pattern-valued constant cannot carry node decorations');
+          return resolved.pattern;
+        }
+        result={terminal:stringName(resolved.string,unicode),at:node.at,...(node.exact?{exact:true}:{})};
+      } else if (node.literal || node.range || node.wildcard) {
+        const terminal=node.literal ? stringName(value(node.literal,node).string,unicode)
+          : node.range ? node.range.map((/** @type {any} */ end)=>stringName(value(end,node).string,unicode)).join('..') : '_';
+        result={terminal,at:node.at,...(node.exact?{exact:true}:{})};
+      } else if (node.test) {
+        let base=node.expr;
+        while(base?.test) base=base.expr;
+        if(base?.constant && 'pattern' in constant(base.constant,base.at)) return fault(base,'a tested pattern atom requires a string constant');
+        if (node.expr) result.expr=yield resolve(node.expr);
+        if (node.test==='tags') result.requirements=node.requirements.map((/** @type {any} */ requirement)=>({...requirement,value:value(requirement.value,node)}));
+        else result.value=value(node.value,node);
+        if (node.test === 'tags' && result.expr?.name) for(let i=0;i<result.requirements.length;i++) {
+          const requirement=result.requirements[i];
+          if (!requirement.negated && requirement.value.set.has('_Elided')) {
+            const at=patternLocations.get(node.requirements[i].value) ?? result.expr.at;
+            throw new GencmuError('grammar','a rule pattern cannot require _Elided',{line:at?.[0],column:at?.[1]});
+          }
+        }
+        copyPatternLocation(node,result);
+        return result;
+      }
+      for(const key of ['union','intersection','difference','choice','pattern','children','child','optional','repeat','separator']) {
+        if(node[key]) result[key]=yield resolve(node[key]);
+      }
+      for(const key of ['union','intersection']) if(result[key]) result[key]=result[key].flatMap((/** @type {any} */ part)=>part[key]??[part]);
+      copyPatternLocation(node,result);
+      return result;
+    }
+    return run(resolve(root));
+  }
+
+  /** @param {any} value @returns {any} */
+  function patternKey(value) {
+    if (value instanceof Set) return [...value].sort();
+    if (Array.isArray(value)) return value.map(patternKey);
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'at').map(([key,val]) => [key,patternKey(val)]));
+  }
+
+  /** @param {any} pattern @returns {boolean} */
+  function machineReadsNodeTags(pattern) {
+    return pattern.test === 'tags' && (pattern.expr?.name || pattern.expr?.call) || patternParts(pattern).some(machineReadsNodeTags);
+  }
+
+  class PatternMachine {
+    /** @param {any[]} roots */
+    constructor(roots) {
+      /** @type {any[]} */ this.predicates = [];
+      /** @type {any[]} */ this.machines = [];
+      /** @type {Map<string,number>} */ this.ids = new Map();
+      /** @type {any[]} */ this.states = [];
+      /** @type {Map<string,number>} */ this.stateIds = new Map();
+      /** @type {Map<string,number>} */ this.transitions = new Map();
+      /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
+      /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
+      this.nodeTags = roots.some(machineReadsNodeTags);
+      this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
+      roots.forEach(n => this.compile(n));
+      this.empty = this.intern({count:0, first:0n,last:0n,any:0n, poison:0n, relations:this.machines.map(m => m.epsilon)});
+      // A seal contributes one nameless child even over an empty interval.
+      this.seal = this.nodeState(0n,false);
+    }
+    /** @param {any} n @returns {number} */
+    compile(n) {
+      const key = JSON.stringify(patternKey(n));
+      const old = this.ids.get(key); if (old !== undefined) return old;
+      const p = {...n};
+      // The predicate keeps the written place of its atom.
+      copyPatternLocation(n, p);
+      if (n.path) p.child = this.compile(n.pattern);
+      for (const k of ['union','intersection','difference']) if (n[k]) p.operands = n[k].map((/** @type {any} */ x) => this.compile(x));
+      if (n.children) { const m = this.sequence(n.children); p.machine = this.machines.length; this.machines.push(m); }
+      const id = this.predicates.length;
+      this.predicates.push(p); this.ids.set(key,id); return id;
+    }
+    /** @param {any} body @returns {any} */
+    sequence(body) {
+      /** @type {{from:number,to:number,predicate:number | null}[]} */ const edges=[];
+      let size=0;
+      const state=() => size++;
+      const edge=(/** @type {number} */ from,/** @type {number} */ to,/** @type {number|null} */ predicate=null) => edges.push({from,to,predicate});
+      const build=(/** @type {any} */ n,/** @type {number} */ from,/** @type {number} */ to) => {
+        if (Array.isArray(n)) {
+          if (!n.length) edge(from,to);
+          let a=from;
+          n.forEach((x,i) => { const b=i===n.length-1?to:state(); build(x,a,b);a=b; });
+        } else if (n.child) edge(from,to,this.compile(n.child));
+        else if (n.siblings) { const gap=state(); edge(from,gap); edge(gap,gap,-1); edge(gap,to); }
+        else if (n.choice) n.choice.forEach((/** @type {any} */ arm) => build(arm,from,to));
+        else if (n.optional) { edge(from,to); build(n.optional,from,to); }
+        else if (n.repeat) {
+          const a=state(),b=state(); edge(from,a); build(n.repeat,a,b); edge(b,to);
+          if (n.separator) build(n.separator,b,a); else edge(b,a);
+        }
+      };
+      const start=state(),end=state(); build(body,start,end);
+      const epsilon=Array.from({length:size},(_,i) => 1n<<BigInt(i));
+      edges.filter(e => e.predicate===null).forEach(e => epsilon[e.from] |= 1n<<BigInt(e.to));
+      for (let k=0;k<size;k++) for (let i=0;i<size;i++) if (epsilon[i] & (1n<<BigInt(k))) epsilon[i] |= epsilon[k];
+      return {size,start,end,edges,epsilon};
+    }
+    /** @param {any} s @returns {number} */
+    intern(s) {
+      const key = `${s.count}/${s.first}/${s.last}/${s.any}/${s.relations.map((/** @type {bigint[]} */ r) => r.join(',')).join(';')}/${s.bits??''}/${s.empty??''}/${s.poison ?? 0n}/${s.own ?? ''}`;
+      const old=this.stateIds.get(key);if(old!==undefined)return old;
+      if (hooks.work) countWork(hooks.work, "structuralStates");
+      const id=this.states.length;this.states.push(s);this.stateIds.set(key,id);return id;
+    }
+    /** @param {bigint[]} a @param {bigint[]} b @returns {bigint[]} */
+    compose(a,b) {
+      return a.map(row => { let out=0n;for(let k=0;k<b.length;k++)if(row&(1n<<BigInt(k)))out|=b[k];return out; });
+    }
+    /** @param {number} left @param {number} right @returns {number} */
+    concat(left,right) {
+      const key=`c${left},${right}`;const old=this.transitions.get(key);if(old!==undefined)return old;
+      const a=this.states[left],b=this.states[right];
+      const id=this.intern({count:Math.min(2,a.count+b.count),first:a.count?a.first:b.first,last:b.count?b.last:a.last,any:a.any|b.any,
+        poison:(a.poison ?? 0n)|(b.poison ?? 0n),error:a.error ?? b.error,
+        relations:a.relations.map((/** @type {bigint[]} */ r,/** @type {number} */ i) => this.compose(r,b.relations[i]))});
+      if (hooks.work) countWork(hooks.work, "structuralTransitions");
+      this.transitions.set(key,id);return id;
+    }
+    /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
+    nodeState(bits,empty,poison=0n,error=undefined) {
+      const relations=this.machines.map(m => {
+        const move=Array.from({length:m.size},() => 0n);
+        m.edges.forEach((/** @type {any} */ e) => { if(e.predicate!==null&&(e.predicate===-1||(bits&(1n<<BigInt(e.predicate)))))move[e.from]|=1n<<BigInt(e.to); });
+        return this.compose(this.compose(m.epsilon,move),m.epsilon);
+      });
+      // A node state retains its own bits even when empty. Its sequence
+      // contribution is empty in that case, so captures retain root names.
+      const zero=this.states[this.empty];
+      // A poisoned bit of the node poisons every reader of the sequence
+      // that holds it.
+      return this.intern({bits,empty,count:empty?0:1,first:empty?0n:bits,last:empty?0n:bits,any:empty?0n:bits,relations:empty?zero.relations:relations,
+        poison,own:poison,...(poison ? {error} : {})});
+    }
+    /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
+    node(name,children,leaf=null,tags=new Set(),value=leaf?.value) {
+      const unread = value instanceof UnreadValue ? value : null;
+      // A rule node whose keys have no tag form poisons each test of its tags.
+      const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
+      const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
+      const old=this.transitions.get(key);if(old!==undefined)return old;
+      const s=this.states[children];let bits=0n;
+      // The bits that a value test of an unread value poisons, and the bits
+      // of the sequence below that are poisoned, which the predicates above
+      // them read.
+      let poison=0n;
+      /** @type {Error | undefined} */
+      let error=s.error;
+      const below=s.poison ?? 0n;
+      this.predicates.forEach((p,i) => {
+        const bit=1n<<BigInt(i);let holds=false;
+        if (p.name) holds=name===p.name;
+        else if(p.terminal) holds=!!leaf && (p.terminal==='_' || leaf.terminal===p.terminal);
+        else if(p.test && unread && readsUnread(p,unread)) {
+          poison|=bit;
+          error??=unread.error(p);
+        }
+        else if(p.test && refused !== undefined && readsTags(p)) {
+          poison|=bit;
+          error??=/** @type {(tag: string) => Error} */ (this.refusalOf)(refused);
+        }
+        else if(p.test) holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value);
+        // A bare list can read an anonymous root built here. A ranked seal
+        // enters through nodeState, so it never offers a root to this reader.
+        else if(p.any || p.children) holds=!!p.children || name!==null || leaf!==null;
+        else if(p.path) {
+          holds=!!(bits&(1n<<BigInt(p.child)));
+          const child=p.path==='descendant'?s.any:p.path==='first'?s.first:s.last;
+          holds=holds||!!(child&bit);
+        } else if(p.union) holds=p.operands.some((/** @type {number} */ j) => !!(bits&(1n<<BigInt(j))));
+        else if(p.intersection) holds=p.operands.every((/** @type {number} */ j) => !!(bits&(1n<<BigInt(j))));
+        else if(p.difference) holds=!!(bits&(1n<<BigInt(p.operands[0])))&&! (bits&(1n<<BigInt(p.operands[1])));
+        if (p.children) {
+          const m=this.machines[p.machine];
+          holds=holds&&!!(s.relations[p.machine][m.start]&(1n<<BigInt(m.end)));
+          // A machine over children with a poisoned bit reads that bit.
+          if (below) poison|=bit;
+        }
+        if (p.path && (below & (1n<<BigInt(p.child)))) poison|=bit;
+        if ((p.union||p.intersection||p.difference) && p.operands.some((/** @type {number} */ j) => poison & (1n<<BigInt(j)))) poison|=bit;
+        if ((p.name||p.terminal||p.test||p.any||p.children)&&!p.exact&&s.count===1) {
+          holds=holds||!!(s.first&bit);
+          if (below & bit) poison|=bit;
+        }
+        if(holds)bits|=bit;
+      });
+      const id=this.nodeState(bits,!leaf&&s.count===0,poison,poison ? error : undefined);
+      if (hooks.work) countWork(hooks.work, "structuralTransitions");
+      this.transitions.set(key,id);return id;
+    }
+    /**
+     * The name of an unread value in the keys of the states.
+     * @param {UnreadValue} value
+     * @returns {number}
+     */
+    unread(value) {
+      this.unreadValues ??= new Map();
+      let id = this.unreadValues.get(value);
+      if (id === undefined) this.unreadValues.set(value, id = this.unreadValues.size);
+      return id;
+    }
+    /** @param {number} state @param {any} pattern @returns {boolean} */
+    matches(state,pattern) {
+      const id=this.ids.get(JSON.stringify(patternKey(pattern)));
+      if(id===undefined)throw new Error('undemanded structural pattern');
+      const found=this.states[state];
+      // A reader of a poisoned bit fails with the error of its value test.
+      if ((found.own ?? 0n) & (1n<<BigInt(id))) throw found.error;
+      return !!((found.bits ?? 0n)&(1n<<BigInt(id)));
+    }
+  }
+
+
+  // ---- ranking-patterns.js
+  // Local node predicates for ranking (engine §6 and §9.3).
+
+
+  /** @param {any} pattern @returns {boolean} */
+  function requiresElided(pattern) {
+    if (pattern.union) return pattern.union.every(requiresElided);
+    if (pattern.intersection) return pattern.intersection.some(requiresElided);
+    if (pattern.difference) return requiresElided(pattern.difference[0]);
+    if (pattern.test === 'tags' && pattern.requirements.some((/** @type {any} */ r)=>!r.negated && r.value.set.has('_Elided'))) return true;
+    return !!pattern.expr && requiresElided(pattern.expr);
+  }
+
+  /** @param {any} pattern @returns {boolean} */
+  function rankingChildren(pattern) {
+    return !!pattern.children || patternParts(pattern).some(rankingChildren);
+  }
+
+  /** @param {any} pattern @param {(name:string)=>boolean} [silent] @returns {string|null} */
+  function rankingPatternProblem(pattern,silent = () => false) {
+    if (pattern.union || pattern.intersection || pattern.difference) {
+      for (const operand of pattern.union ?? pattern.intersection ?? pattern.difference) {
+        const problem=rankingPatternProblem(operand,silent);
+        if (problem) return problem;
+      }
+      return null;
+    }
+    const attached = pattern.children && pattern.name && silent(pattern.name);
+    if (!pattern.exact || pattern.children && !attached || pattern.path || pattern.any && !pattern.test) return 'a ranking step requires an exact local node pattern';
+    return null;
+  }
+
+  /** @param {any} pattern @returns {boolean} */
+  function readsNodeTags(pattern) {
+    if (pattern.test === 'tags' && (pattern.expr?.name || pattern.expr?.call)) return true;
+    return patternParts(pattern).some(readsNodeTags);
+  }
+
+  /** @param {any} pattern @param {any} node @returns {boolean|null} */
+  function possibleNodeMatch(pattern,node) {
+    const and=(/** @type {(boolean|null)[]} */ values)=>values.includes(false)?false:values.includes(null)?null:true;
+    const or=(/** @type {(boolean|null)[]} */ values)=>values.includes(true)?true:values.includes(null)?null:false;
+    if (pattern.union) return or(pattern.union.map((/** @type {any} */ p)=>possibleNodeMatch(p,node)));
+    if (pattern.intersection) return and(pattern.intersection.map((/** @type {any} */ p)=>possibleNodeMatch(p,node)));
+    if (pattern.difference) {
+      const right=possibleNodeMatch(pattern.difference[1],node);
+      return and([possibleNodeMatch(pattern.difference[0],node),right === null?null:!right]);
+    }
+    if (pattern.test) {
+      const base=possibleNodeMatch(pattern.expr,node);
+      if (base === false) return false;
+      if (pattern.test !== 'tags') return and([base,node.value === undefined?null:localNodeMatches(pattern,node.name??null,node.tags??new Set(),node.name?null:node,node.value)]);
+      if (node.tags) return and([base,localNodeMatches(pattern,node.name??null,node.tags,node.terminal?node:null,node.value)]);
+      if (pattern.requirements.some((/** @type {any} */ r)=>!r.negated && r.value.set.has('_Elided'))) return false;
+      return and([base,pattern.requirements.length?null:true]);
+    }
+    if (pattern.name) return pattern.name === node.name;
+    if (pattern.terminal) return pattern.terminal === "_" ? !!node.terminal : pattern.terminal === node.terminal;
+    return false;
+  }
+
+  /** @param {any} pattern @returns {boolean} */
+  function hasPatternValue(pattern) {
+    return pattern.test === '=' || pattern.test === '≠' || patternParts(pattern).some(hasPatternValue);
+  }
+
+  /** @param {any} term @returns {Set<string>|null} */
+  function knownTags(term) {
+    if (!term || term.if || term.method) return null;
+    if (term.tag) return new Set([term.tag]);
+    if (term.set instanceof Set) return term.set;
+    if (term.emptySet) return new Set();
+    const parts=term.union ?? term.intersection ?? term.difference;
+    if (!parts) return null;
+    const values=parts.map(knownTags);
+    if (values.some((/** @type {any} */ value)=>value === null)) return null;
+    const [first,...rest]=values;
+    if (term.union) return new Set(values.flatMap((/** @type {Set<string>} */ value)=>[...value]));
+    return new Set([...first].filter(tag=>term.intersection?rest.every((/** @type {Set<string>} */ value)=>value.has(tag)):!rest[0].has(tag)));
+  }
+
+  /** @type {WeakMap<object,boolean>} */
+  const profileDecisions=new WeakMap();
+  /** @param {any} lowered @returns {boolean} */
+  function canCountProfiles(lowered) {
+    const steps=lowered.resolution.steps;
+    const cached=profileDecisions.get(lowered);
+    if (cached !== undefined) return cached;
+    if (lowered.productions.some((/** @type {any} */ production)=>!!production.error || production.erased || production.silent)) {
+      profileDecisions.set(lowered,true);
+      return true;
+    }
+    if (!steps.length) {
+      profileDecisions.set(lowered,false);
+      return false;
+    }
+    const pending=['text'],seen=new Set();
+    let possible=false;
+    const test=(/** @type {any} */ node)=>steps.some((/** @type {any} */ step)=>possibleNodeMatch(step.pattern,node)!==false);
+    while(pending.length) {
+      const name=pending.pop();
+      if(seen.has(name)) continue;
+      seen.add(name);
+      for(const p of lowered.byLhs.get(name)??[]) {
+        if(!p.helper) possible ||= test({name:p.lhs,tags:p.tags?knownTags(p.tags):new Set()});
+        if(p.elided && !p.rhs.length) possible ||= test({terminal:p.elided,tags:new Set([p.elided,'_Elided']),value:''});
+        for(const symbol of p.rhs) {
+          if(symbol.terminal) possible ||= test({terminal:symbol.name});
+          else pending.push(symbol.name);
+        }
+      }
+    }
+    profileDecisions.set(lowered,possible);
+    return possible;
+  }
+
   // ---- tree-identities.js
   // Exact structural observations for compared occurrences (engine §4.1).
 
@@ -5334,746 +6082,6 @@
       cache.set(node,{identity,sequence:sealed && node.production.emptyExport ? 0 : sequence});
     }
     return table(root).get(root).identity;
-  }
-
-  // ---- pattern-shapes.js
-  /** Source positions of pattern operands and tag requirements. */
-  const patternLocations = new WeakMap();
-  /** @param {any} source @param {any} target */
-  function copyPatternLocation(source,target) {
-    const position=patternLocations.get(source);
-    if(position) patternLocations.set(target,position);
-  }
-
-  // Layered pattern constructors (docs/output.md, "Pattern values").
-  // This walk keeps pattern and item positions distinct before substitution.
-
-  /**
-   * @param {any} root
-   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
-   * @returns {string|null}
-   */
-  function layeredPatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, false);
-  }
-
-  /**
-   * @internal
-   * @param {any} root
-   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
-   * @returns {string|null}
-   */
-  function sourcePatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, true);
-  }
-
-  /**
-   * @param {any} root
-   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
-   * @param {boolean} deferGroups
-   * @returns {string|null}
-   */
-  function inspectPattern(root, inspect, deferGroups) {
-    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
-    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
-    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
-    const stringTerm = (/** @type {any} */ n) => object(n) && (
-      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
-      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
-    );
-    const requirementTerm = (/** @type {any} */ n) => stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
-    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
-    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
-    while (stack.length) {
-      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
-      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
-      if (!object(n)) return 'a malformed pattern';
-      const keys = Object.keys(n);
-      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
-      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
-      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
-        if (!Array.isArray(array) || !empty && !array.length) return false;
-        for (const node of array) push(node,true,inRepeat);
-        return true;
-      };
-      if (item) {
-        if (deferGroups && exact(['sequence'])) {
-          if (!items(n.sequence)) return 'a malformed pattern sequence';
-        } else if (exact(['child'])) push(n.child,false,false);
-        else if (exact(['siblings'])) {
-          if (n.siblings !== true) return 'a malformed sibling ellipsis';
-          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
-        } else if (exact(['optional'])) {
-          if (!items(n.optional)) return 'a malformed pattern optional';
-        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
-          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
-        } else if (exact(['choice'])) {
-          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
-          for (const arm of n.choice) {
-            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
-          }
-        } else return 'a malformed pattern child item';
-        continue;
-      }
-      const compound = ['union','intersection','difference'].find(k => k in n);
-      if (compound) {
-        const operands = n[compound];
-        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
-        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
-        for (const node of operands) push(node,false,false);
-        continue;
-      }
-      if ('path' in n) {
-        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
-        push(n.pattern,false,false);
-        continue;
-      }
-      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
-      if (form.length !== 1) return 'a malformed pattern node test';
-      const key = form[0];
-      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
-      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
-      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
-      if (key === 'test') {
-        if (n.test === 'tags') {
-          fields.push('requirements', 'expr');
-          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
-          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
-          for (const requirement of n.requirements) {
-            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
-          }
-        } else {
-          fields.push('value','expr');
-          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
-          if (!stringTerm(n.value)) return 'a malformed pattern value test';
-        }
-        const problem = inspect.test?.(n);
-        if (problem) return problem;
-        if ("expr" in n) push(n.expr,false,false,true);
-      } else if (key === 'any') {
-        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
-      } else {
-        fields.push('at');
-        if (!position(n.at)) return 'a malformed pattern position';
-        if (key === 'call') {
-          fields.push('args');
-          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
-        } else if (key === 'name') {
-          if (!ruleName(n.name)) return 'a malformed pattern rule name';
-        } else if (key === 'param' || key === 'constant') {
-          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
-        } else if (key === 'terminal') {
-          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
-          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
-        } else if (key === 'wildcard') {
-          if (n.wildcard !== true) return 'a malformed pattern wildcard';
-        } else if (key === 'literal') {
-          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
-        } else if (key === 'range') {
-          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
-        }
-      }
-      if (!exact(fields)) return 'a malformed pattern node test';
-      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
-    }
-    return null;
-  }
-
-  /**
-   * @param {any} root
-   * @param {(term:any)=>string} term
-   * @param {boolean} [literal]
-   * @returns {string}
-   */
-  function layeredPatternText(root, term, literal = true) {
-    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path'].some(k => k in n);
-    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
-    /** @type {(items:any[])=>string} */
-    const items = array => array.map(n => {
-      let text;
-      if (n.child) text = pattern(n.child);
-      else if (n.siblings) return '⋯';
-      else if (n.optional) return '['+items(n.optional)+']';
-      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
-      else text = n.choice.map(items).join(' | ');
-      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
-    }).join(' ');
-    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
-    /** @type {(n:any)=>string} */
-    const pattern = n => {
-      if (n.path) {
-        const operand = atom(n.pattern) ? pattern(n.pattern) : '('+pattern(n.pattern)+')';
-        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
-      }
-      if (set(n)) {
-        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
-        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
-          const grouped = key === 'intersection' && (x.union || x.difference)
-            || key === 'difference' && i === 1 && (x.union || x.difference)
-            || key === 'union' && i > 0 && x.difference;
-          const text = pattern(x);
-          return grouped ? '('+text+')' : text;
-        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
-      }
-      let text;
-      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
-      else if (n.any) text = '';
-      else if (n.literal) text = term(n.literal);
-      else if (n.range) text = n.range.map(term).join('..');
-      else if (n.wildcard) text = '_';
-      else if (n.constant) text = '$'+n.constant;
-      else text = term(n);
-      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
-    };
-    const text = pattern(root);
-    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
-  }
-
-  // ---- trampoline.js
-  // Runs mutually recursive readers and walks without the call stack, so a
-  // document's nesting cannot exhaust it (engine §9).
-
-  /**
-   * A step of a reader written as a generator: it yields the generator of
-   * each call it would make, and receives that call's result in its place,
-   * or the call's error, thrown at the yield.
-   * @typedef {Generator<any, any, any>} Step
-   */
-
-
-
-  // Each step of a run counts as walkSteps of `hooks.work` while a test sets
-  // it, and so does each node that a walk with an explicit stack meets. The
-  // tests of growth compare the steps across depths of nesting
-  // (tests/README.md).
-
-  /**
-   * Runs a reader to its result, keeping the chain of its calls in an
-   * explicit stack.
-   * @template T
-   * @param {Generator<any, T, any>} root
-   * @returns {T}
-   */
-  function run(root) {
-    /** @type {Step[]} */
-    const stack = [root];
-    /** @type {any} */
-    let value;
-    let failed = false;
-    /** @type {unknown} */
-    let error = null;
-    while (stack.length > 0) {
-      if (hooks.work) countWork(hooks.work, "walkSteps");
-      const top = stack[stack.length - 1];
-      let step;
-      try {
-        step = failed ? top.throw(error) : top.next(value);
-      } catch (thrown) {
-        // A count past a test's budget leaves at once, so the test sees the
-        // first count past it, not a later count of the unwinding steps.
-        if (thrown instanceof WorkBudget) throw thrown;
-        stack.pop();
-        failed = true;
-        error = thrown;
-        continue;
-      }
-      failed = false;
-      error = null;
-      if (step.done) {
-        stack.pop();
-        value = step.value;
-      } else {
-        stack.push(step.value);
-        value = undefined;
-      }
-    }
-    if (failed) throw error;
-    return value;
-  }
-
-  // ---- patterns.js
-
-  // Finite observations of structural trees (engine §4.1). A helper carries
-  // a sequence monoid: its relations concatenate without retaining trees.
-
-
-
-
-
-  /** @param {any} test @param {string} input @param {Set<string>} tags @returns {boolean} */
-  function leafTest(test, input, tags) {
-    if (test.test === "=") return input === test.value.string;
-    if (test.test === "≠") return input !== test.value.string;
-    for (const requirement of test.requirements) for (const tag of requirement.value.set) {
-      if (tags.has(tag) === requirement.negated) return false;
-    }
-    return true;
-  }
-
-  /**
-   * The value of a rule node that a value test of a pattern atom
-   * cannot read: its stored value differs from the join of its input, or has
-   * no form here (docs/engine.md, "Recognition reads of a rule value"). A
-   * test that reads it poisons its bit, and a reader of the bit fails.
-   */
-  class UnreadValue {
-    /** @param {(test: any) => Error} error the error of a test that reads the value */
-    constructor(error) {
-      this.error = error;
-    }
-  }
-
-  /**
-   * Whether a local node test reads the value of a node that it cannot read.
-   * @param {any} pattern
-   * @param {any} value
-   * @returns {boolean}
-   */
-  function readsUnread(pattern, value) {
-    if (!(value instanceof UnreadValue)) return false;
-    if (pattern.union || pattern.intersection) return (pattern.union ?? pattern.intersection).some((/** @type {any} */ p) => readsUnread(p, value));
-    if (pattern.difference) return pattern.difference.some((/** @type {any} */ p) => readsUnread(p, value));
-    if (pattern.test) return pattern.test !== "tags" || readsUnread(pattern.expr, value);
-    return false;
-  }
-
-  /**
-   * Whether a local node test reads the tags of its node.
-   * @param {any} pattern
-   * @returns {boolean}
-   */
-  function readsTags(pattern) {
-    if (pattern.union || pattern.intersection) return (pattern.union ?? pattern.intersection).some(readsTags);
-    if (pattern.difference) return pattern.difference.some(readsTags);
-    if (pattern.test) return pattern.test === "tags" || readsTags(pattern.expr);
-    return false;
-  }
-
-  /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
-  function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value) {
-    if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
-    if (pattern.intersection) return pattern.intersection.every((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
-    if (pattern.difference) return localNodeMatches(pattern.difference[0],name,tags,leaf,value) && !localNodeMatches(pattern.difference[1],name,tags,leaf,value);
-    if (pattern.test) return localNodeMatches(pattern.expr,name,tags,leaf,value) &&
-      (pattern.test === 'tags' ? leafTest(pattern,'',tags) : value !== undefined && leafTest(pattern,value,tags));
-    if (pattern.name) return name === pattern.name;
-    if (pattern.terminal) return !!leaf && (pattern.terminal === '_' || leaf.terminal === pattern.terminal);
-    return !!pattern.any && (name !== null || !!leaf);
-  }
-
-  /** @param {any} node @returns {any[]} */
-  function patternParts(node) {
-    if (Array.isArray(node)) return node;
-    if (node.union || node.intersection || node.difference) return node.union ?? node.intersection ?? node.difference;
-    if (node.path) return [node.pattern];
-    if (node.test) return node.expr ? [node.expr] : [];
-    if (node.child) return [node.child];
-    if (node.choice) return node.choice.flat();
-    return [...(node.children ?? []), ...(node.optional ?? node.repeat ?? []), ...(node.separator ?? [])];
-  }
-
-  /**
-   * Inspect substitution before copying values. The cache records the greatest
-   * depth already visited for each shared node and flattening context.
-   * @param {any} term
-   * @param {(name:string) => any} constant
-   * @returns {{at?:[number,number]}|null}
-   */
-  function patternDepthProblem(term, constant) {
-    const all = {any:true,children:[{siblings:true}]};
-    const empty = {difference:[all,all]};
-    /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number]}[]} */
-    const pending = [{node:term, depth:1, parent:"", term:true, at:undefined}];
-    /** @type {WeakMap<object,Map<string,number>>} */
-    const seen = new WeakMap();
-    while (pending.length) {
-      const entry = /** @type {{node:any,depth:number,parent:string,term:boolean,at?:[number,number]}} */ (pending.pop());
-      const {node,depth,parent,at} = entry;
-      if (Array.isArray(node)) {
-        for (let i=node.length-1;i>=0;i--) pending.push({...entry,node:node[i]});
-        continue;
-      }
-      const name = entry.term ? node.const : node.constant;
-      if (name) {
-        const value = constant(name);
-        if ("pattern" in value) pending.push({...entry,node:value.pattern,term:false,at:at ?? node.at});
-        else if (entry.term && "set" in value && value.set.size === 0) pending.push({...entry,node:empty,term:false,at:at ?? node.at});
-        else if (depth > 256) return {at};
-        continue;
-      }
-      if (entry.term && node.emptySet) {
-        pending.push({...entry,node:empty,term:false});
-        continue;
-      }
-      if (entry.term && node.pattern) {
-        pending.push({...entry,node:node.pattern,term:false});
-        continue;
-      }
-      const operation = ["union","intersection","difference"].find(key => node[key]);
-      const flat = operation !== undefined && operation !== "difference" && operation === parent;
-      if (!flat && depth > 256) return {at};
-      let visits = seen.get(node);
-      if (!visits) seen.set(node,visits=new Map());
-      const context = `${entry.term}:${parent}`;
-      if ((visits.get(context) ?? -1) >= depth) continue;
-      visits.set(context,depth);
-      if (operation) {
-        pending.push({...entry,node:node[operation],depth:depth+(flat?0:1),parent:operation});
-      } else if (!entry.term) {
-        const children = node.path ? [node.pattern] : patternParts(node);
-        pending.push({...entry,node:children,depth:depth+1,parent:""});
-      }
-    }
-    return null;
-  }
-
-  /**
-   * @param {any} root
-   * @param {(name:string, at:[number,number]) => any} constant
-   * @param {(term:any, test:any) => any} value
-   * @param {import("./unicode.js").UnicodeTable} unicode
-   * @returns {any}
-   */
-  function resolvePattern(root, constant, value, unicode) {
-    /** @param {any} atom @param {string} message @returns {never} */
-    const fault=(atom,message)=>{throw new GencmuError('grammar',message,{line:atom.at?.[0],column:atom.at?.[1]});};
-    /** @param {any} node @returns {Generator<any,any,any>} */
-    function* resolve(node) {
-      if (Array.isArray(node)) {
-        const items=[];
-        for(const child of node) items.push(yield resolve(child));
-        return items;
-      }
-      let result={...node};
-      if (node.constant) {
-        const resolved=constant(node.constant,node.at);
-        if ('pattern' in resolved) {
-          if (node.exact || node.children) return fault(node,'a pattern-valued constant cannot carry node decorations');
-          return resolved.pattern;
-        }
-        result={terminal:stringName(resolved.string,unicode),at:node.at,...(node.exact?{exact:true}:{})};
-      } else if (node.literal || node.range || node.wildcard) {
-        const terminal=node.literal ? stringName(value(node.literal,node).string,unicode)
-          : node.range ? node.range.map((/** @type {any} */ end)=>stringName(value(end,node).string,unicode)).join('..') : '_';
-        result={terminal,at:node.at,...(node.exact?{exact:true}:{})};
-      } else if (node.test) {
-        let base=node.expr;
-        while(base?.test) base=base.expr;
-        if(base?.constant && 'pattern' in constant(base.constant,base.at)) return fault(base,'a tested pattern atom requires a string constant');
-        if (node.expr) result.expr=yield resolve(node.expr);
-        if (node.test==='tags') result.requirements=node.requirements.map((/** @type {any} */ requirement)=>({...requirement,value:value(requirement.value,node)}));
-        else result.value=value(node.value,node);
-        if (node.test === 'tags' && result.expr?.name) for(let i=0;i<result.requirements.length;i++) {
-          const requirement=result.requirements[i];
-          if (!requirement.negated && requirement.value.set.has('_Elided')) {
-            const at=patternLocations.get(node.requirements[i].value) ?? result.expr.at;
-            throw new GencmuError('grammar','a rule pattern cannot require _Elided',{line:at?.[0],column:at?.[1]});
-          }
-        }
-        copyPatternLocation(node,result);
-        return result;
-      }
-      for(const key of ['union','intersection','difference','choice','pattern','children','child','optional','repeat','separator']) {
-        if(node[key]) result[key]=yield resolve(node[key]);
-      }
-      for(const key of ['union','intersection']) if(result[key]) result[key]=result[key].flatMap((/** @type {any} */ part)=>part[key]??[part]);
-      copyPatternLocation(node,result);
-      return result;
-    }
-    return run(resolve(root));
-  }
-
-  /** @param {any} value @returns {any} */
-  function patternKey(value) {
-    if (value instanceof Set) return [...value].sort();
-    if (Array.isArray(value)) return value.map(patternKey);
-    if (!value || typeof value !== 'object') return value;
-    return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'at').map(([key,val]) => [key,patternKey(val)]));
-  }
-
-  /** @param {any} pattern @returns {boolean} */
-  function machineReadsNodeTags(pattern) {
-    return pattern.test === 'tags' && (pattern.expr?.name || pattern.expr?.call) || patternParts(pattern).some(machineReadsNodeTags);
-  }
-
-  class PatternMachine {
-    /** @param {any[]} roots */
-    constructor(roots) {
-      /** @type {any[]} */ this.predicates = [];
-      /** @type {any[]} */ this.machines = [];
-      /** @type {Map<string,number>} */ this.ids = new Map();
-      /** @type {any[]} */ this.states = [];
-      /** @type {Map<string,number>} */ this.stateIds = new Map();
-      /** @type {Map<string,number>} */ this.transitions = new Map();
-      /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
-      /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
-      this.nodeTags = roots.some(machineReadsNodeTags);
-      this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
-      roots.forEach(n => this.compile(n));
-      this.empty = this.intern({count:0, first:0n,last:0n,any:0n, poison:0n, relations:this.machines.map(m => m.epsilon)});
-      // A seal contributes one nameless child even over an empty interval.
-      this.seal = this.nodeState(0n,false);
-    }
-    /** @param {any} n @returns {number} */
-    compile(n) {
-      const key = JSON.stringify(patternKey(n));
-      const old = this.ids.get(key); if (old !== undefined) return old;
-      const p = {...n};
-      // The predicate keeps the written place of its atom.
-      copyPatternLocation(n, p);
-      if (n.path) p.child = this.compile(n.pattern);
-      for (const k of ['union','intersection','difference']) if (n[k]) p.operands = n[k].map((/** @type {any} */ x) => this.compile(x));
-      if (n.children) { const m = this.sequence(n.children); p.machine = this.machines.length; this.machines.push(m); }
-      const id = this.predicates.length;
-      this.predicates.push(p); this.ids.set(key,id); return id;
-    }
-    /** @param {any} body @returns {any} */
-    sequence(body) {
-      /** @type {{from:number,to:number,predicate:number | null}[]} */ const edges=[];
-      let size=0;
-      const state=() => size++;
-      const edge=(/** @type {number} */ from,/** @type {number} */ to,/** @type {number|null} */ predicate=null) => edges.push({from,to,predicate});
-      const build=(/** @type {any} */ n,/** @type {number} */ from,/** @type {number} */ to) => {
-        if (Array.isArray(n)) {
-          if (!n.length) edge(from,to);
-          let a=from;
-          n.forEach((x,i) => { const b=i===n.length-1?to:state(); build(x,a,b);a=b; });
-        } else if (n.child) edge(from,to,this.compile(n.child));
-        else if (n.siblings) { const gap=state(); edge(from,gap); edge(gap,gap,-1); edge(gap,to); }
-        else if (n.choice) n.choice.forEach((/** @type {any} */ arm) => build(arm,from,to));
-        else if (n.optional) { edge(from,to); build(n.optional,from,to); }
-        else if (n.repeat) {
-          const a=state(),b=state(); edge(from,a); build(n.repeat,a,b); edge(b,to);
-          if (n.separator) build(n.separator,b,a); else edge(b,a);
-        }
-      };
-      const start=state(),end=state(); build(body,start,end);
-      const epsilon=Array.from({length:size},(_,i) => 1n<<BigInt(i));
-      edges.filter(e => e.predicate===null).forEach(e => epsilon[e.from] |= 1n<<BigInt(e.to));
-      for (let k=0;k<size;k++) for (let i=0;i<size;i++) if (epsilon[i] & (1n<<BigInt(k))) epsilon[i] |= epsilon[k];
-      return {size,start,end,edges,epsilon};
-    }
-    /** @param {any} s @returns {number} */
-    intern(s) {
-      const key = `${s.count}/${s.first}/${s.last}/${s.any}/${s.relations.map((/** @type {bigint[]} */ r) => r.join(',')).join(';')}/${s.bits??''}/${s.empty??''}/${s.poison ?? 0n}/${s.own ?? ''}`;
-      const old=this.stateIds.get(key);if(old!==undefined)return old;
-      if (hooks.work) countWork(hooks.work, "structuralStates");
-      const id=this.states.length;this.states.push(s);this.stateIds.set(key,id);return id;
-    }
-    /** @param {bigint[]} a @param {bigint[]} b @returns {bigint[]} */
-    compose(a,b) {
-      return a.map(row => { let out=0n;for(let k=0;k<b.length;k++)if(row&(1n<<BigInt(k)))out|=b[k];return out; });
-    }
-    /** @param {number} left @param {number} right @returns {number} */
-    concat(left,right) {
-      const key=`c${left},${right}`;const old=this.transitions.get(key);if(old!==undefined)return old;
-      const a=this.states[left],b=this.states[right];
-      const id=this.intern({count:Math.min(2,a.count+b.count),first:a.count?a.first:b.first,last:b.count?b.last:a.last,any:a.any|b.any,
-        poison:(a.poison ?? 0n)|(b.poison ?? 0n),error:a.error ?? b.error,
-        relations:a.relations.map((/** @type {bigint[]} */ r,/** @type {number} */ i) => this.compose(r,b.relations[i]))});
-      if (hooks.work) countWork(hooks.work, "structuralTransitions");
-      this.transitions.set(key,id);return id;
-    }
-    /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
-    nodeState(bits,empty,poison=0n,error=undefined) {
-      const relations=this.machines.map(m => {
-        const move=Array.from({length:m.size},() => 0n);
-        m.edges.forEach((/** @type {any} */ e) => { if(e.predicate!==null&&(e.predicate===-1||(bits&(1n<<BigInt(e.predicate)))))move[e.from]|=1n<<BigInt(e.to); });
-        return this.compose(this.compose(m.epsilon,move),m.epsilon);
-      });
-      // A node state retains its own bits even when empty. Its sequence
-      // contribution is empty in that case, so captures retain root names.
-      const zero=this.states[this.empty];
-      // A poisoned bit of the node poisons every reader of the sequence
-      // that holds it.
-      return this.intern({bits,empty,count:empty?0:1,first:empty?0n:bits,last:empty?0n:bits,any:empty?0n:bits,relations:empty?zero.relations:relations,
-        poison,own:poison,...(poison ? {error} : {})});
-    }
-    /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
-    node(name,children,leaf=null,tags=new Set(),value=leaf?.value) {
-      const unread = value instanceof UnreadValue ? value : null;
-      // A rule node whose keys have no tag form poisons each test of its tags.
-      const refused = !leaf && this.refusalOf ? [...tags].find(tag => tag.startsWith("native50:refuse:")) : undefined;
-      const key=`n${name}/${children}/${unread ? `u${this.unread(unread)}` : JSON.stringify(value)}/${leaf?JSON.stringify([leaf.terminal,leaf.value,[...leaf.tags].sort()]):JSON.stringify([...tags].sort())}`;
-      const old=this.transitions.get(key);if(old!==undefined)return old;
-      const s=this.states[children];let bits=0n;
-      // The bits that a value test of an unread value poisons, and the bits
-      // of the sequence below that are poisoned, which the predicates above
-      // them read.
-      let poison=0n;
-      /** @type {Error | undefined} */
-      let error=s.error;
-      const below=s.poison ?? 0n;
-      this.predicates.forEach((p,i) => {
-        const bit=1n<<BigInt(i);let holds=false;
-        if (p.name) holds=name===p.name;
-        else if(p.terminal) holds=!!leaf && (p.terminal==='_' || leaf.terminal===p.terminal);
-        else if(p.test && unread && readsUnread(p,unread)) {
-          poison|=bit;
-          error??=unread.error(p);
-        }
-        else if(p.test && refused !== undefined && readsTags(p)) {
-          poison|=bit;
-          error??=/** @type {(tag: string) => Error} */ (this.refusalOf)(refused);
-        }
-        else if(p.test) holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value);
-        else if(p.any || p.children) holds=p.any ? name!==null || leaf!==null : true;
-        else if(p.path) {
-          holds=!!(bits&(1n<<BigInt(p.child)));
-          const child=p.path==='descendant'?s.any:p.path==='first'?s.first:s.last;
-          holds=holds||!!(child&bit);
-        } else if(p.union) holds=p.operands.some((/** @type {number} */ j) => !!(bits&(1n<<BigInt(j))));
-        else if(p.intersection) holds=p.operands.every((/** @type {number} */ j) => !!(bits&(1n<<BigInt(j))));
-        else if(p.difference) holds=!!(bits&(1n<<BigInt(p.operands[0])))&&! (bits&(1n<<BigInt(p.operands[1])));
-        if (p.children) {
-          const m=this.machines[p.machine];
-          holds=holds&&!!(s.relations[p.machine][m.start]&(1n<<BigInt(m.end)));
-          // A machine over children with a poisoned bit reads that bit.
-          if (below) poison|=bit;
-        }
-        if (p.path && (below & (1n<<BigInt(p.child)))) poison|=bit;
-        if ((p.union||p.intersection||p.difference) && p.operands.some((/** @type {number} */ j) => poison & (1n<<BigInt(j)))) poison|=bit;
-        if ((p.name||p.terminal||p.test||p.any||p.children)&&!p.exact&&s.count===1) {
-          holds=holds||!!(s.first&bit);
-          if (below & bit) poison|=bit;
-        }
-        if(holds)bits|=bit;
-      });
-      const id=this.nodeState(bits,!leaf&&s.count===0,poison,poison ? error : undefined);
-      if (hooks.work) countWork(hooks.work, "structuralTransitions");
-      this.transitions.set(key,id);return id;
-    }
-    /**
-     * The name of an unread value in the keys of the states.
-     * @param {UnreadValue} value
-     * @returns {number}
-     */
-    unread(value) {
-      this.unreadValues ??= new Map();
-      let id = this.unreadValues.get(value);
-      if (id === undefined) this.unreadValues.set(value, id = this.unreadValues.size);
-      return id;
-    }
-    /** @param {number} state @param {any} pattern @returns {boolean} */
-    matches(state,pattern) {
-      const id=this.ids.get(JSON.stringify(patternKey(pattern)));
-      if(id===undefined)throw new Error('undemanded structural pattern');
-      const found=this.states[state];
-      // A reader of a poisoned bit fails with the error of its value test.
-      if ((found.own ?? 0n) & (1n<<BigInt(id))) throw found.error;
-      return !!((found.bits ?? 0n)&(1n<<BigInt(id)));
-    }
-  }
-
-
-  // ---- ranking-patterns.js
-  // Local node predicates for ranking (engine §6 and §9.3).
-
-
-  /** @param {any} pattern @returns {boolean} */
-  function requiresElided(pattern) {
-    if (pattern.union) return pattern.union.every(requiresElided);
-    if (pattern.intersection) return pattern.intersection.some(requiresElided);
-    if (pattern.difference) return requiresElided(pattern.difference[0]);
-    if (pattern.test === 'tags' && pattern.requirements.some((/** @type {any} */ r)=>!r.negated && r.value.set.has('_Elided'))) return true;
-    return !!pattern.expr && requiresElided(pattern.expr);
-  }
-
-  /** @param {any} pattern @returns {string|null} */
-  function rankingPatternProblem(pattern) {
-    if (pattern.union || pattern.intersection || pattern.difference) {
-      for (const operand of pattern.union ?? pattern.intersection ?? pattern.difference) {
-        const problem=rankingPatternProblem(operand);
-        if (problem) return problem;
-      }
-      return null;
-    }
-    if (!pattern.exact || pattern.children || pattern.path || pattern.any && !pattern.test) return 'a ranking step requires an exact local node pattern';
-    return null;
-  }
-
-  /** @param {any} pattern @returns {boolean} */
-  function readsNodeTags(pattern) {
-    if (pattern.test === 'tags' && (pattern.expr?.name || pattern.expr?.call)) return true;
-    return patternParts(pattern).some(readsNodeTags);
-  }
-
-  /** @param {any} pattern @param {any} node @returns {boolean|null} */
-  function possibleNodeMatch(pattern,node) {
-    const and=(/** @type {(boolean|null)[]} */ values)=>values.includes(false)?false:values.includes(null)?null:true;
-    const or=(/** @type {(boolean|null)[]} */ values)=>values.includes(true)?true:values.includes(null)?null:false;
-    if (pattern.union) return or(pattern.union.map((/** @type {any} */ p)=>possibleNodeMatch(p,node)));
-    if (pattern.intersection) return and(pattern.intersection.map((/** @type {any} */ p)=>possibleNodeMatch(p,node)));
-    if (pattern.difference) {
-      const right=possibleNodeMatch(pattern.difference[1],node);
-      return and([possibleNodeMatch(pattern.difference[0],node),right === null?null:!right]);
-    }
-    if (pattern.test) {
-      const base=possibleNodeMatch(pattern.expr,node);
-      if (base === false) return false;
-      if (pattern.test !== 'tags') return and([base,node.value === undefined?null:localNodeMatches(pattern,node.name??null,node.tags??new Set(),node.name?null:node,node.value)]);
-      if (node.tags) return and([base,localNodeMatches(pattern,node.name??null,node.tags,node.terminal?node:null,node.value)]);
-      if (pattern.requirements.some((/** @type {any} */ r)=>!r.negated && r.value.set.has('_Elided'))) return false;
-      return and([base,pattern.requirements.length?null:true]);
-    }
-    if (pattern.name) return pattern.name === node.name;
-    if (pattern.terminal) return pattern.terminal === "_" ? !!node.terminal : pattern.terminal === node.terminal;
-    return false;
-  }
-
-  /** @param {any} pattern @returns {boolean} */
-  function hasPatternValue(pattern) {
-    return pattern.test === '=' || pattern.test === '≠' || patternParts(pattern).some(hasPatternValue);
-  }
-
-  /** @param {any} term @returns {Set<string>|null} */
-  function knownTags(term) {
-    if (!term || term.if || term.method) return null;
-    if (term.tag) return new Set([term.tag]);
-    if (term.set instanceof Set) return term.set;
-    if (term.emptySet) return new Set();
-    const parts=term.union ?? term.intersection ?? term.difference;
-    if (!parts) return null;
-    const values=parts.map(knownTags);
-    if (values.some((/** @type {any} */ value)=>value === null)) return null;
-    const [first,...rest]=values;
-    if (term.union) return new Set(values.flatMap((/** @type {Set<string>} */ value)=>[...value]));
-    return new Set([...first].filter(tag=>term.intersection?rest.every((/** @type {Set<string>} */ value)=>value.has(tag)):!rest[0].has(tag)));
-  }
-
-  /** @type {WeakMap<object,boolean>} */
-  const profileDecisions=new WeakMap();
-  /** @param {any} lowered @returns {boolean} */
-  function canCountProfiles(lowered) {
-    const steps=lowered.resolution.steps;
-    const cached=profileDecisions.get(lowered);
-    if (cached !== undefined) return cached;
-    if (lowered.productions.some((/** @type {any} */ production)=>!!production.error || production.erased || production.silent)) {
-      profileDecisions.set(lowered,true);
-      return true;
-    }
-    if (!steps.length) {
-      profileDecisions.set(lowered,false);
-      return false;
-    }
-    const pending=['text'],seen=new Set();
-    let possible=false;
-    const test=(/** @type {any} */ node)=>steps.some((/** @type {any} */ step)=>possibleNodeMatch(step.pattern,node)!==false);
-    while(pending.length) {
-      const name=pending.pop();
-      if(seen.has(name)) continue;
-      seen.add(name);
-      for(const p of lowered.byLhs.get(name)??[]) {
-        if(!p.helper) possible ||= test({name:p.lhs,tags:p.tags?knownTags(p.tags):new Set()});
-        if(p.elided && !p.rhs.length) possible ||= test({terminal:p.elided,tags:new Set([p.elided,'_Elided']),value:''});
-        for(const symbol of p.rhs) {
-          if(symbol.terminal) possible ||= test({terminal:symbol.name});
-          else pending.push(symbol.name);
-        }
-      }
-    }
-    profileDecisions.set(lowered,possible);
-    return possible;
   }
 
   // ---- family-summaries.js
@@ -7529,6 +7537,7 @@
     ranker.configured = true;
     ranker.interner = context.interner;
     ranker.space.interner = context.interner;
+    ranker.space.patterns = context.patterns;
     ranker.space.tokens = recon && !recon.raw ? recon.observed.tokens : context.tokens;
     ranker.profiles ||= canCountProfiles(context.lowered) && !(context.mode === "reconstruction" &&
       !context.lowered.productions.some(p => p.error) && steps.every(step => requiresElided(step.pattern)));
@@ -7884,7 +7893,7 @@
             }
             if(channel==='ordinary'&&current.complete&&!current.production.helper){
               const p=this.profileProject?.[current.origin]??current.origin,q=this.profileProject?.[current.end]??current.end;
-              if(p<q)profile=space.sum(space.occurrence({name:current.production.lhs,tags:this.interner?.get(current.tagId)??new Set()},p,q),profile);
+              if(p<q)profile=space.sum(space.occurrence({name:current.production.lhs,structure:current.structure,tags:this.interner?.get(current.tagId)??new Set()},p,q),profile);
             }
             if(current.complete&&current.production.error)profile=space.charge(profile,this.measures.own(current.origin,current.end));
             addEdge(space,result[channel],group.indices,least,total,profile);
@@ -7897,7 +7906,7 @@
     /** The external profile contains at most the named suppression boundary. @param {Item} item @returns {Profile} */
     boundaryProfile(item){
       const p=this.profileProject?.[item.origin]??item.origin,q=this.profileProject?.[item.end]??item.end;
-      return !item.production.emptyExport&&!item.production.helper&&p<q?this.space.occurrence({name:item.production.lhs,tags:this.interner?.get(item.tagId)??new Set()},p,q):this.space.zero;
+      return !item.production.emptyExport&&!item.production.helper&&p<q?this.space.occurrence({name:item.production.lhs,structure:item.structure,tags:this.interner?.get(item.tagId)??new Set()},p,q):this.space.zero;
     }
 
     /**
@@ -8931,6 +8940,8 @@
       /** @type {WeakMap<object,number>} */ this.tagIds = new WeakMap();
       this.nextTag = 0;
       this.valueTests=steps.map(step=>hasPatternValue(step.pattern));
+      this.childTests=steps.map(step=>rankingChildren(step.pattern));
+      /** @type {import("./patterns.js").PatternMachine|null} */ this.patterns = null;
       /** @type {Map<string,string>|null} */ this.spanValues=this.valueTests.some(Boolean) ? new Map() : null;
       /** @type {Map<string,number>} */ this.tagKeys = new Map();
       /** @type {Profile} */
@@ -8945,8 +8956,12 @@
       return this.steps.some(step=>possibleNodeMatch(step.pattern,node)!==false);
     }
 
-    /** @param {any} node @param {number} p @param {number} q @returns {Profile} */
-    occurrence(node,p,q) {
+    /**
+     * @param {any} node @param {number} p @param {number} q
+     * @param {import("./patterns.js").PatternMachine|null} [patterns]
+     * @returns {Profile}
+     */
+    occurrence(node,p,q,patterns=this.patterns) {
       let tagId=this.tagIds.get(node.tags);
       if (tagId === undefined) {
         if (this.interner) tagId=this.interner.intern(node.tags);
@@ -8965,11 +8980,17 @@
         node={...node,value};
       }
       this.steps.forEach((step,index)=>{
-        const key=JSON.stringify([index,node.name??null,node.terminal??null,tagId,this.valueTests[index]?node.value??null:null]);
-        let match=this.matches.get(key);
-        if (match === undefined) {
-          match=localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value);
-          this.matches.set(key,match);
+        let match;
+        if (this.childTests[index] && node.structure >= 0 && patterns) {
+          match = localNodeMatches(step.pattern,node.name ?? null,node.tags,node.terminal ? node : null,node.value,
+            pattern => patterns.matches(node.structure,pattern));
+        } else {
+          const key=JSON.stringify([index,node.name??null,node.terminal??null,tagId,this.valueTests[index]?node.value??null:null]);
+          match=this.matches.get(key);
+          if (match === undefined) {
+            match=localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value);
+            this.matches.set(key,match);
+          }
         }
         if (match && (p<q || step.step!=='leftmost-longest')) {
           profile ??= this.zero.slice();
@@ -9068,14 +9089,15 @@
      * @param {Derivation} root
      * @param {any} [tokens]
      * @returns {Profile}
+     * @param {import("./patterns.js").PatternMachine|null} [patterns]
      */
-    derivationProfile(root, tokens=this.tokens) {
+    derivationProfile(root, tokens=this.tokens, patterns=this.patterns) {
       let profile=this.zero;
       const measures=this.measures && this.measures.sources.tokens===tokens?this.measures:new Measures(tokens);
       const pending=[root];
       for (let node=pending.pop();node;node=pending.pop()) {
         if (!("read" in node) && (node.production.erased || node.production.silent)){
-          if(!node.production.emptyExport&&!node.production.helper&&node.start<node.end)profile=this.sum(profile,this.occurrence({name:node.production.lhs,tags:this.interner?.get(node.item.tagId)??new Set()},node.start,node.end));
+          if(!node.production.emptyExport&&!node.production.helper&&node.start<node.end)profile=this.sum(profile,this.occurrence({name:node.production.lhs,structure:node.item.structure,tags:this.interner?.get(node.item.tagId)??new Set()},node.start,node.end,patterns));
           continue;
         }
         if (!("read" in node) && node.production.error) profile=this.charge(profile,measures.own(node.start,node.end));
@@ -9085,7 +9107,7 @@
           const token=tokens?.[node.start];
           if(token) profile=this.sum(profile,this.occurrence({terminal:node.read.terminal,tags:token.tags,value:token.value},node.start,node.end));
         } else {
-          if (!node.production.helper) profile=this.sum(profile,this.occurrence({name:node.production.lhs,tags:this.interner?.get(node.item.tagId)??new Set()},node.start,node.end));
+          if (!node.production.helper) profile=this.sum(profile,this.occurrence({name:node.production.lhs,structure:node.item.structure,tags:this.interner?.get(node.item.tagId)??new Set()},node.start,node.end,patterns));
           for(let i=node.children.length-1;i>=0;i--) pending.push(node.children[i]);
         }
       }
@@ -15677,7 +15699,8 @@
                   try {
                     resolved=this.evaluateClosed(path,source.const?source:{pattern:source},location,undefined,'pattern');
                     if (!("pattern" in resolved)) throw this.documentError(path,location,"a ranking step requires a pattern");
-                    const problem=rankingPatternProblem(resolved.pattern);
+                    const problem=rankingPatternProblem(resolved.pattern,name => this.format50 &&
+                      (this.rules.get(name)?.alternatives.some(alternative => alternative.clauses.silent) ?? false));
                     if(problem) throw this.documentError(path,location,bridgeBuild() ? "a key step needs an exact local pattern" : problem);
                     if(step.step === 'leftmost-longest' && requiresElided(resolved.pattern)) {
                       throw this.documentError(path,location,bridgeBuild() ? "a leftmost-longest pattern cannot require _Elided" : 'leftmost-longest cannot require _Elided');
@@ -18245,6 +18268,7 @@
 
 
 
+
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
 
@@ -18715,7 +18739,9 @@
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
       this.emissionBoundaries = null;
-      const patterns = demandedPatterns(lowered.productions);
+      const terms = demandedPatterns(lowered.productions);
+      const keys = lowered.resolution?.steps.map(step => step.pattern).filter(rankingChildren) ?? [];
+      const patterns = keys.length ? [...terms,...keys] : terms;
       this.patterns = patterns.length ? new PatternMachine(patterns) : null;
       // A tag test of a pattern on a node whose keys have no tag form fails
       // where a reader reads it (patterns.js).
@@ -29225,7 +29251,7 @@
         if (watch) watch.ranked({ ranking: null, counted: false });
         return old ? { kind: "pass" } : { kind: "lost", completion: records };
       }
-      const profileOrder = ranker.profiles ? ranker.space.compare(ranking.profile, ranker.space.derivationProfile(chosen, tokens)) : 0;
+      const profileOrder = ranker.profiles ? ranker.space.compare(ranking.profile, ranker.space.derivationProfile(chosen, tokens, main.patterns)) : 0;
       const excluded = ranking.witnessCounted !== true;
       const representative=excluded || !walk ? null : ranker.witnessRepresentative(walk.proof);
       if(!excluded&&!representative)throw new Error("An admitted witness requires its class representative.");
@@ -44177,7 +44203,11 @@
       let lowered;
       /** @type {any} */
       let context;
-      let chart, roots;
+      /** @type {ReturnType<typeof recognize>} */
+      let chart;
+      /** @type {ReturnType<typeof rootItems>} */
+      let roots;
+      let ranking;
       const recognizerTokens = tokens.map(token => token.recognizerToken((key, value) => this.unreadPayload(key, value)));
       try {
         data = this.stageData(tokens, sourceText, { ...options, unicode });
@@ -44214,6 +44244,7 @@
         roots = rootItems(chart, "text");
         data.context = context;
         data.chart = chart;
+        ranking = roots.length ? inPhase("recognition", this.name, () => rankerForChart(chart).rank(roots)) : null;
       } catch (error) {
         if (error instanceof GencmuError) {
           report.error = runtimeGrammarError(error.withLocation({ stage: undefined }), this.name);
@@ -44221,7 +44252,6 @@
         }
         throw error;
       }
-      const ranking = roots.length === 0 ? null : rankerForChart(chart).rank(roots);
       if (ranking === null) {
         // The recognizer spells the origin test of a head and the tests of
         // hidden keys with private facts. The expected terminals render from

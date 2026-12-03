@@ -1540,7 +1540,7 @@ Ordinary named completion adds its own constructor transition, including named c
 
 Each sibling gap has a private consuming loop. Its loop cannot consume children for another choice arm or an absent optional. Each repetition compiles its body once. Its separator returns to that body's entry after each completed occurrence. Nested repetitions add states in proportion to their written size.
 
-Each structural machine reuses one seal state. Completing another ranked option or erased occurrence does not rebuild the seal's sequence relations.
+Each structural machine reuses one seal state for ranked options and format 49 erased occurrences.
 
 A node test evaluates its atom and attached child list together at the current node. Unless `exact:true` is present, it propagates that complete local answer through a sole child. A bare child list follows the same rule without an atom. Each child pattern computes its own complete answer, with its own exact prefix.
 
@@ -1560,7 +1560,7 @@ An empty completed option also contributes exactly one sealed leaf. Empty normal
 
 Private option captures retain their real completed states for ready gates. The composed parent state propagates the seal through subsequent constructors and captures. Output trees, tags, elisions and ranking actions retain their actual derivations. No seal appears in serialized trees or grammar DOMs. Queries and reconstruction apply the same transition at ranked group boundaries.
 
-A format 50 erased or silent production keeps its working observations for its own clauses. An erased production contributes an empty sequence to its parent. A direct capture sees an empty named or anonymous root, as the call requires. A silent production exports its ordinary structural tree. Format 49 keeps its erasure behavior.
+A format 50 erased or silent production keeps its working observations for its own clauses. An erased production contributes an empty sequence to its parent. A direct capture sees an empty named or anonymous root, as the call requires. A bare child list can inspect an anonymous root. A ranked seal supplies no accessible child list. A silent production exports its ordinary structural tree. Format 49 keeps its erasure behavior.
 
 The same transitions apply to recognition, queries, reconstruction, and comparisons after selection. Both properties retain the physical span, effective keys, close observations and boundary obligations. Existing ranked blocks remain in restoration observations.
 
@@ -1863,9 +1863,9 @@ Helpers and spliced roots supply no node for grammar key steps. Empty ordinary r
 
 A constituent or written leaf uses its input span. An omitted terminator uses the empty span at its boundary. A node contributes once per step, regardless of how many operands match it. Matching nonempty chain levels and unary constituents each count. Equal spans count separately, including nested occurrences. Names, declaration order, and production numbers give no priority.
 
-`P` is an exact local predicate (§9.3). Each node test carries `exact`. A node matches by its name or terminal, visible keys or origin, and value. A rule value test compares the stored value with the ordered input join, as §4 says. A written leaf uses its token's value. An omitted leaf uses its resolved default.
+`P` uses exact root tests (§9.3). Each root test carries `exact`. A node matches by its name or terminal, visible keys or origin, and value. A rule value test compares the stored value with the ordered input join, as §4 says. A written leaf uses its token's value. An omitted leaf uses its resolved default.
 
-The answer depends only on the node's own observations. A rule's visible keys come from its working bag (§3.7). A written leaf matches by the terminal that read it.
+An attached list on a silent rule name reads the returned root's structural children. The step counts the matching root once. Without a child list, the test reads only the node's own observations. A rule's visible keys come from its working bag (§3.7). A written leaf matches by the terminal that read it.
 
 That terminal can differ between two derivations of one token, as rule 1 of the lean says. Its tags and value are the same in every derivation, so a test on `_` never separates two derivations at a written leaf. The origin test `_Elided` matches omitted leaves. The step `late #·_<_Elided>` counts those leaves.
 
@@ -3125,7 +3125,9 @@ A chain occupies one whole alternative and cannot be the query target. A chain m
 
 A stage selector takes one name. An include or names directive takes one path. A features directive takes at least one feature name. The elision directive takes no operand.
 
-A resolution directive requires at least one step. A lean step takes no pattern and can occur only last. A key step needs an exact local pattern. That pattern cannot use paths, bare lists or child constraints. A `leftmost-longest` pattern cannot require `_Elided`, including through a constant or pattern operation. Report an invalid step operand at its written operand.
+A resolution directive requires at least one step. A lean step takes no pattern and can occur only last. A key step needs an exact node pattern. The pattern cannot use paths or bare lists at the root.
+
+In format 50 an exact name with a silent definition can have an attached child list. The list tests the root on the returned tree. For example, `fewest #·shell⁅ "a" ⁆` counts a matching shell once. Other root atoms cannot have attached child lists. A `leftmost-longest` pattern cannot require `_Elided`, including through a constant or pattern operation. Report an invalid step operand at its written operand.
 
 A call argument cannot read or declare captures. Report this fault as `an argument cannot read or declare captures`. Name a method by its source spelling in its diagnostic. A method with an invalid receiver or arguments reports `a method has the wrong receiver or arguments`. A fault in the receiver or argument retains that operand's own diagnostic and position.
 

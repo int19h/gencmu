@@ -414,6 +414,8 @@ export declare class Profiles {
     /** @type {WeakMap<object,number>} */ tagIds: WeakMap<object, number>;
     nextTag: number;
     valueTests: boolean[];
+    childTests: boolean[];
+    /** @type {import("./patterns.js").PatternMachine|null} */ patterns: import("./patterns.js").PatternMachine | null;
     /** @type {Map<string,string>|null} */ spanValues: Map<string, string> | null;
     /** @type {Map<string,number>} */ tagKeys: Map<string, number>;
     /** @type {Profile} */
@@ -425,8 +427,12 @@ export declare class Profiles {
     constructor(steps: KeyStep[]);
     /** @param {any} node @returns {boolean} */
     possible(node: any): boolean;
-    /** @param {any} node @param {number} p @param {number} q @returns {Profile} */
-    occurrence(node: any, p: number, q: number): Profile;
+    /**
+     * @param {any} node @param {number} p @param {number} q
+     * @param {import("./patterns.js").PatternMachine|null} [patterns]
+     * @returns {Profile}
+     */
+    occurrence(node: any, p: number, q: number, patterns?: import("./patterns.js").PatternMachine | null): Profile;
     /**
      * One occurrence in the component of a step. An empty span counts
      * nothing under `leftmost-longest`.
@@ -466,7 +472,8 @@ export declare class Profiles {
      * @param {Derivation} root
      * @param {any} [tokens]
      * @returns {Profile}
+     * @param {import("./patterns.js").PatternMachine|null} [patterns]
      */
-    derivationProfile(root: Derivation, tokens?: any): Profile;
+    derivationProfile(root: Derivation, tokens?: any, patterns?: import("./patterns.js").PatternMachine | null): Profile;
 }
 export {};
