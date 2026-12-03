@@ -1,13 +1,16 @@
 /**
- * Bind constant reads and rule names in actuals against the stitched stage.
- * This also covers unused arguments and publication expressions.
- * Report the first unbound name of a declaration in written order.
- * @param {{rule: any, document: string, slot: string}[]} rules
- * @param {Map<string, any>} constants the versions of each constant of the stage
- * @param {string} stage the name of the stage
+ * Bind the declarations in stitch and operand order. Forward references
+ * use the first declaration. Edits use the declarations that precede them.
+ * @param {{rule:any,document:string,slot:string}[]} declarations
+ * @param {Map<string,any[]>} constants
+ * @param {string} stage
+ * @param {Map<any,any>} lowered
+ * @param {{dom:any}[]} documents
  */
-export declare function bindWrittenNames50(rules: {
+export declare function bindWrittenNames50(declarations: {
     rule: any;
     document: string;
     slot: string;
-}[], constants: Map<string, any>, stage: string): void;
+}[], constants: Map<string, any[]>, stage: string, lowered: Map<any, any>, documents: {
+    dom: any;
+}[]): void;
