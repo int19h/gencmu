@@ -18112,6 +18112,8 @@
     if ("tag" in term) return { set: tagSet([term.tag]) };
     // A constant holds its final value once the stage is stitched (engine §2).
     if ("const" in term) {
+      const late = scope.lateStrings50?.get(term.const);
+      if (late) return { string: late() };
       if (!term.value) throw new GencmuError("grammar", `the constant $${term.const} has no value`);
       // A format 50 constant whose value failed for the invocation raises the
       // failure where a read reaches it.
@@ -20046,7 +20048,8 @@
     const receiver = span ?? spanOf(context,atom.receiver,scope);
     const gap = marker === "⊢" ? receiver.start : receiver.end;
     const source = receiver.space === "R" ? reconstructionOf(scope) ?? context : context;
-    if (atPositionMarker(source,marker,gap)) return true;
+    if (receiver.ambient ? originalPosition(source,gap) === receiver.ambient[marker === "⊢" ? 0 : 1]
+      : atPositionMarker(source,marker,gap)) return true;
     return atom.args.every((/** @type {any} */ arg) => arg.marker) ? false : undefined;
   }
 
@@ -33275,10 +33278,15 @@
             : node.method === "parse" ? receiver instanceof Span || receiver instanceof Occurrence : receiver instanceof Occurrence;
           if (!fits) this.fail("a method has the wrong receiver or arguments", node, scope);
         }
-        return node.method === "followed-by" || node.method === "preceded-by"
-          ? /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", node, scope)
-          : node.method === "error-free" ? new Forest(node,receiver.scope) :
-            new Forest(node,receiver instanceof Span ? {...scope,querySpan:receiver} : scope);
+        if (node.method === "error-free") return new Forest(node,receiver.scope);
+        if (receiver instanceof Occurrence && !receiver.span) {
+          throw lateRefusal(`.${node.method} needs an occurrence with an input span`,node.at,scope.document);
+        }
+        const querySpan = receiver instanceof Span ? receiver
+          : new Span(this.stage,receiver.span[0],receiver.span[1],receiver.ambient,receiver);
+        const bound = {...scope,querySpan};
+        return node.method === "parse" ? new Forest(node,bound)
+          : /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth",node,bound);
       }
       if (node.method !== undefined && node.receiver && (node.method === "flags" || node.method === "any" || node.method === "all")) {
         /** @type {any} */
@@ -33286,7 +33294,8 @@
         if (receiver instanceof Forest) {
           /** @type {any} */
           const query = { ...node, receiver: receiver.node };
-          return node.method === "flags" ? /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("keys", query, receiver.scope) : /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", query, receiver.scope);
+          const bound = {...scope,querySpan:receiver.scope.querySpan};
+          return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)(node.method === "flags" ? "keys" : "truth",query,bound);
         }
       }
       if (node.method !== undefined) {
@@ -35710,6 +35719,7 @@
 
 
 
+
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -37127,23 +37137,31 @@
     queryCarriers(rule) {
       /** @type {any[]} */
       const queries = [];
-      /** @param {any} node */
-      const visit = node => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if (node.method === "parse" || node.method === "error-free") {
-          queries.push(node);
-          return;
+      const seen = new Set();
+      const versions = new Set();
+      /** @param {any} node @param {{name:string,index:number}|null} [self] */
+      const visit = (node,self = null) => {
+        if (!node || typeof node !== "object" || seen.has(node)) return;
+        seen.add(node);
+        if (node.method === "parse") queries.push(node);
+        const name = node.apply ?? node.const;
+        if (typeof name === "string") {
+          const list = this.stage.constants.get(name) ?? [];
+          const index = versionIndex(name,self,list.length);
+          const record = list[index]?.record;
+          if (record && !versions.has(record)) {
+            versions.add(record);
+            visit(record.value,{name,index});
+          }
         }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+        for (const value of Object.values(node)) visit(value,self);
       };
       visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => [item.term,item.guard])]);
+      visit({const:"DEFAULTS"});
       const carriers = [];
-      /** @param {any} query @returns {any} */
-      const carrier = query => ({...query,receiver:query.method === "parse" ? {capture:""} : carrier(query.receiver)});
       for (const query of queries) {
         try {
-          carriers.push(this.expression(carrier(query)));
+          carriers.push(this.expression({...query,receiver:{capture:""}}));
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
         }
@@ -39542,6 +39560,7 @@
       }
       for (const rule of dom.rules) {
         reads(rule.conditions);
+        reads(rule.emit);
         for (const term of [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term)].filter(Boolean)) collect(term);
       }
     }
@@ -43522,45 +43541,55 @@
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
         }
       }
-      let base = node;
-      while (base.receiver) base = base.receiver;
       const querySpan = scope.querySpan;
-      if (querySpan) {
-        base = node;
-        while (base.receiver && base.method !== "parse") base = base.receiver;
-        base = base.receiver;
-      }
-      if (!querySpan && base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, scope.document);
-      // The item of a predicate or a map is the innermost bound value.
-      const target = querySpan?.source ?? (base.item ? data.evaluator.item(base, scope) : base.capture === "" ? scope.node : data.evaluator.capture(base, scope, false));
-      const occurrence = Array.isArray(target) ? (target.length === 1 ? target[0] : null) : target;
-      if (!occurrence?.derivation || !data.context) {
+      const occurrence = querySpan?.source;
+      if (!querySpan || !data.context || !data.reading) {
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
       }
-      /**
-       * @param {any} item
-       * @returns {any}
-       */
+      const name = "\u0000late-query-receiver";
+      /** @param {any} item @returns {any} */
       const rebase = item => {
-        if (item !== base) return item.receiver ? { ...item, receiver:rebase(item.receiver) } : item;
-        const receiver = {capture:""};
-        if (!querySpan?.restored) return receiver;
-        const restored = { ...querySpan.restored, receiver };
-        return querySpan.end > occurrence.span[1] ? {method:"onward",receiver:restored,args:[]} : restored;
+        if (item.method !== "parse" && item.method !== "followed-by" && item.method !== "preceded-by") {
+          return item.receiver ? {...item,receiver:rebase(item.receiver)} : item;
+        }
+        let receiver = {capture:name};
+        if (querySpan.restored) {
+          const restored = {...querySpan.restored,receiver};
+          receiver = querySpan.end > occurrence.span[1] ? {method:"onward",receiver:restored,args:[]} : restored;
+        }
+        return {...item,receiver};
       };
-      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
-      bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
-      if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
-      // The query stands at the place of the record that holds it.
+      const bridge = new Bridge({rules:[],directives:[],constants:[]},scope.document ?? "",new Map(),undefined,{constants:this.constants,siteOf:()=>null});
+      if (data.context.lowered.failures50) bridge.failures50 = data.context.lowered.failures50;
       bridge.ownerAt = data.evaluator.ownerAt;
-      // The recognizer reads a late scope as it reads a scope of its chart.
-      const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
-      if (querySpan) {
-        const captured = recognizerScope.capture("");
-        recognizerScope.capture = () => ({...captured, ambient:querySpan.ambient,
-          start:querySpan.restored ? captured.start : querySpan.start,
-          end:querySpan.restored ? captured.end : querySpan.end});
-      }
+      const holder = scope.node?.derivation ?? data.reading.root;
+      const recognizerScope = /** @type {any} */ (new LateScope(holder,data.context,data.reading));
+      const capture = recognizerScope.capture.bind(recognizerScope);
+      recognizerScope.capture = (/** @type {string} */ key) => {
+        if (key !== name) {
+          const bound = data.evaluator.capture({capture:key},scope,false);
+          if (bound?.derivation) return new LateScope(bound.derivation,data.context,data.reading).capture("");
+          if (bound?.kind === "token") return {start:bound.span[0],end:bound.span[1],ambient:bound.ambient,tags:data.context.tokens[bound.token].tags};
+          return capture(key);
+        }
+        const read = occurrence?.derivation;
+        const start = querySpan.restored ? occurrence.span[0] : querySpan.start;
+        const end = querySpan.restored ? occurrence.span[1] : querySpan.end;
+        return {start,end,ambient:querySpan.ambient,
+          observation:read?.item?.observation ?? (occurrence?.kind === "token" ? terminalObservation(data.context,occurrence.terminal,start) : undefined)};
+      };
+      // The query predicate can read its outer bindings after a witness exists.
+      const strings = new Map();
+      const lowerString = bridge.string.bind(bridge);
+      bridge.string = (/** @type {any} */ term) => {
+        if (term.property !== undefined && term.receiver?.capture !== undefined && term.receiver.capture !== bridge.forestRoot) {
+          const key = "\u0000late-string:" + strings.size;
+          strings.set(key,() => data.evaluator.string(term,scope));
+          return {const:key};
+        }
+        return lowerString(term);
+      };
+      recognizerScope.lateStrings50 = strings;
       if (kind === "keys") {
         const term = bridge.tagsOf(rebase(node), node.at);
         return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
@@ -43962,14 +43991,14 @@
         const token = data.tokens[index];
         return new Occurrence("token", {
           terminal: derivation.read.terminal, token: index, span: [derivation.start, derivation.end],
-          source: token.source, input: token, makeBag: () => token.props,
+          source: token.source, input: token, derivation, reading:data.reading, makeBag: () => token.props,
         });
       }
       const production = derivation.production;
       const at = this.emptySource(data.tokens, derivation.start);
       const value = production.elidedValue ?? "";
       const occurrence = new Occurrence("elided", {
-        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at],
+        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at], derivation, reading:data.reading,
         ...(production.elidedValue !== undefined ? { default: production.elidedValue, value: production.elidedValue } : {}),
       });
       /** @type {[string, import("./bag.js").Entry][]} */
@@ -47787,6 +47816,7 @@
    * Where a term looks up its captures.
    * @typedef {object} Scope
    * @property {boolean} [boundaryValue]
+   * @property {Map<string,()=>string>} [lateStrings50] deferred reads of a chosen query predicate
    * @property {(atom:any)=>boolean} [boundary]
    * @property {(name: string) => SpanValue} capture
    */

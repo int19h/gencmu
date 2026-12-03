@@ -936,6 +936,10 @@ export type AlignedSpan = {
 };
 export type Scope = {
     boundaryValue?: boolean;
+    /**
+     * deferred reads of a chosen query predicate
+     */
+    lateStrings50?: Map<string, () => string>;
     boundary?: (atom: any) => boolean;
     capture: (name: string) => SpanValue;
 };
@@ -1630,6 +1634,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * Where a term looks up its captures.
  * @typedef {object} Scope
  * @property {boolean} [boundaryValue]
+ * @property {Map<string,()=>string>} [lateStrings50] deferred reads of a chosen query predicate
  * @property {(atom:any)=>boolean} [boundary]
  * @property {(name: string) => SpanValue} capture
  */

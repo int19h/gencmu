@@ -1465,6 +1465,10 @@ A memo stores earlier answers. A format 50 answer key distinguishes stage invoca
 
 A token occurrence from `.tokens` forwards span methods with the ambient bounds of its list. The occurrence keeps the input token and its bag. An ordinary view of that token keeps its own ambient bounds.
 
+A chosen query carries the extent and ambient interval of its evaluated receiver. Its predicate keeps the bindings of the chosen occurrence. A terminal or compound occurrence can test a positional marker by its gap. A residual neighbor test reads the chosen tree.
+
+Prepare query targets that a bag or emission reads through a constant or function. Preparation registers each target without running its query. The selected expression supplies the demand.
+
 A bound target list supplies separate alternatives to a neighbor test. In a body it supplies one choice. Recognition and publication use the same marker alternatives when they decide whether a rule copies a sole symbol.
 
 A failed marker actual keeps its argument position until a caller demands the instance. The caller supplies the glyph position, including when an intervening call forwards the parameter.
