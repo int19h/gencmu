@@ -37,6 +37,14 @@ Each selected word advances over its trailing layout. Its primary supplies the w
   ¬$.following-tokens.parse((raw-gap-token | hesitation) …)
 ```
 
+<details><summary>Railroad diagrams of the 5 rules from <code>plain-item</code> to <code>spelling-item</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/plain-item.svg" alt="Railroad diagram of the rule plain-item"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/operand-item.svg" alt="Railroad diagram of the rule operand-item"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/compound-item.svg" alt="Railroad diagram of the rule compound-item"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/foreign-item.svg" alt="Railroad diagram of the rule foreign-item"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/spelling-item.svg" alt="Railroad diagram of the rule spelling-item"></p>
+</details>
+
 Word values join the values of their parts. Particle tags identify the grammatical family of each word.
 
 ```jbogenbau
@@ -161,6 +169,23 @@ A free bracket separates words. A bracket inside a foreign word belongs to its p
   ¬$.preceded-by(space-unit | space-close | space-open | foreign-item)
 ```
 
+<details><summary>Railroad diagrams of the 14 rules from <code>run-char</code> to <code>raw-pause</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/run-char.svg" alt="Railroad diagram of the rule run-char"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/run-end.svg" alt="Railroad diagram of the rule run-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/space-unit.svg" alt="Railroad diagram of the rule space-unit"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/non-eberban-letter.svg" alt="Railroad diagram of the rule non-eberban-letter"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/space-open.svg" alt="Railroad diagram of the rule space-open"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/space-close.svg" alt="Railroad diagram of the rule space-close"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/gap.svg" alt="Railroad diagram of the rule gap"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/space-before.svg" alt="Railroad diagram of the rule space-before"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/space-after.svg" alt="Railroad diagram of the rule space-after"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/raw-gap-token.svg" alt="Railroad diagram of the rule raw-gap-token"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/external-gap.svg" alt="Railroad diagram of the rule external-gap"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/leading-gap.svg" alt="Railroad diagram of the rule leading-gap"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/recovery-pause.svg" alt="Railroad diagram of the rule recovery-pause"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/raw-pause.svg" alt="Railroad diagram of the rule raw-pause"></p>
+</details>
+
 The alphabet distinguishes vowels, sonorants and other consonants. The pair tables restrict the clusters that can start or continue a root.
 
 ```jbogenbau
@@ -236,6 +261,21 @@ The alphabet distinguishes vowels, sonorants and other consonants. The pair tabl
 %conditions
   $y'value ++ $z'value ∈ $INITIAL-PAIRS ∨ $y'value ++ $z'value ∈ $MEDIAL-PAIRS ∧ $z'Sonorant
 ```
+
+<details><summary>Railroad diagrams of the 12 rules from <code>vowel</code> to <code>sonorant-triplet</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vowel.svg" alt="Railroad diagram of the rule vowel"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/consonant.svg" alt="Railroad diagram of the rule consonant"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/sonorant.svg" alt="Railroad diagram of the rule sonorant"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ns-consonant.svg" alt="Railroad diagram of the rule ns-consonant"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/hyphen-misplaced.svg" alt="Railroad diagram of the rule hyphen-misplaced"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vowels.svg" alt="Railroad diagram of the rule vowels"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vhowels.svg" alt="Railroad diagram of the rule vhowels"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/initial-pair.svg" alt="Railroad diagram of the rule initial-pair"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/medial-pair.svg" alt="Railroad diagram of the rule medial-pair"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/root-triplet.svg" alt="Railroad diagram of the rule root-triplet"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/freeform-triplet.svg" alt="Railroad diagram of the rule freeform-triplet"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/sonorant-triplet.svg" alt="Railroad diagram of the rule sonorant-triplet"></p>
+</details>
 
 The first consonant and vowels select the particle family. A root needs a cluster, a middle syllable or a final sonorant.
 
@@ -419,6 +459,62 @@ The first consonant and vowels select the particle family. A root needs a cluste
   [hyphen-misplaced] sonorant
 ```
 
+<details><summary>Railroad diagrams of the 53 rules from <code>particle-cv</code> to <code>final-sonorant</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/particle-cv.svg" alt="Railroad diagram of the rule particle-cv"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/particle-cv-except.svg" alt="Railroad diagram of the rule particle-cv-except"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/particle-cvv.svg" alt="Railroad diagram of the rule particle-cvv"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/particle-cvv-except.svg" alt="Railroad diagram of the rule particle-cvv-except"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/particle-exact.svg" alt="Railroad diagram of the rule particle-exact"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/mi-particle.svg" alt="Railroad diagram of the rule mi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/fi-particle.svg" alt="Railroad diagram of the rule fi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vi-particle.svg" alt="Railroad diagram of the rule vi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vei-particle.svg" alt="Railroad diagram of the rule vei-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ti-particle.svg" alt="Railroad diagram of the rule ti-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/si-particle.svg" alt="Railroad diagram of the rule si-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/zi-particle.svg" alt="Railroad diagram of the rule zi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ki-particle.svg" alt="Railroad diagram of the rule ki-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/gi-particle.svg" alt="Railroad diagram of the rule gi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/pi-particle.svg" alt="Railroad diagram of the rule pi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/pe-particle.svg" alt="Railroad diagram of the rule pe-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/pei-particle.svg" alt="Railroad diagram of the rule pei-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/pa-particle.svg" alt="Railroad diagram of the rule pa-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/po-particle.svg" alt="Railroad diagram of the rule po-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/pu-particle.svg" alt="Railroad diagram of the rule pu-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/bi-particle.svg" alt="Railroad diagram of the rule bi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/be-particle.svg" alt="Railroad diagram of the rule be-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ba-particle.svg" alt="Railroad diagram of the rule ba-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/bo-particle.svg" alt="Railroad diagram of the rule bo-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/bu-particle.svg" alt="Railroad diagram of the rule bu-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/di-particle.svg" alt="Railroad diagram of the rule di-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/de-particle.svg" alt="Railroad diagram of the rule de-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/da-particle.svg" alt="Railroad diagram of the rule da-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/dai-particle.svg" alt="Railroad diagram of the rule dai-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/do-particle.svg" alt="Railroad diagram of the rule do-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/du-particle.svg" alt="Railroad diagram of the rule du-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ci-particle.svg" alt="Railroad diagram of the rule ci-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ce-particle.svg" alt="Railroad diagram of the rule ce-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/cei-particle.svg" alt="Railroad diagram of the rule cei-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ca-particle.svg" alt="Railroad diagram of the rule ca-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/cai-particle.svg" alt="Railroad diagram of the rule cai-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/co-particle.svg" alt="Railroad diagram of the rule co-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/coi-particle.svg" alt="Railroad diagram of the rule coi-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/cu-particle.svg" alt="Railroad diagram of the rule cu-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ji-particle.svg" alt="Railroad diagram of the rule ji-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/je-particle.svg" alt="Railroad diagram of the rule je-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ja-particle.svg" alt="Railroad diagram of the rule ja-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/jo-particle.svg" alt="Railroad diagram of the rule jo-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ju-particle.svg" alt="Railroad diagram of the rule ju-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ni-particle.svg" alt="Railroad diagram of the rule ni-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/a-particle.svg" alt="Railroad diagram of the rule a-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/o-particle.svg" alt="Railroad diagram of the rule o-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/particle-tail.svg" alt="Railroad diagram of the rule particle-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/consonant-particle.svg" alt="Railroad diagram of the rule consonant-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vowel-particle.svg" alt="Railroad diagram of the rule vowel-particle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/root-form.svg" alt="Railroad diagram of the rule root-form"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/root-middle.svg" alt="Railroad diagram of the rule root-middle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/final-sonorant.svg" alt="Railroad diagram of the rule final-sonorant"></p>
+</details>
+
 A run starts at a word boundary. Inside a run, only a consonant can start the next ordinary word. A quoted operand uses the same division.
 
 ```jbogenbau
@@ -482,6 +578,22 @@ A run starts at a word boundary. Inside a run, only a consonant can start the ne
   _<Digit> [_<Hyphen>]
 ```
 
+<details><summary>Railroad diagrams of the 13 rules from <code>plain-core</code> to <code>after-digit</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/plain-core.svg" alt="Railroad diagram of the rule plain-core"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/operand-core.svg" alt="Railroad diagram of the rule operand-core"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ordinary-core.svg" alt="Railroad diagram of the rule ordinary-core"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/run-start.svg" alt="Railroad diagram of the rule run-start"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/run-interior.svg" alt="Railroad diagram of the rule run-interior"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/first-word.svg" alt="Railroad diagram of the rule first-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/consonant-word.svg" alt="Railroad diagram of the rule consonant-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/later-word.svg" alt="Railroad diagram of the rule later-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/run-continues.svg" alt="Railroad diagram of the rule run-continues"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ni-word.svg" alt="Railroad diagram of the rule ni-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vowel-particle-word.svg" alt="Railroad diagram of the rule vowel-particle-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/root-word.svg" alt="Railroad diagram of the rule root-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/after-digit.svg" alt="Railroad diagram of the rule after-digit"></p>
+</details>
+
 Borrowings start with u. Freeform variables start with i. A prefix can own a gap before the rest of its word.
 
 ```jbogenbau
@@ -536,6 +648,21 @@ Borrowings start with u. Freeform variables start with i. A prefix can own a gap
   | _<Letter>="m"
 ```
 
+<details><summary>Railroad diagrams of the 12 rules from <code>prefix-content-word</code> to <code>pair-opener</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/prefix-content-word.svg" alt="Railroad diagram of the rule prefix-content-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/borrowing.svg" alt="Railroad diagram of the rule borrowing"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/freeform-variable.svg" alt="Railroad diagram of the rule freeform-variable"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/prefix-gap-of.svg" alt="Railroad diagram of the rule prefix-gap-of"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/freeform-gap.svg" alt="Railroad diagram of the rule freeform-gap"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/content.svg" alt="Railroad diagram of the rule content"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/content-onset.svg" alt="Railroad diagram of the rule content-onset"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/content-middle.svg" alt="Railroad diagram of the rule content-middle"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/onset-cluster.svg" alt="Railroad diagram of the rule onset-cluster"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/split-cluster.svg" alt="Railroad diagram of the rule split-cluster"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/sonorant-pair.svg" alt="Railroad diagram of the rule sonorant-pair"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/pair-opener.svg" alt="Railroad diagram of the rule pair-opener"></p>
+</details>
+
 A digit takes its spoken value from the letters stage. Each eraser needs physical pauses around its block.
 
 ```jbogenbau
@@ -575,6 +702,18 @@ A digit takes its spoken value from the letters stage. Each eraser needs physica
 %rule ri-word
   _<Letter>="r" [hyphen-misplaced] _<Letter>="i" → {Word, RI}
 ```
+
+<details><summary>Railroad diagrams of the 9 rules from <code>digit-word</code> to <code>ri-word</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/digit-word.svg" alt="Railroad diagram of the rule digit-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/digit-math.svg" alt="Railroad diagram of the rule digit-math"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/math-symbol.svg" alt="Railroad diagram of the rule math-symbol"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/math-space.svg" alt="Railroad diagram of the rule math-space"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/hesitation.svg" alt="Railroad diagram of the rule hesitation"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/eraser-core.svg" alt="Railroad diagram of the rule eraser-core"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/spaced-ra.svg" alt="Railroad diagram of the rule spaced-ra"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ra-word.svg" alt="Railroad diagram of the rule ra-word"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/ri-word.svg" alt="Railroad diagram of the rule ri-word"></p>
+</details>
 
 The letters after a compound prefix determine its arity. The first component cannot shorten the prefix by borrowing its last letter.
 
@@ -627,6 +766,19 @@ The letters after a compound prefix determine its arity. The first component can
   ¬$.following-tokens.parse([_<Hyphen>] prefix-arity …)
 ```
 
+<details><summary>Railroad diagrams of the 9 rules from <code>compound-prefix</code> to <code>short-arity</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/compound-prefix.svg" alt="Railroad diagram of the rule compound-prefix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/first-prefix.svg" alt="Railroad diagram of the rule first-prefix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/attached-prefix.svg" alt="Railroad diagram of the rule attached-prefix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/after-e.svg" alt="Railroad diagram of the rule after-e"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/after-i.svg" alt="Railroad diagram of the rule after-i"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/prefix-arity.svg" alt="Railroad diagram of the rule prefix-arity"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/attached-prefix.2.svg" alt="Railroad diagram of the rule attached-prefix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/prefix-i-not-after-e.svg" alt="Railroad diagram of the rule prefix-i-not-after-e"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/after-arity.svg" alt="Railroad diagram of the rule after-arity"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/short-arity.svg" alt="Railroad diagram of the rule short-arity"></p>
+</details>
+
 Each slot selects its own component. A join advances the reader to that component. The word itself supplies the value.
 
 ```jbogenbau
@@ -675,6 +827,17 @@ Each slot selects its own component. A join advances the reader to that componen
   $p:consonant-particle [hyphen-misplaced] vowel-end word-boundary
       → {Word, Particle, *$p.flags}
 ```
+
+<details><summary>Railroad diagrams of the 8 rules from <code>first-slot</code> to <code>component-particle</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/first-slot.svg" alt="Railroad diagram of the rule first-slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/later-slot.svg" alt="Railroad diagram of the rule later-slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/prefix-join.svg" alt="Railroad diagram of the rule prefix-join"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/attached-first.svg" alt="Railroad diagram of the rule attached-first"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/attached-later.svg" alt="Railroad diagram of the rule attached-later"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/spaced-component.svg" alt="Railroad diagram of the rule spaced-component"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/spaced-later.svg" alt="Railroad diagram of the rule spaced-later"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/component-particle.svg" alt="Railroad diagram of the rule component-particle"></p>
+</details>
 
 Compound values record the component words and their order. A standalone e closes an er list. Its length controls the size warning.
 
@@ -736,6 +899,18 @@ Compound values record the component words and their order. A standalone e close
   $g:gap [hyphen-misplaced] $e:_<Letter>="e" [hyphen-misplaced] run-end
 ```
 
+<details><summary>Railroad diagrams of the 9 rules from <code>compound</code> to <code>er-closer</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/compound.svg" alt="Railroad diagram of the rule compound"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/compound-tail.svg" alt="Railroad diagram of the rule compound-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/joined-tail.svg" alt="Railroad diagram of the rule joined-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/fixed-tail.svg" alt="Railroad diagram of the rule fixed-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/compound-size.svg" alt="Railroad diagram of the rule compound-size"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/er-first.svg" alt="Railroad diagram of the rule er-first"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/er-component.svg" alt="Railroad diagram of the rule er-component"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/er-components.svg" alt="Railroad diagram of the rule er-components"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/er-closer.svg" alt="Railroad diagram of the rule er-closer"></p>
+</details>
+
 The cluster after a vowel can keep that vowel inside its word. The probe suppresses diagnostics while it tests the cluster.
 
 ```jbogenbau
@@ -744,6 +919,10 @@ The cluster after a vowel can keep that vowel inside its word. The probe suppres
 %conditions
   ¬$.preceding-tokens.parse(… vowel [_<Hyphen>]) ∨ ¬$.following-tokens.parse(sealed-word-cluster …)
 ```
+
+<details><summary>Railroad diagram of <code>vowel-end</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/words/vowel-end.svg" alt="Railroad diagram of the rule vowel-end"></p>
+</details>
 
 ## Differences from the staged grammar
 

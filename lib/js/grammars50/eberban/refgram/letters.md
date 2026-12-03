@@ -10,7 +10,7 @@ A letter written several times in a row is the same letter written once. The boo
 
 ## The text
 
-The text is a sequence of letters, spaces, foreign letters, hyphens, digits and brackets. The stage is greedy. Where two parses differ, it takes the one that reads the next character over the one that closes a constituent. A constituent is the text that one rule matches. So a run of one repeated letter is one token, and a run of plain spaces is one token.
+The text is a sequence of letters, spaces, foreign letters, hyphens, digits and brackets. The conditions of the letter rules make a run of one repeated letter one token. The condition of `space` makes a run of plain spaces one token. The stage is greedy. Where two parses differ, it takes the one that reads the next character over the one that closes a constituent. A constituent is the text that one rule matches. That policy decides how many line breaks and how much indent a hyphen takes.
 
 The constant `$DEFAULTS` gives each rule node of the stage two strings. Its value joins the values of its children, and its image joins their images. So on text input a bracket token has the bracket as its value and its image. A digit writes its value in its rule, and its image is the value of the digit character that it reads. Each other token writes both its strings in its rule.
 
@@ -90,120 +90,120 @@ The book says that any character other than its 25 symbols and the digits is a s
 %const $M {Consonant, Nasal, Other}
 %const $UNVOICED-PLOSIVE {Consonant, Unvoiced, Plosive, Other}
 %const $VOICED-PLOSIVE {Consonant, Voiced, Plosive, Other}
-%const $UNVOICED-FRICATIVE {Consonant, Unvoiced, Other}
-%const $VOICED-FRICATIVE {Consonant, Voiced, Other}
+%const $UNVOICED-OTHER {Consonant, Unvoiced, Other}
+%const $VOICED-OTHER {Consonant, Voiced, Other}
 %const $UNVOICED-SIBILANT {Consonant, Unvoiced, Sibilant}
 %const $VOICED-SIBILANT {Consonant, Voiced, Sibilant}
 
 %rule i-chars
   "i" | "I"
 
-%rule i = letter-of(i-chars, = "i", = {Vowel})
+%rule i = letter-of(i-chars, "i", = {Vowel})
 
 %rule e-chars
   "e" | "E"
 
-%rule e = letter-of(e-chars, = "e", = {Vowel})
+%rule e = letter-of(e-chars, "e", = {Vowel})
 
 %rule a-chars
   "a" | "A"
 
-%rule a = letter-of(a-chars, = "a", = {Vowel})
+%rule a = letter-of(a-chars, "a", = {Vowel})
 
 %rule o-chars
   "o" | "O"
 
-%rule o = letter-of(o-chars, = "o", = {Vowel})
+%rule o = letter-of(o-chars, "o", = {Vowel})
 
 %rule u-chars
   "u" | "U"
 
-%rule u = letter-of(u-chars, = "u", = {Vowel})
+%rule u = letter-of(u-chars, "u", = {Vowel})
 
 %rule h-chars
   "h" | "H"
 
-%rule h = letter-of(h-chars, = "h", = {H})
+%rule h = letter-of(h-chars, "h", = {H})
 
 %rule n-chars
   "n" | "N"
 
-%rule n = letter-of(n-chars, = "n", = $NASAL-SONORANT)
+%rule n = letter-of(n-chars, "n", = $NASAL-SONORANT)
 
 %rule r-chars
   "r" | "R"
 
-%rule r = letter-of(r-chars, = "r", = $LIQUID)
+%rule r = letter-of(r-chars, "r", = $LIQUID)
 
 %rule l-chars
   "l" | "L"
 
-%rule l = letter-of(l-chars, = "l", = $LIQUID)
+%rule l = letter-of(l-chars, "l", = $LIQUID)
 
 %rule m-chars
   "m" | "M"
 
-%rule m = letter-of(m-chars, = "m", = $M)
+%rule m = letter-of(m-chars, "m", = $M)
 
 %rule p-chars
   "p" | "P"
 
-%rule p = letter-of(p-chars, = "p", = $UNVOICED-PLOSIVE)
+%rule p = letter-of(p-chars, "p", = $UNVOICED-PLOSIVE)
 
 %rule b-chars
   "b" | "B"
 
-%rule b = letter-of(b-chars, = "b", = $VOICED-PLOSIVE)
+%rule b = letter-of(b-chars, "b", = $VOICED-PLOSIVE)
 
 %rule f-chars
   "f" | "F"
 
-%rule f = letter-of(f-chars, = "f", = $UNVOICED-FRICATIVE)
+%rule f = letter-of(f-chars, "f", = $UNVOICED-OTHER)
 
 %rule v-chars
   "v" | "V"
 
-%rule v = letter-of(v-chars, = "v", = $VOICED-FRICATIVE)
+%rule v = letter-of(v-chars, "v", = $VOICED-OTHER)
 
 %rule t-chars
   "t" | "T"
 
-%rule t = letter-of(t-chars, = "t", = $UNVOICED-PLOSIVE)
+%rule t = letter-of(t-chars, "t", = $UNVOICED-PLOSIVE)
 
 %rule d-chars
   "d" | "D"
 
-%rule d = letter-of(d-chars, = "d", = $VOICED-PLOSIVE)
+%rule d = letter-of(d-chars, "d", = $VOICED-PLOSIVE)
 
 %rule s-chars
   "s" | "S"
 
-%rule s = letter-of(s-chars, = "s", = $UNVOICED-SIBILANT)
+%rule s = letter-of(s-chars, "s", = $UNVOICED-SIBILANT)
 
 %rule z-chars
   "z" | "Z"
 
-%rule z = letter-of(z-chars, = "z", = $VOICED-SIBILANT)
+%rule z = letter-of(z-chars, "z", = $VOICED-SIBILANT)
 
 %rule c-chars
   "c" | "C"
 
-%rule c = letter-of(c-chars, = "c", = $UNVOICED-SIBILANT)
+%rule c = letter-of(c-chars, "c", = $UNVOICED-SIBILANT)
 
 %rule j-chars
   "j" | "J"
 
-%rule j = letter-of(j-chars, = "j", = $VOICED-SIBILANT)
+%rule j = letter-of(j-chars, "j", = $VOICED-SIBILANT)
 
 %rule k-chars
   "k" | "K"
 
-%rule k = letter-of(k-chars, = "k", = $UNVOICED-PLOSIVE)
+%rule k = letter-of(k-chars, "k", = $UNVOICED-PLOSIVE)
 
 %rule g-chars
   "g" | "G"
 
-%rule g = letter-of(g-chars, = "g", = $VOICED-PLOSIVE)
+%rule g = letter-of(g-chars, "g", = $VOICED-PLOSIVE)
 ```
 
 <details><summary>Railroad diagrams of the 47 rules from <code>letter</code> to <code>g</code></summary>
@@ -274,7 +274,7 @@ The Latin letters `q`, `w`, `x` and `y` are not Eberban letters. Like every othe
 
 ## Spaces, hyphens, digits and brackets
 
-The book says that any character other than a letter, a hyphen, a digit or a quotation bracket is a space. The numbers chapter makes each digit a `TI` particle. A run of space characters other than foreign letters is one `Space` token with the value and image of one space. The run keeps its source text, which a foreign quote shows verbatim. The ranges of `letter-char` hold the 22 letters of the alphabet in both cases, so they skip `q`, `w`, `x` and `y`.
+The book says that any character other than a letter, a hyphen, a digit or a quotation bracket is a space. The numbers chapter makes each digit a `TI` particle. A run of space characters other than foreign letters is one `Space` token with the value and image of one space. The run keeps its source text, which a foreign quote shows verbatim. The ranges of `letter-char` hold the 22 letters of the alphabet in both cases, so they skip `q`, `w`, `x` and `y`. They repeat the alphabet of the letter rules, so a change of the alphabet changes both.
 
 The numbers chapter says that `+`, `*` and `/` are spaces, and that verbs express mathematical operations. Where one of them follows a digit, directly or after plain spaces, the PEG warns. The tag `Math-Symbol` marks a space run that starts that way, so the forms stage can warn in the same place. The guard of the tag asks whether the run itself starts with plain spaces and then a symbol. A tab or any other character before the symbol hides it, as in the PEG. A foreign letter is a token of its own, so it hides the symbol too.
 
@@ -312,11 +312,13 @@ The numbers chapter says that `+`, `*` and `/` are spaces, and that verbs expres
 
 A hyphen can stand at a syllable boundary to make the syllable stand out, and it lets a word continue on the next line. The book names the hyphen-minus `-`. The PEG also reads U+2010, the hyphen of Unicode, and this stage does the same. An em dash is a space. A hyphen token has an empty value, so it never changes the value of a word. Its image is `-`.
 
-The line breaks after a hyphen belong to its token. The [new course](https://eberban.github.io/eberban/books/new_course/book/02_01_morphology.html) allows spaces on the new line before the rest of the word. So the spaces and tabs after those line breaks belong to the token too. Then `bja-` and an indented `n` on the next line form `bjan`. In the same way, `mi-` and an indented `an` on the next line form `mian`. The letters after the indent continue the word, whatever letter starts them.
+The line breaks after a hyphen belong to its token. The [new course](https://eberban.github.io/eberban/books/new_course/book/02_01_morphology.html) allows spaces on the new line before the rest of the word. So the spaces and tabs after those line breaks belong to the token too. Then `bja-` and an indented `n` on the next line form `bjan`. In the same way, `mi-` and an indented `an` on the next line form `mian`. The letters after the indent continue the word, whatever letter starts them. The book says only that a hyphen "allows a word to continue on the next line". So this grammar names the new course as the source of the indent. A hyphen takes the indent only after a letter, because only then does a word go on. So a hyphen alone at a line end, as in `$'a mi -\n   mo'`, takes no indent. After a digit, as in `$'a 1-\n\t+ mo'`, the tab stays a space, and it hides the math symbol after it.
 
 ```jbogenbau
 %rule hyphen
-  hyphen-char [{line-break} [indent]] → {Hyphen, value: "", image: "-"}
+  hyphen-char [{line-break} [$i:indent]] → {Hyphen, value: "", image: "-"}
+%conditions
+  ¬$i ∨ $.preceded-by(letter)
 %emit
 
 %rule indent
@@ -387,4 +389,6 @@ The new course says that spaces can stand on the new line before the rest of a w
 
 ## Differences from the format 49 grammar
 
-This document reads the same texts as its format 49 copy, `grammars/eberban/refgram/letters.md`. It emits the same tokens with the same values, images, places and tags. That holds for caller tokens too: a digit's image is the value of its input token, in both formats. `$OUTPUTS` names only the tags of the stage, so a token carries no Unicode property of its characters, as before.
+A hyphen takes the indent of the next line only after a letter, because only then does a word go on. So `$'a mi -\n   mo'` is rejected, as in the PEG, and `$'a 1-\n\t+ mo'` warns no `math-symbol`, because the tab stays a space. The format 49 copy let every hyphen take the indent.
+
+Apart from that, this document reads the same texts as its format 49 copy, `grammars/eberban/refgram/letters.md`. It emits the same tokens with the same values, images, places and tags. That holds for caller tokens too: a digit's image is the value of its input token, in both formats. `$OUTPUTS` names only the tags of the stage, so a token carries no Unicode property of its characters, in both copies.

@@ -48,6 +48,11 @@ A tag is a capitalized key of a token's bag. The stage publishes the tags in `$O
   letter | space | foreign-letter | hyphen | digit | open-bracket | close-bracket
 ```
 
+<details><summary>Railroad diagrams of <code>text</code> and <code>item</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/text.svg" alt="Railroad diagram of the rule text"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/item.svg" alt="Railroad diagram of the rule item"></p>
+</details>
+
 ## Letters and their classes
 
 The tags below name the sound classes of the morphology chapter and the PEG. The text stage reads `Vowel`, `H`, `Consonant`, `Sonorant`, `Voiced`, `Unvoiced`, `Sibilant`, `Plosive` and `Other`. Its pair rules follow the chapter. No rule reads `Nasal` or `Liquid`.
@@ -201,6 +206,56 @@ The book says that any character other than its 25 symbols and the digits is a s
 %rule g = letter-of(g-chars, "g", = $VOICED-PLOSIVE)
 ```
 
+<details><summary>Railroad diagrams of the 47 rules from <code>letter</code> to <code>g</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/letter.svg" alt="Railroad diagram of the rule letter"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/letter-of.svg" alt="Railroad diagram of the rule letter-of"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/plain.svg" alt="Railroad diagram of the rule plain"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/i-chars.svg" alt="Railroad diagram of the rule i-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/i.svg" alt="Railroad diagram of the rule i"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/e-chars.svg" alt="Railroad diagram of the rule e-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/e.svg" alt="Railroad diagram of the rule e"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/a-chars.svg" alt="Railroad diagram of the rule a-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/a.svg" alt="Railroad diagram of the rule a"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/o-chars.svg" alt="Railroad diagram of the rule o-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/o.svg" alt="Railroad diagram of the rule o"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/u-chars.svg" alt="Railroad diagram of the rule u-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/u.svg" alt="Railroad diagram of the rule u"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/h-chars.svg" alt="Railroad diagram of the rule h-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/h.svg" alt="Railroad diagram of the rule h"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/n-chars.svg" alt="Railroad diagram of the rule n-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/n.svg" alt="Railroad diagram of the rule n"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/r-chars.svg" alt="Railroad diagram of the rule r-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/r.svg" alt="Railroad diagram of the rule r"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/l-chars.svg" alt="Railroad diagram of the rule l-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/l.svg" alt="Railroad diagram of the rule l"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/m-chars.svg" alt="Railroad diagram of the rule m-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/m.svg" alt="Railroad diagram of the rule m"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/p-chars.svg" alt="Railroad diagram of the rule p-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/p.svg" alt="Railroad diagram of the rule p"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/b-chars.svg" alt="Railroad diagram of the rule b-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/b.svg" alt="Railroad diagram of the rule b"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/f-chars.svg" alt="Railroad diagram of the rule f-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/f.svg" alt="Railroad diagram of the rule f"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/v-chars.svg" alt="Railroad diagram of the rule v-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/v.svg" alt="Railroad diagram of the rule v"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/t-chars.svg" alt="Railroad diagram of the rule t-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/t.svg" alt="Railroad diagram of the rule t"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/d-chars.svg" alt="Railroad diagram of the rule d-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/d.svg" alt="Railroad diagram of the rule d"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/s-chars.svg" alt="Railroad diagram of the rule s-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/s.svg" alt="Railroad diagram of the rule s"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/z-chars.svg" alt="Railroad diagram of the rule z-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/z.svg" alt="Railroad diagram of the rule z"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/c-chars.svg" alt="Railroad diagram of the rule c-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/c.svg" alt="Railroad diagram of the rule c"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/j-chars.svg" alt="Railroad diagram of the rule j-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/j.svg" alt="Railroad diagram of the rule j"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/k-chars.svg" alt="Railroad diagram of the rule k-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/k.svg" alt="Railroad diagram of the rule k"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/g-chars.svg" alt="Railroad diagram of the rule g-chars"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/g.svg" alt="Railroad diagram of the rule g"></p>
+</details>
+
 The Latin letters `q`, `w`, `x` and `y` are not Eberban letters. Like every other character outside the alphabet, each is a space. The PEG warns about each of these four letters where no foreign quote holds it. So each one is a `Space` token of its own, with the tag `Foreign-Letter`, and the text stage warns where no quote holds it. Its value and image are one space. The plain spaces around it keep their own token.
 
 ```jbogenbau
@@ -211,6 +266,11 @@ The Latin letters `q`, `w`, `x` and `y` are not Eberban letters. Like every othe
 %rule foreign-char
   "q" | "Q" | "w" | "W" | "x" | "X" | "y" | "Y"
 ```
+
+<details><summary>Railroad diagrams of <code>foreign-letter</code> and <code>foreign-char</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/foreign-letter.svg" alt="Railroad diagram of the rule foreign-letter"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/foreign-char.svg" alt="Railroad diagram of the rule foreign-char"></p>
+</details>
 
 ## Spaces, hyphens, digits and brackets
 
@@ -243,6 +303,13 @@ The numbers chapter says that `+`, `*` and `/` are spaces, and that verbs expres
   "0".."9"
 ```
 
+<details><summary>Railroad diagrams of <code>space</code>, <code>space-char</code>, <code>letter-char</code> and <code>digit-char</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/space.svg" alt="Railroad diagram of the rule space"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/space-char.svg" alt="Railroad diagram of the rule space-char"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/letter-char.svg" alt="Railroad diagram of the rule letter-char"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/digit-char.svg" alt="Railroad diagram of the rule digit-char"></p>
+</details>
+
 A hyphen can stand at a syllable boundary to make the syllable stand out, and it lets a word continue on the next line. The book names the hyphen-minus `-`. The PEG also reads U+2010, the hyphen of Unicode, and this stage does the same. An em dash is a space. A hyphen token has an empty value, so it never changes the value of a word. Its image is `-`.
 
 The line breaks after a hyphen belong to its token. The [new course](https://eberban.github.io/eberban/books/new_course/book/02_01_morphology.html) allows spaces on the new line before the rest of the word. So the spaces and tabs after those line breaks belong to the token too. Then `bja-` and an indented `n` on the next line form `bjan`. In the same way, `mi-` and an indented `an` on the next line form `mian`. The letters after the indent continue the word, whatever letter starts them. The book says only that a hyphen "allows a word to continue on the next line". So this grammar names the new course as the source of the indent. A hyphen takes the indent only after a letter, because only then does a word go on. So a hyphen alone at a line end, as in `$'a mi -\n   mo'`, takes no indent. After a digit, as in `$'a 1-\n\t+ mo'`, the tab stays a space, and it hides the math symbol after it.
@@ -268,6 +335,14 @@ The line breaks after a hyphen belong to its token. The [new course](https://ebe
 %rule indent-char
   " " | "‹U+0009›"
 ```
+
+<details><summary>Railroad diagrams of the 5 rules from <code>hyphen</code> to <code>indent-char</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/hyphen.svg" alt="Railroad diagram of the rule hyphen"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/indent.svg" alt="Railroad diagram of the rule indent"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/hyphen-char.svg" alt="Railroad diagram of the rule hyphen-char"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/line-break.svg" alt="Railroad diagram of the rule line-break"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/indent-char.svg" alt="Railroad diagram of the rule indent-char"></p>
+</details>
 
 The [numbers chapter](https://eberban.github.io/eberban/books/refgram/book/grammar/numbers.html) accepts the digit characters `0` to `9` as `TI` particles, so `42` is `tu ta`. A token's value is the canonical word, and the spelling stays in its image. So the stage emits each digit as a `Digit` token whose value is its `TI` word and whose image is the digit. Each alternative of `digit` gives the word of the chapter's table as its value. The statement term gives the image, the value of the digit character that the alternative reads. So a caller's digit token shows its digit, whatever image the caller gives it.
 
@@ -297,6 +372,12 @@ The brackets `[` and `]` delimit foreign quotes. Outside a quote they are spaces
   "]" → {Close}
 %emit
 ```
+
+<details><summary>Railroad diagrams of <code>digit</code>, <code>open-bracket</code> and <code>close-bracket</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/digit.svg" alt="Railroad diagram of the rule digit"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/open-bracket.svg" alt="Railroad diagram of the rule open-bracket"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/letters/close-bracket.svg" alt="Railroad diagram of the rule close-bracket"></p>
+</details>
 
 ## Differences from the reference grammar and the PEG
 

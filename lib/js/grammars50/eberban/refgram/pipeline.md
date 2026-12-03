@@ -1,6 +1,6 @@
 # The Eberban reference grammar
 
-Eberban is a logical constructed language by mia. This pipeline reads Eberban as [the reference grammar](https://eberban.github.io/eberban/) describes it. The reference grammar is a book with chapters on morphology, chaining, binding, sentences and the smaller constructs. The executable baseline is `eberban.peggy`, the parsing expression grammar (PEG) of the language at [commit `f10f86a0`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy), version 0.67.5. The book decides. The PEG is supporting evidence, and the closing section of each document lists the departures from it.
+Eberban is a logical constructed language by mia. This pipeline reads Eberban as [the reference grammar](https://eberban.github.io/eberban/) describes it. The reference grammar is a book with chapters on morphology, chaining, binding, sentences and the smaller constructs. The executable baseline is `eberban.peggy`, the parsing expression grammar (PEG) of the language at [commit `f10f86a0`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy), version 0.67.5. The book, the PEG and the dictionary are its sources. Where they diverge, the grammar takes the choice that seems most reasonable, given the other choices of the language. Such decisions are part of this grammar, and the closing section of each document lists its departures from the book and the PEG. Where the book is silent, the documents name the source. The dictionary gives `pa` and `do`, and the PEG gives their places and the left-out `cai`. The designer's stated intent gives the policy that quotes are read first. The new course gives the indent after a hyphen.
 
 A pipeline document defines an ordered sequence of stages. A stage is one step of a pipeline, with its own grammar. A token is one unit that a stage reads or emits. [The notation document](../../../docs/notation.md) explains jbogenbau, the notation of these grammars.
 
@@ -9,7 +9,7 @@ Eberban has no lexicon in its grammar. The shape of a word gives its family, and
 The pipeline turns on the warnings below by default. Each marks a text that the grammar accepts but that the book or the PEG does not recommend. A caller can turn a warning off.
 
 ```jbogenbau
-%features hyphen-misplaced prefix-i-after-sonorant math-symbol compound-size non-eberban-letter
+%features hyphen-misplaced prefix-i-not-after-e math-symbol compound-size non-eberban-letter
   multi-sentence-cai-elided
 ```
 
@@ -65,12 +65,12 @@ The stage drops the spaces and hands the syntax stage a stream of words.
 
 The stage builds the tree of the text. At equal engine measures, it prefers a specific failure to an unmatched closer or resumption. That preference never separates zero-error readings.
 
-An elided terminator is a closing word left unwritten. The stage first prefers fewer words-erasure routes, then the latest erasure start. It then prefers fewer steps passed before a resumption, as [the grammar](syntax.md) explains. It then ranks the parses with `late #·_<_Elided>`, so an elided terminator falls as late as the text allows. [The notation document](../../../docs/notation.md#elided-terminators) defines these steps.
+An elided terminator is a closing word left unwritten. The stage first prefers fewer words-erasure routes, then the latest erasure start. It then ranks the parses with `late #(·_<_Elided> ∖ ·A)`, so an elided terminator falls as late as the text allows. An elided sentence starter `A` does not count there, so the words after a left-out `cai` stay inside its quote. Last, `leftmost-longest #·step` attaches each resumption as deep as the matching verb allows, as [the grammar](syntax.md) explains. [The notation document](../../../docs/notation.md#elided-terminators) defines these steps.
 
 ```jbogenbau
 %ambiguity-resolution
   fewest $UNMATCHED-ERRORS, fewest #·words-erasure, late #(·erased-sentence ∪ ·erased-words),
-    fewest #·passed-step, late #·_<_Elided>
+    late #(·_<_Elided> ∖ ·A), leftmost-longest #·step
 ```
 
 ## Differences from the reference grammar and the PEG
@@ -88,3 +88,5 @@ mia, who designed Eberban, considers that reading a limitation of the PEG. Her i
 ## Differences from the format 49 grammar
 
 Each stage document closes with its own list of the differences from its format 49 copy under `grammars/eberban/refgram/`.
+
+The ranking of the syntax stage differs too. The format 49 copy ranked `fewest #·passed-step`, which counted the steps that a resumption passed over. Here one step rule reads every step, and `leftmost-longest #·step` comes last. Its late step leaves an elided `A` out, so the words after a left-out `cai` stay inside its quote. [The grammar](syntax.md#differences-from-the-format-49-grammar) lists the texts that change.

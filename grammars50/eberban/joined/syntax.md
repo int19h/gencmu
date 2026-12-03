@@ -20,6 +20,14 @@ The root owns leading layout. A paragraph head takes its annotations before its 
   [{free-prefix}] (A | O | NI)
 ```
 
+<details><summary>Railroad diagrams of the 5 rules from <code>text</code> to <code>starter-head</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/text.svg" alt="Railroad diagram of the rule text"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/entry-layout.svg" alt="Railroad diagram of the rule entry-layout"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/po-head.svg" alt="Railroad diagram of the rule po-head"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/po-head-core.svg" alt="Railroad diagram of the rule po-head-core"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/starter-head.svg" alt="Railroad diagram of the rule starter-head"></p>
+</details>
+
 A definition takes a root, compound, freeform or gi variable. BE ends an argument list. Without BE the same words can enter the chain.
 
 ```jbogenbau
@@ -63,6 +71,22 @@ A definition takes a root, compound, freeform or gi variable. BE ends an argumen
 %rule arguments-list
   [{KI | GI | prefixed-ba}] BE
 ```
+
+<details><summary>Railroad diagrams of the 13 rules from <code>a-sentence-by</code> to <code>arguments-list</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/a-sentence-by.svg" alt="Railroad diagram of the rule a-sentence-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/a-sentence.svg" alt="Railroad diagram of the rule a-sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/o-sentence-by.svg" alt="Railroad diagram of the rule o-sentence-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/o-sentence.svg" alt="Railroad diagram of the rule o-sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/ni-sentence.svg" alt="Railroad diagram of the rule ni-sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/definable.svg" alt="Railroad diagram of the rule definable"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/definable-usage.svg" alt="Railroad diagram of the rule definable-usage"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/namespace-step.svg" alt="Railroad diagram of the rule namespace-step"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/definable-part.svg" alt="Railroad diagram of the rule definable-part"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefixed-mi.svg" alt="Railroad diagram of the rule prefixed-mi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/inner-predicate-by.svg" alt="Railroad diagram of the rule inner-predicate-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/inner-predicate.svg" alt="Railroad diagram of the rule inner-predicate"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/arguments-list.svg" alt="Railroad diagram of the rule arguments-list"></p>
+</details>
 
 A chain compares each finished repeat with its target. The mask keeps quoted content and drops outer annotations and trailing damage layout.
 
@@ -131,6 +155,30 @@ A chain compares each finished repeat with its target. The mask keeps quoted con
 %diagnose fault-prefixed-zi
 ```
 
+<details><summary>Railroad diagrams of the 21 rules from <code>chain-by</code> to <code>prefixed-zi</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/chain-by.svg" alt="Railroad diagram of the rule chain-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/chain.svg" alt="Railroad diagram of the rule chain"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/erased-chain.svg" alt="Railroad diagram of the rule erased-chain"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/restart-chain.svg" alt="Railroad diagram of the rule restart-chain"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/chain-inner-by.svg" alt="Railroad diagram of the rule chain-inner-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/chain-inner.svg" alt="Railroad diagram of the rule chain-inner"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/step-by.svg" alt="Railroad diagram of the rule step-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/step.svg" alt="Railroad diagram of the rule step"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/resumed-step-by.svg" alt="Railroad diagram of the rule resumed-step-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/resumed-step.svg" alt="Railroad diagram of the rule resumed-step"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/step-tail-by.svg" alt="Railroad diagram of the rule step-tail-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/step-tail.svg" alt="Railroad diagram of the rule step-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/resume-head.svg" alt="Railroad diagram of the rule resume-head"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-bi-by.svg" alt="Railroad diagram of the rule annotated-bi-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-bi.svg" alt="Railroad diagram of the rule annotated-bi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefixed-si.svg" alt="Railroad diagram of the rule prefixed-si"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/verb-by.svg" alt="Railroad diagram of the rule verb-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/verb.svg" alt="Railroad diagram of the rule verb"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-verb-by.svg" alt="Railroad diagram of the rule annotated-verb-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-verb.svg" alt="Railroad diagram of the rule annotated-verb"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefixed-zi.svg" alt="Railroad diagram of the rule prefixed-zi"></p>
+</details>
+
 VI opens a bind and FI introduces another member. The written closer has the same leaf on every route.
 
 ```jbogenbau
@@ -169,6 +217,23 @@ VI opens a bind and FI introduces another member. The written closer has the sam
 %rule owned-pa
   PA
 ```
+
+<details><summary>Railroad diagrams of the 14 rules from <code>bind-group-by</code> to <code>owned-pa</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-group-by.svg" alt="Railroad diagram of the rule bind-group-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-group.svg" alt="Railroad diagram of the rule bind-group"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-first-by.svg" alt="Railroad diagram of the rule bind-first-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-first.svg" alt="Railroad diagram of the rule bind-first"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-next-by.svg" alt="Railroad diagram of the rule bind-next-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-next.svg" alt="Railroad diagram of the rule bind-next"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-vi-by.svg" alt="Railroad diagram of the rule annotated-vi-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-vi.svg" alt="Railroad diagram of the rule annotated-vi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-fi-by.svg" alt="Railroad diagram of the rule annotated-fi-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/annotated-fi.svg" alt="Railroad diagram of the rule annotated-fi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bind-end.svg" alt="Railroad diagram of the rule bind-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/owned-vei.svg" alt="Railroad diagram of the rule owned-vei"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/owned-fi.svg" alt="Railroad diagram of the rule owned-fi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/owned-pa.svg" alt="Railroad diagram of the rule owned-pa"></p>
+</details>
 
 Each verb requests its own word family. A word quote requests one operand. An opener inside that operand stays a particle.
 
@@ -209,6 +274,18 @@ Each verb requests its own word family. A word quote requests one operand. An op
 %rule foreign-quote
   [{free-prefix}] (Foreign<Quote> | COI)
 ```
+
+<details><summary>Railroad diagrams of the 9 rules from <code>base-verb-by</code> to <code>foreign-quote</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/base-verb-by.svg" alt="Railroad diagram of the rule base-verb-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/base-verb.svg" alt="Railroad diagram of the rule base-verb"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/inline-assignment.svg" alt="Railroad diagram of the rule inline-assignment"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/bo-variable.svg" alt="Railroad diagram of the rule bo-variable"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefixed-ba.svg" alt="Railroad diagram of the rule prefixed-ba"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/word-quote.svg" alt="Railroad diagram of the rule word-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/ci-operand.svg" alt="Railroad diagram of the rule ci-operand"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/spelling-quote.svg" alt="Railroad diagram of the rule spelling-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/foreign-quote.svg" alt="Railroad diagram of the rule foreign-quote"></p>
+</details>
 
 An enumeration uses either leading separators or separators between items. A number and a borrowing keep their own termination tests.
 
@@ -271,6 +348,26 @@ An enumeration uses either leading separators or separators between items. A num
   {TI}
 ```
 
+<details><summary>Railroad diagrams of the 17 rules from <code>enumeration-by</code> to <code>digits</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/enumeration-by.svg" alt="Railroad diagram of the rule enumeration-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/enumeration.svg" alt="Railroad diagram of the rule enumeration"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefix-form-by.svg" alt="Railroad diagram of the rule prefix-form-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefix-form.svg" alt="Railroad diagram of the rule prefix-form"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/enumerated-verb-by.svg" alt="Railroad diagram of the rule enumerated-verb-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/enumerated-verb.svg" alt="Railroad diagram of the rule enumerated-verb"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/separator-form-by.svg" alt="Railroad diagram of the rule separator-form-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/separator-form.svg" alt="Railroad diagram of the rule separator-form"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefixed-bu.svg" alt="Railroad diagram of the rule prefixed-bu"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/owned-bu.svg" alt="Railroad diagram of the rule owned-bu"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/enum-end.svg" alt="Railroad diagram of the rule enum-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/owned-pei.svg" alt="Railroad diagram of the rule owned-pei"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/borrowing-group.svg" alt="Railroad diagram of the rule borrowing-group"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/number.svg" alt="Railroad diagram of the rule number"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/number-continuation.svg" alt="Railroad diagram of the rule number-continuation"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/number-body.svg" alt="Railroad diagram of the rule number-body"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/digits.svg" alt="Railroad diagram of the rule digits"></p>
+</details>
+
 A prefix attaches metadata. A suffix can attach an interjection or a note. Each pending metadata word before RI warns on its own occurrence.
 
 ```jbogenbau
@@ -290,6 +387,17 @@ A prefix attaches metadata. A suffix can attach an interjection or a note. Each 
   DE [prefixed-si] verb-by(@Policy)
 %rule interjection = interjection-by("strict")
 ```
+
+<details><summary>Railroad diagrams of the 8 rules from <code>free-prefix-by</code> to <code>interjection</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/free-prefix-by.svg" alt="Railroad diagram of the rule free-prefix-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/free-prefix.svg" alt="Railroad diagram of the rule free-prefix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/silent-unit.svg" alt="Railroad diagram of the rule silent-unit"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/ri-metadata.svg" alt="Railroad diagram of the rule ri-metadata"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/free-suffix-by.svg" alt="Railroad diagram of the rule free-suffix-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/free-suffix.svg" alt="Railroad diagram of the rule free-suffix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/interjection-by.svg" alt="Railroad diagram of the rule interjection-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/interjection.svg" alt="Railroad diagram of the rule interjection"></p>
+</details>
 
 Each marker reads its selected word. Its actual family and word boundary apply inside a note or quote.
 
@@ -340,6 +448,24 @@ Each marker reads its selected word. Its actual family and word boundary apply i
 %conditions
   $.following-tokens.parse(cai-head …).error-free ∨ $.following-tokens.parse(⊣)
 ```
+
+<details><summary>Railroad diagrams of the 15 rules from <code>clean-da</code> to <code>omitted-cai</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/clean-da.svg" alt="Railroad diagram of the rule clean-da"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/clean-dai.svg" alt="Railroad diagram of the rule clean-dai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/clean-ci.svg" alt="Railroad diagram of the rule clean-ci"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/clean-ca.svg" alt="Railroad diagram of the rule clean-ca"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/clean-cai.svg" alt="Railroad diagram of the rule clean-cai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/prefixed-cai.svg" alt="Railroad diagram of the rule prefixed-cai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/owned-dai.svg" alt="Railroad diagram of the rule owned-dai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/non-pa-cai-head.svg" alt="Railroad diagram of the rule non-pa-cai-head"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/cai-head.svg" alt="Railroad diagram of the rule cai-head"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/ordinary-head.svg" alt="Railroad diagram of the rule ordinary-head"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/physical-end.svg" alt="Railroad diagram of the rule physical-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/separated-cai.svg" alt="Railroad diagram of the rule separated-cai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/separated-dai.svg" alt="Railroad diagram of the rule separated-dai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/omitted-final-cai.svg" alt="Railroad diagram of the rule omitted-final-cai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/omitted-cai.svg" alt="Railroad diagram of the rule omitted-cai"></p>
+</details>
 
 A quote can close with CAI or release a head after it reads material. A note needs material and its own written DAI.
 
@@ -395,6 +521,22 @@ A quote can close with CAI or release a head after it reads material. A note nee
   | spaced-ra
   | separated-dai
 ```
+
+<details><summary>Railroad diagrams of the 13 rules from <code>grammatical-quote</code> to <code>note-exit</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/grammatical-quote.svg" alt="Railroad diagram of the rule grammatical-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/multi-sentence-cai-elided.svg" alt="Railroad diagram of the rule multi-sentence-cai-elided"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/quoted-text.svg" alt="Railroad diagram of the rule quoted-text"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/parenthetical.svg" alt="Railroad diagram of the rule parenthetical"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/top-text.svg" alt="Railroad diagram of the rule top-text"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/quote-list.svg" alt="Railroad diagram of the rule quote-list"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/normal-quote.svg" alt="Railroad diagram of the rule normal-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/guarded-nonempty-quote.svg" alt="Railroad diagram of the rule guarded-nonempty-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/note-list.svg" alt="Railroad diagram of the rule note-list"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/nonempty-normal-note.svg" alt="Railroad diagram of the rule nonempty-normal-note"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/quote-return.svg" alt="Railroad diagram of the rule quote-return"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/quote-exit.svg" alt="Railroad diagram of the rule quote-exit"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/note-exit.svg" alt="Railroad diagram of the rule note-exit"></p>
+</details>
 
 Flags belong to the text. Each written PO requires a sentence slot and keeps its suffixes. A written starter opens each later sentence.
 
@@ -507,6 +649,28 @@ Flags belong to the text. Each written PO requires a sentence slot and keeps its
   @At = "later"
 ```
 
+<details><summary>Railroad diagrams of the 18 rules from <code>text-list</code> to <code>at-slot</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/text-list.svg" alt="Railroad diagram of the rule text-list"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/after-flags.svg" alt="Railroad diagram of the rule after-flags"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/empty-finish.svg" alt="Railroad diagram of the rule empty-finish"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/paragraphs.svg" alt="Railroad diagram of the rule paragraphs"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/marked-paragraphs.svg" alt="Railroad diagram of the rule marked-paragraphs"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/paragraph-for.svg" alt="Railroad diagram of the rule paragraph-for"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/paragraph.svg" alt="Railroad diagram of the rule paragraph"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/paragraph-body.svg" alt="Railroad diagram of the rule paragraph-body"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/unmarked-slots.svg" alt="Railroad diagram of the rule unmarked-slots"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/sentence-list.svg" alt="Railroad diagram of the rule sentence-list"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/next-written-slot.svg" alt="Railroad diagram of the rule next-written-slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/initial-body-by.svg" alt="Railroad diagram of the rule initial-body-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/sentence-by.svg" alt="Railroad diagram of the rule sentence-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/sentence.svg" alt="Railroad diagram of the rule sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/initial-body.svg" alt="Railroad diagram of the rule initial-body"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/explicit-body-by.svg" alt="Railroad diagram of the rule explicit-body-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/explicit-body.svg" alt="Railroad diagram of the rule explicit-body"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/at-slot.svg" alt="Railroad diagram of the rule at-slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/at-slot.2.svg" alt="Railroad diagram of the rule at-slot"></p>
+</details>
+
 Every erasure ends at its own RA. A restart can read a written sentence or return to its paragraph or enclosing text.
 
 ```jbogenbau
@@ -551,6 +715,18 @@ Every erasure ends at its own RA. A restart can read a written sentence or retur
   $.live-prefix(@O, $h)
 ```
 
+<details><summary>Railroad diagrams of the 8 rules from <code>slot</code> to <code>inside-head</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/slot.svg" alt="Railroad diagram of the rule slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/ordinary-finish.svg" alt="Railroad diagram of the rule ordinary-finish"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/ordinary-finish.2.svg" alt="Railroad diagram of the rule ordinary-finish"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/restart.svg" alt="Railroad diagram of the rule restart"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/restart-body-by.svg" alt="Railroad diagram of the rule restart-body-by"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/at-next-po.svg" alt="Railroad diagram of the rule at-next-po"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/at-return.svg" alt="Railroad diagram of the rule at-return"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/healthy-last.svg" alt="Railroad diagram of the rule healthy-last"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/inside-head.svg" alt="Railroad diagram of the rule inside-head"></p>
+</details>
+
 A raw slot tests each earlier cut for progress or a return. A complete strict sentence keeps its structure when RA erases it.
 
 ```jbogenbau
@@ -572,6 +748,14 @@ A raw slot tests each earlier cut for progress or a return. A complete strict se
 %rule erased-letters
   [{_}]
 ```
+
+<details><summary>Railroad diagrams of the 5 rules from <code>erasure</code> to <code>erased-letters</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/erasure.svg" alt="Railroad diagram of the rule erasure"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/erase-body.svg" alt="Railroad diagram of the rule erase-body"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/completed-erased.svg" alt="Railroad diagram of the rule completed-erased"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/eraser-end.svg" alt="Railroad diagram of the rule eraser-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/erased-letters.svg" alt="Railroad diagram of the rule erased-letters"></p>
+</details>
 
 At physical end, a quote can keep a failed sentence unless its strict slot still waits for an entered foreign payload to close. The last condition follows ordinary entries through unfinished children. It excludes entries from probes, raw alternatives and diagnostic trials. At a written closer or RA inside the payload, the strict proof stays live through the marker. An open spelling body or note alone leaves no wait for `foreign-close`.
 
@@ -611,6 +795,15 @@ At physical end, a quote can keep a failed sentence unless its strict slot still
   @Prior = "yes" ∨ $done.tokens.present
 ```
 
+<details><summary>Railroad diagrams of the 6 rules from <code>raw-slot</code> to <code>released-quote</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/raw-slot.svg" alt="Railroad diagram of the rule raw-slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/past-progress.svg" alt="Railroad diagram of the rule past-progress"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/outlived.svg" alt="Railroad diagram of the rule outlived"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/missed-exit.svg" alt="Railroad diagram of the rule missed-exit"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/passed-end.svg" alt="Railroad diagram of the rule passed-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/released-quote.svg" alt="Railroad diagram of the rule released-quote"></p>
+</details>
+
 The failed sentence ends before the recovery marker. Its final gap stays in the source range and drops out of verb comparison.
 
 ```jbogenbau
@@ -646,6 +839,16 @@ The failed sentence ends before the recovery marker. Its final gap stays in the 
   ¬$.tokens.present ∨ ¬$.last-token.parse(raw-gap-token)
 %warning "ungrammatical sentence in nested text"
 ```
+
+<details><summary>Railroad diagrams of the 5 rules from <code>damage-finish</code> to <code>contained-gibberish</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/damage-finish.svg" alt="Railroad diagram of the rule damage-finish"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/damage-finish.2.svg" alt="Railroad diagram of the rule damage-finish"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/damage-finish.3.svg" alt="Railroad diagram of the rule damage-finish"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/failed-before.svg" alt="Railroad diagram of the rule failed-before"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/failed-slot.svg" alt="Railroad diagram of the rule failed-slot"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/damage-separator.svg" alt="Railroad diagram of the rule damage-separator"></p>
+<p><img src="../../../docs/diagrams/50/eberban/joined/syntax/contained-gibberish.svg" alt="Railroad diagram of the rule contained-gibberish"></p>
+</details>
 
 The adapter and fixtures use [the damage roles](damage-roles.json) to find the warning bearer, strict sentence target and actual exit on the selected reading. Alternatives start at one and include extensions in source order. Term and argument positions start at zero. The strict attempt starts at the opening of the retained bearer in its actual slot. The selected outer call supplies the exit range.
 

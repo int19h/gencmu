@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="802" height="304" viewBox="0 0 802 304" role="img" aria-label="Railroad diagram of the rule grammatical-quote">
+<style>path{fill:none;stroke:#333;stroke-width:1.5}.rule rect{fill:#e8eefc;stroke:#333;stroke-width:1.5}.terminal rect{fill:#fdf6d8;stroke:#333;stroke-width:1.5}text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:14px;fill:#111;text-anchor:middle}text.label{font-size:12px;font-style:italic;fill:#555;text-anchor:start}text.title{font-weight:bold;text-anchor:start}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text class="title" x="10" y="24" textLength="142.8" lengthAdjust="spacingAndGlyphs">grammatical-quote</text>
+<text class="label" x="172.8" y="24" textLength="115.2" lengthAdjust="spacingAndGlyphs">conditions apply</text>
+<path d="M10 48v16m4 -16v16M14 56h6"/>
+<path d="M20 56h20"/>
+<path d="M40 56h20"/>
+<path d="M60 56h20"/>
+<g class="rule"><rect x="80" y="44" width="109" height="24" rx="0"/><text x="134.5" y="61" textLength="92.4" lengthAdjust="spacingAndGlyphs">free-prefix</text></g>
+<path d="M189 56H209"/>
+<path d="M189 56a10 10 0 0 1 10 10V68a10 10 0 0 1 -10 10H80a10 10 0 0 1 -10 -10V66a10 10 0 0 1 10 -10"/>
+<path d="M209 56H229"/>
+<path d="M40 56a10 10 0 0 0 10 -10V44a10 10 0 0 1 10 -10H209a10 10 0 0 1 10 10V46a10 10 0 0 0 10 10"/>
+<path d="M229 56h10"/>
+<g class="rule"><rect x="239" y="44" width="84" height="24" rx="0"/><text x="281" y="61" textLength="67.2" lengthAdjust="spacingAndGlyphs">clean-ca</text></g>
+<path d="M323 56h10"/>
+<g class="rule"><rect x="333" y="44" width="184" height="24" rx="0"/><text x="425" y="61" textLength="168" lengthAdjust="spacingAndGlyphs">quoted-text&lt;Written&gt;</text></g>
+<path d="M517 56h10"/>
+<g class="terminal"><rect x="527" y="44" width="126" height="24" rx="12"/><text x="590" y="61" textLength="109.2" lengthAdjust="spacingAndGlyphs">*prefixed-cai</text></g>
+<path d="M653 56H782"/>
+<path d="M20 56a10 10 0 0 1 10 10V100a10 10 0 0 0 10 10"/>
+<path d="M40 110h20"/>
+<path d="M60 110h20"/>
+<g class="rule"><rect x="80" y="98" width="109" height="24" rx="0"/><text x="134.5" y="115" textLength="92.4" lengthAdjust="spacingAndGlyphs">free-prefix</text></g>
+<path d="M189 110H209"/>
+<path d="M189 110a10 10 0 0 1 10 10V122a10 10 0 0 1 -10 10H80a10 10 0 0 1 -10 -10V120a10 10 0 0 1 10 -10"/>
+<path d="M209 110H229"/>
+<path d="M40 110a10 10 0 0 0 10 -10V98a10 10 0 0 1 10 -10H209a10 10 0 0 1 10 10V100a10 10 0 0 0 10 10"/>
+<path d="M229 110h10"/>
+<g class="rule"><rect x="239" y="98" width="84" height="24" rx="0"/><text x="281" y="115" textLength="67.2" lengthAdjust="spacingAndGlyphs">clean-ca</text></g>
+<path d="M323 110h10"/>
+<g class="rule"><rect x="333" y="98" width="184" height="24" rx="0"/><text x="425" y="115" textLength="168" lengthAdjust="spacingAndGlyphs">quoted-text&lt;Omitted&gt;</text></g>
+<path d="M517 110h10"/>
+<g class="terminal"><rect x="527" y="98" width="117" height="24" rx="12"/><text x="585.5" y="115" textLength="100.8" lengthAdjust="spacingAndGlyphs">*omitted-cai</text></g>
+<path d="M644 110H762a10 10 0 0 0 10 -10V66a10 10 0 0 1 10 -10"/>
+<path d="M20 56a10 10 0 0 1 10 10V154a10 10 0 0 0 10 10"/>
+<path d="M40 164h20"/>
+<path d="M60 164h20"/>
+<g class="rule"><rect x="80" y="152" width="109" height="24" rx="0"/><text x="134.5" y="169" textLength="92.4" lengthAdjust="spacingAndGlyphs">free-prefix</text></g>
+<path d="M189 164H209"/>
+<path d="M189 164a10 10 0 0 1 10 10V176a10 10 0 0 1 -10 10H80a10 10 0 0 1 -10 -10V174a10 10 0 0 1 10 -10"/>
+<path d="M209 164H229"/>
+<path d="M40 164a10 10 0 0 0 10 -10V152a10 10 0 0 1 10 -10H209a10 10 0 0 1 10 10V154a10 10 0 0 0 10 10"/>
+<path d="M229 164h10"/>
+<g class="rule"><rect x="239" y="152" width="84" height="24" rx="0"/><text x="281" y="169" textLength="67.2" lengthAdjust="spacingAndGlyphs">clean-ca</text></g>
+<path d="M323 164h10"/>
+<g class="rule"><rect x="333" y="152" width="184" height="24" rx="0"/><text x="425" y="169" textLength="168" lengthAdjust="spacingAndGlyphs">quoted-text&lt;Omitted&gt;</text></g>
+<path d="M517 164h10"/>
+<g class="terminal"><rect x="527" y="152" width="235" height="24" rx="12"/><text x="644.5" y="169" textLength="218.4" lengthAdjust="spacingAndGlyphs">*multi-sentence-cai-elided</text></g>
+<path d="M762 164H762a10 10 0 0 0 10 -10V66a10 10 0 0 1 10 -10"/>
+<path d="M20 56a10 10 0 0 1 10 10V208a10 10 0 0 0 10 10"/>
+<path d="M40 218h20"/>
+<path d="M60 218h20"/>
+<g class="rule"><rect x="80" y="206" width="109" height="24" rx="0"/><text x="134.5" y="223" textLength="92.4" lengthAdjust="spacingAndGlyphs">free-prefix</text></g>
+<path d="M189 218H209"/>
+<path d="M189 218a10 10 0 0 1 10 10V230a10 10 0 0 1 -10 10H80a10 10 0 0 1 -10 -10V228a10 10 0 0 1 10 -10"/>
+<path d="M209 218H229"/>
+<path d="M40 218a10 10 0 0 0 10 -10V206a10 10 0 0 1 10 -10H209a10 10 0 0 1 10 10V208a10 10 0 0 0 10 10"/>
+<path d="M229 218h10"/>
+<g class="rule"><rect x="239" y="206" width="84" height="24" rx="0"/><text x="281" y="223" textLength="67.2" lengthAdjust="spacingAndGlyphs">clean-ca</text></g>
+<path d="M323 218h10"/>
+<g class="rule"><rect x="333" y="206" width="235" height="24" rx="0"/><text x="450.5" y="223" textLength="218.4" lengthAdjust="spacingAndGlyphs">quoted-text&lt;DamageWritten&gt;</text></g>
+<path d="M568 218h10"/>
+<g class="terminal"><rect x="578" y="206" width="134" height="24" rx="12"/><text x="645" y="223" textLength="117.6" lengthAdjust="spacingAndGlyphs">*separated-cai</text></g>
+<path d="M712 218H762a10 10 0 0 0 10 -10V66a10 10 0 0 1 10 -10"/>
+<path d="M20 56a10 10 0 0 1 10 10V262a10 10 0 0 0 10 10"/>
+<path d="M40 272h20"/>
+<path d="M60 272h20"/>
+<g class="rule"><rect x="80" y="260" width="109" height="24" rx="0"/><text x="134.5" y="277" textLength="92.4" lengthAdjust="spacingAndGlyphs">free-prefix</text></g>
+<path d="M189 272H209"/>
+<path d="M189 272a10 10 0 0 1 10 10V284a10 10 0 0 1 -10 10H80a10 10 0 0 1 -10 -10V282a10 10 0 0 1 10 -10"/>
+<path d="M209 272H229"/>
+<path d="M40 272a10 10 0 0 0 10 -10V260a10 10 0 0 1 10 -10H209a10 10 0 0 1 10 10V262a10 10 0 0 0 10 10"/>
+<path d="M229 272h10"/>
+<g class="rule"><rect x="239" y="260" width="84" height="24" rx="0"/><text x="281" y="277" textLength="67.2" lengthAdjust="spacingAndGlyphs">clean-ca</text></g>
+<path d="M323 272h10"/>
+<g class="rule"><rect x="333" y="260" width="218" height="24" rx="0"/><text x="442" y="277" textLength="201.6" lengthAdjust="spacingAndGlyphs">quoted-text&lt;DamageFinal&gt;</text></g>
+<path d="M551 272h10"/>
+<g class="terminal"><rect x="561" y="260" width="168" height="24" rx="12"/><text x="645" y="277" textLength="151.2" lengthAdjust="spacingAndGlyphs">*omitted-final-cai</text></g>
+<path d="M729 272H762a10 10 0 0 0 10 -10V66a10 10 0 0 1 10 -10"/>
+<path d="M782 56h6m0 -8v16m4 -16v16"/>
+</svg>

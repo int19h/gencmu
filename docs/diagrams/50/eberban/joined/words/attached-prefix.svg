@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="534" height="190" viewBox="0 0 534 190" role="img" aria-label="Railroad diagram of the rule attached-prefix">
+<style>path{fill:none;stroke:#333;stroke-width:1.5}.rule rect{fill:#e8eefc;stroke:#333;stroke-width:1.5}.terminal rect{fill:#fdf6d8;stroke:#333;stroke-width:1.5}text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:14px;fill:#111;text-anchor:middle}text.label{font-size:12px;font-style:italic;fill:#555;text-anchor:start}text.title{font-weight:bold;text-anchor:start}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text class="title" x="10" y="24" textLength="126" lengthAdjust="spacingAndGlyphs">attached-prefix</text>
+<text class="label" x="156" y="24" textLength="115.2" lengthAdjust="spacingAndGlyphs">conditions apply</text>
+<path d="M10 38v16m4 -16v16M14 46h6"/>
+<path d="M20 46h20"/>
+<g class="terminal"><rect x="40" y="34" width="126" height="24" rx="12"/><text x="103" y="51" textLength="109.2" lengthAdjust="spacingAndGlyphs">_&lt;Letter&gt;=&quot;e&quot;</text></g>
+<path d="M166 46h10"/>
+<g class="rule"><rect x="176" y="34" width="109" height="24" rx="0"/><text x="230.5" y="51" textLength="92.4" lengthAdjust="spacingAndGlyphs">short-arity</text></g>
+<path d="M285 46H514"/>
+<path d="M20 46a10 10 0 0 1 10 10V80a10 10 0 0 0 10 10"/>
+<g class="terminal"><rect x="40" y="78" width="126" height="24" rx="12"/><text x="103" y="95" textLength="109.2" lengthAdjust="spacingAndGlyphs">_&lt;Letter&gt;=&quot;e&quot;</text></g>
+<path d="M166 90h10"/>
+<path d="M176 90h20"/>
+<g class="rule"><rect x="196" y="78" width="151" height="24" rx="0"/><text x="271.5" y="95" textLength="134.4" lengthAdjust="spacingAndGlyphs">hyphen-misplaced</text></g>
+<path d="M347 90H367"/>
+<path d="M176 90a10 10 0 0 0 10 -10V78a10 10 0 0 1 10 -10H347a10 10 0 0 1 10 10V80a10 10 0 0 0 10 10"/>
+<path d="M367 90h10"/>
+<g class="rule"><rect x="377" y="78" width="117" height="24" rx="0"/><text x="435.5" y="95" textLength="100.8" lengthAdjust="spacingAndGlyphs">prefix-arity</text></g>
+<path d="M494 90H494a10 10 0 0 0 10 -10V56a10 10 0 0 1 10 -10"/>
+<path d="M20 46a10 10 0 0 1 10 10V114a10 10 0 0 0 10 10"/>
+<g class="terminal"><rect x="40" y="112" width="126" height="24" rx="12"/><text x="103" y="129" textLength="109.2" lengthAdjust="spacingAndGlyphs">_&lt;Letter&gt;=&quot;i&quot;</text></g>
+<path d="M166 124h10"/>
+<g class="rule"><rect x="176" y="112" width="109" height="24" rx="0"/><text x="230.5" y="129" textLength="92.4" lengthAdjust="spacingAndGlyphs">short-arity</text></g>
+<path d="M285 124H494a10 10 0 0 0 10 -10V56a10 10 0 0 1 10 -10"/>
+<path d="M20 46a10 10 0 0 1 10 10V158a10 10 0 0 0 10 10"/>
+<g class="terminal"><rect x="40" y="156" width="126" height="24" rx="12"/><text x="103" y="173" textLength="109.2" lengthAdjust="spacingAndGlyphs">_&lt;Letter&gt;=&quot;i&quot;</text></g>
+<path d="M166 168h10"/>
+<path d="M176 168h20"/>
+<g class="rule"><rect x="196" y="156" width="151" height="24" rx="0"/><text x="271.5" y="173" textLength="134.4" lengthAdjust="spacingAndGlyphs">hyphen-misplaced</text></g>
+<path d="M347 168H367"/>
+<path d="M176 168a10 10 0 0 0 10 -10V156a10 10 0 0 1 10 -10H347a10 10 0 0 1 10 10V158a10 10 0 0 0 10 10"/>
+<path d="M367 168h10"/>
+<g class="rule"><rect x="377" y="156" width="117" height="24" rx="0"/><text x="435.5" y="173" textLength="100.8" lengthAdjust="spacingAndGlyphs">prefix-arity</text></g>
+<path d="M494 168H494a10 10 0 0 0 10 -10V56a10 10 0 0 1 10 -10"/>
+<path d="M514 46h6m0 -8v16m4 -16v16"/>
+</svg>

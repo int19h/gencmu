@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="817" height="168" viewBox="0 0 817 168" role="img" aria-label="Railroad diagram of the rule a-sentence-by">
+<style>path{fill:none;stroke:#333;stroke-width:1.5}.rule rect{fill:#e8eefc;stroke:#333;stroke-width:1.5}.terminal rect{fill:#fdf6d8;stroke:#333;stroke-width:1.5}text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:14px;fill:#111;text-anchor:middle}text.label{font-size:12px;font-style:italic;fill:#555;text-anchor:start}text.title{font-weight:bold;text-anchor:start}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text class="title" x="10" y="24" textLength="184.8" lengthAdjust="spacingAndGlyphs">a-sentence-by(@Policy)</text>
+<path d="M10 74v16m4 -16v16M14 82h6"/>
+<path d="M20 82h20"/>
+<path d="M40 82h20"/>
+<g class="terminal"><rect x="60" y="70" width="25" height="24" rx="12"/><text x="72.5" y="87" textLength="8.4" lengthAdjust="spacingAndGlyphs">A</text></g>
+<path d="M85 82h10"/>
+<path d="M95 82h20"/>
+<path d="M115 82h20"/>
+<g class="terminal"><rect x="135" y="70" width="210" height="24" rx="12"/><text x="240" y="87" textLength="193.2" lengthAdjust="spacingAndGlyphs">free-suffix-by(@Policy)</text></g>
+<path d="M345 82H365"/>
+<path d="M345 82a10 10 0 0 1 10 10V94a10 10 0 0 1 -10 10H135a10 10 0 0 1 -10 -10V92a10 10 0 0 1 10 -10"/>
+<path d="M365 82H385"/>
+<path d="M95 82a10 10 0 0 0 10 -10V70a10 10 0 0 1 10 -10H365a10 10 0 0 1 10 10V72a10 10 0 0 0 10 10"/>
+<path d="M385 82H405"/>
+<path d="M40 82a10 10 0 0 0 10 -10V60a10 10 0 0 1 10 -10H385a10 10 0 0 1 10 10V72a10 10 0 0 0 10 10"/>
+<text class="label" x="64" y="45" textLength="43.2" lengthAdjust="spacingAndGlyphs">elided</text>
+<path d="M405 82h10"/>
+<g class="terminal"><rect x="415" y="70" width="243" height="24" rx="12"/><text x="536.5" y="87" textLength="226.8" lengthAdjust="spacingAndGlyphs">inner-predicate-by(@Policy)</text></g>
+<path d="M658 82H797"/>
+<path d="M20 82a10 10 0 0 1 10 10V126a10 10 0 0 0 10 10"/>
+<path d="M40 136h20"/>
+<g class="rule"><rect x="60" y="124" width="109" height="24" rx="0"/><text x="114.5" y="141" textLength="92.4" lengthAdjust="spacingAndGlyphs">free-prefix</text></g>
+<path d="M169 136H189"/>
+<path d="M169 136a10 10 0 0 1 10 10V148a10 10 0 0 1 -10 10H60a10 10 0 0 1 -10 -10V146a10 10 0 0 1 10 -10"/>
+<path d="M189 136h10"/>
+<g class="terminal"><rect x="199" y="124" width="25" height="24" rx="12"/><text x="211.5" y="141" textLength="8.4" lengthAdjust="spacingAndGlyphs">A</text></g>
+<path d="M224 136h10"/>
+<path d="M234 136h20"/>
+<path d="M254 136h20"/>
+<g class="terminal"><rect x="274" y="124" width="210" height="24" rx="12"/><text x="379" y="141" textLength="193.2" lengthAdjust="spacingAndGlyphs">free-suffix-by(@Policy)</text></g>
+<path d="M484 136H504"/>
+<path d="M484 136a10 10 0 0 1 10 10V148a10 10 0 0 1 -10 10H274a10 10 0 0 1 -10 -10V146a10 10 0 0 1 10 -10"/>
+<path d="M504 136H524"/>
+<path d="M234 136a10 10 0 0 0 10 -10V124a10 10 0 0 1 10 -10H504a10 10 0 0 1 10 10V126a10 10 0 0 0 10 10"/>
+<path d="M524 136h10"/>
+<g class="terminal"><rect x="534" y="124" width="243" height="24" rx="12"/><text x="655.5" y="141" textLength="226.8" lengthAdjust="spacingAndGlyphs">inner-predicate-by(@Policy)</text></g>
+<path d="M777 136H777a10 10 0 0 0 10 -10V92a10 10 0 0 1 10 -10"/>
+<path d="M797 82h6m0 -8v16m4 -16v16"/>
+</svg>

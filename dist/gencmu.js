@@ -20303,6 +20303,7 @@
 
 
 
+
   /**
    * @import { Argument, CharacterClass, Condition, Derivation, DerivationRule, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
@@ -26781,7 +26782,6 @@
     const memoKind = (kind === "tags" ? "whole" : kind.endsWith("-tags") ? kind.slice(0, -5) : kind) + (errorFree ? ":error-free" : "") + (target?.proofs ? target.observeProofs ? ":close-proofs" : ":proofs" : "");
     const ambient = target?.ambient ?? context.ambient;
     const receiverEnd = ambient && aligned ? aligned.matchEnd : end;
-    requireInactive(context,rule,start,receiverEnd);
     const ancestry = aligned || ambient ? [...context.inProgress].sort(compareCodePoints) : null;
     let key;
     if (ambient) key = JSON.stringify(["format50",memoKind,rule,start,end,ambient,ancestry,
@@ -27181,11 +27181,11 @@
     return originalPosition(context,at) === interval[marker === "⊢" ? 0 : 1];
   }
 
-  /** @param {any} context @param {any} atom @param {Scope} scope @param {SpanValue} [span] */
+  /** @param {any} context @param {any} atom @param {Scope} scope @param {SpanValue} span */
   function positionedBoundary(context,atom,scope,span) {
     const marker = atom.method === "followed-by" ? "⊣" : "⊢";
     if (!atom.args.some((/** @type {any} */ arg) => arg.marker === marker)) return undefined;
-    const receiver = span ?? spanOf(context,atom.receiver,scope);
+    const receiver = span;
     const gap = marker === "⊢" ? receiver.start : receiver.end;
     const source = receiver.space === "R" ? reconstructionOf(scope) ?? context : context;
     if (receiver.ambient ? originalPosition(source,gap) === receiver.ambient[marker === "⊢" ? 0 : 1]
@@ -27196,9 +27196,6 @@
   /** Evaluate each Boolean assignment in the existing order, across query halts.
    * @param {any} context @param {any} condition @param {any} scope @param {any} atom @param {any} step @param {boolean} wholeBoundary */
   function boundaryCondition(context,condition,scope,atom,step,wholeBoundary) {
-    if (positionedBoundary(context,atom,scope) !== undefined) {
-      return restorationStep(() => holds(context,condition,scope), () => false);
-    }
     scope.boundaryValue = true;
     const yes = restorationStep(() => holds(context,condition,scope), () => false);
     const withYes = (/** @type {boolean} */ value) => {
@@ -48671,6 +48668,9 @@
 
 
 
+
+
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   /** @type {WeakMap<object,{origin:any,proof:any,reading:any}>} */
   const lateMarkerActuals = new WeakMap();
@@ -50391,39 +50391,39 @@
           return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
         }
         /** @type {any} */
-      let condition;
-      try {
-        condition = bridge.truth(rebase(node));
-      } catch (error) {
-        if (!node.args?.length || !["any","all"].includes(node.method) || !isRefusal(error)) throw error;
-        // A predicate that restores a root needs that root's own evidence.
-        // A union of tags cannot stand for those eligible proofs.
-        const predicate = data.evaluator.predicate(node.args[0],scope);
-        const binder = witnessName = String(predicate.param || "\u0000late-witness");
-        const body = witnessPredicate(predicate.body,binder);
-        bridge.ownerAt = predicate.owner ?? bridge.ownerAt;
-        condition = bridge.truth(body);
-        let target = rebase(node.receiver);
-        let errorFree = false;
-        while (target.method === "error-free") {
-          errorFree = true;
-          target = target.receiver;
+        let condition;
+        try {
+          condition = bridge.truth(rebase(node));
+        } catch (error) {
+          if (!node.args?.length || !["any","all"].includes(node.method) || !isRefusal(error)) throw error;
+          // A predicate that restores a root needs that root's own evidence.
+          // A union of tags cannot stand for those eligible proofs.
+          const predicate = data.evaluator.predicate(node.args[0],scope);
+          const binder = witnessName = String(predicate.param || "\u0000late-witness");
+          const body = witnessPredicate(predicate.body,binder);
+          bridge.ownerAt = predicate.owner ?? bridge.ownerAt;
+          condition = bridge.truth(body);
+          let target = rebase(node.receiver);
+          let errorFree = false;
+          while (target.method === "error-free") {
+            errorFree = true;
+            target = target.receiver;
+          }
+          const query = bridge.expression(target);
+          const proofs = readQueryProofs(data.context,query,recognizerScope,errorFree,needsCloseObservations(condition));
+          const outer = recognizerScope.capture;
+          let result = node.method === "all";
+          for (const proof of proofs) {
+            recognizerScope.capture = (/** @type {string} */ key) => key === witnessName
+              ? {start:proof.origin,end:proof.end,observation:proof.observation,ambient:querySpan.ambient,
+                structure:workingStructure(data.context,proof),patterns:data.context.patterns,tags:data.context.interner.get(proof.tagId)}
+              : outer(key);
+            const value = settled(() => holds(data.context,condition,recognizerScope));
+            result = node.method === "all" ? result && value : result || value;
+          }
+          return result;
         }
-        const query = bridge.expression(target);
-        const proofs = readQueryProofs(data.context,query,recognizerScope,errorFree,needsCloseObservations(condition));
-        const outer = recognizerScope.capture;
-        let result = node.method === "all";
-        for (const proof of proofs) {
-          recognizerScope.capture = (/** @type {string} */ key) => key === witnessName
-            ? {start:proof.origin,end:proof.end,observation:proof.observation,ambient:querySpan.ambient,
-              structure:workingStructure(data.context,proof),patterns:data.context.patterns,tags:data.context.interner.get(proof.tagId)}
-            : outer(key);
-          const value = settled(() => holds(data.context,condition,recognizerScope));
-          result = node.method === "all" ? result && value : result || value;
-        }
-        return result;
-      }
-      return settled(() => holds(data.context, condition, recognizerScope));
+        return settled(() => holds(data.context, condition, recognizerScope));
       } catch (error) {
         if (!(error instanceof Error) || error.message !== "a body query has no lowered target") throw error;
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse",node.at,scope.document);
@@ -50936,7 +50936,7 @@
      * @param {any} production
      * @param {any} source
      * @param {any} data
-     * @param {any} entry the calls that led to this occurrence
+     * @param {any} [entry] the calls that led to this occurrence
      * @param {any} [proof] the selected occurrence
      * @returns {any}
      */
