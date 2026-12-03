@@ -441,7 +441,8 @@ A run starts at a word boundary. Inside a run, only a consonant can start the ne
 %rule run-start
   ε
 %conditions
-  ¬$.preceding-tokens.parse(… run-char) ∨ $.preceding-tokens.parse(… after-digit) ∨ $.preceded-by(foreign-item)
+  ¬$.preceding-tokens.parse(… run-char) ∨ $.preceding-tokens.parse(… after-digit) ∨
+    $.preceded-by(foreign-item)
 
 %rule run-interior
   ε
@@ -726,7 +727,8 @@ Compound values record the component words and their order. A standalone e close
   | prefix-join ^$n:compound-tail<¬Spaced-E> → {Component, value: "e" ++ $n'value}
 
 %rule er-component
-  ^$c:Later<Word ¬Spaced-E> → {Component, value: " " ++ ($c.has-value(attached) ? $c'attached | $c'value)}
+  ^$c:Later<Word ¬Spaced-E>
+      → {Component, value: " " ++ ($c.has-value(attached) ? $c'attached | $c'value)}
 %rule er-components
   | ErFirst<Component> → {size: 1}
   | $l:er-components ErPart<Component> → {size: ($l'size + 1).at-most(4)}
