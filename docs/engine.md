@@ -2047,6 +2047,8 @@ Differences within one collapsed class cannot make the text ambiguous. At equal 
 
 Rank the compatible completions of one silent invocation at a fixed span. Use the ordinary admission, error measure, grammar key steps and lean. Settle its same-cut child calls first. Keep each locally winning proof on its own return, with the structure and obligations of that completion.
 
+A registered offer alone cannot separate silent competitors. If exterior compatibility remains open, keep a conditional winner for each set of compatible interiors. Each return retains its offers and tests its condition on the actual caller proof. A filter on the returned keys cannot recover a local loser.
+
 Each waiting caller reads the completion that it receives. A condition can discard a return, and it cannot revive a locally worse proof. A tie reaches the stage verdict only when two distinct best complete stage proofs survive. A local preference can resolve an interior on a surviving proof.
 
 Within a recursive component, a call keeps its ancestor rules only while its span stays the same. A proper subspan starts a new context. In a proof with an empty span, all children have that span. On a nonempty proof, only the sole consuming child can keep the full span. Each finite proof takes one route. Repeating a rule in one span gives no return.

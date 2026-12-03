@@ -1726,6 +1726,67 @@
     return {text,all,queries:queries.map(query => ({...query,reached:reach([query.target])})),atoms};
   }
 
+  /** @type {WeakMap<BoundaryRecord,{plain:BoundaryRecord,tests:{row: BoundaryRecord | null, fits: boolean}[]}>} */
+  const silentBoundaries50 = new WeakMap();
+
+  /**
+   * Keep the boundary contexts in which this silent reading wins. Every
+   * test describes a competitor on the same exterior proof.
+   * @internal
+   * @param {BoundaryRecords} machine @param {BoundaryRecord} record
+   * @param {{row: BoundaryRecord | null, fits: boolean}[]} tests @returns {BoundaryRecord | null}
+   */
+  function guardSilentBoundary50(machine,record,tests) {
+    const own = silentBoundaries50.get(record);
+    const plain = own?.plain ?? record;
+    const pending = new Map();
+    for (const {row,fits} of [...own?.tests ?? [],...tests]) {
+      if (row === null || row === plain) {
+        if (fits !== (row !== null)) return null;
+        continue;
+      }
+      if (pending.has(row) && pending.get(row) !== fits) return null;
+      pending.set(row,fits);
+    }
+    if (!pending.size) return plain;
+    const ordered = [...pending].sort(([a],[b]) => a.id - b.id);
+    return internSilentBoundary50(machine,plain,ordered.map(([row,fits]) => ({row,fits})));
+  }
+
+  /** @param {BoundaryRecords} machine @param {BoundaryRecord} plain @param {{row: BoundaryRecord | null, fits: boolean}[]} tests */
+  function internSilentBoundary50(machine,plain,tests) {
+    const key = `s/${plain.id}/${tests.map(({row,fits}) => `${row?.id}/${fits}`).join("/")}`;
+    let guarded = machine.records.get(key);
+    if (!guarded) {
+      guarded = {...plain,id:machine.records.size};
+      machine.records.set(key,guarded);
+      silentBoundaries50.set(guarded,{plain,tests});
+    }
+    return guarded;
+  }
+
+  /** @internal @param {BoundaryRecord} record */
+  function hasSilentBoundaryTests50(record) {
+    return silentBoundaries50.has(record);
+  }
+
+  /** @param {BoundaryRecord} record */
+  function plainBoundary50(record) {
+    return silentBoundaries50.get(record)?.plain ?? record;
+  }
+
+  /**
+   * Use the same boundary operation on the real return and its peers.
+   * A peer sees the adjoining constituent's actual offers and obligations.
+   * @param {BoundaryRecords} machine @param {BoundaryRecord | null} result
+   * @param {BoundaryRecord} record @param {(row:BoundaryRecord)=>BoundaryRecord|null} transform
+   */
+  function moveSilentBoundary50(machine,result,record,transform) {
+    const tests = silentBoundaries50.get(record)?.tests;
+    return result && tests ? guardSilentBoundary50(machine,result,
+      tests.map(({row,fits}) => ({row:row && transform(row),fits}))) : result;
+  }
+
   // BigInt sets have no fixed maximum width. A literal carries only direction,
   // target, and sign. Source information lives outside records for diagnostics.
   /** @typedef {{bit:bigint,direction:string,target:bigint,positive:boolean}} BoundaryLiteral */
@@ -1796,7 +1857,13 @@
       return failed ? null : remaining;
     }
     /** @param {BoundaryRecord} record @param {bigint} bits */
-    append(record,bits) { return this.intern(record.empty,record.start,record.first,record.end|bits,record.last); }
+    append(record,bits) {
+      if (!bits) return record;
+      const plain = this.intern(record.empty,record.start,record.first,record.end|bits,record.last);
+      const tests = silentBoundaries50.get(record)?.tests;
+      return tests ? internSilentBoundary50(this,plain,tests.map(/** @returns {{row: BoundaryRecord | null, fits: boolean}} */ ({row,fits}) =>
+        ({row:row && this.append(row,bits),fits}))) : plain;
+    }
     /** @param {string} name @param {boolean} empty */
     leaf(name,empty) {
       const bit = this.names.get(name) ?? 0n;
@@ -1804,31 +1871,15 @@
     }
     /** @param {BoundaryRecord} prefix @param {BoundaryRecord} child @param {(literal:any)=>void} fail */
     advance(prefix,child,fail) {
-      if (child.empty) {
-        if (prefix.empty) return this.append(prefix,child.end);
-        // Rule 2 meets only the empty child's backward literals. The prefix's
-        // own literals must reach the next nonempty constituent unchanged.
-        const end = this.meet(child.end,prefix.last,"p",false,fail);
-        return end === null ? null : this.append(prefix,end);
-      }
-      if (prefix.empty) {
-        const start = this.meet(prefix.end|child.start,child.first,"f",false,fail);
-        return start === null ? null : this.intern(false,start,child.first,child.end,child.last);
-      }
-      const middle = prefix.end|child.start;
-      const forward = this.meet(middle,child.first,"f",true,fail);
-      const backward = this.meet(middle,prefix.last,"p",true,fail);
-      return forward === null || backward === null ? null : this.intern(false,prefix.start,prefix.first,child.end,child.last);
+      const before = plainBoundary50(prefix), after = plainBoundary50(child);
+      let result = advancePlain50(this,before,after,fail);
+      result = moveSilentBoundary50(this,result,prefix,/** @returns {BoundaryRecord | null} */ row => this.advance(row,after,() => {}));
+      return moveSilentBoundary50(this,result,child,/** @returns {BoundaryRecord | null} */ row => this.advance(before,row,() => {}));
     }
     /** @param {BoundaryRecord} record @param {string|null} name @param {bigint} backward @param {bigint} forward @param {(literal:any)=>void} fail */
     complete(record,name,backward,forward,fail) {
-      if (record.empty) return this.append(record,backward|forward);
-      const bit = this.names.get(name) ?? 0n;
-      const first = record.first|(bit & this.forward), last = record.last|(bit & this.backward);
-      const start = this.meet(record.start,first,"f",false,fail);
-      if (start === null) return null;
-      const end = this.meet(record.end,last,"p",false,fail);
-      return end === null ? null : this.intern(false,start|backward,first,end|forward,last);
+      const result = completePlain50(this,plainBoundary50(record),name,backward,forward,fail);
+      return moveSilentBoundary50(this,result,record,/** @returns {BoundaryRecord | null} */ row => this.complete(row,name,backward,forward,() => {}));
     }
     /** @param {BoundaryRecord} record @param {(literal:any)=>void} fail */
     accepts(record,fail = () => {}) {
@@ -1837,11 +1888,16 @@
         const literal = /** @type {BoundaryLiteral} */ (this.literals.get(pending & -pending));
         if (literal.positive) { fail(literal); accepted = false; }
       }
-      return accepted;
+      if (!accepted) return false;
+      for (const {row,fits} of silentBoundaries50.get(record)?.tests ?? []) {
+        if (!!(row && this.accepts(row)) !== fits) return false;
+      }
+      return true;
     }
     /** The option's facts after qualification, without the prefix's facts.
      * @param {BoundaryRecord} prefix @param {BoundaryRecord} child @returns {BoundaryRecord|null} */
     open(prefix,child) {
+      if (silentBoundaries50.has(prefix) || silentBoundaries50.has(child)) return this.advance(prefix,child,() => {});
       if (child.empty) {
         const end = prefix.empty ? child.end : this.meet(child.end,prefix.last,"p",false,() => {});
         return end === null ? null : this.intern(true,0n,0n,end,0n);
@@ -1850,10 +1906,42 @@
     }
   }
 
+  /** @param {BoundaryRecords} machine @param {BoundaryRecord} prefix @param {BoundaryRecord} child @param {(literal:any)=>void} fail */
+  function advancePlain50(machine,prefix,child,fail) {
+    if (child.empty) {
+      if (prefix.empty) return machine.append(prefix,child.end);
+      // Rule 2 meets only the empty child's backward literals. The prefix's
+      // own literals must reach the next nonempty constituent unchanged.
+      const end = machine.meet(child.end,prefix.last,"p",false,fail);
+      return end === null ? null : machine.append(prefix,end);
+    }
+    if (prefix.empty) {
+      const start = machine.meet(prefix.end|child.start,child.first,"f",false,fail);
+      return start === null ? null : machine.intern(false,start,child.first,child.end,child.last);
+    }
+    const middle = prefix.end|child.start;
+    const forward = machine.meet(middle,child.first,"f",true,fail);
+    const backward = machine.meet(middle,prefix.last,"p",true,fail);
+    return forward === null || backward === null ? null : machine.intern(false,prefix.start,prefix.first,child.end,child.last);
+  }
+
+  /** @param {BoundaryRecords} machine @param {BoundaryRecord} record @param {string|null} name
+   * @param {bigint} backward @param {bigint} forward @param {(literal:any)=>void} fail */
+  function completePlain50(machine,record,name,backward,forward,fail) {
+    if (record.empty) return machine.append(record,backward|forward);
+    const bit = machine.names.get(name) ?? 0n;
+    const first = record.first|(bit & machine.forward), last = record.last|(bit & machine.backward);
+    const start = machine.meet(record.start,first,"f",false,fail);
+    if (start === null) return null;
+    const end = machine.meet(record.end,last,"p",false,fail);
+    return end === null ? null : machine.intern(false,start|backward,first,end|forward,last);
+  }
+
   /** A higher proof must preserve every continuation of the lower proof.
    * @param {BoundaryRecord|null} higher @param {BoundaryRecord|null} lower */
   function boundaryDominates(higher,lower) {
     if (higher === null || lower === null) return higher === lower;
+    if (silentBoundaries50.has(higher) && higher !== lower) return false;
     return higher.empty === lower.empty && higher.first === lower.first && higher.last === lower.last &&
       (higher.start & ~lower.start) === 0n && (higher.end & ~lower.end) === 0n;
   }
@@ -19809,7 +19897,7 @@
     const silentSettled = new Set();
     /** @param {Item} item */
     const silentKey = item => JSON.stringify([completionKey(item.production), item.origin, item.end,
-      item.boundary?.id, item.strict, item.restores]);
+      item.strict, item.restores]);
     /** @param {Item} item */
     const silentRefusal = item => refusal(new GencmuError("grammar",
       "a silent call has another proof after its boundary settled", {
@@ -19862,31 +19950,58 @@
         frames: lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
       for (const [key, items] of silentPending) {
         if (blocked.has(key)) continue;
-        const ranker = rankerForChart(chart,true);
-        const ranked = ranker.rank(items);
-        /** @type {Map<Item, import("./rank.js").WinningProofs[]>} */
-        const selected = new Map();
-        if (ranked) {
-          let work = 0;
+        const machine = context.boundaries;
+        const rows = [...new Set(items.map(item => item.boundary))];
+        let work = 0;
+        const charge = () => {
+          if (++work <= ENTRY_LIMIT50) return;
+          const place = items[0].production.source;
+          throw refusal(new GencmuError("grammar", "the winning proofs of a silent call exceed its work limit",
+            { document: place?.document, line: place?.at.line, column: place?.at.column }));
+        };
+        // A boundary row matters only when it changes which competitors fit.
+        // Each conditional return remembers that exact set until the caller's
+        // actual boundary joins establish it.
+        if (rows.length > 16) {
+          work = ENTRY_LIMIT50;
+          charge();
+        }
+        for (let mask = 1; mask < 2 ** rows.length; mask++) {
+          charge();
+          /** @param {Item} item */
+          const includes = item => !!(mask & (1 << rows.indexOf(item.boundary)));
+          const peers = items.filter(includes);
+          const ranker = rankerForChart(chart,true);
+          const ranked = ranker.rank(peers);
+          if (!ranked) continue;
+          /** @type {Map<Item, import("./rank.js").WinningProofs[]>} */
+          const selected = new Map();
           ranker.visitWinningProofs((root, proofs) => {
             const item = root.slotOriginal ?? root;
             const best = selected.get(item);
             if (best) best.push(proofs);
             else selected.set(item, [proofs]);
-          }, () => {
-            if (++work > ENTRY_LIMIT50) {
-              const place = items[0].production.source;
-              throw refusal(new GencmuError("grammar", "the winning proofs of a silent call exceed its work limit",
-                { document: place?.document, line: place?.at.line, column: place?.at.column }));
+          }, charge);
+          for (const [item,best] of selected) {
+            const winner = rows.length === 1 ? item : Object.assign(Object.create(Item.prototype),item);
+            if (winner !== item && machine) {
+              // The winner's own row already holds on every admitted return.
+              const tests = rows.flatMap((row,index) =>
+                row === item.boundary ? [] : [{row,fits:!!(mask & (1 << index))}]);
+              winner.boundary = guardSilentBoundary50(machine,item.boundary,tests);
+              if (!winner.boundary) continue;
+              set.items.push(winner);
+              const trace = familyTrace?.get(item);
+              if (trace) familyTrace?.set(winner,trace);
+              if (winner.origin === winner.end) set.nullable.get(completionKey(winner.production))?.push(winner);
+              if (entries50) entries50.advanced(winner,item,null,entries50.marked.has(item));
             }
-          });
+            winner.silentSettled50 = true;
+            winner.silentChoice50 = {proofs:ranker.winningUnion(best),resolved:ranked.verdict === "resolved"};
+            set.queue.push(winner);
+          }
         }
-        for (const item of items) {
-          const best = selected.get(item);
-          item.silentSettled50 = true;
-          item.silentChoice50 = best && { proofs: ranker.winningUnion(best), resolved: ranked?.verdict === "resolved" };
-          if (best) set.queue.push(item);
-        }
+        for (const item of items) item.silentSettled50 = true;
         silentSettled.add(key);
         silentPending.delete(key);
       }
@@ -20677,7 +20792,7 @@
                 // what is added.
                 for (; next < waiting.length; next++) {
                   const done = waiting[next];
-                  if (!context.recon?.rawSilent && done.production.silent && !done.silentChoice50) continue;
+                  if (!admittedSilent50(done,context)) continue;
                   const advanced = advance(current, at, at, done);
                   if (advanced === HALT) break pausing;
                   if (advanced) {
@@ -21163,6 +21278,11 @@
     return captured === null ? base : base + "," + captured.id;
   }
 
+  /** @param {Item} item @param {ParseContext} context */
+  function admittedSilent50(item,context) {
+    return !item.production.silent || context.recon?.rawSilent || !!item.silentChoice50;
+  }
+
   /**
    * The completed items of `rule` spanning [start, end).
    * @param {Chart} chart
@@ -21172,7 +21292,8 @@
   function rootItems(chart, rule) {
     return chart.setAt(chart.end).items.filter((item) =>
       item.complete && item.origin === chart.start && (item.production.cycleReturn ?? item.production.lhs) === rule &&
-      (!item.production.silent || chart.context.recon?.rawSilent || item.silentChoice50) && !!item.production.closeRequested === !!chart.closeRequested);
+      admittedSilent50(item,chart.context) && !!item.production.closeRequested === !!chart.closeRequested &&
+      (!chart.context.boundaries || chart.context.boundaries.accepts(item.boundary)));
   }
 
   /**
@@ -22414,8 +22535,9 @@
         // a meeting that rejects its return. Only a stuck production can
         // contribute a first read without its own name.
         const returns = [...this.extensions(start)].filter(item => item.complete);
-        if (returns.length) for (const item of returns) result.add(item);
-        else work.push(start);
+        if (returns.length) {
+          for (const item of returns) if (admittedSilent50(item,this.context)) result.add(item);
+        } else work.push(start);
       }
       while (work.length) {
         const item = /** @type {Item} */ (work.pop());
@@ -22510,7 +22632,7 @@
         [...this.seeds.get(seed) ?? []].some(error => RANGE_ORIGINS50.has(error)) ? [] : [seed], visited = new Set();
       while (roots.length) {
         const item = /** @type {Item} */ (roots.pop());
-        if (visited.has(item) || item.boundary.start || item.boundary.end) continue;
+        if (visited.has(item) || entryBoundaryOpen50(item.boundary)) continue;
         if (this.root(item)) return true;
         visited.add(item);
         for (const caller of callers(item)) { this.charge(); roots.push(caller); }
@@ -22559,7 +22681,7 @@
         }
         /** @param {EntryBoundary50} prefix @param {number} at */
         const outward = (prefix, at, complete = next >= item.production.rhs.length) => {
-          if (root && (!(prefix.start | prefix.end) || this.closedRoot(at, complete) && machine.accepts(prefix))) return true;
+          if (root && (!entryBoundaryOpen50(prefix) || this.closedRoot(at, complete) && machine.accepts(prefix))) return true;
           for (const waiter of stuck) {
             const combined = machine.advance(waiter.boundary, prefix, () => {});
             if (!combined) continue;
@@ -22568,7 +22690,7 @@
           }
           return false;
         };
-        if (!(record.start | record.end)) {
+        if (!entryBoundaryOpen50(record)) {
           if (!root && !virtual && record.empty) {
             const reads = this.firstReads([item]);
             if (typeof reads === "string") { reason = reads; continue; }
@@ -22581,10 +22703,10 @@
         } else if (extensions) {
           for (const extension of extensions) {
             const remaining = extension.boundary;
-            if (!(remaining.start | remaining.end) && outward(remaining, extension.end, extension.complete)) return true;
+            if (!entryBoundaryOpen50(remaining) && outward(remaining, extension.end, extension.complete)) return true;
             if (root && extension.complete && this.closedRoot(extension.end, true) && machine.accepts(remaining)) return true;
             const symbol = extension.production.rhs[extension.dot];
-            if (!remaining.end || !symbol || symbol.terminal || this.receipts.get(extension)?.size) continue;
+            if (!(remaining.end || hasSilentBoundaryTests50(remaining)) || !symbol || symbol.terminal || this.receipts.get(extension)?.size) continue;
             if (symbol.test || symbol.optionalRoute || extension.production.lexicalFrame ||
                 extension.production.conditionsAt[extension.dot + 1]?.length) {
               reason = "a partial call has a test or a ranked frame";
@@ -22595,7 +22717,7 @@
             for (const read of reads) {
               const joined = machine.advance(remaining, read.boundary, () => {});
               if (!joined) continue;
-              if (joined.start || joined.end) reason = "the continuation leaves another neighbour obligation open";
+              if (entryBoundaryOpen50(joined)) reason = "the continuation leaves another neighbour obligation open";
               else if (outward(joined, read.end, false)) return true;
             }
           }
@@ -22611,6 +22733,11 @@
       }
       return reason || (uncertain ? "ordinary recognition stopped before the request settled" : false);
     }
+  }
+
+  /** @param {EntryBoundary50} record */
+  function entryBoundaryOpen50(record) {
+    return !!(record.start || record.end || hasSilentBoundaryTests50(record));
   }
 
   /** @param {GencmuError} error @param {string} reason */
@@ -22661,6 +22788,9 @@
           const accepted = support.accepts(advanced, candidate.end, state.next + 1 === rhs.length);
           if (accepted === true) return ENTRY_HOLDS;
           if (typeof accepted === "string") return accepted;
+          if (hasSilentBoundaryTests50(advanced) && state.next + 1 < rhs.length) {
+            return "the continuation leaves a silent choice open";
+          }
           continue;
         }
         const key = `${state.next + 1}/${candidate.end}/${advanced.id}`;
@@ -23932,7 +24062,8 @@
   /** @param {any} chart @param {any[]} witnesses */
   function boundaryWitnesses(chart,witnesses) {
     const machine = chart.context.boundaries;
-    return machine ? witnesses.filter(item => machine.accepts(item.boundary)) : witnesses;
+    return witnesses.filter((/** @type {Item} */ item) =>
+      admittedSilent50(item,chart.context) && (!machine || machine.accepts(item.boundary)));
   }
   /** Read the joined annotation, without walking proof edges.
    * @param {any} context @param {any} failure */
