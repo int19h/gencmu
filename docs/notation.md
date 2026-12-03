@@ -630,7 +630,9 @@ A lexical self-reference inside a redefinition selects the preceding version, in
 
 A constant can use a gated entry or a closed classifier lookup. A stage feature decision cannot depend on a gate of that stage, even through a function.
 
-A string constant can stand as a terminal or range endpoint. A key-set constant can stand in a filter. A pattern constant can stand in a pattern. Mark a template expression argument with `=`, as in `ordinary-word(= {Run-Initial}, split-first-y)`. A marked argument must be closed after substitution.
+A string constant can stand as a terminal or range endpoint. A key-set constant can stand in a filter. A pattern constant can stand in a pattern.
+
+A quoted string can serve as a template argument by itself. Write `resumed-step-by("strict")` or `particle-cv("m", = {MI})`. The parameter passes the same string to a terminal, a value test or an expression. An explicit `=` before the string also works. Use `=` to pass a key set, a constant as an expression, or a compound expression. An unmarked brace argument still denotes repetition.
 
 An unmarked parameter passes its category through. An unmarked brace or bracket argument reads as a body repetition or optional.
 

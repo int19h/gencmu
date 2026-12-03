@@ -1,3 +1,7 @@
+/** Written marked expressions beside the recognizer terms used to read them. */
+export declare const MARKED_ARGUMENTS50: WeakMap<object, any>;
+/** A lowered parameter that the bag reader splats, and the place of the splat. */
+export declare const SPLAT_PARAMETERS50: WeakMap<object, any>;
 /** @param {any} node @returns {string[]} */
 export declare function sourceKeys(node: any): string[];
 /** @param {any} root @returns {boolean} */

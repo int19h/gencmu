@@ -83,5 +83,6 @@
   "compound-dom-operands/malformed": "cannot be a remainder record",
   "compound-dom-operands/control/2": "cannot be an empty record",
   "compound-dom-operands/control/3": "cannot be a chain record",
-  "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided"
+  "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided",
+  "string-template-arguments/malformed": "an instance has at most one public name"
 }

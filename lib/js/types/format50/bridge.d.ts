@@ -711,6 +711,11 @@ export declare class Bridge {
     lateMessage(node: any): any;
     /** @param {any} node */
     message(node: any): any;
+    /** @param {any} expression */
+    markedArgument(expression: any): {
+        expression: any;
+        print: (/** @type {any} */ unicode: any) => string;
+    };
     /** @param {any} arg */
     argument(arg: any): any;
     /** @param {any} target */
