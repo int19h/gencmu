@@ -165,19 +165,19 @@ The `Vowel` tag marks the five full vowels and not `y`. So `zbalermorna-plain-fu
 
 %rule zbalermorna-ai = diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN AIBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN AIBU›"),
-  = "a", = "i")
+  "a", "i")
 
 %rule zbalermorna-ei = diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN EIBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN EIBU›"),
-  = "e", = "i")
+  "e", "i")
 
 %rule zbalermorna-oi = diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN OIBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN OIBU›"),
-  = "o", = "i")
+  "o", "i")
 
 %rule zbalermorna-au = diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN AUBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN AUBU›"),
-  = "a", = "u")
+  "a", "u")
 
 %rule zbalermorna-stressed-diphthong
   | zbalermorna-stressed-ai | zbalermorna-stressed-ei
@@ -191,19 +191,19 @@ The `Vowel` tag marks the five full vowels and not `y`. So `zbalermorna-plain-fu
 
 %rule zbalermorna-stressed-ai = stressed-diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN AIBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN AIBU›"),
-  = "a", = "A", = "i")
+  "a", "A", "i")
 
 %rule zbalermorna-stressed-ei = stressed-diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN EIBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN EIBU›"),
-  = "e", = "E", = "i")
+  "e", "E", "i")
 
 %rule zbalermorna-stressed-oi = stressed-diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN OIBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN OIBU›"),
-  = "o", = "O", = "i")
+  "o", "O", "i")
 
 %rule zbalermorna-stressed-au = stressed-diphthong-phonemes(
   ("‹ZBALERMORNA HUMBERT VOWEL SIGN AUBU›" | "‹ZBALERMORNA UCSUR VOWEL SIGN AUBU›"),
-  = "a", = "A", = "u")
+  "a", "A", "u")
 
 %rule zbalermorna-shorthand
   zbalermorna-shorthand-mark ^$v:zbalermorna-shorthand-vowel

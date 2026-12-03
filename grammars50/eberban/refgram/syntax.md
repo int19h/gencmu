@@ -6,99 +6,75 @@ The stage reads the words of the [words stage](stream.md). Each word carries its
 
 The prose uses these Eberban terms:
 
-- A verb is a predicate word or construct in a chain. Every word of Eberban is a predicate.
+- A verb is a predicate word or construct in a chain. Roots, compounds, borrowings and many particles are predicates. Some particle families cannot stand as a verb, such as `FI` or `PA`, and `base-verb` lists those that can.
 - A chain is a sequence of verbs. The chapter on [chaining](https://eberban.github.io/eberban/books/refgram/book/logic/chaining.html) groups it from the right.
 - A bind is an explicit binding of a place of a verb, opened by `VI` or `FI` and closed by `vei`.
 - An annotation is a free prefix or suffix with no logical effect.
 
-[The notation document](../../../docs/notation.md) explains jbogenbau, the notation of these grammars. An elided terminator is a closing word left unwritten. The engine first compares source blame, unlocated errors, and then local error count. The pipeline then counts unmatched errors and words-erasure routes. It next prefers the latest erasure start, then fewer passed resumption steps. Its final step, `late #·_<_Elided>`, puts an elided terminator as late as the text allows.
+[The notation document](../../../docs/notation.md) explains jbogenbau, the notation of these grammars. An elided terminator is a closing word left unwritten. The engine first compares source blame, unlocated errors, and then local error count. The pipeline then counts unmatched errors and words-erasure routes. It next prefers the latest erasure start. The step `late #(·_<_Elided> ∖ ·A)` then puts an elided terminator other than a starter as late as the text allows. The last step, `leftmost-longest #·step`, attaches each resumption as deep as the matching verb allows.
 
 ## Texts and paragraphs
 
-A text is language flags, then paragraphs, and an empty text is valid. The [sentences chapter](https://eberban.github.io/eberban/books/refgram/book/logic/sentences.html) marks a new paragraph with `PO`. The first paragraph can lack it. A paragraph is a sentence and any number of further sentences. A further sentence starts with a sentence starter, a particle of family `A`, `O` or `NI`. Or it is ungrammatical text that `ra` erases.
+A text is language flags, then paragraphs, and an empty text is valid. The book does not document the flags `DO`. The dictionary lists `do`, which disables the automatic import of the standard dictionary, and the PEG places the flags at the start of a text. So this grammar keeps `DO` on those two sources. Both parsers give the family to every particle that starts with `do`. No source states the scope of a flag inside a nested text. The [sentences chapter](https://eberban.github.io/eberban/books/refgram/book/logic/sentences.html) marks a new paragraph with `PO`. The first paragraph can lack it. A paragraph is a sentence and any number of further sentences. A further sentence starts with a sentence starter, a particle of family `A`, `O` or `NI`. Or it is ungrammatical text that `ra` erases.
 
-The chapter says that where several prefixes stand in a row, `PO` is the first of them. So `po-head` reads no free prefix before `PO`, and `di po a mi` is rejected. A free prefix can follow it, as in `po di a mi`.
+The chapter says that where several prefixes stand in a row, `PO` "must be the first" of them. So `po-head` reads no free prefix before `PO`, and `di po a mi` is invalid text. In `a mo di po ra a ke`, the `ra` erases `a mo di po`. A free prefix can follow it, as in `po di a mi`.
 
-The text rules are templates. Their parameter names what blocks an erasure at the start of a paragraph, as "Sentences and erasure" explains. `text` and its rules serve the whole text, a parenthetical and a quote with a written `cai`. `open-quote-text` and its rules serve a quote whose `cai` is left out.
+`text` and its rules read the whole text. A parenthetical and a grammatical quote read their inner text with the same rules. Such an inner text reads no erasure, as "Sentences and erasure" explains.
 
 The sentences chapter starts every sentence with a starter, and lets the first sentence of a paragraph leave it out. So a further sentence without a starter is always ungrammatical. `invalid-tail` reads it as erased text, even where the same words form a sentence at the start of a paragraph.
 
-A further sentence cannot start with a paragraph mark or the end of a parenthesis, because those end the paragraph. If no `ra` comes right before it, erased text after a complete sentence cannot start with a closer. A closer is `FI`, `VEI`, `PEI`, `BU`, `PA` or `cai`. Such a closer belongs to the sentence before it, which is then ungrammatical, so the erasure starts at that sentence.
+A further sentence cannot start with a paragraph mark, because a paragraph mark ends the paragraph. Erased text can start with one, where the paragraph of that mark has no complete sentence at the `ra` ("Sentences and erasure"). A malformed paragraph mark starts no paragraph, so erased text after a complete sentence starts with one only right after a `ra`. So `a mi poh ra a ke` keeps only `a ke`. If no `ra` comes right before it, erased text after a complete sentence cannot start with a sentence closer, with or without free prefixes. Such a closer starts no sentence and belongs to the sentence before it, which is then ungrammatical. So the erasure starts at that sentence. The closers are those of `sentence-closer`.
+
+Erased text after a complete sentence cannot start with a sentence starter either. A malformed starter is the one exception, and only right after a `ra`. There the malformed word starts no sentence, so that `ra` cannot erase it, and a later `ra` erases it as words. A malformed paragraph mark or closer is not such an exception. It would otherwise leave the sentence before it standing, although the book erases back to the last grammatical sentence.
 
 ```jbogenbau
-%rule text-of(@Open)
-  [{DO}] [paragraphs-of(@Open)]
-%conditions
-  $ ≇ #·open-quote-text ∨ $ ≇ $TEXT-RECOVERY
+%rule text
+  [{DO}] [paragraphs]
 
-%rule paragraphs-of(@Open)
-  [po-head] sentences-of(@Open) [{po-head sentences-of(@Open)}]
+%rule paragraphs
+  [po-head] sentences [{po-head sentences}]
 
 %rule po-head
-  PO [{postfix}]
+  PO [{free-suffix}]
 
-%rule sentences-of(@Open)
-  sentence-of(@Open) [{tail-sentence-of(@Open)}]
+%rule sentences
+  sentence [{tail-sentence}]
 
-%rule tail-sentence-of(@Open)
-  starter-sentence-of(@Open)
+%rule tail-sentence
+  starter-sentence
   | invalid-tail
 
-%rule starter-sentence-of(@Open)
-  $s:sentence-of(@Open)
+%const $ERASED-TAIL-SENTENCE
+  #·sentence⁅ (sentence-erasure | words-erasure) [unmatched-tail] ⁆
+
+%rule starter-sentence
+  $s:sentence
 %conditions
-  $s.onward.parse(starter-head …)
+  $s.onward.parse(starter-head …),
+  $s ≅ $ERASED-TAIL-SENTENCE ⟹ $s.onward.parse(starter-head …).error-free
 
 %rule invalid-tail
   $s:words-erasure
 %conditions
-  ¬$s.onward.parse(starter-head …),
-  ¬$s.onward.parse((PO | DAI) …),
-  ¬$s.onward.parse(closer …) ∨ $s.preceding-tokens.parse(… RA)
+  ¬$s.onward.parse(starter-head …) ∨
+    (¬$s.onward.parse(starter-head …).error-free ∧ $s.preceding-tokens.parse(… RA)),
+  ¬$s.onward.parse(po-head open-sentence …).error-free,
+  ¬$s.onward.parse(sentence-closer …) ∨ $s.preceding-tokens.parse(… RA),
+  ¬$s.onward.parse(PO …) ∨ $s.onward.parse(PO …).error-free ∨ $s.preceding-tokens.parse(… RA)
 
 %rule starter-head
-  [{prefix}] (A | O | NI)
-
-%rule closer
-  FI | VEI | PEI | BU | PA | CAI
-
-%rule text = text-of(open-sentence)
-%rule paragraphs = paragraphs-of(open-sentence)
-%rule sentences = sentences-of(open-sentence)
-%rule tail-sentence = tail-sentence-of(open-sentence)
-%rule starter-sentence = starter-sentence-of(open-sentence)
-%rule sentence = sentence-of(open-sentence)
-
-%rule open-quote-text = text-of(sentence-choice)
-%rule open-quote-paragraphs = paragraphs-of(sentence-choice)
-%rule open-quote-sentences = sentences-of(sentence-choice)
-%rule open-quote-tail-sentence = tail-sentence-of(sentence-choice)
-%rule open-quote-starter-sentence = starter-sentence-of(sentence-choice)
-%rule open-quote-sentence = sentence-of(sentence-choice)
+  [{free-prefix}] (A | O | NI)
 ```
 
-<details><summary>Railroad diagrams of the 21 rules from <code>text-of</code> to <code>open-quote-sentence</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/text-of.svg" alt="Railroad diagram of the rule text-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/paragraphs-of.svg" alt="Railroad diagram of the rule paragraphs-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/po-head.svg" alt="Railroad diagram of the rule po-head"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentences-of.svg" alt="Railroad diagram of the rule sentences-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/tail-sentence-of.svg" alt="Railroad diagram of the rule tail-sentence-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-sentence-of.svg" alt="Railroad diagram of the rule starter-sentence-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/invalid-tail.svg" alt="Railroad diagram of the rule invalid-tail"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-head.svg" alt="Railroad diagram of the rule starter-head"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/closer.svg" alt="Railroad diagram of the rule closer"></p>
+<details><summary>Railroad diagrams of the 8 rules from <code>text</code> to <code>starter-head</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/text.svg" alt="Railroad diagram of the rule text"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/paragraphs.svg" alt="Railroad diagram of the rule paragraphs"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/po-head.svg" alt="Railroad diagram of the rule po-head"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentences.svg" alt="Railroad diagram of the rule sentences"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/tail-sentence.svg" alt="Railroad diagram of the rule tail-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-sentence.svg" alt="Railroad diagram of the rule starter-sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence.svg" alt="Railroad diagram of the rule sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-quote-text.svg" alt="Railroad diagram of the rule open-quote-text"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-quote-paragraphs.svg" alt="Railroad diagram of the rule open-quote-paragraphs"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-quote-sentences.svg" alt="Railroad diagram of the rule open-quote-sentences"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-quote-tail-sentence.svg" alt="Railroad diagram of the rule open-quote-tail-sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-quote-starter-sentence.svg" alt="Railroad diagram of the rule open-quote-starter-sentence"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-quote-sentence.svg" alt="Railroad diagram of the rule open-quote-sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/invalid-tail.svg" alt="Railroad diagram of the rule invalid-tail"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/starter-head.svg" alt="Railroad diagram of the rule starter-head"></p>
 </details>
 
 ## Sentences and erasure
@@ -107,28 +83,28 @@ A sentence starts with `A`, `O` or `NI`. An `A` sentence is an inner predicate, 
 
 The first sentence of a paragraph can leave its `a` out. An elidable optional starts with its terminator, so no free prefix can stand before an elided `a`. So the second alternative of `a-sentence` reads one or more prefixes before a written `a`.
 
-A sentence ends where the next sentence, paragraph, quote end, parenthesis end or eraser begins, or at the end of the text. A particle that closes an outer construct ends the sentence too: `FI`, `VEI`, `PEI`, `BU` or `PA`. Such a particle ends a quote whose `cai` is left out, together with its last sentence. The rule `sentence-end` names these ends, and `sentence-choice` requires one after the sentence. `sentence-closer` names the closing particles.
+A sentence ends where the next sentence, paragraph, quote end, parenthesis end or eraser begins, or at the end of the text. A particle that closes an outer construct ends the sentence too: `FI`, `VEI`, `PEI`, `BU` or `PA`. Such a particle ends a quote whose `cai` is left out, together with its last sentence, and `quote-ender` names these particles. The rule `sentence-end` names these ends, and `sentence-with-end` requires one after the sentence. `sentence-closer` names the closing particles, which are those of `quote-ender`, `cai` and `dai`.
 
-A free prefix can stand before `cai`, `fi` or `bu`, as in `ca mo di cai`, because the rules that read those particles allow one. An open sentence is one that ends at the next sentence, paragraph or eraser, or at the end of the text. No enclosing construct has to claim what follows it, so it is grammatical wherever it stands. `open-sentence` and `open-end` name it.
+A free prefix can stand before `cai`, `fi` or `bu`, as in `ca mo di cai`, because the rules that read those particles allow one. An open sentence is one that ends at the next sentence, paragraph or eraser, or at the end of the text. No enclosing construct has to claim what follows it, so it is grammatical wherever it stands. `open-sentence` and `open-end` name it. Its end must be free of errors, so a malformed starter or paragraph mark does not end it.
 
 The rule `sentence` also reads erasures. The chapter on sentences gives two erasers. `ra` erases everything since the start of the current sentence. It also erases ungrammatical text back to the start of the last grammatical sentence. `ri` erases the current chain, which must be grammatical.
 
-The chapter erases back to the start of the last sentence that was still grammatical. The words route cannot replace an error-free sentence at the start of a paragraph. The first condition of `sentence-of` states that rule. Its parameter selects the required sentence witness. A sentence ending only before a closer or `dai` needs an enclosing construct to claim that word.
+The chapter erases back to the start of the last sentence that was still grammatical. The words route cannot replace an error-free sentence at the start of a paragraph. The first condition of `sentence` states that rule, with the witness `open-sentence`. Only the whole text reads erasures, so this one witness serves every erasure.
 
-In the whole text, a parenthetical or a quote with a written `cai`, the parameter is `open-sentence`. Such a sentence then does not block the erasure. In a quote whose `cai` is left out, a closer can end the quote. There, any error-free sentence blocks the words route. The parameter there is `sentence-choice`.
-
-A paragraph mark at the start of a paragraph is always the paragraph's mark, so the second condition keeps it out of the erased text. A `ra` can also stand where a sentence starts, with nothing to erase. That is `empty-erasure`.
+A paragraph mark stays where its paragraph has a complete sentence at the `ra`. So the second condition keeps a paragraph mark out of the erased words where an error-free open sentence follows it, as in `po a mi ra a mo`. Where its paragraph has no complete sentence yet, the mark is erased with the rest. The third and fourth conditions then keep an erasure from starting right after the mark, so `po da a ke ra a mo` and `po ra a mo` keep `a mo` with no paragraph mark. A `ra` can also stand where a sentence starts, with nothing to erase. That is `empty-erasure`.
 
 ```jbogenbau
-%rule sentence-of(@Open)
-  | sentence-erasure | sentence-choice
+%rule sentence
+  | sentence-erasure | sentence-with-end
   | $i:words-erasure
-  | empty-erasure
+  | $e:empty-erasure
 %conditions
-  ¬$i.onward.parse(@Open …).error-free,
-  ¬$i.onward.parse(po-head …)
+  ¬$i.onward.parse(open-sentence …).error-free,
+  ¬$i.onward.parse(po-head open-sentence …).error-free,
+  ¬$i.preceding-tokens.parse(… po-head),
+  ¬$e.preceding-tokens.parse(… po-head)
 
-%rule sentence-choice
+%rule sentence-with-end
   $s:sentence-body
 %conditions
   $s.following-tokens.parse(sentence-end …)
@@ -139,22 +115,22 @@ A paragraph mark at the start of a paragraph is always the paragraph's mark, so 
 %rule sentence-end
   open-end | sentence-closer
 
+%rule quote-ender
+  | [{free-prefix}] (FI | BU)
+  | VEI | PEI | PA
+
 %rule sentence-closer
-  [{prefix}] (CAI | FI | BU)
-  | DAI | VEI | PEI | PA
+  | quote-ender
+  | [{free-prefix}] clean-cai
+  | clean-dai
 
 %rule open-sentence
   $s:sentence-body
 %conditions
-  $s.following-tokens.parse(open-end …)
+  $s.following-tokens.parse(open-end …).error-free
 
 %rule open-end
   starter-head | PO | RA | end-of-text
-
-%rule elider-word
-  FI | VEI | PEI | BU | PA
-%conditions
-  $.onward.parse(erasure-reach …)
 
 %rule end-of-text
   ε
@@ -162,48 +138,54 @@ A paragraph mark at the start of a paragraph is always the paragraph's mark, so 
   $.ends-input
 
 %rule a-sentence
-  | [+A [{postfix}]] definition
-  | {prefix} A [{postfix}] definition
+  | [+A [{free-suffix}]] inner-predicate
+  | {free-prefix} A [{free-suffix}] inner-predicate
 
 %rule o-sentence
-  [{prefix}] O [{postfix}] definable definition
+  [{free-prefix}] O [{free-suffix}] definable inner-predicate
 
 %rule ni-sentence
-  [{prefix}] NI definable
+  [{free-prefix}] NI definable
 ```
 
-<details><summary>Railroad diagrams of the 12 rules from <code>sentence-of</code> to <code>ni-sentence</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-of.svg" alt="Railroad diagram of the rule sentence-of"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-choice.svg" alt="Railroad diagram of the rule sentence-choice"></p>
+<details><summary>Railroad diagrams of the 12 rules from <code>sentence</code> to <code>ni-sentence</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence.svg" alt="Railroad diagram of the rule sentence"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-with-end.svg" alt="Railroad diagram of the rule sentence-with-end"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-body.svg" alt="Railroad diagram of the rule sentence-body"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-end.svg" alt="Railroad diagram of the rule sentence-end"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/quote-ender.svg" alt="Railroad diagram of the rule quote-ender"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-closer.svg" alt="Railroad diagram of the rule sentence-closer"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-sentence.svg" alt="Railroad diagram of the rule open-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/open-end.svg" alt="Railroad diagram of the rule open-end"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/elider-word.svg" alt="Railroad diagram of the rule elider-word"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/end-of-text.svg" alt="Railroad diagram of the rule end-of-text"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/a-sentence.svg" alt="Railroad diagram of the rule a-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/o-sentence.svg" alt="Railroad diagram of the rule o-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ni-sentence.svg" alt="Railroad diagram of the rule ni-sentence"></p>
 </details>
 
-Sentence erasure reads a sentence and then its `ra` run. Words erasure reads one or more words before that run. Either route can contain malformed words or syntax recovery. Its inner constituent is erased, so its errors, warnings, and measure disappear. The `ra` run stays outside and keeps its own diagnostics.
+Sentence erasure reads a sentence and then its `ra` run. Words erasure reads one or more words before that run. The words route can contain malformed words or syntax recovery. Sentence erasure needs an error-free sentence. The inner constituent of each route is erased, so its errors, warnings, and measure disappear. The `ra` run stays outside and keeps its own diagnostics.
 
-`erased-sentence` holds the erased sentence. `erased-words` holds the arbitrary words, with their first word named by `invalid-head`. The outer rules retain the erasure's following-token guards. An empty erasure reads `ra` alone and erases nothing.
+`erased-sentence` holds the erased sentence, which must be free of errors. The chapter erases back to the start of the last sentence that was still grammatical. So a sentence with an error falls to the words route. `erased-words` holds the arbitrary words, with their first word named by `invalid-head`. The outer rules retain the erasure's following-token guards. An empty erasure reads `ra` alone and erases nothing.
 
 At equal measures, the pipeline first prefers fewer words-erasure routes. Then it prefers the latest start of an erased constituent, which erases the shortest stretch. Thus `a sune mo ra a ke` retains its sentence route rather than a shorter words route. Key steps cannot count the words hidden by the erased seal.
 
-The `@Open` bar rejects a words route only for an error-free sentence witness. Ordinary starter and reach queries still recognize faulty tokens. Thus `a pban a mo ra a ke` retains its words route, while `a pban ra a mo` takes sentence erasure.
+The first condition of `sentence` rejects a words route only for an error-free sentence witness. Ordinary starter and reach queries still recognize faulty tokens. Thus `a pban a mo ra a ke` and `a pban ra a mo` both take the words route, because `a pban` is no error-free sentence.
 
 `invalid-head` needs a later `ra`, which `erasure-reach` tests. This query reads every token before that `ra`, including malformed words and unclassified junk. Without it, every failed text keeps a speculative erasure reading and reports only a missing `ra` at input end.
 
-When its own first word is an elider, the term of `erased-words` gives it the tag `Closer-Head`. An erased node keeps its tags, so a pattern can still read it. A quote guard reads this tag because the seal hides the real head. Its pattern follows only that quote's own paragraphs and sentences. It does not enter nested text.
+The [sentences chapter](https://eberban.github.io/eberban/books/refgram/book/logic/sentences.html) says that `ra` erases "back to the start of the last sentence where the text was still grammatical". It adds that "an ungrammatical sentence followed by grammatically-looking sentences actually just counts as a single ungrammatical sentence". The refgram does not clearly say how erasure works across notes, quotes, paragraph marks and closers that are left out. This grammar takes one possible reading, and the question is open with the designer of Eberban. The rule of this grammar is this. A `ra` erases everything after the last point where the text was grammatical. The decision is made at the `ra`, over the whole text. A `ra` does not change the reading of the text before it, which reads as it does with no `ra`.
+
+While a note or a grammatical quote is open, the text is not grammatical. So a `ra` inside one erases back to the start of the enclosing top-level sentence, with its starter. A closer that comes later changes nothing, and a `ra` never erases within a note or a grammatical quote. A point where the text was grammatical is a boundary of a sentence or a paragraph. So a paragraph mark whose paragraph has no complete sentence yet is erased with the rest, as in `a mi po da a ke ra a mo`. That text keeps `a mi` and `a mo` in one paragraph.
+
+So the text of a note or of a grammatical quote holds no `ra`, as the conditions of `parenthetical`, `unclosed-parenthetical` and the quote rules say. The words route of the whole text then reads through the open note or quote, up to the `ra`. So `a mi da a ke ra a mo`, `a mi ca chei da ke caih ra a ke` and `a mi da a mo daih ra a ke` keep only their last sentence. In `a mi da a ke ra a mo dai`, the later `dai` closes nothing, so the text is rejected with `unmatched-dai`. A spelling quote, a foreign quote and the word after `ci` are word units of the [word forms](morphology.md). A `ra` inside them is part of the unit.
+
+A note or quote that closes before the `ra` belongs to its sentence. Where that sentence is free of errors, `ra` erases it by the sentence route, as in `a mi da a ke dai ra a mo`. Where the note holds an error, as in `a mi da a pban dai ra a mo`, the words route erases the sentence. A faulty `da` or `dai`, as in `dah` or `daih`, opens or closes nothing, as a faulty `caih` closes no quote. `clean-da`, `clean-dai`, `clean-ci`, `clean-ca` and `clean-cai` define the clean markers once. The rules that open or close a note, a quote or a sentence read them.
 
 The chapter says that `ra` "must be surrounded by spaces or pauses". The start of a text counts as a pause, as it does for hesitation in the [word forms](morphology.md). So a text can start with `ra`.
 
 The PEG requires a written starter after an erasure, and states this rule in an error message. The book supports it only by inference. It lets only the first sentence of a paragraph leave its starter out, and the sentence after an erasure is not the first.
 
-Erased text can follow an erasure too, because the later `ra` erases it. So `after-erasure` accepts a starter, a paragraph mark or more erased text. It also accepts the end of the text, or a particle that ends an enclosing quote or parenthesis. The particles of `elider-word` end a quote whose `cai` is left out.
+Erased text can follow an erasure too, because the later `ra` erases it. So `after-erasure` accepts a starter, a paragraph mark or more erased text. It also accepts the end of the text, or a closer. No quote or parenthesis holds an erasure, so such a closer has no owner, and the recovery rules read it as an unmatched closer.
 
 ```jbogenbau
 %rule sentence-erasure
@@ -216,16 +198,14 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 %conditions
   $.following-tokens.parse(after-erasure …)
 
-%const $CLOSER-HEAD-ERASURE
-  #open-quote-text⁅ ⋯ open-quote-paragraphs⁅ ⋯ open-quote-sentences⁅ ⋯
-    words-erasure⁅ erased-words<Closer-Head> ⋯ ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
-
 %rule erased-sentence
-  sentence-choice
+  $s:sentence-with-end
+%conditions
+  $s.parse(sentence-body).error-free
 %erased
 
 %rule erased-words
-  $h:invalid-head [{erasure-word}] → {$h ≅ #elider-word? Closer-Head}
+  invalid-head [{erasure-word}]
 %erased
 
 %rule empty-erasure
@@ -234,28 +214,50 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
   $.following-tokens.parse(after-erasure …)
 
 %rule invalid-head
-  elider-word
-  | _<¬RA ¬FI ¬VEI ¬PEI ¬BU ¬PA>
+  _<¬RA>
 %conditions
   $.onward.parse(erasure-reach …)
 
 %rule erasure-reach
   {_<¬RA>} RA
 
+-- The clean markers that the rules read. A faulty marker carries an error of the word forms.
+%rule clean-da
+  $d:DA
+%conditions
+  $d.parse(DA).error-free
+
+%rule clean-dai
+  $d:DAI
+%conditions
+  $d.parse(DAI).error-free
+
+%rule clean-ci
+  $c:CI
+%conditions
+  $c.parse(CI).error-free
+
+%rule clean-ca
+  $c:CA
+%conditions
+  $c.parse(CA).error-free
+
+%rule clean-cai
+  $c:CAI
+%conditions
+  $c.parse(CAI).error-free
+
 %rule erasure-word
   _<¬RA>
 
 %rule ra-run
-  *ra-words [*erasure-needs-starter]
-
-%rule ra-words
-  {RA}
+  {RA} [*erasure-needs-starter]
 
 %rule after-erasure
   starter-head | PO | words-erasure | sentence-closer | end-of-text
 ```
 
-<details><summary>Railroad diagrams of the 11 rules from <code>sentence-erasure</code> to <code>after-erasure</code></summary>
+<details><summary>Railroad diagrams of the 15 rules from <code>sentence-erasure</code> to <code>after-erasure</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-erasure.svg" alt="Railroad diagram of the rule sentence-erasure"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/words-erasure.svg" alt="Railroad diagram of the rule words-erasure"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erased-sentence.svg" alt="Railroad diagram of the rule erased-sentence"></p>
@@ -263,9 +265,13 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/empty-erasure.svg" alt="Railroad diagram of the rule empty-erasure"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/invalid-head.svg" alt="Railroad diagram of the rule invalid-head"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erasure-reach.svg" alt="Railroad diagram of the rule erasure-reach"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-da.svg" alt="Railroad diagram of the rule clean-da"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-dai.svg" alt="Railroad diagram of the rule clean-dai"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-ci.svg" alt="Railroad diagram of the rule clean-ci"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-ca.svg" alt="Railroad diagram of the rule clean-ca"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/clean-cai.svg" alt="Railroad diagram of the rule clean-cai"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erasure-word.svg" alt="Railroad diagram of the rule erasure-word"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ra-run.svg" alt="Railroad diagram of the rule ra-run"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ra-words.svg" alt="Railroad diagram of the rule ra-words"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/after-erasure.svg" alt="Railroad diagram of the rule after-erasure"></p>
 </details>
 
@@ -273,32 +279,32 @@ Erased text can follow an erasure too, because the later `ra` erases it. So `aft
 
 A definable word is a root, a compound, a freeform variable or a `GI` variable, each with optional annotations before it. The chapter on sentences lets a namespace precede it: a definable word or `MI` particle, then `pi`. A definable word for `O` and `NI` cannot start with an `MI` particle.
 
-An inner predicate is a chain, with an optional arguments list before it. The arguments list is zero or more `KI`, `GI` or `BA` variables ended by `be`. A `BA` variable can take free prefixes, as everywhere else, as the [explicit binding chapter](https://eberban.github.io/eberban/books/refgram/book/logic/explicit_binding.html) says.
+An inner predicate is a chain, with an optional arguments list before it. The arguments list is zero or more `KI`, `GI` or `BA` variables ended by `be`. A `BA` variable can take free prefixes, as the PEG's `BA_Free` reads them. The [explicit binding chapter](https://eberban.github.io/eberban/books/refgram/book/logic/explicit_binding.html) does not mention prefixes there, and the PEG gives none to `KI` or `GI`.
 
 ```jbogenbau
 %rule definable
   $d:definable-usage
 %conditions
-  ¬$d.onward.parse(mi-free …)
+  ¬$d.onward.parse(prefixed-mi …)
 
 %rule definable-usage
   [{namespace-step}] definable-part
 
 %rule namespace-step
-  (definable-part | mi-free) PI
+  (definable-part | prefixed-mi) PI
 
 %rule definable-part
-  [{prefix}] (GI | Freeform | Compound | Root)
+  [{free-prefix}] (GI | Freeform | Compound | Root)
 
-%rule mi-free
-  [{prefix}] MI
+%rule prefixed-mi
+  [{free-prefix}] MI
 
-%rule definition
+%rule inner-predicate
   | [arguments-list] chain
-  | *empty-arguments-list
+  | *arguments-without-chain
 
 %rule arguments-list
-  [{KI | GI | ba-free}] BE
+  [{KI | GI | prefixed-ba}] BE
 ```
 
 <details><summary>Railroad diagrams of the 7 rules from <code>definable</code> to <code>arguments-list</code></summary>
@@ -306,14 +312,14 @@ An inner predicate is a chain, with an optional arguments list before it. The ar
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/definable-usage.svg" alt="Railroad diagram of the rule definable-usage"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/namespace-step.svg" alt="Railroad diagram of the rule namespace-step"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/definable-part.svg" alt="Railroad diagram of the rule definable-part"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/mi-free.svg" alt="Railroad diagram of the rule mi-free"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/definition.svg" alt="Railroad diagram of the rule definition"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefixed-mi.svg" alt="Railroad diagram of the rule prefixed-mi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/inner-predicate.svg" alt="Railroad diagram of the rule inner-predicate"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/arguments-list.svg" alt="Railroad diagram of the rule arguments-list"></p>
 </details>
 
 ## Chains
 
-A chain is one or more steps, grouped from the right. `ri` erases the chain read so far, and the chain starts again after it. `bi` before a chain negates the whole of it, as the chapter on [transformations](https://eberban.github.io/eberban/books/refgram/book/logic/transformations.html) says.
+A chain is one or more steps, grouped from the right. `ri` erases the chain read so far, and the chain starts again after it. `bi` before a chain negates the whole of it, as the chapter on [transformations](https://eberban.github.io/eberban/books/refgram/book/logic/transformations.html) says. The chapter also says that "both `zi` and `bi` can be repeated. Each occurrence negates the scope of the next one". So a `BI` can repeat in every place where one `BI` stands: before a chain, before a bind and before an enumeration item. So `a mi bi bi va mo` and `a pe bu bi bi mi pei` are texts.
 
 After `bi`, `ri` replaces the chain that the `bi` negates, and the `bi` stays. So `a mi bi mo ri ke` negates `ke`, as in the PEG. The chain after `bi` can read the `ri` itself, so `restart-chain` refuses a replaced chain that ends in a `bi` chain. Without that condition, each such text has two readings. This strict chain is not erased, so its errors still report.
 
@@ -326,44 +332,44 @@ A step is a verb with its free suffixes and binds, then the rest of the chain. T
 %rule restart-chain
   chain-inner
 %conditions
-  $ ≇ #(⋱ chain-inner⁅ bi-free chain ⁆)
+  $ ≇ #(⋱ chain-inner⁅ annotated-bi chain ⁆)
 
 %rule chain-inner
-  | bi-free chain
+  | annotated-bi chain
   | step
 
-%rule bi-free
-  [{prefix}] BI [{postfix}]
+%rule annotated-bi
+  [{free-prefix}] BI [{free-suffix}]
 
-%rule si-free
-  [{prefix}] SI
+%rule prefixed-si
+  [{free-prefix}] SI
 
 %rule verb
-  [{zi-free [si-free]}] base-verb
+  [{prefixed-zi [prefixed-si]}] base-verb
 
 %rule annotated-verb
-  verb [{postfix}]
+  verb [{free-suffix}]
 
-%rule zi-free
-  [{prefix}] ZI
+%rule prefixed-zi
+  [{free-prefix}] ZI
 ```
 
-<details><summary>Railroad diagrams of the 8 rules from <code>chain</code> to <code>zi-free</code></summary>
+<details><summary>Railroad diagrams of the 8 rules from <code>chain</code> to <code>prefixed-zi</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/chain.svg" alt="Railroad diagram of the rule chain"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/restart-chain.svg" alt="Railroad diagram of the rule restart-chain"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/chain-inner.svg" alt="Railroad diagram of the rule chain-inner"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bi-free.svg" alt="Railroad diagram of the rule bi-free"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/si-free.svg" alt="Railroad diagram of the rule si-free"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/annotated-bi.svg" alt="Railroad diagram of the rule annotated-bi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefixed-si.svg" alt="Railroad diagram of the rule prefixed-si"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/verb.svg" alt="Railroad diagram of the rule verb"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/annotated-verb.svg" alt="Railroad diagram of the rule annotated-verb"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/zi-free.svg" alt="Railroad diagram of the rule zi-free"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefixed-zi.svg" alt="Railroad diagram of the rule prefixed-zi"></p>
 </details>
 
 ### Resuming a verb
 
 `PA` resumes the bindings of a verb earlier in the chain. The book does not describe `pa`, so the dictionary and the PEG are the sources. The dictionary says that `pa` "resumes bindings to a matching verb higher in the chain". The speaker repeats the verb after `pa`, then adds binds or continues the chain. The PEG resumes the latest matching verb, the deepest one in the right-grouped chain.
 
-The pipeline's step `fewest #·passed-step` states that preference. A step that takes no resumption, but stands right before one, is a step that the resumption passed over. The parse with the fewest such steps attaches the resumption as deep as the matching verb allows. The two conditions with `followed-by` tell the two kinds of step apart, so every step is exactly one of them.
+The pipeline's last step, `leftmost-longest #·step`, states that preference. Among the parses that remain, it takes the one whose steps start earliest and reach farthest. So an outer step holds the inner steps, and a resumption attaches as deep as the matching verb allows. A step has one rule name, whether a resumption follows it or not. So two equal verbs give equal trees, also where one of them stands right before a `pa`.
 
 A step takes any number of resumptions in a row. The repeated verb can carry its own binds and continue the chain. The condition compares each repeated verb with the verb of the step.
 
@@ -373,20 +379,11 @@ A written terminator never equals an elided one, so `to jie` and `to` are two ve
 
 ```jbogenbau
 %rule step
-  plain-step | passed-step | resumed-step
-
-%rule plain-step
-  [si-free] annotated-verb step-tail
-%conditions
-  ¬$.followed-by(resume-head)
-
-%rule passed-step
-  [si-free] annotated-verb step-tail
-%conditions
-  $.followed-by(resume-head)
+  | [prefixed-si] annotated-verb step-tail
+  | resumed-step
 
 %rule resumed-step
-  [si-free] $v:annotated-verb step-tail {resume-head $e:annotated-verb step-tail}
+  [prefixed-si] $v:annotated-verb step-tail {resume-head $e:annotated-verb step-tail}
 %conditions
   $e.all(' ≅ $v)
 
@@ -394,13 +391,11 @@ A written terminator never equals an elided one, so `to jie` and `to` are two ve
   [{bind-group}] [chain-inner]
 
 %rule resume-head
-  PA [si-free]
+  PA [prefixed-si]
 ```
 
-<details><summary>Railroad diagrams of the 6 rules from <code>step</code> to <code>resume-head</code></summary>
+<details><summary>Railroad diagrams of <code>step</code>, <code>resumed-step</code>, <code>step-tail</code> and <code>resume-head</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/step.svg" alt="Railroad diagram of the rule step"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/plain-step.svg" alt="Railroad diagram of the rule plain-step"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/passed-step.svg" alt="Railroad diagram of the rule passed-step"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/resumed-step.svg" alt="Railroad diagram of the rule resumed-step"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/step-tail.svg" alt="Railroad diagram of the rule step-tail"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/resume-head.svg" alt="Railroad diagram of the rule resume-head"></p>
@@ -412,13 +407,13 @@ The comparison in `resumed-step` runs at the advance over each `$e`, before `ste
 
 Every verb at the start of a step therefore carries identities. Inside that operand, demand reaches every observable descendant up to a seal, which hides a ranked or erased interior. This includes chains, steps, `step-tail` and bind groups inside an enumeration, quote or parenthetical in the verb. The enclosing step's `step-tail`, binds and top-level `text` stand outside the operand and carry none.
 
-The cost is the tree of each verb at the start of a step. A quote, enumeration or parenthetical inside that verb splits its items by its inner tree, including its inner binds. The binds of the enclosing step do not split its items. The recognizer also reads the same verb in ordinary mode, from `plain-step` and `passed-step`.
+The cost is the tree of each verb at the start of a step. A quote, enumeration or parenthetical inside that verb splits its items by its inner tree, including its inner binds. The binds of the enclosing step do not split its items. The recognizer also reads the same verb in ordinary mode, from the first alternative of `step`.
 
 The recognizer therefore reads the verb subtrees of a step twice. Ordinary mode keeps the items of a grammar without the comparison. Observed mode retains tree identities and keeps a second set of items. No factor bounds that set against the first. One ordinary item can stand for many trees, while observed mode gives each distinct tree its own item. The total is the sum of the two modes.
 
 The grammar passes the comparison-cycle check of [engine §9.3](../../../docs/engine.md#comparison-cycles). That check rejects cycles of marked edges, which connect observed constituents without reducing their span. Every path from `verb` back to `verb` reads a token first, such as `CA`, `PE`, `DA`, `DE` or `BU`. The inner span is therefore smaller. `annotated-verb` adds one marked edge to `verb`, because every postfix can be absent. That edge stands in no cycle.
 
-In `resumed-step`, each distinct tree of the outer verb supplies one comparison frame. The `sentence-of` query reaches this comparison and builds identities too.
+In `resumed-step`, each distinct tree of the outer verb supplies one comparison frame. The `sentence` query reaches this comparison and builds identities too.
 
 ## Binds
 
@@ -431,104 +426,128 @@ The empty-bind alternatives test the boundary after the postfixes that they read
   bind-first [{bind-next}] [+VEI]
 
 %rule bind-first
-  | [bi-free] vi-free definition
-  | [bi-free] [{prefix}] *bind-empty-vi $p:*recovery-postfixes
+  | [{annotated-bi}] annotated-vi inner-predicate
+  | [{annotated-bi}] [{free-prefix}] *bind-empty-vi $p:*recovery-suffixes
 %conditions
   $p.following-tokens.parse(missing-operand-boundary …)
 
 %rule bind-next
-  | [bi-free] fi-free definition
-  | [bi-free] [{prefix}] *bind-empty-fi $p:*recovery-postfixes
+  | [{annotated-bi}] annotated-fi inner-predicate
+  | [{annotated-bi}] [{free-prefix}] *bind-empty-fi $p:*recovery-suffixes
 %conditions
   $p.following-tokens.parse(missing-operand-boundary …)
 
-%rule vi-free
-  [{prefix}] VI [{postfix}]
+%rule annotated-vi
+  [{free-prefix}] VI [{free-suffix}]
 
-%rule fi-free
-  [{prefix}] FI [{postfix}]
+%rule annotated-fi
+  [{free-prefix}] FI [{free-suffix}]
 ```
 
-<details><summary>Railroad diagrams of the 5 rules from <code>bind-group</code> to <code>fi-free</code></summary>
+<details><summary>Railroad diagrams of the 5 rules from <code>bind-group</code> to <code>annotated-fi</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bind-group.svg" alt="Railroad diagram of the rule bind-group"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bind-first.svg" alt="Railroad diagram of the rule bind-first"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bind-next.svg" alt="Railroad diagram of the rule bind-next"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/vi-free.svg" alt="Railroad diagram of the rule vi-free"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/fi-free.svg" alt="Railroad diagram of the rule fi-free"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/annotated-vi.svg" alt="Railroad diagram of the rule annotated-vi"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/annotated-fi.svg" alt="Railroad diagram of the rule annotated-fi"></p>
 </details>
 
 ## Verbs
 
-A verb is a definable word with its namespace, or an inline assignment with `bo`. It can also be a `KI`, `BA` or `MI` particle, a quote, an enumeration, a borrowing group or a number. A `KI`, a number and a borrowing group take no free prefix of their own, as in the PEG. So `a di 1` and `a di ualis` are rejected. The others can take free prefixes. Any verb of a chain can take free suffixes, as in `a ke de mi`, because `annotated-verb` reads them.
+A verb is a definable word with its namespace, or an inline assignment with `bo`. The book describes `bo` before a `KI` or `GI` variable, so `bo-variable` reads a `GI` variable, with its free prefixes. The variable can have a namespace whose parent is one whole definable word, the same word that `o` and `ni` read, as in `a mi bo gi pi ga`. That parent can hold its own namespace steps, so `a mi bo gi pi mi pi ga pi ge` is a text. A parent that starts with `mi` is not definable, as in the PEG's `VerbDefinable`. So `a mi bo mi pi gi` is rejected, as are `a mi bo mian`, `a mi bo eberban` and `a mi bo ibar`. Only a `GI` variable takes a namespace, so `a mi bo gi pi ki` is rejected, as in the format 49 copy and the PEG. It can also be a `KI`, `BA` or `MI` particle, a quote, an enumeration, a borrowing group or a number. A `KI`, a number and a borrowing group take no free prefix of their own, as in the PEG. So `a di 1` and `a di ualis` are rejected. The others can take free prefixes. Any verb of a chain can take free suffixes, as in `a ke de mi`, because `annotated-verb` reads them.
 
 ```jbogenbau
 %rule base-verb
-  | definable-usage | inline-assignment | KI | ba-free | mi-free | grammatical-quote | word-quote
-  | spelling-quote | foreign-quote | enumeration | borrowing-group | number | Stray-Prefix
+  | definable-usage | inline-assignment | KI | prefixed-ba | prefixed-mi
+  | grammatical-quote | word-quote | spelling-quote | foreign-quote
+  | enumeration | borrowing-group | number
 
 %rule inline-assignment
-  [{prefix}] BO (KI | definable)
+  [{free-prefix}] BO (KI | bo-variable)
 
-%rule ba-free
-  [{prefix}] BA
+%rule bo-variable
+  [definable PI] [{free-prefix}] GI
+
+%rule prefixed-ba
+  [{free-prefix}] BA
 ```
 
-<details><summary>Railroad diagrams of <code>base-verb</code>, <code>inline-assignment</code> and <code>ba-free</code></summary>
+<details><summary>Railroad diagrams of the 4 rules from <code>base-verb</code> to <code>prefixed-ba</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/base-verb.svg" alt="Railroad diagram of the rule base-verb"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/inline-assignment.svg" alt="Railroad diagram of the rule inline-assignment"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ba-free.svg" alt="Railroad diagram of the rule ba-free"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bo-variable.svg" alt="Railroad diagram of the rule bo-variable"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefixed-ba.svg" alt="Railroad diagram of the rule prefixed-ba"></p>
 </details>
 
 ### Quotes
 
-The [quotes chapter](https://eberban.github.io/eberban/books/refgram/book/grammar/quotes.html) gives four quotes. `ca` quotes a grammatical text up to `cai`. The text can be empty. `ci` quotes one actual word: a particle, a root, a compound or a borrowing. A spelling quote and a foreign quote are each one quote unit, not a word, so `ci` does not quote them. A digit is a particle, so `ci` quotes it.
+The [quotes chapter](https://eberban.github.io/eberban/books/refgram/book/grammar/quotes.html) gives four quotes. `ca` quotes a grammatical text up to `cai`. The text can be empty. `ci` quotes one actual word, "ignoring its grammar": a particle, a root, a compound or a borrowing. So the word after `ci` is a plain word even where it could start a quote. Only a clean `ci` quotes, so `word-quote` reads `clean-ci`, and a faulty `cih` quotes nothing. The [word forms](morphology.md) read it so, and `ci ce` and `ci co` quote the particles `ce` and `co`. A digit is a particle, so `ci` quotes it.
 
 `ce` spells a text up to `cei`, which the forms stage reads as one unit. `co` quotes foreign text, which the forms stage also reads as one unit, and `coi` stands for a quote whose content the speaker cannot read.
 
 The chapter does not say that `cai` can be left out. The PEG lets the speaker leave it out where the quoted text can end, and this grammar follows the PEG.
 
-A quote with a written `cai` reads `text`, like the whole text, because no closer inside it can end it. In a quote whose `cai` is left out, a particle that closes an outer construct ends the quoted text instead of starting erasable text. The second and third alternatives read such a quote. Their terminator `[+CAI<_Elided>]` allows only the omitted `cai`, because the test `<_Elided>` on its head accepts only an omitted leaf. Their first conditions exclude a closer-headed words erasure only in that quote's own sentence list. A nested quote with written `cai` or a closed parenthetical keeps its own closers.
+The quotes chapter says that `cai` matches its opening `ca`. So the first `cai` that can close a quote closes it. A `cai` can close the quote where the quoted text before it is grammatical. The quoted text reads no erasure, as the text of a note does ("Sentences and erasure"). So a `ra` before the `cai` erases the whole top-level sentence, and the `cai` after it closes nothing. In `a mi ca a mo ra cai ra a ke cai`, the first `ra` erases `a mi ca a mo`, the second erases the stray `cai`, and the last `cai` has no owner. A `cai` after faulty text, after a paragraph mark, or quoted by `ci` closes nothing. So in `a mi ca a mo dih cai ra a ke cai`, the quote is still open at the `ra`, and the text is rejected. A `ra` after a written `cai` erases the enclosing top-level sentence, as any other `ra` does. So `a mi ca cai ra a mo` and `a mi ca a mo cai ra a ke` keep only their last sentence. Every rule that opens or closes a quote, a note or a sentence reads the clean leaf of its marker, as `clean-ca`. A faulty marker is read only by the rules that classify a stray word, as `unmatched-tail`, and those own nothing.
+
+In a quote whose `cai` is left out, a particle that closes an outer construct ends the quoted text. The second and third alternatives read such a quote. Their terminator `[+CAI<_Elided>]` allows only the omitted `cai`, because the test `<_Elided>` on its head accepts only an omitted leaf. A nested quote with written `cai` or a closed parenthetical keeps its own closers. Such a quote does not end before a starter or a paragraph mark, because its text can go on there, as it does in `a ca a mo a ke`. This also holds before a `ra`, which does not change the reading of the text before it. So in `a mi vi ca a sune ra vei ra a sunu`, the quote holds `a sune` and is open at the first `ra`, and only `a sunu` stays.
 
 Where a quote of several sentences leaves out its `cai` before the end of the text, the PEG warns. The end of the quote is then hard to see. The third alternative splices the warning rule `multi-sentence-cai-elided`.
 
-A quote holds several sentences in two cases: it has several paragraphs, or its first paragraph has more than one sentence that is not erased. `$SEVERAL-SENTENCES` states that. An erased sentence exports a sealed root. The pattern cannot reach its inner `sentence-choice`, so that sentence does not count. The outer erasure still holds its `ra` separately. The last three conditions send each such quote to exactly one of the two alternatives.
+A quote holds several sentences in two cases: it has several paragraphs, or its first paragraph has more than one sentence. `$SEVERAL-SENTENCES` states that. The last three conditions send each such quote to exactly one of the two alternatives.
 
 ```jbogenbau
 %const $SEVERAL-SENTENCES
-  #⁅ ⋯ open-quote-paragraphs⁅ ⋯ open-quote-sentences po-head ⋯ ⁆ ⁆ ∪
-  #⁅ ⋯ open-quote-paragraphs⁅ [po-head] open-quote-sentences⁅ ⋯ sentence-choice ⋯
-    sentence-choice ⋯ ⁆ ⋯ ⁆ ⁆
+  #⁅ ⋯ paragraphs⁅ ⋯ sentences po-head ⋯ ⁆ ⁆ ∪
+  #⁅ ⋯ paragraphs⁅ [po-head] sentences⁅ ⋯ sentence-with-end ⋯
+    sentence-with-end ⋯ ⁆ ⋯ ⁆ ⁆
 
 %rule grammatical-quote
-  | [{prefix}] CA text [{prefix}] CAI
-  | [{prefix}] CA $q:open-quote-text [+CAI<_Elided>]
+  | *written-quote
+  | [{free-prefix}] clean-ca $q:text [+CAI<_Elided>]
   | *multi-sentence-cai-elided
 %conditions
-  $q ≇ $CLOSER-HEAD-ERASURE,
+  ¬$q.parse(… RA …),
+  ¬$q.following-tokens.parse([CAI<_Elided>] (starter-head | PO) …),
+  $q ≇ $TEXT-RECOVERY,
   $q ≅ $SEVERAL-SENTENCES ⟹ $.following-tokens.parse(end-of-text …)
 
-%rule multi-sentence-cai-elided
-  [{prefix}] CA $l:open-quote-text [+CAI<_Elided>]
+%rule written-quote
+  [{free-prefix}] clean-ca $t:text [{free-prefix}] clean-cai
 %conditions
-  $l ≇ $CLOSER-HEAD-ERASURE,
+  ¬$t.parse(… RA …)
+
+%rule multi-sentence-cai-elided
+  [{free-prefix}] clean-ca $l:text [+CAI<_Elided>]
+%conditions
+  ¬$l.parse(… RA …),
+  ¬$l.following-tokens.parse([CAI<_Elided>] (starter-head | PO) …),
+  $l ≇ $TEXT-RECOVERY,
   $l ≅ $SEVERAL-SENTENCES,
   ¬$.following-tokens.parse(end-of-text …)
 %warning "a quote of several sentences omits cai before more text"
 
 %rule word-quote
-  [{prefix}] CI (Word<Particle ¬Quote> | Root | Compound | Borrowing)
+  [{free-prefix}] clean-ci ci-operand
+
+%rule ci-operand
+  | Word<Particle ¬Quote>
+  | Root
+  | Compound
+  | Borrowing
 
 %rule spelling-quote
-  [{prefix}] CE<Quote>
+  [{free-prefix}] CE<Quote>
 
 %rule foreign-quote
-  [{prefix}] (CO<Quote> | COI)
+  [{free-prefix}] (CO<Quote> | COI)
 ```
 
-<details><summary>Railroad diagrams of the 5 rules from <code>grammatical-quote</code> to <code>foreign-quote</code></summary>
+<details><summary>Railroad diagrams of the 7 rules from <code>grammatical-quote</code> to <code>foreign-quote</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/grammatical-quote.svg" alt="Railroad diagram of the rule grammatical-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/written-quote.svg" alt="Railroad diagram of the rule written-quote"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/multi-sentence-cai-elided.svg" alt="Railroad diagram of the rule multi-sentence-cai-elided"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/word-quote.svg" alt="Railroad diagram of the rule word-quote"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ci-operand.svg" alt="Railroad diagram of the rule ci-operand"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/spelling-quote.svg" alt="Railroad diagram of the rule spelling-quote"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/foreign-quote.svg" alt="Railroad diagram of the rule foreign-quote"></p>
 </details>
@@ -539,27 +558,27 @@ The [enumeration chapter](https://eberban.github.io/eberban/books/refgram/book/g
 
 ```jbogenbau
 %rule enumeration
-  [{prefix}] PE [{postfix}] (prefix-form | separator-form) [+PEI]
+  [{free-prefix}] PE [{free-suffix}] (prefix-form | separator-form) [+PEI]
 
 %rule prefix-form
-  bu-free [{[bi-free] enumerated-verb}]
+  prefixed-bu [{[{annotated-bi}] enumerated-verb}]
 
 %rule enumerated-verb
-  [si-free] annotated-verb [{bind-group}]
+  [prefixed-si] annotated-verb [{bind-group}]
 
 %rule separator-form
-  [arguments-list] {chain / bu-free}
+  [arguments-list] {chain / prefixed-bu}
 
-%rule bu-free
-  [{prefix}] BU
+%rule prefixed-bu
+  [{free-prefix}] BU
 ```
 
-<details><summary>Railroad diagrams of the 5 rules from <code>enumeration</code> to <code>bu-free</code></summary>
+<details><summary>Railroad diagrams of the 5 rules from <code>enumeration</code> to <code>prefixed-bu</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/enumeration.svg" alt="Railroad diagram of the rule enumeration"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefix-form.svg" alt="Railroad diagram of the rule prefix-form"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/enumerated-verb.svg" alt="Railroad diagram of the rule enumerated-verb"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/separator-form.svg" alt="Railroad diagram of the rule separator-form"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bu-free.svg" alt="Railroad diagram of the rule bu-free"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefixed-bu.svg" alt="Railroad diagram of the rule prefixed-bu"></p>
 </details>
 
 ### Borrowing groups and numbers
@@ -570,22 +589,22 @@ A number is digits with separators, as the [numbers chapter](https://eberban.git
 
 The alternatives of `number-body` list the parts that can come first. Any `JI` can end any number, as in the PEG. The chapter says that `jie` is mandatory between consecutive numbers to tell them apart. That means only that the ending cannot be left out there, so any written `JI` separates two numbers. A number with its `JI` left out cannot stand directly before another number, while `a te ji ta` is two numbers.
 
-The condition on `number` tests its closing `JI` with a tree pattern. Either the last child is a written `JI`, or no number part follows.
+The condition on `number` tests its closing `JI` through the capture `$j`. An elidable optional binds only its written terminator, so `$j` is empty where the `JI` is left out. So either a written `JI` ends the number, or no number part follows. `borrowing-group` tests its `be` in the same way.
 
 The chapter says that a `JI` other than `jie` "must follow positive integer (no fractional part)". That rule concerns the value of the number, and the closing section explains why the grammar imposes no condition on that value.
 
 ```jbogenbau
 %rule borrowing-group
-  {Borrowing} [+BE]
+  {Borrowing} [$b:+BE]
 %conditions
-  $ ≅ #⁅ ⋯ BE<¬_Elided> ⁆ ∨ ¬$.following-tokens.parse(Borrowing …)
+  $b ∨ ¬$.following-tokens.parse(Borrowing …)
 
 %rule number
-  [TI JU] number-body [+JI]
+  [TI JU] number-body [$j:+JI]
 %conditions
-  $ ≅ #⁅ ⋯ JI<¬_Elided> ⁆ ∨ ¬$.following-tokens.parse(number-start …)
+  $j ∨ ¬$.following-tokens.parse(number-continuation …)
 
-%rule number-start
+%rule number-continuation
   TI | JU | JO | JA | JE
 
 %rule number-body
@@ -603,40 +622,59 @@ The chapter says that a `JI` other than `jie` "must follow positive integer (no 
 <details><summary>Railroad diagrams of the 5 rules from <code>borrowing-group</code> to <code>digits</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/borrowing-group.svg" alt="Railroad diagram of the rule borrowing-group"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/number.svg" alt="Railroad diagram of the rule number"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/number-start.svg" alt="Railroad diagram of the rule number-start"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/number-continuation.svg" alt="Railroad diagram of the rule number-continuation"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/number-body.svg" alt="Railroad diagram of the rule number-body"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/digits.svg" alt="Railroad diagram of the rule digits"></p>
 </details>
 
 ## Annotations
 
-The [annotations chapter](https://eberban.github.io/eberban/books/refgram/book/grammar/annotations.html) gives free prefixes and suffixes. A prefix is a `DI` particle, with an optional `DU` scope before it. A suffix is `DE` with one verb, or a parenthetical text between `da` and `dai`. The chapter allows any valid text in a parenthetical, and an empty text is valid. So `da dai` is a parenthetical.
+The [annotations chapter](https://eberban.github.io/eberban/books/refgram/book/grammar/annotations.html) gives free prefixes and suffixes. A prefix is a `DI` particle, with an optional `DU` scope before it. A suffix is `DE` with one verb, or a parenthetical text between `da` and `dai`. The chapter allows any valid text in a parenthetical. It states an empty text only for a quote. The PEG treats a parenthetical with no words as an error, and this grammar follows that intent. So `a mi da dai` reports `empty-parenthetical`. Language flags are words, so `a mi da do dai` is a text.
+
+The chapter says that prefixing an annotation with `DU` changes its scope. So `free-suffix` reads an optional `DU` too, as in `a mi du de gali` and `a mi duo da a mo dai`. The families `DU`, `PE` and `JI` stay open by shape. The book names `du` and `duo`, six `PE` words and six `JI` words, and both parsers read every word of the right shape.
+
+The book's summary comments out its `from_scratch` chapters, so this grammar leaves them out. They give `PA` context functions, `PO` definitions, `PU` axioms and `BU` lists without `PE`. No rule reads `PU` or `CU` outside quotes, compounds and delimiters, so `a pu mi` is rejected.
+
+The book says that free prefixes stand before many elements, and it does not list them. This grammar takes the places of the PEG, with `PO` first among prefixes. Free prefixes stand before these words:
+
+- the sentence starters `A`, `O` and `NI`, and the closers `CAI`, `FI` and `BU`
+- the binders `VI`, `FI` and `BI`, the modifiers `ZI` and `SI`, and the separator `BU`
+- the quote openers `CA`, `CI`, `CE`, `CO` and `COI`, and `PE`
+- the verbs `MI`, `BA` and `BO`, a `GI` variable, and a definable root, compound or freeform
+
+No free prefix stands before `PO`, `DAI`, `VEI`, `PEI`, `PA`, `PI`, `BE`, `JI`, `KI`, `DA`, `DE`, a number word or a borrowing.
+
+The chapter ends a parenthetical with `dai`. The text of a parenthetical reads no erasure, so it holds no `ra` ("Sentences and erasure"). So `a mi da a zi dai ra a ke dai` is rejected. Its first `dai` closes the note, the `ra` erases the whole first sentence, and the last `dai` has no owner. `a mi da dai ra a ke dai` is rejected the same way.
 
 ```jbogenbau
-%rule prefix
+%rule free-prefix
   [DU] DI
 
-%rule postfix
-  interjection | parenthetical
+%rule free-suffix
+  [DU] (interjection | parenthetical)
 
 %rule interjection
-  DE [si-free] verb
+  DE [prefixed-si] verb
 
 %const $TEXT-RECOVERY
-  #text-of⁅ ⋯ paragraphs-of⁅ ⋯ sentences-of⁅ ⋯ sentence-of⁅ ⋯ unmatched-tail ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
+  #text⁅ ⋯ paragraphs⁅ ⋯ sentences⁅ ⋯ sentence⁅ ⋯ unmatched-tail ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
 
 %const $OWNED-DAI-RECOVERY
-  #text-of⁅ ⋯ paragraphs-of⁅ ⋯ sentences-of⁅ ⋯ sentence-of⁅ ⋯ unmatched-tail<DAI> ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
+  #text⁅ ⋯ paragraphs⁅ ⋯ sentences⁅ ⋯
+    sentence⁅ ⋯ unmatched-tail<DAI> ⁆ ⋯ ⁆ ⋯ ⁆ ⁆
 
+-- The text of a note reads no erasure, so it holds no ra.
 %rule parenthetical
-  DA $t:text DAI
+  clean-da $t:text clean-dai
 %conditions
-  $t ≇ $OWNED-DAI-RECOVERY
+  ¬$t.parse(… RA …),
+  $t ≇ $OWNED-DAI-RECOVERY,
+  ¬$t.parse(ε)
 ```
 
-<details><summary>Railroad diagrams of <code>prefix</code>, <code>postfix</code>, <code>interjection</code> and <code>parenthetical</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/prefix.svg" alt="Railroad diagram of the rule prefix"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/postfix.svg" alt="Railroad diagram of the rule postfix"></p>
+<details><summary>Railroad diagrams of the 4 rules from <code>free-prefix</code> to <code>parenthetical</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/free-prefix.svg" alt="Railroad diagram of the rule free-prefix"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/free-suffix.svg" alt="Railroad diagram of the rule free-suffix"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/interjection.svg" alt="Railroad diagram of the rule interjection"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/parenthetical.svg" alt="Railroad diagram of the rule parenthetical"></p>
 </details>
@@ -663,36 +701,39 @@ A stray resumption reads its attempted verb and explains that its structure does
 
 Each recovery tail has the tag `DAI` where its own unmatched closer is `dai`. Its statement term also copies the tags of the later tail, and `DAI` is the only tag that a tail can have. It does not forward marks from nested definitions. `$OWNED-DAI-RECOVERY` finds those tails only in the parenthetical's own text skeleton. The parenthetical rejects that recovery, so its first available `dai` closes it.
 
-A quote with written `cai` retains its own recovery scope. Without `cai`, a quote leaves unmatched closers to the enclosing text. `$TEXT-RECOVERY` enforces that boundary without crossing into nested text scopes.
+A quote with written `cai` retains its own recovery scope. Without `cai`, a quote leaves unmatched closers to the enclosing text. The two quote rules whose `cai` is left out test `$TEXT-RECOVERY` on their own text. It finds a recovery tail in that text's own sentences, without crossing into nested text scopes.
 
 ```jbogenbau
-%extend-rule sentence-of(@Open)
+%extend-rule sentence
   | sentence-body unmatched-tail
   | sentence-erasure unmatched-tail
   | $i:words-erasure unmatched-tail
-  | empty-erasure unmatched-tail
+  | $e:empty-erasure unmatched-tail
   | unmatched-tail
 %conditions
-  ¬$i.onward.parse(@Open …).error-free,
-  ¬$i.onward.parse(po-head …)
+  ¬$i.onward.parse(open-sentence …).error-free,
+  ¬$i.onward.parse(po-head open-sentence …).error-free,
+  ¬$i.preceding-tokens.parse(… po-head),
+  ¬$e.preceding-tokens.parse(… po-head)
 
 %extend-rule base-verb
-  *select-empty | *modified-empty
+  | *select-empty | *modified-empty
+  | Stray-Prefix
 
 %rule unmatched-tail → {*$t!.flags.union}
   | (unmatched-resume | *resume-chain-empty) step-tail [ri-continuation] [$t:unmatched-tail]
-  | $c:unmatched-closer [ri-continuation | definition] [$t:unmatched-tail]
+  | $c:unmatched-closer [ri-continuation | inner-predicate] [$t:unmatched-tail]
       → {$c'DAI}
 
 %rule unmatched-closer
   unmatched-fi | unmatched-vei | unmatched-be | unmatched-pei | unmatched-bu | unmatched-dai
 
 %rule ri-continuation
-  {RI} definition
+  {RI} inner-predicate
   | [{RI}] *chain-empty<RI>
 
 %rule unmatched-fi
-  fi-free
+  annotated-fi
 %error "fi has no open vi binding group"
 
 %rule unmatched-vei
@@ -708,7 +749,7 @@ A quote with written `cai` retains its own recovery scope. Without `cai`, a quot
 %error "pei has no open pe enumeration"
 
 %rule unmatched-bu
-  bu-free
+  prefixed-bu
 %error "bu needs an open pe enumeration"
 
 %rule unmatched-dai
@@ -726,21 +767,21 @@ A quote with written `cai` retains its own recovery scope. Without `cai`, a quot
 %error "pa needs the verb whose bindings it resumes"
 
 %rule select-empty
-  si-free
+  prefixed-si
 %conditions
   $.following-tokens.parse(missing-operand-boundary …)
 %error "si needs a following verb"
 
 %rule modified-empty
-  zi-free
+  prefixed-zi
 %conditions
   $.following-tokens.parse(missing-operand-boundary …)
 %error "zi needs a verb to modify"
 
 ```
 
-<details><summary>Railroad diagrams of the 15 rules from <code>sentence-of</code> to <code>modified-empty</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence-of.2.svg" alt="Railroad diagram of the rule sentence-of"></p>
+<details><summary>Railroad diagrams of the 15 rules from <code>sentence</code> to <code>modified-empty</code></summary>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/sentence.2.svg" alt="Railroad diagram of the rule sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/base-verb.2.svg" alt="Railroad diagram of the rule base-verb"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/unmatched-tail.svg" alt="Railroad diagram of the rule unmatched-tail"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/unmatched-closer.svg" alt="Railroad diagram of the rule unmatched-closer"></p>
@@ -757,9 +798,9 @@ A quote with written `cai` retains its own recovery scope. Without `cai`, a quot
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/modified-empty.svg" alt="Railroad diagram of the rule modified-empty"></p>
 </details>
 
-An empty-chain recovery reads only its owner's opening token: `a`, `o`, `bi`, `be`, `ri`, `bu`, or `pe`. Its guard examines the following tokens after any postfixes. The `o` guard also passes its required target before it tests that boundary. Prefixes, postfixes, and argument markers remain outside the diagnostic.
+An empty-chain recovery reads only its owner's opening token: `a`, `o`, `bi`, `be`, `ri`, `bu`, or `pe`. The chapter says that `ri` erases the content of the current chain, which must be grammatical. So a `ri` with no chain before it is an empty chain, and the second `RI` alternative of `chain-empty` reports it on the `ri`. `chain` reads that recovery before the rest of its chain, so a written `pei` or `vei` after it still closes its construct, as in `a pe ri mo pei`. A missing operand of any other owner therefore ends at no `ri`, so `a bi ri mo` has one recovery and not two. Its guard examines the following tokens after any postfixes. The `o` guard also passes its required target before it tests that boundary. Prefixes, postfixes, and argument markers remain outside the diagnostic.
 
-The captured `recovery-postfixes` splice reads the actual postfixes, including their recovered errors. Its following tokens start at the boundary that the guard needs. The helper groups an optional sequence, because a capture cannot bind that sequence directly.
+Where the suffixes end the recovery, its node ends at the boundary that the guard needs, so the guard reads `$.following-tokens`. Elsewhere the captured `recovery-suffixes` splice marks that boundary. It reads the actual suffixes, including their recovered errors, which a query witness cannot read. A capture labels one symbol, so it cannot bind the optional group itself, and the splice stands in for it. In `bind-first` and `bind-next` the capture also confines the condition to the recovery alternative.
 
 When its following chain is missing, a separator still belongs to its open enumeration. Recovery retains later separators and items, so an interior empty item does not abandon its enumeration. Each repeated segment contains a written `bu`, so it reads at least one token.
 
@@ -767,50 +808,51 @@ The boundary query recognizes annotated `vi` and `fi`, with optional `bi`, witho
 
 ```jbogenbau
 %extend-rule a-sentence
-  [{prefix}] *chain-empty<A> $p:*recovery-postfixes
+  [{free-prefix}] *chain-empty<A> [{free-suffix}]
 %conditions
-  $p.following-tokens.parse(missing-operand-boundary …)
+  $.following-tokens.parse(missing-operand-boundary …)
 
 %extend-rule chain
-  [{restart-chain RI}] restart-chain *chain-empty<RI>
+  | [{restart-chain RI}] restart-chain *chain-empty<RI>
+  | [{restart-chain RI}] *chain-empty<RI> [chain-inner]
 
 %extend-rule o-sentence
-  [{prefix}] *chain-empty<O> [{postfix}] definable
+  [{free-prefix}] *chain-empty<O> [{free-suffix}] definable
 %conditions
   $.following-tokens.parse(missing-operand-boundary …)
 
 %extend-rule enumeration
-  [{prefix}] *chain-empty<PE> $p:*recovery-postfixes
-    [{bu-free chain | *empty-enumeration-item}] [+PEI]
+  [{free-prefix}] *chain-empty<PE> $p:*recovery-suffixes
+    [{prefixed-bu chain | *empty-enumeration-item}] [+PEI]
 %conditions
   $p.following-tokens.parse(missing-operand-boundary …)
 
 %extend-rule separator-form
-  | *empty-arguments-list [{bu-free chain | *empty-enumeration-item}]
-  | [arguments-list] {chain / bu-free} *empty-enumeration-item
-      [{bu-free chain | *empty-enumeration-item}]
+  | *arguments-without-chain [{prefixed-bu chain | *empty-enumeration-item}]
+  | [arguments-list] {chain / prefixed-bu} *empty-enumeration-item
+      [{prefixed-bu chain | *empty-enumeration-item}]
 
 %extend-rule chain-inner
-  [{prefix}] *chain-empty<BI> $p:*recovery-postfixes
+  [{free-prefix}] *chain-empty<BI> [{free-suffix}]
 %conditions
-  $p.following-tokens.parse(missing-operand-boundary …)
+  $.following-tokens.parse(missing-operand-boundary …)
 
-%rule empty-arguments-list
-  [{KI | GI | ba-free}] *chain-empty<BE>
+%rule arguments-without-chain
+  [{KI | GI | prefixed-ba}] *chain-empty<BE>
 
 %rule empty-enumeration-item
-  [{prefix}] *chain-empty<BU>
+  [{free-prefix}] *chain-empty<BU>
 
-%rule recovery-postfixes
-  [{postfix}]
+%rule recovery-suffixes
+  [{free-suffix}]
 
 -- What can stand where an operand is missing after a binder.
 
 %rule missing-operand-boundary
-  starter-head | PO | RA | RI | bind-start | sentence-closer | end-of-text
+  starter-head | PO | RA | bind-start | sentence-closer | end-of-text
 
 %rule bind-start
-  [bi-free] [{prefix}] (VI | FI)
+  [{annotated-bi}] [{free-prefix}] (VI | FI)
 
 %const $CHAIN-EMPTY-MESSAGE "a chain needs at least one non-erased verb"
 
@@ -822,6 +864,13 @@ The boundary query recognizes annotated `vi` and `fi`, with optional `bi`, witho
   BE | RI | BU
 %conditions
   $.following-tokens.parse(missing-operand-boundary …)
+%error $CHAIN-EMPTY-MESSAGE
+
+%extend-rule chain-empty
+  RI
+%conditions
+  ¬$.preceded-by(chain-inner),
+  ¬$.following-tokens.parse(missing-operand-boundary …)
 %error $CHAIN-EMPTY-MESSAGE
 
 %rule bind-empty-vi
@@ -840,29 +889,30 @@ The boundary query recognizes annotated `vi` and `fi`, with optional `bi`, witho
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/enumeration.2.svg" alt="Railroad diagram of the rule enumeration"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/separator-form.2.svg" alt="Railroad diagram of the rule separator-form"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/chain-inner.2.svg" alt="Railroad diagram of the rule chain-inner"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/empty-arguments-list.svg" alt="Railroad diagram of the rule empty-arguments-list"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/arguments-without-chain.svg" alt="Railroad diagram of the rule arguments-without-chain"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/empty-enumeration-item.svg" alt="Railroad diagram of the rule empty-enumeration-item"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/recovery-postfixes.svg" alt="Railroad diagram of the rule recovery-postfixes"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/recovery-suffixes.svg" alt="Railroad diagram of the rule recovery-suffixes"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/missing-operand-boundary.svg" alt="Railroad diagram of the rule missing-operand-boundary"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bind-start.svg" alt="Railroad diagram of the rule bind-start"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/chain-empty.svg" alt="Railroad diagram of the rule chain-empty"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/chain-empty.2.svg" alt="Railroad diagram of the rule chain-empty"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/chain-empty.3.svg" alt="Railroad diagram of the rule chain-empty"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bind-empty-vi.svg" alt="Railroad diagram of the rule bind-empty-vi"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/bind-empty-fi.svg" alt="Railroad diagram of the rule bind-empty-fi"></p>
 </details>
 
 An `o` or `ni` sentence needs a definable target before any definition. Its recovery reads the opening `o` or `ni` token alone. The `o` guard looks past any postfixes to its target.
 
-An unclosed parenthetical reports on its whole span, from `da` through the input end. A diagnostic on `da` alone permits a shorter recovery that loses the body. A written `dai` closes its parenthetical instead of becoming an unmatched closer there.
+An unclosed parenthetical reports on its whole span, from `da` through the input end or to the `cai` after it. A diagnostic on `da` alone permits a shorter recovery that loses the body. A written `dai` closes its parenthetical instead of becoming an unmatched closer there.
 
 ```jbogenbau
 %extend-rule o-sentence
-  [{prefix}] *not-definable-o $p:*recovery-postfixes [definition]
+  [{free-prefix}] *not-definable-o $p:*recovery-suffixes [inner-predicate]
 %conditions
   ¬$p.following-tokens.parse(definable …)
 
 %extend-rule ni-sentence
-  [{prefix}] *not-definable-ni [definition]
+  [{free-prefix}] *not-definable-ni [inner-predicate]
 
 %rule not-definable-o
   O
@@ -875,43 +925,35 @@ An unclosed parenthetical reports on its whole span, from `da` through the input
 %error "ni needs a root, compound, freeform, or gi variable as its target"
 
 %extend-rule parenthetical
-  *unclosed-parenthetical
+  | *unclosed-parenthetical
+  | *empty-parenthetical
 
 %rule unclosed-parenthetical
-  DA $t:text
+  clean-da $t:text
 %conditions
+  ¬$t.parse(… RA …),
   $t ≇ $OWNED-DAI-RECOVERY,
-  $.ends-input
+  $.ends-input ∨ $.following-tokens.parse([{free-prefix}] CAI …)
 %error "the parenthetical needs its closing dai"
+
+%rule empty-parenthetical
+  clean-da clean-dai
+%error "a parenthetical cannot be empty"
 ```
 
-<details><summary>Railroad diagrams of the 6 rules from <code>o-sentence</code> to <code>unclosed-parenthetical</code></summary>
+<details><summary>Railroad diagrams of the 7 rules from <code>o-sentence</code> to <code>empty-parenthetical</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/o-sentence.3.svg" alt="Railroad diagram of the rule o-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/ni-sentence.2.svg" alt="Railroad diagram of the rule ni-sentence"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/not-definable-o.svg" alt="Railroad diagram of the rule not-definable-o"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/not-definable-ni.svg" alt="Railroad diagram of the rule not-definable-ni"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/parenthetical.2.svg" alt="Railroad diagram of the rule parenthetical"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/unclosed-parenthetical.svg" alt="Railroad diagram of the rule unclosed-parenthetical"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/empty-parenthetical.svg" alt="Railroad diagram of the rule empty-parenthetical"></p>
 </details>
 
-A written `ce cei` reports an empty spelling quote. Without `cei`, the error requires the forms mark for a missing first unit. The forms stage marks that absence before words become indivisible syntax tokens. A following digit or malformed pair starts no unit. A valid unit without `cei` remains an unclosed quote, including `a ce mi`.
-
-A sentence after `ra` needs a written starter. A sentence without that starter is an `a-sentence` with an omitted `A`. The recovery follows the erased constituent and retains its own error.
+A sentence after `ra` needs a written starter. A sentence without that starter is an `a-sentence` with an omitted `A`. The recovery follows the erased constituent and retains its own error. That sentence stands inside `ra-run`, but it is not erased: it keeps its own diagnostics, and both errors report.
 
 ```jbogenbau
-%extend-rule base-verb
-  *spelling-empty
-
-%rule spelling-empty
-  [{prefix}] CE<¬Quote> CEI
-%error "a spelling quote needs at least one unit"
-
-%extend-rule spelling-empty
-  [{prefix}] CE<¬Quote>
-%conditions
-  $.last-token.flags'Missing-spelling-unit
-%error "a spelling quote needs at least one unit"
-
 %rule erasure-needs-starter
   $s:a-sentence
 %conditions
@@ -919,10 +961,7 @@ A sentence after `ra` needs a written starter. A sentence without that starter i
 %error "after ra, write a sentence starter: a, o, or ni"
 ```
 
-<details><summary>Railroad diagrams of <code>base-verb</code>, <code>spelling-empty</code> and <code>erasure-needs-starter</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/base-verb.3.svg" alt="Railroad diagram of the rule base-verb"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/spelling-empty.svg" alt="Railroad diagram of the rule spelling-empty"></p>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/spelling-empty.2.svg" alt="Railroad diagram of the rule spelling-empty"></p>
+<details><summary>Railroad diagram of <code>erasure-needs-starter</code></summary>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/erasure-needs-starter.svg" alt="Railroad diagram of the rule erasure-needs-starter"></p>
 </details>
 
@@ -932,7 +971,7 @@ The recovery prefix admits ordered parts, including a complete repeated part or 
 
 Number recovery distinguishes missing parts from parts in the wrong order. The loose reader retains each part. Digit runs take every following digit except the start of a base. This prevents alternate divisions of one faulty number. The ordered counterpart distinguishes order errors from missing digits or a missing fraction marker.
 
-Number recovery normally ends at written `JI`, before a token outside `number-start`, or before an empty marker. Some fragment readings also compete with a whole-number order error, and ranking chooses the report. The digitless rule bars detachment before `TI`, `JI`, `JO`, `JA`, or `JE` without its own written `JI`. A bare `JU` after either digitless form starts no part, because no `TI` precedes it.
+Number recovery normally ends at written `JI`, before a token outside `number-continuation`, or before an empty marker. Some fragment readings also compete with a whole-number order error, and ranking chooses the report. The digitless rule bars detachment before `TI`, `JI`, `JO`, `JA`, or `JE` without its own written `JI`. A bare `JU` after either digitless form starts no part, because no `TI` precedes it.
 
 ```jbogenbau
 %extend-rule base-verb
@@ -1009,7 +1048,7 @@ Number recovery normally ends at written `JI`, before a token outside `number-st
 ```
 
 <details><summary>Railroad diagrams of the 16 rules from <code>base-verb</code> to <code>number-part-order</code></summary>
-<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/base-verb.4.svg" alt="Railroad diagram of the rule base-verb"></p>
+<p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/base-verb.3.svg" alt="Railroad diagram of the rule base-verb"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/number-part.svg" alt="Railroad diagram of the rule number-part"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/loose-base.svg" alt="Railroad diagram of the rule loose-base"></p>
 <p><img src="../../../docs/diagrams/50/eberban/refgram/syntax/loose-digits.svg" alt="Railroad diagram of the rule loose-digits"></p>
@@ -1031,17 +1070,21 @@ Number recovery normally ends at written `JI`, before a token outside `number-st
 
 The dictionary says that `pa` resumes the bindings of "a matching verb", and the book does not describe `pa`. Only the PEG defines the match. Its `same_structure` compares the trees of the two verbs, with their free prefixes and suffixes. This grammar follows that model with the tree comparison of `resumed-step`. So `a mi di duna meon pa duna vo mo` and `a mi to jie meon pa to vo mo` are no texts, as in the PEG.
 
-The match departs from the PEG in three places. In the first two, a word compares by its canonical value. In the third, the PEG drops a part of the verb from its tree.
+The match departs from the PEG in four places. In the first three, a word or an erased stretch compares by its canonical value. In the fourth, the PEG drops a part of the verb from its tree.
 
 - A nested compound matches its other spelling, as `pa e e ber ban ban` after `ei ber ban ban`. Both spellings have one value here, and the PEG fails to resume. [The word forms](morphology.md#differences-from-the-reference-grammar-and-the-peg) explain the choice.
 - A digit matches its spelled `TI` word, so `a mi 3 meon pa to vo mo` is a text here. The PEG's digit node holds a `symbol` field where a spelled particle holds a `word`, so the two spellings differ there. The numbers chapter makes each digit the same particle as its word.
 - A free prefix before an `NI` starter stays in the tree here. So `a ca di nu ga cai meon pa ca nu ga cai vo mo` is rejected here. The control with `di` in both quotes is a text in both parsers. The PEG's `NI_Free` reads the free prefixes and then drops them from its tree, so the two verbs match there. This grammar keeps the annotation, so the verbs differ.
 
+The book names the bind family `VI`, and so does this grammar. The PEG's rule for that family returns the name `VE`, the one family rule that does not return its own name. So the PEG tree of `a mi vi mo vei` names the family `VE`. Resumption compares two verbs of one parser, so it is not affected.
+
+The PEG rejects `a mi va mo bi fo ke`. Its chain negation reads `bi`, finds no verb, and queues a message before it fails. Its bind reader then reads `bi fo ke`, but the queued message rejects the text. This grammar reads `bi` as the negation of the bind, so the text is accepted, as [the pipeline](pipeline.md) says of a failed reading.
+
 The numbers chapter says that a `JI` other than `jie` must follow a positive integer, with no fractional part. Whether a number is a positive integer depends on its value, as `to jei ti` shows. The grammar tests no values, so it accepts any `JI` after any number, as the PEG does. So `a to jo te ji mian` is a text here. This departs from the book's usage rule, not from the PEG.
 
-The PEG's `ci` reads a native word, a compound or a borrowing, so it reads no digit. A digit is a particle here, so `a ci 1 mian` is a text here and not in the PEG. The PEG's `ci` reads `co` as a particle and its brackets as spaces. A quote is one quote unit here, and `ci` quotes only words. So `a ci co [x] mian` is a text in the PEG and not here.
+The PEG's `ci` reads a native word, a compound or a borrowing, so it reads no digit. A digit is a particle here, so `a ci 1 mian` is a text here and not in the PEG. The PEG's `ci` and this grammar both read `co` after `ci` as a particle and its brackets as spaces. So `a ci co [x] mian` is a text in both.
 
-If no starter, paragraph mark or end of the whole text follows an erasure, the PEG queues its message about the starter. It applies that rule inside a quote or a parenthesis too. A later `ra` that erases ungrammatical text discards the message. So erased text can follow an erasure in the PEG, as it can here. This grammar also accepts the end of an enclosing quote or parenthesis after an erasure. So `a mi da a mo ra dai` is a text here and not in the PEG.
+If no starter, paragraph mark or end of the whole text follows an erasure, the PEG queues its message about the starter. It applies that rule inside a quote or a parenthesis too. A later `ra` that erases ungrammatical text discards the message. So erased text can follow an erasure in the PEG, as it can here. Here an erasure stands only in the whole text.
 
 Outside a quote, the PEG ends a sentence before `FI`, `VEI`, `PEI`, `BU` or `PA`, so that particle starts erased text. So in `a mo vei ra a ke`, its `ra` erases only `vei`, and `a mo` stays. The sentences chapter says that `ra` erases back to the start of the last sentence that was still grammatical. This grammar follows the chapter and erases `a mo vei`. The same holds for a stray `cai` or `dai`. The PEG reads a stray `dai` as an error.
 
@@ -1049,7 +1092,7 @@ Inside a quote with a written `cai`, the PEG ends the quoted text before a close
 
 The quotes chapter does not say that `cai` can be left out. The PEG lets the speaker leave `cai` out, and this grammar follows the PEG.
 
-The annotations chapter allows any valid text in a parenthetical, and an empty text is valid. The PEG rejects an empty parenthetical with a message. This grammar follows the book, so `a mi da dai` is a text here and not in the PEG.
+The annotations chapter allows any valid text in a parenthetical, and it does not say what an empty one is. The PEG rejects a parenthetical with no words, and this grammar follows that intent. A parenthetical that holds only language flags, as `a mi da do dai`, is a text in both parsers.
 
 The sentences chapter says that where several prefixes stand in a row, `PO` is the first of them. The PEG reads free prefixes before `PO`, so `di po a mi` is a text there. This grammar follows the book, and the text is rejected here.
 
@@ -1057,17 +1100,27 @@ The PEG reads no `bu` after a prefix-form enumeration whose `pei` is left out. S
 
 The PEG reads `ra` only after a space character, so a text that starts with `ra` fails there. This grammar counts the start of a text as a pause, so `ra a mo` is a text here.
 
-The PEG warns about a `cai` left out after a quote of several sentences. Its paragraph rule stores the erased sentence in a sequence, and the warning reads the field `eraser` on that sequence. The sentence inside the sequence has that field, but the sequence has none. So the PEG counts the erased sentence. This grammar counts only sentences that are not erased. So the PEG warns about `a mi pe ca a mo ra ke ra a ke bu ke` and this grammar does not.
+The PEG warns about a `cai` left out after a quote of several sentences. Its paragraph rule stores an erased ungrammatical sentence in a sequence, and the warning reads the field `eraser` on that sequence. An erased grammatical sentence has no such sequence, so the PEG does not count it. The sentence inside the sequence has that field, but the sequence has none. So the PEG counts the erased sentence. This grammar counts only sentences that are not erased. So the PEG warns about `a mi pe ca a mo ra ke ra a ke bu ke` and this grammar does not.
 
-The omitted-`cai` guard ends the quote before a closer-headed words erasure in its own text skeleton. It does not enter a nested written quote or a closed parenthetical. Thus `a mi vi ca a ca vei ra a mo cai a ke` keeps its inner quote and following sentence together.
+The PEG reads erasure within a note or a grammatical quote, closed or open. Here the text of a note or a grammatical quote reads no erasure, and a `ra` inside one erases the whole top-level sentence. So the PEG accepts `a mi da a ke ra a mo dai` and `a mi ca a ke ra a mo cai`, where its `ra` erases only inside the note or quote. This grammar rejects both, because the later closer has no owner. The PEG also keeps a paragraph mark that has no complete sentence before the `ra`. So it reads `a mi po da a ke ra a mo` as two paragraphs, where this grammar reads one.
 
-The PEG bars closer-headed erasure at every quote depth, including inside written quotes. This grammar already permits that erasure inside a written quote, so the depth-blind bar cannot govern an outer quote. Its own sentence list determines whether the outer quote ends.
+The quotes chapter says that `cai` matches its opening `ca`, so the first `cai` that can close a quote closes it. The PEG's paragraph tail has no guard against `cai`, so its erasure can swallow a `cai` inside the quote. So the PEG accepts `a mi ca a mo cai ra a ke cai` and `a mi ca a mo ra cai ra a ke cai`. Here the last `cai` has no owner, and both texts are rejected.
 
-A sentence contains another text only through a quote or parenthetical. An omitted quote applies its own guard. An unclosed parenthetical ends at input end and cannot precede an erasure's `ra`. Thus no closer-headed erasure can require forwarding through an erased sentence without crossing a closed construct. The sealed sentence needs no forwarding tag.
+The PEG also erases a closer inside a closed note. Its first sentence of a note has no guard against `dai`, so it reads `dai ra` as erased text. So the PEG accepts `a mi da dai ra a ke dai`, and this grammar rejects it with `unmatched-dai`. The PEG also accepts `a mi da a zi dai ra a ke dai` and `a mi da po dai ra a ke dai`, where its erasure swallows the first `dai`. This grammar rejects both. The PEG rejects `a mi da a mo dai ra a ke dai`, for another reason.
+
+Where a note never closes, both parsers erase back past its `da`. Examples are `a mi da a ke ra a mo`, `a mi da po a ke ra a mo`, `a mi da pban ra a mo` and `a mi da a mo daih ra a ke`.
+
+The book describes `bo` before a `KI` or `GI` variable. The PEG reads `bo` before any definable word, so `a mi bo mian` is a text there and not here.
+
+The transformations chapter lets `bi` repeat, and each occurrence negates the scope of the next. The PEG reads one `BI` before a bind and in an enumeration item, so it rejects `a mi bi bi va mo` and `a pe bu bi bi mi pei`. Both are texts here.
+
+The annotations chapter lets `DU` prefix an annotation. The PEG reads `DU` only before `DI`, so it rejects `a mi du de gali` and `a mi duo da a mo dai`. Both are texts here.
+
+`pa` resumes the latest matching verb. In `a ca mi pa ca mi ra a ke`, the PEG's second quote reads on past the `ra`, so the two quotes do not match. It keeps `a ca mi` and erases only `pa ca mi`. Here the quotes match, and `ra` erases the whole first sentence.
 
 ### Diagnostic codes and PEG sources
 
-Each named error adds the failed relation or states the default rejection's information more briefly. The engine's blame measure precedes every grammar step. At equal measures, the steps prefer specific errors, sentence erasure, shorter erasure, deeper resumption, and later omitted terminators, in that order.
+Each named error adds the failed relation or states the default rejection's information more briefly. The engine's blame measure precedes every grammar step. At equal measures, the steps prefer specific errors, sentence erasure, shorter erasure, later omitted terminators, and deeper resumption, in that order.
 
 An erased constituent removes its inner errors and warnings. Thus `a tkco ra a mo` reports no error. The strict chain before `ri` is not erased, so `a mi duna vo ri ke` and `a mi fa ri bjan` still report.
 
@@ -1090,8 +1143,8 @@ Morphology faults originate in the [forms stage](morphology.md#diagnostic-codes-
 | `bind-empty-fi` | The `FI` token in `bind-next` | [`E_BindEmptyFI`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L392) |
 | `not-definable-o` | The opening `O` token in `o-sentence` | [`E_NotDefinableO`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L297) |
 | `not-definable-ni` | The opening `NI` token in `ni-sentence` | [`E_NotDefinableNI`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L298) |
-| `unclosed-parenthetical` | The whole unclosed `parenthetical`, from `DA` through input end | [`E_UnclosedParenthetical`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L631) |
-| `spelling-empty` | `base-verb` | [`E_SpellingEmpty`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L524) |
+| `unclosed-parenthetical` | The whole unclosed `parenthetical`, from `DA` through input end or to a following `cai` | [`E_UnclosedParenthetical`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L631) |
+| `empty-parenthetical` | The `DA` and `DAI` of an empty parenthetical | [`E_EmptyParenthetical`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L630) |
 | `erasure-needs-starter` | The optional final child inside `ra-run` | [`E_ErasedMustBeFollowedBySentenceStarter`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L287) |
 | `number-end-alone` | `base-verb` | [`E_NumberEndAlone`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L611) |
 | `number-empty-base` | `empty-base-number`, on its `JU` | [`E_NumberEmptyBase`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L612) |
@@ -1101,21 +1154,21 @@ Morphology faults originate in the [forms stage](morphology.md#diagnostic-codes-
 | `number-without-digits` | `base-verb` | [`Number`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L558) |
 | `number-part-order` | `base-verb` | [`NumberFormat`](https://github.com/eberban/eberban/blob/f10f86a05f0d95d60e9cb7ffc7b7d7505c13ba99/web/src/grammar/eberban.peggy#L578) |
 
-`E_EmptyParenthetical` remains a book-based departure because any valid text, including an empty text, can occupy a parenthetical. The book-allowed `E_ErasedMustBeFollowedBySentenceStarter` cases also remain departures. An enclosing quote or parenthesis can end after erasure, and a later `ra` can erase the following invalid stretch.
+The book-allowed `E_ErasedMustBeFollowedBySentenceStarter` cases also remain departures. An enclosing quote or parenthesis can end after erasure, and a later `ra` can erase the following invalid stretch.
 
 A numeric word quoted by `ci` is not a number constituent. It does not block `number-end-alone`. A second written `JI` can also report after a number that already has its terminator.
 
 A grammatical complete body can precede one empty `ja` or `je` in number recovery. Other misplaced parts have no general segmentation preference. An empty `ju` after a complete body retains ordinary rejection, as in `a to je te ju`. Digits before `ju` form a base. If recovery retains the complete body before `ju`, its final digits also form a base with that marker. That base competes with `number-without-digits` on the same faulty `ju`.
 
-The `ci` position accepts malformed roots, compounds, borrowings, and ordinary particles with their forms diagnostics. A freeform or quote unit remains unsupported there. Unclassified junk and missing word boundaries retain ordinary rejection, with any carried forms error. A free prefix before `po` also retains ordinary rejection. A `JI` value restriction also remains outside this grammar, as the preceding numbers discussion explains.
+The `ci` position accepts malformed roots, compounds, borrowings, and ordinary particles with their forms diagnostics. A freeform remains unsupported there. Unclassified junk and missing word boundaries retain ordinary rejection, with any carried forms error. A free prefix before `po` also retains ordinary rejection. A `JI` value restriction also remains outside this grammar, as the preceding numbers discussion explains.
 
 An unclaimed `cai` keeps the default rejection, including `a mo ra cai`. This map has no named error for an unmatched `cai`.
 
-A parenthetical needs a preceding head. So `a ca da mi cai` retains plain rejection: its quoted text has no verb for `da` to annotate. A headed parenthetical before `cai` also retains plain rejection, as in `a ca a mi da mo cai`. The PEG can retain its parenthetical message from a failed reading of the first input.
+A parenthetical needs a preceding head. So `a ca da mi cai` retains plain rejection: its quoted text has no verb for `da` to annotate. A headed parenthetical before a written `cai` reports `unclosed-parenthetical`, as in `a ca a mi da mo cai`. The PEG can retain its parenthetical message from a failed reading of the first input.
 
 Missing-operand recovery stops at structural boundaries, including a bind opener. A dangling free prefix lies inside an unfinished operand and retains the default rejection. Examples are `a mi pa di` and `a mi dona va di`. The prefix supplies no complete operand for an independent resumption or binding diagnosis. A bare `be` also lies outside this boundary, so `a zi be` retains plain rejection. It supplies neither a modification operand nor a bind head.
 
-A missing parenthetical end reports only at input end. Recovery before `cai` needs the owning quote's own terminator status. Neighbor tests cannot qualify that node by its tags or a pattern. A named elided-quote constituent changes valid trees, and a splice cannot serve as a neighbor target. So a missing `dai` before `cai` retains ordinary rejection.
+A missing parenthetical end reports at input end, and before a `cai` with or without free prefixes. That `cai` closes the enclosing quote, so the parenthetical before it stays open. A text with an error is never erased as a sentence, so this report cannot hide a grammatical reading of the quote.
 
 Enclosing bind and enumeration closers lie outside that boundary. Examples are `a mi va ke da mo fi ke vei` and `a pe ke da mo pei`. Their chosen readings report the unclosed parenthetical before its swallowed closer errors. Its diagnostic spans from `da` through input end.
 
@@ -1127,11 +1180,27 @@ The PEG can queue a message from a reading that later fails. This grammar report
 
 The warning counts only sentences that are not erased. The PEG's erased-sentence counting departure remains as described above.
 
-Warnings inside a syntax-erased stretch disappear, including warnings raised in forms. The PEG retains some of these warnings, as in `a co zao[x]zao-pt ra a mo`. This grammar follows the erasure rule. Warnings on an unerased gap survive, including a foreign letter after an unclassified run before a quote bracket.
+Warnings inside a syntax-erased stretch disappear, including warnings raised in forms. The PEG retains some of these warnings, as in `a co zao[x]zao-pt ra a mo`. This grammar follows the erasure rule. A gap belongs to the unit before it ([stream.md](stream.md)). So the warning of a foreign letter in a gap goes with an erased unit before it, as in `a ntco [x] ra a mo`. Warnings on a gap after a unit that stays survive.
 
 ## Differences from the format 49 grammar
 
-This document reads the same texts as its format 49 copy, `grammars/eberban/refgram/syntax.md`. It gives the same verdicts, errors, warnings and trees. Its brackets show the images of the word tokens, so they show each change of image of the forms stage. The changes below are changes of form.
+The format 49 copy of this document is `grammars/eberban/refgram/syntax.md`. This copy follows the book's rules in some places where the format 49 copy did not. The changes of outcome come first, each with its rule. Its brackets show the images of the word tokens, so they show each change of image of the forms stage.
+
+- The sentences chapter erases back to the start of the last sentence that was still grammatical. So a sentence that `ra` erases as a whole must be free of errors, and a sentence with an error falls to the words route. A malformed starter, paragraph mark or closer does not end a sentence. So `a mo anra ra a ke` erases `a mo anra` together, and `poh ra a mo` is a text. The format 49 copy kept `a mo` and rejected `poh ra a mo`.
+- A closer with free prefixes belongs to the sentence before it, as a bare closer does. So `a mo di fi ra a ke` erases `a mo di fi`, where the format 49 copy kept `a mo`.
+- A `ra` inside a note or a grammatical quote erases the whole top-level sentence. So `a mi da a ke ra a mo dai` and `a mi ca a ke ra a mo cai` are rejected, because the later closer has no owner. The format 49 copy erased inside the note or quote and accepted both texts.
+- A paragraph mark whose paragraph has no complete sentence at the `ra` is erased with the rest. So `a mi po da a ke ra a mo` keeps `a mi` and `a mo` in one paragraph, where the format 49 copy read two paragraphs.
+- The quotes chapter says that `cai` matches its opening `ca`. So the first `cai` that can close a quote closes it. `a mi ca a mo cai ra a ke cai` and `a mi ca a mo ra cai ra a ke cai` are rejected, because the last `cai` has no owner. The format 49 copy erased the first `cai` inside the quote.
+- A `ra` never erases within a parenthetical. So `a mi da a mo dai ra a ke dai`, `a mi da a zi dai ra a ke dai` and `a mi da po dai ra a ke dai` are rejected, where the format 49 copy erased the first `dai` inside the parenthetical. A parenthetical with no words is an error, so `a mi da dai` is rejected.
+- A missing `dai` before a written `cai` reports `unclosed-parenthetical`, as in `a ca a mi da mo cai`. The format 49 copy gave the default rejection.
+- The sentences chapter says that `ri` erases a chain that must be grammatical. A `ri` with no chain before it reports one `chain-empty` on that `ri`, and a written `pei` or `vei` after it closes its construct. So `a pe ri mo pei` reports one error, where the format 49 copy reported two.
+- `pa` resumes the latest matching verb. One step rule reads every step, so two equal verbs compare equal also where a `pa` follows one of them. So `a pe mi pa pe mi` is a text, and `a ca mi pa ca mi` keeps `mi` inside each quote, as the PEG does. The format 49 copy rejected the first and emptied the quotes of the second.
+- The quotes chapter says that `ci` quotes one word ignoring its grammar. So `a ci ce ci cei` and `a ci ce mi ci cei` are texts, as in the PEG. The empty spelling quote reports in the [word forms](morphology.md), so a `ce` inside a compound draws no spelling error.
+- The book describes `bo` before a `KI` or `GI` variable. So `bo` reads only those, and `a mi bo mian` is rejected, where the format 49 copy accepted any definable word. `a mi bo gi pi ga`, with a definable namespace, is a text, and `a mi bo mi pi gi` is rejected.
+- The transformations chapter lets `bi` repeat, and each occurrence negates the scope of the next. So `a mi bi bi va mo` and `a pe bu bi bi mi pei` are texts. The format 49 copy repeated `BI` only before a chain.
+- The annotations chapter lets `DU` prefix an annotation. So `a mi du de gali` and `a mi duo da a mo dai` are texts. The format 49 copy read `DU` only before `DI`.
+
+The changes below are changes of form.
 
 - The two quotes whose `cai` is left out test the origin of the terminator with `[+CAI<_Elided>]`. The format 49 copy compared the value with the empty string, and only an omitted `cai` has that value.
 - `ra-run` has no term. The format 49 copy gave it the tags of its `RA` words, and no rule read them.

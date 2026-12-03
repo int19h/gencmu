@@ -1,0 +1,35 @@
+[
+  {
+    "owner": "quote",
+    "action": "written",
+    "arm": {"rule": "damage-finish", "alternative": 1, "callee": "failed-before", "position": 0},
+    "strictTarget": {"parameter": "@O", "argumentPosition": 0},
+    "bearerPath": [
+      {"rule": "failed-before", "alternative": 1, "callee": "failed-slot", "position": 0},
+      {"rule": "failed-slot", "alternative": 1, "callee": "contained-gibberish", "position": 0}
+    ],
+    "exit": {"rule": "grammatical-quote", "alternative": 4, "callee": "separated-cai", "position": 3}
+  },
+  {
+    "owner": "quote",
+    "action": "end",
+    "arm": {"rule": "damage-finish", "alternative": 3, "callee": "failed-before", "position": 0},
+    "strictTarget": {"parameter": "@O", "argumentPosition": 0},
+    "bearerPath": [
+      {"rule": "failed-before", "alternative": 1, "callee": "failed-slot", "position": 0},
+      {"rule": "failed-slot", "alternative": 1, "callee": "contained-gibberish", "position": 0}
+    ],
+    "exit": {"rule": "grammatical-quote", "alternative": 5, "callee": "omitted-final-cai", "position": 3}
+  },
+  {
+    "owner": "note",
+    "action": "written",
+    "arm": {"rule": "damage-finish", "alternative": 2, "callee": "failed-before", "position": 0},
+    "strictTarget": {"parameter": "@O", "argumentPosition": 0},
+    "bearerPath": [
+      {"rule": "failed-before", "alternative": 1, "callee": "failed-slot", "position": 0},
+      {"rule": "failed-slot", "alternative": 1, "callee": "contained-gibberish", "position": 0}
+    ],
+    "exit": {"rule": "parenthetical", "alternative": 2, "callee": "separated-dai", "position": 2}
+  }
+]
