@@ -11,6 +11,19 @@ export type StageOptions = {
     stageOrder?: number;
     pendingErrors?: boolean;
 };
+/**
+ * @import { Action, Derivation, DerivationRule, ElidedNode, EmitItem, ResultNode, Scope, Span, StageReport, TagSet } from "./types.js"
+ * @import { Grammar } from "./grammar.js"
+ * @import { UnicodeTable } from "./unicode.js"
+ */
+/**
+ * The options of one stage's run.
+ * @typedef {object} StageOptions
+ * @property {Set<string>} features
+ * @property {boolean | null | undefined} elisionOnly
+ * @property {number} [stageOrder]
+ * @property {boolean} [pendingErrors]
+ */
 export declare class Stage {
     name: string;
     grammar: Grammar;

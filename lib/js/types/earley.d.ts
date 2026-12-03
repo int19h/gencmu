@@ -259,6 +259,10 @@ export type Reconstruction = {
      */
     raw: boolean;
     /**
+     * whether the witness membership read ignores silent ranking
+     */
+    rawSilent?: boolean;
+    /**
      * the contexts of queries
      * that a fault sends elsewhere, by fault
      */
@@ -292,6 +296,7 @@ export type TraceEvent = {
  *   original tokens before it
  * @property {boolean} raw whether observations read R itself, as the old
  *   contract did (a fault)
+ * @property {boolean} [rawSilent] whether the witness membership read ignores silent ranking
  * @property {Map<string, ParseContext>} faulty the contexts of queries
  *   that a fault sends elsewhere, by fault
  */
