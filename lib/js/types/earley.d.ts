@@ -610,8 +610,8 @@ declare class EntryRun50 {
     growth: Set<Item>;
     /** @type {Set<Item>} The order in which the run reaches each request. */
     requests: Set<Item>;
-    /** @type {WeakSet<Item>} A query fails at its dot, between symbols. */
-    querySteps: WeakSet<Item>;
+    /** @type {WeakMap<Item, "entry"|"advance"|"omission"|"query">} */
+    steps: WeakMap<Item, "entry" | "advance" | "omission" | "query">;
     settled: boolean;
     work: number;
     edges: number;
@@ -623,8 +623,8 @@ declare class EntryRun50 {
     }[]>;
     /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
     constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
-    /** @param {Item} item @param {GencmuError} error */
-    request(item: Item, error: GencmuError): void;
+    /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} step */
+    request(item: Item, error: GencmuError, step: "entry" | "advance" | "omission" | "query"): void;
     /** @param {Item} item */
     requestGrowth(item: Item): void;
     /** @param {Item} waiter @param {Item} child */

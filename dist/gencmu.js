@@ -15922,6 +15922,7 @@
     context.inputStart = continuation ? outerStart : start;
     context.inputEnd = end;
     const { lowered, tokens } = context;
+    const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
     /** @type {any[]} */
     let boundaryFailures = [];
     const boundarySeen = new Set();
@@ -16016,12 +16017,8 @@
         return set.items.filter(item => item.dot === 0 && item.origin === waiter.end && completionKey(item.production) === key);
       });
     };
-    /** @param {Item} item @param {GencmuError} error @param {boolean} [queryStep] */
-    const entryAt = (item, error, queryStep = false) => {
-      const entries50 = trackEntries();
-      if (queryStep) entries50.querySteps.add(item);
-      entries50.request(item, error);
-    };
+    /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} [step] */
+    const entryAt = (item, error, step = "entry") => trackEntries().request(item, error, step);
 
     /** @type {Set<Item>|null} */
     let growthRequests = null;
@@ -16043,7 +16040,7 @@
     // item to the chart or advance its requester through the witness input.
     /** @param {Production} production @param {number} dot @param {number} origin @param {number} at @param {Captured} slots @param {Item|null} previous @param {Item|null} child @param {StepScope} scope */
     const saveQueryRequest = (production, dot, origin, at, slots, previous, child, scope) => {
-      if (!context.boundaries || !/** @type {any} */ (lowered).failures50) return;
+      if (!deferFaults) return;
       const request = /** @type {Pending} */ (halting);
       request.failedRequest = error => {
         const prefix = boundaryStep(context, production, dot, origin, at, previous, child, scope.obligations ?? [], () => {}, true);
@@ -16051,7 +16048,7 @@
         const item = new Item(production, dot, origin, slots, previous, child);
         item.end = at;
         item.boundary = prefix.record;
-        entryAt(item, error, true);
+        entryAt(item, error, "query");
       };
     };
 
@@ -16088,19 +16085,12 @@
             const edge = boundary.start & literal.bit ? "start" : "end";
             fail(literal,edge === "start" ? origin : set.position,bounded?.annotations[edge].get(literal.bit));
           })) return;
-      // A fault of a completion waits for the neighbor obligations of its
-      // proof. It fails once they hold, on an item that keeps the proof, or
-      // on a root that the boundaries accept. A proof whose obligations fail
-      // drops the item, and the fault with it (docs/engine.md, "4.2 Boundary
-      // obligations").
-      const entry = own && ENTRY_FAULTS50.has(own) ? own : null;
-      const marked = entry || entries50 && (entries50.marked.has(previous) || entries50.marked.has(child));
-      const witness = query && context.boundaries && /** @type {any} */ (lowered).failures50
-        ? dot === production.rhs.length && production.lhs === rule && (scanning || origin === start) &&
-          closedRoot(set.position, true) && context.boundaries.accepts(boundary)
-        : root;
-      const faults50 = pendingFaults50(previous, child, entry ? null : own, boundary, !!witness,
-        !!own && production.helper && own === /** @type {any} */ (production).emptyError50 && production.elided !== null);
+      // Boundary records contain this frame's obligations. Defer a fault
+      // until its actual continuation and callers also support the proof.
+      const marked = own || entries50 && (entries50.marked.has(previous) || entries50.marked.has(child));
+      const step = !own || ENTRY_FAULTS50.has(own) ? "entry"
+        : production.helper && own === /** @type {any} */ (production).emptyError50 && production.elided !== null
+          ? "omission" : "advance";
       const projected = structuralStep(context, production, dot, previous, child, set.position);
       if((context.patterns?.nodeTags || context.patterns?.nodeValues) && !production.helper && dot === production.rhs.length) projected.structure = context.patterns.node(production.lhs,projected.prefix,null,context.interner.get(tagId),context.patterns.nodeValues ? nodeValueOf(context,context.interner.get(tagId),origin,set.position) : undefined);
       // Local clauses already ran against structuralStep's working view (§4.1).
@@ -16121,11 +16111,11 @@
       if (summary) key = `${key}/family${summary.id}`;
       if (boundary) key = `${key}/b${boundary.id}`;
       if (marked) key += "/entry";
-      if (faults50) key = `${key}/x${faults50.map(pending => faultId50(pending.error)).join(",")}`;
+      if (own && step !== "entry") key += `/x${faultId50(own)}`;
       if (twoItems && strict) key = "strict" + key;
       let item = set.index.get(key);
       if (item) {
-        if (entry) entryAt(item, entry);
+        if (own) entryAt(item, own, step);
         entries50?.advanced(item, previous, child, !!marked);
         if (bounded) item.boundaryAnnotations?.merge(bounded.annotations);
         // One ordinary step makes an item ordinary. It is then processed
@@ -16180,7 +16170,6 @@
       }
       item.boundary = boundary;
       if (bounded) item.boundaryAnnotations = bounded.annotations;
-      if (faults50) /** @type {any} */ (item).faults50 = faults50;
       item.prefix = projected.prefix;
       if(tree)Object.assign(item,tree);
       item.structure = projected.structure;
@@ -16207,7 +16196,7 @@
       }
       item.tagId = tagId;
       item.status50 = status50;
-      if (entry) entryAt(item, entry);
+      if (own) entryAt(item, own, step);
       entries50?.advanced(item, previous, child, !!marked);
       set.items.push(item);
       set.index.set(key, item);
@@ -16376,7 +16365,7 @@
     /** @type {(set: ChartSet, production: Production, strict: boolean, next: Token | null, step: StepScope, part: number, value: any) => void | Halt} */
     const predictFrom = (set, production, strict, next, step, part, value) => {
       if (part === PART_CONDITIONS) {
-        const failed = context.boundaries && /** @type {any} */ (lowered).failures50
+        const failed = deferFaults
           ? faultStep(() => failedCondition(context, production, -1, null, set.position, set.position, step), error => {
             step.fault50 ??= error;
             return null;
@@ -16427,7 +16416,17 @@
       // A tested symbol's test must hold of its own span and tags, which is
       // checked before any condition the advance makes ready (engine §4).
       const test = production.rhs[item.dot].test;
-      if (test !== undefined && !symbolTestHolds(context, test, from, to, child)) {
+      let testFault = null;
+      let held = true;
+      if (test !== undefined) {
+        try {
+          held = symbolTestHolds(context, test, from, to, child);
+        } catch (error) {
+          if (!(error instanceof GencmuError) || !deferFaults) throw error;
+          testFault = error;
+        }
+      }
+      if (!held) {
         const trace = context.trace;
         if (trace && trace.depth === 0 && to === trace.position) {
           trace.events.push({ kind: "dropped", production, dot: item.dot, origin: item.origin, test });
@@ -16467,6 +16466,11 @@
       /** @type {StepScope} */
       const step = { scope: null, status50, ...structuralStep(context, production, item.dot + 1, item, child, to), observation: closeStep(context,production,item.dot+1,item.origin,item,child,to)?.observation ?? null };
       if(context.trees)step.tree=treeStep(context,production,item.dot+1,item,child,to);
+      if (testFault) {
+        step.fault50 = testFault;
+        const tags = item.dot + 1 === production.rhs.length ? faultTags50(context, testFault) : -1;
+        return advanceFrom(item, to, slots, step, PART_ITEM, tags);
+      }
       if (item.dot + 1 === production.rhs.length && fault("order:tags", "advance")) {
         if (completeTags(context, production, slots, item.origin, to, step) === HALT) {
           return pause(() => advanceFrom(item, to, slots, step, PART_CONDITIONS, null));
@@ -16484,7 +16488,7 @@
       if (part === PART_CONDITIONS) {
         // With neighbor tests, a failure of a condition waits for the
         // obligations of its proof, as a fault of a completion does (add).
-        const failed = context.boundaries && /** @type {any} */ (lowered).failures50
+        const failed = deferFaults
           ? faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
             step.fault50 ??= error;
             return null;
@@ -17300,13 +17304,13 @@
     // rule fails where it completes, and so does an error production that
     // completes at zero width (grammar.js, routeFault50).
     const marked = /** @type {any} */ (production);
-    const fault = marked.routeFault50 ?? marked.guardFault50 ?? marked.rankedFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
+    const fault = step.fault50 ?? marked.routeFault50 ?? marked.guardFault50 ?? marked.rankedFault50 ?? (marked.emptyError50 && origin === end ? marked.emptyError50 : null);
     if (fault) {
       if (!context.boundaries) throw fault;
       // The fault waits for the neighbor obligations of the step (add). A
       // reader of the tags of the item raises it.
       step.fault50 = fault;
-      return context.interner.intern(tagSet([REFUSE_PREFIX + [...new TextEncoder().encode(`#${statusFailures(context).push(fault) - 1}`)].map(byte => byte.toString(16).padStart(2, "0")).join("")]));
+      return faultTags50(context, fault);
     }
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.treeIdentity = step.tree?.treeIdentity;
@@ -17314,6 +17318,11 @@
     const tags = restorationStep(() => scope.constituent(), () => tagSet());
     if (tags === HALT) return pause((/** @type {TagSet} */ value) => context.interner.intern(value));
     return context.interner.intern(tags);
+  }
+
+  /** @param {ParseContext} context @param {GencmuError} error */
+  function faultTags50(context, error) {
+    return context.interner.intern(tagSet([refuseFact(`#${statusFailures(context).push(error) - 1}`)]));
   }
 
   /**
@@ -18164,40 +18173,6 @@
     return id;
   }
 
-  /**
-   * The faults of completions that an item keeps, each with the neighbor
-   * obligations that it still waits for. A fault whose obligations all hold
-   * on the item fails at once, and so does each fault on an accepted root.
-   * @param {any} previous
-   * @param {any} child
-   * @param {any} own the fault of this completion, or null
-   * @param {any} boundary the boundary record of the item
-   * @param {boolean} root whether the item is a root of the run
-   * @param {boolean} [inherit] whether the fault of this completion waits for the obligations of the caller, as the omission of a helper does
-   * @returns {{error: any, bits: bigint, inherit?: boolean}[] | null}
-   */
-  function pendingFaults50(previous, child, own, boundary, root, inherit = false) {
-    /** @type {bigint} */
-    const open = boundary ? BigInt(boundary.start) | BigInt(boundary.end) : 0n;
-    // One fault stands once, with the obligations of each of its proofs.
-    /** @type {Map<any, bigint>} */
-    const merged = new Map();
-    /** @type {Set<any>} */
-    const inherited = new Set();
-    for (const pending of [...(previous?.faults50 ?? []), ...(child?.faults50 ?? [])]) {
-      // A fault that a helper took over from its caller takes the open
-      // obligations of the caller here, where the caller passes the helper.
-      merged.set(pending.error, (merged.get(pending.error) ?? 0n) | (pending.inherit ? open : pending.bits & open));
-    }
-    if (own) {
-      merged.set(own, (merged.get(own) ?? 0n) | open);
-      if (inherit) inherited.add(own);
-    }
-    const faults = [...merged].map(([error, bits]) => ({ error, bits, ...(inherited.has(error) ? { inherit: true } : {}) }));
-    for (const pending of faults) if (root || pending.bits === 0n && !pending.inherit) throw pending.error;
-    return faults.length ? faults : null;
-  }
-
   /** @typedef {import("./boundary.js").BoundaryRecord} EntryBoundary50 */
   /** @typedef {{item: Item, record: EntryBoundary50, position: number, next: number, virtual: boolean, blocked: boolean}} EntryPath50 */
   /** @typedef {{record: EntryBoundary50, production: Production, next: number, position: number, run: EntryRun50, accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string}} EntrySupport50 */
@@ -18311,8 +18286,8 @@
       this.growth = new Set();
       /** @type {Set<Item>} The order in which the run reaches each request. */
       this.requests = new Set();
-      /** @type {WeakSet<Item>} A query fails at its dot, between symbols. */
-      this.querySteps = new WeakSet();
+      /** @type {WeakMap<Item, "entry"|"advance"|"omission"|"query">} */
+      this.steps = new WeakMap();
       this.settled = false;
       this.work = 0;
       this.edges = 0;
@@ -18321,9 +18296,10 @@
       this.memo = new Map();
     }
 
-    /** @param {Item} item @param {GencmuError} error */
-    request(item, error) {
+    /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} step */
+    request(item, error, step) {
       this.requests.add(item);
+      this.steps.set(item, step);
       let errors = this.seeds.get(item);
       if (!errors) this.seeds.set(item, errors = new Set());
       if (errors.has(error)) return;
@@ -18491,7 +18467,9 @@
       /** @param {Item} item */
       const real = item => queue({ item, record: item.boundary, position: item.end, next: item.dot, virtual: false, blocked: false });
       // No later failure can erase an unconditional demand from the root.
-      const roots = [seed], visited = new Set();
+      const step = this.steps.get(seed);
+      // An omitted default is needed only by a caller that takes the empty return.
+      const roots = step === "omission" ? [] : [seed], visited = new Set();
       while (roots.length) {
         const item = /** @type {Item} */ (roots.pop());
         if (visited.has(item) || item.boundary.start || item.boundary.end) continue;
@@ -18500,11 +18478,12 @@
         for (const caller of callers(item)) { this.charge(); roots.push(caller); }
       }
       const actual = this.receipts.get(seed);
-      if (actual?.size && !stuckEntry) {
+      if (step === "advance" || step === "omission") real(seed);
+      else if (actual?.size && !stuckEntry) {
         for (const results of actual.values()) for (const item of results) real(item);
       } else {
         if (!exhausted) return "ordinary recognition stopped before the request settled";
-        queue({ item: seed, record: seed.boundary, position: seed.end, next: this.querySteps.has(seed) ? seed.dot : seed.dot + 1, virtual: true, blocked: false });
+        queue({ item: seed, record: seed.boundary, position: seed.end, next: step === "query" ? seed.dot : seed.dot + 1, virtual: true, blocked: false });
       }
       let uncertain = false;
       let reason = "";
@@ -18533,7 +18512,7 @@
             returned = true;
             for (const output of outputs) real(output);
           }
-          if (!returned) stuck.push(waiter);
+          if (!returned && !(step === "omission" && item === seed)) stuck.push(waiter);
         }
         if (!root && !stuck.length) continue;
         if (!exhausted && stuck.length) {
@@ -19818,7 +19797,16 @@
         if(cached!==undefined){if(cached)result.push(production);continue;}
         if(hooks.work)countWork(hooks.work,"walkSteps");
         if(!lookaheadSkips(context,production,next,position)){selection.cache?.set(production,false);continue;}
-        const failed=settled(()=>failedCondition(context,production,-1,null,position,position,{scope:null,...structuralStep(context,production,0,null,null,position),observation:closeStep(context,production,0,position,null,null,position)?.observation??null}));
+        let failed;
+        try {
+          failed=settled(()=>failedCondition(context,production,-1,null,position,position,{scope:null,...structuralStep(context,production,0,null,null,position),observation:closeStep(context,production,0,position,null,null,position)?.observation??null}));
+        } catch (error) {
+          // This diagnostic replays lookahead without its actual callers.
+          // The recognition run already settled any supported fault there.
+          if (!(error instanceof GencmuError) || !context.boundaries || !/** @type {any} */ (context.lowered).failures50) throw error;
+          selection.cache?.set(production, false);
+          continue;
+        }
         selection.cache?.set(production,!failed);
         if(!failed)result.push(production);
       }
