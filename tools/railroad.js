@@ -445,6 +445,7 @@ function symbolText(expr) {
   if (form === "bodyTags" || form === "bodyTest") return symbolText(expr.expr) + testText(expr);
   if (form === "literal") return diagramTermText(expr.literal);
   if (form === "wildcard") return "_";
+  if (form === "marker") return expr.marker;
   if (form === "reference") return expr.ref;
   if ("terminal" in expr) return /^[a-z]/.test(expr.terminal) ? `~${expr.terminal}` : expr.terminal;
   if (form === "range") return expr.range.map(diagramTermText).join("..");
