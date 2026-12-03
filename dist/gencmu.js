@@ -1394,8 +1394,12 @@
 
   /** @param {any} target @returns {string} */
   function boundaryTargetName(target) {
-    return target.test ? "unit50/" + JSON.stringify(target, (key, value) => key === "at" ? undefined : value)
-      : target.rule ?? target.terminal;
+    if (!target.test) return target.rule ?? target.terminal;
+    return "unit50/" + JSON.stringify(target, (key,value) => {
+      if (key === "at") return undefined;
+      const fault = value && typeof value === "object" ? VALUE_TEST_FAILURES50.get(value) : undefined;
+      return fault ? {...value,fault} : value;
+    });
   }
   /** @type {WeakMap<object, any>} */
   const boundaryLocations = new WeakMap();
@@ -1533,6 +1537,9 @@
     literalKeys = new Map();
     /** @type {Map<string,BoundaryRecord>} */
     records = new Map();
+    /** @type {Map<bigint,{target:bigint,error:Error}>} */
+    offerFaults = new Map();
+    faultBits = 0n;
 
     /** @param {any[]} productions @param {BoundaryRecords|null} [entry] the records of the caller */
     constructor(productions, entry = null) {
@@ -1543,6 +1550,8 @@
         this.literals = new Map(entry.literals);
         this.literalKeys = new Map(entry.literalKeys);
         this.records = new Map(entry.records);
+        this.offerFaults = new Map(entry.offerFaults);
+        this.faultBits = entry.faultBits;
       }
       this.empty = this.intern(true,0n,0n,0n,0n);
       const seen = new Set();
@@ -1584,18 +1593,43 @@
       if (!record) this.records.set(key,record = {id:this.records.size,empty,start,first,end,last});
       return record;
     }
-    /** @param {bigint} literals @param {bigint} offers @param {string} direction @param {boolean} final @param {(literal:any)=>void} fail */
-    meet(literals,offers,direction,final,fail) {
+    /** @param {bigint} literals @param {bigint} offers @param {string} direction @param {boolean} final @param {(literal:any)=>void} fail @param {(error:Error)=>void} [readFault] */
+    meet(literals,offers,direction,final,fail,readFault) {
       let remaining = literals, failed = false;
       for (let pending = literals; pending; pending &= pending-1n) {
         const literal = /** @type {BoundaryLiteral} */ (this.literals.get(pending & -pending));
         if (literal.direction !== direction) continue;
         const hit = !!(literal.target & offers);
+        const error = !hit && this.offeredFault(literal.target,offers);
+        if (error) {
+          readFault?.(error);
+          remaining &= ~literal.bit;
+          continue;
+        }
         if (!hit && !final) continue;
         if (hit !== literal.positive) { fail(literal); failed = true; }
         remaining &= ~literal.bit;
       }
       return failed ? null : remaining;
+    }
+    /** A qualifying leaf can carry a filter fault until a literal reads it.
+     * @param {string} label @param {Error} error */
+    offerFault(label,error) {
+      const target = this.name(label);
+      const name = "fault-offer50/" + JSON.stringify([label,error.message]);
+      const bit = this.name(name);
+      this.offerFaults.set(bit,{target,error});
+      this.faultBits |= bit;
+      if (this.forward & target) this.forward |= bit;
+      if (this.backward & target) this.backward |= bit;
+      return name;
+    }
+    /** @param {bigint} targets @param {bigint} offers */
+    offeredFault(targets,offers) {
+      for (let pending = offers & this.faultBits; pending; pending &= pending - 1n) {
+        const found = this.offerFaults.get(pending & -pending);
+        if (found && found.target & targets) return found.error;
+      }
     }
     /** @param {BoundaryRecord} record @param {bigint} bits */
     append(record,bits) { return this.intern(record.empty,record.start,record.first,record.end|bits,record.last); }
@@ -1604,32 +1638,32 @@
       const bit = this.names.get(name) ?? 0n;
       return empty ? this.empty : this.intern(false,0n,bit & this.forward,0n,bit & this.backward);
     }
-    /** @param {BoundaryRecord} prefix @param {BoundaryRecord} child @param {(literal:any)=>void} fail */
-    advance(prefix,child,fail) {
+    /** @param {BoundaryRecord} prefix @param {BoundaryRecord} child @param {(literal:any)=>void} fail @param {(error:Error)=>void} [readFault] */
+    advance(prefix,child,fail,readFault) {
       if (child.empty) {
         if (prefix.empty) return this.append(prefix,child.end);
         // Rule 2 meets only the empty child's backward literals. The prefix's
         // own literals must reach the next nonempty constituent unchanged.
-        const end = this.meet(child.end,prefix.last,"p",false,fail);
+        const end = this.meet(child.end,prefix.last,"p",false,fail,readFault);
         return end === null ? null : this.append(prefix,end);
       }
       if (prefix.empty) {
-        const start = this.meet(prefix.end|child.start,child.first,"f",false,fail);
+        const start = this.meet(prefix.end|child.start,child.first,"f",false,fail,readFault);
         return start === null ? null : this.intern(false,start,child.first,child.end,child.last);
       }
       const middle = prefix.end|child.start;
-      const forward = this.meet(middle,child.first,"f",true,fail);
-      const backward = this.meet(middle,prefix.last,"p",true,fail);
+      const forward = this.meet(middle,child.first,"f",true,fail,readFault);
+      const backward = this.meet(middle,prefix.last,"p",true,fail,readFault);
       return forward === null || backward === null ? null : this.intern(false,prefix.start,prefix.first,child.end,child.last);
     }
-    /** @param {BoundaryRecord} record @param {string|null} name @param {bigint} backward @param {bigint} forward @param {(literal:any)=>void} fail */
-    complete(record,name,backward,forward,fail) {
+    /** @param {BoundaryRecord} record @param {string|null} name @param {bigint} backward @param {bigint} forward @param {(literal:any)=>void} fail @param {(error:Error)=>void} [readFault] */
+    complete(record,name,backward,forward,fail,readFault) {
       if (record.empty) return this.append(record,backward|forward);
       const bit = this.names.get(name) ?? 0n;
       const first = record.first|(bit & this.forward), last = record.last|(bit & this.backward);
-      const start = this.meet(record.start,first,"f",false,fail);
+      const start = this.meet(record.start,first,"f",false,fail,readFault);
       if (start === null) return null;
-      const end = this.meet(record.end,last,"p",false,fail);
+      const end = this.meet(record.end,last,"p",false,fail,readFault);
       return end === null ? null : this.intern(false,start|backward,first,end|forward,last);
     }
     /** @param {BoundaryRecord} record @param {(literal:any)=>void} fail */
@@ -8433,7 +8467,7 @@
   // A selector describes one qualified read after its arguments are bound.
 
 
-  /** @typedef {{family:string,key:string,positive:Set<string>,negative:Set<string>,values:{equal:boolean,text:string}[]}} UnitSelector */
+  /** @typedef {{family:string,key:string,positive:Set<string>,negative:Set<string>,values:{equal:boolean,text:string}[],test?:import("../types.js").SymbolTest}} UnitSelector */
   /** The grammar expands key lists and string operands before this step.
    * @param {string} family @param {import("../types.js").SymbolTest} test @returns {UnitSelector|null} */
   function unitSelector(family, test) {
@@ -17899,6 +17933,8 @@
       this.unitLeftNames = 0n;
       /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
       this.unitNeighbors50 = undefined;
+      /** @type {Map<string,{terminal?:string,test:SymbolTest}>|undefined} */
+      this.physicalNeighbors50 = undefined;
       /** @type {import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined} */
       this.unitDefault50 = undefined;
       /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
@@ -18077,6 +18113,8 @@
     unitLast = 0n;
     /** @internal @type {any} The selected unit when this item reads a unit terminal. */
     unitFace = undefined;
+    /** @internal @type {Set<string>|undefined} The qualified offers of a terminal action. */
+    neighborOffers50 = undefined;
 
     /**
      * Every way the item was built, in the order they were found.
@@ -18997,6 +19035,9 @@
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
       const boundary = bounded?.record ?? null;
       if (context.boundaries && !bounded) return;
+      own ??= bounded?.fault50;
+      if (own && context.privateReturn50) return;
+      if (own && continuation) throw own;
       const root = dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end;
       if (context.boundaries && !query && !continuation && !trial && !unitRun && !probe && root &&
           !context.boundaries.accepts(boundary,literal => {
@@ -19399,6 +19440,10 @@
         }
         return null;
       }
+      if (!testFault && !child && (context.unitNeighbors50?.size || context.physicalNeighbors50?.size)) {
+        item.neighborOffers50 = readNeighborOffers50(context,production.rhs[item.dot].name,from,to,unit);
+        if (unit) unit.offers = item.neighborOffers50;
+      }
       if (probe && !testFault && !child && (to === end || unit && unit.core.span[1] <= end && end <= to)) {
         const boundary = boundaryStep(context, production, item.dot + 1, item.origin, to, item, null, [], () => {}, true);
         if (!context.boundaries || boundary) probe.reads.push({item,to,boundary:boundary?.record,terminal:production.rhs[item.dot].name});
@@ -19453,6 +19498,20 @@
         const tags = item.dot + 1 === production.rhs.length ? faultTags50(context, testFault) : -1;
         return advanceFrom(item, to, slots, step, PART_ITEM, tags);
       }
+      if (context.boundaries?.faultBits) {
+        step.boundaryFault50 = () => {
+          const boundary = boundaryStep(context,production,item.dot+1,item.origin,to,item,child,step.obligations ?? [],() => {},true);
+          if (!(boundary?.fault50 instanceof GencmuError)) return false;
+          if (continuation) throw ENTRY_UNSUPPORTED50;
+          const reached = new Item(production,item.dot+1,item.origin,slots,item,child);
+          reached.end = to;
+          reached.boundary = boundary.record;
+          reached.boundaryAnnotations = boundary.annotations;
+          entryAt(reached,boundary.fault50,"query");
+          return true;
+        };
+        if (step.boundaryFault50()) return null;
+      }
       if (probe && to === end) step.blockedRead = () => {
         const boundary = boundaryStep(context,production,item.dot+1,item.origin,to,item,child,step.obligations ?? [],() => {},true);
         if (context.boundaries && !boundary) return;
@@ -19496,6 +19555,7 @@
       if (part === PART_TAGS) {
         const failed = /** @type {Condition | null} */ (value);
         if (failed) {
+          if (step.boundaryFault50?.()) return null;
           if (!step.fault50) step.blockedRead?.();
           const trace = context.trace;
           if (trace && trace.depth === 0 && to === trace.position) {
@@ -19831,11 +19891,7 @@
                     break;
                   }
                   to = unit.end;
-                  const offers = new Set();
-                  for (const [label, neighbor] of context.unitNeighbors50 ?? []) {
-                    if (matchesUnit(neighbor, family, selector.key, true, unit.producer.bag())) offers.add(label);
-                  }
-                  current.unitFace = {...unit, offers, key:selector.key, family, selector};
+                  current.unitFace = {...unit,offers:new Set(),key:selector.key,family,selector};
                 }
                 if (synthetic?.[at] && resolveDefaultUnit(name,context.unitDefault50)?.ambiguous) {
                   entryAt(current,ambiguousDefaultUnit(name,symbol.unitSite50 ?? current.production.source?.at));
@@ -20194,6 +20250,39 @@
     return unit.token.tags;
   }
 
+  /** Read the face only after the action reaches the matching base.
+   * @internal @param {ParseContext} context @param {string} terminal
+   * @param {number} from @param {number} to @param {any} [unit] */
+  function readNeighborOffers50(context,terminal,from,to,unit) {
+    const offers = new Set();
+    const machine = context.boundaries;
+    if (!machine) return offers;
+    /** @param {string} label @param {()=>boolean} match */
+    const read = (label,match) => {
+      try {
+        if (match()) offers.add(label);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        offers.add(machine.offerFault(label,error));
+      }
+    };
+    if (unit) {
+      for (const [label,selector] of context.unitNeighbors50 ?? []) {
+        if (selector.family !== unit.family || selector.key !== unit.key) continue;
+        read(label,() => selector.test
+          ? symbolTestHolds(context,selector.test,from,to,null,unit)
+          : matchesUnit(selector,unit.family,unit.key,true,unit.producer.bag()));
+      }
+    } else {
+      for (const [label,selector] of context.physicalNeighbors50 ?? []) {
+        if (!selector.terminal || selector.terminal === terminal) {
+          read(label,() => symbolTestHolds(context,selector.test,from,to,null));
+        }
+      }
+    }
+    return offers;
+  }
+
   /** @param {ParseContext} context @param {import("./types.js").GrammarSymbol} symbol */
   function unitFamily(context, symbol) {
     if (context.unitFamilies50?.has(symbol.name)) return symbol.name;
@@ -20464,7 +20553,7 @@
    * between its conditions and its tag term, so that the tag term runs at
    * most once in the step. This saves time only: how many times a step
    * evaluates its tag term is not observable (engine §4).
-   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any, slotRequest?:any, returnHead?:any, blockedRead?:()=>void}} StepScope
+   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any, slotRequest?:any, returnHead?:any, blockedRead?:()=>void,boundaryFault50?:()=>boolean}} StepScope
    */
 
   /** @type {WeakMap<Production, Map<string, number>>} */
@@ -23200,6 +23289,10 @@
     const machine = context.boundaries;
     if (!machine) return null;
     let record = previous?.boundary ?? machine.empty;
+    /** @type {Error|undefined} */
+    let fault50;
+    /** @param {Error} error */
+    const readFault = error => { fault50 ??= error; };
     let annotations = previous?.boundaryAnnotations?.retain(record) ?? new BoundaryAnnotations();
     let ownBack = 0n, ownForward = 0n, before = 0n, after = 0n;
     for (const {atom,literal} of obligations) {
@@ -23211,13 +23304,13 @@
       record = machine.append(record,before);
       for (const {atom,literal,site} of obligations) if (atom.receiver.capture !== "" && literal.direction === "p") annotations.add("end",literal.bit,site);
       let leaf = child?.boundary ?? machine.leaf(production.rhs[dot-1].name,originalPosition(context,previous.end) === originalPosition(context,end));
-      if (!child && previous.unitFace && !leaf.empty) {
+      if (!child && previous.neighborOffers50 && !leaf.empty) {
         let mask = 0n;
-        for(const name of previous.unitFace.offers) mask |= machine.names.get(name);
+        for(const name of previous.neighborOffers50) mask |= machine.names.get(name);
         leaf=machine.intern(false,leaf.start,leaf.first|(mask&machine.forward),leaf.end,leaf.last|(mask&machine.backward));
       }
       const sources = child?.boundaryAnnotations ?? new BoundaryAnnotations();
-      const advanced = machine.advance(record,leaf,(/** @type {any} */ literal) => fail(literal,previous.end,annotations.meeting(sources,leaf.empty,literal.bit)));
+      const advanced = machine.advance(record,leaf,(/** @type {any} */ literal) => fail(literal,previous.end,annotations.meeting(sources,leaf.empty,literal.bit)),readFault);
       if (!advanced) return null;
       annotations = annotations.advance(machine,record,leaf,advanced,sources);
       record = advanced;
@@ -23228,7 +23321,7 @@
       const completed = machine.complete(record,production.helper || failedQuery ? null : production.lhs,ownBack,ownForward,(/** @type {any} */ literal) => {
         const edge = literal.direction === "f" ? "start" : "end";
         fail(literal,edge === "start" ? origin : end,annotations[edge].get(literal.bit));
-      });
+      },readFault);
       if (!completed) return null;
       annotations = annotations.retain(completed);
       record = completed;
@@ -23236,7 +23329,7 @@
         annotations.add(!record.empty && literal.direction === "p" ? "start" : "end",literal.bit,site);
       }
     }
-    return {record,annotations};
+    return {record,annotations,fault50};
   }
   /** @param {any} chart @param {any[]} witnesses */
   function boundaryWitnesses(chart,witnesses) {
@@ -44311,6 +44404,7 @@
       context.unitFamilies50 = this.units;
       const machine = context.boundaries = new BoundaryRecords(context.lowered.productions,entry);
       const neighbors = context.unitNeighbors50 = new Map();
+      const physicalNeighbors = context.physicalNeighbors50 = new Map();
       const users = new Map(), sensitive = context.unitLeftSensitive = new Set();
       const defaultUnit = [...this.units].find(([,binding]) => binding.default);
       const {named,routes} = unitVocabularies(context.lowered,data.grammar.unitTargets50,data.inputKeys);
@@ -44345,8 +44439,11 @@
               const selector = unitSelector(family,effective);
               if (selector) {
                 if (family !== subject.ref) selector.key = subject.ref;
-                neighbors.set(name, selector);
+                neighbors.set(name,{...selector,test});
               }
+            } else if (subject.wildcard || subject.ref) {
+              const test = data.grammar.symbolTest(arg,path,at ?? {document:path});
+              physicalNeighbors.set(name,{terminal:subject.ref,test});
             }
           }
           mask |= machine.name(name);
@@ -44428,6 +44525,7 @@
         restored.unitDefault50 = context.unitDefault50;
         restored.unitOutput50 = context.unitOutput50;
         restored.unitNeighbors50 = context.unitNeighbors50;
+        restored.physicalNeighbors50 = context.physicalNeighbors50;
         restored.unitLeftNames = context.unitLeftNames;
         restored.unitLeftSensitive = context.unitLeftSensitive;
         restored.boundaries = new BoundaryRecords(restored.lowered.productions,machine);
@@ -44982,7 +45080,9 @@
         });
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
         context.diagnose50 = this.hasTrials;
-        if (this.units.size) this.prepareUnits(context, data);
+        if (this.units.size || [...context.boundaries?.names.keys() ?? []].some(name => name.startsWith("unit50/"))) {
+          this.prepareUnits(context,data);
+        }
         chart = inPhase("recognition", this.name, () => recognize(context, "text", 0, recognizerTokens.length));
         roots = rootItems(chart, "text");
         data.context = context;
@@ -45232,7 +45332,7 @@
             replay = new ParseContext(lowered, context.tokens, context.sourceText, context.unicode, context.interner);
             replay.diagnose50 = true;
             replay.privateReturn50 = true;
-            if (this.units.size) this.prepareUnits(replay, data, context.boundaries);
+            if (this.units.size || context.physicalNeighbors50?.size) this.prepareUnits(replay, data, context.boundaries);
             else replay.boundaries = new BoundaryRecords(lowered.productions,context.boundaries);
             // The selected occurrence fixes the owner instance and start.
             // A private entry gets its own conditions and capture layout.
@@ -45529,12 +45629,12 @@
         lowered.suppliers50 = this.suppliers50;
         context = new ParseContext(lowered,input.tokens,input.sourceText,input.unicode,input.interner);
         if (input.boundaries) context.boundaries = new BoundaryRecords(lowered.productions,input.boundaries);
-        if (this.units.size) this.prepareUnits(context,{...data,grammar},input.boundaries);
+        if (this.units.size || input.physicalNeighbors50?.size) this.prepareUnits(context,{...data,grammar},input.boundaries);
       } else if (input.privateReturn50) {
         context = Object.assign(Object.create(Object.getPrototypeOf(input)),input,{
           privateReturn50:false,nested:new Map(),qualified:new Map(),inProgress:new Set(),prefixAnswers50:new Map(),
         });
-        if (this.units.size) this.prepareUnits(context,data,input.boundaries);
+        if (this.units.size || input.physicalNeighbors50?.size) this.prepareUnits(context,data,input.boundaries);
       }
       if (!rule) throw evaluationError("diagnose needs a rule",written.at ?? clause.at,site.origin.document);
       if (context !== input) {
@@ -46479,8 +46579,9 @@
           const node = pending.pop();
           if (node.start < node.end) {
             const name = "read" in node ? node.read.terminal : node.production.helper ? null : node.production.lhs;
-            if ("read" in node && node.read.unit) for(const selector of node.read.unit.offers) {
-              offer(first,node.start,selector);offer(last,node.end,selector);
+            if ("read" in node) for (const selector of readNeighborOffers50(this.context,node.read.terminal,node.start,node.end,node.read.unit)) {
+              offer(first,node.start,selector);
+              offer(last,node.end,selector);
             }
             if (name !== null) {
               offer(first, node.start, name);
@@ -46495,7 +46596,21 @@
       const span = this.capture(atom.receiver.capture);
       const followed = atom.method === "followed-by";
       const offers = (followed ? this.reading.first : this.reading.last).get(followed ? span.end : span.start);
-      return !!offers && atom.args.some((/** @type {any} */ target) => offers.has(boundaryTargetName(target)));
+      if (!offers) return false;
+      const targets = atom.args.map(boundaryTargetName);
+      if (targets.some((/** @type {string} */ target) => offers.has(target))) return true;
+      const machine = this.context.boundaries;
+      if (machine?.faultBits) {
+        /** @param {Iterable<string>} names */
+        const mask = names => {
+          let bits = 0n;
+          for (const name of names) bits |= machine.names.get(name) ?? 0n;
+          return bits;
+        };
+        const failure = machine.offeredFault(mask(targets),mask(offers));
+        if (failure) throw failure;
+      }
+      return false;
     }
 
     /** @param {any} name */

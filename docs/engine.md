@@ -1010,6 +1010,8 @@ Keep a failed producer on the caller that entered it. If that caller reaches the
 
 After selection, a unit filter reads the selected face in written test order. A failed earlier test leaves later operands dormant. A reached filter fault stays on the waiting prefix at the operand's source site. The same order applies to physical terminal tests.
 
+A qualified neighbor tests the face of the actual read. A failed conversion travels with that read's boundary offers. The engine reports it when a supported boundary test needs the offer. A different terminal or unit key cannot demand the conversion.
+
 A terminal capture keeps the selected unit's value, image and typed keys. The capture also keeps the core interval and the recognition advance. A rule that joins its children's values still needs its own value certificate for an early read.
 
 A return test uses the bound head's read and advance. A condition that becomes ready later still uses that earlier action. An empty, synthetic or separated head reports a fault at the head operand.

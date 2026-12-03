@@ -89,6 +89,12 @@ export declare class BoundaryRecords {
     literalKeys: Map<string, BoundaryLiteral>;
     /** @type {Map<string,BoundaryRecord>} */
     records: Map<string, BoundaryRecord>;
+    /** @type {Map<bigint,{target:bigint,error:Error}>} */
+    offerFaults: Map<bigint, {
+        target: bigint;
+        error: Error;
+    }>;
+    faultBits: bigint;
     /** @param {any[]} productions @param {BoundaryRecords|null} [entry] the records of the caller */
     constructor(productions: any[], entry?: BoundaryRecords | null);
     /** @param {string} name */
@@ -99,16 +105,21 @@ export declare class BoundaryRecords {
     literal(atom: any, positive: boolean): BoundaryLiteral;
     /** @param {boolean} empty @param {bigint} start @param {bigint} first @param {bigint} end @param {bigint} last */
     intern(empty: boolean, start: bigint, first: bigint, end: bigint, last: bigint): BoundaryRecord;
-    /** @param {bigint} literals @param {bigint} offers @param {string} direction @param {boolean} final @param {(literal:any)=>void} fail */
-    meet(literals: bigint, offers: bigint, direction: string, final: boolean, fail: (literal: any) => void): bigint | null;
+    /** @param {bigint} literals @param {bigint} offers @param {string} direction @param {boolean} final @param {(literal:any)=>void} fail @param {(error:Error)=>void} [readFault] */
+    meet(literals: bigint, offers: bigint, direction: string, final: boolean, fail: (literal: any) => void, readFault?: (error: Error) => void): bigint | null;
+    /** A qualifying leaf can carry a filter fault until a literal reads it.
+     * @param {string} label @param {Error} error */
+    offerFault(label: string, error: Error): string;
+    /** @param {bigint} targets @param {bigint} offers */
+    offeredFault(targets: bigint, offers: bigint): Error | undefined;
     /** @param {BoundaryRecord} record @param {bigint} bits */
     append(record: BoundaryRecord, bits: bigint): BoundaryRecord;
     /** @param {string} name @param {boolean} empty */
     leaf(name: string, empty: boolean): BoundaryRecord;
-    /** @param {BoundaryRecord} prefix @param {BoundaryRecord} child @param {(literal:any)=>void} fail */
-    advance(prefix: BoundaryRecord, child: BoundaryRecord, fail: (literal: any) => void): BoundaryRecord | null;
-    /** @param {BoundaryRecord} record @param {string|null} name @param {bigint} backward @param {bigint} forward @param {(literal:any)=>void} fail */
-    complete(record: BoundaryRecord, name: string | null, backward: bigint, forward: bigint, fail: (literal: any) => void): BoundaryRecord | null;
+    /** @param {BoundaryRecord} prefix @param {BoundaryRecord} child @param {(literal:any)=>void} fail @param {(error:Error)=>void} [readFault] */
+    advance(prefix: BoundaryRecord, child: BoundaryRecord, fail: (literal: any) => void, readFault?: (error: Error) => void): BoundaryRecord | null;
+    /** @param {BoundaryRecord} record @param {string|null} name @param {bigint} backward @param {bigint} forward @param {(literal:any)=>void} fail @param {(error:Error)=>void} [readFault] */
+    complete(record: BoundaryRecord, name: string | null, backward: bigint, forward: bigint, fail: (literal: any) => void, readFault?: (error: Error) => void): BoundaryRecord | null;
     /** @param {BoundaryRecord} record @param {(literal:any)=>void} fail */
     accepts(record: BoundaryRecord, fail?: (literal: any) => void): boolean;
     /** The option's facts after qualification, without the prefix's facts.

@@ -118,6 +118,11 @@ export declare class ParseContext {
     unitLeftNames: bigint;
     /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
     unitNeighbors50: Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined;
+    /** @type {Map<string,{terminal?:string,test:SymbolTest}>|undefined} */
+    physicalNeighbors50: Map<string, {
+        terminal?: string;
+        test: SymbolTest;
+    }> | undefined;
     /** @type {import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined} */
     unitDefault50: import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined;
     /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
@@ -535,6 +540,7 @@ export type StepScope = {
     slotRequest?: any;
     returnHead?: any;
     blockedRead?: () => void;
+    boundaryFault50?: () => boolean;
 };
 /** @implements {Scope} */
 declare class ChartScope implements Scope {
