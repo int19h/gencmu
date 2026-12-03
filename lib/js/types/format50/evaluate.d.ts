@@ -68,7 +68,7 @@ export type StageData = {
     /**
      * the input leaf of a token
      */
-    leaf: (token: any, index: number, ambient?: [number, number]) => any;
+    leaf: (token: any, index: number, ambient?: [number, number], reading?: object) => any;
     /**
      * the features that are on
      */
@@ -91,7 +91,7 @@ export type StageData = {
  * @typedef {object} StageData
  * @property {any[]} tokens the input tokens of the stage, as format 50 tokens
  * @property {string[]} sourceText the original text as code points
- * @property {(token: any, index: number, ambient?: [number,number]) => any} leaf the input leaf of a token
+ * @property {(token: any, index: number, ambient?: [number,number], reading?:object) => any} leaf the input leaf of a token
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
@@ -209,6 +209,11 @@ export declare class Evaluator {
      * @returns {any}
      */
     evaluate(node: any, scope: any, truthPosition?: boolean): any;
+    /**
+     * The innermost operand supplies a site to a fault with no site.
+     * @param {unknown} error @param {any} node @param {any} scope
+     */
+    readError(error: unknown, node: any, scope: any): unknown;
     /**
      * Evaluates an expression record inside the place of its owner.
      * @param {any} node
@@ -350,9 +355,10 @@ export declare class Evaluator {
      * @param {any} bag
      * @param {any} node
      * @param {any} scope
+     * @param {Occurrence["witness"]} [witness]
      * @returns {any}
      */
-    bagMethod(bag: any, node: any, scope: any): any;
+    bagMethod(bag: any, node: any, scope: any, witness?: Occurrence["witness"]): any;
     /**
      * @param {any} span
      * @param {any} node
@@ -520,6 +526,11 @@ export declare class Occurrence {
     /** @type {any} */ part: any;
     /** @type {any} */ item: any;
     /** @type {any} the chosen reading that holds a rule node */ reading: any;
+    /** @type {{read:(key:string,shown:string,where:any)=>any,keys:(key?:string|((name:string)=>boolean))=>void}|undefined} */
+    witness: {
+        read: (key: string, shown: string, where: any) => any;
+        keys: (key?: string | ((name: string) => boolean)) => void;
+    } | undefined;
     /** @type {Map<string, any> | undefined} */ captures: Map<string, any> | undefined;
     /** @type {{bindings: any[], options: any[]} | undefined} the candidate of the recognizer (stage.js) */ recognized: {
         bindings: any[];

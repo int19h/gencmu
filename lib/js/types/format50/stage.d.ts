@@ -249,6 +249,13 @@ export declare class Stage50 {
      */
     lateQuery(data: any, kind: any, node: any, scope: any): any;
     /**
+     * A query root owns recognition evidence and a reading of its own.
+     * It has no publication recipe or private children.
+     * @param {import("../types.js").DerivationRule} proof
+     * @param {any} data @param {import("../earley.js").QueryWitnesses} answer
+     */
+    witnessOccurrence(proof: import("../types.js").DerivationRule, data: any, answer: import("../earley.js").QueryWitnesses): Occurrence;
+    /**
      * The messages of the chosen tree (engine §12.1): each %error, and each
      * %warning whose code is on and not suppressed, in preorder. Erased
      * subtrees evaluate no message. Where a message fails, the found list

@@ -1326,6 +1326,8 @@ A nonempty forest holds in a truth position. `.error-free` keeps proofs with mea
 
 A parse query returns one forest of eligible finite proofs. It performs no emission or message evaluation. A forest always exposes recognition observations, even to a late caller. Its root predicate cannot read private winners, output fields requiring publication, or verbatim text on query occurrences. Each predicate invocation binds one root and keeps its outer values. Its ordinary Boolean operators short-circuit inside that root.
 
+Each witness reads the offers, identity and closes of its own proof. An outer binding keeps its original proof and its lexical scope. A query stays active while its predicate evaluates its witnesses.
+
 Order eligible roots by the start and end of their input windows, then by written target ordinal. Then compare complete physical action sequences lexicographically, including transparent closes. A read precedes a close. Compare reads by terminal name in scalar order, then by physical token index. Compare closes by expanded production number, physical start and physical end.
 
 For equal prefixes, the shorter sequence comes first. This uses the canonical action keys of §6 without computing ranking profiles. This order chooses an error and never filters eligible proofs by rank. Proofs with identical keys and action sequences have the same bindings and predicate outcome in the same outer context.

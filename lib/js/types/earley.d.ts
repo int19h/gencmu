@@ -8,6 +8,7 @@ import { Sources } from "./tokens.js";
 import { rankedFrameTable } from "./ranked-frame.js";
 import type { Argument, Condition, Derivation, Edge, Expectation, LoweredGrammar, Production, Scope, Captured, SpanValue, SymbolTest, TagSet, TermValue } from "./types.js";
 import type { CloseEvent, CloseObservation } from "./close-observations.js";
+import type { QueryProofStep } from "./eligible.js";
 import type { Token } from "./tokens.js";
 import type { UnicodeTable } from "./unicode.js";
 export type Chart = {
@@ -41,9 +42,19 @@ export type QualifiedObservation = {
     direct: boolean | null;
     proof?: Item;
 };
+export type QueryWitnesses = {
+    context: ParseContext;
+    rule: string;
+    start: number;
+    receiverEnd: number;
+    ambient: [number, number] | undefined;
+    roots: Item[];
+    step: QueryProofStep;
+};
 /**
  * @import { Argument, CharacterClass, Condition, Derivation, DerivationRule, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
  * @import { CloseEvent, CloseObservation } from "./close-observations.js"
+ * @import { QueryProofStep } from "./eligible.js"
  * @import { Token } from "./tokens.js"
  * @import { UnicodeTable } from "./unicode.js"
  */
@@ -67,6 +78,11 @@ export type QualifiedObservation = {
  * One eligible completion, detached from the chart and its proof edges.
  * Family qualification fixes the candidate, so its alignment is final here.
  * @typedef {{end:number, tags:TagSet, observation:CloseObservation|null, familyAligned:boolean|null, direct:boolean|null, proof?:Item}} QualifiedObservation
+ */
+/**
+ * The raw proof answer has no predicate or outer values. Its reader keeps
+ * the query active while consuming it with a lexical environment.
+ * @typedef {{context:ParseContext, rule:string, start:number, receiverEnd:number, ambient:[number,number]|undefined, roots:Item[], step:QueryProofStep}} QueryWitnesses
  */
 export declare class TagInterner {
     /** @type {TagSet[]} */
@@ -362,9 +378,8 @@ declare class Pending {
     /** @type {[number,number] | undefined} */ ambient: [number, number] | undefined;
     receiverEnd: number;
     errorFree: boolean;
-    /** @type {((items:Item[])=>void)|undefined} */
-    proofs: ((items: Item[]) => void) | undefined;
-    observeProofs: boolean;
+    /** @type {((answer:QueryWitnesses)=>void)|undefined} */
+    proofs: ((answer: QueryWitnesses) => void) | undefined;
     /** @type {((error: GencmuError) => void) | null} */
     failedRequest: ((error: GencmuError) => void) | null;
     /** @type {import("./testing.js").QueryWindow50 | undefined} */
@@ -462,7 +477,7 @@ export declare function settled<T>(evaluation: () => T | Halt): T;
 export type QueryAnswer = boolean | {
     accepted: boolean;
     tags: TagSet;
-    proofs?: Item[];
+    witnesses?: QueryWitnesses;
 };
 export type Advanced = {
     dot: number;
@@ -581,12 +596,15 @@ declare class ChartScope implements Scope {
     capture(name: string): SpanValue;
 }
 /**
- * A selected predicate reads the eligible witnesses themselves. The
- * ordinary query path supplies their close and tag observations.
- * @param {ParseContext} context @param {any} query @param {Scope} scope @param {boolean} errorFree
- * @param {boolean} observeProofs
+ * Read the qualified proof edges and keep this query active while its
+ * predicate reads the roots. Only recognition is memoized. The caller
+ * evaluates its predicate with the current proof and outer environment.
+ * @template T
+ * @param {ParseContext} context @param {any} query @param {Scope} scope
+ * @param {boolean} errorFree @param {(answer:QueryWitnesses)=>T} read
+ * @returns {T}
  */
-export declare function readQueryProofs(context: ParseContext, query: any, scope: Scope, errorFree: boolean, observeProofs: boolean): Item[];
+export declare function readQueryProofs<T>(context: ParseContext, query: any, scope: Scope, errorFree: boolean, read: (answer: QueryWitnesses) => T): T;
 /**
  * @param {ParseContext} context
  * @param {number} start
@@ -761,4 +779,17 @@ export type ValueStatus = {
     kind: "none";
     supplier: string;
 };
+/**
+ * Read the recognition facts of a selected query proof. A key read only
+ * demands its own refusal group.
+ * @param {ParseContext} context @param {TagSet} tags @param {string|((key:string)=>boolean)} [key]
+ */
+export declare function checkWitnessKeys(context: ParseContext, tags: TagSet, key?: string | ((key: string) => boolean)): void;
+/**
+ * A witness can only return a payload for which recognition supplies
+ * evidence. It never runs the output terms of the queried rule.
+ * @param {ParseContext} context @param {Item} item @param {TagSet} tags @param {string} key
+ * @param {string} shown @param {import("./types.js").ErrorLocation} where
+ */
+export declare function witnessPayload(context: ParseContext, item: Item, tags: TagSet, key: string, shown: string, where: import("./types.js").ErrorLocation): any;
 export {};

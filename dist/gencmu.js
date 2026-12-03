@@ -6560,6 +6560,20 @@
   }
 
   /**
+   * The two eligibility channels for one producing edge. Each value is zero
+   * for no proof, 1 for clean, or 2 for carried blame.
+   * @typedef {{raw:number, rawPermits:number, eligible:number, permits:number}} QueryProofState
+   */
+
+  /**
+   * A finite proof of a dotted item. The state belongs to this edge and
+   * this pair of child proofs, even when the chart packs other alternatives.
+   * @typedef {{item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null, state:QueryProofState, size:number}} QueryProof
+   */
+
+  /** @typedef {(item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null)=>QueryProofState} QueryProofStep */
+
+  /**
    * The completed items of the queried rule with an eligible proof tree in
    * the chart (engine §4). An omission is an advance over the
    * empty helper of an elidable optional at its position p. It is forbidden
@@ -6584,9 +6598,11 @@
    * @param {Chart} chart
    * @param {Item[]} witnesses
    * @param {boolean} [errorFree]
+   * @param {(step:QueryProofStep)=>void} [retain] receives the eligibility step for a concrete proof
    * @returns {Item[]}
    */
-  function eligibleWitnesses(chart, witnesses, errorFree = false) {
+  function eligibleWitnesses(chart, witnesses, errorFree = false, retain) {
+    retain?.(() => ({raw:1,rawPermits:1,eligible:1,permits:1}));
     if (witnesses.length === 0) return witnesses;
     const {elidable:helpers,optional:optionals} = helpersOf(chart.context.lowered);
     let errors=errorGrammars.get(chart.context.lowered);
@@ -6780,6 +6796,50 @@
       }
       return false;
     };
+    /**
+     * Whether this concrete prefix permits the following omission. A group
+     * uses the actual earlier dot in the proof, including its captures and
+     * boundary record.
+     * @param {Item} item @param {Edge} edge @param {QueryProof|null} prefix
+     */
+    const permitsNext = (item,edge,prefix) => {
+      const kind = next[at(item)];
+      if (kind === "alone") return !reads.has(item);
+      if (kind === "constituent" && edge.kind === "complete") {
+        return (further.get(edge.previous) ?? -1) < item.end;
+      }
+      if (kind !== "group") return false;
+      const group = /** @type {import("./logical.js").LogicalSymbol} */ (precedingGroups.get(item));
+      if (item.dot === group.from) return (groupFurther.get(fixedKey(item,group)) ?? -1) < item.end;
+      for (let before = prefix; before; before = before.previous) {
+        if (before.item.dot === group.from) return (groupFurther.get(fixedKey(before.item,group)) ?? -1) < item.end;
+      }
+      return false;
+    };
+
+    /** @type {QueryProofStep} */
+    const proofStep = (item,edge,previous,child) => {
+      const mayOmit = child !== null && omitted(child.item);
+      /** @param {"raw"|"eligible"} channel @param {"rawPermits"|"permits"} permitted */
+      const advance = (channel,permitted) => edge.kind === "seed" || edge.kind === "restore" ? dirtyRead(edge) ? 2 : 1
+        : edge.kind === "scan" && previous ? previous.state[channel] && (dirtyRead(edge) ? 2 : previous.state[channel])
+        : previous && child ? combine(previous.state[mayOmit ? permitted : channel],child.state[channel]) : 0;
+      let raw = advance("raw","rawPermits"), eligible = advance("eligible","permits");
+      const permits = permitsNext(item,edge,previous);
+      let rawPermits = permits ? raw : 0, ownPermits = permits ? eligible : 0;
+      if (item.complete && item.production.erased) {
+        raw = raw ? 1 : 0;
+        rawPermits = rawPermits ? 1 : 0;
+        eligible = raw || eligible ? 1 : 0;
+        ownPermits = ownPermits ? 1 : 0;
+      } else if (item.complete && item.production.error) {
+        raw = raw ? 2 : 0;
+        rawPermits = rawPermits ? 2 : 0;
+        eligible = ownPermits = 0;
+      }
+      return {raw,rawPermits,eligible,permits:ownPermits};
+    };
+    retain?.(proofStep);
     let changed = true;
     while (changed) {
       changed = false;
@@ -14946,6 +15006,7 @@
   /**
    * @import { Argument, CharacterClass, Condition, Derivation, DerivationRule, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
+   * @import { QueryProofStep } from "./eligible.js"
    * @import { Token } from "./tokens.js"
    * @import { UnicodeTable } from "./unicode.js"
    */
@@ -14971,6 +15032,12 @@
    * One eligible completion, detached from the chart and its proof edges.
    * Family qualification fixes the candidate, so its alignment is final here.
    * @typedef {{end:number, tags:TagSet, observation:CloseObservation|null, familyAligned:boolean|null, direct:boolean|null, proof?:Item}} QualifiedObservation
+   */
+
+  /**
+   * The raw proof answer has no predicate or outer values. Its reader keeps
+   * the query active while consuming it with a lexical environment.
+   * @typedef {{context:ParseContext, rule:string, start:number, receiverEnd:number, ambient:[number,number]|undefined, roots:Item[], step:QueryProofStep}} QueryWitnesses
    */
 
   // Interns tag sets, so that an item names a captured part's tags by number.
@@ -15351,6 +15418,7 @@
    * @param {DerivationRule} proof @returns {Item[]}
    */
   function selectedPrefixes(proof) {
+    if (proof.prefixes) return proof.prefixes;
     let candidates = new Map([[proof.item, /** @type {Item|null} */ (null)]]);
     const layers = [candidates];
     for (let index = proof.production.rhs.length - 1; index >= 0; index--) {
@@ -15759,9 +15827,8 @@
       /** @type {[number,number] | undefined} */ this.ambient = undefined;
       this.receiverEnd = end;
       this.errorFree = false;
-      /** @type {((items:Item[])=>void)|undefined} */
+      /** @type {((answer:QueryWitnesses)=>void)|undefined} */
       this.proofs = undefined;
-      this.observeProofs = false;
       /** @type {((error: GencmuError) => void) | null} */
       this.failedRequest = null;
       /** @type {import("./testing.js").QueryWindow50 | undefined} */
@@ -16129,7 +16196,7 @@
   function settle(query, chart) {
     const { context, rule, start } = query;
     const kind = /** @type {string} */ (query.kind);
-    /** @type {{accepted:boolean,tags:TagSet,proofs?:Item[]}} */
+    /** @type {{accepted:boolean,tags:TagSet,witnesses?:QueryWitnesses}} */
     let entry;
     let shared = false;
     if (isEnds(kind) && !query.proofs) {
@@ -16146,7 +16213,13 @@
         for (const item of set.items) if (item.complete && (anyStart || item.origin === start) &&
             item.production.lhs === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
       }
-      const eligible = eligibleWitnesses(chart,boundaryWitnesses(chart,witnesses),query.errorFree);
+      /** @type {QueryProofStep|undefined} */
+      let step;
+      const eligible = eligibleWitnesses(chart,boundaryWitnesses(chart,witnesses),query.errorFree,
+        query.proofs && (read => { step = read; }));
+      /** @param {Item[]} roots @returns {QueryWitnesses} */
+      const proofAnswer = roots => ({context,rule,start,receiverEnd:query.receiverEnd,
+        ambient:query.ambient ?? context.ambient,roots,step:/** @type {QueryProofStep} */ (step)});
       if (query.aligned) {
         const constraint = query.aligned;
         const qualified = eligible.map(item => ({
@@ -16157,21 +16230,22 @@
           ...(query.proofs && {proof:item}),
         }));
         if (sharingOf(context).suffixActive === 0 && query.qualificationKey !== null) context.qualified.set(query.qualificationKey,qualified);
-        entry = alignedAnswer(context,kind,constraint,qualified,!!query.proofs);
+        const aligned = alignedAnswer(context,kind,constraint,qualified,!!query.proofs);
+        entry = {...aligned,...(aligned.roots && {witnesses:proofAnswer(aligned.roots)})};
       } else {
         const tags = new TagUnion();
         for (const item of eligible) tags.add(context.interner.get(item.tagId));
-        entry = {accepted:eligible.length > 0,tags:tags.result(),...(query.proofs && {proofs:eligible})};
+        entry = {accepted:eligible.length > 0,tags:tags.result(),...(query.proofs && {witnesses:proofAnswer(eligible)})};
         shared = !query.proofs;
       }
     }
-    query.proofs?.(entry.proofs ?? []);
+    if (entry.witnesses) query.proofs?.(entry.witnesses);
     if (sharingOf(context).suffixActive === 0) context.nested.set(query.key,entry);
     if (shared) rememberShared(query,{accepted:entry.accepted,tags:[...entry.tags]});
     return queryAnswer(kind,entry);
   }
 
-  /** @typedef {boolean|{accepted:boolean,tags:TagSet,proofs?:Item[]}} QueryAnswer */
+  /** @typedef {boolean|{accepted:boolean,tags:TagSet,witnesses?:QueryWitnesses}} QueryAnswer */
   /** @param {string} kind @param {QueryAnswer} entry @returns {boolean|TagSet} */
   function queryAnswer(kind, entry) {
     return typeof entry === "boolean" ? entry : kind === "tags" || kind.endsWith("-tags") ? entry.tags : entry.accepted;
@@ -16186,7 +16260,7 @@
    * @param {import("./types.js").AlignedSpan} constraint
    * @param {QualifiedObservation[]} qualified
    * @param {boolean} [keepProofs]
-   * @returns {{accepted:boolean,tags:TagSet,proofs?:Item[]}}
+   * @returns {{accepted:boolean,tags:TagSet,roots?:Item[]}}
    */
   function alignedAnswer(context, kind, constraint, qualified, keepProofs = false) {
     const aligned = qualified.filter(item => {
@@ -16199,7 +16273,7 @@
     const tags = new TagUnion();
     for (const item of aligned) tags.add(item.tags);
     return {accepted:aligned.length !== 0,tags:tags.result(),
-      ...(keepProofs && {proofs:aligned.flatMap(item => item.proof ? [item.proof] : [])})};
+      ...(keepProofs && {roots:aligned.flatMap(item => item.proof ? [item.proof] : [])})};
   }
 
   // What a run does next. A step that halts for a nested parse keeps its
@@ -16265,7 +16339,7 @@
     const setAt = (position) => sets[position - start] || (sets[position - start] = new ChartSet(position));
     const dots = context.dots;
     const width = (suffix ? tokens.length : end) - start + 1;
-    const closeRoot = !!query?.aligned || !!query?.observeProofs && !!context.closes;
+    const closeRoot = !!query?.aligned;
     const members = query?.aligned?.family ? lowered.families.get(query.aligned.family) : null;
     const family = members && query?.aligned && context.closes
       ? new FamilySummaries(context.closes, query.aligned.observation, start, query.aligned.candidateEnd) : null;
@@ -18176,11 +18250,10 @@
    * @param {Scope} scope
    * @param {boolean} errorFree
    * @param {boolean} tags
-   * @param {(items:Item[])=>void} [proofs]
-   * @param {boolean} [observeProofs]
+   * @param {(answer:QueryWitnesses)=>void} [proofs]
    * @returns {boolean | TagSet | Halt}
    */
-  function readQuery(context,query,scope,errorFree,tags,proofs,observeProofs = false) {
+  function readQuery(context,query,scope,errorFree,tags,proofs) {
     const span = spanOf(context,query.receiver,scope);
     checkQueryMode(span,query);
     const target = queryTarget(context,span,scope);
@@ -18188,7 +18261,7 @@
     const mode = queryBody(body).mode;
     const kind = tags ? mode === "whole" ? "tags" : mode + "-tags" : mode;
     const rule = bodyTarget(target.context.lowered,body);
-    const call = { ...target, errorFree, proofs, observeProofs };
+    const call = { ...target, errorFree, proofs };
     /** @type {import("./testing.js").QueryWindow50 | undefined} */
     let window;
     if (target.ambient && (hooks.queryContext50 || hooks.queryAnswer50 || hooks.queryFailure50)) {
@@ -18216,16 +18289,28 @@
   }
 
   /**
-   * A selected predicate reads the eligible witnesses themselves. The
-   * ordinary query path supplies their close and tag observations.
-   * @param {ParseContext} context @param {any} query @param {Scope} scope @param {boolean} errorFree
-   * @param {boolean} observeProofs
+   * Read the qualified proof edges and keep this query active while its
+   * predicate reads the roots. Only recognition is memoized. The caller
+   * evaluates its predicate with the current proof and outer environment.
+   * @template T
+   * @param {ParseContext} context @param {any} query @param {Scope} scope
+   * @param {boolean} errorFree @param {(answer:QueryWitnesses)=>T} read
+   * @returns {T}
    */
-  function readQueryProofs(context,query,scope,errorFree,observeProofs) {
-    /** @type {Item[]} */
-    let witnesses = [];
-    settled(() => readQuery(context,query,scope,errorFree,false,items => { witnesses = items; },observeProofs));
-    return witnesses;
+  function readQueryProofs(context,query,scope,errorFree,read) {
+    /** @type {{answer?:QueryWitnesses}} */
+    const result = {};
+    settled(() => readQuery(context,query,scope,errorFree,false,answer => { result.answer = answer; }));
+    const answer = result.answer;
+    if (!answer) throw new Error("a proof query returned no proof answer");
+    const active = answer.context.inProgress;
+    const key = requireInactive(answer.context,answer.rule,answer.start,answer.receiverEnd);
+    active.add(key);
+    try {
+      return read(answer);
+    } finally {
+      active.delete(key);
+    }
   }
 
   /**
@@ -19809,7 +19894,7 @@
    * @param {string} rule
    * @param {number} start
    * @param {number} end
-   * @param {{key: [number, number] | null, aligned?: import("./types.js").AlignedSpan, ambient?: [number,number], errorFree?: boolean, proofs?: (items:Item[])=>void, observeProofs?:boolean} | null} target
+   * @param {{key: [number, number] | null, aligned?: import("./types.js").AlignedSpan, ambient?: [number,number], errorFree?: boolean, proofs?: (answer:QueryWitnesses)=>void} | null} target
    *   where a query of the check came from
    * @returns {boolean | TagSet | Halt}
    */
@@ -19820,7 +19905,7 @@
     if (aligned) sharing.asked++;
     // One recognition answers matches and tags, so both memos share a kind (§4.3).
     const errorFree = !!target?.errorFree;
-    const memoKind = (kind === "tags" ? "whole" : kind.endsWith("-tags") ? kind.slice(0, -5) : kind) + (errorFree ? ":error-free" : "") + (target?.proofs ? target.observeProofs ? ":close-proofs" : ":proofs" : "");
+    const memoKind = (kind === "tags" ? "whole" : kind.endsWith("-tags") ? kind.slice(0, -5) : kind) + (errorFree ? ":error-free" : "") + (target?.proofs ? ":proofs" : "");
     const ambient = target?.ambient ?? context.ambient;
     const receiverEnd = ambient && aligned ? aligned.matchEnd : end;
     requireInactive(context,rule,start,receiverEnd);
@@ -19853,7 +19938,7 @@
     }
     const known = sharing.suffixActive > 0 ? undefined : context.nested.get(key);
     if (known !== undefined) {
-      if (target?.proofs && typeof known === "object") target.proofs(known.proofs ?? []);
+      if (target?.proofs && typeof known === "object" && known.witnesses) target.proofs(known.witnesses);
       if (sharing.tainted.has(key)) sharing.asked++;
       return queryAnswer(kind, known);
     }
@@ -19884,7 +19969,6 @@
     halting = new Pending(context, /** @type {"whole" | "prefix" | "suffix" | "tags"} */ (/** @type {unknown} */ (kind)), rule, start, end, at, key, context.checking && fault("F25"));
     halting.errorFree = errorFree;
     halting.proofs = target?.proofs;
-    halting.observeProofs = !!target?.observeProofs;
     halting.aligned = aligned ?? null;
     halting.ambient = ambient;
     halting.receiverEnd = receiverEnd;
@@ -20456,6 +20540,55 @@
       return { kind: "fails", error: statusFailures(context)[Number(first)] };
     }
     return refused === null ? null : { kind: "fails", error: refused };
+  }
+
+  /**
+   * Read the recognition facts of a selected query proof. A key read only
+   * demands its own refusal group.
+   * @param {ParseContext} context @param {TagSet} tags @param {string|((key:string)=>boolean)} [key]
+   */
+  function checkWitnessKeys(context,tags,key) {
+    if (typeof key !== "function") {
+      checkRefusals(context,tags,key === undefined ? null : new Set([hexOf(key)]));
+      return;
+    }
+    for (const tag of tags) {
+      if (!tag.startsWith(REFUSE_PREFIX)) continue;
+      const reach = refuseReach(tag);
+      // Flags and classes each denote infinitely many spellings. A finite
+      // exclusion cannot cover either set.
+      if (!reach || reach.all || [...reach.keys].some(name => key(textOfHex(name)))) throw refusalOf(context,tag);
+    }
+  }
+
+  /**
+   * A witness can only return a payload for which recognition supplies
+   * evidence. It never runs the output terms of the queried rule.
+   * @param {ParseContext} context @param {Item} item @param {TagSet} tags @param {string} key
+   * @param {string} shown @param {import("./types.js").ErrorLocation} where
+   */
+  function witnessPayload(context,item,tags,key,shown,where) {
+    const encoded = hexOf(key);
+    const located = (/** @type {string} */ message) => new GencmuError("grammar",message,where);
+    checkWitnessKeys(context,tags,key);
+    checkPayloadRead(context,tagSet([payloadFact(encoded,"00")]),tags);
+    if (item.production.lhs.startsWith("\u0000query:") && (key === "value" || key === "image")) {
+      return context.tokens[item.origin][key];
+    }
+    if (key === "value") {
+      const status = statusOfTags(context,tags);
+      if (status?.kind === "equal") return context.tokens.slice(item.origin,item.end).map(token => token.value).join("");
+      if (status?.kind === "fails") throw status.error;
+      if (status?.kind === "differs" || status?.kind === "absent") {
+        throw located(`the read of the value of ${shown} has no proof that the value equals the join of its input: ${supplierText(context,status.supplier)}`);
+      }
+    } else {
+      const prefix = payloadFact(encoded,"");
+      for (const tag of tags) if (tag.startsWith(prefix)) {
+        return JSON.parse(textOfHex(tag.slice(prefix.length)));
+      }
+    }
+    throw refusal(located(`the format 50 recognizer cannot yet read the ${key} of ${shown}`));
   }
 
   /**
@@ -33393,7 +33526,7 @@
    * @typedef {object} StageData
    * @property {any[]} tokens the input tokens of the stage, as format 50 tokens
    * @property {string[]} sourceText the original text as code points
-   * @property {(token: any, index: number, ambient?: [number,number]) => any} leaf the input leaf of a token
+   * @property {(token: any, index: number, ambient?: [number,number], reading?:object) => any} leaf the input leaf of a token
    * @property {Set<string>} features the features that are on
    * @property {Map<string, any[]>} constants the versions of each constant
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
@@ -33615,7 +33748,13 @@
       if (Array.isArray(value)) return value.length > 0;
       if (value instanceof Bag) return value.size > 0;
       if (value instanceof Span) return value.end > value.start;
-      if (value instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", value.query(), {...value.scope,queryProducer:value.scope});
+      if (value instanceof Forest) {
+        try {
+          return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth",value.query(),{...value.scope,queryProducer:value.scope});
+        } catch (error) {
+          throw this.readError(error,value.node,value.scope);
+        }
+      }
       if (value === undefined) return false;
       // A string, a number, a pattern and a function have no truth value
       // (docs/engine.md, "Operators and truth").
@@ -33634,20 +33773,22 @@
         if (node.at !== undefined && node.at !== this.ownerAt) return this.owned(node.at, () => this.evaluateHere(node, scope, truthPosition));
         return this.evaluateHere(node, scope, truthPosition);
       } catch (error) {
-        // A fault that a bag or a value raises has no place of its own. The
-        // innermost read that reaches it is the reader, whose place it takes
-        // (docs/engine.md, "Load and specialization").
-        const at = node.at ?? this.ownerAt;
-        if (error instanceof GencmuError && error.kind === "grammar" && error.where?.line === undefined && at) {
-          const placed = error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
-          // The copy keeps the reason of a late refusal, which a reader of
-          // refusals reads from the error itself (oracle.js).
-          const reason = /** @type {any} */ (error).refusal;
-          if (typeof reason === "string") Object.defineProperty(placed, "refusal", { value: reason, enumerable: false });
-          throw placed;
-        }
-        throw error;
+        throw this.readError(error,node,scope);
       }
+    }
+
+    /**
+     * The innermost operand supplies a site to a fault with no site.
+     * @param {unknown} error @param {any} node @param {any} scope
+     */
+    readError(error,node,scope) {
+      const at = node.at ?? this.ownerAt;
+      if (!(error instanceof GencmuError) || error.kind !== "grammar" || error.where?.line !== undefined || !at) return error;
+      const placed = error.withLocation({document:scope?.document,line:at[0],column:at[1]});
+      // The copy keeps the reason of a late refusal (oracle.js).
+      const reason = /** @type {any} */ (error).refusal;
+      if (typeof reason === "string") Object.defineProperty(placed,"refusal",{value:reason,enumerable:false});
+      return placed;
     }
 
     /**
@@ -33966,8 +34107,8 @@
         // No node is like the empty set of patterns.
         if (node.right.emptySet) return node.op === "≇";
         if (node.right.capture !== undefined) this.capture(node.right, scope, false);
-        if (this.stage.lateQuery && node.left.capture !== undefined &&
-          (node.right.capture !== undefined || node.right.pattern !== undefined || node.right.const !== undefined || isPatternSet(node.right))) {
+        if (this.stage.lateQuery && (node.left.capture !== undefined || node.left.item) &&
+          (node.right.capture !== undefined || node.right.item || node.right.pattern !== undefined || node.right.const !== undefined || isPatternSet(node.right))) {
           return this.stage.lateQuery("compare", node, scope);
         }
         throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and a pattern after the choice of a parse`, node.at, scope?.document);
@@ -34072,6 +34213,18 @@
      * @param {any} scope
      */
     property(receiver, key, node, scope) {
+      if (receiver instanceof Occurrence && receiver.witness) {
+        const witness = receiver.witness;
+        if (key === "value" || key === "image") {
+          return witness.read(key,node.receiver?.capture ? `$${node.receiver.capture}` : "a root of a forest",
+            witnessReadSite(node,scope,this.ownerAt));
+        }
+        witness.keys(key);
+        if (receiver.bag().hasValue(key)) {
+          return witness.read(key,node.receiver?.capture ? `$${node.receiver.capture}` : "a root of a forest",
+            witnessReadSite(node,scope,this.ownerAt));
+        }
+      }
       const bag = receiver instanceof Occurrence ? receiver.bag() : receiver;
       if (!(bag instanceof Bag)) this.fail("a property read needs a node or bag", node, scope);
       const entry = bag.entry(key);
@@ -34119,10 +34272,12 @@
           case "span": return new Span(this.stage, receiver.span[0], receiver.span[1], receiver.ambient, receiver);
           case "without-elision": case "without-elision-except":
             return new Span(this.stage,receiver.span[0],receiver.span[1],receiver.ambient,receiver,{method:name,args});
-          case "children": return receiver.workingChildren();
+          case "children":
+            if (receiver.witness) throw lateRefusal("a query witness cannot read private children",node.at ?? this.ownerAt,scope.document);
+            return receiver.workingChildren();
           case "present": return true;
           case "keys": case "flags": case "classes": case "select": case "has": case "has-value":
-            return this.bagMethod(receiver.bag(), node, scope);
+            return this.bagMethod(receiver.bag(), node, scope, receiver.witness);
           default:
             return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1], receiver.ambient, receiver), node, scope);
         }
@@ -34185,18 +34340,24 @@
      * @param {any} bag
      * @param {any} node
      * @param {any} scope
+     * @param {Occurrence["witness"]} [witness]
      * @returns {any}
      */
-    bagMethod(bag, node, scope) {
+    bagMethod(bag, node, scope, witness) {
       const name = node.method;
       switch (name) {
-        case "keys": return this.view(bag, () => true);
-        case "flags": return this.view(bag, (/** @type {any} */ key) => /^[A-Z_]/.test(key));
-        case "classes": return this.view(bag, (/** @type {any} */ key) => CLASS_KEY.test(key));
-        case "has": return bag.has(node.args[0].key);
-        case "has-value": return bag.hasValue(node.args[0].key);
+        case "keys": witness?.keys(); return this.view(bag, () => true);
+        case "flags": case "classes": {
+          const pattern = name === "flags" ? /^[A-Z_]/ : CLASS_KEY;
+          const test = (/** @type {string} */ key) => pattern.test(key);
+          witness?.keys(test);
+          return this.view(bag,test);
+        }
+        case "has": witness?.keys(node.args[0].key); return bag.has(node.args[0].key);
+        case "has-value": witness?.keys(node.args[0].key); return bag.hasValue(node.args[0].key);
         case "select": {
           const mask = new Set(this.keys(this.evaluate(node.args[0], scope), node, scope, "a method has the wrong receiver or arguments"));
+          if (witness) for (const key of mask) witness.keys(key);
           const kept = bag.keys().filter((/** @type {any} */ key) => mask.has(key));
           // A selection keeps the entries of the receiver with their evidence,
           // and the mask gives none.
@@ -34231,7 +34392,10 @@
       switch (name) {
         case "tokens": {
           const leaves = [];
-          for (let index = span.start; index < span.end; index++) leaves.push(stage.leaf(stage.tokens[index], index, span.ambient));
+          const reading = span.source?.reading;
+          for (let index = span.start; index < span.end; index++) {
+            leaves.push(stage.leaf(stage.tokens[index],index,span.ambient,reading?.queryProof ? reading : undefined));
+          }
           return leaves;
         }
         case "flags": case "classes": {
@@ -34248,7 +34412,9 @@
         case "following-tokens": return new Span(stage, span.end, right,span.ambient,span.source);
         case "preceding-tokens": return new Span(stage, left, span.start,span.ambient,span.source);
         case "source-text": return sourceText(stage, span);
-        case "verbatim-text": return verbatimText(stage, span);
+        case "verbatim-text":
+          if (span.source?.reading?.queryProof) throw lateRefusal("a query witness cannot claim verbatim text",node.at ?? this.ownerAt,scope.document);
+          return verbatimText(stage, span);
         case "decomposed-source-text": return sourceText(stage, span).normalize("NFD");
         default: throw lateRefusal(`.${name} cannot run after the choice of a parse`, node.at, scope?.document,
           name.startsWith("without-elision") ? "late-restoration" : "late-form");
@@ -34716,6 +34882,12 @@
     }
   }
 
+  /** @param {any} node @param {any} scope @param {any} owner */
+  function witnessReadSite(node,scope,owner) {
+    const at = node.at ?? owner;
+    return {document:scope?.document,line:at?.[0],column:at?.[1]};
+  }
+
   /**
    * One occurrence of a chosen tree, a projection or an insertion (engine §1).
    */
@@ -34744,6 +34916,8 @@
       /** @type {any} */ this.part = undefined;
       /** @type {any} */ this.item = undefined;
       /** @type {any} the chosen reading that holds a rule node */ this.reading = undefined;
+      /** @type {{read:(key:string,shown:string,where:any)=>any,keys:(key?:string|((name:string)=>boolean))=>void}|undefined} */
+      this.witness = undefined;
       /** @type {Map<string, any> | undefined} */ this.captures = undefined;
       /** @type {{bindings: any[], options: any[]} | undefined} the candidate of the recognizer (stage.js) */ this.recognized = undefined;
       /** @type {Occurrence | null | undefined} */ this.primary = undefined;
@@ -37644,29 +37818,34 @@
      * @param {any} rule
      */
     comparisonCarriers(rule) {
-      /** @type {any[]} */
+      /** @type {{comparison:any,lexical:boolean}[]} */
       const comparisons = [];
-      /** @param {any} node */
-      const visit = node => {
+      /** @param {any} node @param {Set<string>} names */
+      const visit = (node,names) => {
         if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if ((node.op === "≅" || node.op === "≇") && node.left?.capture !== undefined &&
-          (node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right))) {
-          comparisons.push(node);
+        if (Array.isArray(node)) return node.forEach(item => visit(item,names));
+        if (node.lambda !== undefined) {
+          visit(node.body,new Set([...names,node.lambda]));
           return;
         }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+        if ((node.op === "≅" || node.op === "≇") && (node.left?.capture !== undefined || node.left?.item) &&
+          (node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right))) {
+          comparisons.push({comparison:node,lexical:!!node.left.item || names.has(node.left.capture)});
+          return;
+        }
+        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value,names);
       };
       visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
-        rule.emit?.items.map((/** @type {any} */ item) => [item.term, item.guard])]);
+        rule.emit?.items.map((/** @type {any} */ item) => [item.term, item.guard])],new Set());
       const carriers = [];
-      for (const comparison of comparisons) {
+      for (const {comparison,lexical} of comparisons) {
         try {
-          const condition = this.truth(comparison);
-          // A comparison that is constant needs no pattern.
+          // A lexical binder belongs to the predicate invocation. The
+          // carrier supplies its pattern without declaring a rule capture.
+          const condition = this.truth(lexical ? {...comparison,left:{capture:""}} : comparison);
           if (condition === DOM_TRUE || condition === DOM_FALSE) continue;
           CARRIED.set(comparison, carriers.length);
-          carriers.push({ condition, captures: [comparison.left.capture] });
+          carriers.push({condition,captures:lexical ? [] : [comparison.left.capture]});
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
         }
@@ -41613,6 +41792,115 @@
     return term;
   }
 
+  // ---- query-witnesses.js
+  /**
+   * @import {DerivationRule, Item} from "./types.js"
+   * @import {QueryProof, QueryProofStep} from "./eligible.js"
+   */
+
+  /**
+   * A completed proof and its dot prefixes, in order. Copies of the same
+   * subproof on different edges receive separate occurrences.
+   * @param {QueryProof} proof
+   * @returns {DerivationRule}
+   */
+  function witnessDerivation(proof) {
+    /** @param {QueryProof} part @returns {DerivationRule} */
+    const node = ({item}) => ({item,production:item.production,children:[],start:item.origin,end:item.end});
+    const root = node(proof);
+    const pending = [{proof,node:root}];
+    while (pending.length) {
+      const frame = /** @type {{proof:QueryProof,node:DerivationRule}} */ (pending.pop());
+      /** @type {Item[]} */
+      const prefixes = [];
+      frame.node.prefixes = prefixes;
+      for (let link = /** @type {QueryProof|null} */ (frame.proof); link; link = link.previous) {
+        const {item,edge,child} = link;
+        prefixes[item.dot] = item;
+        if (edge.kind === "scan" || edge.kind === "restore") {
+          frame.node.children[edge.kind === "restore" ? 0 : item.dot - 1] = {
+            read:{kind:"read",token:edge.token,terminal:edge.terminal},start:edge.token,end:edge.token + 1,
+          };
+        }
+        if (child) {
+          const next = node(child);
+          frame.node.children[item.dot - 1] = next;
+          pending.push({proof:child,node:next});
+        }
+      }
+    }
+    return root;
+  }
+
+  const PROOF_WORK_LIMIT = 131072;
+
+  /**
+   * Expand the eligible edges of a query when a predicate demands a proof.
+   * The shared prefixes have their own E/P states. A cycle needs a further
+   * summary before the traversal can claim that it visited all proofs.
+   * @param {Item[]} roots
+   * @param {QueryProofStep} step
+   * @param {boolean} errorFree
+   * @returns {{proofs:QueryProof[], incomplete:"cycle"|"work"|null}}
+   */
+  function witnessProofs(roots, step, errorFree) {
+    /** @type {Map<Item,QueryProof[]>} */
+    const made = new Map();
+    const active = new Set();
+    let budget = PROOF_WORK_LIMIT;
+    let cyclic = false;
+    /** @param {Item} item */
+    const frame = item => ({item,edges:item.edges,index:0,proofs:/** @type {QueryProof[]} */ ([])});
+    for (const root of roots) {
+      if (made.has(root)) continue;
+      const pending = [frame(root)];
+      active.add(root);
+      while (pending.length) {
+        if (--budget < 0) return {proofs:[],incomplete:"work"};
+        const here = pending[pending.length - 1], edge = here.edges[here.index];
+        if (!edge) {
+          made.set(here.item,here.proofs);
+          active.delete(here.item);
+          pending.pop();
+          continue;
+        }
+        const before = "previous" in edge ? edge.previous : null;
+        const child = edge.kind === "complete" ? edge.child : null;
+        const missing = before && !made.has(before) ? before : child && !made.has(child) ? child : null;
+        if (missing) {
+          if (active.has(missing)) {
+            cyclic = true;
+            here.index++;
+          } else {
+            pending.push(frame(missing));
+            active.add(missing);
+          }
+          continue;
+        }
+        here.index++;
+        const prefixes = before ? made.get(before) ?? [] : [null];
+        const children = child ? made.get(child) ?? [] : [null];
+        for (const previous of prefixes) for (const completed of children) {
+          if (--budget < 0) return {proofs:[],incomplete:"work"};
+          const state = step(here.item,edge,previous,completed);
+          if (!state.raw && !state.eligible) continue;
+          const size = 1 + (previous?.size ?? 0) + (completed?.size ?? 0);
+          if (size > PROOF_WORK_LIMIT) return {proofs:[],incomplete:"work"};
+          here.proofs.push({item:here.item,edge,previous,child:completed,state,size});
+        }
+      }
+    }
+    /** @type {QueryProof[]} */
+    const proofs = [];
+    let materialized = PROOF_WORK_LIMIT;
+    for (const root of roots) for (const proof of made.get(root) ?? []) {
+      if (errorFree ? proof.state.eligible !== 1 : proof.state.eligible === 0) continue;
+      if ((materialized -= proof.size) < 0) return {proofs:[],incomplete:"work"};
+      proofs.push(proof);
+    }
+    return {proofs,incomplete:cyclic ? "cycle" : null};
+  }
+
   // ---- format50/oracle.js
   // A test mode of the format 50 stage. After the choice of a parse, it
   // checks the chosen tree against the written format 50 records, on the real
@@ -43977,9 +44265,21 @@
     lateQuery(data, kind, node, scope) {
       // A structural comparison reads the captures of the node that holds it.
       if (kind === "compare") {
-        const holder = scope.node;
+        const leftNode = data.evaluator.evaluate(node.left,scope);
+        const paired = node.right.capture !== undefined || node.right.item;
+        const rightNode = paired ? data.evaluator.evaluate(node.right,scope) : null;
+        const holder = scope.node ?? leftNode;
+        const lexicalLeft = node.left.item || scope.names?.has(node.left.capture);
+        const lexical = lexicalLeft || node.right.item || scope.names?.has(node.right.capture);
         if (!holder?.derivation || !data.context) {
           throw lateRefusal("the format 50 engine cannot yet compare this node after the choice of a parse", node.at, scope.document);
+        }
+        // Each operand keeps its own proof, in the common identity domain
+        // of this stage invocation.
+        if (lexical && paired && leftNode?.derivation && rightNode?.derivation) {
+          const left = derivationIdentity(data.context,leftNode.derivation,node.left.capture === "");
+          const right = derivationIdentity(data.context,rightNode.derivation,node.right.capture === "");
+          return (left === right) === (node.op === "≅");
         }
         // A comparison with a pattern reads the lowered condition that its
         // carrier took to the recognizer. A comparison of two captures
@@ -43996,7 +44296,8 @@
           let entry = (tags?.union ?? (tags ? [tags] : []))[index];
           while (entry?.then?.if !== undefined) entry = entry.then;
           const lowered = entry?.if;
-          if (lowered?.op === node.op && lowered.left?.capture === node.left.capture) condition = lowered;
+          const capture = lexicalLeft ? "" : node.left.capture;
+          if (lowered?.op === node.op && lowered.left?.capture === capture) condition = lowered;
         }
         if (condition === undefined) {
           const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null });
@@ -44009,7 +44310,7 @@
           bridge.compounds = new Set((holder.derivation.production.compounds ?? []).map((/** @type {any} */ compound) => compound.name));
           // The comparison stands at the place of the record that holds it.
           bridge.ownerAt = data.evaluator.ownerAt;
-          condition = bridge.truth(node);
+          condition = bridge.truth(lexicalLeft && !paired ? {...node,left:{capture:""}} : node);
         }
         if (condition.constant !== undefined) return condition.constant;
         // A pattern needs the machine of the recognizer, which a grammar that
@@ -44018,7 +44319,9 @@
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
         }
         try {
-          return settled(() => holds(data.context, condition, /** @type {any} */ (new LateScope(holder.derivation, data.context, holder.reading))));
+          const bindings = lexical && leftNode?.derivation && node.left.capture !== ""
+            ? new Map([[condition.left?.capture,leftNode]]) : undefined;
+          return settled(() => holds(data.context, condition, /** @type {any} */ (new LateScope(holder.derivation,data.context,holder.reading,bindings))));
         } catch (error) {
           // The recognizer lowers each pattern that a late comparison names.
           // A pattern that it could not lower has no state to compare.
@@ -44033,6 +44336,11 @@
       const occurrence = querySpan?.source;
       if (!querySpan || !data.context || !data.reading) {
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
+      }
+      // An ordinary forest can contain a finite proof with a repeated
+      // rule and span. Its cyclic close observation has no aligned rival.
+      if (occurrence?.witness && querySpan.restored && querySpan.closeBinding?.observation?.valid === false) {
+        return kind === "keys" ? keySet([]) : node.method === "all";
       }
       const name = "\u0000late-query-receiver";
       /** @param {any} item @returns {any} */
@@ -44069,77 +44377,93 @@
         if (!bound) throw lateRefusal("the selected query has no bound target",item.at,scope.document);
         return lowerExpression(item,bound.args);
       };
-      const holder = scope.node?.derivation ?? data.reading.root;
-      const recognizerScope = /** @type {any} */ (new LateScope(holder,data.context,data.reading));
-      const capture = recognizerScope.capture.bind(recognizerScope);
-      recognizerScope.capture = (/** @type {string} */ key) => {
-        if (key !== name) {
-          const bound = data.evaluator.capture({capture:key},scope,false);
-          if (bound?.span) {
-            const found = bound.derivation ? new LateScope(bound.derivation,data.context,data.reading).capture("") : {};
-            return {...found,start:bound.span[0],end:bound.span[1],ambient:bound.ambient,
-              get observation() { return bound.closeBinding?.observation ?? terminalClose(bound,data.context); },
-              ...(bound.kind === "token" && {tags:data.context.tokens[bound.token].tags})};
-          }
-          return capture(key);
-        }
-        const start = querySpan.restored ? occurrence.span[0] : querySpan.start;
-        const end = querySpan.restored ? occurrence.span[1] : querySpan.end;
-        return {start,end,ambient:querySpan.ambient,
-          get observation() { return querySpan.closeBinding?.observation ?? terminalClose(occurrence,data.context); }};
-      };
-      // The query predicate can read its outer bindings after a witness exists.
-      const strings = new Map();
-      /** @type {string | undefined} */
-      let witnessName;
-      const lowerString = bridge.string.bind(bridge);
-      bridge.string = (/** @type {any} */ term) => {
-        if (term.property !== undefined && term.receiver?.capture !== undefined && term.receiver.capture !== bridge.forestRoot && term.receiver.capture !== witnessName) {
-          const key = "\u0000late-string:" + strings.size;
-          strings.set(key,() => data.evaluator.string(term,scope));
-          return {const:key};
-        }
-        return lowerString(term);
-      };
-      recognizerScope.lateStrings50 = strings;
+      const reading = occurrence?.reading ?? scope.node?.reading ?? data.reading;
+      const holder = occurrence?.derivation ?? scope.node?.derivation ?? reading.root;
+      const receiver = new Map([[name,querySpan]]);
+      const recognizerScope = /** @type {any} */ (new LateScope(holder,data.context,reading,receiver));
       if (kind === "keys") {
         const term = bridge.tagsOf(rebase(node), node.at);
         return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
       }
-      /** @type {any} */
-      let condition;
-      try {
-        condition = bridge.truth(rebase(node));
-      } catch (error) {
-        if (!node.args?.length || !["any","all"].includes(node.method) || !isRefusal(error)) throw error;
-        // A predicate that restores a root needs that root's own evidence.
-        // A union of tags cannot stand for those eligible proofs.
-        const predicate = data.evaluator.predicate(node.args[0],scope);
-        const binder = witnessName = String(predicate.param || "\u0000late-witness");
-        const body = witnessPredicate(predicate.body,binder);
-        bridge.ownerAt = predicate.owner ?? bridge.ownerAt;
-        condition = bridge.truth(body);
-        let target = rebase(node.receiver);
-        let errorFree = false;
-        while (target.method === "error-free") {
-          errorFree = true;
-          target = target.receiver;
-        }
-        const query = bridge.expression(target);
-        const proofs = readQueryProofs(data.context,query,recognizerScope,errorFree,needsCloseObservations(condition));
-        const outer = recognizerScope.capture;
-        let result = node.method === "all";
-        for (const proof of proofs) {
-          recognizerScope.capture = (/** @type {string} */ key) => key === witnessName
-            ? {start:proof.origin,end:proof.end,observation:proof.observation,ambient:querySpan.ambient,
-              structure:workingStructure(data.context,proof),patterns:data.context.patterns,tags:data.context.interner.get(proof.tagId)}
-            : outer(key);
-          const value = settled(() => holds(data.context,condition,recognizerScope));
-          result = node.method === "all" ? result && value : result || value;
-        }
-        return result;
+      if (!node.args?.length || !["any","all"].includes(node.method)) {
+        return settled(() => holds(data.context,bridge.truth(rebase(node)),recognizerScope));
       }
-      return settled(() => holds(data.context, condition, recognizerScope));
+      let target = rebase(node.receiver);
+      let errorFree = false;
+      while (target.method === "error-free") {
+        errorFree = true;
+        target = target.receiver;
+      }
+      const query = bridge.expression(target);
+      return readQueryProofs(data.context,query,recognizerScope,errorFree,answer => {
+        const {proofs,incomplete} = witnessProofs(answer.roots,answer.step,errorFree);
+        let result = node.method === "all";
+        /** @type {GencmuError|undefined} */
+        let fault;
+        /** @type {Fn|undefined} */
+        let predicate;
+        for (const proof of proofs) {
+          const occurrence = this.witnessOccurrence(witnessDerivation(proof),data,answer);
+          try {
+            // The function keeps its lexical scope. The occurrence supplies
+            // the other link, to this witness's proof.
+            predicate ??= data.evaluator.predicate(node.args[0],scope);
+            const value = data.evaluator.toTruth(data.evaluator.applyFunction(predicate,occurrence,node),node,scope);
+            result = node.method === "all" ? result && value : result || value;
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+            fault ??= error;
+          }
+        }
+        // A single key test has the same answer on every proof packed in
+        // this root. Each qualified item must have an eligible example.
+        // A failure would still need the witness order.
+        if (incomplete === "cycle" && !fault && predicate && rootKeyTest(predicate)) {
+          const seen = new Set(proofs.map(proof => proof.item));
+          if (answer.roots.every(root => seen.has(root))) return result;
+        }
+        if (incomplete) throw lateRefusal(incomplete === "cycle"
+          ? "the forest predicate cannot settle recursive witness coverage under the signed order"
+          : "the forest predicate exceeds the work limit for eligible proofs",node.at,scope.document);
+        if (fault) throw fault;
+        return result;
+      });
+    }
+
+    /**
+     * A query root owns recognition evidence and a reading of its own.
+     * It has no publication recipe or private children.
+     * @param {import("../types.js").DerivationRule} proof
+     * @param {any} data @param {import("../earley.js").QueryWitnesses} answer
+     */
+    witnessOccurrence(proof,data,answer) {
+      const {context,ambient} = answer;
+      const {start,end,item} = proof;
+      const reading = {root:proof,first:null,last:null,closes:null,queryProof:true};
+      const tags = context.interner.get(item.tagId);
+      const read = (/** @type {string} */ key, /** @type {string} */ shown, /** @type {import("../types.js").ErrorLocation} */ where) =>
+        witnessPayload(context,item,tags,key,shown,where);
+      const witness = {
+        read,
+        keys: (/** @type {string|((key:string)=>boolean)|undefined} */ key) => checkWitnessKeys(context,tags,key),
+      };
+      return new Occurrence("witness",{
+        witness, ambient, reading, derivation:proof, span:[start,end],
+        source:this.sourceOf(data.tokens,start,end),
+        closeBinding:closeBindingOf(data,reading,proof),
+        makeBag:() => {
+          const entries = new Map([...tags].filter(tag => !isHiddenKey(tag)).map(tag => [tag,/** @type {any} */ (BARE)]));
+          for (const tag of tags) {
+            const fact = privateFact(tag);
+            if (fact?.kind !== "present" && fact?.kind !== "payload") continue;
+            const key = keyFromHex(fact.key);
+            if (fact.kind === "present") {
+              if (!entries.has(key)) entries.set(key,BARE);
+            } else entries.set(key,valued(new Deferred(() => read(key,"a root of a forest",{}))));
+          }
+          return Bag.from([...entries]);
+        },
+      });
     }
 
     /**
@@ -44333,6 +44657,8 @@
     stageData(tokens, sourceText, options) {
       const leaves = new Map();
       const views = new Map();
+      /** @type {WeakMap<object,Map<string,Occurrence>>} */
+      const witnessViews = new WeakMap();
       /** @type {any} */
       const data = {
         tokens, sourceText, unicode: options.unicode, features: options.features, constants: this.constants, inputKeys: options.inputKeys,
@@ -44341,8 +44667,9 @@
          * @param {any} token
          * @param {any} index
          * @param {[number,number]} [ambient]
+         * @param {object} [reading]
          */
-        leaf: (token, index, ambient) => {
+        leaf: (token, index, ambient = [0,tokens.length], reading) => {
           if (!leaves.has(index)) {
             leaves.set(index, new Occurrence("token", {
               terminal: null, token: index, span: [index, index + 1], source: token.source, input: token,
@@ -44350,10 +44677,15 @@
             }));
           }
           const leaf = leaves.get(index);
-          if (!ambient || ambient[0] === 0 && ambient[1] === tokens.length) return leaf;
+          if (!reading && ambient[0] === 0 && ambient[1] === tokens.length) return leaf;
+          let cache = views;
+          if (reading) {
+            cache = witnessViews.get(reading) ?? new Map();
+            witnessViews.set(reading,cache);
+          }
           const key = `${index}/${ambient[0]}/${ambient[1]}`;
-          if (!views.has(key)) views.set(key, Object.assign(Object.create(leaf), {ambient}));
-          return views.get(key);
+          if (!cache.has(key)) cache.set(key,Object.assign(Object.create(leaf),{ambient,reading}));
+          return cache.get(key);
         },
       };
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
@@ -45030,15 +45362,19 @@
      * @param {any} node
      * @param {any} context
      * @param {{root: any, first: Map<number, Set<string>> | null, last: Map<number, Set<string>> | null}} reading
+     * @param {Map<string,any>} [bindings]
      */
-    constructor(node, context, reading) {
+    constructor(node, context, reading, bindings = new Map()) {
       this.node = node;
       this.context = context;
       this.reading = reading;
+      this.bindings = bindings;
     }
 
     /** @param {any} name */
     treeIdentityOf(name) {
+      const bound = this.bindings.get(name);
+      if (bound?.derivation) return derivationIdentity(this.context,bound.derivation);
       if (name === "") return derivationIdentity(this.context, this.node, true);
       return derivationIdentity(this.context, capturedNode(this.node, name));
     }
@@ -45088,6 +45424,23 @@
 
     /** @param {any} name */
     capture(name) {
+      const bound = this.bindings.get(name);
+      if (bound instanceof Span) {
+        const occurrence = bound.source;
+        const start = bound.restored && occurrence ? occurrence.span[0] : bound.start;
+        const end = bound.restored && occurrence ? occurrence.span[1] : bound.end;
+        const context = this.context;
+        return {start,end,ambient:bound.ambient,
+          get observation() { return bound.closeBinding?.observation ?? terminalClose(occurrence,context); }};
+      }
+      if (bound?.derivation) {
+        const proof = bound.derivation;
+        const {context} = this;
+        return {start:proof.start,end:proof.end,ambient:bound.ambient,patterns:context.patterns,
+          structure:proof.read ? structuralRead(context,proof.read.terminal,proof.start) : proof.item.structure,
+          get observation() { return bound.closeBinding?.observation ?? terminalClose(bound,context); },
+          tags:proof.read ? context.tokens[proof.start].tags : context.interner.get(proof.item.tagId)};
+      }
       /** @param {any} node */
       const tagsOf = node => "read" in node ? this.context.tokens[node.read.token].tags : this.context.interner.get(node.item.tagId);
       if (name === "") {
@@ -45426,21 +45779,6 @@
   }
 
   /**
-   * Bind an implicit predicate item to the same slot as an explicit root.
-   * An inner lambda binds its own item.
-   * @param {any} node @param {string} name @returns {any}
-   */
-  function witnessPredicate(node,name) {
-    if (!node || typeof node !== "object" || node.lambda !== undefined) return node;
-    if (Array.isArray(node)) return node.map(item => witnessPredicate(item,name));
-    if (node.item) return {capture:name};
-    const copy = Object.fromEntries(Object.entries(node).map(([key,value]) => [key,witnessPredicate(value,name)]));
-    if (node.method === "parse") selectedQuerySites.set(copy,selectedQuerySites.get(node) ?? node);
-    if ((copy.method || copy.property) && !copy.receiver) copy.receiver = {capture:name};
-    return copy;
-  }
-
-  /**
    * Follow the exact selected call path, including helpers and forwarding
    * calls. A repeated specialization can have another supplying glyph.
    * @param {{origin:any,proof:any,reading:any}} marker @param {any} at @param {any} document
@@ -45487,6 +45825,18 @@
       closeBinding:closeBindingOf(data,data.reading,edge.proof,edge.index),
       bag:() => node.bag(),
     });
+  }
+
+  /** @param {Fn} predicate */
+  function rootKeyTest(predicate) {
+    const {body,param} = predicate;
+    if (body.method !== "has") return false;
+    return param ? body.receiver?.capture === param : !body.receiver || body.receiver.item === true;
+  }
+
+  /** @param {string} hex */
+  function keyFromHex(hex) {
+    return new TextDecoder().decode(Uint8Array.from(hex.match(/../g) ?? [],part => Number.parseInt(part,16)));
   }
 
   /** @param {any} occurrence @param {any} context */
@@ -48530,6 +48880,7 @@
    * @typedef {object} DerivationRule
    * @property {Item} item
    * @property {Production} production
+   * @property {Item[]} [prefixes] the exact dotted items of a query proof
    * @property {Derivation[]} children
    * @property {number} start
    * @property {number} end

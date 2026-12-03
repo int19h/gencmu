@@ -978,6 +978,10 @@ export type DerivationRead = {
 export type DerivationRule = {
     item: Item;
     production: Production;
+    /**
+     * the exact dotted items of a query proof
+     */
+    prefixes?: Item[];
     children: Derivation[];
     start: number;
     end: number;
@@ -1674,6 +1678,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @typedef {object} DerivationRule
  * @property {Item} item
  * @property {Production} production
+ * @property {Item[]} [prefixes] the exact dotted items of a query proof
  * @property {Derivation[]} children
  * @property {number} start
  * @property {number} end

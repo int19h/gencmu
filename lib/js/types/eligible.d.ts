@@ -1,5 +1,31 @@
-import type { Item } from "./types.js";
+import type { Edge, Item } from "./types.js";
 import type { Chart } from "./earley.js";
+export type QueryProofState = {
+    raw: number;
+    rawPermits: number;
+    eligible: number;
+    permits: number;
+};
+export type QueryProof = {
+    item: Item;
+    edge: Edge;
+    previous: QueryProof | null;
+    child: QueryProof | null;
+    state: QueryProofState;
+    size: number;
+};
+export type QueryProofStep = (item: Item, edge: Edge, previous: QueryProof | null, child: QueryProof | null) => QueryProofState;
+/**
+ * The two eligibility channels for one producing edge. Each value is zero
+ * for no proof, 1 for clean, or 2 for carried blame.
+ * @typedef {{raw:number, rawPermits:number, eligible:number, permits:number}} QueryProofState
+ */
+/**
+ * A finite proof of a dotted item. The state belongs to this edge and
+ * this pair of child proofs, even when the chart packs other alternatives.
+ * @typedef {{item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null, state:QueryProofState, size:number}} QueryProof
+ */
+/** @typedef {(item:Item, edge:Edge, previous:QueryProof|null, child:QueryProof|null)=>QueryProofState} QueryProofStep */
 /**
  * The completed items of the queried rule with an eligible proof tree in
  * the chart (engine §4). An omission is an advance over the
@@ -25,6 +51,7 @@ import type { Chart } from "./earley.js";
  * @param {Chart} chart
  * @param {Item[]} witnesses
  * @param {boolean} [errorFree]
+ * @param {(step:QueryProofStep)=>void} [retain] receives the eligibility step for a concrete proof
  * @returns {Item[]}
  */
-export declare function eligibleWitnesses(chart: Chart, witnesses: Item[], errorFree?: boolean): Item[];
+export declare function eligibleWitnesses(chart: Chart, witnesses: Item[], errorFree?: boolean, retain?: (step: QueryProofStep) => void): Item[];
