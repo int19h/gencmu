@@ -2147,6 +2147,8 @@ Rank the compatible completions of one silent invocation at a fixed span. Use th
 
 Each waiting caller reads the completion that it receives. A condition can discard a return, and it cannot revive a locally worse proof. A tie reaches the stage verdict only when two distinct best complete stage proofs survive. A local preference can resolve an interior on a surviving proof.
 
+Within a recursive component, a call keeps its ancestor rules only while its span stays the same. A proper subspan starts a new context. In a proof with an empty span, all children have that span. On a nonempty proof, only the sole consuming child can keep the full span. Each finite proof takes one route. Repeating a rule in one span gives no return.
+
 During reconstruction the local order uses projected profiles and no lean. A silent return can lose its local comparison while its concrete proof still belongs to the raw witness.
 
 The return stores shared products and choices for the winning proofs. Equal remaining action sequences share a comparison state. Each winning proof keeps its own action identities and edges. An enclosing erased occurrence clears the local preference evidence. One return can represent several proofs with the same observable state. The output displays at most two proofs after stage ranking. An enclosing key step can inspect the silent root's pattern and count it once. The descendants contribute only to their local order.
