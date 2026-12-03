@@ -659,6 +659,14 @@ export type GrammarSymbol = {
      * records the written range (engine §4)
      */
     characters?: CharacterClass;
+    /**
+     * the completion name for a same-span call
+     */
+    cycleCall?: string;
+    /**
+     * the span constraint of a recursive route
+     */
+    cycleWidth?: "empty" | "nonempty";
 };
 export type Requirement = {
     negated: boolean;
@@ -728,6 +736,22 @@ export type Production = {
     lexicalFrame?: any;
     closeRequested?: boolean;
     observesCloses?: boolean;
+    /**
+     * the original production of a recursive route
+     */
+    cycleBase?: Production;
+    /**
+     * the route's completion name
+     */
+    cycleReturn?: string;
+    /**
+     * the requested width of this invocation
+     */
+    cycleSpan?: "empty" | "nonempty";
+    /**
+     * the last consuming position of the route
+     */
+    cycleLast?: number;
     baseProduction?: Production;
     writtenTags?: Term[];
     id: number;
@@ -1434,6 +1458,8 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {true} [wildcard]
  * @property {CharacterClass} [characters] the endpoints of a range. Its name
  *   records the written range (engine §4)
+ * @property {string} [cycleCall] the completion name for a same-span call
+ * @property {"empty"|"nonempty"} [cycleWidth] the span constraint of a recursive route
  */
 /**
  * A positive or negated term in a tag-set test.
@@ -1493,6 +1519,10 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {any} [lexicalFrame]
  * @property {boolean} [closeRequested]
  * @property {boolean} [observesCloses]
+ * @property {Production} [cycleBase] the original production of a recursive route
+ * @property {string} [cycleReturn] the route's completion name
+ * @property {"empty"|"nonempty"} [cycleSpan] the requested width of this invocation
+ * @property {number} [cycleLast] the last consuming position of the route
  * @property {Production} [baseProduction]
  * @property {Term[]} [writtenTags]
  * @property {number} id

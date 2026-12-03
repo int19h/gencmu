@@ -5000,6 +5000,145 @@
   }
 
 
+  // ---- cycle-routes.js
+
+
+  /** @import { GrammarSymbol, LoweredGrammar, Production } from "./types.js" */
+  /** @typedef {{productions:(name:string)=>Production[]|undefined}} SilentRoutes */
+  /** @typedef {"empty"|"nonempty"} Width */
+
+  /** @type {Set<string>} */
+  const rootAncestors = new Set();
+
+  /**
+   * Separate same-span calls from calls that consume a proper subspan.
+   * Only recursive components that include a silent rule need these routes.
+   * @param {LoweredGrammar} grammar
+   * @returns {SilentRoutes|null}
+   */
+  function silentCycleRoutes(grammar) {
+    if (!grammar.productions.some(production => production.silent)) return null;
+    const prefixes = queryPrefixes(grammar);
+    /** @type {Map<string,string>} */
+    const owners = new Map();
+    for (const production of grammar.productions) {
+      if (production.spliceOf) owners.set(production.lhs,production.spliceOf);
+    }
+    /** @param {string} name */
+    const owner = name => owners.get(name) ?? name;
+    /** @type {Map<string,Set<string>>} */
+    const graph = new Map();
+    /** @type {Map<string,Set<string>>} */
+    const reverse = new Map();
+    /** @param {Map<string,Set<string>>} edges @param {string} from @param {string} to */
+    const connect = (edges,from,to) => {
+      let targets = edges.get(from);
+      if (!targets) edges.set(from,targets = new Set());
+      targets.add(to);
+    };
+    /** @param {GrammarSymbol} symbol */
+    const nullable = symbol => !symbol.terminal && prefixes.get(symbol.name)?.nullable;
+    for (const production of grammar.productions) {
+      const lhs = owner(production.lhs);
+      const forced = production.rhs.reduce((count,symbol) => count + Number(!nullable(symbol)),0);
+      for (const symbol of production.rhs) {
+        if (symbol.terminal || forced - Number(!nullable(symbol)) !== 0) continue;
+        const target = owner(symbol.name);
+        connect(graph,lhs,target);
+        connect(reverse,target,lhs);
+      }
+    }
+    /** @param {Map<string,Set<string>>} edges @param {string} name */
+    const reached = (edges,name) => {
+      const seen = new Set(), pending = [name];
+      for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        for (const child of edges.get(next) ?? []) pending.push(child);
+      }
+      return seen;
+    };
+    /** @type {Map<string,Set<string>>} */
+    const components = new Map();
+    const examined = new Set();
+    for (const production of grammar.productions) {
+      const name = owner(production.lhs);
+      if (!production.silent || components.has(name) || examined.has(name)) continue;
+      examined.add(name);
+      const back = reached(reverse,name);
+      const peers = [...reached(graph,name)].filter(peer => back.has(peer));
+      if (peers.length > 1 || graph.get(name)?.has(name)) {
+        const component = new Set(peers);
+        for (const peer of peers) components.set(peer,component);
+      }
+    }
+    if (!components.size) return null;
+
+    /** @type {Map<string,{name:string,ancestors:Set<string>,width?:Width}>} */
+    const requests = new Map();
+    /** @type {Map<string,Production[]>} */
+    const compiled = new Map();
+    let nextId = grammar.productions.length;
+    /** @param {string} name @param {Set<string>} ancestors @param {Width} [width] */
+    const scoped = (name,ancestors,width) => {
+      if (!ancestors.size && !width) return name;
+      const alias = "\u0000same-span:" + JSON.stringify([name,width,[...ancestors].sort()]);
+      if (!requests.has(alias)) requests.set(alias,{name,ancestors,width});
+      return alias;
+    };
+    /** @param {string} name @param {string} alias @param {Set<string>} ancestors @param {Set<string>|undefined} component @param {Width|undefined} extent */
+    const materialize = (name,alias,ancestors,component,extent) => {
+      /** @type {Production[]} */
+      const results = [];
+      for (const base of grammar.byLhs.get(name) ?? []) {
+        const named = !base.helper || base.spliceOf;
+        const rule = owner(base.lhs);
+        if (named && ancestors.has(rule)) continue;
+        const deeper = named ? new Set([...ancestors,rule]) : ancestors;
+        const sequence = base.rhs;
+        const forced = sequence.reduce((count,symbol) => count + Number(!nullable(symbol)),0);
+        const sharesSpan = sequence.some(symbol => !symbol.terminal && component?.has(owner(symbol.name)) &&
+          forced - Number(!nullable(symbol)) === 0);
+        const constrainsWidth = extent === "empty" || extent === "nonempty" && forced === 0;
+        const routes = sequence.length && (sharesSpan || constrainsWidth);
+        if (extent === "nonempty" && !sequence.length && base.elided === null) continue;
+        if (!routes) {
+          results.push({...base,id:nextId++,sourceId:base.sourceId ?? base.id,cycleReturn:alias,cycleBase:base,cycleSpan:extent});
+          continue;
+        }
+        // Every successful proof fixes its first and last consuming positions.
+        // The all-empty route gives each child the full span.
+        for (let left = extent === "nonempty" ? 0 : -1; left < (extent === "empty" ? 0 : sequence.length); left++) {
+          for (let right = left; right < (left < 0 ? 0 : sequence.length); right++) {
+            /** @type {GrammarSymbol[]} */
+            const rhs = [];
+            for (const [index,symbol] of sequence.entries()) {
+              const empty = index < left || index > right;
+              if (empty && !nullable(symbol)) break;
+              const width = empty ? "empty" : index === left || index === right ? "nonempty" : undefined;
+              const full = left === right && (left < 0 || index === left);
+              const context = component?.has(owner(symbol.name)) && full ? deeper : rootAncestors;
+              const target = symbol.terminal ? symbol.name : scoped(symbol.name,context,width);
+              rhs.push({...symbol,cycleCall:target,cycleWidth:width});
+            }
+            if (rhs.length !== sequence.length) continue;
+            results.push({...base,id:nextId++,sourceId:base.sourceId ?? base.id,rhs,cycleReturn:alias,cycleBase:base,cycleLast:right,cycleSpan:extent});
+          }
+        }
+      }
+      return results;
+    };
+    return {
+      productions(alias) {
+        const {name,ancestors,width} = requests.get(alias) ?? {name:alias,ancestors:rootAncestors};
+        const component = components.get(owner(name));
+        if (!component && !width) return grammar.byLhs.get(name);
+        if (!compiled.has(alias)) compiled.set(alias,materialize(name,alias,ancestors,component,width));
+        return compiled.get(alias);
+      },
+    };
+  }
+
   // ---- pattern-shapes.js
   /** Source positions of pattern operands and tag requirements. */
   const patternLocations = new WeakMap();
@@ -6953,11 +7092,12 @@
           const name = item.production.captures[part.index].name;
           if (!name.startsWith('\u0000')) {captures.push([name,part.start,part.end,part.tags,part.structure,part.observation && chart.context.closes ? chart.context.closes.identity(part.observation) : null]);if(chart.context.trees)captures[captures.length-1].push(part.treeIdentity);}
         }
-        const key=[item.restorationFrame ?? item.production.lexicalFrame?.id ?? null,written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,
+        const key=[item.restorationFrame ?? item.production.lexicalFrame?.id ?? null,written(item.production),item.production.guardConditions?.length ? (item.production.cycleBase ?? item.production).id : null,item.origin,
           item.production.rhs.slice(0,item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
           item.production.rhs.slice(item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
           item.prefix,captures.reverse(),item.strict,item.restores,item.boundary?.id ?? null,item.observationPrefix && chart.context.closes ? chart.context.closes.identity(item.observationPrefix) : null];
         if(chart.context.trees)key.push(item.treePrefix);
+        if (item.production.cycleReturn !== undefined) key.push(item.production.cycleReturn);
         return key;
       };
       for (const set of (this.forest?.chart ?? chart).sets) if (set) for (const item of set.items) {
@@ -15122,8 +15262,9 @@
           if(context.trees)captures[captures.length-1].push(part.treeIdentity);
         }
       }
-      const key = [written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,item.production.rhs.slice(0,item.dot).map(symbol),item.production.rhs.slice(item.dot).map(symbol),item.prefix,captures.reverse(),item.restores,item.production.rankedBindings,observation(item.observationPrefix)];
+      const key = [written(item.production),item.production.guardConditions?.length ? (item.production.cycleBase ?? item.production).id : null,item.origin,item.production.rhs.slice(0,item.dot).map(symbol),item.production.rhs.slice(item.dot).map(symbol),item.prefix,captures.reverse(),item.restores,item.production.rankedBindings,observation(item.observationPrefix)];
       if(context.trees)key.push(item.treePrefix);
+      if (item.production.cycleReturn !== undefined) key.push(item.production.cycleReturn);
       return key;
     };
     return {
@@ -18269,6 +18410,7 @@
 
 
 
+
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
 
@@ -19384,7 +19526,7 @@
       const witnesses = [];
       for (const set of chart.sets) {
         if (!set) continue;
-        for (const item of set.items) if (item.complete && item.origin === start && item.production.lhs === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
+        for (const item of set.items) if (item.complete && item.origin === start && (item.production.cycleReturn ?? item.production.lhs) === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
       }
       const constraint = query.aligned;
       const qualified = eligibleWitnesses(chart, boundaryWitnesses(chart,witnesses),query.errorFree).map(item => ({
@@ -19407,7 +19549,7 @@
       const witnesses = [];
       for (const set of chart.sets) {
         if (set === undefined) continue;
-        for (const item of set.items) if (item.complete && item.production.lhs === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
+        for (const item of set.items) if (item.complete && (item.production.cycleReturn ?? item.production.lhs) === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
       }
       const eligible = eligibleWitnesses(chart, boundaryWitnesses(chart,witnesses),query.errorFree);
       const result = new TagUnion();
@@ -19421,7 +19563,7 @@
       const witnesses = [];
       for (const set of chart.sets) {
         if (set === undefined) continue;
-        for (const item of set.items) if (item.complete && item.origin === start && item.production.lhs === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
+        for (const item of set.items) if (item.complete && item.origin === start && (item.production.cycleReturn ?? item.production.lhs) === rule && !!item.production.closeRequested === !!chart.closeRequested) witnesses.push(item);
       }
       const eligible = eligibleWitnesses(chart, boundaryWitnesses(chart,witnesses),query.errorFree);
       const union = new TagUnion();
@@ -19496,6 +19638,14 @@
   const PART_TAGS = 1;
   const PART_ITEM = 2;
 
+  /** @type {WeakMap<LoweredGrammar,ReturnType<typeof silentCycleRoutes>>} */
+  const silentRoutes = new WeakMap();
+  /** @param {LoweredGrammar} lowered */
+  function routesOf(lowered) {
+    if (!silentRoutes.has(lowered)) silentRoutes.set(lowered,silentCycleRoutes(lowered));
+    return silentRoutes.get(lowered);
+  }
+
   /**
    * Starts a run over tokens[start, end) with `rule` as the start rule. The
    * run holds its chart, where its queue stands, and the step it is in.
@@ -19520,6 +19670,7 @@
     context.inputEnd = end;
     const { lowered, tokens } = context;
     const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
+    const cycleRoutes = routesOf(lowered);
     /** @type {any[]} */
     let boundaryFailures = [];
     const boundarySeen = new Set();
@@ -19591,10 +19742,10 @@
     const waitingKey = item => {
       const name = item.production.rhs[item.dot].name;
       const frame = lexical?.entry(item,name);
-      return demandKey(name,frame,requestChild(item));
+      return demandKey(item.production.rhs[item.dot].cycleCall ?? name,frame,requestChild(item));
     };
     /** @param {Production} production */
-    const completionKey = production => demandKey(production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0));
+    const completionKey = production => demandKey(production.cycleReturn ?? production.lhs,production.lexicalFrame,Number(production.closeRequested) | (production.treeRequested ? 2 : 0));
 
     // Work inside a silent call stays local until its same-cut alternatives
     // are ready. Waiting callers receive only the local best readings.
@@ -19629,7 +19780,7 @@
         seen.add(id);
         for (const waiter of setAt(origin).waiting.get(key) ?? []) {
           const production = waiter.production;
-          const canReturn = production.rhs.slice(waiter.dot + 1).every(symbol => !symbol.terminal && nullable.get(symbol.name)?.nullable);
+          const canReturn = production.rhs.slice(waiter.dot + 1).every(symbol => !symbol.terminal && symbol.cycleWidth !== "nonempty" && nullable.get(symbol.name)?.nullable);
           if (!canReturn) continue;
           const caller = completionKey(production);
           if (production.silent) dependencies.add(JSON.stringify([caller, waiter.origin]));
@@ -19692,7 +19843,7 @@
     let entries50 = null;
     /** @param {Item} item */
     const rootRequest = item => {
-      if (item.production.lhs !== rule) return false;
+      if ((item.production.cycleReturn ?? item.production.lhs) !== rule) return false;
       const key = completionKey(item.production);
       return item.origin === start && key === demandKey(rule, null, !!query?.aligned) ||
         !!scanning && key === demandKey(rule, null, false);
@@ -19778,7 +19929,7 @@
       const bounded = boundaryStep(context,production,dot,origin,set.position,previous,child,obligations,fail);
       const boundary = bounded?.record ?? null;
       if (context.boundaries && !bounded) return;
-      const root = dot === production.rhs.length && production.lhs === rule && origin === start && set.position === end;
+      const root = dot === production.rhs.length && (production.cycleReturn ?? production.lhs) === rule && origin === start && set.position === end;
       if (context.boundaries && !query && !continuation && root &&
           !context.boundaries.accepts(boundary,literal => {
             const edge = boundary.start & literal.bit ? "start" : "end";
@@ -20017,7 +20168,7 @@
     const predictRest = () => {
       const set = predictSet;
       const strict = predictStrict;
-      const productions = lowered.byLhs.get(predictName) || [];
+      const productions = cycleRoutes?.productions(predictName) ?? lowered.byLhs.get(predictName) ?? [];
       const next = set.position < end ? tokens[set.position] : null;
       for (; predictIndex < productions.length; predictIndex++) {
         const base = productions[predictIndex];
@@ -20034,11 +20185,12 @@
         // sequence. Under the old contract it is not there at all.
         if (mode !== null && production.rhs.length === 0 && production.helper && production.elided !== null) {
           // A fault leaves the restoration out of a strict prediction (F29).
-          if (mode === "reconstruction" && !(strict && fault("F29", "predict"))) restore(set, production);
+          if (mode === "reconstruction" && production.cycleSpan !== "empty" && !(strict && fault("F29", "predict"))) restore(set, production);
           continue;
         }
+        if (production.cycleSpan === "nonempty" && !production.rhs.length) continue;
         // A strict prediction predicts only the productions that can read.
-        if (strict && !fault("F16", "predict") && /** @type {Reading} */ (reading).last.get(production.baseProduction ?? production) === -1) continue;
+        if (strict && !fault("F16", "predict") && (production.cycleLast ?? /** @type {Reading} */ (reading).last.get(production.cycleBase ?? production.baseProduction ?? production)) === -1) continue;
         // One scope for the step, which evaluates the tag term at most once
         // (engine §4).
         /** @type {StepScope} */
@@ -20109,6 +20261,8 @@
     // saves a frame that does the rest, through advanceFrom.
     /** @type {(item: Item, from: number, to: number, child: Item | null) => Advanced | null | Halt} */
     const advance = (item, from, to, child) => {
+      const extent = item.production.rhs[item.dot].cycleWidth;
+      if (extent && (from === to) !== (extent === "empty")) return null;
       if (continuation) continuation();
       const production = item.production;
       const route=production.rhs[item.dot].optionalRoute;
@@ -20228,7 +20382,7 @@
 
     // Whether a symbol after an item's next symbol can read (engine §7.4).
     /** @type {(item: Item) => boolean} */
-    const readsLater = (item) => /** @type {number} */ (/** @type {Reading} */ (reading).last.get(item.production.baseProduction ?? item.production)) > item.dot;
+    const readsLater = (item) => (item.production.cycleLast ?? /** @type {number} */ (/** @type {Reading} */ (reading).last.get(item.production.cycleBase ?? item.production.baseProduction ?? item.production))) > item.dot;
     // Whether an advance from an item over an empty constituent is held back:
     // a strict item does it only where a later symbol can read.
     /** @type {(item: Item) => boolean} */
@@ -20281,7 +20435,7 @@
       /** @type {Chart} */
       const chart = {sets,start,end:set.position,setAt:position => sets[position-start] || new ChartSet(position),
         furthest,context,frames:lexical,closeRequested:false,family:null,familyTrace:null,boundaryFailures};
-      const witnesses = set.items.filter(item => item.complete && item.production.lhs === rule && !item.production.closeRequested);
+      const witnesses = set.items.filter(item => item.complete && (item.production.cycleReturn ?? item.production.lhs) === rule && !item.production.closeRequested);
       const eligible = eligibleWitnesses(chart,boundaryWitnesses(chart,witnesses),!!query?.errorFree);
       suffix.answers.set(set.position,eligible.length !== 0);
       const union = new TagUnion();
@@ -20420,7 +20574,7 @@
                   templateRequest(taken, symbol);
                   // A strict item predicts its next symbol strictly where no
                   // symbol after it can read (engine §7.4).
-                  kind = beginPredict(set, symbol.name, mode === "reconstruction" && taken.strict && !readsLater(taken), lexical?.entry(taken,symbol.name) ?? null,requestChild(taken)) ? PREDICT : EMPTIES;
+                  kind = beginPredict(set, symbol.cycleCall ?? symbol.name, mode === "reconstruction" && taken.strict && !readsLater(taken), lexical?.entry(taken,symbol.name) ?? null,requestChild(taken)) ? PREDICT : EMPTIES;
                   if (kind === EMPTIES) next = -1;
                 } else if (scanning) {
                   // Finish this boundary before any condition can read the next.
@@ -20963,7 +21117,7 @@
    */
   function rootItems(chart, rule) {
     return chart.setAt(chart.end).items.filter((item) =>
-      item.complete && item.origin === chart.start && item.production.lhs === rule &&
+      item.complete && item.origin === chart.start && (item.production.cycleReturn ?? item.production.lhs) === rule &&
       (!item.production.silent || chart.context.recon?.rawSilent || item.silentChoice50) && !!item.production.closeRequested === !!chart.closeRequested);
   }
 
@@ -28632,14 +28786,14 @@
       if (!index) {
         index = new Map();
         for (const item of chart.setAt(position).items) {
-          const key = `${item.production.id}:${item.dot}:${item.origin}`;
+          const key = `${item.production.cycleBase?.id ?? item.production.id}:${item.dot}:${item.origin}`;
           const list = index.get(key);
           if (list) list.push(item);
           else index.set(key, [item]);
         }
         indexes.set(position, index);
       }
-      return index.get(`${production.id}:${dot}:${origin}`) || [];
+      return index.get(`${production.cycleBase?.id ?? production.id}:${dot}:${origin}`) || [];
     };
 
     // Record exact items for each rule node and matched edge indices.
@@ -48465,6 +48619,8 @@
    * @property {true} [wildcard]
    * @property {CharacterClass} [characters] the endpoints of a range. Its name
    *   records the written range (engine §4)
+   * @property {string} [cycleCall] the completion name for a same-span call
+   * @property {"empty"|"nonempty"} [cycleWidth] the span constraint of a recursive route
    */
 
   /**
@@ -48530,6 +48686,10 @@
    * @property {any} [lexicalFrame]
    * @property {boolean} [closeRequested]
    * @property {boolean} [observesCloses]
+   * @property {Production} [cycleBase] the original production of a recursive route
+   * @property {string} [cycleReturn] the route's completion name
+   * @property {"empty"|"nonempty"} [cycleSpan] the requested width of this invocation
+   * @property {number} [cycleLast] the last consuming position of the route
    * @property {Production} [baseProduction]
    * @property {Term[]} [writtenTags]
    * @property {number} id
