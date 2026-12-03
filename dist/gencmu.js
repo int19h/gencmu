@@ -37635,6 +37635,7 @@
 
 
 
+
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -39086,36 +39087,58 @@
      * @param {any} rule
      */
     conditionCarriers(rule) {
-      /** @type {any[]} */
+      /** @type {{node:any, document:string, indirect?:boolean, version?:import("./versions.js").VersionSite}[]} */
       const comparisons = [];
-      /** @param {any} node */
-      const visit = node => {
+      const versions = new Set();
+      /** @param {string} name @param {import("./versions.js").VersionSite} [self] */
+      const visitConstant = (name,self) => {
+        const choices = this.constants.get(name) ?? [];
+        const index = versionIndex(name,self,choices.length), selected = choices[index];
+        if (!selected || versions.has(selected)) return;
+        versions.add(selected);
+        visit(selected.record.value,{name,index},selected.document,true);
+      };
+      /** @param {any} node @param {import("./versions.js").VersionSite} [version] @param {string} [document] @param {boolean} [indirect] */
+      const visit = (node,version,document = this.path,indirect = false) => {
         if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if (["live-prefix","waiting-for","caller-takes"].includes(node.method) && node.receiver?.capture !== undefined) {
-          comparisons.push(node);
+        if (Array.isArray(node)) {
+          for (const part of node) visit(part,version,document,indirect);
           return;
         }
-        if ((node.op === "≅" || node.op === "≇") && node.left?.capture !== undefined &&
+        if (["live-prefix","waiting-for","caller-takes"].includes(node.method)) {
+          comparisons.push({node,document,version,indirect:indirect || node.receiver?.capture === undefined});
+        } else if (!indirect && (node.op === "≅" || node.op === "≇") && node.left?.capture !== undefined &&
           (node.right?.pattern !== undefined || node.right?.const !== undefined || isPatternSet(node.right))) {
-          comparisons.push(node);
-          return;
+          comparisons.push({node,document});
         }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value,version,document,indirect || node.lambda !== undefined);
+        const name = node.const ?? node.apply;
+        if (name) visitConstant(name,version);
       };
       visit([rule.term,rule.error,rule.warning,rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
         rule.emit?.items.map((/** @type {any} */ item) => [item.term,item.guard])]);
+      visitConstant("DEFAULTS");
       const carriers = [];
-      for (const comparison of comparisons) {
+      const path = this.path, definingSite = this.definingSite;
+      for (const {node,document,version,indirect} of comparisons) {
+        // A function is a lexical value. Its actual receiver is known when the
+        // selected recipe runs, so the carrier only reserves the request.
+        const endpoint = node.method === "caller-takes" ? 0 : node.method === "live-prefix" ? 1 : -1;
+        const comparison = indirect ? {...node,receiver:{capture:""},args:node.args.map(
+          (/** @type {any} */ arg, /** @type {number} */ index) => index === endpoint ? {capture:"",at:arg.at} : arg)} : node;
         try {
+          this.path = document;
+          this.definingSite = version ?? definingSite;
           const condition = this.truth(comparison);
-          // A comparison that is constant needs no pattern.
           if (condition === DOM_TRUE || condition === DOM_FALSE) continue;
-          CARRIED.set(comparison, carriers.length);
+          if (!indirect) CARRIED.set(node,carriers.length);
           const captures = comparison.method ? [comparison.receiver.capture,...comparison.args.map((/** @type {any} */ arg) => arg.capture)] : [comparison.left.capture];
           carriers.push({condition,captures});
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
+        } finally {
+          this.path = path;
+          this.definingSite = definingSite;
         }
       }
       return carriers;
@@ -46264,6 +46287,18 @@
         condition?.all?.find((/** @type {any} */ part) => part.method === NATIVE_PREFIX);
       let lowered = requestAtom(carrier);
       if (lowered?.args[0].string !== node.method) lowered = undefined;
+      if (!lowered && node.at) {
+        const tags = item.production.emit?.items?.[0]?.tags;
+        for (const part of tags?.union ?? (tags ? [tags] : [])) {
+          const candidate = requestAtom(part.if);
+          if (candidate?.args[0].string !== node.method) continue;
+          const [document,at] = JSON.parse(candidate.args[4].string);
+          if (document === scope.document && at?.[0] === node.at[0] && at?.[1] === node.at[1]) {
+            lowered = candidate;
+            break;
+          }
+        }
+      }
       if (!lowered) {
         const bridge = new Bridge({rules:[],directives:[],constants:[]},scope.document ?? "",new Map(),undefined,{constants:this.constants,siteOf:()=>null});
         bridge.hidden = {demanded:new Set(),domains:new Map(),roots:new Map()};
