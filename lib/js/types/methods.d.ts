@@ -62,9 +62,10 @@ export declare const METHODS: Set<string>;
  * @param {any} receiver
  * @param {any} args
  * @param {boolean} [recipe]
+ * @param {boolean} [bridge]
  * @returns {string | null}
  */
-export declare function methodShapeProblem(name: unknown, receiver: any, args: any, recipe?: boolean): string | null;
+export declare function methodShapeProblem(name: unknown, receiver: any, args: any, recipe?: boolean, bridge?: boolean): string | null;
 /**
  * @param {string} name
  * @param {any} receiver

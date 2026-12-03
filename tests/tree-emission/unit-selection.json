@@ -1399,5 +1399,189 @@
         "detail": "split has an empty delimiter"
       }
     ]
+  },
+  {
+    "id": "Qualified producer followed-by",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%conditions $.followed-by(_<Tag>)",
+      "%rule text W<K> _<Tag>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "tags": [
+          [],
+          [
+            "Tag"
+          ]
+        ],
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Qualified producer bag and warning followed-by",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K, ($.followed-by(_<Tag>))? Hit}",
+      "%warning ($.followed-by(_<Tag>) ? \"yes\" | \"no\")",
+      "%rule text W<Hit> _<Tag>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "tags": [
+          [],
+          [
+            "Tag"
+          ]
+        ],
+        "result": "ok",
+        "detail": "Hit",
+        "features": [
+          "i"
+        ],
+        "warnings": [
+          "yes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Qualified producer preceded-by",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%conditions $.preceded-by(_<Tag>)",
+      "%rule text _<Tag> W<K>"
+    ],
+    "runs": [
+      {
+        "input": "ba",
+        "tags": [
+          [
+            "Tag"
+          ],
+          []
+        ],
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Qualified producer bag and warning preceded-by",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K, ($.preceded-by(_<Tag>))? Hit}",
+      "%warning ($.preceded-by(_<Tag>) ? \"yes\" | \"no\")",
+      "%rule text _<Tag> W<Hit>"
+    ],
+    "runs": [
+      {
+        "input": "ba",
+        "tags": [
+          [
+            "Tag"
+          ],
+          []
+        ],
+        "result": "ok",
+        "detail": "Hit",
+        "features": [
+          "i"
+        ],
+        "warnings": [
+          "yes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Qualified warning on _",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule text $w:_ _<Tag>",
+      "%warning ($w.followed-by(_<Tag>) ? \"yes\" | \"no\")"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "tags": [
+          [],
+          [
+            "Tag"
+          ]
+        ],
+        "result": "ok",
+        "features": [
+          "text"
+        ],
+        "warnings": [
+          "yes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Qualified warning on W<K>",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule text $w:W<K> _<Tag>",
+      "%warning ($w.followed-by(_<Tag>) ? \"yes\" | \"no\")"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "tags": [
+          [],
+          [
+            "Tag"
+          ]
+        ],
+        "result": "ok",
+        "features": [
+          "text"
+        ],
+        "warnings": [
+          "yes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Qualified producer neighbor fault keeps support",
+    "lines": [
+      "%const $V 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%conditions $.followed-by(_<Tag $V>)",
+      "%rule text W<K> _ | \"a\" _"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "tags": [
+          [],
+          [
+            "Tag"
+          ]
+        ],
+        "result": "grammar"
+      },
+      {
+        "input": "ab",
+        "tags": [
+          [],
+          []
+        ],
+        "result": "ok"
+      }
+    ]
   }
 ]

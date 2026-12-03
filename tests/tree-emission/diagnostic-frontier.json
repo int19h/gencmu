@@ -616,5 +616,77 @@
       "bad"
     ],
     "diagnostics": []
+  },
+  {
+    "id": "Fresh trial qualifies _<Tag>",
+    "lines": [
+      "%rule text \"a\" miss",
+      "%rule miss \"x\"",
+      "%diagnose alarm(word)",
+      "%rule alarm(@P) $w:@P end",
+      "%conditions $w.followed-by(_<Tag>)",
+      "%rule word \"!\"",
+      "%error \"hit\"",
+      "%rule end Tag"
+    ],
+    "input": "a!z",
+    "tags": [
+      [],
+      [],
+      [
+        "Tag"
+      ]
+    ],
+    "ok": false,
+    "trials": [
+      "alarm(word)"
+    ],
+    "diagnostics": [
+      [
+        "word",
+        1,
+        2
+      ]
+    ],
+    "messages": [
+      "hit"
+    ]
+  },
+  {
+    "id": "Fresh trial qualifies W<K>",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"z\" → {K}",
+      "%rule text \"a\" miss",
+      "%rule miss \"x\"",
+      "%diagnose alarm(word)",
+      "%rule alarm(@P) $w:@P end",
+      "%conditions $w.followed-by(W<K>)",
+      "%rule word \"!\"",
+      "%error \"hit\"",
+      "%rule end W<K>"
+    ],
+    "input": "a!z",
+    "tags": [
+      [],
+      [],
+      [
+        "Tag"
+      ]
+    ],
+    "ok": false,
+    "trials": [
+      "alarm(word)"
+    ],
+    "diagnostics": [
+      [
+        "word",
+        1,
+        2
+      ]
+    ],
+    "messages": [
+      "hit"
+    ]
   }
 ]

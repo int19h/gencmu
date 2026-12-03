@@ -56,6 +56,7 @@ export declare class Stage50 {
     origins: Map<string, any>;
     /** @internal Collect failed slots only for a stage that declares a trial. */
     hasTrials: boolean;
+    hasLateQualifiedNeighbors: boolean;
     constants: Map<string, any[]>;
     makeGrammar: any;
     publishes: boolean;
@@ -101,6 +102,8 @@ export declare class Stage50 {
      * @param {any} makeGrammar
      */
     constructor(name: string, runs: any, origins: Map<string, any>, constants: Map<string, any[]>, makeGrammar: any);
+    /** @param {ParseContext} context */
+    needsNeighborPreparation(context: ParseContext): boolean;
     /**
      * Index facts read at a unit's entry. Late bag readers need these facts
      * on the same request, even when ordinary dominance never reads them.
