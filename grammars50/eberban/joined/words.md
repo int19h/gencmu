@@ -108,8 +108,8 @@ A free bracket separates words. A bracket inside a foreign word belongs to its p
 
 ```jbogenbau
 %rule run-char
-  | Letter
-  | Hyphen
+  | _<Letter>
+  | _<Hyphen>
 
 %rule run-end
   ε
@@ -124,10 +124,10 @@ A free bracket separates words. A bracket inside a foreign word belongs to its p
 %warning "this letter is outside the Eberban alphabet"
 
 %rule space-open
-  Open
+  _<Open>
 
 %rule space-close
-  Close
+  _<Close>
 
 %rule gap
   {space-unit | space-open | space-close | hesitation} → {Space, image: value: " "}
@@ -165,30 +165,30 @@ The alphabet distinguishes vowels, sonorants and other consonants. The pair tabl
 
 ```jbogenbau
 %rule vowel
-  Letter<Vowel>
+  _<Letter Vowel>
 
 %rule consonant
-  Letter<Consonant>
+  _<Letter Consonant>
 
 %rule sonorant
-  Letter<Sonorant>
+  _<Letter Sonorant>
 
 %rule ns-consonant
-  Letter<Consonant ¬Sonorant>
+  _<Letter Consonant ¬Sonorant>
 
 %rule hyphen-misplaced
-  Hyphen
+  _<Hyphen>
 %warning "this hyphen stands outside a recommended position"
 
 %rule vowels
   | $v:vowel → {last: $v'value}
   | vowels $v:vowel → {last: $v'value}
-  | $a:vowels Hyphen $b:vowel → {last: $b'value}
+  | $a:vowels _<Hyphen> $b:vowel → {last: $b'value}
 %conditions
   $a'last ≠ $b'value
 
 %rule vhowels
-  vowels [{[Hyphen] Letter<H> [hyphen-misplaced] vowels}]
+  vowels [{[_<Hyphen>] _<Letter H> [hyphen-misplaced] vowels}]
 
 %const $INITIAL-PAIRS [
   "bj", "bz", "dj", "dz", "gj", "gz", "vj", "vz", "fc", "fs", "kc", "ks", "pc", "ps", "tc", "ts",
@@ -216,12 +216,12 @@ The alphabet distinguishes vowels, sonorants and other consonants. The pair tabl
   $x'value ++ $y'value ∈ $INITIAL-PAIRS
 
 %rule medial-pair
-  $x:consonant [Hyphen] $y:consonant
+  $x:consonant [_<Hyphen>] $y:consonant
 %conditions
   $x'value ++ $y'value ∈ $MEDIAL-PAIRS
 
 %rule root-triplet
-  $x:consonant [Hyphen] $y:consonant [hyphen-misplaced] $z:consonant
+  $x:consonant [_<Hyphen>] $y:consonant [hyphen-misplaced] $z:consonant
 %conditions
   $x'value ++ $y'value ∈ $MEDIAL-PAIRS ∧ $y'value ++ $z'value ∈ $INITIAL-PAIRS ∨
     ($x'value ++ $y'value ∈ $MEDIAL-PAIRS ∨ $x'value ++ $y'value ∈ $INITIAL-PAIRS) ∧
@@ -232,7 +232,7 @@ The alphabet distinguishes vowels, sonorants and other consonants. The pair tabl
   | sonorant-triplet
 
 %rule sonorant-triplet
-  sonorant [Hyphen] $y:ns-consonant [hyphen-misplaced] $z:consonant
+  sonorant [_<Hyphen>] $y:ns-consonant [hyphen-misplaced] $z:consonant
 %conditions
   $y'value ++ $z'value ∈ $INITIAL-PAIRS ∨ $y'value ++ $z'value ∈ $MEDIAL-PAIRS ∧ $z'Sonorant
 ```
@@ -343,7 +343,7 @@ The first consonant and vowels select the particle family. A root needs a cluste
 %rule ju-particle = particle-cvv("j", "u", = {JU})
 
 %rule ni-particle
-  Letter="n" [hyphen-misplaced] vhowels particle-tail → {NI}
+  _<Letter>="n" [hyphen-misplaced] vhowels particle-tail → {NI}
 
 %rule a-particle
   $v:vhowels particle-tail → {A}
@@ -356,7 +356,7 @@ The first consonant and vowels select the particle family. A root needs a cluste
   $v.parse(vowel="o" …)
 
 %rule particle-tail
-  [{[Hyphen] sonorant [hyphen-misplaced] vhowels}] [[hyphen-misplaced] sonorant]
+  [{[_<Hyphen>] sonorant [hyphen-misplaced] vhowels}] [[hyphen-misplaced] sonorant]
 
 %rule consonant-particle
   | mi-particle
@@ -411,7 +411,7 @@ The first consonant and vowels select the particle family. A root needs a cluste
     [final-sonorant]
 
 %rule root-middle
-  | [Hyphen] sonorant [hyphen-misplaced] vhowels
+  | [_<Hyphen>] sonorant [hyphen-misplaced] vhowels
   | [hyphen-misplaced] medial-pair [hyphen-misplaced] vhowels
   | [hyphen-misplaced] root-triplet [hyphen-misplaced] vhowels
 
@@ -463,7 +463,7 @@ A run starts at a word boundary. Inside a run, only a consonant can start the ne
 %rule run-continues
   ε
 %conditions
-  ¬$.following-tokens.parse(Letter<H> …) ∨ $.preceding-tokens.parse(… after-digit)
+  ¬$.following-tokens.parse(_<Letter H> …) ∨ $.preceding-tokens.parse(… after-digit)
 %rule ni-word
   $p:ni-particle [hyphen-misplaced] vowel-end word-boundary
       → {Word, Particle, *$p.flags}
@@ -479,14 +479,14 @@ A run starts at a word boundary. Inside a run, only a consonant can start the ne
 %rule root-word
   root-form [hyphen-misplaced] vowel-end word-boundary → {Word, Root}
 %rule after-digit
-  _<Digit> [Hyphen]
+  _<Digit> [_<Hyphen>]
 ```
 
 Borrowings start with u. Freeform variables start with i. A prefix can own a gap before the rest of its word.
 
 ```jbogenbau
 %rule prefix-content-word(@Prefix, @Kind)
-  [hyphen-misplaced] $p:Letter=@Prefix prefix-gap-of(@Prefix) content [hyphen-misplaced]
+  [hyphen-misplaced] $p:_<Letter>=@Prefix prefix-gap-of(@Prefix) content [hyphen-misplaced]
     space-after
       → {Word, *@Kind}
 %conditions
@@ -499,8 +499,8 @@ Borrowings start with u. Freeform variables start with i. A prefix can own a gap
 %rule prefix-gap-of(@Prefix)
   [freeform-gap] [$h:hyphen-misplaced]
       → {
-          $.following-tokens.parse(Letter=@Prefix …)? value: "'",
-          $.following-tokens.parse(Letter=@Prefix …)? image: "'" ++ $h!'image.join()
+          $.following-tokens.parse(_<Letter>=@Prefix …)? value: "'",
+          $.following-tokens.parse(_<Letter>=@Prefix …)? image: "'" ++ $h!'image.join()
         }
 
 %rule freeform-gap
@@ -510,10 +510,10 @@ Borrowings start with u. Freeform variables start with i. A prefix can own a gap
   [content-onset] vhowels [{content-middle vhowels}] [[hyphen-misplaced] consonant]
 
 %rule content-onset
-  (onset-cluster | split-cluster | Letter<H>) [hyphen-misplaced]
+  (onset-cluster | split-cluster | _<Letter H>) [hyphen-misplaced]
 
 %rule content-middle
-  | [Hyphen] onset-cluster [hyphen-misplaced]
+  | [_<Hyphen>] onset-cluster [hyphen-misplaced]
   | [hyphen-misplaced] split-cluster [hyphen-misplaced]
 
 %rule onset-cluster
@@ -526,14 +526,14 @@ Borrowings start with u. Freeform variables start with i. A prefix can own a gap
   | sonorant-pair
 
 %rule sonorant-pair
-  $x:pair-opener [Hyphen] $y:consonant
+  $x:pair-opener [_<Hyphen>] $y:consonant
 %conditions
   $x'value ++ $y'value ∉ $MEDIAL-PAIRS,
   $x'value ≠ $y'value
 
 %rule pair-opener
   sonorant
-  | Letter="m"
+  | _<Letter>="m"
 ```
 
 A digit takes its spoken value from the letters stage. Each eraser needs physical pauses around its block.
@@ -542,8 +542,8 @@ A digit takes its spoken value from the letters stage. Each eraser needs physica
 %rule digit-word
   [$l:hyphen-misplaced] ^$d:_<Digit> [$t:hyphen-misplaced] digit-math → {Word, Particle, TI}
 %conditions
-  $l.all(¬.preceding-tokens.parse(… Hyphen)),
-  $t.all(¬.following-tokens.parse(Hyphen …))
+  $l.all(¬.preceding-tokens.parse(… _<Hyphen>)),
+  $t.all(¬.following-tokens.parse(_<Hyphen> …))
 
 %rule digit-math
   [$m:math-symbol]
@@ -559,7 +559,7 @@ A digit takes its spoken value from the letters stage. Each eraser needs physica
 %rule math-space
   _<Space Math-Symbol>
 %rule hesitation
-  space-before Letter="n" space-after
+  space-before _<Letter>="n" space-after
 %erased
 %rule eraser-core
   | recovery-pause {ra-word} space-after → {Word, RA}
@@ -570,10 +570,10 @@ A digit takes its spoken value from the letters stage. Each eraser needs physica
 %conditions
   ¬$.following-tokens.parse(RA …)
 %rule ra-word
-  Letter="r" [hyphen-misplaced] Letter="a" → {Word, RA}
+  _<Letter>="r" [hyphen-misplaced] _<Letter>="a" → {Word, RA}
 
 %rule ri-word
-  Letter="r" [hyphen-misplaced] Letter="i" → {Word, RI}
+  _<Letter>="r" [hyphen-misplaced] _<Letter>="i" → {Word, RI}
 ```
 
 The letters after a compound prefix determine its arity. The first component cannot shorten the prefix by borrowing its last letter.
@@ -583,48 +583,48 @@ The letters after a compound prefix determine its arity. The first component can
   | first-prefix
   | attached-prefix
 
-%rule first-prefix → {¬$.following-tokens.parse([Hyphen] Letter …)? Standalone}
-  | Letter="e" short-arity → {E-PREFIX}
-  | Letter="e" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
+%rule first-prefix → {¬$.following-tokens.parse([_<Hyphen>] _<Letter> …)? Standalone}
+  | _<Letter>="e" short-arity → {E-PREFIX}
+  | _<Letter>="e" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
 %conditions
   ¬$.preceding-tokens.parse(… after-digit),
-  ¬$.preceding-tokens.parse(… Letter [Hyphen])
+  ¬$.preceding-tokens.parse(… _<Letter> [_<Hyphen>])
 
 %rule attached-prefix
-  | $e:Letter="e" short-arity → {E-PREFIX}
-  | $e:Letter="e" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
-  | $i:Letter="i" short-arity → {E-PREFIX}
-  | $i:Letter="i" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
+  | $e:_<Letter>="e" short-arity → {E-PREFIX}
+  | $e:_<Letter>="e" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
+  | $i:_<Letter>="i" short-arity → {E-PREFIX}
+  | $i:_<Letter>="i" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
 %conditions
   $e.preceding-tokens.parse(… (after-e | after-i | after-arity)),
   $i.preceding-tokens.parse(… after-e)
 
 %rule after-e
-  Letter="e" [Hyphen]
+  _<Letter>="e" [_<Hyphen>]
 
 %rule after-i
-  Letter="i" [Hyphen]
+  _<Letter>="i" [_<Hyphen>]
 
 %rule prefix-arity
-  | Letter="n" → {EN-PREFIX}
-  | Letter="r" → {ER-PREFIX}
+  | _<Letter>="n" → {EN-PREFIX}
+  | _<Letter>="r" → {ER-PREFIX}
 
 %extend-rule attached-prefix
   *prefix-i-not-after-e
 
 %rule prefix-i-not-after-e
-  | $i:Letter="i" short-arity → {E-PREFIX}
-  | $i:Letter="i" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
+  | $i:_<Letter>="i" short-arity → {E-PREFIX}
+  | $i:_<Letter>="i" [hyphen-misplaced] $a:prefix-arity → {*$a.flags}
 %conditions
   $i.preceding-tokens.parse(… (after-arity | after-i))
 %warning "an attached i follows a prefix other than e"
 
 %rule after-arity
-  prefix-arity [Hyphen]
+  prefix-arity [_<Hyphen>]
 %rule short-arity
   ε
 %conditions
-  ¬$.following-tokens.parse([Hyphen] prefix-arity …)
+  ¬$.following-tokens.parse([_<Hyphen>] prefix-arity …)
 ```
 
 Each slot selects its own component. A join advances the reader to that component. The word itself supplies the value.
@@ -733,7 +733,7 @@ Compound values record the component words and their order. A standalone e close
   | ErFirst<Component> → {size: 1}
   | $l:er-components ErPart<Component> → {size: ($l'size + 1).at-most(4)}
 %rule er-closer
-  $g:gap [hyphen-misplaced] $e:Letter="e" [hyphen-misplaced] run-end
+  $g:gap [hyphen-misplaced] $e:_<Letter>="e" [hyphen-misplaced] run-end
 ```
 
 The cluster after a vowel can keep that vowel inside its word. The probe suppresses diagnostics while it tests the cluster.
@@ -742,7 +742,7 @@ The cluster after a vowel can keep that vowel inside its word. The probe suppres
 %rule vowel-end
   ε
 %conditions
-  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ ¬$.following-tokens.parse(sealed-word-cluster …)
+  ¬$.preceding-tokens.parse(… vowel [_<Hyphen>]) ∨ ¬$.following-tokens.parse(sealed-word-cluster …)
 ```
 
 ## Differences from the staged grammar

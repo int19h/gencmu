@@ -25,7 +25,7 @@ A spelling quote reads syllables up to its first complete cei. A consonant insid
   | spelling-gap ^unit
 
 %rule later-unit → {value: " " ++ $u'value}
-  | [Hyphen] $u:consonant-unit
+  | [_<Hyphen>] $u:consonant-unit
   | spelling-gap $u:unit
 
 %rule unit-join
@@ -56,7 +56,7 @@ A spelling quote reads syllables up to its first complete cei. A consonant insid
   (initial-pair | consonant) [hyphen-misplaced] vhowels
 
 %rule complete-cei
-  word-start strict-cei [Hyphen] particle-close
+  word-start strict-cei [_<Hyphen>] particle-close
 
 %rule closing-cei
   word-start strict-cei [hyphen-misplaced] particle-close
@@ -64,7 +64,7 @@ A spelling quote reads syllables up to its first complete cei. A consonant insid
 %rule word-start
   ε
 %conditions
-  ¬$.preceding-tokens.parse(… ns-consonant [Hyphen])
+  ¬$.preceding-tokens.parse(… ns-consonant [_<Hyphen>])
 
 %rule strict-family(@Vowel, @Except)
   ns-consonant="c" [hyphen-misplaced] $v:vhowels
@@ -115,7 +115,7 @@ A foreign quote reserves its opening bracket. Both foreign readers use the same 
   *simple-payload *foreign-close
 
 %rule simple-payload
-  Open [{quote-char}]
+  _<Open> [{quote-char}]
 
 %rule delimited-text
   $p:*named-payload *foreign-close $e:native-delimiter
@@ -123,20 +123,20 @@ A foreign quote reserves its opening bracket. Both foreign readers use the same 
   $e'value = $p'delimiter
 
 %rule named-payload
-  $d:native-delimiter Open [{quote-char | $c:shaped-close | $k:Close}]
+  $d:native-delimiter _<Open> [{quote-char | $c:shaped-close | $k:_<Close>}]
       → {delimiter: $d'value, value: $.children!'value.join(), image: $.children!'image.join()}
 %conditions
   $c.all('delimiter ≠ $d'value),
   $k.all(¬.following-tokens.parse(delimiter-shape …))
 
 %rule foreign-close
-  Close
+  _<Close>
 
 %rule quote-char
   _<¬Close> → {value: $.source-text}
 
 %rule shaped-close
-  Close $w:delimiter-shape → {value: $.source-text, delimiter: $w'value}
+  _<Close> $w:delimiter-shape → {value: $.source-text, delimiter: $w'value}
 ```
 
 A native delimiter must end at a word boundary. A digit keeps its source image when it serves as a delimiter.
@@ -161,7 +161,7 @@ A native delimiter must end at a word boundary. A digit keeps its source image w
 
 %rule particle-shape
   | ns-consonant [hyphen-misplaced] vhowels
-  | Letter="n" [hyphen-misplaced] vhowels particle-tail
+  | _<Letter>="n" [hyphen-misplaced] vhowels particle-tail
   | $v:vhowels particle-tail
 %conditions
   $v.parse((vowel="a" | vowel="o") …)
@@ -169,8 +169,8 @@ A native delimiter must end at a word boundary. A digit keeps its source image w
 %rule digit-form
   [$l:hyphen-misplaced] _<Digit> [$t:hyphen-misplaced]
 %conditions
-  $l.all(¬.preceding-tokens.parse(… Hyphen)),
-  $t.all(¬.following-tokens.parse(Hyphen …))
+  $l.all(¬.preceding-tokens.parse(… _<Hyphen>)),
+  $t.all(¬.following-tokens.parse(_<Hyphen> …))
 
 %rule particle-close
   particle-end vowel-end word-boundary
@@ -183,7 +183,7 @@ A native delimiter must end at a word boundary. A digit keeps its source image w
 %rule word-boundary
   ε
 %conditions
-  $.following-tokens.parse((⊣ | ns-consonant | _<Digit> | _<Space> | Open | Close) …)
+  $.following-tokens.parse((⊣ | ns-consonant | _<Digit> | _<Space> | _<Open> | _<Close>) …)
 ```
 
 ## Differences from the staged grammar
