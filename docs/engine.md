@@ -488,6 +488,8 @@ An undefined capture diagnostic uses the first unknown name in written clause or
 
 Stitch declarations in written order within each document run. Equal positions keep category order among rules, directives and constants. The loader rejects a duplicate resolution directive when it records that directive.
 
+An exact instance edit keeps the family declaration in its own namespace. Bind pattern parameters by the category of their actual at the written use. Recognition and selected clauses use the same rules for exact prefixes and attached lists.
+
 After recording declarations, bind constant versions. Inspect references in rule and feature expressions in the same declaration order. Check the resolution directive and start rule before final rule references.
 
 An uncalled template retains its declaration position for immediate inspection. Only the explicitly deferred ranked-definition problems use the later template queue of §9.
@@ -500,7 +502,7 @@ Within each binding phase, constant, type, and bound-value inspection use those 
 
 A rule resolves every retained and rewritten constant reference before type inspection. Its type inspection precedes bound-value inspection.
 
-Constant-reference inspection follows source clause order, including inside retained templates. Conditions precede the diagnostic message, suppression, and emission items. A test visits its symbol before its value operand or tag requirements, then continues to the next body symbol. Serialized DOM member order does not change this inspection order.
+Constant-reference inspection follows source clause order, including inside retained templates. Conditions precede the diagnostic message, suppression, and emission items. A test visits its symbol before its value operand or tag requirements, then continues to the next body symbol. Serialized DOM member order does not change this inspection order. A missing operand position uses the declaration position in the diagnostic. This fallback does not change traversal order.
 
 A pattern call visits its arguments before its attached children. Arguments include terms, requirements, body fragments, target lists, and nested patterns. Pattern context does not remove operands of union, intersection, or difference terms. Every term and condition container uses its semantic child order, regardless of JSON member order.
 

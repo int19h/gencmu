@@ -4,6 +4,15 @@ export declare function sourceKeys(node: any): string[];
 export declare function hasUnresolved(root: any): boolean;
 /** @param {any} expr @returns {any} */
 export declare function argumentOfExpression(expr: any): any;
+/** The declaration namespace of a rule record. @param {any} rule */
+export declare function templateDeclaration(rule: any): "alias" | "exact" | "family" | "rule";
+/**
+ * Bind a pattern parameter in its written position. An actual keeps its
+ * category until this read, and the use supplies the node decorations.
+ * @param {any} actual @param {any} use
+ * @param {() => any} children @param {(message:string)=>never} fail
+ */
+export declare function bindPatternArgument(actual: any, use: any, children: () => any, fail: (message: string) => never): any;
 /** @param {any} value @param {((source:any,target:any)=>void)|null} [copyLocation] @param {Set<string>} [patterns] @returns {any} */
 export declare function normalizeArgument(value: any, copyLocation?: ((source: any, target: any) => void) | null, patterns?: Set<string>): any;
 /** @param {any} root @returns {boolean} */
