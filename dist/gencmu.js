@@ -10029,7 +10029,9 @@
         push("call",{call:rule.name,args:rule.args,at:rule.at});
       }
       if (!exact(rule, ["name", "params", "args", "op",  "tags", "value", "image", "alternatives", "emit", "conditions", "erased", "error", "warning", "suppressWarnings", "at"]) || !(typeof rule.name === "string" && ruleName(rule.name)) || !["define", "redefine", "extend"].includes(rule.op) || !Array.isArray(rule.alternatives) || !rule.alternatives.length || !Array.isArray(rule.conditions)) return "a malformed rule";
-      if ("erased" in rule && (rule.erased !== true || rule.emit || rule.value || rule.image)) return "a malformed erased rule";
+      // Format 50 lowering uses an emission record to reserve recipe reads.
+      // The written DOM still forbids emission on an erased rule.
+      if ("erased" in rule && (rule.erased !== true || rule.emit && !(expanded && bridgeBuild()) || rule.value || rule.image)) return "a malformed erased rule";
       if (rule.error !== undefined && rule.warning !== undefined || rule.params && (rule.error !== undefined || rule.warning !== undefined)) return "a definition accepts one diagnostic, and a template accepts none";
       if (rule.suppressWarnings !== undefined && (!Array.isArray(rule.suppressWarnings) || !rule.suppressWarnings.length || !(rule.suppressWarnings.length === 1 && rule.suppressWarnings[0] === "_") && !rule.suppressWarnings.every((/** @type {any} */ code) => typeof code === "string" && FEATURE_NAME.test(code)))) return "a malformed warning suppression";
       for (const kind of ["error","warning"]) if (rule[kind] !== undefined) {
@@ -38644,7 +38646,7 @@
         // emits, which the format 50 stage does itself. So one item carries
         // the late comparisons to lowering, and recognition never runs them.
         const queries = rule.erased ? [] : this.queryCarriers(rule);
-        const carriers = rule.erased ? [] : this.conditionCarriers(rule);
+        const carriers = this.conditionCarriers(rule);
         if (carriers.length || queries.length) {
           // One item carries everything, since items of one node cannot
           // overlap. A comparison carrier ends in a hidden tag, so that
@@ -39264,9 +39266,13 @@
         const name = node.const ?? node.apply;
         if (name) visitConstant(name,version);
       };
-      visit([rule.term,rule.error,rule.warning,rule.alternatives.map((/** @type {any} */ alternative) => alternative.term),
-        rule.emit?.items.map((/** @type {any} */ item) => [item.term,item.guard])]);
-      visitConstant("DEFAULTS");
+      // Erasure suppresses the rule's recipes for messages and emissions.
+      // A parent can still read a field of its outward bag.
+      visit([rule.term,rule.alternatives.map((/** @type {any} */ alternative) => alternative.term)]);
+      if (!rule.erased) {
+        visit([rule.error,rule.warning,rule.emit?.items.map((/** @type {any} */ item) => [item.term,item.guard])]);
+        visitConstant("DEFAULTS");
+      }
       const carriers = [];
       const path = this.path, definingSite = this.definingSite;
       for (const {node,document,version,indirect} of comparisons) {
