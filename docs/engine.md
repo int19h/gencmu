@@ -755,6 +755,8 @@ A parenthesized single symbol keeps its category. Other body arguments retain th
 
 An argument cannot declare or read a capture, including `$` and captured string methods. Capture reads nested inside patterns or calls also fail. Constants retain their separate closure rules. An argument inside a template can use only that definition's declared parameters.
 
+Bind nominal rule references inside written actuals against the stitched stage. This includes references in bodies, target choices and patterns. A template can ignore an actual, but its written references still must bind.
+
 Substitution copies one parsed node into each use. It never reparses text or changes the grouping around the use. A parameter can occupy a body operand, pattern operand, query body, filter requirement, or term position. Expression positions include conditions, rule terms, output terms and messages.
 
 Node decorations are exact prefixes, tests, or child lists.
@@ -887,7 +889,7 @@ A choice uses ` | ` between alternative arrays. If a choice or set item shares i
 
 Tests follow their symbol without spaces. Method selectors follow their receiver without spaces. Methods use ` | ` for target choices and `, ` for other argument lists. A zero-argument selector has no parentheses. Call parentheses follow the same no-space adjacency rule.
 
-Every accepted argument has a canonical spelling. Complex arguments never require a public name merely to obtain a spelling. Canonical names identify argument trees injectively. The ordinary reader accepts those spellings under the same Unicode tables and bindings. Canonical spellings require no names resource.
+Every accepted argument has a canonical spelling. Complex arguments never require a public name merely to obtain a spelling. Canonical names identify argument trees injectively. The ordinary reader accepts those spellings under the same Unicode tables and bindings. The printer preserves the grouping of optional bodies, including sequences that contain a choice. Canonical spellings require no names resource.
 
 For every valid pattern P, `key(read(print(P))) = key(P)`. The key removes source positions and retains constants by name, decorations, boundaries, operator order, and duplicates. It does not identify patterns merely because they match the same trees. The requirement also applies to a pattern inside another argument or call.
 
