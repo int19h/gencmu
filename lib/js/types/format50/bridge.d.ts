@@ -55,6 +55,12 @@ export declare class Bridge {
     stageHidden: HiddenKeys | undefined;
     /** @type {StageContext} */
     stage: StageContext;
+    writtenOperands: WeakMap<object, {
+        node: any;
+        owner?: any;
+        slot: string | undefined;
+        use: string;
+    }[]>;
     /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
     classifierReads: Map<string, any>;
     /** @type {Map<string, Set<any>>} the written records that read each of those constants */
@@ -92,6 +98,14 @@ export declare class Bridge {
     listSlots: Set<string>;
     /** @type {string[]} the calls being inlined, each by its function and its argument */
     inlining: string[];
+    /** @type {WeakMap<object, {method:string, receiver:any, args:any[]}>} */
+    argumentSlots50: WeakMap<object, {
+        method: string;
+        receiver: any;
+        args: any[];
+    }>;
+    nextArgument50: number;
+    nextComparison50: number;
     /** @type {any} the place of the body in hand, for its nodes that have none */
     bodyAt: any;
     /** @type {any} the place of the clause or entry in hand, for its nodes that have none */
@@ -665,12 +679,8 @@ export declare class Bridge {
     comparisonCarriers(rule: any): {
         condition: any;
         captures: any[];
+        marker: string;
     }[];
-    /**
-     * @param {any} entries
-     * @returns {any}
-     */
-    inlined(entries: any): any;
     /**
      * @param {any} key
      * @param {any} value
@@ -713,6 +723,8 @@ export declare class Bridge {
     message(node: any): any;
     /** @param {any} arg */
     argument(arg: any): any;
+    /** @param {any} arg */
+    argumentHere(arg: any): any;
     /** @param {any} target */
     target(target: any): any;
     /** @param {any} item */
@@ -792,22 +804,13 @@ export declare class Bridge {
     requirement(value: any): any;
     /** @param {any} node */
     stringOperand(node: any): any;
-    /** @param {any} node */
-    pattern(node: any): any;
     /**
-     * A pattern with the arguments of each call atom in the recognizer's
-     * form, as a call in a body has them.
+     * Bind the pattern's fields and record the facts its atoms request.
      * @param {any} node
+     * @param {string} [slot]
      * @returns {any}
      */
-    patternCalls(node: any): any;
-    /**
-     * A tag test of a rule atom in a tree pattern reads the keys of that rule,
-     * as a body filter does. A rule term that cannot be translated then fails
-     * at load, and is not dropped.
-     * @param {any} pattern
-     */
-    notePatternReaders(pattern: any): void;
+    pattern(node: any, slot?: string): any;
     /**
      * The recognizer clauses of one written clause. A conjunction stays one
      * clause. A universal predicate on a capture inside
@@ -838,12 +841,18 @@ export declare class Bridge {
     /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
-     * @template T
      * @param {any} node the call
-     * @param {() => T} lower
-     * @returns {T}
+     * @param {{site: import("./versions.js").VersionSite, document:string, key:string, body:any}} call
+     * @param {(body:any) => any} lower
+     * @param {boolean} [truth]
+     * @returns {any}
      */
-    inlinedCall<T>(node: any, lower: () => T): T;
+    inlinedCall(node: any, call: {
+        site: import("./versions.js").VersionSite;
+        document: string;
+        key: string;
+        body: any;
+    }, lower: (body: any) => any, truth?: boolean): any;
     /**
      * @param {any} node
      * @returns {any}
@@ -1059,6 +1068,14 @@ export declare class Bridge {
         };
         args: never[];
     };
+    /**
+     * A membership or valued-membership read. A selection passes the same
+     * key to its source if its mask admits that key.
+     * @param {any} use
+     * @param {any} receiver
+     * @returns {any}
+     */
+    keyObservation(use: any, receiver: any): any;
     /** @param {any} forest @param {string} [method] */
     forestTags(forest: any, method?: string): {
         method: string;
@@ -1387,6 +1404,26 @@ export declare class Bridge {
     forestPredicate(node: any): any;
     /** @param {any} node */
     comparison(node: any): any;
+    /**
+     * The alternatives of a pattern operand. Preparation gives each chosen
+     * expression the same consumer. Recognition runs only the chosen arm.
+     * @param {any} node
+     * @param {(pattern: any) => any} read
+     * @param {{remaining: number}} budget
+     * @returns {any}
+     */
+    patternChoice(node: any, read: (pattern: any) => any, budget: {
+        remaining: number;
+    }): any;
+    /**
+     * One chosen value of a conditional. A failure in the other arm waits
+     * there, and the guard reads its facts once.
+     * @param {any} node
+     * @param {(part: any) => any} lower
+     */
+    chooseOperand(node: any, lower: (part: any) => any): any;
+    /** @param {() => any} read */
+    operandTerm(read: () => any): any;
     /** @param {any} node */
     strings(node: any): any;
     /** @param {any} node */
@@ -1411,12 +1448,15 @@ export declare function isHiddenKey(key: any): boolean;
 /** The private fact of every written token. */
 export declare const WRITTEN = "native50:written";
 /**
- * The place of each late structural comparison among the carriers of its
- * rule. The stage reads the lowered condition at that place, so that the
- * comparison uses the pattern that the recognizer compiled.
- * @type {WeakMap<object, number>}
+ * An identity for a bound comparison that survives shifts in an instance's
+ * carrier list. A comparison folded during binding keeps its result.
+ * @type {WeakMap<object, {marker:string} | {result:boolean}>}
  */
-export declare const CARRIED: WeakMap<object, number>;
+export declare const CARRIED: WeakMap<object, {
+    marker: string;
+} | {
+    result: boolean;
+}>;
 /**
  * The hidden recognizer key for a payload of a key, or for one value.
  * @param {any} key

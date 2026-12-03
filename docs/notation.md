@@ -756,7 +756,7 @@ A spliced erased occurrence exports the seal without a named root. A structural 
 
 The erased definition's own clauses use its ordinary structure before export. Its own `$` retains that working view, including its splice mode. Captures inside the definition retain the ordinary views of the occurrences that they bind. An erased child supplies its own sealed view. A chain level or recursive occurrence of an erased definition is an erased child, so its parent level sees it sealed.
 
-An outside capture receives the exported view. Outside patterns can test the erased root's name, visible keys and child list. A value test on an erased rule still compares its stored value with the join of its input. Every node test fails at its only child, the seal. Every downward walk stops there. A sibling gap can consume it.
+An outside capture receives the exported view. Outside patterns can test the erased root's name, visible keys and child list. During recognition, a value test on an erased rule still compares its stored value with the join of its input. Every node test fails at its only child, the seal. Every downward walk stops there. A sibling gap can consume it.
 
 A node test first tests the candidate. If that test fails and the candidate has one structural child, the test follows that child. The search repeats this step. A branching node or seal stops it. A node test with a child list tests both parts at the same visited node.
 
@@ -764,7 +764,7 @@ The prefix `·` (U+00B7) makes one node test exact. It tests only the candidate,
 
 Thus `#sumti` accepts a sumti or its unary wrappers. `#·sumti` requires the candidate itself to be sumti. Neither test passes through a branch. Set operations combine each predicate's complete answer on the same candidate. `P ∖ Q` means P holds and the whole predicate Q fails on the same candidate.
 
-A test on a rule, such as `#·passed-step<Resumption>`, reads the rule's working keys. A value test such as `#·verb="duna"` reads its certified value.
+A test on a rule, such as `#·passed-step<Resumption>`, reads the rule's working keys. Recognition requires a certificate for a value test such as `#·verb="duna"`. After selection, the test reads the selected rule's stored value.
 
 In a pattern, `_` matches any written or omitted leaf. A written leaf exposes its token's bag. An omitted leaf exposes its terminal key and resolved default. `#·_<_Elided>` tests the omitted origin. A rule's primary does not add a structural step.
 
@@ -868,7 +868,7 @@ Each path tests its operand at every endpoint, including the candidate. The oper
 
 One tag test followed by one value test can follow a terminal atom. Its value or tags must belong to the same matched leaf. Written leaves use their original token's value and tags. An omitted T leaf has its terminal key and default value, including during reconstruction. Use `<_Elided>` to test its origin.
 
-A terminal atom accepts one signed tag test and one exact value test, in that order. A rule, emoji, family or call atom accepts the same two tests. Its tag test reads the occurrence's working keys. Its value test requires the same input-join proof as a rule value test in a body. A test needs an atom, so a test alone, as `#<T>` or `#=""`, is an error.
+A terminal atom accepts one signed tag test and one exact value test, in that order. A rule, emoji, family or call atom accepts the same two tests. Its tag test reads the occurrence's working keys. During recognition, its value test requires the same input-join proof as a rule value test in a body. A test needs an atom, so a test alone, as `#<T>` or `#=""`, is an error.
 
 Pattern set operators combine complete predicates and cannot mix them with key sets. `∅` denotes the empty pattern. `#A<B>` means `#(A<B>)`, and `#A<B>=""` means `#(A<B>="")`.
 

@@ -472,6 +472,13 @@ export type Reading = {
  */
 export declare function readingOf(lowered: LoweredGrammar): Reading;
 /**
+ * Whether the observations of a context read the reconstructed tokens
+ * themselves, as the old contract did (a fault).
+ * @param {ParseContext} context
+ * @returns {boolean}
+ */
+export declare function rawObservations(context: ParseContext): boolean;
+/**
  * Whether a test holds of a symbol's own span, the tokens [from, to), and
  * its own tags (engine §4): a token's for a terminal, the completed item's
  * for a reference. An empty span sounds like the empty string.
@@ -719,4 +726,6 @@ export type ValueStatus = {
     kind: "none";
     supplier: string;
 };
+/** @param {string} hex */
+export declare function textOfHex(hex: string): string;
 export {};

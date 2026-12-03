@@ -11,8 +11,12 @@ export declare class UnreadValue {
     /** @param {(test: any) => Error} error the error of a test that reads the value */
     constructor(error: (test: any) => Error);
 }
-/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
-export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined): boolean;
+export type SelectedPatternFields50 = {
+    has: (key: string) => boolean;
+    value: () => string;
+};
+/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @param {SelectedPatternFields50} [fields] @returns {boolean} */
+export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined, fields?: SelectedPatternFields50): boolean;
 /** @param {any} node @returns {any[]} */
 export declare function patternParts(node: any): any[];
 /**
@@ -28,11 +32,11 @@ export declare function patternDepthProblem(term: any, constant: (name: string) 
 /**
  * @param {any} root
  * @param {(name:string, at:[number,number]) => any} constant
- * @param {(term:any, test:any) => any} value
+ * @param {(term:any, test:any) => any} readValue
  * @param {import("./unicode.js").UnicodeTable} unicode
  * @returns {any}
  */
-export declare function resolvePattern(root: any, constant: (name: string, at: [number, number]) => any, value: (term: any, test: any) => any, unicode: import("./unicode.js").UnicodeTable): any;
+export declare function resolvePattern(root: any, constant: (name: string, at: [number, number]) => any, readValue: (term: any, test: any) => any, unicode: import("./unicode.js").UnicodeTable): any;
 export declare class PatternMachine {
     /** @type {any[]} */ predicates: any[];
     /** @type {any[]} */ machines: any[];
@@ -60,8 +64,8 @@ export declare class PatternMachine {
     concat(left: number, right: number): number;
     /** @param {bigint} bits @param {boolean} empty @param {bigint} [poison] @param {Error} [error] @returns {number} */
     nodeState(bits: bigint, empty: boolean, poison?: bigint, error?: Error): number;
-    /** @param {string|null} name @param {number} children @param {any} [leaf] @returns {number} */
-    node(name: string | null, children: number, leaf?: any, tags?: Set<any>, value?: any): number;
+    /** @param {string|null} name @param {number} children @param {any} [leaf] @param {Set<string>} [tags] @param {any} [value] @param {SelectedPatternFields50} [fields] @returns {number} */
+    node(name: string | null, children: number, leaf?: any, tags?: Set<string>, value?: any, fields?: SelectedPatternFields50): number;
     /**
      * The name of an unread value in the keys of the states.
      * @param {UnreadValue} value

@@ -3208,7 +3208,7 @@ Supplied-DOM inspection uses the same two reasons for invalid ranges. Errors fro
 
 #### Patterns
 
-Pattern constructors use the atom, path and child sequence forms in [Pattern values](output.md#pattern-values). Check all written operands, including those in replaced definitions. Patterns cannot bind captures. A rule pattern value test requires the recognition certificate.
+Pattern constructors use the atom, path and child sequence forms in [Pattern values](output.md#pattern-values). Check all written operands, including those in replaced definitions. Patterns cannot bind captures. During recognition, a rule pattern value test requires the recognition certificate. After selection, that test reads the stored value of the selected rule.
 
 A pattern rule atom accepts only the negated origin requirement. Report a positive requirement at the mark. A wildcard tests leaf nodes for origin. A terminal pattern can test either sign. An exact prefix limits matching to the current node.
 
