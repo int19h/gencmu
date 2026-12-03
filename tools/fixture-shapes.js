@@ -309,7 +309,7 @@ export const fixtureShapes = {
   "tree-emission/diagnostic-frontier.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), input: string, ok: boolean, trials: strings,
     diagnostics: list({tuple: [nonempty, natural, natural]}),
-  }, {messages: strings})), scalarStrings: true },
+  }, {messages: strings, errorKind: choice("ambiguous","grammar")})), scalarStrings: true },
   "tree-emission/retained-child.json": { shape: object({
     id: nonempty, input: nonempty, lines: caseList(string), trials: strings,
     roles: caseList(object({owner: nonempty, bearer: nonempty, strict: nonempty}, {gate: nonempty})),

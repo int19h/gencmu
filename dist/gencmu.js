@@ -1527,17 +1527,23 @@
   /** @typedef {{bit:bigint,direction:string,target:bigint,positive:boolean}} BoundaryLiteral */
   /** @typedef {{id:number,empty:boolean,start:bigint,first:bigint,end:bigint,last:bigint}} BoundaryRecord */
   class BoundaryRecords {
-    /** @param {any[]} productions */
-    constructor(productions) {
-      this.names = new Map();
-      this.forward = 0n;
-      this.backward = 0n;
-      /** @type {Map<bigint,BoundaryLiteral>} */
-      this.literals = new Map();
-      /** @type {Map<string,BoundaryLiteral>} */
-      this.literalKeys = new Map();
-      /** @type {Map<string,BoundaryRecord>} */
-      this.records = new Map();
+    /** @type {Map<bigint,BoundaryLiteral>} */
+    literals = new Map();
+    /** @type {Map<string,BoundaryLiteral>} */
+    literalKeys = new Map();
+    /** @type {Map<string,BoundaryRecord>} */
+    records = new Map();
+
+    /** @param {any[]} productions @param {BoundaryRecords|null} [entry] the records of the caller */
+    constructor(productions, entry = null) {
+      this.names = new Map(entry?.names);
+      this.forward = entry?.forward ?? 0n;
+      this.backward = entry?.backward ?? 0n;
+      if (entry) {
+        this.literals = new Map(entry.literals);
+        this.literalKeys = new Map(entry.literalKeys);
+        this.records = new Map(entry.records);
+      }
       this.empty = this.intern(true,0n,0n,0n,0n);
       const seen = new Set();
       for (const production of productions) for (const {condition} of [...production.conditions, ...production.rankedConditions ?? []]) {
@@ -13150,8 +13156,8 @@
     return false;
   }
 
-  /** @param {any[]} documents @param {any} unicode @returns {any} */
-  function expandTemplates(documents,unicode) {
+  /** @param {any[]} documents @param {any} unicode @param {{call:any,document:string}} [trial] @returns {any} */
+  function expandTemplates(documents,unicode,trial) {
     if(!documents.some((/** @type {any} */ d)=>hasUnresolved(d.dom))) return {documents,order:null,templates:[],instances:[]};
     /** @type {{names:string[],name:string,where:{document:string,line:number|undefined,column:number|undefined}}[]} */
     const erasureChecks=[];
@@ -13390,6 +13396,7 @@
         discover(body,event);
       }
     }
+    const trialInstance = trial && intern(trial.call,{path:trial.document,rule:trial.call},true);
     /** @type {(arg:any,position:string,event:any,use:any)=>any} */
     const convert=(arg,position,event,use)=>{
       arg=normalize(arg);
@@ -13732,7 +13739,7 @@
     const expandedDocs=documents.map((/** @type {any} */ d,inspectionRun)=>({...d,inspectionRun,dom:{...d.dom,rules:[],...Object.fromEntries(['constants','directives','classifiers','implications'].map(key=>[key,d.dom[key].map((/** @type {any} */ item)=>rewrite(item,{path:d.path,rule:item}))]))}}));
     for(const event of output) expandedDocs.push({path:event.path,inspectionRun:event.inspectionRun,dom:{format:documents[0].dom.format,rules:[event.rule],directives:[],constants:[],classifiers:[],implications:[]}});
     const parameterRules=output.filter((/** @type {any} */ event)=>event.templateConditions).map((/** @type {any} */ event)=>({path:event.path,inspectionRun:event.inspectionRun,at:event.rule.at,name:event.rule.name,templateConditions:event.templateConditions}));
-    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,pending50:pending,order:[...slots.filter((/** @type {any} */ n)=>(current.has(n)||ordinary.has(n)) && !failedNames.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name && !x.failure).map(effective)],templates:[...templates.values()],instances:queue};
+    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,pending50:pending,order:[...slots.filter((/** @type {any} */ n)=>(current.has(n)||ordinary.has(n)) && !failedNames.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name && !x.failure).map(effective)],templates:[...templates.values()],instances:queue,trialInstance};
   }
 
   /** @param {any} grammar @returns {{templates:any[],instances:any[]}} */
@@ -14360,8 +14367,9 @@
      * @param {import("./unicode.js").UnicodeTable} unicode
      *   the loader's table, for the tags of a range in a constant's value and
      *   the canonical value of a string constant in a test
+     * @param {{call:any,document:string}} [trial]
      */
-    constructor(stageName, documents, unicode) {
+    constructor(stageName, documents, unicode, trial) {
       erasurePatternUses.set(this,[]);
       // The failure of each format 50 constant whose value failed for the
       // invocation, which a closed read of the constant raises
@@ -14429,7 +14437,8 @@
           const problem = definitionProblem(rule,true);
           if (problem) throw this.documentError(path,rule.at,problem);
         }
-        const expansion = expandTemplates(documents,unicode);
+        const expansion = expandTemplates(documents,unicode,trial);
+        this.trialInstance50 = expansion.trialInstance;
         // The pending references of format 50 fail where recognition enters
         // them (templates.js, demand50).
         this.pending50 = new Map(expansion.pending50 ?? []);
@@ -17328,6 +17337,8 @@
    * @property {ReturnType<typeof rankedFrameTable>|null} frames
    * @property {boolean} [closeRequested]
    * @property {any[]} [boundaryFailures]
+   * @property {(item:Item)=>boolean} [rootRequest]
+   * @property {bigint} [lexicalLeft50]
    * @property {FamilySummaries|null} [family]
    * @property {Map<Item,{event:CloseEvent,permitted:boolean}[]>|null} [familyTrace]
    */
@@ -18224,27 +18235,28 @@
    * @param {number} start
    * @param {number} end
    * @param {boolean} [unit] collect lexical completions within the ambient interval
+   * @param {bigint} [left] lexical offers for a unit's entry
    * @returns {Chart}
    */
-  function recognize(context, rule, start, end, unit = false) {
-    return drive(startRun(context, rule, start, end, null, null, null, unit));
+  function recognize(context, rule, start, end, unit = false, left = 0n) {
+    return drive(startRun(context, rule, start, end, null, null, null, unit, null, left));
   }
 
   /** @internal Read a diagnostic target at its original entry in the stage.
    * @param {ParseContext} context @param {string} rule @param {number} start
-   * @param {number} end @param {any} frame
+   * @param {number} end @param {any} frame @param {bigint} [left]
    */
-  function recognizeTrial50(context, rule, start, end, frame) {
-    return drive(startRun(context, rule, start, end, null, null, {frame}));
+  function recognizeTrial50(context, rule, start, end, frame, left = 0n) {
+    return drive(startRun(context, rule, start, end, null, null, {frame,left}));
   }
 
   /** @internal Read the failed sites of a strict target on a retained episode.
-   * @param {ParseContext} outer @param {string} rule @param {number} start @param {number} end @param {any} frame */
-  function recognizeStrict50(outer, rule, start, end, frame) {
+   * @param {ParseContext} outer @param {string} rule @param {number} start @param {number} end @param {any} frame @param {bigint} [left] */
+  function recognizeStrict50(outer, rule, start, end, frame, left = 0n) {
     const context = Object.assign(Object.create(Object.getPrototypeOf(outer)), outer, {
       nested:new Map(), qualified:new Map(), inProgress:new Set(outer.inProgress), trace:null,
     });
-    return drive(startRun(context,rule,start,end,null,null,{frame,collect:true}));
+    return drive(startRun(context,rule,start,end,null,null,{frame,left,collect:true}));
   }
 
   /**
@@ -18252,9 +18264,10 @@
    * @internal
    * @param {ParseContext} context @param {string} rule @param {number} start
    * @param {number} end @param {any} frame @param {Production[]} entry @param {{path:number[],target:string,at:number}} call
+   * @param {bigint} [left]
    */
-  function recognizePrivate50(context, rule, start, end, frame, entry, call) {
-    return drive(startRun(context, rule, start, end, null, null, {frame,entry,call}));
+  function recognizePrivate50(context, rule, start, end, frame, entry, call, left = 0n) {
+    return drive(startRun(context, rule, start, end, null, null, {frame,entry,call,left}));
   }
 
   /**
@@ -18591,12 +18604,14 @@
    * @param {number} end
    * @param {Pending | null} query the nested parse it answers, if any
    * @param {(() => void) | null} [continuation] charges a step for a diagnostic read inside the current window
-   * @param {{frame: any, transfer?: {waiter:Item, child:Item}, entry?: Production[], call?:{path:number[],target:string,at:number}, collect?:boolean } | null} [trial] the entry of a demanded diagnostic target
+   * @param {{frame: any, transfer?: {waiter:Item, child:Item}, entry?: Production[], call?:{path:number[],target:string,at:number}, collect?:boolean, left?:bigint } | null} [trial] the entry of a demanded diagnostic target
    * @param {boolean} [unitRun]
    * @param {any} [probe]
+   * @param {bigint} [unitLeft]
    * @returns {Run}
    */
-  function startRun(context, rule, start, end, query, continuation = null, trial = null, unitRun = false, probe = null) {
+  function startRun(context, rule, start, end, query, continuation = null, trial = null, unitRun = false, probe = null, unitLeft = 0n) {
+    const rootLeft = trial?.left ?? probe?.left ?? trial?.transfer?.waiter.production.unitLeft ?? unitLeft;
     const suffix = query && isEnds(query.kind) ? suffixRequests.get(query) : undefined;
     const contains = /** @type {string | undefined} */ (query?.kind) === "part" || /** @type {string | undefined} */ (query?.kind) === "part-tags";
     const scanning = suffix || contains;
@@ -18734,7 +18749,7 @@
       if (probe?.returning) return !callers(item).length;
       if (item.production.lhs !== rule) return false;
       const key = completionKey(item.production);
-      return item.origin === start && key === demandKey(rule, trial?.frame ?? probe?.frame ?? null, !!query?.aligned) + leftKey(probe?.left) ||
+      return item.origin === start && key === demandKey(rule, trial?.frame ?? probe?.frame ?? null, !!query?.aligned) + leftKey(rootLeft) ||
         !!scanning && key === demandKey(rule, null, false);
     };
     /** @param {Item} item @returns {Item[]} */
@@ -18871,6 +18886,7 @@
           else {
             const names = context.boundaries?.names;
             unitLast = names?.get(production.rhs[dot - 1].name) ?? 0n;
+            unitLast |= previous.unitFace?.last ?? 0n;
             for (const offer of previous.unitFace?.offers ?? []) unitLast |= names?.get(offer) ?? 0n;
           }
         }
@@ -19432,7 +19448,7 @@
       step = WAITERS;
     } else {
       beginPredict(setAt(start), rule,false,trial?.frame ?? probe?.frame ?? null,!!query?.aligned,
-        probe?.left ?? 0n);
+        rootLeft);
       if (trial?.entry) {
         predictPrivate = true;
         predictPath = 0;
@@ -19710,7 +19726,7 @@
           step = NEXT;
           /** @type {(position: number) => ChartSet} */
           const peek = (position) => sets[position - start] || new ChartSet(position);
-          return { sets, start, end, setAt: peek, furthest, context, failures, unitFailures, callers, rootRequest, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
+          return { sets, start, end, setAt: peek, furthest, context, failures, unitFailures, callers, rootRequest, frames:lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures, lexicalLeft50:rootLeft };
         }
         step = kind;
         item = entry;
@@ -44026,10 +44042,11 @@
      * Index facts read at a unit's entry. Late bag readers need these facts
      * on the same request, even when ordinary dominance never reads them.
      * @param {ParseContext} context @param {any} data
+     * @param {BoundaryRecords|null} [entry] the caller's boundary table
      */
-    prepareUnits(context, data) {
+    prepareUnits(context, data, entry = null) {
       context.unitFamilies50 = this.units;
-      const machine = context.boundaries = new BoundaryRecords(context.lowered.productions);
+      const machine = context.boundaries = new BoundaryRecords(context.lowered.productions,entry);
       const neighbors = context.unitNeighbors50 = new Map();
       const users = new Map(), sensitive = context.unitLeftSensitive = new Set();
       const defaultUnit = [...this.units].find(([,binding]) => binding.default);
@@ -44135,9 +44152,9 @@
     selectUnit(context, data, family, start, left, lateRight) {
       const target = data.grammar.unitTargets50.get(family);
       if (!target) return null;
-      const chart = recognize(context, target, start, context.inputEnd, true);
+      const chart = recognize(context, target, start, context.inputEnd, true, left);
       const completed = chart.sets.flatMap(set => set?.items.filter(item =>
-        item.complete && item.origin === start && item.production.lhs === target) ?? []);
+        item.complete && chart.rootRequest?.(item)) ?? []);
       if (!completed.length) return {failed:chart};
 
       const machine = /** @type {BoundaryRecords} */ (context.boundaries);
@@ -44145,7 +44162,7 @@
       const intern = new Map();
       /** @type {Set<number> | null} */
       let signature = null;
-      /** @type {{producer:any,core:any,end:number,lexical:any,counted:boolean}[]} */
+      /** @type {{producer:any,core:any,end:number,lexical:any,counted:boolean,last:bigint}[]} */
       const samples = [];
       let remaining = 200000;
       const charge = () => {
@@ -44213,7 +44230,8 @@
           lexical.lateQuery = (/** @type {any} */ k, /** @type {any} */ n, /** @type {any} */ s) => this.lateQuery(lexical,k,n,s);
           lexical.evaluator = new Evaluator(lexical);
           lexical.evaluator.inputs = () => this.inputKeySet(lexical);
-          const producer = this.tree(derivationTree(rope),lexical,context);
+          const proof = derivationTree(rope);
+          const producer = this.tree(proof,lexical,context);
           const before = new Set(context.tokens[start-1]?.tags), after = new Set(context.tokens[producer.span[1]]?.tags);
           for (const [name,bit] of names) {
             if (left & bit) before.add(name);
@@ -44238,7 +44256,7 @@
           let id = intern.get(key);
           if (id === undefined) {
             intern.set(key, id = samples.length);
-            samples.push({producer,core,end:producer.span[1],lexical,counted});
+            samples.push({producer,core,end:producer.span[1],lexical,counted,last:"item" in proof ? proof.item.unitLast : 0n});
           }
           winners.add(id);
         };
@@ -44501,8 +44519,9 @@
      * version that waits replaced by its exact value.
      * @param {any} data
      * @param {any} special the specialization of the invocation
+     * @param {{call:any,document:string}} [trial] a newly demanded instance
      */
-    grammarFor(data, special) {
+    grammarFor(data, special, trial) {
       // Each constant version that the recognizer reads has its value in
       // this invocation, which the runtime evaluator computes. The answers
       // depend only on the features and the input keys of the invocation.
@@ -44526,11 +44545,11 @@
         }
       }
       const failed = [...constantFailures].map(([name, error]) => `${name}:${error.message}`).join("\n");
-      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey + (failed ? `\n${failed}` : "");
+      const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey + (failed ? `\n${failed}` : "") + (trial ? JSON.stringify(trial) : "");
       if (!this.grammars.has(key)) {
         // A build of the grammar that reads a constant whose value failed
         // raises that failure (grammar.js, withConstantFailures).
-        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals))));
+        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals),trial)));
         // A read of a constant whose value failed, or of one whose value
         // reads it, raises the failure by its name where recognition reaches
         // the read (grammar.js, failingTest50).
@@ -44630,6 +44649,7 @@
             if (result.failure) throw result.failure;
             return result;
           });
+          data.special = special;
           data.mask = special.mask;
           data.grammar = this.grammarFor(data, special);
           if (data.grammar.rankingFailures50.length) {
@@ -44695,28 +44715,8 @@
           try {
             for (const site of sites) {
               if (covered.has(site.request)) continue;
-              const clause = site.origin.rule.diagnose;
-              const target = clause.target.rule ?? (clause.target.call ? printCall(clause.target, data.unicode) : null);
-              if (!target) throw evaluationError("diagnose needs a rule", clause.target.at ?? clause.at, site.origin.document);
-              const instance = data.grammar.instances.find((/** @type {any} */ i) => i.canonical === target);
-              const rule = instance?.name ?? target;
-              if (clause.target.call && !lowered.byLhs.has(rule)) {
-                throw lateRefusal("the format 50 engine cannot yet enter this diagnostic instance", clause.target.at ?? clause.at, site.origin.document);
-              }
-              const trial = this.readDiagnosticTrial(data, rule, site);
-              const roots = trial.sets.flatMap(set => (set?.items ?? []).filter(item =>
-                item.complete && item.production.lhs === rule && item.production.lexicalFrame === site.frame && item.origin === site.start && item.end >= site.failure &&
-                (!context.boundaries || site.accepts(item.boundary))));
-              const ranker = rankerOf(trial, recognizerTokens, resolution.steps, resolution.lean);
-              const choice = roots.length ? ranker.rank(roots) : null;
-              if (!choice) continue;
-              if (choice.verdict === "tie") {
-                report.error = {kind:"ambiguous", stage:this.name, reason:"tie", message:`the diagnostic trial of ${target} has two best readings, a tie`};
-                break;
-              }
-              const inside = {...data, chart:trial};
-              const reading = this.tree(derivationTree(choice.first), inside, context);
-              const reports = this.diagnostics(reading, inside);
+              const {tree,reading} = this.rankDiagnosticTrial(data,site,chart.end);
+              const reports = tree ? this.diagnostics(tree,reading) : [];
               if (!reports.length) continue;
               for (const ancestor of site.parentSites) covered.add(ancestor);
               (report.trialOwn ??= []).push(...reports);
@@ -44724,7 +44724,7 @@
             report.trialOwn?.sort((/** @type {any} */ a, /** @type {any} */ b) => a.diagnostic.source[0] - b.diagnostic.source[0]);
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
-            report.error = runtimeGrammarError(error.withLocation({stage:undefined}), this.name);
+            report.error = trialError50(error,this.name);
           }
         }
         return report;
@@ -44796,9 +44796,7 @@
         if (!(error instanceof GencmuError)) throw error;
         // A message failure keeps the reports before it (engine §12.1).
         report.own = evaluated;
-        report.error = error.code === "ambiguous-trial"
-          ? {kind:"ambiguous",stage:this.name,reason:"tie",message:error.message}
-          : runtimeGrammarError(error.withLocation({ stage: undefined }), this.name);
+        report.error = trialError50(error,this.name);
         return report;
       }
       report.own = own;
@@ -44899,12 +44897,13 @@
             replay = new ParseContext(lowered, context.tokens, context.sourceText, context.unicode, context.interner);
             replay.diagnose50 = true;
             replay.privateReturn50 = true;
-            replay.boundaries ??= new BoundaryRecords(lowered.productions);
-            if (this.units.size) this.prepareUnits(replay, data);
+            if (this.units.size) this.prepareUnits(replay, data, context.boundaries);
+            else replay.boundaries = new BoundaryRecords(lowered.productions,context.boundaries);
             // The selected occurrence fixes the owner instance and start.
             // A private entry gets its own conditions and capture layout.
             const first = recognizePrivate50(replay, owner.production.lhs, owner.start, role.exit,
-              owner.production.lexicalFrame, entries, {path:privateSite.path ?? [privateSite.position],target:role.strict,at:bearer.start});
+              owner.production.lexicalFrame, entries, {path:privateSite.path ?? [privateSite.position],target:role.strict,at:bearer.start},
+              openingLeft50(request.parent,owner.start));
             entered = true;
             continuations.push(first);
             const complete = (/** @type {any} */ chart) => chart.sets.flatMap((/** @type {any} */ set) => set?.items.filter(
@@ -44946,7 +44945,7 @@
       if (!privateSite) {
         /** @type {any} */
         const strict = recognizeStrict50(context, role.strict, bearer.start, role.exit,
-          data.chart.frames?.entry(request.edges[0].waiter,role.strict));
+          data.chart.frames?.entry(request.edges[0].waiter,role.strict),openingLeft50(request,bearer.start));
         frontier = diagnosticFrontier50(strict, sourceOf);
       } else if (!entered) return {trials};
       const children = [];
@@ -44976,29 +44975,14 @@
         let requestOfSite = site.request;
         while (requestOfSite && !childRequests.has(requestOfSite)) requestOfSite = requestOfSite.parent;
         if (requestOfSite) continue;
-        const clause = site.origin.rule.diagnose, target = clause.target.rule ?? printCall(clause.target,data.unicode);
-        const key = JSON.stringify([target,site.start,site.failure,site.frame?.id]);
+        const target = diagnosticLabel(site,data.unicode);
+        const key = JSON.stringify([target,site.start,site.failure,site.frame?.id,String(site.left)]);
         if (seen.has(key)) continue;
         seen.add(key);
-        const entryContext = Object.assign(Object.create(Object.getPrototypeOf(site.context ?? context)), site.context ?? context, {
-          privateReturn50:false, nested:new Map(), qualified:new Map(), inProgress:new Set(),
-        });
-        const instance = data.grammar.instances.find((/** @type {any} */ item) => item.canonical === target);
-        const bound = instance?.name ?? target;
-        const trial = recognizeTrial50(entryContext,bound,site.start,role.exit,site.frame);
-        const roots = trial.sets.flatMap(set => set?.items.filter(item =>
-          item.complete && item.production.lhs === bound && item.origin === site.start && item.end >= site.failure &&
-          (!entryContext.boundaries || site.accepts(item.boundary))) ?? []);
-        const {steps,lean} = data.context.lowered.resolution;
-        const winner = roots.length ? rankerOf(trial, context.tokens, steps, lean).rank(roots) : null;
-        trials.push({owner:owner.production.lhs,target,gap:site.failure,verdict:winner?.verdict});
-        if (!winner) continue;
-        if (winner.verdict === "tie") {
-          throw new GencmuError("grammar", `the diagnostic trial of ${target} has two best readings, a tie`, {code:"ambiguous-trial"});
-        }
-        const inside = {...data,context:entryContext,chart:trial};
-        const tree = this.tree(derivationTree(winner.first), inside, entryContext);
-        const reason = this.diagnostics(tree, inside)[0]?.diagnostic;
+        const {tree,reading,verdict} = this.rankDiagnosticTrial(data,site,role.exit);
+        trials.push({owner:owner.production.lhs,target,gap:site.failure,verdict});
+        if (!tree) continue;
+        const reason = this.diagnostics(tree,reading)[0]?.diagnostic;
         if (reason) return {trials,reason,children};
       }
       return {trials,children};
@@ -45134,11 +45118,72 @@
       return settled(() => holds(data.context, condition, recognizerScope));
     }
 
+    /** @param {any} data @param {any} chart @param {any} [grammar] */
+    readingData(data,chart,grammar = data.grammar) {
+      const reading = {...data,chart,context:chart.context,grammar};
+      reading.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(reading,kind,node,scope);
+      reading.evaluator = new Evaluator(reading);
+      reading.evaluator.inputs = () => this.inputKeySet(reading);
+      return reading;
+    }
+
     /** @internal Read the diagnostic rule with the lexical bindings of its site.
      * @param {any} data @param {string} target @param {any} site
      */
     readDiagnosticTrial(data, target, site) {
-      return recognizeTrial50(data.context, target, site.start, data.chart.end, site.frame);
+      const input = site.context ?? data.context;
+      const clause = site.origin.rule.diagnose;
+      const written = clause.target;
+      let grammar = data.grammar;
+      let rule = written.rule;
+      let context = input;
+      if (written.call) {
+        const document = site.origin.document;
+        const bridge = new Bridge(site.origin.dom ?? {},document,this.origins,undefined,{constants:this.constants,siteOf:()=>null});
+        const call = bridge.target({...written, at:written.at ?? clause.at});
+        grammar = this.grammarFor(data,data.special,{call,document});
+        const instance = grammar.trialInstance50;
+        if (instance?.failure) throw instance.failure;
+        rule = instance?.name ?? instance?.canonical;
+        const lowered = classifiersFor(grammar.lower(data.features),data);
+        lowered.failures50 = new Map([...grammar.failures50,...lowered.guardFailures50,...bridge.failures50]);
+        lowered.constantFailures50 = grammar.constantFailures50;
+        lowered.reads50 = this.reads50;
+        lowered.suppliers50 = this.suppliers50;
+        context = new ParseContext(lowered,input.tokens,input.sourceText,input.unicode,input.interner);
+        if (input.boundaries) context.boundaries = new BoundaryRecords(lowered.productions,input.boundaries);
+        if (this.units.size) this.prepareUnits(context,{...data,grammar},input.boundaries);
+      } else if (input.privateReturn50) {
+        context = Object.assign(Object.create(Object.getPrototypeOf(input)),input,{
+          privateReturn50:false,nested:new Map(),qualified:new Map(),inProgress:new Set(),prefixAnswers50:new Map(),
+        });
+        if (this.units.size) this.prepareUnits(context,data,input.boundaries);
+      }
+      if (!rule) throw evaluationError("diagnose needs a rule",written.at ?? clause.at,site.origin.document);
+      if (context !== input) {
+        context.inputStart = input.inputStart;
+        context.inputEnd = input.inputEnd;
+      }
+      const chart = recognizeTrial50(context,rule,site.start,site.limit ?? data.chart.end,site.frame,site.left);
+      return {chart,rule,grammar};
+    }
+
+    /** @param {any} data @param {any} site @param {number} limit */
+    rankDiagnosticTrial(data,site,limit) {
+      const target = diagnosticLabel(site,data.unicode);
+      const {chart,rule,grammar} = this.readDiagnosticTrial(data,target,{...site,limit});
+      const context = chart.context;
+      const roots = chart.sets.flatMap(set => (set?.items ?? []).filter(item =>
+        item.complete && item.production.lhs === rule && chart.rootRequest?.(item) &&
+        item.end >= site.failure && site.accepts(item.boundary,context.boundaries)));
+      const {steps,lean} = context.lowered.resolution;
+      const winner = roots.length ? rankerOf(chart,context.tokens,steps,lean).rank(roots) : null;
+      if (!winner) return {verdict:"rejected"};
+      if (winner.verdict === "tie") {
+        throw new GencmuError("grammar",`the diagnostic trial of ${target} has two best readings, a tie`,{code:"ambiguous-trial"});
+      }
+      const reading = this.readingData(data,chart,grammar);
+      return {verdict:winner.verdict,tree:this.tree(derivationTree(winner.first),reading,context),reading};
     }
 
     /**
@@ -46617,6 +46662,31 @@
   // A damage role identifies a call in the written grammar. The selected
   // derivation still contains its helper calls, including nullable calls.
 
+  /** @param {any} site @param {any} unicode */
+  function diagnosticLabel(site,unicode) {
+    const target = site.origin.rule.diagnose.target;
+    return target.rule ?? (target.call ? printCall(target,unicode) : "diagnose");
+  }
+
+  /** @param {GencmuError} error @param {string} stage */
+  function trialError50(error,stage) {
+    if (error.code === "ambiguous-trial" || error.code === "ambiguous-unit") {
+      return {kind:"ambiguous",stage,reason:"tie",message:error.message};
+    }
+    return runtimeGrammarError(error.withLocation({stage:undefined}),stage);
+  }
+
+  /** @param {any} request @param {number} start */
+  function openingLeft50(request,start) {
+    for (let link = request; link; link = link.parent) {
+      const waiter = link.edges[0]?.waiter;
+      if (!waiter || waiter.end !== start) continue;
+      if (waiter.origin < start) return waiter.unitLast;
+      if (waiter.production.unitLeft) return waiter.production.unitLeft;
+    }
+    return 0n;
+  }
+
   /**
    * Bind each retained bearer to its opening on one selected reading. The
    * adapter resolves the strict instance and exit from the grammar positions.
@@ -46749,6 +46819,7 @@
     /** @param {any[]} chain */
     function record(chain) {
       let request = root, hidden = false, position = chart.start;
+      let left = chart.lexicalLeft50 ?? 0n;
       /** @type {any[]} */
       const sites = [];
       const steps = [];
@@ -46773,17 +46844,19 @@
         if (!origins.has(item.production)) origins.set(item.production, sourceOf(item.production));
         const origin = origins.get(item.production);
         if (!hidden && origin?.rule?.diagnose) {
-          const accepts = (/** @type {any} */ child) => {
-            const combined = machine.advance(prefix, child, () => {});
-            return combined && machine.accepts(combined);
+          const accepts = (/** @type {any} */ child, entryMachine = machine) => {
+            if (!entryMachine) return true;
+            const combined = entryMachine.advance(prefix ?? entryMachine.empty,child,() => {});
+            return combined && entryMachine.accepts(combined);
           };
-          sites.push({request, start:item.origin, failure:chain.at(-1).end, frame:item.production.lexicalFrame, context:chart.context,
+          sites.push({request, start:item.origin, failure:chain.at(-1).end, left, frame:item.production.lexicalFrame, context:chart.context,
             origin, accepts, parentSites:sites.map(site => site.request)});
         }
         for (const site of nested?.sites ?? []) {
           sites.push({...site,parentSites:sites.map(outer => outer.request).concat(site.parentSites)});
         }
         steps.push({item, request, pos, hidden});
+        if (item.origin < item.end) left = item.unitLast;
         request = requestAt(request, item);
       }
       if (position < greatest || machine && !machine.accepts(boundary)) return;
@@ -47594,12 +47667,12 @@
         // rule fails where recognition completes that rule.
         undefinedConstants(written, stageConstants, stage.name);
         definedConstantReads(stageConstants);
-        /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => {
+        /** @param {any} runs @param {{call:any,document:string}} [trial] */
+        const grammar = (runs, trial) => withNativeMethods(() => {
           const failures = documents.flatMap(document => [...document.failures50]);
           let made;
           try {
-            made = new Grammar(stage.name, runs, this.unicode);
+            made = new Grammar(stage.name, runs, this.unicode, trial);
           } catch (error) {
             throw argumentRefusal50(error, failures) ?? error;
           }

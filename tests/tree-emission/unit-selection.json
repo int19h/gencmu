@@ -1022,5 +1022,55 @@
         "detail": "K"
       }
     ]
+  },
+  {
+    "id": "Astra 3 entry across nested producers",
+    "lines": [
+      "%unit W = i",
+      "%unit Outer = two",
+      "%rule lead \"a\"",
+      "%rule other \"c\"",
+      "%rule i \"b\" → {($.preceded-by(lead))? K}",
+      "%rule two W<K> → {Pair}",
+      "%rule text (lead | other) Outer<Pair>"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Pair"
+      },
+      {
+        "input": "cb",
+        "result": "rejected"
+      },
+      {
+        "input": "ab",
+        "result": "ok",
+        "detail": "Pair"
+      }
+    ]
+  },
+  {
+    "id": "Astra 3 offers from attached layout",
+    "lines": [
+      "%unit V = v",
+      "%unit W = w",
+      "%rule v ^core gap",
+      "%rule core \"a\" → {First}",
+      "%rule gap \" \"",
+      "%rule w \"b\" → {($.preceded-by(gap))? K}",
+      "%rule text V<First> W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a b",
+        "result": "ok"
+      },
+      {
+        "input": "ab",
+        "result": "rejected"
+      }
+    ]
   }
 ]

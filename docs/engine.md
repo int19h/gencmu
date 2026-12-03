@@ -1014,6 +1014,8 @@ A terminal capture keeps the selected unit's value, image and typed keys. The ca
 
 A return test uses the bound head's read and advance. A condition that becomes ready later still uses that earlier action. An empty, synthetic or separated head reports a fault at the head operand.
 
+Each producer starts with the lexical offers on its actual waiting edge. A selected unit passes on the producer's last offers, including offers from attached layout. These offers do not add children to the syntax tree.
+
 A retained damage role can name a written ordinary arm and its strict call. The replay enters that arm on the selected owner and at the saved call position. It passes only the designated feature gate. It rebuilds the ordinary captures and bag before it resumes the selected outer request.
 
 A private return drops a fault that only that entry reaches. A demanded trial keeps its own error. A return that covers the episode keeps the original warning. Otherwise the eligible trial can supply the warning's reason and span. The trial runs with the warning enabled or disabled.
@@ -3534,11 +3536,15 @@ The reader first walks the failed items and their caller links. It only builds f
 
 Try each remaining diagnostic rule at the entry of its failed slot. Prefer a site inside another applicable site. If the inner trial gives a diagnosis, skip the enclosing trial for that request. A successful stage demands no frontier trial. A trial supplies diagnostic evidence and leaves the ordinary verdict and expected tokens intact unless the trial itself fails or ties.
 
+A stage failure and a retained episode use the same trial reader. It binds the target at the failed slot and starts it with that slot's lexical offers. If the exact target has no instance, the trial prepares it when the trial runs. A demanded tie keeps the ambiguity verdict, including a tie inside a unit.
+
 #### Selected openings for damage roles
 
 A damage role identifies a bearer call, its strict target and its exit. The JavaScript adapter binds a role to a call position on the selected derivation. Each opening keeps the waiting prefix and the item that returned from that call. The enclosing calls keep their own pairs, including calls through nullable helpers. An erased subtree contributes no opening. Disabling a warning or the ordinary sibling leaves the selected opening available.
 
 A strict completion can return at an earlier end on the selected waiting edge. The replay rebuilds the caller with that completion. It applies the caller’s conditions and reads its ordinary suffix from the new end. A partial continuation keeps the failed slots that it entered. The replay leaves the selected reading intact.
+
+The replay uses the lexical offers at the selected opening. A new chart keeps the meaning of the boundary records on the original waiting edges.
 
 #### Competitor rejection evidence
 

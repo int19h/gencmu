@@ -82,15 +82,15 @@ export declare class BoundaryRecords {
     names: Map<any, any>;
     forward: bigint;
     backward: bigint;
+    empty: BoundaryRecord;
     /** @type {Map<bigint,BoundaryLiteral>} */
     literals: Map<bigint, BoundaryLiteral>;
     /** @type {Map<string,BoundaryLiteral>} */
     literalKeys: Map<string, BoundaryLiteral>;
     /** @type {Map<string,BoundaryRecord>} */
     records: Map<string, BoundaryRecord>;
-    empty: BoundaryRecord;
-    /** @param {any[]} productions */
-    constructor(productions: any[]);
+    /** @param {any[]} productions @param {BoundaryRecords|null} [entry] the records of the caller */
+    constructor(productions: any[], entry?: BoundaryRecords | null);
     /** @param {string} name */
     name(name: string): any;
     /** @param {any} atom */

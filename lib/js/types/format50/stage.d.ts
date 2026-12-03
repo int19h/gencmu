@@ -1,3 +1,4 @@
+import { BoundaryRecords } from "../boundary.js";
 import { GencmuError } from "../errors.js";
 import { ParseContext } from "../earley.js";
 import { Token } from "../tokens.js";
@@ -103,8 +104,9 @@ export declare class Stage50 {
      * Index facts read at a unit's entry. Late bag readers need these facts
      * on the same request, even when ordinary dominance never reads them.
      * @param {ParseContext} context @param {any} data
+     * @param {BoundaryRecords|null} [entry] the caller's boundary table
      */
-    prepareUnits(context: ParseContext, data: any): void;
+    prepareUnits(context: ParseContext, data: any, entry?: BoundaryRecords | null): void;
     /**
      * Rank all ends before the terminal applies its own filter.
      * @param {ParseContext} context @param {any} data @param {string} family
@@ -119,6 +121,7 @@ export declare class Stage50 {
         end: number;
         lexical: any;
         counted: boolean;
+        last: bigint;
         token: Token;
     } | null;
     /**
@@ -212,8 +215,12 @@ export declare class Stage50 {
      * version that waits replaced by its exact value.
      * @param {any} data
      * @param {any} special the specialization of the invocation
+     * @param {{call:any,document:string}} [trial] a newly demanded instance
      */
-    grammarFor(data: any, special: any): any;
+    grammarFor(data: any, special: any, trial?: {
+        call: any;
+        document: string;
+    }): any;
     /**
      * The pattern that a closed conditional of a pattern constant selects
      * for this invocation, from the patterns of its branches.
@@ -306,6 +313,18 @@ export declare class Stage50 {
      * @returns {any}
      */
     lateQuery(data: any, kind: any, node: any, scope: any): any;
+    /** @param {any} data @param {any} chart @param {any} [grammar] */
+    readingData(data: any, chart: any, grammar?: any): any;
+    /** @param {any} data @param {any} site @param {number} limit */
+    rankDiagnosticTrial(data: any, site: any, limit: number): {
+        verdict: string;
+        tree?: undefined;
+        reading?: undefined;
+    } | {
+        verdict: "resolved" | "unique";
+        tree: any;
+        reading: any;
+    };
     /**
      * The messages of the chosen tree (engine §12.1): each %error, and each
      * %warning whose code is on and not suppressed, in preorder. Erased
