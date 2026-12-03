@@ -283,7 +283,7 @@ export const fixtureShapes = {
   "tree-emission/prefix-requests.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), runs: caseList(object({
       input: nonempty, result: choice("ok", "rejected", "ambiguous", "grammar"),
-    }, {route: string, both: boolean, detail: nonempty})),
+    }, {route: string, both: boolean, detail: nonempty, matches: strings, publishedMatch: boolean})),
   }, {audit: boolean})), scalarStrings: true },
   "tree-emission/query-dependencies.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), input: string, marked: strings, independent: strings,
