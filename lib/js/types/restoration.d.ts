@@ -4,8 +4,9 @@ export type RestorationRecord = {
     at: number;
     source: [number, number];
     value?: string;
+    family?: string;
 };
-/** @typedef {{terminal: string, at: number, source: [number, number], value?: string}} RestorationRecord */
+/** @typedef {{terminal: string, at: number, source: [number, number], value?: string, family?:string}} RestorationRecord */
 /**
  * @param {import("./tokens.js").Token[]} tokens
  * @param {RestorationRecord[]} records

@@ -1120,5 +1120,97 @@
         "warnings": []
       }
     ]
+  },
+  {
+    "id": "Astra 7 default neighbor and pattern",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i \"a\" → {K,value:\"v\"}",
+      "%rule lead \"x\"",
+      "%rule text $x:lead $w:W<K>",
+      "%conditions $x.followed-by(K), $w ≅ #·K"
+    ],
+    "runs": [
+      {
+        "input": "xa",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Astra 7 constant output supplies a default key",
+    "lines": [
+      "%const $FACE {K}",
+      "%unit W = i",
+      "%default",
+      "%rule i \"a\" → {*$FACE}",
+      "%rule text K"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Astra 7 a guard reads an input key",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i $x:\"a\" → {($x.has(Input))? Seen,K}",
+      "%rule text Input"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "Input"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Astra 7 the expanded test needs a first key",
+    "lines": [
+      "%const $EMPTY {}",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule text \"z\" W<$EMPTY> | \"a\" | \"z\" \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok"
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "first positive tag"
+      }
+    ]
+  },
+  {
+    "id": "Astra 7 restore an omitted default unit",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%elision-only",
+      "%rule i \"a\" \" \" → {K} | \"b\" → {B}",
+      "%rule text W<K> [+B]"
+    ],
+    "runs": [
+      {
+        "input": "a ",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
   }
 ]

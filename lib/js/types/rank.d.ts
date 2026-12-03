@@ -368,6 +368,7 @@ export type Profile = [Count, Count, Count, ...Component[]];
 export declare class Profiles {
     steps: KeyStep[];
     /** @type {any} */ tokens: any;
+    /** @type {import("./patterns.js").TerminalResolution50|null} */ resolveTerminal50: import("./patterns.js").TerminalResolution50 | null;
     /** @type {any} */ interner: any;
     /** @type {Map<string,boolean>} */ matches: Map<string, boolean>;
     /** @type {WeakMap<object,number>} */ tagIds: WeakMap<object, number>;

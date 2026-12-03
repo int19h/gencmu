@@ -30,6 +30,10 @@ export type TokenNode = {
 };
 export type ElidedNode = {
     kind: "elided";
+    /**
+     * the unit family on a format 50 restoration view
+     */
+    family?: string;
     terminal: string;
     span: Span;
     source: Span;
