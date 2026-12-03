@@ -24,7 +24,8 @@ A failed word retries the particle, root and prefix shapes at its entry. A speci
 %rule junk-run
   {run-char} run-end → {Junk, value: $.decomposed-source-text, image: $.source-text}
 %conditions
-  ¬$.parse(Hyphen) ∨ ¬$.preceding-tokens.parse(… _<Digit>) ∧ ¬$.following-tokens.parse(_<Digit> …)
+  ¬$.parse(_<Hyphen>) ∨
+    ¬$.preceding-tokens.parse(… _<Digit>) ∧ ¬$.following-tokens.parse(_<Digit> …)
 %error "the run " ++ $.source-text ++ " has no word reading"
 %rule trial-particle-cv(@Consonant, @Family)
   ns-consonant=@Consonant recovering-gap(hyphen-misplaced) recovering-vhowels → {*@Family}
@@ -129,7 +130,7 @@ A failed word retries the particle, root and prefix shapes at its entry. A speci
 %rule trial-ju-particle = trial-particle-cvv("j", "u", = {JU})
 
 %rule trial-ni-particle
-  Letter="n" recovering-gap(hyphen-misplaced) recovering-vhowels recovering-particle-tail → {NI}
+  _<Letter>="n" recovering-gap(hyphen-misplaced) recovering-vhowels recovering-particle-tail → {NI}
 
 %rule trial-a-particle
   $v:recovering-vhowels recovering-particle-tail → {A}
@@ -201,7 +202,8 @@ A failed word retries the particle, root and prefix shapes at its entry. A speci
 %rule trial-root-word
   recovering-root [hyphen-misplaced] → {Word, Root}
 %rule trial-prefix-content-word(@Prefix, @Kind)
-  [hyphen-misplaced] $p:Letter=@Prefix prefix-gap-of(@Prefix) recovering-content [hyphen-misplaced]
+  [hyphen-misplaced] $p:_<Letter>=@Prefix prefix-gap-of(@Prefix)
+    recovering-content [hyphen-misplaced]
     space-after
       → {Word, *@Kind}
 %conditions
@@ -233,18 +235,18 @@ The diagnostic reader retains stray h letters at word edges and joins. Several f
   $x'value ++ $y'value ∈ $INITIAL-PAIRS
 
 %rule recovering-medial-pair
-  $x:consonant recovering-gap(Hyphen) $y:consonant
+  $x:consonant recovering-gap(_<Hyphen>) $y:consonant
 %conditions
   $x'value ++ $y'value ∈ $MEDIAL-PAIRS
 
 %rule recovering-sonorant-pair
-  $x:pair-opener recovering-gap(Hyphen) $y:consonant
+  $x:pair-opener recovering-gap(_<Hyphen>) $y:consonant
 %conditions
   $x'value ++ $y'value ∉ $MEDIAL-PAIRS,
   $x'value ≠ $y'value
 
 %rule recovering-root-triplet
-  $x:consonant recovering-gap(Hyphen) $y:consonant
+  $x:consonant recovering-gap(_<Hyphen>) $y:consonant
     recovering-gap(hyphen-misplaced) $z:consonant
 %conditions
   $x'value ++ $y'value ∈ $MEDIAL-PAIRS ∧ $y'value ++ $z'value ∈ $INITIAL-PAIRS ∨
@@ -253,7 +255,7 @@ The diagnostic reader retains stray h letters at word edges and joins. Several f
 
 %rule recovering-freeform-triplet
   | recovering-root-triplet
-  | sonorant recovering-gap(Hyphen) $y:ns-consonant
+  | sonorant recovering-gap(_<Hyphen>) $y:ns-consonant
       recovering-gap(hyphen-misplaced) $z:consonant
 %conditions
   $y'value ++ $z'value ∈ $INITIAL-PAIRS ∨ $y'value ++ $z'value ∈ $MEDIAL-PAIRS ∧ $z'Sonorant
@@ -298,7 +300,7 @@ A malformed root keeps its medial clusters. The sealed cluster probe tests the n
 %rule bare-root-end
   ε
 %conditions
-  ¬$.following-tokens.parse([Hyphen] Letter …)
+  ¬$.following-tokens.parse([_<Hyphen>] _<Letter> …)
 
 %rule recovering-root-onset
   | recovering-initial-pair
@@ -311,12 +313,12 @@ A malformed root keeps its medial clusters. The sealed cluster probe tests the n
 
 %rule faulty-onset-cluster
   | (faulty-pair ≻ invalid-medial-pair)
-  | root-starts-with-medial-pair [recovering-gap(Hyphen) consonant]
+  | root-starts-with-medial-pair [recovering-gap(_<Hyphen>) consonant]
   | faulty-root-triplet
   | faulty-long-cluster
 
 %rule recovering-root-middle
-  | recovering-gap(Hyphen) sonorant recovering-gap(hyphen-misplaced) recovering-vhowels
+  | recovering-gap(_<Hyphen>) sonorant recovering-gap(hyphen-misplaced) recovering-vhowels
   | middle-gap (recovering-medial-pair | recovering-root-triplet | inner-faulty-cluster)
       recovering-gap(hyphen-misplaced) recovering-vhowels
 
@@ -344,7 +346,7 @@ A malformed root keeps its medial clusters. The sealed cluster probe tests the n
 %rule middle-gap
   $g:recovering-gap(hyphen-misplaced)
 %conditions
-  ¬$g.parse(… Letter<H> …) ∨ $g.following-tokens.parse(sonorant …)
+  ¬$g.parse(… _<Letter H> …) ∨ $g.following-tokens.parse(sonorant …)
 
 %rule faulty-root-triplet
   triplet-middle-m ≻ triplet-root-first-pair ≻ triplet-root-shape
@@ -363,10 +365,10 @@ A borrowing or freeform can contain an invalid consonant ending. Its diagnostic 
 
 %rule recovering-content-onset
   (recovering-initial-pair | consonant | recovering-split-cluster | faulty-pair
-    | faulty-long-cluster | Letter<H>) recovering-gap(hyphen-misplaced)
+    | faulty-long-cluster | _<Letter H>) recovering-gap(hyphen-misplaced)
 
 %rule recovering-content-middle
-  | recovering-gap(Hyphen) (recovering-initial-pair | consonant) recovering-gap(hyphen-misplaced)
+  | recovering-gap(_<Hyphen>) (recovering-initial-pair | consonant) recovering-gap(hyphen-misplaced)
   | recovering-gap(hyphen-misplaced)
       (recovering-split-cluster | faulty-pair | faulty-long-cluster)
       recovering-gap(hyphen-misplaced)
@@ -375,14 +377,14 @@ A borrowing or freeform can contain an invalid consonant ending. Its diagnostic 
   | recovering-freeform-triplet
   | recovering-medial-pair
   | recovering-sonorant-pair
-  | sonorant recovering-gap(Hyphen) faulty-pair
+  | sonorant recovering-gap(_<Hyphen>) faulty-pair
   | faulty-freeform-triplet
 
 %rule faulty-freeform-triplet
   triplet-middle-m ≻ triplet-yz-sonorant-x ≻ triplet-freeform-first-pair ≻ triplet-freeform-shape
 
 %rule freeform-ending-boundary
-  [{[Hyphen] Letter<H>}] [Hyphen] run-end
+  [{[_<Hyphen>] _<Letter H>}] [_<Hyphen>] run-end
 
 %rule faulty-ending
   (faulty-pair ≻ freeform-multi-consonant-ending)
@@ -390,7 +392,7 @@ A borrowing or freeform can contain an invalid consonant ending. Its diagnostic 
   $.following-tokens.parse(freeform-ending-boundary …)
 
 %rule freeform-multi-consonant-ending
-  consonant [Hyphen] consonant [{[Hyphen] consonant}]
+  consonant [_<Hyphen>] consonant [{[_<Hyphen>] consonant}]
 %error "the ending " ++ $.source-text ++ " has more than one consonant"
 ```
 
@@ -400,9 +402,9 @@ A repeated vowel across a hyphen and an h outside two vowels have distinct cause
 %rule recovering-vowels
   | $v:vowel → {last: $v'value}
   | recovering-vowels $v:vowel → {last: $v'value}
-  | $a:recovering-vowels Hyphen $b:vowel → {last: $b'value}
+  | $a:recovering-vowels _<Hyphen> $b:vowel → {last: $b'value}
   | $c:recovering-vowels hyphen-same-vowels $d:vowel → {last: $d'value}
-  | recovering-vowels [Hyphen] h-not-between-vowels
+  | recovering-vowels [_<Hyphen>] h-not-between-vowels
     {[hyphen-misplaced] h-not-between-vowels} [hyphen-misplaced] $v:vowel
       → {last: $v'value}
 %conditions
@@ -410,25 +412,25 @@ A repeated vowel across a hyphen and an h outside two vowels have distinct cause
   $c'last = $d'value
 
 %rule recovering-vhowels
-  recovering-vowels [{[Hyphen] Letter<H> [hyphen-misplaced] recovering-vowels}]
+  recovering-vowels [{[_<Hyphen>] _<Letter H> [hyphen-misplaced] recovering-vowels}]
 
 %rule recovering-particle-tail
-  [{recovering-gap(Hyphen) (sonorant | particle-sonorant-pair)
+  [{recovering-gap(_<Hyphen>) (sonorant | particle-sonorant-pair)
     recovering-gap(hyphen-misplaced) recovering-vhowels}]
     [recovering-gap(hyphen-misplaced) (sonorant | particle-sonorant-pair)]
 
 %rule particle-sonorant-pair
-  sonorant [Hyphen] sonorant
+  sonorant [_<Hyphen>] sonorant
 %error "the particle pair " ++ $.source-text ++ " contains two sonorants"
 
 %rule h-not-between-vowels
-  Letter<H>
+  _<Letter H>
 %conditions
-  ¬$.preceding-tokens.parse(… vowel [Hyphen]) ∨ ¬$.following-tokens.parse([Hyphen] vowel …)
+  ¬$.preceding-tokens.parse(… vowel [_<Hyphen>]) ∨ ¬$.following-tokens.parse([_<Hyphen>] vowel …)
 %error "the h " ++ $.source-text ++ " needs vowels on both sides, except at a freeform onset"
 
 %rule hyphen-same-vowels
-  Hyphen
+  _<Hyphen>
 %error "the hyphen " ++ $.source-text ++ " separates two copies of the same vowel"
 ```
 
@@ -439,38 +441,38 @@ The two consonants of a pair determine its diagnosis. A longer cluster can also 
   (doubled-pair ≻ pair-voicing ≻ sibilant-pair)
 
 %rule doubled-pair
-  $x:consonant Hyphen $y:consonant
+  $x:consonant _<Hyphen> $y:consonant
 %conditions
   $x'value = $y'value
 %error "the pair " ++ $.source-text ++ " repeats a consonant across a hyphen"
 
 %rule pair-voicing
-  $x:consonant [Hyphen] $y:consonant
+  $x:consonant [_<Hyphen>] $y:consonant
 %conditions
   $x'Voiced ∧ $y'Unvoiced ∨ $x'Unvoiced ∧ $y'Voiced
 %error "the pair " ++ $.source-text ++ " mixes voiced and unvoiced consonants"
 
 %rule sibilant-pair
-  Letter<Sibilant> [Hyphen] Letter<Sibilant>
+  _<Letter Sibilant> [_<Hyphen>] _<Letter Sibilant>
 %error "the pair " ++ $.source-text ++ " contains two sibilants"
 
 %rule root-starts-with-medial-pair
-  $x:consonant [Hyphen] $y:consonant
+  $x:consonant [_<Hyphen>] $y:consonant
 %conditions
   $x'value ++ $y'value ∈ $MEDIAL-PAIRS
 %error "a root cannot start with the medial pair " ++ $.source-text
 
 %rule invalid-medial-pair
-  $x:ns-consonant [Hyphen] $y:consonant
+  $x:ns-consonant [_<Hyphen>] $y:consonant
 %conditions
   $x'value ++ $y'value ∉ $PAIRS
 %error "the pair " ++ $.source-text ++ " is neither medial nor a new word's initial pair"
 
 %rule faulty-long-cluster
-  quadruplet [{recovering-gap(Hyphen) consonant}]
+  quadruplet [{recovering-gap(_<Hyphen>) consonant}]
 
 %rule quadruplet
-  consonant [Hyphen] consonant [Hyphen] consonant [Hyphen] consonant
+  consonant [_<Hyphen>] consonant [_<Hyphen>] consonant [_<Hyphen>] consonant
 %error "the cluster " ++ $.source-text ++ " contains four consecutive consonants"
 ```
 
@@ -478,7 +480,7 @@ A triplet needs a legal pair and a legal final shape. The order of these tests c
 
 ```jbogenbau
 %rule triplet-middle-m
-  $x:consonant [Hyphen] $y:Letter="m" [Hyphen] consonant
+  $x:consonant [_<Hyphen>] $y:_<Letter>="m" [_<Hyphen>] consonant
 %conditions
   $x'value ++ $y'value ∈ $PAIRS
 %error "the triplet " ++ $.source-text ++ " cannot have m in its middle"
@@ -492,7 +494,7 @@ A triplet needs a legal pair and a legal final shape. The order of these tests c
 %error "the freeform triplet " ++ $.source-text ++ " needs a medial or initial first pair"
 
 %rule faulty-triplet-first-pair
-  $x:ns-consonant [Hyphen] $y:consonant [Hyphen] consonant
+  $x:ns-consonant [_<Hyphen>] $y:consonant [_<Hyphen>] consonant
 %conditions
   $x'value ++ $y'value ∉ $PAIRS
 
@@ -506,7 +508,7 @@ A triplet needs a legal pair and a legal final shape. The order of these tests c
 %error "the freeform triplet " ++ $.source-text ++ " fits no permitted shape"
 
 %rule faulty-triplet-shape
-  $x:ns-consonant [Hyphen] $y:consonant [Hyphen] $z:consonant
+  $x:ns-consonant [_<Hyphen>] $y:consonant [_<Hyphen>] $z:consonant
 %conditions
   $x'value ++ $y'value ∈ $PAIRS,
   $y'value ≠ "m",
@@ -514,7 +516,7 @@ A triplet needs a legal pair and a legal final shape. The order of these tests c
     $y'value ∉ $NOT-BEFORE-LIQUID ∧ $z'value ∈ $LIQUIDS)
 
 %rule triplet-yz-sonorant-x
-  sonorant [Hyphen] $y:consonant [Hyphen] $z:consonant
+  sonorant [_<Hyphen>] $y:consonant [_<Hyphen>] $z:consonant
 %conditions
   ¬$y.onward.parse(initial-pair-shape …),
   $y'Sonorant ∨ ¬$z'Sonorant
@@ -522,8 +524,8 @@ A triplet needs a legal pair and a legal final shape. The order of these tests c
        " needs an initial or consonant-sonorant final pair"
 
 %rule initial-pair-shape
-  | (Letter<Plosive> | Letter="f" | Letter="v") [Hyphen] Letter<Sibilant>
-  | Letter<Sibilant> [Hyphen] Letter<Other>
+  | (_<Letter Plosive> | _<Letter>="f" | _<Letter>="v") [_<Hyphen>] _<Letter Sibilant>
+  | _<Letter Sibilant> [_<Hyphen>] _<Letter Other>
 ```
 
 An incomplete compound reports at its own prefix. The empty er and spaced i trials inspect the next component in its physical context.
@@ -588,7 +590,7 @@ An incomplete compound reports at its own prefix. The empty er and spaced i tria
   | *incomplete-compound
 
 %rule spaced-i-tail
-  gap [Hyphen] Letter="i" prefix-gap-of("i") content
+  gap [_<Hyphen>] _<Letter>="i" prefix-gap-of("i") content
 
 %rule spaced-i-prefix
   $p:compound-prefix
@@ -597,7 +599,7 @@ An incomplete compound reports at its own prefix. The empty er and spaced i tria
 %error "attach the nested prefix as ei, or write e e instead of e i"
 
 %rule empty-compound-tail
-  gap [Hyphen] Letter="e" [Hyphen] run-end
+  gap [_<Hyphen>] _<Letter>="e" [_<Hyphen>] run-end
 
 %rule compound-empty
   $p:compound-prefix
