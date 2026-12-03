@@ -685,6 +685,50 @@
     return {body:expr};
   }
 
+  /** The declaration namespace of a rule record. @param {any} rule */
+  function templateDeclaration(rule) {
+    return rule.params ? "family" : rule.args ? "exact" : rule.instance ? "alias" : "rule";
+  }
+
+  /**
+   * Bind a pattern parameter in its written position. An actual keeps its
+   * category until this read, and the use supplies the node decorations.
+   * @param {any} actual @param {any} use
+   * @param {() => any} children @param {(message:string)=>never} fail
+   */
+  function bindPatternArgument(actual, use, children, fail) {
+    const at = use.at;
+    const arg = actual?.expression ?? actual?.literal ?? actual;
+    /** @param {any} value @returns {any} */
+    const atom = value => {
+      if (value.rule) return {name:value.rule,at};
+      if (value.tag || value.terminal) return {terminal:value.tag ?? value.terminal,at};
+      if (value.pattern) return value.pattern;
+      if ("string" in value) return {literal:{string:value.string},at};
+      if (value.const) return {constant:value.const,at};
+      if (value.test) return {...value,expr:atom(argumentOfExpression(value.expr))};
+      if (value.range || value.wildcard || value.call) return {...value,at};
+      return fail("a pattern parameter requires a rule, terminal, string or pattern");
+    };
+    const result = atom(arg);
+    if (!use.exact && !("children" in use)) return result;
+    if (["union","intersection","difference","path","step"].some(key => key in result)) {
+      return fail("a compound pattern cannot carry node decorations");
+    }
+    const bound = {...result};
+    if (use.exact) {
+      if (bound.exact) return fail("an exact prefix conflicts with an argument prefix");
+      bound.exact = true;
+    }
+    if ("children" in use) {
+      if (!("name" in bound || "call" in bound) || "children" in bound) {
+        return fail("an attached list requires a rule test without children");
+      }
+      bound.children = children();
+    }
+    return bound;
+  }
+
   /** @param {any} value @param {((source:any,target:any)=>void)|null} [copyLocation] @param {Set<string>} [patterns] @returns {any} */
   function normalizeArgument(value, copyLocation = null, patterns = new Set()) {
     if(!value || typeof value!=="object") return value;
@@ -11256,14 +11300,15 @@
     const current=new Map(),ordinary=new Map();
     for(const event of events) {
       const {rule}=event;
-      if(rule.params) continue;
-      if(rule.args) {
+      const category = templateDeclaration(rule);
+      if(category === "family") continue;
+      if(category === "exact") {
         const template=templates.get(rule.name);
         if(!template || template.events[0].index>=event.index) fail(event,rule,'an instance edit requires an earlier template');
         const instance=intern({call:rule.name,args:rule.args,at:rule.at},event);instance.locals.push(event);
         continue;
       }
-      if(rule.instance) {
+      if(category === "alias") {
         const instance=intern(rule.instance,event),old=current.get(rule.name);
         if(instance.name && instance.name!==rule.name) fail(event,rule,'an instance has at most one public name');
         if(old===instance) fail(event,rule,'repeating an instance binding is invalid');
@@ -11312,14 +11357,6 @@
         if(arg.rule || arg.tag || arg.terminal) return {ref:arg.rule??arg.tag??arg.terminal};
         if('string' in arg || arg.const) return {literal:arg};
         if(arg.call || arg.splice || arg.test || arg.range || arg.wildcard) return arg;
-      } else if(position==='pattern') {
-        if(arg.rule) return {name:arg.rule,at:use.at};
-        if(arg.tag || arg.terminal) return {terminal:arg.tag??arg.terminal,at:use.at};
-        if(arg.pattern) return arg.pattern;
-        if('string' in arg) return {literal:arg,at:use.at};
-        if(arg.const) return {constant:arg.const,at:use.at};
-        if(arg.test) return {...arg,expr:convert(argumentOfExpression(arg.expr),'pattern',event,use)};
-        if(arg.range || arg.wildcard || arg.call) return {...arg,at:use.at};
       } else if(position==='target') {
         if(arg.tag) return {terminal:arg.tag};
         if(arg.rule || arg.terminal || arg.call) return arg;
@@ -11331,19 +11368,12 @@
       if(!root || typeof root!=='object' || isDomConstant(root)) return root;
       if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position));
       if(root.param) {
-        const converted=convert(env.get(root.param),position,event,root);
-        if(position!=='pattern' || !root.exact && !('children' in root)) return converted;
-        if(['union','intersection','difference','path','step'].some(key=>key in converted)) fail(event,root,'a compound pattern cannot carry node decorations');
-        const result={...converted};
-        if(root.exact) {
-          if(converted.exact) fail(event,root,'an exact prefix conflicts with an argument prefix');
-          result.exact=true;
+        const actual = env.get(root.param);
+        if (position === "pattern") {
+          return bindPatternArgument(actual,root,() => substitute(root.children,env,event,"pattern-item"),
+            message => fail(event,root,message));
         }
-        if('children' in root) {
-          if(!('name' in converted || 'call' in converted) || 'children' in converted) fail(event,root,'an attached list requires a rule test without children');
-          result.children=substitute(root.children,env,event,'pattern-item');
-        }
-        return result;
+        return convert(actual,position,event,root);
       }
       /** @type {Record<string,any>} */
     const result={};
@@ -43563,6 +43593,8 @@
 
 
 
+
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -44749,47 +44781,39 @@
       const written = this.origins.get(`call:${instance.origin?.document}#${at[0]}:${at[1]}`)?.args;
       const args = instance.call.args.map((/** @type {any} */ arg, /** @type {number} */ position) =>
         written?.[position] !== undefined && !JSON.stringify(written[position]).includes('"param"') ? written[position] : arg);
-      const env = new Map(template.rule.params.map((/** @type {any} */ param, /** @type {any} */ position) => {
-        const arg = args[position];
-        return [param, expressionOfArgument(arg)];
-      }));
-      // An argument stands in an expression as its expression, and in a body
-      // as its body form: a rule or a terminal as a reference, a group or ε
-      // as its body.
+      const env = new Map(template.rule.params.map((/** @type {any} */ param, /** @type {number} */ index) => [param,args[index]]));
       /**
        * @param {any} node
+       * @param {string} [slot]
        * @returns {any}
        */
-      const substitute = node => {
-        if (Array.isArray(node)) return node.map(substitute);
+      const substitute = (node, slot) => {
+        if (Array.isArray(node)) return node.map(item => substitute(item,slot?.replace(/\[\]$/, "")));
         if (!node || typeof node !== "object") return node;
-        if (node.param !== undefined && env.has(node.param)) return env.get(node.param);
-        return Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, key === "body" ? bodySubstitute(value) : substitute(value)]));
+        if (node.param !== undefined && env.has(node.param)) {
+          const actual = env.get(node.param);
+          if (slot === "pattern" || slot === "resolutionPattern") {
+            return bindPatternArgument(actual,node,() => substitute(node.children,"childItem[]"), message => {
+              throw evaluationError(message,node.at ?? template.rule.at,template.document);
+            });
+          }
+          if (slot === "argument") return actual;
+          if (slot === "body" || slot === "spliceTarget") return argumentBody(actual);
+          return expressionOfArgument(actual);
+        }
+        const copy = {...node};
+        for (const [key,value,place] of operandFields50(node,slot)) copy[key] = substitute(value,place);
+        return copy;
       };
-      /**
-       * @param {any} node
-       * @returns {any}
-       */
-      const bodySubstitute = node => {
-        if (Array.isArray(node)) return node.map(bodySubstitute);
-        if (!node || typeof node !== "object") return node;
-        if (node.param !== undefined && env.has(node.param)) return argumentBody(bodyArgs.get(node.param));
-        return Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([key, value]) => [key, BODY_FIELDS.has(key) ? bodySubstitute(value) : substitute(value)]));
-      };
-      const bodyArgs = new Map(template.rule.params.map((/** @type {any} */ param, /** @type {any} */ position) => [param, args[position]]));
-      /** @param {any} rule */
-      const inRule = rule => ({ ...substitute(rule), alternatives: rule.alternatives.map(inAlternative) });
-      /** @param {any} alternative */
-      const inAlternative = alternative => ({ ...substitute(alternative), expr: bodySubstitute(alternative.expr) });
       // The alternative is the one of the substituted rule, so that each of
       // its operands has the written path of its statement (oracle.js,
       // operandPath).
-      const expanded = inRule(template.rule);
+      const expanded = substitute(template.rule,"rules");
       const position = template.rule.alternatives.indexOf(template.alternative);
       return {
         ...template,
         rule: expanded,
-        alternative: position >= 0 ? expanded.alternatives[position] : inAlternative(template.alternative),
+        alternative: position >= 0 ? expanded.alternatives[position] : substitute(template.alternative,"alternative"),
       };
     }
 
@@ -45346,7 +45370,6 @@
   }
 
   // The fields of a body record that hold bodies.
-  const BODY_FIELDS = new Set(["seq", "choice", "ranked", "and", "expr", "primary", "optional", "repeat", "separator"]);
 
   /**
    * The expression that a template argument gives in an expression position.
@@ -45868,6 +45891,7 @@
 
 
 
+
   /**
    * @param {string} description
    * @param {any} document
@@ -45925,7 +45949,7 @@
   function bindWrittenRulesAndPatterns50(stage, constants) {
     const rules = new Map();
     for (const run of stage.documents) for (const rule of run.dom.rules) {
-      if (rule.op !== "extend") rules.set(rule.name, rule);
+      if (rule.op !== "extend" && templateDeclaration(rule) !== "exact") rules.set(rule.name, rule);
     }
     for (const run of stage.documents) {
       /** @type {[any, string][]} */
@@ -45934,8 +45958,6 @@
         ...run.dom.directives.map((/** @type {any} */ node) => [node,"directives"])];
       declarations.sort(([a],[b]) => a.at[0]-b.at[0] || a.at[1]-b.at[1]);
       for (const [declaration, slot] of declarations) {
-        /** @type {{message:string,at:[number,number]}[]} */
-        const faults = [];
         /** @type {[any, string | undefined, any][]} */
         const pending = [[declaration, slot, declaration.at]];
         while (pending.length) {
@@ -45946,27 +45968,24 @@
             kind === "reference" && !/^[A-Z_]/.test(node.ref) ? node.ref :
             kind === "ruleTarget" || kind === "ruleArgument" ? node.rule : undefined;
           if (name !== undefined && !rules.has(name)) {
-            faults.push({message:`${name} is not a rule of stage ${stage.name}`,at});
+            throw located(`${name} is not a rule of stage ${stage.name}`,run.path,at);
           }
           const read = kind === "patternConstant" ? node.constant :
             kind === "constantReference" ? node.const : kind === "application" ? node.apply : undefined;
           if (read !== undefined && read !== "INPUTS" && !constants.has(read)) {
-            faults.push({message:`$${read} is not defined in stage ${stage.name}`,at});
+            throw located(`$${read} is not defined in stage ${stage.name}`,run.path,at);
           }
-          if (kind === "call" || kind === "patternCall" || kind === "patternCallWithChildren") {
-            const params = rules.get(node.call)?.params;
-            if (!params) faults.push({message:`unknown template ${node.call}`,at});
+          if (kind === "call" || kind === "patternCall" || kind === "patternCallWithChildren" || kind === "edit") {
+            const family = node.call ?? node.name;
+            const params = rules.get(family)?.params;
+            if (!params) throw located(`unknown template ${family}`,run.path,at);
             else if (params.length !== node.args.length) {
-              faults.push({message:`template ${node.call} expects ${params.length} arguments`,at});
+              throw located(`template ${family} expects ${params.length} arguments`,run.path,at);
             }
           }
           for (const [, child, childPlace] of operandFields50(node, place).reverse()) {
             pending.push([child, childPlace, at]);
           }
-        }
-        if (faults.length) {
-          faults.sort((a,b) => a.at[0]-b.at[0] || a.at[1]-b.at[1]);
-          throw located(faults[0].message,run.path,faults[0].at);
         }
       }
     }
