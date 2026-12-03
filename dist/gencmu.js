@@ -19587,9 +19587,10 @@
         return queryAnswer(kind, entry);
       }
     }
-    const qualificationKey = aligned ? JSON.stringify([rule,start,end,ambient,ancestry,errorFree,
-      ...(ambient ? [aligned.matchEnd] : []),
-      ...(ambient || aligned.family ? [aligned.family,aligned.candidateEnd,context.closes?.identity(aligned.observation)] : [])]) : null;
+    // The format 50 answer key already retains the entire qualification demand.
+    // A witness from a different coverage mode cannot settle this request's faults.
+    const qualificationKey = aligned && !ambient ? JSON.stringify([rule,start,end,ancestry,errorFree,
+      ...(aligned.family ? [aligned.family,aligned.candidateEnd,context.closes?.identity(aligned.observation)] : [])]) : null;
     const qualified = qualificationKey !== null && sharing.suffixActive === 0 ? context.qualified.get(qualificationKey) : undefined;
     if (qualified && aligned) {
       const entry = alignedAnswer(context,kind,aligned,qualified);
