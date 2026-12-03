@@ -995,6 +995,8 @@
   /** @internal Require the bound endpoint to lie within the bound receiver. */
   const NATIVE_ENDPOINT = "native50:endpoint";
   const NATIVE_PREFIX = "native50:prefix";
+  /** @internal The lexical entry already has a physical action on its left. */
+  const LEXICAL_ACTION50 = "lexical-entry50/action";
 
   /**
    * @internal The read of each value test of the format 50 bridge on a rule,
@@ -1083,6 +1085,15 @@
   /** The bridge's natives that the record check admits only in its documents. */
   const BRIDGE_NATIVES = new Set([NATIVE_ENDPOINT,NATIVE_PREFIX, NATIVE_PAYLOAD, NATIVE_VISIBLE, NATIVE_KEYS, NATIVE_JOIN, NATIVE_FAILS, NATIVE_VALUE_STATUS, NATIVE_EARLY_VALUE, NATIVE_STORED_VALUE, NATIVE_VALUE_EQUAL, NATIVE_INSTALL]);
 
+  /** A qualified neighbor is a filtered physical or unit terminal.
+   * @internal @param {any} arg
+   */
+  function qualifiedNeighborTarget50(arg) {
+    if (!arg?.test) return false;
+    while (arg?.test) arg = arg.expr;
+    return arg?.wildcard === true || typeof arg?.ref === "string" && /^[A-Z]/.test(arg.ref);
+  }
+
   const METHODS = new Set([...SPAN_METHODS, ...QUERY_METHODS, ...INPUT_STRINGS, "tags", "classes", "split", "ngrams", "classify", "verbatim-text", "emitted"]);
 
   /**
@@ -1091,9 +1102,10 @@
    * @param {any} receiver
    * @param {any} args
    * @param {boolean} [recipe]
+   * @param {boolean} [bridge]
    * @returns {string | null}
    */
-  function methodShapeProblem(name, receiver, args, recipe = false) {
+  function methodShapeProblem(name, receiver, args, recipe = false, bridge = false) {
     if (typeof name !== "string") return "unknown method name";
     const object = (/** @type {any} */ value) => value !== null && typeof value === "object" && !Array.isArray(value);
     if (name === NATIVE_PAYLOAD) {
@@ -1153,7 +1165,7 @@
     else if (name === "split") valid = args.length === 1 && term(args[0]) && !(hasUnresolved([receiver,args]) && args[0].string === "");
     else if (name === "classify") valid = args.length === 1 && named(args[0], "classifier");
     else if (name === "tags") valid = (span || ["parse","error-free"].includes(receiver.method)) && args.length === 0;
-    else if (name === "followed-by" || name === "preceded-by") valid = bare && args.length > 0 && args.every(arg => rule(arg) || named(arg, "terminal"));
+    else if (name === "followed-by" || name === "preceded-by") valid = bare && args.length > 0 && args.every(arg => rule(arg) || named(arg, "terminal") || bridge && qualifiedNeighborTarget50(arg));
     else if (name === "without-elision-except") valid = bare && args.length === 1 && rule(args[0]);
     else if (name === "without-elision") valid = bare && args.length === 0;
     else if (name === "verbatim-text") valid = recipe && bare && args.length === 0;
@@ -1199,7 +1211,7 @@
       if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "followed-by" || name === "preceded-by") {
       if (typeof receiver.capture !== "string" || Object.keys(receiver).length !== 1) return `${name} requires a bare capture`;
-      if (!args.length || args.some(arg => !(typeof arg.rule === "string" || typeof arg.terminal === "string" && /^[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)))) return METHOD_SIGNATURE_PROBLEM;
+      if (!args.length || args.some(arg => !(typeof arg.rule === "string" || typeof arg.terminal === "string" && /^[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal) || qualifiedNeighborTarget50(arg)))) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "starts-input" || name === "ends-input") {
       if (!span || args.length) return METHOD_SIGNATURE_PROBLEM;
     } else if (name === "tags") {
@@ -5883,6 +5895,8 @@
     const choices = new Map();
     const groups = new Map();
     const copies = new Map();
+    /** @type {Map<Item,Error>} */
+    const faults = new Map();
     /** @type {{item:Item,copy:Item,offers:Offers}[]} */
     const work = [];
     /** @param {Offers} offers */
@@ -5902,17 +5916,19 @@
       return copy;
     }
 
-    /** @param {bigint} bits @param {string} direction @param {bigint} offers */
-    const meets = (bits, direction, offers) => machine.meet(bits, offers, direction, true, () => {}) !== null;
-
-    /** @param {Item} item @param {Offers} offers */
-    function eligible(item, {before, first, last, after}) {
+    /** @param {Item} item @param {Item} copy @param {Offers} offers */
+    function eligible(item, copy, {before, first, last, after}) {
       const record = item.boundary;
       if (!record) return true;
-      if (record.empty) return meets(record.end, "p", before) && meets(record.end, "f", after);
-      return meets(record.start, "p", before) && meets(record.end, "f", after) &&
-        meets(record.start, "f", first | record.first) &&
-        meets(record.end, "p", last | record.last);
+      let fault;
+      /** @param {bigint} bits @param {string} direction @param {bigint} offers */
+      const meets = (bits,direction,offers) => machine.meet(bits,offers,direction,true,() => {},
+        error => { fault ??= error; }) !== null;
+      const accepted = record.empty ? meets(record.end,"p",before) && meets(record.end,"f",after)
+        : meets(record.start,"p",before) && meets(record.end,"f",after) &&
+          meets(record.start,"f",first | record.first) && meets(record.end,"p",last | record.last);
+      if (accepted && fault) faults.set(copy,fault);
+      return accepted;
     }
 
     /** @param {Item} parent @param {Edge} edge @param {Offers} offers @returns {Edge} */
@@ -5956,7 +5972,7 @@
       before:left | physical(root.origin - 1), first:0n, last:0n, after:right(root.end) | physical(root.end),
     }));
     for (const {item, copy, offers} of work) {
-      if (!eligible(item, offers)) continue;
+      if (!eligible(item, copy, offers)) continue;
       for (const [index,edge] of item.edges.entries()) {
         charge();
         const choice = admission?.at.get(item)?.get(index);
@@ -5972,8 +5988,54 @@
         copy.edges.push(next);
       }
     }
+    if (faults.size) proveUnitFaults(result,work.map(state => state.copy),faults,charge);
     if (admission) admission.at = choices;
     return result;
+  }
+
+  /**
+   * A fault at an exposed lexical edge needs a finite proof of that edge.
+   * Propagate finite prefix support through the qualified forest, then walk
+   * only its supported edges. A fault-free run needs no support pass here.
+   * @param {Item[]} roots @param {Item[]} items @param {Map<Item,Error>} faults @param {()=>void} charge
+   */
+  function proveUnitFaults(roots, items, faults, charge) {
+    const ready = new Set(), waiters = new Map(), supported = new Map();
+    /** @param {Item} parent @param {Edge} edge */
+    function deliver(parent,edge) {
+      let edges = supported.get(parent);
+      if (!edges) supported.set(parent, edges = []);
+      edges.push(edge);
+      ready.add(parent);
+    }
+    for (const parent of items) for (const edge of parent.edges) {
+      charge();
+      if (!("previous" in edge)) {
+        deliver(parent,edge);
+        continue;
+      }
+      const parts = edge.kind === "complete" ? [edge.previous,edge.child] : [edge.previous];
+      const pending = {parent,edge,remaining:parts.length};
+      for (const part of parts) {
+        let list = waiters.get(part);
+        if (!list) waiters.set(part,list = []);
+        list.push(pending);
+      }
+    }
+    for (const item of ready) for (const pending of waiters.get(item) ?? []) {
+      charge();
+      if (--pending.remaining === 0) deliver(pending.parent,pending.edge);
+    }
+    const reached = new Set(roots.filter(root => ready.has(root)));
+    for (const item of reached) {
+      charge();
+      const fault = faults.get(item);
+      if (fault) throw fault;
+      for (const edge of supported.get(item) ?? []) {
+        if ("previous" in edge) reached.add(edge.previous);
+        if (edge.kind === "complete") reached.add(edge.child);
+      }
+    }
   }
 
   // ---- erased-classes.js
@@ -9948,7 +10010,7 @@
         continue;
       }
       if (kind === "method-shape") {
-        const problem = methodShapeProblem(value.method, value.receiver, value.args, task.recipe);
+        const problem = methodShapeProblem(value.method, value.receiver, value.args, task.recipe, nativeDepth > 0);
         if (problem) return problem;
       } else if (kind === "expr") {
         if ("splice" in value) {
@@ -10075,7 +10137,7 @@
               // A stripped outer sequence charges one level, however many
               // remainder leaves it held (engine §9).
               push("expr",parsed.body,depth + (Array.isArray(arg.body.seq) && !Array.isArray(parsed.body.seq) ? 2 : 1),{params:task.params});
-            } else if(nativeDepth && arg.test && TARGET_METHODS.has(value.method)) child("expr",arg);
+            } else if(nativeDepth && qualifiedNeighborTarget50(arg) && TARGET_METHODS.has(value.method)) child("expr",arg);
             else if (object(arg) && typeof arg.rule === "string") { if (Object.keys(arg).length !== 1 || ![NATIVE_PREFIX, "without-elision-except", "followed-by", "preceded-by"].includes(value.method) || !ruleName(arg.rule)) return "a malformed rule argument"; }
             else if (object(arg) && typeof arg.terminal === "string") { if (Object.keys(arg).length !== 1 || !TARGET_METHODS.has(value.method) || !/^(?!.*--)[A-Z][A-Za-z0-9_-]*$/.test(arg.terminal)) return "a malformed boundary target"; }
             else if (object(arg) && "integer" in arg) { if (Object.keys(arg).length !== 1 || value.method !== "ngrams" || typeof arg.integer !== "string" || !/^[1-9][0-9]*$/.test(arg.integer)) return "a malformed integer argument"; }
@@ -12096,7 +12158,7 @@
       if ("problem" in receiver) return receiver;
       const types = [];
       for (const arg of term.args) {
-        if (arg.body || arg.rule || arg.classifier || arg.terminal || arg.integer) types.push("name");
+        if (arg.body || arg.rule || arg.classifier || arg.terminal || arg.integer || TARGET_METHODS.has(term.method) && qualifiedNeighborTarget50(arg)) types.push("name");
         else {
           const found = yield typing(arg, constants);
           if ("problem" in found) return found;
@@ -19071,13 +19133,23 @@
             const names = context.boundaries?.names;
             unitLast = names?.get(production.rhs[dot - 1].name) ?? 0n;
             unitLast |= previous.unitFace?.last ?? 0n;
-            for (const offer of previous.unitFace?.offers ?? []) unitLast |= names?.get(offer) ?? 0n;
+            unitLast |= names?.get(LEXICAL_ACTION50) ?? 0n;
+            if (!previous.unitFace && !context.synthetic?.[previous.end]) {
+              for (const tag of context.tokens[previous.end].tags) unitLast |= names?.get(tag) ?? 0n;
+            }
+            for (const offer of previous.neighborOffers50 ?? []) unitLast |= names?.get(offer) ?? 0n;
           }
         }
         if (dot === production.rhs.length && !production.helper) {
           unitLast |= context.boundaries?.names.get(production.lhs) ?? 0n;
         }
-        unitLast &= context.unitLeftNames;
+        const machine = context.boundaries;
+        let wanted = context.unitLeftNames;
+        for (let faults = unitLast & (machine?.faultBits ?? 0n); faults; faults &= faults - 1n) {
+          const bit = faults & -faults;
+          if ((machine?.offerFaults.get(bit)?.target ?? 0n) & wanted) wanted |= bit;
+        }
+        unitLast &= wanted;
       }
       let key = itemKey((production.id * dots + dot) * width + origin - start, slots);
       // Two prefixes whose children give different stored values stay apart.
@@ -20254,7 +20326,7 @@
   }
 
   /** Read the face only after the action reaches the matching base.
-   * @internal @param {ParseContext} context @param {string} terminal
+   * @internal @param {ParseContext} context @param {string|undefined} terminal
    * @param {number} from @param {number} to @param {any} [unit] */
   function readNeighborOffers50(context,terminal,from,to,unit) {
     const offers = new Set();
@@ -20278,7 +20350,9 @@
       }
     } else {
       for (const [label,selector] of context.physicalNeighbors50 ?? []) {
-        if (!selector.terminal || selector.terminal === terminal) {
+        if (!selector.terminal || (terminal === undefined
+          ? context.tokens[from]?.tags.has(selector.terminal)
+          : selector.terminal === terminal)) {
           read(label,() => symbolTestHolds(context,selector.test,from,to,null));
         }
       }
@@ -44364,6 +44438,9 @@
       this.origins = origins;
       /** @internal Collect failed slots only for a stage that declares a trial. */
       this.hasTrials = Array.from(origins.values()).some(origin => origin.rule?.diagnose);
+      this.hasLateQualifiedNeighbors = [...origins.values()].some(({rule,alternative}) =>
+        writtenNeighbors([rule?.term,alternative?.term,rule?.emit,rule?.warning,rule?.error],constants)
+          .some(atom => atom.args.some((/** @type {any} */ arg) => arg.test)));
       this.constants = constants;
       this.makeGrammar = makeGrammar;
       this.publishes = constants.has("OUTPUTS");
@@ -44413,6 +44490,12 @@
       // A probe that left a ranking pattern to specialization is no grammar of
       // an invocation (grammar.js, withRankingDeferred).
       if (!this.closed.length && !this.staged.length && !probe?.rankingFailures50?.length) this.grammars.set("", probe);
+    }
+
+    /** @param {ParseContext} context */
+    needsNeighborPreparation(context) {
+      return this.units.size > 0 || this.hasLateQualifiedNeighbors ||
+        [...context.boundaries?.names.keys() ?? []].some(name => name.startsWith("unit50/"));
     }
 
     /**
@@ -44480,42 +44563,43 @@
             users.get(symbol.name).add(production.lhs);
           }
         }
-        for (const atom of boundaryAtoms(production.conditions)) {
+        for (const atom of boundaryAtoms([production.conditions,production.rankedConditions])) {
           maskOf(atom, production.source?.document ?? "", production.source?.at);
         }
       }
       for (const name of sensitive) for (const parent of users.get(name) ?? []) sensitive.add(parent);
-      for (const name of pending) {
-        for (const production of context.lowered.byLhs.get(name) ?? []) {
-          for (const symbol of production.rhs) {
-            if (!symbol.terminal && !producers.has(symbol.name)) {
-              producers.add(symbol.name);
-              pending.push(symbol.name);
-            }
-          }
-          for (const atom of boundaryAtoms([production.conditions, production.rankedConditions])) {
-            if (atom.method === "preceded-by") context.unitLeftNames |= maskOf(atom, production.source?.document ?? "", production.source?.at);
-          }
-          const source = production.logicalSource ?? production.source;
-          const origin = this.writtenOrigin(production, source, data) ?? this.instanceOrigin(production, source, data);
-          if (!origin) continue;
-          // The late evaluator uses these written terms, including writes
-          // to keys that do not take part in recognition.
-          const bridge = new Bridge(origin.dom ?? {}, origin.document, this.origins);
-          const output = routes.get(production);
-          if (output) output.value = fixedUnitValue(origin,data.features);
-          const message = production.erased ? null : origin.rule.error ??
-            (data.features.has(this.effectiveName(production.spliceOf ?? production.lhs,data)) ? origin.rule.warning : null);
-          const reads = writtenNeighbors([origin.rule.term,origin.alternative.term],this.constants);
-          reads.push(...writtenNeighbors([message],this.constants));
-          for (const atom of reads) {
-            const bound = {...atom, args: atom.args.map((/** @type {any} */ arg) => arg.test ? bridge.target(arg) : arg)};
-            const bits = maskOf(bound, origin.document, source?.at);
-            if (atom.method === "preceded-by") context.unitLeftNames |= bits;
-            else lateRight.set(production.id, (lateRight.get(production.id) ?? 0n) | bits);
+      for (const name of pending) for (const production of context.lowered.byLhs.get(name) ?? []) {
+        for (const symbol of production.rhs) {
+          if (!symbol.terminal && !producers.has(symbol.name)) {
+            producers.add(symbol.name);
+            pending.push(symbol.name);
           }
         }
       }
+      for (const production of context.lowered.productions) {
+        const lexical = producers.has(production.lhs);
+        if (!lexical && !this.hasLateQualifiedNeighbors) continue;
+        if (lexical) for (const atom of boundaryAtoms([production.conditions,production.rankedConditions])) {
+          if (atom.method === "preceded-by") context.unitLeftNames |= maskOf(atom,production.source?.document ?? "",production.source?.at);
+        }
+        const source = production.logicalSource ?? production.source;
+        const origin = this.writtenOrigin(production,source,data) ?? this.instanceOrigin(production,source,data);
+        if (!origin) continue;
+        const bridge = new Bridge(origin.dom ?? {},origin.document,this.origins,undefined,{constants:this.constants,siteOf:()=>null});
+        const output = routes.get(production);
+        if (output) output.value = fixedUnitValue(origin,data.features);
+        const message = production.erased ? null : origin.rule.error ??
+          (data.features.has(this.effectiveName(production.spliceOf ?? production.lhs,data)) ? origin.rule.warning : null);
+        const reads = writtenNeighbors([origin.rule.term,origin.alternative.term,origin.rule.emit,message],this.constants);
+        for (const atom of reads) {
+          const bound = {...atom,args:atom.args.map((/** @type {any} */ arg) => arg.test ? bridge.target(arg) : arg)};
+          const bits = maskOf(bound,origin.document,source?.at);
+          if (!lexical) continue;
+          if (atom.method === "preceded-by") context.unitLeftNames |= bits;
+          else lateRight.set(production.id,(lateRight.get(production.id) ?? 0n) | bits);
+        }
+      }
+      if (context.unitLeftNames) context.unitLeftNames |= machine.name(LEXICAL_ACTION50);
       const selected = new Map(), active = new Map();
       context.unitAt50 = (family, start, left, purpose) => {
         const entry = JSON.stringify([family,start,context.inputStart,context.inputEnd,String(left)]);
@@ -44593,10 +44677,23 @@
       };
       const names = [...machine.names];
       const external = names.filter(([name]) => data.grammar.rules.has(name) || context.unitNeighbors50?.has(name));
+      const physicalNames = new Map();
+      /** @param {number} at @returns {Set<string>} */
+      const physicalOffers = at => {
+        if (at < context.inputStart || at >= context.inputEnd ||
+            at === start - 1 && (left & (machine.names.get(LEXICAL_ACTION50) ?? 0n))) return new Set();
+        let names = physicalNames.get(at);
+        if (!names) {
+          names = new Set(context.tokens[at]?.tags);
+          for (const offer of readNeighborOffers50(context,undefined,at,at + 1)) names.add(offer);
+          physicalNames.set(at,names);
+        }
+        return names;
+      };
       /** @param {number} at */
       const physical = at => {
         let mask = 0n;
-        for (const tag of context.tokens[at]?.tags ?? []) mask |= machine.names.get(tag) ?? 0n;
+        for (const name of physicalOffers(at)) mask |= machine.names.get(name) ?? 0n;
         return mask;
       };
       const ends = [...new Set(completed.map(root => root.end))];
@@ -44638,7 +44735,7 @@
           scan: edge => {
             if (edge.kind !== "scan") return 0n;
             let mask = machine.names.get(edge.terminal) ?? 0n;
-            for (const name of edge.previous.unitFace?.offers ?? []) mask |= machine.names.get(name) ?? 0n;
+            for (const name of edge.previous.neighborOffers50 ?? []) mask |= machine.names.get(name) ?? 0n;
             return mask;
           },
         });
@@ -44652,7 +44749,7 @@
           const lexical = this.readingData(data,chart);
           const proof = derivationTree(rope);
           const producer = this.tree(proof,lexical,context);
-          const before = new Set(context.tokens[start-1]?.tags), after = new Set(context.tokens[producer.span[1]]?.tags);
+          const before = new Set(physicalOffers(start - 1)), after = new Set(physicalOffers(producer.span[1]));
           for (const [name,bit] of names) {
             if (left & bit) before.add(name);
             if ((offers.get(producer.span[1]) ?? 0n) & bit) after.add(name);
@@ -45114,7 +45211,7 @@
         });
         context = new ParseContext(lowered, recognizerTokens, sourceText, unicode);
         context.diagnose50 = this.hasTrials;
-        if (this.units.size || [...context.boundaries?.names.keys() ?? []].some(name => name.startsWith("unit50/"))) {
+        if (this.needsNeighborPreparation(context)) {
           this.prepareUnits(context,data);
         }
         chart = inPhase("recognition", this.name, () => recognize(context, "text", 0, recognizerTokens.length));
@@ -45366,7 +45463,7 @@
             replay = new ParseContext(lowered, context.tokens, context.sourceText, context.unicode, context.interner);
             replay.diagnose50 = true;
             replay.privateReturn50 = true;
-            if (this.units.size || context.physicalNeighbors50?.size) this.prepareUnits(replay, data, context.boundaries);
+            if (this.needsNeighborPreparation(replay)) this.prepareUnits(replay, data, context.boundaries);
             else replay.boundaries = new BoundaryRecords(lowered.productions,context.boundaries);
             // The selected occurrence fixes the owner instance and start.
             // A private entry gets its own conditions and capture layout.
@@ -45555,6 +45652,15 @@
       // The item of a predicate or a map is the innermost bound value.
       const target = base.item ? data.evaluator.item(base, scope) : base.capture === "" ? scope.node : data.evaluator.capture(base, scope, false);
       const occurrence = Array.isArray(target) ? (target.length === 1 ? target[0] : null) : target;
+      const neighbor = node.method === "followed-by" || node.method === "preceded-by";
+      if (neighbor && occurrence?.reading && data.context) {
+        const bridge = new Bridge({rules:[],directives:[],constants:[]},scope.document ?? "",new Map(),undefined,{constants:this.constants,siteOf:()=>null});
+        const atom = {...node,receiver:{capture:""},args:node.args.map((/** @type {any} */ arg) => bridge.target(arg))};
+        const {action50,span} = occurrence;
+        return new LateScope(occurrence.derivation,data.context,occurrence.reading).boundary(atom,{
+          start:action50?.from ?? span[0],end:action50?.to ?? span[1],
+        });
+      }
       if (!occurrence?.derivation || !data.context) {
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
       }
@@ -45663,12 +45769,12 @@
         lowered.suppliers50 = this.suppliers50;
         context = new ParseContext(lowered,input.tokens,input.sourceText,input.unicode,input.interner);
         if (input.boundaries) context.boundaries = new BoundaryRecords(lowered.productions,input.boundaries);
-        if (this.units.size || input.physicalNeighbors50?.size) this.prepareUnits(context,{...data,grammar},input.boundaries);
+        if (this.needsNeighborPreparation(context) || input.physicalNeighbors50?.size) this.prepareUnits(context,{...data,grammar},input.boundaries);
       } else if (input.privateReturn50) {
         context = Object.assign(Object.create(Object.getPrototypeOf(input)),input,{
           privateReturn50:false,nested:new Map(),qualified:new Map(),inProgress:new Set(),prefixAnswers50:new Map(),
         });
-        if (this.units.size || input.physicalNeighbors50?.size) this.prepareUnits(context,data,input.boundaries);
+        if (this.needsNeighborPreparation(context) || input.physicalNeighbors50?.size) this.prepareUnits(context,data,input.boundaries);
       }
       if (!rule) throw evaluationError("diagnose needs a rule",written.at ?? clause.at,site.origin.document);
       if (context !== input) {
@@ -46588,8 +46694,9 @@
      * or ends where it starts, in the chosen reading. A non-empty node of a
      * rule or a written token counts, as in the emission of format 49.
      * @param {any} atom
+     * @param {{start:number,end:number}} [span]
      */
-    boundary(atom) {
+    boundary(atom, span = this.capture(atom.receiver.capture)) {
       checkDefaultNeighbor50(this.context,atom);
       if (!this.reading.first || !this.reading.last) {
         /** @type {Map<number, Set<string>>} */
@@ -46629,7 +46736,6 @@
         this.reading.first = first;
         this.reading.last = last;
       }
-      const span = this.capture(atom.receiver.capture);
       const followed = atom.method === "followed-by";
       const offers = (followed ? this.reading.first : this.reading.last).get(followed ? span.end : span.start);
       if (!offers) return false;
