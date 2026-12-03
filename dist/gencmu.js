@@ -14073,9 +14073,12 @@
       return parent && priority[key]<=priority[parent]?'('+text+')':text;
     }
     if(n.optional) {
+      const open = n.elidable ? '[+' : '[';
+      if (n.default === undefined) return open + templateBodyText(n.optional,unicode) + ']';
       const parts = n.optional.seq ?? [n.optional];
-      const head = templateBodyText(parts[0],unicode) + (n.default === undefined ? '' : ' ≝ ' + canonicalArgument(n.default,unicode));
-      return '['+(n.elidable?'+':'')+[head,...parts.slice(1).map((/** @type {any} */ part)=>templateBodyText(part,unicode))].join(' ')+']';
+      const parent = n.optional.seq ? 'seq' : '';
+      const [head,...rest] = parts.map((/** @type {any} */ part)=>templateBodyText(part,unicode,parent));
+      return open + [head + ' ≝ ' + canonicalArgument(n.default,unicode),...rest].join(' ') + ']';
     }
     if(n.repeat) return '{'+(n.chain==='left'?'... ':'')+templateBodyText(n.repeat,unicode)+(n.chain==='right'?' ...':'')+(n.separator?' / '+templateBodyText(n.separator,unicode):'')+'}';
     return canonicalArgument(n,unicode);
@@ -46208,7 +46211,9 @@
 
   // ---- format50/written.js
   // The written checks of a stitched stage that the loader runs after it
-  // lowers the stage: the binding of the names of constants (docs/engine.md, "Load and specialization").
+  // lowers the stage (docs/engine.md, "Load and specialization").
+
+
 
 
 
@@ -46222,18 +46227,16 @@
   }
 
   /**
-   * Each constant that a declaration of a stage reads has a definition in the
-   * stage, as the loader rejects unknown names (docs/notation.md, "Constants"). The
-   * recognizer checks the clauses that it reads, when the stage builds its
-   * grammar. This check runs after that, and it also covers the clauses that
-   * only the stage evaluates, such as the items of an emission list. The
-   * first unknown read of a declaration, in written order, fails.
-   * @param {{rule: any, document: string}[]} rules
+   * Bind constant reads and rule names in actuals against the stitched stage.
+   * This also covers unused arguments and publication expressions.
+   * Report the first unbound name of a declaration in written order.
+   * @param {{rule: any, document: string, slot: string}[]} rules
    * @param {Map<string, any>} constants the versions of each constant of the stage
    * @param {string} stage the name of the stage
    */
-  function undefinedConstants(rules, constants, stage) {
-    for (const { rule, document } of rules) {
+  function bindWrittenNames50(rules, constants, stage) {
+    const names = new Set(rules.filter(({slot}) => slot === "rules").map(({rule}) => rule.name));
+    for (const { rule, document, slot } of rules) {
       /** @type {any[]} */
       const unknown = [];
       const pending = [rule];
@@ -46246,14 +46249,32 @@
         }
         for (const field of ["const", "apply", "constant"]) {
           const name = node[field];
-          if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) unknown.push({ name, at: node.at ?? rule.at });
+          if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) unknown.push({ description: `$${name} is not defined in stage ${stage}`, at: node.at ?? rule.at });
         }
         for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+      }
+      /** @type {{node:any, slot?:string, at?:number[], actual:boolean}[]} */
+      const operands = [{node:rule, slot, at:rule.at, actual:false}];
+      while (operands.length) {
+        const entry = /** @type {typeof operands[number]} */ (operands.pop());
+        const {node, slot} = entry;
+        const actual = entry.actual || slot === "argument";
+        const at = Array.isArray(node.at) ? node.at : entry.at;
+        if (actual) {
+          const kind = recordKind50(node,slot);
+          const name = kind === "ruleArgument" || kind === "ruleTarget" ? node.rule
+            : kind === "patternName" ? node.name
+            : kind === "reference" && !isTerminalName(node.ref) ? node.ref : undefined;
+          if (name !== undefined && !names.has(name)) unknown.push({description:`${name} is not a rule of stage ${stage}`,at});
+        }
+        for (const [, child, childSlot] of operandFields50(node,slot).reverse()) {
+          operands.push({node:child, slot:childSlot, at, actual});
+        }
       }
       if (!unknown.length) continue;
       const position = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
       unknown.sort((left, right) => position(left.at) - position(right.at));
-      throw located(`$${unknown[0].name} is not defined in stage ${stage}`, document, unknown[0].at);
+      throw located(unknown[0].description, document, unknown[0].at);
     }
   }
 
@@ -46770,14 +46791,13 @@
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
-        // Each constant that a rule or a constant reads has a definition in
-        // the stage (the binding rule). A fault that the bridge finds in a
-        // rule fails where recognition completes that rule.
+        // Bind written references even when expansion discards an actual.
+        // The bridge still defers conversion until a reader needs the value.
         const declarations = writtenStage.documents.flatMap(run =>
-          [...run.dom.rules, ...run.dom.constants, ...run.dom.directives]
-            .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1])
-            .map(rule => ({ rule, document: run.path })));
-        undefinedConstants(declarations, stageConstants, stage.name);
+          ["rules", "constants", "directives"].flatMap(slot =>
+            /** @type {any[]} */ (/** @type {any} */ (run.dom)[slot]).map(rule => ({rule,document:run.path,slot})))
+            .sort((a,b) => a.rule.at[0] - b.rule.at[0] || a.rule.at[1] - b.rule.at[1]));
+        bindWrittenNames50(declarations, stageConstants, stage.name);
         definedConstantReads(stageConstants);
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode));
