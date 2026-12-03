@@ -834,7 +834,7 @@ A bare list has no name test. `#⁅ a b ⁆` tests any observable node whose chi
 
 A child list attaches only to a rule name, emoji rule, template family, exact call, or compatible parameter. Terminals, `_`, tested atoms, and string constants cannot carry child lists. A seal passes no node test, including a bare list. In format 50, `#⁅ ⋯ ⁆` holds on the empty anonymous root of a captured erased splice. The seal of format 49 prevents that match. The pattern `#·e⁅ ⋯ ⁆` holds on a direct capture of an erased `e` rule.
 
-Take an atom that names a rule whose every definition carries `%erased`. An attached child list is a document error unless it contains only one sibling gap, `⁅ ⋯ ⁆`. That permitted list always holds on such a node.
+Take an atom that names a rule whose every definition carries `%erased`. Its attached child list must contain only one sibling gap, `⁅ ⋯ ⁆`. That list always holds on such a node. The format 49 loader checks this restriction. In format 50, the pattern reader checks it when it resolves the pattern at specialization or when a parse reaches it.
 
 For a fully erased rule, its own clauses test real children with bare lists such as `#·⁅ A ⁆` because the named form is an error.
 

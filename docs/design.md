@@ -453,7 +453,7 @@ Shareable suffix queries cost one recognition starting the target at every posit
 
 A tree pattern tests a constructed constituent without recognizing its words again. The grammar uses `#` literals and `≅` or `≇` conditions. A node test names one node, and an adjacent `⁅ ⁆` list constrains that node's children. A bare list constrains the children. It gives the parent no name. `_` matches any written or omitted leaf, and every test needs an atom.
 
-`$x ≅ $y` compares two constituents instead of testing one against a pattern. The type of the right operand chooses between the two meanings. The comparison reads the structural tree that patterns read, with each ranked group as a seal of its token values. An erased occurrence exports its root over one such seal.
+`$x ≅ $y` compares two constituents instead of testing one against a pattern. The type of the right operand chooses between the two meanings. The comparison reads the structural tree that patterns read. A ranked group forms a seal of its token values. In format 49, an erased occurrence exports its root over a seal. In format 50, a named erased occurrence exports an empty named root.
 
 Tags, images and property expressions take no part, so the answer depends on the two derivations alone. The engine keeps a tree identity only for the occurrences that such a comparison demands (engine §4.1). A grammar without the comparison pays nothing for it.
 
@@ -481,7 +481,7 @@ A summary combines the derivations of one item. Its cycle context records ancest
 
 Reconstruction projects each candidate's span onto original tokens. A restored optional or a bare synthetic terminal read contributes one omitted leaf. A pattern value test reads its resolved default. Its image is empty. Every omission must pass its tests before recognition admits it.
 
-A seal is an opaque leaf that hides ranked content or an erased interior.
+A seal is an opaque leaf that hides ranked content. In format 49, a seal also hides an erased interior.
 
 Structural states remain internal. Results expose token values and images and report the restored selected witness first in elision-only errors. Seals have no serialized tree or DOM node.
 
@@ -598,15 +598,15 @@ A chosen derivation with errors keeps its tree and `unique` or `resolved` verdic
 
 Erasure drops both own and carried diagnostics and contributes zero measure to its parent. Equal observable interiors collapse to one representative by pre-erasure blame and canonical actions. Grammar key steps and the lean do not choose this representative. The observable state excludes interior prefix states and captures bound by the erased production, including ordinary captures and captures inside ranked options. Frame captures from an enclosing item remain in a contextual helper's state because its matching depends on them. Its structural state, demanded observations, and demanded tree identities are the completed values that a parent reads. Outer steps see the erased root alone.
 
-An erased definition exports its root with effective keys, empty value and image strings, and a seal as its only child. The seal retains the original token-value sequence. An empty occurrence keeps that root and seal. An erased splice exports the single seal without a named constructor.
+An erased definition exports its root with effective keys and empty value and image strings. In format 49, the root has one seal that retains the original token values. An empty occurrence keeps that root and seal. An erased splice exports the single seal.
 
-The definition's own conditions, bag terms and captures read their working views. Outside structural observations use the exported seal. They keep the erased rule's name except at a splice. A splice capture binds the call. Local comparisons keep their working identities.
+In format 50, a named erased occurrence exports an empty named root. An erased splice exports no children to its parent. A direct capture of that splice binds an empty anonymous root.
 
-Sealing belongs to each definition carrying `%erased`. An extension without that clause stays unsealed by erasure. Erasure adds no restoration block, so demanded closes and existing ranked blocks retain their meanings.
+The definition's own conditions, bag terms and captures read their working views. Local comparisons keep their working identities. Each definition with `%erased` supplies its format's erased form. Erasure adds no restoration block, so demanded closes and ranked blocks retain their meanings.
 
-The loader rejects an attached child list on a rule whose every definition is erased, except `⁅ ⋯ ⁆`. An author exposes a needed interior fact through a named tag. An erased root over an empty input window contributes nothing to grammar key steps.
+An attached child list on a fully erased rule must be `⁅ ⋯ ⁆`. The format 49 loader checks this rule. The format 50 pattern reader checks it when it resolves the pattern. An author exposes a needed interior fact through a named tag. An erased root over an empty input window contributes nothing to grammar key steps.
 
-Output, actions, diagnostics, and serialized forms retain their derivation-based rules. The selected derivation can change because sealing changes outside observations. No seal appears in the output tree.
+Output, actions, diagnostics, and serialized forms retain their derivation-based rules. The selected derivation can change because erasure changes outside observations. No seal appears in the output tree.
 
 Each summary keeps an additional action summary whose profile contains only the measure. It retains prefix-related candidates until their common continuation settles their canonical order. An erased parent reads this summary, while a live parent reads the ordinary one. Both compose over their retained shared edges without enumerating complete derivations (engine §6).
 
