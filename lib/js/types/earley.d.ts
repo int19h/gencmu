@@ -278,6 +278,12 @@ export declare class Item {
     strict: boolean;
     restores: boolean;
     queued: boolean;
+    silentSettled50: boolean;
+    /** @type {{proofs: import("./rank.js").WinningProofs, resolved: boolean} | undefined} */
+    silentChoice50: {
+        proofs: import("./rank.js").WinningProofs;
+        resolved: boolean;
+    } | undefined;
     status50: number;
     /**
      * @param {Production} production

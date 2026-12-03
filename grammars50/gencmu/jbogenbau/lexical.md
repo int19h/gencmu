@@ -358,6 +358,7 @@ The keyword table assigns a distinct key to each known keyword. An unknown keywo
    KW-SUPPRESS-WARNINGS: "suppress-warnings",
    KW-EMIT: "emit",
    KW-ERASED: "erased",
+   KW-SILENT: "silent",
    KW-AMBIGUITY-RESOLUTION: "ambiguity-resolution",
    KW-ELISION-ONLY: "elision-only",
    KW-STAGE: "stage",

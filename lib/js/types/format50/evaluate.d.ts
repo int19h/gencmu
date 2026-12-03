@@ -522,6 +522,7 @@ export declare class Occurrence {
     /** @type {any} */ token: any;
     /** @type {any} */ input: any;
     /** @type {any} */ erased: any;
+    /** @type {any} */ silent: any;
     /** @type {any} */ producer: any;
     /** @type {any} */ part: any;
     /** @type {any} */ item: any;

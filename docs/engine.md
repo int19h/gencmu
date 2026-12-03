@@ -1560,17 +1560,9 @@ An empty completed option also contributes exactly one sealed leaf. Empty normal
 
 Private option captures retain their real completed states for ready gates. The composed parent state propagates the seal through subsequent constructors and captures. Output trees, tags, elisions and ranking actions retain their actual derivations. No seal appears in serialized trees or grammar DOMs. Queries and reconstruction apply the same transition at ranked group boundaries.
 
-An erased production keeps its working observations for its own clauses. After qualification it gives callers sealed structural observations. A named root keeps its own identity and effective keys.
+A format 50 erased or silent production keeps its working observations for its own clauses. An erased production contributes an empty sequence to its parent. A direct capture sees an empty named or anonymous root, as the call requires. A silent production exports its ordinary structural tree. Format 49 keeps its erasure behavior.
 
-A spliced erased occurrence supplies the single-seal sequence without the named constructor. Its captured root uses the ordinary anonymous constructor over that sequence. Empty spans still supply one seal. Empty normalization removes neither the seal nor a named root containing it.
-
-Parent prefixes, captures, and contextual frames read the exported observations. Working prefixes and captures remain available for the erased production's own clauses. They do not enter its exported structural state. A chain level or recursive occurrence of an erased definition is an erased child, so its parent level sees it sealed.
-
-These transitions apply in main recognition, queries, and reconstruction. Comparisons evaluated after selection use the same exported and working views. They do not rebuild an outside view from the unsealed output tree.
-
-Structural sealing changes no action, proof edge, span, tag, boundary record, or diagnostic occurrence. Existing erasure rules still govern measures, selection, emission, and diagnostic removal. No seal appears in serialized trees or grammar DOMs.
-
-Erasure adds no ranked-group block to a restoration observation. Demanded closes and existing opaque blocks remain separate from the sealed structural state. Every key that reads them retains them.
+The same transitions apply to recognition, queries, reconstruction, and comparisons after selection. Both properties retain the physical span, effective keys, close observations and boundary obligations. Existing ranked blocks remain in restoration observations.
 
 Every proof edge stays within its observation state. Equal states still permit distinct derivations and ordinary ties. A cycle alone supplies no finite proof of a structural answer. Cycle exclusion keeps its rule-and-span identity. A different structural state does not permit repetition of the same rule over the same span.
 
@@ -1642,11 +1634,9 @@ Anonymous(child identity sequence)
 
 The rule identity names the resolved rule or template instance, not a production and not a helper. The terminal identity is the one of §9. A spliced child contributes its ordered observed children to a parent identity. A direct splice capture cannot supply a node-to-node comparison operand.
 
-An erased named occurrence exports `Rule(rule identity, [Seal(original token-value sequence)])`. An erased splice exports `Anonymous([Seal(original token-value sequence)])`. It contributes the single-seal sequence to its parent.
+A format 50 erased named occurrence exports `Rule(rule identity, [])`. An erased splice exports `Anonymous([])`. Both give the parent an empty sequence. Outside identity demand stops at this boundary. The definition's own comparisons start in its working body.
 
-Outside identity demand stops at the erased occurrence's seal. The definition's own comparisons start their ordinary internal demands. A comparison using its own `$` reads its working identity before export.
-
-Reconstruction uses the seal's projected original token-value sequence. Synthetic restoration tokens add no values to that sequence.
+A silent occurrence exports its ordinary identity. The identity follows its children and the ranked seals inside it. The root's empty outward value does not replace its children's values.
 
 The child sequence comes after helper flattening and after the removal of structurally empty children. So two groupings of helpers give one identity.
 
@@ -1853,7 +1843,7 @@ A target that reads the window end requires separate recognition for each distin
 
 The engine reads the strings in a node's bag. Stage zero gives both strings the decomposed scalar. A rule can set either string independently. A published token needs both.
 
-Write `$.span.tokens!'value.join()` for the original input join. The same expression with `'image` joins the input images. A child join reads the derived strings of its children. It includes omitted defaults in values and empty strings from erased children. The grammar supplies any join it needs.
+Write `$.span.tokens!'value.join()` for the original input join. The same expression with `'image` joins the input images. A child join reads the derived strings of its children. It includes omitted defaults in values and empty strings from erased or silent children. The grammar supplies any join it needs.
 
 `.source-text` reads the slice over an input span. `.decomposed-source-text` decomposes that slice with the configured Unicode table. For a complete cluster, it matches the join of stage-zero values over that cluster. An empty span gives empty text.
 
@@ -1869,7 +1859,7 @@ The last two are leans. A directive has one or more steps, and a lean can stand 
 
 A grammar key step counts matching observable nodes of the actual derivation (§4.1). These are ordinary rule constituents, written leaves, and omitted terminators. Nodes inside ranked options remain visible to ranking, which walks actual derivations.
 
-Helpers and spliced roots supply no node for grammar key steps. Empty ordinary rule constituents contribute no occurrence. The mandatory measure includes spliced error occurrences. Grammar key steps see an erased root but none of its proper descendants. The ordinary exclusions of empty nodes and spliced roots still apply to that root. A structural seal does not make a zero-span occurrence count in a grammar key step.
+Helpers and spliced roots supply no node for grammar key steps. Empty ordinary rule constituents contribute no occurrence. The mandatory measure includes spliced error occurrences. Format 49 steps count an erased root according to the ordinary exclusions. Format 50 steps skip an erased root and its descendants. An enclosing step visits a silent root once and skips its proper descendants. The ordinary exclusions of empty nodes and spliced roots apply.
 
 A constituent or written leaf uses its input span. An omitted terminator uses the empty span at its boundary. A node contributes once per step, regardless of how many operands match it. Matching nonempty chain levels and unary constituents each count. Equal spans count separately, including nested occurrences. Names, declaration order, and production numbers give no priority.
 
@@ -1895,7 +1885,7 @@ A prefix count of tokens with nonempty sources supplies the all-empty test in O(
 
 A constituent adds its own charge, its children's measures, and the carried charges of directly read input tokens. A wrapper error therefore adds its own charge even around another error. Overlapping source intervals charge separately, rather than forming a union. A token's carried measure sums the fixed charges of the diagnostics that it carries. Warnings contribute nothing. Display faces add no charge beyond their carrier (§11.4).
 
-An erased occurrence contributes `(0,0,0)` to its parent, whatever its interior measure. Pending diagnostics of earlier stages that emit no tokens add once at stage level (§12.1). That common contribution changes no comparison between the stage's derivations. It does affect whether any error counts for reporting and §7.
+An erased or silent occurrence contributes `(0,0,0)` to its parent. Its interior retains its own measure. Pending diagnostics of earlier stages that emit no tokens add once at stage level (§12.1). That common contribution changes no comparison between the stage's derivations. It does affect whether any error counts for reporting and §7.
 
 The profile starts with these three components, followed by the grammar key counts. A pending boundary obligation retains its proof and measure together. A failed obligation drops both. Every profile comparison uses smaller blame, fewer sourceless errors, and more total errors as the greater profile. Equal measures and equal grammar counts give equal profiles.
 
@@ -2015,7 +2005,7 @@ Add totals only for equal best measures, capped at two. Worse measures contribut
 
 Compute the verdict total before grammar key steps or the lean discard their losers. A total of one gives `unique`. The total remains separate from the count of best derivations after grammar preferences. Boundary states, query eligibility, and cycle contexts remain separate.
 
-A profile composes by addition in each component. Every completed error-bearing source occurrence adds its fixed charge, including a spliced occurrence. A chain adds one charge per error-bearing level. Internal tag variants never multiply the charge. An erased occurrence resets its interior measure and key contributions before supplying its parent.
+A profile composes by addition in each component. Every completed error-bearing source occurrence adds its fixed charge, including a spliced occurrence. A chain adds one charge per error-bearing level. Internal tag variants never multiply the charge. An erased or silent occurrence resets its interior measure and key contributions before supplying its parent.
 
 A completion edge adds its children's profiles and, for each step whose pattern matches the completed nonempty constituent, one occurrence over its span. A read edge adds one occurrence for each step whose pattern matches the leaf. The helper of an elidable optional that derives ε at `p` adds one occurrence at `p` for each step whose pattern matches the omitted leaf.
 
@@ -2047,7 +2037,15 @@ The additional summary composes bottom-up over shared edges, including edges tha
 
 In reconstruction, two derivations belong to one class only through the erased collapses above. Every choice outside those collapsed interiors remains distinct. Raw witness membership tests concrete W(D) before admission or collapse (§7.10). After admission, membership follows the class containing admitted W(D). Class membership joins across admitted members before canonical interior selection. Keeping another canonical interior does not remove that membership.
 
-For an erased occurrence, outer key steps see its root alone. Thus `late #·erased-sentence` can count the root, but no step counts its proper descendants. Differences within one collapsed class cannot make the text ambiguous. At equal measures, two distinct outer erasure routes still count separately. Their grammar preferences can yield `resolved`.
+Differences within one collapsed class cannot make the text ambiguous. At equal measures, two distinct outer erasure routes still count separately. Their grammar preferences can give a resolved verdict. In format 50, a ranking step can count the enclosing `sentence-erasure` and `words-erasure` rules.
+
+#### Silent returns
+
+Rank the compatible completions of one silent invocation at a fixed span. Use the ordinary admission, error measure, grammar key steps and lean. Settle its same-cut child calls first. Keep each locally winning proof on its own return, with the structure and obligations of that completion.
+
+Each waiting caller reads the completion that it receives. A condition can discard a return, and it cannot revive a locally worse proof. A tie reaches the stage verdict only when two distinct best complete stage proofs survive. A local preference can resolve an interior on a surviving proof.
+
+The return stores shared products and choices for the winning proofs. One return can represent several proofs with the same observable state. The output displays at most two proofs after stage ranking. An enclosing key step can inspect the silent root's pattern and count it once. The descendants contribute only to their local order.
 
 A step has up to N + 1 boundaries and N(N + 1)/2 spans. So a sparse vector, or a shared sequence of occurrences, keeps the cost of each addition and comparison small.
 
@@ -2787,7 +2785,7 @@ Recognition productions:
 ```text
 text = [statement {statement}]
 statement = rule | ranking-directive | directive | constant-definition
-rule = rule-keyword (rule-name | call) "=" call | rule-keyword (rule-name | call) (body | (statement-term headed-body)) [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [output-clause]
+rule = rule-keyword (rule-name | call) "=" call | rule-keyword (rule-name | call) (body | (statement-term headed-body)) [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [output-clause {output-clause}]
 rule-keyword = KW-RULE | KW-EXTEND-RULE | KW-REDEFINE-RULE
 rule-name = Identifier | Emoji-Name
 statement-term = "→" bag
@@ -2846,8 +2844,9 @@ error-clause = KW-ERROR expr
 warning-clause = KW-WARNING expr
 suppress-warnings-clause = KW-SUPPRESS-WARNINGS ("_" | suppression-code {"," suppression-code})
 suppression-code = Identifier
-output-clause = erased-clause | emit-clause
+output-clause = erased-clause | silent-clause | emit-clause
 erased-clause = KW-ERASED
+silent-clause = KW-SILENT
 emit-clause = KW-EMIT [output {"," output}]
 output = prefix ((Capture [bag]) | ("ε" bag))
 directive = directive-keyword [directive-argument {directive-argument}] [conditions-clause]
@@ -3058,6 +3057,7 @@ Read an expression in its owning syntax context. The [expression tables](output.
 | `emit-clause` | Zero or more ordered output items | `emit.items`. Bare emission has an empty array. |
 | Output item | Gates, optional guard, capture or insertion selector, then a constructor where required | Forwarding, braced or insertion record. Bare whole-occurrence forwarding is invalid. Only a braced item can have an empty capture name. |
 | `erased-clause` | Its directive token | `erased:true`. |
+| `silent-clause` | Its directive token | `silent:true`. |
 
 In a supplied tree, read the immediate operands before reporting a missing combining operator. Check each operator's required arity and number of written operators. A failure inside an operand uses its own position. Convert an expression guard before its entry. A gate never excuses a malformed written part.
 
@@ -3189,6 +3189,8 @@ A production with `%error` must read a token. One that completes without a token
 
 Publication checks the covers of the selected output after the choice of a parse, through forwarding, guards, repeats, braces and insertions. Covers must have disjoint nonempty spans and nondecreasing input placement. The error names the second offending written output item, with the first as context. Empty spans can share an endpoint. A suppressed or dormant emission contributes no cover.
 
+Trace consuming reads through erased and silent rules. Either can take input that a braced item covers.
+
 #### Malformed DOMs
 
 Reject unknown fields in structural DOM records and malformed record shapes. Directives can carry ignored extension fields. Inspect required arrays, field types, exclusive constructors and positions. Null never supplies an absent optional field.
@@ -3223,9 +3225,9 @@ Neither a primary nor an output projection changes a structural pattern. Flatten
 
 During recognition, a comparison of two constituents needs a finite domain of tree identities (§4.1). Lowering checks this for each feature set alongside the brace and chain checks in §3.3. So the gates apply, and only conditions and tests are not trusted. The nodes of the check are rules and template instances.
 
-For each recognition-time comparison whose right operand has constituent type, lowering builds the dependency graph of its demanded identities. An edge goes from a rule to each named rule whose identity its children need, through helpers and chain levels. The walk stops at ranked seals and exported erasure seals. A definition's own comparison starts a separate walk through its working structure.
+For each recognition-time comparison whose right operand has constituent type, lowering builds the dependency graph of its demanded identities. An edge goes from a rule to each named rule whose identity its children need, through helpers and chain levels. The walk stops at ranked seals and erased exports. It follows ordinary identity edges through silent calls. A definition's own comparison starts a separate walk through its working structure.
 
-Unerased alternatives retain their ordinary identity dependencies.
+An erased alternative removes its outgoing identity edges from the enclosing comparison. A silent alternative retains those edges.
 
 Lowering marks an edge where the child can cover the complete span of the parent. Structural nullability decides that. It is a least fixed point over the lowered productions, as §3.3 defines it for the braces check:
 
@@ -3322,7 +3324,7 @@ A node forwards span methods through its span. Its own `.flags` and `.classes` m
 | Receiver | Methods and results |
 |---|---|
 | Node | `.span` returns its span. `.children` returns immediate working occurrences in body order. `.present` is true even at zero width. The bag methods below use its working bag. |
-| Node children | Expand ordinary groups, optionals and repetitions with their separators. Keep a spliced call as one working child with its own bag. Keep chain levels. An erased child's two strings are empty. |
+| Node children | Expand ordinary groups, optionals and repetitions with their separators. Keep a spliced call as one working child with its own bag. Keep chain levels. An erased or silent child's two strings are empty. |
 | Bound node | `.without-elision` and `.without-elision-except(family)` return restored spans for this proof, even at zero width. `.followed-by(targets)` and `.preceded-by(targets)` return truth with boundary obligations (§4.2). |
 | Leaf | Node methods. Its children form an empty list. A written leaf reads its input bag. An omitted leaf has its default value, empty image and empty place. |
 | Span | A span has no `.present` method. `.tokens` returns the ordered original leaves, empty on an empty input window. |
@@ -3420,7 +3422,7 @@ The syntax rule for an indicator consumes the decorated token. The two words rem
 
 ### 11.4 Diagnostic carriers
 
-Diagnostic support comprises live stage-input leaf indices under an occurrence. Exclude erased subtrees and include live unlisted leaves. A braced item uses its part’s support. An insertion has none. Forwarding preserves support. Ranges or a traversal can represent support without storing a set at every node.
+Diagnostic support comprises live stage-input leaf indices under an occurrence. Exclude erased and silent subtrees. Include live unlisted leaves. A braced item uses its part’s support. An insertion has none. Forwarding preserves support. Ranges or a traversal can represent support without storing a set at every node.
 
 For an own report use the raising occurrence and its span start. For a carried report use the input leaf that reads its carrier. Apply these rules in order.
 
@@ -3449,7 +3451,7 @@ Carried diagnostics keep their identities and fixed charges through later stages
 
 A diagnostic stores `stage`, `code`, `rule`, `span`, `source`, and `message`, followed by optional `rejection`. Its code is its rule's effective name. Its coordinates remain those of the raising stage. Neither identity nor charge appears in canonical JSON (`docs/output.md`).
 
-After choice, evaluate live enabled diagnostic messages in preorder with each occurrence's finished bag. Skip erased subtrees and disabled or suppressed messages. For a tie, evaluate the first displayed reading and then the second, with distinct occurrence memos. A message failure gives `grammar` and keeps the eligible diagnostic prefix.
+After choice, evaluate live enabled diagnostic messages in preorder with each occurrence's finished bag. Skip erased and silent subtrees, including their roots. Skip disabled or suppressed messages. For a tie, evaluate the first displayed reading and then the second, with distinct occurrence memos. A message failure gives `grammar` and keeps the eligible diagnostic prefix.
 
 Suppression applies to the raising stage's own warning occurrences under its owning rule, including that rule and spliced calls. Nested suppression sets unite. `_` suppresses all warnings, and a disabled warning stays disabled. Suppression neither removes carried warnings from earlier stages nor affects errors, measures, recognition, ranking, or emission. Templates pass suppression to each instance.
 
@@ -3457,7 +3459,7 @@ After stitching, every explicit suppression code names a warning of that stage. 
 
 The reporting stage is the stage named by `until`. Without `until`, it is the pipeline's last stage. Stage order means pipeline execution order, rather than name order. Earlier stages with chosen errors evaluate messages, emit, assign carriers, and continue. They retain their verdicts and outputs. A stage that emits an empty output retains its unowned diagnostics in its stage-level `errors` and `warnings` (§11.4).
 
-For a chosen reporting derivation, the engine collects earlier stage-level diagnostics first, in stage order. It then walks the reporting derivation in preorder, skipping erased subtrees before spliced roots disappear. An own-stage occurrence supplies its diagnostic, and a token leaf supplies its carried lists. A parent precedes children, and siblings retain their written order. Errors and warnings preserve that order in separate lists. A token leaf supplies its carried lists in their stored order, in raising-stage and raising-occurrence order.
+For a chosen reporting derivation, the engine collects earlier stage-level diagnostics first, in stage order. It then walks the reporting derivation in preorder, and skips erased and silent subtrees before it flattens splices. An own-stage occurrence supplies its diagnostic, and a token leaf supplies its carried lists. A parent precedes children, and siblings retain their written order. Errors and warnings preserve that order in separate lists. A token leaf supplies its carried lists in their stored order, in raising-stage and raising-occurrence order.
 
 Every ending first includes the pending stage-level diagnostics of earlier stages, once by identity. Its remaining collection is as follows:
 
@@ -3466,7 +3468,7 @@ Every ending first includes the pending stage-level diagnostics of earlier stage
 - `rejected`: No complete derivation exists. Collect carried diagnostics in input-token order through the furthest token, including that token. At input end, include every token. These are input facts, independent of a chosen reading. The result has no failed-stage output.
 - `ambiguous`, reason `tie`: Collect the two shown readings as below. Keep the tie verdict and stage witness, with a null result tree and no output. No later stage runs.
 - `ambiguous`, reason `elision-only`: Use the `ok` warning collection over the chosen derivation. No error counts, including at stage level, so the envelope has no `errors` member. Keep any completed publication.
-- `feature-conflict` or `grammar`: Collect carried diagnostics over the whole failed-stage input in token order. For a grammar failure after choice, insert evaluated own-stage diagnostics after pending stage-level diagnostics and before the carried list. Their order is the chosen preorder, or the two readings' evaluation order for a tie. The `grammar` ending omits evaluated own-stage diagnostics from erased subtrees. These failures have no failed-stage output and a null result tree.
+- `feature-conflict` or `grammar`: Collect carried diagnostics over the whole failed-stage input in token order. For a grammar failure after choice, insert evaluated own-stage diagnostics after pending stage-level diagnostics and before the carried list. Their order is the chosen preorder, or the two readings' evaluation order for a tie. The `grammar` ending omits evaluated own-stage diagnostics from erased and silent subtrees. These failures have no failed-stage output and a null result tree.
 
 A failure's `errors` and `warnings` members use the envelope rules of `docs/output.md`. The result's `warnings` also contains its complete warning collection. Warning controls change neither recognition nor the selected derivation.
 

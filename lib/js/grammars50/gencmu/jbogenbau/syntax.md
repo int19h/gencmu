@@ -18,7 +18,7 @@ The declarations contain the rule bodies and the clauses that belong to them. Th
 %rule rule
   | rule-keyword (rule-name | call) "=" call
   | rule-keyword (rule-name | call) (body | statement-term headed-body)
-    [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [output-clause]
+    [conditions-clause] [diagnostic-clause] [suppress-warnings-clause] [{output-clause}]
 
 %rule rule-keyword
   KW-RULE | KW-EXTEND-RULE | KW-REDEFINE-RULE
@@ -283,10 +283,13 @@ Clause keywords end the body. A resolution step can name a pattern.
   Identifier
 
 %rule output-clause
-  erased-clause | emit-clause
+  erased-clause | silent-clause | emit-clause
 
 %rule erased-clause
   KW-ERASED
+
+%rule silent-clause
+  KW-SILENT
 
 %rule emit-clause
   KW-EMIT [{output / ","}]
@@ -335,7 +338,7 @@ Clause keywords end the body. A resolution step can name a pattern.
   Constant
 ```
 
-<details><summary>Railroad diagrams of the 22 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
+<details><summary>Railroad diagrams of the 23 rules from <code>conditions-clause</code> to <code>constant-name</code></summary>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/conditions-clause.svg" alt="Railroad diagram of the rule conditions-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/diagnostic-clause.svg" alt="Railroad diagram of the rule diagnostic-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/error-clause.svg" alt="Railroad diagram of the rule error-clause"></p>
@@ -344,6 +347,7 @@ Clause keywords end the body. A resolution step can name a pattern.
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/suppression-code.svg" alt="Railroad diagram of the rule suppression-code"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/output-clause.svg" alt="Railroad diagram of the rule output-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/erased-clause.svg" alt="Railroad diagram of the rule erased-clause"></p>
+<p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/silent-clause.svg" alt="Railroad diagram of the rule silent-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/emit-clause.svg" alt="Railroad diagram of the rule emit-clause"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/output.svg" alt="Railroad diagram of the rule output"></p>
 <p><img src="../../../docs/diagrams/50/gencmu/jbogenbau/syntax/directive.svg" alt="Railroad diagram of the rule directive"></p>

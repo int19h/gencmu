@@ -779,6 +779,14 @@ export type Production = {
     tags: Term | null;
     emit: Emission | null;
     erased: boolean;
+    /**
+     * format 50 erasure exports an empty structural sequence
+     */
+    emptyExport?: boolean;
+    /**
+     * hide output and messages, and settle the interior locally
+     */
+    silent?: boolean;
     value?: Recipe;
     image?: Recipe;
 };
@@ -936,6 +944,7 @@ export type Rope = {
 export type RopeLeaf = {
     leaf: Action;
     size: number;
+    interior?: Rope;
 };
 export type RopeConcat = {
     left: Rope;
@@ -1514,6 +1523,8 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {Term | null} tags
  * @property {Emission | null} emit
  * @property {boolean} erased
+ * @property {boolean} [emptyExport] format 50 erasure exports an empty structural sequence
+ * @property {boolean} [silent] hide output and messages, and settle the interior locally
  * @property {Recipe} [value]
  * @property {Recipe} [image]
  */
@@ -1625,7 +1636,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * Count in rank.js).
  * @typedef {{empty: true, size: number} | RopeLeaf | RopeConcat} Rope
  */
-/** @typedef {{leaf: Action, size: number}} RopeLeaf */
+/** @typedef {{leaf: Action, size: number, interior?: Rope}} RopeLeaf */
 /** @typedef {{left: Rope, right: Rope, size: number | bigint}} RopeConcat */
 /**
  * A derivation, every production closed, helpers and all.

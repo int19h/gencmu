@@ -6,6 +6,16 @@ export type Candidate = {
     alts: Rope[];
     at: Count;
 };
+export type WinningProofs = {
+    examples: Candidate[];
+    count: number;
+    parts?: WinningProofs[];
+    choices?: WinningProofs[];
+    edge?: {
+        item: Item;
+        indices: number[];
+    };
+};
 export type Difference = {
     left: Action | null;
     right: Action | null;
@@ -184,12 +194,28 @@ export declare class Ranker {
     candidateSummary(item: Item): Candidate[];
     /** @param {Item} item @param {TraversalContext} [context] @returns {ActionPair} */
     candidatePair(item: Item, context?: TraversalContext): ActionPair;
+    /**
+     * Visit each winning return of the last ranking. Keep proof products
+     * packed within each sequence of visible actions. Lean compares those
+     * sequences, with the local winners of a nested silent call as one close.
+     * @param {(item:Item, proofs:WinningProofs) => void} visit
+     * @param {() => void} charge
+     */
+    visitWinningProofs(visit: (item: Item, proofs: WinningProofs) => void, charge: () => void): void;
+    /** @param {Rope} seq @returns {WinningProofs} */
+    winningLeaf(seq: Rope): WinningProofs;
+    /** @param {WinningProofs} prefix @param {WinningProofs} suffix @returns {WinningProofs} */
+    winningProduct(prefix: WinningProofs, suffix: WinningProofs): WinningProofs;
+    /** @param {WinningProofs[]} choices @returns {WinningProofs} */
+    winningUnion(choices: WinningProofs[]): WinningProofs;
+    /** @param {Candidate} before @param {Candidate} child @param {boolean} [canonical] @returns {Candidate} */
+    joinCandidates(before: Candidate, child: Candidate, canonical?: boolean): Candidate;
     /** @param {Item[]} items @param {(item:Item)=>ActionPair} dependency @returns {Rope|null} */
     erasedChoice(items: Item[], dependency: (item: Item) => ActionPair): Rope | null;
     /** @param {Item} item @param {TraversalContext} [context] @returns {SummaryPair} */
     profileSummary(item: Item, context?: TraversalContext): SummaryPair;
-    /** The external profile contains only the erased root. @param {Item} item @returns {Profile} */
-    erasedProfile(item: Item): Profile;
+    /** The external profile contains at most the named suppression boundary. @param {Item} item @returns {Profile} */
+    boundaryProfile(item: Item): Profile;
     /**
      * The summaries of an item in the context that `key` names, which
      * profileSummary has already computed.
@@ -225,6 +251,8 @@ export declare class Ranker {
      * @returns {Candidate[]}
      */
     full(item: Item): Candidate[];
+    /** @param {Item} item @returns {Candidate} */
+    silentCandidate(item: Item): Candidate;
     /**
      * @param {Candidate} entry
      * @param {Rope} alt
@@ -247,6 +275,13 @@ export declare class Ranker {
     count(item: Item): number;
     /** @param {Item} item @param {TraversalContext} [context] @returns {CountSummary} */
     countOf(item: Item, context?: TraversalContext): CountSummary;
+    /**
+     * Check witness membership over the kept products and choices. An
+     * erased class uses its incoming edge to identify the marked member.
+     * @param {WinningProofs} root
+     * @param {Map<Item, Set<number>>} marks
+     */
+    markedWinningProof(root: WinningProofs, marks: Map<Item, Set<number>>): boolean;
     /** @param {{item:Item,context:TraversalContext}} frame @param {Item} item @returns {TraversalContext} */
     contextBelow(frame: {
         item: Item;
@@ -289,6 +324,8 @@ export declare class Ranker {
      * @param {Item[]} roots
      */
     groupRules(roots: Item[]): void;
+    /** @param {Candidate[]} candidates @returns {Candidate} */
+    displayCandidates(candidates: Candidate[]): Candidate;
     /**
      * @param {Item[]} roots
      * @returns {Ranking | null} null when every derivation is cyclic

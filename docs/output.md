@@ -148,7 +148,7 @@ A rejection can also name a failed boundary condition:
 
 Diagnostic arrays in error envelopes are optional. Empty arrays are absent. A `rejected` envelope orders members as `kind, stage, token, source, line, column, expected, boundary, errors, warnings, message`. It collects pending stage-level diagnostics, then input diagnostics through its furthest token, including that token. It has no stage output.
 
-A `feature-conflict` envelope orders `kind`, `stage`, `feature`, `errors`, `warnings`, `message`. A `grammar` envelope orders `kind`, `stage`, `code`, `errors`, `warnings`, `message`, `chosen`, `completion`. Optional members retain these positions. Both collect the whole failed-stage input, without a rejection cutoff. A grammar failure after choice inserts evaluated own-stage messages outside erased subtrees before that carried list and after pending earlier stage-level diagnostics.
+A `feature-conflict` envelope orders `kind`, `stage`, `feature`, `errors`, `warnings`, `message`. A `grammar` envelope orders `kind`, `stage`, `code`, `errors`, `warnings`, `message`, `chosen`, `completion`. Optional members retain these positions. Both collect the whole failed-stage input, without a rejection cutoff. A grammar failure after choice inserts evaluated own-stage messages outside erased and silent subtrees before that carried list and after pending earlier stage-level diagnostics.
 
 For these three envelopes, `warnings` equals the result's complete warning collection. A `reported` envelope has `kind`, `stage`, `errors`, `message`, with warnings only at result level. A tie envelope has `kind`, `stage`, `reason`, `readings`, optional `errors`, then `message`. An elision-only envelope has `kind`, `stage`, `reason`, `readings`, `witness`, `message`, with no `errors` member. Its warnings also remain at result level.
 
@@ -165,7 +165,9 @@ Guard atoms in statement and alternative bag terms follow their definition's wri
 - `ambiguous` (engine §6, §7): The error has `stage`, `reason`, `readings` and `message`, and no position. A tie can also have the ordered `errors` above. Every ambiguous error has two qualified node references. `message` is free, and the shared tests do not compare it. `reason` says which of two cases the error is:
   - `tie`: The ranking of the stage has two or more best derivations (engine §6). The stage's verdict is `tie`, and it has no output. The readings are the first and the second reading of the tie, over the stage's input as the stage read it. They are two derivations, but they can be equal after following their references.
 
-    The engine counts admitted derivations with the best blame measure. It collapses erased interiors with equal observable states (engine §6). Other transparent closes and equal trees do not merge derivations. The stage's witness then names the actions where they differ.
+    The engine counts admitted derivations with the best blame measure. It collapses erased interiors with equal observable states (engine §6). Other transparent closes and equal trees do not merge derivations. A silent return contributes only the proofs that survive the caller and the enclosing order. The witness names the actions where the two complete stage proofs differ.
+
+    A tied stage supplies a root in each reading's node table. It has no chosen stage root, and the result `tree` is null. A rejected stage supplies neither kind of root. A unique or resolved stage supplies its chosen complete root.
 
     Errors and result warnings come from the two shown readings only, after pending earlier stage-level diagnostics. Carried identities deduplicate across readings. Own-stage diagnostics use maximum multiplicity of each complete diagnostic object, including `rejection`, across the readings. The second reading adds only occurrences beyond the number already collected.
   - `elision-only`: If filtering excludes the restored chosen derivation, the check fails. Otherwise, its collapsed class must be the sole best admitted class of the written-back text. Engine §7.10 defines this decision. The stage's verdict is `unique` or `resolved`. A publishing stage keeps its output. A tree-only stage has no output.
@@ -275,7 +277,7 @@ Leaves add none. Count the normalized written DOM and substituted definitions at
 | Record | Canonical fields |
 |---|---|
 | Document | `format:50,rules:[RULE],directives:[DIRECTIVE],constants:[CONST]` |
-| Ordinary rule | `name,op,term?:E,alternatives:[ALT],emit?:EMIT,conditions:[E],error?:E,warning?:E,suppressWarnings?:[name],erased?:true,at:P` |
+| Ordinary rule | `name,op,term?:E,alternatives:[ALT],emit?:EMIT,conditions:[E],error?:E,warning?:E,suppressWarnings?:[name],erased?:true,silent?:true,at:P` |
 | Template | Ordinary rule fields with `params:[name]` immediately after `name`. |
 | Exact instance edit | Ordinary rule fields with `args:[ARG]` immediately after `name`. |
 | Instance binding | `name,op,instance:CALL,conditions:[],at:P` |
@@ -303,7 +305,7 @@ Preserve the preamble restriction on names resources.
 
 A rule body requires at least one alternative. Its conditions array is required and can be empty. Statement and alternative terms must be bag constructors under the expression records below. To take all entries from a computed bag, write `→ {*$F($x)}`. Never attach the terms of a preceding definition to an extension.
 
-Error and warning are mutually exclusive. A template cannot declare either. An erased rule cannot declare emission. A suppression list is nonempty. The wildcard code occupies a list by itself.
+Error and warning are mutually exclusive. A template cannot declare either. A rule can declare one of `erased:true` and `silent:true`. Either property excludes emission on that production. A suppression list is nonempty. The wildcard code occupies a list by itself.
 
 A template can carry suppression, which its instances inherit. A binding has no term, emission or diagnostic clauses.
 
@@ -666,7 +668,7 @@ The renderings are for people. The CLI and the playground implement all three re
 
 A token node displays the stored face of the stage-input token. An opaque face shows one image. A decorated face shows its ordered parts and primary index. The containing face replaces the core image along its primary path once.
 
-Renderers use the kept derivation, including the chosen interior of each erased occurrence. A `splice` contributes its children to its parent's child list in order. This applies to brackets, tree listings and display JSON. Named diagnostics use their raising-stage names, messages, and source excerpts. They retain their collection order and competitor evidence.
+Renderers use the kept derivation, including the chosen interior of each erased or silent occurrence. A `splice` contributes its children to its parent's child list in order. This applies to brackets, tree listings and display JSON. Named diagnostics use their raising-stage names, messages, and source excerpts. They retain their collection order and competitor evidence.
 
 A hollow rule node, such as an empty slot for a free modifier, has no token and no elided node below it. No rendering shows a hollow rule node. Brackets drop it as an empty node, and the tree and the display JSON leave it out. But the tree and the display JSON always show the root. So the tree renders a hollow tree, such as that of the empty text, as the rule name of the root alone. The display JSON renders it as `{"text": []}`, and brackets render it as nothing.
 

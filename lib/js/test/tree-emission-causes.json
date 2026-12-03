@@ -84,5 +84,9 @@
   "compound-dom-operands/control/2": "cannot be an empty record",
   "compound-dom-operands/control/3": "cannot be a chain record",
   "eberban-omitted-cai/malformed": "unknown or forbidden engine key _Elided",
-  "string-template-arguments/malformed": "an instance has at most one public name"
+  "string-template-arguments/malformed": "an instance has at most one public name",
+  "silent-ranked-returns/malformed": "conflicting erased and silent properties",
+  "silent-ranked-returns/control/2": "duplicate %silent clause",
+  "silent-suppression/malformed": "only one output or suppression clause can follow a production",
+  "silent-ranked-returns/control/4": "conflicting erased and silent properties"
 }
