@@ -1536,7 +1536,7 @@ The stage starts with ambient interval `[0,n)` in the original token gaps. The r
 
 A prefix query uses one recognition over the receiver. A reached grammar error still fails the query after an eligible completion. Section 4.4 gives the corresponding suffix and part rules. Reconstruction uses the projected original receiver and the same context rules (§7.6).
 
-A memo stores earlier answers. A format 50 answer key distinguishes stage invocation, input, ambient bounds, receiver bounds, target and mode. Keep source, input and outer observations, features, and all existing proof and alignment constraints. For aligned queries these include ordered closes, opaque blocks, entry observations, family and cycle context.
+A memo stores earlier answers. A format 50 answer key distinguishes stage invocation, input, ambient bounds, receiver bounds, target and mode. Keep source, input and outer observations, features, and all existing proof and alignment constraints. For aligned queries these include ordered closes, opaque blocks, entry observations, family and cycle context. A restored query settles its faults for its own coverage mode before it saves an answer. A whole witness cache cannot settle the faults of a prefix query.
 
 Use these distinctions in retained suffix computations, forest qualifications, nested errors and chosen-neighbor answers. A grammar plan can share structure independently. Reusing an answer across inputs or bounds requires equivalent observations, including outside lookaheads. Equal receiver tokens alone do not establish this equivalence. A query over Y in X Y Z can observe Z, while the same query in X Y W can observe W. An isolated query on Y can see its right marker in either input.
 
@@ -1858,7 +1858,7 @@ The loaded pipeline owns its shared memos, and a memo lives no longer than its p
 
 A conditional `%features` declaration (§13) holds or fails before its stage parses. The features it turns on select that stage's lowering, and so its shared memo. So the key needs no part for them.
 
-`until` and `elision-only` leave the answer of an ordinary query unchanged. A query keeps its caller's lowered grammar and reads only its own span. The check of §7 starts its ordinary queries over the stage's own input, with the main grammar (§7.6). So the key needs no part for these options either.
+`until` and `elision-only` leave the answer of an ordinary query unchanged. A query keeps its caller's lowered grammar. In format 49 it reads only its own span. In format 50 the receiver bounds consumption, and context reads use the ambient interval. The check of §7 starts its ordinary queries over the stage's own input, with the main grammar (§7.6). So the key needs no part for these options either.
 
 The shared memo holds only ordinary queries with a key of content. A key of position names a place in one input, so it stays in the memo of one parse. An aligned query also stays there, since its key holds observations of one parse.
 
