@@ -2173,6 +2173,8 @@ If a unit has one resolution, the ranker gives its reading or the two witnesses 
 
 A proof ending at that prefix also survives. Each survivor keeps its full sequence of actions, including transparent closes, for comparison of its final observations. A settled tie or caller obligation can serve another demand for the same selection. Each demand keeps its own support and source site. A unit call that enters the same active selection reports the path of unit families.
 
+The comparison includes carried diagnostics. An enabled message that reads an external neighbor can change the selection. A disabled or suppressed message contributes no text to the comparison.
+
 ## 7. Elision-only
 
 ### 7.1 When the check runs
@@ -3545,6 +3547,10 @@ A damage role identifies a bearer call, its strict target and its exit. The Java
 A strict completion can return at an earlier end on the selected waiting edge. The replay rebuilds the caller with that completion. It applies the caller’s conditions and reads its ordinary suffix from the new end. A partial continuation keeps the failed slots that it entered. The replay leaves the selected reading intact.
 
 The replay uses the lexical offers at the selected opening. A new chart keeps the meaning of the boundary records on the original waiting edges.
+
+A trial can supply a reason without reading its message. The retained warning uses that reason in place of its own expression. The engine reads the chosen expression only when it publishes the warning. The expression keeps its source position.
+
+Each displayed reading identifies its own damage roles for the word view. This inspection records the damage interval and removes its debris from the words. It asks for no diagnostic trial.
 
 #### Competitor rejection evidence
 

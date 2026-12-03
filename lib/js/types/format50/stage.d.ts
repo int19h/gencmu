@@ -334,8 +334,11 @@ export declare class Stage50 {
      * @param {any} data
      * @param {any[]} [found] the list that receives the reports
      * @param {Set<string>} [alreadySuppressed]
+     * @param {boolean} [defer] retain each message as an unopened expression
      */
-    diagnostics(root: any, data: any, found?: any[], alreadySuppressed?: Set<string>): any[];
+    diagnostics(root: any, data: any, found?: any[], alreadySuppressed?: Set<string>, defer?: boolean): any[];
+    /** @param {any} node @param {any} data @param {any} written */
+    readDiagnosticMessage(node: any, data: any, written: any): string;
     /**
      * Competitor rejection evidence (engine §12.1, as in format 49): an error
      * whose rule is itself one ranked option gets the expected terminals of

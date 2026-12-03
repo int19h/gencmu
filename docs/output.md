@@ -104,6 +104,8 @@ The word array follows reading order and holds the outer written units. The prod
 
 The event array follows source order. A parent stands before its descendants at the same start. An event gives qualified references for its owner and occurrence. A root event can use null for its owner. A layout event uses null for its body span. Erasure and damage give the physical body interval. The core spans identify the eraser or the fault.
 
+A displayed tie gives damage events for each reading. These events keep the owner and occurrence of that reading. The word array excludes the damage body. An event can have empty core spans when no trial supplies a reason.
+
 A named diagnostic has this form, for either an error or a warning:
 
 ```json

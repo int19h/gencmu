@@ -1072,5 +1072,53 @@
         "result": "rejected"
       }
     ]
+  },
+  {
+    "id": "Astra 4 carried warning changes with the right edge",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%warning ($.followed-by(b) ? \"yes\" | \"no\")",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "grammar",
+        "detail": "unit selection needs a caller obligation",
+        "features": [
+          "i"
+        ]
+      },
+      {
+        "input": "ab",
+        "result": "ok",
+        "features": [],
+        "warnings": []
+      }
+    ]
+  },
+  {
+    "id": "Astra 4 a suppressed warning has no message demand",
+    "lines": [
+      "%unit W = i",
+      "%rule i issue",
+      "%suppress-warnings issue",
+      "%rule issue \"a\" → {K}",
+      "%warning ($.followed-by(b) ? \"yes\" | \"no\")",
+      "%rule b \"b\"",
+      "%rule text W<K> b"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "features": [
+          "issue"
+        ],
+        "warnings": []
+      }
+    ]
   }
 ]

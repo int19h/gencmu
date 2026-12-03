@@ -24238,16 +24238,16 @@
     shortProperty: form50("selector", "property", { property: name50, at: scalar50 }),
     shortMethod: form50("selector", "method", { method: name50, args: "methodArgument[]", at: scalar50 }),
     map: form50("expression methodArgument", "map", { map: "expression", by: "selector", at: scalar50 }),
-    capture: form50("expression methodArgument selector", "capture", { capture: name50 }),
+    capture: form50("expression methodArgument selector", "capture", { capture: name50, ...position50 }),
     constantReference: form50("expression methodArgument selector stringTerm requirementValue resolutionPattern", "const", { const: name50, at: scalar50 }),
     application: form50("expression methodArgument", "apply", { apply: name50, arg: "expression", at: scalar50 }),
     string: form50("expression methodArgument stringTerm", "string", { string: scalar50 }),
-    integer: form50("expression methodArgument", "integer", { integer: scalar50 }),
-    pattern: form50("expression methodArgument", "pattern", { pattern: "pattern" }),
-    emptyPattern: form50("expression methodArgument", "emptySet", { emptySet: flag50 }),
-    implicitItem: form50("expression methodArgument", "item", { item: flag50 }),
-    bag: form50("expression methodArgument", "bag", { bag: "bagEntry[]" }),
-    list: form50("expression methodArgument", "list", { list: "listItem[]" }),
+    integer: form50("expression methodArgument", "integer", { integer: scalar50, ...position50 }),
+    pattern: form50("expression methodArgument", "pattern", { pattern: "pattern", ...position50 }),
+    emptyPattern: form50("expression methodArgument", "emptySet", { emptySet: flag50, ...position50 }),
+    implicitItem: form50("expression methodArgument", "item", { item: flag50, ...position50 }),
+    bag: form50("expression methodArgument", "bag", { bag: "bagEntry[]", ...position50 }),
+    list: form50("expression methodArgument", "list", { list: "listItem[]", ...position50 }),
 
     exactBareChildren: form50("pattern resolutionPattern", "any children exact", { any: flag50, exact: flag50, children: "childItem[]" }),
     bareChildren: form50("pattern resolutionPattern", "any children", { any: flag50, children: "childItem[]" }),
@@ -35841,7 +35841,9 @@
       const diagnosticNode = diagnostic && rules(diagnostic)[0];
       if (diagnostic && category.params) this.domFault({ at }, "a template cannot declare an error or warning");
       const key = diagnosticNode?.rule.split("-")[0];
-      const message = diagnosticNode && (yield this.expression(part(diagnosticNode, "expr")));
+      const expression = diagnosticNode && part(diagnosticNode,"expr");
+      const message = expression && (yield this.expression(expression));
+      if (message && message.at === undefined && message.string === undefined) message.at = this.at(expression);
       const suppression = part(node, "suppress-warnings-clause");
       const suppressWarnings = suppression && (parts(suppression, "suppression-code").length ?
         parts(suppression, "suppression-code").map((/** @type {any} */ code) => {
@@ -43787,14 +43789,19 @@
     return ranker;
   }
 
-  /** @param {any[]} values */
-  function writtenNeighbors(values) {
-    const found = [], pending = [...values];
+  /** @param {any[]} values @param {Map<string,any[]>} [constants] */
+  function writtenNeighbors(values,constants) {
+    const found = [], pending = [...values], seen = new Set();
     while (pending.length) {
       const node = pending.pop();
-      if (!node || typeof node !== "object") continue;
+      if (!node || typeof node !== "object" || seen.has(node)) continue;
+      seen.add(node);
       if (node.method === "followed-by" || node.method === "preceded-by") found.push(node);
-      else for (const value of Object.values(node)) pending.push(value);
+      else {
+        for (const value of Object.values(node)) pending.push(value);
+        const name = node.const ?? node.apply;
+        if (name) for (const version of constants?.get(name) ?? []) pending.push(version.record.value);
+      }
     }
     return found;
   }
@@ -44108,7 +44115,11 @@
           // The late evaluator uses these written terms, including writes
           // to keys that do not take part in recognition.
           const bridge = new Bridge(origin.dom ?? {}, origin.document, this.origins);
-          for (const atom of writtenNeighbors([origin.rule.term, origin.alternative.term])) {
+          const message = production.erased ? null : origin.rule.error ??
+            (data.features.has(this.effectiveName(production.spliceOf ?? production.lhs,data)) ? origin.rule.warning : null);
+          const reads = writtenNeighbors([origin.rule.term,origin.alternative.term],this.constants);
+          reads.push(...writtenNeighbors([message],this.constants));
+          for (const atom of reads) {
             const bound = {...atom, args: atom.args.map((/** @type {any} */ arg) => arg.test ? bridge.target(arg) : arg)};
             const bits = maskOf(bound, origin.document, source?.at);
             if (atom.method === "preceded-by") context.unitLeftNames |= bits;
@@ -44226,10 +44237,7 @@
         }
         /** @param {any} rope */
         const save = rope => {
-          const lexical = {...data,context,chart};
-          lexical.lateQuery = (/** @type {any} */ k, /** @type {any} */ n, /** @type {any} */ s) => this.lateQuery(lexical,k,n,s);
-          lexical.evaluator = new Evaluator(lexical);
-          lexical.evaluator.inputs = () => this.inputKeySet(lexical);
+          const lexical = this.readingData(data,chart);
           const proof = derivationTree(rope);
           const producer = this.tree(proof,lexical,context);
           const before = new Set(context.tokens[start-1]?.tags), after = new Set(context.tokens[producer.span[1]]?.tags);
@@ -44252,7 +44260,20 @@
               if (node.children) pending.push(...node.children);
             }
           }
-          const key = JSON.stringify([actions,producer.span,core.span,bags,counted]);
+          const diagnostics = compareBags ? this.diagnostics(producer,lexical,[],new Set(),true).map(entry => {
+            const {code,rule,span,source} = entry.diagnostic;
+            let message;
+            if (writtenNeighbors([entry.written],this.constants).length) {
+              try {
+                message = entry.readMessage();
+              } catch (error) {
+                if (!(error instanceof GencmuError)) throw error;
+                message = [error.kind,error.code,error.where,error.message];
+              }
+            }
+            return [entry.kind,code,rule,span,source,message];
+          }) : [];
+          const key = JSON.stringify([actions,producer.span,core.span,bags,counted,diagnostics]);
           let id = intern.get(key);
           if (id === undefined) {
             intern.set(key, id = samples.length);
@@ -44731,14 +44752,28 @@
       }
       if (ranking.verdict === "tie") {
         report.verdict = "tie";
-        report.readings = [ranking.first, ranking.second].map(rope => this.tree(derivationTree(/** @type {any} */ (rope)), data, context));
+        const displayed = [ranking.first,ranking.second].map(rope => {
+          const proof = derivationTree(/** @type {any} */ (rope));
+          const reading = this.tree(proof,data,context);
+          const damageEvents = new Map();
+          if (this.units.size && this.damageRoleAt && "item" in proof) {
+            for (const opening of retainedOpenings(proof,this.damageRoleAt)) {
+              const node = data.made.get(opening.bearer);
+              if (node) damageEvents.set(node,damageEvent(opening,node,data.made));
+            }
+          }
+          return {reading,damageEvents};
+        });
+        report.readings = displayed.map(entry => entry.reading);
         report.witness = /** @type {any[]} */ (ranking.witness).map(wireAction);
         // A tie evaluates the messages and competitor evidence of the first
         // reading and then of the second (engine §12.1). A message that fails
         // there is a grammar error, which keeps the verdict and the witness.
         try {
           report.readingOwn = report.readings.map((/** @type {any} */ reading) => this.diagnostics(reading, data));
-          if (this.units.size) for (const reading of report.readings) reading.wordView = this.wordView(reading,data);
+          if (this.units.size) for (const {reading,damageEvents} of displayed) {
+            reading.wordView = this.wordView(reading,{...data,damageEvents});
+          }
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           report.readingOwn = null;
@@ -44776,10 +44811,7 @@
             const episode = this.retainedTrials(opening, reading);
             (report.trials ??= []).push(...episode.trials);
             for (const child of episode.children ?? []) pending.push({opening:child,data:child.data,node,child:true});
-            if (!entry.child && node) data.damageEvents.set(node,{
-              kind:"damage",owner:made.get(opening.request.owner),bodySpan:node.span,
-              coreSpans:episode.reason ? [episode.reason.span] : [],
-            });
+            if (!entry.child && node) data.damageEvents.set(node,damageEvent(opening,node,made,episode.reason));
             if (!episode.reason) continue;
             if (!entry.child) data.episodeReasons.set(node, episode.reason);
             else {
@@ -44982,8 +45014,8 @@
         const {tree,reading,verdict} = this.rankDiagnosticTrial(data,site,role.exit);
         trials.push({owner:owner.production.lhs,target,gap:site.failure,verdict});
         if (!tree) continue;
-        const reason = this.diagnostics(tree,reading)[0]?.diagnostic;
-        if (reason) return {trials,reason,children};
+        const first = this.diagnostics(tree,reading,[],new Set(),true)[0];
+        if (first) return {trials,reason:{...first.diagnostic,readMessage:first.readMessage},children};
       }
       return {trials,children};
     }
@@ -45195,8 +45227,9 @@
      * @param {any} data
      * @param {any[]} [found] the list that receives the reports
      * @param {Set<string>} [alreadySuppressed]
+     * @param {boolean} [defer] retain each message as an unopened expression
      */
-    diagnostics(root, data, found = [], alreadySuppressed = new Set()) {
+    diagnostics(root, data, found = [], alreadySuppressed = new Set(), defer = false) {
       // The recognizer of format 49 ranks a later stage by the fixed charge of
       // each report that its tokens carry, and tells reports apart by identity.
       // Occurrences are numbered in preorder, erased ones too (engine §12).
@@ -45208,7 +45241,7 @@
       while (stack.length) {
         const { node, suppressed: inherited, up, erased } = /** @type {{node: any, suppressed: Set<any>, up: any, erased?: boolean}} */ (stack.pop());
         if (!erased && node.kind === "token" && node.family && node.lexicalData) {
-          for (const report of this.diagnostics(node.producer,node.lexicalData,[],inherited)) {
+          for (const report of this.diagnostics(node.producer,node.lexicalData,[],inherited,defer)) {
             found.push({...report,node,ancestry:{node,up}});
           }
         }
@@ -45224,37 +45257,52 @@
         const code = node.rule;
         const kind = rule?.error ? "errors" : rule?.warning && data.features.has(code) && !suppressed.has("_") && !suppressed.has(code) ? "warnings" : null;
         if (kind) {
-          // A message cannot read a private capture of a ranked option
-          // (docs/engine.md, "Load and specialization"), so it fails at that read.
-          const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document,
-            privateNames: rankedOnlyNames(node.origin.alternative.expr) };
-          // A reached message needs a string (docs/notation.md, "Errors and warnings").
           const written = kind === "errors" ? rule.error : rule.warning;
-          data.evaluator.message = true;
-          let message;
-          try {
-            message = data.evaluator.owned(rule.at, () => data.evaluator.evaluate(written, scope));
-          } finally {
-            data.evaluator.message = false;
-          }
-          if (typeof message !== "string") throw evaluationError("a message needs a string", written.at, node.origin.document);
           const reason = kind === "warnings" ? data.episodeReasons?.get(node) : undefined;
           const diagnostic = { stage:this.name, code, rule:code, span:[...reason?.span ?? node.span],
-            source:[...reason?.source ?? node.source], message:reason?.message ?? message };
-          recordDiagnostic(diagnostic, kind === "errors" && measures ? measures.own(node.span[0], node.span[1]) : ZERO_MEASURE,
-            { scope: identityScope, stage: this.name, ordinal: occurrence, rule: code });
-          found.push({ kind, node, ancestry: { node, up }, diagnostic });
+            source:[...reason?.source ?? node.source] };
+          const readMessage = reason?.readMessage ?? (() => this.readDiagnosticMessage(node,data,written));
+          const entry = {kind,node,ancestry:{node,up},diagnostic};
+          if (defer) found.push({...entry,written,readMessage});
+          else {
+            const published = {...diagnostic,message:readMessage()};
+            recordDiagnostic(published, kind === "errors" && measures ? measures.own(node.span[0], node.span[1]) : ZERO_MEASURE,
+              { scope: identityScope, stage: this.name, ordinal: occurrence, rule: code });
+            found.push({...entry,diagnostic:published});
+          }
         }
-        for (const diagnostic of data.childReasons?.get(node) ?? []) {
-          if (!data.features.has(diagnostic.code) || suppressed.has("_") || suppressed.has(diagnostic.code)) continue;
-          recordDiagnostic(diagnostic,ZERO_MEASURE,{scope:identityScope,stage:this.name,ordinal:ordinal++,rule:diagnostic.code});
-          found.push({kind:"warnings",node,ancestry:{node,up},diagnostic});
+        for (const reason of data.childReasons?.get(node) ?? []) {
+          if (!data.features.has(reason.code) || suppressed.has("_") || suppressed.has(reason.code)) continue;
+          const {readMessage,...diagnostic} = reason;
+          if (defer) found.push({kind:"warnings",node,ancestry:{node,up},diagnostic,readMessage});
+          else {
+            const published = {...diagnostic,message:readMessage()};
+            recordDiagnostic(published,ZERO_MEASURE,{scope:identityScope,stage:this.name,ordinal:ordinal++,rule:published.code});
+            found.push({kind:"warnings",node,ancestry:{node,up},diagnostic:published});
+          }
         }
         const ancestry = { node, up };
         for (let index = node.children.length - 1; index >= 0; index--) stack.push({ node: node.children[index], suppressed, up: ancestry });
       }
-      this.competitorEvidence(found, root, data);
+      if (!defer) this.competitorEvidence(found, root, data);
       return found;
+    }
+
+    /** @param {any} node @param {any} data @param {any} written */
+    readDiagnosticMessage(node,data,written) {
+      const {rule,document,alternative} = node.origin;
+      const scope = {node,captures:present(node.captures),declared:new Set(node.captures.keys()),items:[],names:new Map(),document,
+        privateNames:rankedOnlyNames(alternative.expr)};
+      const prior = data.evaluator.message;
+      data.evaluator.message = true;
+      let message;
+      try {
+        message = data.evaluator.owned(rule.at, () => data.evaluator.evaluate(written,scope));
+      } finally {
+        data.evaluator.message = prior;
+      }
+      if (typeof message !== "string") throw evaluationError("a message needs a string",written.at ?? rule.at,document);
+      return message;
     }
 
     /**
@@ -46661,6 +46709,11 @@
 
   // A damage role identifies a call in the written grammar. The selected
   // derivation still contains its helper calls, including nullable calls.
+
+  /** @param {any} opening @param {any} node @param {any} made @param {any} [reason] */
+  function damageEvent(opening,node,made,reason) {
+    return {kind:"damage",owner:made.get(opening.request.owner),bodySpan:node.span,coreSpans:reason ? [reason.span] : []};
+  }
 
   /** @param {any} site @param {any} unicode */
   function diagnosticLabel(site,unicode) {

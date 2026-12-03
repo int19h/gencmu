@@ -106,5 +106,24 @@
     ],
     "input": "3",
     "result": "ambiguous"
+  },
+  {
+    "id": "Astra 11 damage on two displayed readings",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"v\"}",
+      "%rule text left | right",
+      "%rule left slot",
+      "%rule right slot",
+      "%rule slot need | raw",
+      "%rule need \"x\"",
+      "%diagnose wrong",
+      "%rule wrong \"a\"",
+      "%error \"reason\"",
+      "%rule raw W<K>",
+      "%warning \"damage\""
+    ],
+    "input": "a",
+    "result": "ambiguous"
   }
 ]

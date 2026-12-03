@@ -295,7 +295,7 @@ export const fixtureShapes = {
   "tree-emission/unit-selection.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), runs: caseList(object({
       input: string, result: choice("ok", "rejected", "ambiguous", "grammar"),
-    }, {detail: nonempty, tags: list(strings)})),
+    }, {detail: nonempty, tags: list(strings), features: strings, warnings: strings})),
   })), scalarStrings: true },
   "tree-emission/unit-offers.json": { shape: caseList(object({
     id: nonempty, tests: caseList(nonempty), masks: caseList(natural),
@@ -317,7 +317,7 @@ export const fixtureShapes = {
   }), scalarStrings: true },
   "tree-emission/retained-returns.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), arm: natural, input: nonempty, trials: strings, warning: nonempty,
-  }, {path: caseList(natural)})), scalarStrings: true },
+  }, {path: caseList(natural), warningError: nonempty})), scalarStrings: true },
   "tree-emission/retained-openings.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), roles: list(object({owner: nonempty, position: natural, bearer: nonempty, strict: nonempty})),
     runs: caseList(object({input: string, targets: strings})),
