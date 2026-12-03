@@ -1,31 +1,6 @@
 export declare class RankedAdmission {
     forest: {
-        chart: {
-            sets: {
-                items: import("./slot-forest.js").Item[];
-                position: number;
-                index: Map<number | string, import("./earley.js").Item>;
-                queue: import("./earley.js").Item[];
-                head: number;
-                waiting: Map<string, import("./earley.js").Item[]>;
-                nullable: Map<string, import("./earley.js").Item[]>;
-                predicted: Map<string, boolean>;
-                skipped: (string | import("./types.js").Production)[];
-            }[];
-            start: number;
-            end: number;
-            setAt: (position: number) => import("./earley.js").ChartSet;
-            furthest: number;
-            context: import("./earley.js").ParseContext;
-            frames: ReturnType<typeof import("./ranked-frame.js").rankedFrameTable> | null;
-            closeRequested?: boolean;
-            boundaryFailures?: any[];
-            family?: import("./family-summaries.js").FamilySummaries | null;
-            familyTrace?: Map<import("./earley.js").Item, {
-                event: import("./close-observations.js").CloseEvent;
-                permitted: boolean;
-            }[]> | null;
-        };
+        chart: import("./earley.js").Chart;
         plain: Map<import("./types.js").Item, import("./types.js").Item>;
         helpers: Set<string>;
         rawIndices: WeakMap<import("./types.js").Edge, number>;

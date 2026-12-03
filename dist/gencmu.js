@@ -8606,6 +8606,15 @@
   // Recognition keeps the original chart and its completion tables.
   /** @typedef {import("./types.js").Item} Item */
   /** @typedef {{id:number,frames:Item[],bounds:{carrier:Item}[]}} SlotScope */
+  /** Copy the item lists while keeping absolute position lookup.
+   * @param {import("./earley.js").Chart} chart
+   * @returns {import("./earley.js").Chart}
+   */
+  function copyChartSets(chart) {
+    const sets = chart.sets.map(set => set ? {...set, items: /** @type {Item[]} */ ([])} : set);
+    return {...chart, sets, setAt: position => sets[position - chart.start] ?? chart.setAt(position)};
+  }
+
   /** @param {import("./earley.js").Chart} chart @param {Set<string>} names */
   function helperSlotForest(chart, names) {
     const lowered = chart.context.lowered;
@@ -8621,7 +8630,7 @@
       if (!wrapped.has(name)) { wrapped.add(name); pending.push(name); }
     }
     if (!wrapped.size) return null;
-    const sets = chart.sets.map(set => set ? {...set, items: /** @type {Item[]} */ ([])} : set);
+    const copy = copyChartSets(chart);
     /** @type {Map<Item,Item>} */
     const plain = new Map();
     /** @type {Map<SlotScope,Map<Item,Item>>} */
@@ -8654,7 +8663,7 @@
       const item = Object.setPrototypeOf({...raw, slotOriginal:raw, slotScope:scope}, Object.getPrototypeOf(raw));
       Object.defineProperty(item, "edges", {value:[], writable:true});
       map.set(raw, item);
-      sets[raw.end].items.push(item);
+      copy.setAt(raw.end).items.push(item);
       queue.push(item);
       return item;
     };
@@ -8689,7 +8698,7 @@
         append({...edge, previous, child:view(child, inner)}, index);
       }
     }
-    return {chart:{...chart, sets}, plain, helpers, rawIndices};
+    return {chart:copy, plain, helpers, rawIndices};
   }
 
   // ---- ranked-admission.js
@@ -28157,6 +28166,7 @@
   // ---- restoration-forest.js
   // Ranking forgets named-close bookkeeping only after recognition (§6).
 
+
   /** @typedef {import('./types.js').Item} Item */
   /** @typedef {import('./types.js').Edge} Edge */
   /** @param {import('./earley.js').Chart} chart */
@@ -28181,7 +28191,7 @@
       }
       return part?captures.get(part):null;
     };
-    const sets=chart.sets.map(set=>set?{...set,items:/** @type {Item[]} */([])}:set);
+    const copy=copyChartSets(chart);
     /** @type {Map<string,Item>} */ const byKey=new Map();
     /** @type {Map<Item,Edge[]>} */ const edges=new Map();
     for(const set of chart.sets)if(set)for(const raw of set.items) {
@@ -28196,7 +28206,7 @@
         item=/** @type {Item} */(Object.setPrototypeOf({...raw},Object.getPrototypeOf(raw)));
         Object.defineProperty(item,'edges',{value:[],writable:true});
         /** @type {any} */(item).restorationFrame=p.lexicalFrame?.restorationKey();
-        byKey.set(key,item);numbers.set(item,numbers.size);edges.set(item,[]);sets[raw.end].items.push(item);
+        byKey.set(key,item);numbers.set(item,numbers.size);edges.set(item,[]);copy.setAt(raw.end).items.push(item);
       }
       plain.set(raw,item);
     }
@@ -28221,7 +28231,7 @@
       indices.set(raw,positions);
     }
     for(const [item,list]of edges)Object.defineProperty(item,'edges',{value:list});
-    return {chart:{...chart,sets},plain,indices,
+    return {chart:copy,plain,indices,
       /** @param {Map<Item,Set<number>>} marks */
       projectMarks(marks) {
         /** @type {Map<Item,Set<number>>} */ const result=new Map();
