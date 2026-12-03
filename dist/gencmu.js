@@ -4768,12 +4768,9 @@
         for (const symbol of production.rhs) if (!symbol.terminal) pending.push(symbol.name);
         const late = production.lateClose50;
         if (late) {
-          if (late.whole) wanted.add(production.lhs);
-          for (const part of late.parts) wanted.add(production.rhs[part].name);
           for (const use of late.uses) for (const query of [use.query,use.witness]) if (query) {
             const target = bodyTarget(lowered,query.args[0].body);
             pending.push(target);
-            wanted.add(target);
           }
         }
         const stack = productionClauses(production);
@@ -4835,8 +4832,7 @@
     const base = production.baseProduction ?? production;
     const old = localDemands.get(base);
     if (old) return old;
-    const result = {whole:base.lateClose50?.whole ?? false, parts:new Set(base.lateClose50?.parts), queries:new Map()};
-    for (const part of result.parts) result.queries.set(part,null);
+    const result = {whole:false, parts:new Set(), queries:new Map()};
     const stack = [...productionClauses(base).slice(0, -1), (base.source ?? base.logicalSource)?.clauses.conditions];
     const seen = new Set();
     while (stack.length) {
@@ -14593,13 +14589,11 @@
         found = true;
         for (let index = compound.from; index < compound.to; index++) {
           parts.add(index);
-          if (!captures.some(capture => capture.index === index)) captures.push({name:`\u0000at:${index}`,index});
         }
       }
       if (found) uses.push(use);
     }
     if (!uses.length) return undefined;
-    captures.sort((left,right) => left.index - right.index);
     return {whole,parts,uses};
   }
 
@@ -14916,7 +14910,7 @@
 
 
   /**
-   * @import { Argument, CharacterClass, Condition, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
+   * @import { Argument, CharacterClass, Condition, Derivation, DerivationRule, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
    * @import { Token } from "./tokens.js"
    * @import { UnicodeTable } from "./unicode.js"
@@ -15314,6 +15308,96 @@
       if (!production.helper) observation = machine.closeRule(observation, production.lhs, originalPosition(context, origin), originalPosition(context, end));
     }
     return { prefix, observation };
+  }
+
+  /**
+   * Find the dotted items of the selected proof. A packed item can have two
+   * edges with the same final child, so match the full prefix before using
+   * the rule entry and capture data of any one edge.
+   * @param {DerivationRule} proof @returns {Item[]}
+   */
+  function selectedPrefixes(proof) {
+    let candidates = new Map([[proof.item, /** @type {Item|null} */ (null)]]);
+    const layers = [candidates];
+    for (let index = proof.production.rhs.length - 1; index >= 0; index--) {
+      const child = proof.children[index];
+      const preceding = new Map();
+      for (const item of candidates.keys()) {
+        for (const edge of item.edges) {
+          const match = "read" in child
+            ? edge.kind === "scan" && edge.token === child.start && edge.terminal === child.read.terminal
+            : edge.kind === "complete" && edge.child === child.item;
+          if (match && "previous" in edge && !preceding.has(edge.previous)) preceding.set(edge.previous, item);
+        }
+      }
+      layers.push(preceding);
+      candidates = preceding;
+    }
+    const first = candidates.keys().next().value;
+    if (!first) throw new Error("the selected proof has no matching chart prefix");
+    const prefixes = [first];
+    for (let index = layers.length - 1; index > 0; index--) {
+      prefixes.push(/** @type {Item} */ (layers[index].get(prefixes[prefixes.length - 1])));
+    }
+    return prefixes;
+  }
+
+  /**
+   * Read close evidence from an already chosen proof. The table belongs to
+   * publication. Recognition items, erased classes and the ranker never
+   * read it. Ranked entries use the actual selected prefix and capture slots.
+   * @param {ParseContext} context @param {Derivation} root
+   * @returns {WeakMap<Derivation,{observation:CloseObservation,edges:CloseObservation[]}>}
+   */
+  function selectedCloses(context, root) {
+    const machine = /** @type {CloseObservations} */ (context.closes);
+    const made = new WeakMap();
+    const frames = rankedFrameTable(context);
+    /** @param {Derivation} proof @param {any} frame */
+    const open = (proof, frame) => {
+      if ("read" in proof) return {proof,edges:[],observation:terminalObservation(context,proof.read.terminal,proof.start)};
+      const production = {...proof.production,lexicalFrame:frame,observesCloses:true};
+      const prefixes = selectedPrefixes(proof);
+      const close = proof.item.restores
+        ? {prefix:machine.empty,observation:restoredClose(context,production,proof.start)}
+        : closeStep(context,production,0,proof.start,null,null,proof.start);
+      return {proof,production,prefixes,edges:[],close,index:0,slots:null};
+    };
+    /** @type {any[]} */
+    const pending = [open(root,null)];
+    while (pending.length) {
+      const current = pending[pending.length - 1];
+      const {proof,production,prefixes,edges,close,index} = current;
+      if (!production || index === production.rhs.length) {
+        made.set(proof,{observation:current.observation ?? close.observation,edges});
+        pending.pop();
+        continue;
+      }
+      const before = Object.assign(Object.create(prefixes[index]), {
+        production, slots:current.slots, observationPrefix:close.prefix,
+      });
+      const part = proof.children[index];
+      const found = made.get(part);
+      if (!found) {
+        pending.push(open(part,"read" in part ? null : frames.entry(before,part.production.lhs)));
+        continue;
+      }
+      const child = "read" in part ? null : Object.assign(Object.create(part.item), {observation:found.observation});
+      const contribution = child ? closeChild(context,before,child) : found.observation;
+      const slot = production.captureAt[index];
+      let captured = slot < 0 ? null : prefixes[index + 1].slots;
+      while (captured && captured.index !== slot) captured = captured.parent;
+      let observation = contribution;
+      if (child && captured && production.captures[slot].terminal) {
+        const forwarded = child.production.captures.find(capture => capture.name === production.captures[slot].name);
+        observation = forwarded ? found.edges[forwarded.index] ?? contribution : contribution;
+      }
+      if (captured) current.slots = {...captured,parent:current.slots,observation};
+      edges.push(observation);
+      current.close = closeStep(context,production,index + 1,proof.start,before,child,part.end);
+      current.index++;
+    }
+    return made;
   }
 
   /**
@@ -42996,6 +43080,7 @@
 
 
 
+
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -43617,6 +43702,16 @@
         }
         throw error;
       }
+      // Publication can ask for close evidence without adding close demand
+      // to the recognition context or to the elision-only check.
+      data.retainCloses = !!context.closes || lowered.productions.some((/** @type {any} */ p) => p.lateClose50);
+      data.closeContext = () => {
+        if (!data.context.closes) {
+          data.context = new ParseContext(lowered, recognizerTokens, sourceText, unicode, context.interner);
+          data.context.closes = new CloseObservations();
+        }
+        return data.context;
+      };
       const resolution = lowered.resolution;
       const ranking = roots.length === 0 ? null : rankerOf(chart, recognizerTokens, resolution.steps, resolution.lean).rank(roots);
       if (ranking === null) {
@@ -43807,6 +43902,7 @@
         }
       }
       const querySpan = scope.querySpan;
+      if (querySpan?.restored || node.method === "any" || node.method === "all") data.closeContext?.();
       const occurrence = querySpan?.source;
       if (!querySpan || !data.context || !data.reading) {
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
@@ -43836,7 +43932,7 @@
           if (bound?.span) {
             const found = bound.derivation ? new LateScope(bound.derivation,data.context,data.reading).capture("") : {};
             return {...found,start:bound.span[0],end:bound.span[1],ambient:bound.ambient,
-              observation:bound.closeBinding?.observation ?? terminalClose(bound,data.context),
+              get observation() { return bound.closeBinding?.observation ?? terminalClose(bound,data.context); },
               ...(bound.kind === "token" && {tags:data.context.tokens[bound.token].tags})};
           }
           return capture(key);
@@ -43844,7 +43940,7 @@
         const start = querySpan.restored ? occurrence.span[0] : querySpan.start;
         const end = querySpan.restored ? occurrence.span[1] : querySpan.end;
         return {start,end,ambient:querySpan.ambient,
-          observation:querySpan.closeBinding?.observation ?? terminalClose(occurrence,data.context)};
+          get observation() { return querySpan.closeBinding?.observation ?? terminalClose(occurrence,data.context); }};
       };
       // The query predicate can read its outer bindings after a witness exists.
       const strings = new Map();
@@ -44145,19 +44241,20 @@
       data.made = made;
       // A late neighbor test reads the rules and terminals that start and end
       // at each place of the reading (engine §4).
-      data.reading = { root, first: null, last: null };
+      data.reading = { root, first: null, last: null, closes: null };
+      const reading = data.reading;
+      const retainCloses = data.retainCloses ?? !!context.closes;
       /** @type {[any, boolean][]} */
       const stack = [[root, false]];
       while (stack.length) {
         const [derivation, expanded] = /** @type {[any, boolean]} */ (stack.pop());
         if ("read" in derivation || isOmission(derivation)) {
           const leaf = this.leaf(derivation, data);
-          if (context.closes) leaf.closeBinding = {proof:derivation,observation:"read" in derivation
-            ? terminalClose(leaf,context) : derivation.item.observation};
+          if (retainCloses) leaf.closeBinding = closeBindingOf(data,reading,derivation);
           made.set(derivation, leaf);
           continue;
         }
-        const parts = expandHelpers(derivation,!!context.closes);
+        const parts = expandHelpers(derivation,retainCloses);
         if (!expanded) {
           stack.push([derivation, true]);
           for (let index = parts.items.length - 1; index >= 0; index--) stack.push([parts.items[index], false]);
@@ -44328,11 +44425,11 @@
         rule: this.effectiveName(production.spliceOf ?? production.lhs, data), span: [derivation.start, derivation.end],
         source: this.sourceOf(data.tokens, derivation.start, derivation.end),
         erased: production.erased, origin, children, derivation,
-        ...(data.context?.closes && {closeBinding:{proof:derivation,observation:derivation.item.observation}}),
+        ...(data.retainCloses && {closeBinding:closeBindingOf(data,data.reading,derivation)}),
       });
       const kinds = origin ? captureKinds(origin.alternative.expr) : new Map();
       const captures = new Map();
-      const closeCaptures = data.context?.closes ? new Map() : undefined;
+      const closeCaptures = data.retainCloses ? new Map() : undefined;
       for (const [name, kind] of kinds) captures.set(name, kind === "one" ? null : []);
       let primary = null;
       /** @type {any[]} */
@@ -44403,15 +44500,16 @@
         children: children.slice(binding.start, binding.end), origin, operand, reading: data.reading,
       });
       if (binding.edge) {
+        const reading = data.reading;
         const {proof,from,to} = binding.edge;
         /** @type {any} */
         let observation;
         node.closeBinding = {...binding.edge,get observation() {
           if (observation !== undefined) return observation;
-          const machine = data.context?.closes;
+          const machine = data.closeContext().closes;
           observation = machine?.empty ?? null;
           for (let index = from; observation && index < to; index++) {
-            const edge = selectedCloseEdge(data,proof,index);
+            const edge = publicationClose(data,reading,proof).edges[index];
             observation = edge ? machine.concat(observation,edge) : null;
           }
           return observation;
@@ -45192,7 +45290,7 @@
    */
   function closeCaptureView(node,edge,data) {
     return Object.assign(Object.create(node), {
-      closeBinding:{...edge,observation:selectedCloseEdge(data,edge.proof,edge.index)},
+      closeBinding:closeBindingOf(data,data.reading,edge.proof,edge.index),
       bag:() => node.bag(),
     });
   }
@@ -45203,28 +45301,18 @@
       ? terminalObservation(context,occurrence.terminal,occurrence.span[0]) : null;
   }
 
-  /**
-   * A capture slot supplies the edge contribution only when the selected
-   * child was observed. The slot can otherwise hold the chart's empty
-   * fallback. A ranked edge supplies its block instead of a private child.
-   * @param {any} data @param {any} proof @param {number} index
-   */
-  function selectedCloseEdge(data,proof,index) {
-    const context = data.context;
-    if (!context?.closes) return null;
-    const child = proof.children[index];
-    if ("read" in child) return terminalObservation(context,child.read.terminal,child.start);
-    if (!child.item.observation) return null;
-    const slot = proof.production.captureAt[index];
-    if (slot < 0) return child.item.observation;
-    data.closeSlots ??= new WeakMap();
-    let slots = data.closeSlots.get(proof);
-    if (!slots) {
-      slots = new Map();
-      for (let part = proof.item.slots; part; part = part.parent) slots.set(part.index,part);
-      data.closeSlots.set(proof,slots);
-    }
-    return slots.get(slot)?.observation ?? child.item.observation;
+  /** @param {any} data @param {any} reading @param {any} proof */
+  function publicationClose(data,reading,proof) {
+    reading.closes ??= selectedCloses(data.closeContext(),reading.root);
+    return reading.closes.get(proof);
+  }
+
+  /** @param {any} data @param {any} reading @param {any} proof @param {number} [index] */
+  function closeBindingOf(data,reading,proof,index) {
+    return {proof,index,get observation() {
+      const close = publicationClose(data,reading,proof);
+      return index === undefined ? close.observation : close.edges[index];
+    }};
   }
 
   /**
