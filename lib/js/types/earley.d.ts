@@ -131,8 +131,9 @@ export declare class ParseContext {
     unitCaptured50: ((production: Production, name: string) => import("./format50/unit-vocabulary.js").UnitVocabulary) | undefined;
     /** @type {Map<string,()=>string> | undefined} */
     unitPayloads50: Map<string, () => string> | undefined;
-    /** @type {((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void) => any) | undefined} */
-    unitAt50: ((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void) => any) | undefined;
+    /** @type {((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void, view?: ParseContext) => any) | undefined} */
+    unitAt50: ((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void, view?: ParseContext) => any) | undefined;
+    entryInquiry50: boolean;
     /** @type {Map<string, string> | undefined} */
     unitTargets50: Map<string, string> | undefined;
     /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
@@ -648,8 +649,10 @@ export type EntryPath50 = {
 };
 export type EntryRelay50 = (record: EntryBoundary50, position: number, complete: boolean, proof?: EntryProof50) => boolean | string;
 export type EntryFault50 = {
+    id: string;
     error: GencmuError;
     reason?: string;
+    where?: import("./types.js").ErrorLocation;
 };
 export type EntryProjection50 = (record: EntryBoundary50, position: number) => number | string | null;
 export type EntryChoice50 = {
@@ -740,10 +743,10 @@ declare class EntryRun50 {
     returnToReader(chart: Chart): void;
     /** @param {boolean} exhausted */
     settle(exhausted: boolean): void;
-    /** @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {EntryFault50 | null} */
-    firstFault(exhausted: boolean, relay?: EntryRelay50): EntryFault50 | null;
-    /** @param {Item} item @param {NestedDemand50} demand @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {EntryFault50 | null} */
-    nestedFault(item: Item, demand: NestedDemand50, exhausted: boolean, relay?: EntryRelay50): EntryFault50 | null;
+    /** @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {Generator<EntryFault50>} */
+    faults(exhausted: boolean, relay?: EntryRelay50): Generator<EntryFault50>;
+    /** @param {Item} item @param {NestedDemand50} demand @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {Generator<EntryFault50>} */
+    nestedFaults(item: Item, demand: NestedDemand50, exhausted: boolean, relay?: EntryRelay50): Generator<EntryFault50>;
     /** @param {EntryBoundary50} record @param {number} position @param {boolean} complete */
     closesFault(record: EntryBoundary50, position: number, complete: boolean): boolean;
     /** @param {Item} waiter @param {EntryBoundary50} record @param {number} position @param {boolean} complete @param {boolean} exhausted @param {EntryRelay50} [relay] @param {EntryProof50} [proof] */

@@ -1038,13 +1038,13 @@ A wait can observe an open production inside the ordinary target or the producer
 
 A nested fault keeps its reached step, its bindings and its open neighbor tests. The nested reader returns the evidence with every result, including a unit winner. Each actual request uses that evidence on its own waiting path. A cache hit keeps the same demand.
 
-For a unit, the inquiry first follows the producer. It then follows that unit use from the gap that the inquiry reaches. The inquiry uses the producer as an ordinary call and publishes no unit.
+For a unit, the inquiry first follows the producer. It then follows that unit use from the gap that the inquiry reaches. The inquiry follows the failed producer as an ordinary call. A later unit terminal still selects and filters its own face on the lexical entry. Its boundary offers come from that face. The inquiry publishes no unit.
 
 A prefix or wait uses the rest of its target in the ambient input. It can cross the cut and continue through callers that the target inherits from its slot. A return test follows the saved caller from the bound completion. A span query or a trial keeps its own witness limit.
 
 One proof meets the open tests of the failed prefix and of its request. If both rely on an inherited caller, they use the same choices on that caller. A span query carries those choices with the fault. The siblings of a predicate's requester meet only that requester's tests. The inquiry adds no match, action or value.
 
-A supported fault keeps its original location and phase. If the inquiry cannot decide support, the reader gives a marked refusal that names the original fault. A fault reached only during the inquiry gives no separate error.
+A supported fault keeps its original location and phase. A proof settles an earlier open inquiry of the same operation. If support stays open, the demanding reader gives a marked refusal that names the original fault. A fault reached only during the inquiry gives no separate error.
 
 A private replay can reach a second damage bearer on its failure frontier. That bearer opens a child episode on its own waiting edge. The child keeps its failed sites. The parent tries the remaining sites, and each episode keeps its own warning reason.
 
