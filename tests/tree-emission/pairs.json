@@ -20337,7 +20337,7 @@
           "%rule other \"a\""
         ],
         "input": "pat",
-        "pending": "Wait for te-js round 13 (AF1).",
+        "pending": "Wait for te-js round 13c (AF1).",
         "expect": {
           "outcome": "accept"
         }

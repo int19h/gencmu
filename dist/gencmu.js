@@ -24598,6 +24598,7 @@
 
 
 
+
   /**
    * @typedef {{kind: "class-reference", name: string, document: string, line?: number, column?: number}
    *   | {kind: "unreachable-target", target: string, rule: string, document: string, line?: number, column?: number}
