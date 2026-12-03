@@ -1583,5 +1583,123 @@
         "result": "ok"
       }
     ]
+  },
+  {
+    "id": "Default key from later splat literal",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i \"a\" → {M,*{K}}",
+      "%rule text K"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "tags": [
+          []
+        ],
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "a",
+        "tags": [
+          [
+            "K"
+          ]
+        ],
+        "result": "grammar",
+        "detail": "ambiguous terminal K"
+      }
+    ]
+  },
+  {
+    "id": "Default key from later splat constant",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%const $BAG {K}",
+      "%rule i \"a\" → {M,*$BAG}",
+      "%rule text K"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "tags": [
+          []
+        ],
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "a",
+        "tags": [
+          [
+            "K"
+          ]
+        ],
+        "result": "grammar",
+        "detail": "ambiguous terminal K"
+      }
+    ]
+  },
+  {
+    "id": "Default key from later splat conditional",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i $x:\"a\" → {M,*($x.present ? {K} | {})}",
+      "%rule text K"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "tags": [
+          []
+        ],
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "a",
+        "tags": [
+          [
+            "K"
+          ]
+        ],
+        "result": "grammar",
+        "detail": "ambiguous terminal K"
+      }
+    ]
+  },
+  {
+    "id": "Default key from later splat capture",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule aux \"a\" → {K}",
+      "%rule i $x:aux → {M,*$x}",
+      "%rule text K"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "tags": [
+          []
+        ],
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "a",
+        "tags": [
+          [
+            "K"
+          ]
+        ],
+        "result": "grammar",
+        "detail": "ambiguous terminal K"
+      }
+    ]
   }
 ]

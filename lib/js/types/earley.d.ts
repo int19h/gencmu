@@ -127,6 +127,8 @@ export declare class ParseContext {
     unitDefault50: import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined;
     /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
     unitOutput50: Map<Production, import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined;
+    /** @type {((production:Production,name:string)=>import("./format50/unit-vocabulary.js").UnitVocabulary)|undefined} */
+    unitCaptured50: ((production: Production, name: string) => import("./format50/unit-vocabulary.js").UnitVocabulary) | undefined;
     /** @type {Map<string,()=>string> | undefined} */
     unitPayloads50: Map<string, () => string> | undefined;
     /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
@@ -707,6 +709,7 @@ export declare function holds(context: ParseContext, condition: Condition, scope
 export type Comparison = Extract<Condition, {
     op: unknown;
 }>;
+export type UnitOutput50 = import("./format50/unit-vocabulary.js").UnitVocabulary;
 export type SuffixState = {
     answers: Map<number, boolean>;
     run: Run | null;

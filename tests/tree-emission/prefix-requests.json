@@ -1491,5 +1491,185 @@
         "publishedMatch": true
       }
     ]
+  },
+  {
+    "id": "Unfinished copying route live-prefix(t) K",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.live-prefix(t)",
+      "%rule item sub",
+      "%rule sub \"[\" close → {Other,value:\"other\"} | \"(\" close → {K,value:\"ok\"}",
+      "%rule t F<K>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      },
+      {
+        "input": "(",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished copying route live-prefix(t) Other",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.live-prefix(t)",
+      "%rule item sub",
+      "%rule sub \"[\" close → {Other,value:\"other\"} | \"(\" close → {K,value:\"ok\"}",
+      "%rule t F<Other>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      },
+      {
+        "input": "(",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished unit child live-prefix(t) K",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.live-prefix(t)",
+      "%unit Inner = sub",
+      "%rule item Inner<K>",
+      "%rule sub \"[\" close → {K}",
+      "%rule t F<K>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      },
+      {
+        "input": "(",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished unit child live-prefix(t) Other",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.live-prefix(t)",
+      "%unit Inner = sub",
+      "%rule item Inner<K>",
+      "%rule sub \"[\" close → {K}",
+      "%rule t F<Other>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      },
+      {
+        "input": "(",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished copying route waiting-for(t,close) K",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.waiting-for(t,close)",
+      "%rule item sub",
+      "%rule sub \"[\" close → {Other,value:\"other\"} | \"(\" close → {K,value:\"ok\"}",
+      "%rule t F<K>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      },
+      {
+        "input": "(",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished copying route waiting-for(t,close) Other",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.waiting-for(t,close)",
+      "%rule item sub",
+      "%rule sub \"[\" close → {Other,value:\"other\"} | \"(\" close → {K,value:\"ok\"}",
+      "%rule t F<Other>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      },
+      {
+        "input": "(",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished unit child waiting-for(t,close) K",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.waiting-for(t,close)",
+      "%unit Inner = sub",
+      "%rule item Inner<K>",
+      "%rule sub \"[\" close → {K}",
+      "%rule t F<K>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      },
+      {
+        "input": "(",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Unfinished unit child waiting-for(t,close) Other",
+    "lines": [
+      "%unit F = item",
+      "%rule close \"]\"",
+      "%rule text $w:_",
+      "%conditions $w.waiting-for(t,close)",
+      "%unit Inner = sub",
+      "%rule item Inner<K>",
+      "%rule sub \"[\" close → {K}",
+      "%rule t F<Other>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      },
+      {
+        "input": "(",
+        "result": "rejected"
+      }
+    ]
   }
 ]
