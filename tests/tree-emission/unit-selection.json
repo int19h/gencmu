@@ -851,5 +851,176 @@
         "detail": "has two best readings"
       }
     ]
+  },
+  {
+    "id": "Astra 1 unit mask",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule text \"z\" W<K $BAD> | \"a\" | \"b\" | \"z\" \"a\" | \"z\" \"b\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a key set",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "zb",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 physical mask",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule text \"z\" _<K $BAD> | \"a\" | \"b\" | \"z\" \"a\" | \"z\" \"b\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a key set",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "ok",
+        "tags": [
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 unit value",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule text \"z\" W<K>=$BAD | \"a\" | \"b\" | \"z\" \"a\" | \"z\" \"b\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a string",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "zb",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 physical value",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"a\"}",
+      "%rule text \"z\" _<K>=$BAD | \"a\" | \"b\" | \"z\" \"a\" | \"z\" \"b\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "tags": [
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a string",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      },
+      {
+        "input": "za",
+        "result": "ok",
+        "tags": [
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Astra 2 captured unit face",
+    "lines": [
+      "%unit W = i",
+      "%order greedy",
+      "%rule text $u:W<K>",
+      "%conditions $u'value = \"v\", $u'image = \"I\", $u'amount = \"stored\", $u ≅ #·W<K>=\"v\"",
+      "%rule i ^core [\" \"] → {amount:\"stored\"}",
+      "%rule core \"a\" → {K,value:\"v\",image:\"I\"}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "detail": "K"
+      },
+      {
+        "input": "a ",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
   }
 ]

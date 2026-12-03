@@ -1037,5 +1037,81 @@
         "result": "ambiguous"
       }
     ]
+  },
+  {
+    "id": "Astra 5 after later capture",
+    "lines": [
+      "%rule text s \"b\" \"c\" \"!\"",
+      "%rule s t | probe",
+      "%rule probe $w:all",
+      "%conditions $w.parse(q)",
+      "%rule all \"a\" \"b\" \"c\"",
+      "%rule t \"a\"",
+      "%rule q $d:t $h:\"b\" $z:\"c\"",
+      "%conditions ($z'value = \"never\" ∨ $d.caller-takes($h))"
+    ],
+    "runs": [
+      {
+        "input": "abcbc!",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 5 negated after later capture",
+    "lines": [
+      "%rule text s \"b\" \"c\" \"!\"",
+      "%rule s t | probe",
+      "%rule probe $w:all",
+      "%conditions $w.parse(q)",
+      "%rule all \"a\" \"b\" \"c\"",
+      "%rule t \"a\"",
+      "%rule q $d:t $h:\"b\" $z:\"c\"",
+      "%conditions ¬($z'value = \"never\" ∨ $d.caller-takes($h))"
+    ],
+    "runs": [
+      {
+        "input": "abcbc!",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Astra 5 empty head",
+    "lines": [
+      "%rule text $w:letters",
+      "%conditions $w.parse(q)",
+      "%rule letters \"a\"",
+      "%rule q $d:t $h:nil",
+      "%conditions ¬$d.caller-takes($h)",
+      "%rule t \"a\"",
+      "%rule nil ε"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "grammar",
+        "detail": "invalid caller-takes head"
+      }
+    ]
+  },
+  {
+    "id": "Astra 5 separated head",
+    "lines": [
+      "%rule text $w:letters",
+      "%conditions $w.parse(q)",
+      "%rule letters \"a\" \"z\" \"b\"",
+      "%rule q $d:t \"z\" $h:\"b\"",
+      "%conditions ¬$d.caller-takes($h)",
+      "%rule t \"a\"",
+      "%rule nil ε"
+    ],
+    "runs": [
+      {
+        "input": "azb",
+        "result": "grammar",
+        "detail": "invalid caller-takes head"
+      }
+    ]
   }
 ]

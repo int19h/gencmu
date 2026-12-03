@@ -1002,6 +1002,8 @@
    * @type {WeakMap<object, string>}
    */
   const VALUE_TEST_READS = new WeakMap();
+  /** @internal An operand fault observed only when its symbol test runs. */
+  const VALUE_TEST_FAILURES50 = new WeakMap();
 
   /**
    * @internal The written place of each binder and primary mark of a body
@@ -1407,6 +1409,8 @@
     if (range) RANGE_ORIGINS50.set(to, range);
     const written = WRITTEN_AT50.get(from);
     if (written && !WRITTEN_AT50.has(to)) WRITTEN_AT50.set(to,written);
+    const failure = VALUE_TEST_FAILURES50.get(from);
+    if (failure) VALUE_TEST_FAILURES50.set(to,failure);
   }
   /** @param {any} rule @returns {{problem:string,node:any}|null} */
   function boundaryProblem(rule) {
@@ -15446,17 +15450,22 @@
         if (test.test === "tags") {
           const positive = new Set();
           const negative = new Set();
+          const requirements50 = [];
           for (const requirement of /** @type {import("./types.js").Requirement[]} */ (test.requirements)) {
             const value = this.closedOrFailing50(path, requirement.value, at);
-            if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
+            if (value.failed !== undefined) {
+              requirements50.push({negated:false, keys:tagSet([refuseFact(`$${value.failed}`)])});
+              break;
+            }
             for (const name of /** @type {{set: TagSet}} */ (value).set) (requirement.negated ? negative : positive).add(name);
+            if (this.format50) requirements50.push({negated:requirement.negated,keys:value.set});
           }
           // A requirement of the format 50 bridge that refuses makes the test
           // refuse where it runs (earley.js, symbolTestHolds).
           const refused = [...positive, ...negative].find(name => name.startsWith("native50:refuse:"));
           const names = [...new Set([...positive, ...negative])].sort(compareCodePoints);
           const written = "<" + names.flatMap(name => [...(positive.has(name) ? [name] : []), ...(negative.has(name) ? ["¬" + name] : [])]).join(" ") + ">";
-          found = { op: "tags", positive, negative, written };
+          found = { op: "tags", positive, negative, written, ...(this.format50 && {requirements50}) };
           if (refused !== undefined) /** @type {any} */ (found).refuse50 = refused;
           // A test that applies only to a token fails where it applies to a
           // node of a rule (earley.js, symbolTestHolds).
@@ -15466,6 +15475,8 @@
           const value = this.closedOrFailing50(path, /** @type {Term} */ (test.value), at);
           if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
           found = { op: test.test, value: value.string, written: test.test + stringName(value.string, this.unicode) };
+          const failure = VALUE_TEST_FAILURES50.get(test);
+          if (failure) /** @type {any} */ (found).refuse50 = failure;
           // A value test of the format 50 bridge on a rule names its read.
           const read = VALUE_TEST_READS.get(test);
           if (read !== undefined) /** @type {any} */ (found).read50 = read;
@@ -19217,8 +19228,8 @@
       let testFault = null;
       let held = true;
       try {
-        if (unit) held = matchesUnit(unit.selector, unit.family, unit.key, true, unit.producer.bag());
-        else if (test !== undefined) held = symbolTestHolds(context, test, from, to, child);
+        held = (!unit || unit.token.tags.has(unit.key)) &&
+          (test === undefined || symbolTestHolds(context, test, from, to, child, unit));
       } catch (error) {
         if (!(error instanceof GencmuError) || !deferFaults) throw error;
         testFault = error;
@@ -19241,15 +19252,25 @@
         // A terminal that reads a synthetic token captures no tags (engine
         // §7.5), unless a fault gives it the token's, to a capture and to a
         // production that inherits from the terminal (F7:capture).
-        const tags = child ? child.tagId
+        let tags = child ? child.tagId
           : unit ? context.interner.intern(unitTags(unit))
           : context.interner.intern(synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
         let structure=child ? child.structure : terminalState(context,production,item.dot,from,unit);
         let observation=child ? closeChild(context,item,child) : terminalObservation(context,production.rhs[item.dot].name,from);
         let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from,unit) : undefined;
+        /** @type {import("./types.js").ReadAction50|undefined} */
+        let action50 = !child && (unit || sensitiveQueries?.has(production.lhs)) && !synthetic?.[from]
+          ? {from,to,terminal:production.rhs[item.dot].name,unit} : undefined;
         if (child && production.captures[captureIndex].terminal) {
           const forwarded=child.production.captureSlot.get(production.captures[captureIndex].name);
-          for(let part=child.slots;part;part=part.parent) if(part.index===forwarded) {structure=part.structure;observation=part.observation;identity=part.treeIdentity ?? (context.trees ? terminalIdentity(context,child.production.rhs[0].name,from) : undefined);break;}
+          for(let part=child.slots;part;part=part.parent) if(part.index===forwarded) {
+            structure=part.structure;
+            observation=part.observation;
+            action50=part.action50;
+            if (action50?.unit) tags = part.tags;
+            identity=part.treeIdentity ?? (context.trees ? terminalIdentity(context,child.production.rhs[0].name,from,action50?.unit) : undefined);
+            break;
+          }
         } else if (child?.production.spliceOf && context.patterns) structure=context.patterns.node(null,child.structure);
         // A position of a compound binding that a pattern reads keeps what it
         // adds to the structure of the binding, as structuralStep adds it.
@@ -19259,9 +19280,9 @@
         // A position of a compound binding whose value an early read reaches
         // keeps the value status of its child.
         const values = /** @type {any} */ (production).compoundValues;
-        const value50 = values?.has(item.dot) ? internStatus(context, childStatus(context, "", from, to, child)) : undefined;
-        const [captureStart,captureEnd] = unit?.core.span ?? [from,to];
-        slots = captureAfter(context, slots, captureIndex, captureStart, captureEnd, tags, structure, observation, identity, piece, value50);
+        const value50 = values?.has(item.dot) ? internStatus(context, childStatus(context, "", from, to, child, action50?.unit)) : undefined;
+        const [captureStart,captureEnd] = action50?.unit?.core.span ?? [from,to];
+        slots = captureAfter(context, slots, captureIndex, captureStart, captureEnd, tags, structure, observation, identity, piece, value50, action50);
       }
       if (hooks.work) countWork(hooks.work, "captureLookups");
       // A format 50 production that joins the values of its children keeps
@@ -19837,21 +19858,21 @@
    * @param {number} from
    * @param {number} to
    * @param {Item | null} child
+   * @param {any} [unit] the selected face
    * @returns {boolean}
    */
-  function symbolTestHolds(context, test, from, to, child) {
+  function symbolTestHolds(context, test, from, to, child, unit = null) {
     const recon = context.recon;
     // A value test of format 50 on a rule reads its stored value, which must
     // equal the join of its input (docs/engine.md, "Recognition reads of a
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
     if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
-    // A test whose requirement has no form in recognition refuses here, and
-    // a test that applies only to a token fails on a node of a rule.
+    // A test that applies only to a token fails on a node of a rule.
     for (let part = /** @type {any} */ (test); part; part = part.inner) {
-      if (part.refuse50 !== undefined) checkRefusals(context, tagSet([part.refuse50]));
       if (part.ruleFault50 !== undefined && child !== null) throw refusalOf(context, REFUSE_PREFIX + part.ruleFault50.slice("native50:rulefault:".length));
     }
+    if (unit) return testHolds(context,test,from,to,unitTags(unit),unit.token.value);
     if (child === null) {
       const synthetic = context.synthetic !== null && context.synthetic[from];
       if (synthetic && fault("F11", "test")) return true;
@@ -19904,10 +19925,23 @@
    * @param {number} from
    * @param {number} to
    * @param {TagSet} tags
+   * @param {string} [value] the stored value of a selected face
    * @returns {boolean}
    */
-  function testHolds(context, test, from, to, tags) {
-    if (test.inner && !testHolds(context, test.inner, from, to, tags)) return false;
+  function testHolds(context, test, from, to, tags, value) {
+    if (test.inner && !testHolds(context, test.inner, from, to, tags, value)) return false;
+    const {refuse50,requirements50} = /** @type {any} */ (test);
+    if (refuse50 !== undefined && !requirements50) checkRefusals(context,tagSet([refuse50]));
+    if (requirements50) {
+      for (const requirement of requirements50) {
+        checkRefusals(context,requirement.keys);
+        for (const tag of requirement.keys) {
+          if (hooks.work) countWork(hooks.work, "tags");
+          if (tags.has(tag) === requirement.negated) return false;
+        }
+      }
+      return true;
+    }
     if (test.op === "tags") {
       for (const tag of /** @type {TagSet} */ (test.positive)) {
         if (hooks.work) countWork(hooks.work, "tags");
@@ -19919,7 +19953,7 @@
       }
       return true;
     }
-    return valueIs(context,/** @type {string} */ (test.value),from,to) === (test.op === "=");
+    return (value === undefined ? valueIs(context,/** @type {string} */ (test.value),from,to) : value === test.value) === (test.op === "=");
   }
 
   /**
@@ -19992,8 +20026,7 @@
 
   /** @param {any} unit */
   function unitTags(unit) {
-    if (!unit.tags) unit.tags = tagSet([...unit.producer.bag().keys(), WRITTEN_FACT]);
-    return unit.tags;
+    return unit.token.tags;
   }
 
   /** @param {ParseContext} context @param {import("./types.js").GrammarSymbol} symbol */
@@ -20046,13 +20079,15 @@
    * @param {number} [treeIdentity]
    * @param {number} [piece] what the part adds to the structure of a compound binding
    * @param {number} [value50] the value status of the child, for a compound binding that keeps it
+   * @param {import("./types.js").ReadAction50} [action50]
    * @returns {Captured}
    */
-  function captureAfter(context, parent, index, start, end, tags, structure, observation, treeIdentity, piece, value50) {
+  function captureAfter(context, parent, index, start, end, tags, structure, observation, treeIdentity, piece, value50, action50) {
     let key = (parent === null ? "" : parent.id) + ":" + index + ":" + start + ":" + end + ":" + tags + ":" + structure + ":" + (observation?.id ?? "");
     if(treeIdentity !== undefined)key += `/t${treeIdentity}`;
     if(piece !== undefined)key += `/p${piece}`;
     if(value50 !== undefined)key += `/v${value50}`;
+    if(action50)key += `/a${action50.from}/${action50.to}/${JSON.stringify(action50.terminal)}/${action50.unit ? slotIdentity(action50.unit.token) : ""}`;
     let found = context.captured.get(key);
     if (!found) {
       // The jumps of a skew-binary list: a sequence jumps to its parent's
@@ -20065,6 +20100,7 @@
       const jump = skip ? /** @type {NonNullable<Captured>} */ (/** @type {NonNullable<Captured>} */ (parent).jump).jump : parent;
       found = { parent, jump, depth, index, start, end, tags, structure, observation, id: context.captured.size };
       if(treeIdentity !== undefined)found.treeIdentity=treeIdentity;
+      if (action50) found.action50 = action50;
       // A piece and a value status stay out of the declared type of format 49.
       if(piece !== undefined)/** @type {any} */ (found).piece=piece;
       if(value50 !== undefined)/** @type {any} */ (found).value50=value50;
@@ -20438,7 +20474,7 @@
       // about twice at most.
       if ((!this.production.captureSlot.has(name) || this.production.lexicalFrame?.parentWhole) && this.production.lexicalFrame?.captures.has(name)) {
         const found = this.production.lexicalFrame.captures.get(name);
-        return {treeIdentity:found.treeIdentity,observation:found.observation,structure:found.structure,patterns:this.context.patterns,start:found.start,end:found.end,tags:this.context.interner.get(found.tags),space:this.space};
+        return {treeIdentity:found.treeIdentity,observation:found.observation,structure:found.structure,patterns:this.context.patterns,start:found.start,end:found.end,tags:this.context.interner.get(found.tags),space:this.space,action50:found.action50};
       }
       const last = /** @type {NonNullable<Captured>} */ (this.slots);
       const index = captureIndex(this.production, name);
@@ -20452,7 +20488,7 @@
       let found;
       if (this.parts !== null) found = this.parts[index];
       else found = capturedPart(last, index, this);
-      return { treeIdentity:found.treeIdentity,  observation:found.observation, structure: found.structure, patterns: this.context.patterns, start: found.start, end: found.end, tags: this.context.interner.get(found.tags), space: this.space };
+      return { treeIdentity:found.treeIdentity,  observation:found.observation, structure: found.structure, patterns: this.context.patterns, start: found.start, end: found.end, tags: this.context.interner.get(found.tags), space: this.space, action50:found.action50 };
     }
   }
 
@@ -20841,7 +20877,10 @@
       const args = term.args;
       switch (term.method) {
         case "value": case "image": {
-          const where = observe(context, spanOf(context, receiver, scope), scope, term.method);
+          const span = spanOf(context,receiver,scope);
+          const face = span.action50?.unit?.token;
+          if (face) return {string:face[term.method]};
+          const where = observe(context, span, scope, term.method);
           return { string: where.context.tokens.slice(where.start, where.end).map(token => token[/** @type {"value" | "image"} */ (term.method)]).join("") };
         }
         case NATIVE_INSTALL: {
@@ -22322,7 +22361,7 @@
         const head = probe.head;
         const action = unit ? unit.family === head.family && unit.key === head.key
           : head.family === undefined && head.terminal === read.terminal;
-        if (!action || head.from !== read.item.end || head.start !== core[0] || head.end !== core[1]) continue;
+        if (!action || head.from !== read.item.end || head.to !== read.to || head.start !== core[0] || head.end !== core[1]) continue;
       }
       actions.set(read.item,read);
     }
@@ -22393,15 +22432,13 @@
         if ("previous" in edge) waiting.push(edge.previous);
       }
     }
-    const terminal = item.production.rhs[item.dot].name;
-    const face = item.unitFace;
-    const from = face ? item.end : head.start;
+    const {from,to,terminal,unit:face} = head.action50;
     for (const bound of boundItems) {
       if (bound.end !== from || !bound.complete) continue;
       const compatible = parents.filter(waiter => waiter.end === bound.origin);
       if (!compatible.length) continue;
       const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
-        reads:[],blocked:[],head:{start:head.start,end:head.end,from,terminal,family:face?.family,key:face?.key}};
+        reads:[],blocked:[],head:{start:head.start,end:head.end,from,to,terminal,family:face?.family,key:face?.key}};
       const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
       if (readAtCut50(chart,probe)) return true;
     }
@@ -22417,7 +22454,12 @@
     const bound = scope.capture(condition.receiver.capture);
     const edge = endpoint.capture === undefined ? bound : scope.capture(endpoint.capture);
     if (!bound || !edge) return false;
-    if (type.string === "caller-takes") return scope.returnHead?.(condition.receiver.capture,bound,edge) ?? false;
+    if (type.string === "caller-takes") {
+      if (!edge.action50 || edge.start >= edge.end || bound.end !== edge.action50.from || edge.space !== bound.space) {
+        throw fault("invalid caller-takes head",arg);
+      }
+      return scope.returnHead?.(condition.receiver.capture,bound,edge) ?? false;
+    }
     if (edge.start < bound.start || edge.end > bound.end) throw fault("invalid live-prefix endpoint",arg);
     const rule = target.rule;
     const start = bound.start, end = edge.end;
@@ -23126,9 +23168,14 @@
    * @param {number} from
    * @param {number} to
    * @param {Item | null} child
+   * @param {any} [unit] the selected face
    * @returns {ValueStatus}
    */
-  function childStatus(context, supplier, from, to, child) {
+  function childStatus(context, supplier, from, to, child, unit = null) {
+    if (unit) {
+      const value = unit.token.value;
+      return valueIs(context,value,from,to) ? {kind:"equal"} : {kind:"differs",value,supplier};
+    }
     if (child === null) {
       if (!context.synthetic?.[from]) return { kind: "equal" };
       const value = storedValue(context, from);
@@ -23160,7 +23207,7 @@
   function runningStatus(context, item, from, to, child) {
     const before = runningOf(context, item.status50);
     if (before.kind !== "equal" && before.kind !== "differs") return item.status50;
-    const part = childStatus(context, /** @type {any} */ (item.production).valueSupplier50 ?? "", from, to, child);
+    const part = childStatus(context, /** @type {any} */ (item.production).valueSupplier50 ?? "", from, to, child, child ? null : item.unitFace);
     return internStatus(context, joinedStatus(context, before, item.origin, from, to, part));
   }
 
@@ -23214,7 +23261,7 @@
         const part = /** @type {any} */ (capturedPart(/** @type {NonNullable<Captured>} */ (slots), captureIndex(production, name), { searched: 0 }));
         let child = runningOf(context, part.value50 ?? 0);
         if ((child.kind === "differs" || child.kind === "none") && child.supplier === "") child = { ...child, supplier };
-        running = joinedStatus(context, running, start, part.start, part.end, child);
+        running = joinedStatus(context, running, start, part.action50?.from ?? part.start,part.action50?.to ?? part.end, child);
       }
       const local = Object.create(scope);
       Object.assign(local, { origin: start, end, status50: internStatus(context, running), ownStatus50: null });
@@ -38494,7 +38541,15 @@
               { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }));
             copy.requirements.push({ negated: true, value: { tag: ruleFaultFact(name) } });
           }
-          if (node.value) copy.value = this.stringOperand(node.value);
+          if (node.value) {
+            try {
+              copy.value = this.stringOperand(node.value);
+            } catch (error) {
+              if (!(error instanceof GencmuError)) throw error;
+              copy.value = {string:""};
+              VALUE_TEST_FAILURES50.set(copy,this.refuseTag(error));
+            }
+          }
           copy.expr = this.body(node.expr, primary);
           return withWrittenAt50(node, copy);
         }
@@ -44208,7 +44263,13 @@
       if (result.core.span[0] === result.core.span[1] || result.end === start) {
         throw new GencmuError("grammar", "empty physical unit");
       }
-      return result.counted ? {failed:chart} : result;
+      if (result.counted) return {failed:chart};
+      const {producer,core} = result;
+      const face = new Token50({
+        text:context.sourceText.slice(...core.source).join(""),
+        props:producer.bag(), span:core.span, source:core.source,
+      });
+      return {...result, token:face.recognizerToken((key,value) => this.unreadPayload(key,value))};
     }
 
     /**
@@ -45998,7 +46059,7 @@
     capture(name) {
       /** @param {any} node */
       const tagsOf = node => "read" in node
-        ? node.read.unit?.producer.bag().keys() ?? this.context.tokens[node.read.token].tags
+        ? node.read.unit?.token.tags ?? this.context.tokens[node.read.token].tags
         : this.context.interner.get(node.item.tagId);
       if (name === "") {
         return { observation: this.node.item.observation, structure: workingStructure(this.context, this.node.item),
@@ -46034,7 +46095,8 @@
         ? terminalObservation(this.context, child.read.terminal, child.start)
         : child.item.observation);
       return { observation, structure: captured?.structure ?? ("read" in child ? structuralRead(this.context, child.read.terminal, child.start) : child.item.structure),
-        patterns: this.context.patterns, start: captured?.start ?? child.start, end: captured?.end ?? child.end, tags: tagsOf(child) };
+        patterns: this.context.patterns, start: captured?.start ?? child.start, end: captured?.end ?? child.end,
+        tags: tagsOf(child), action50:captured?.action50 };
     }
   }
 
@@ -49711,7 +49773,7 @@
    * tag set, after the parts before it. A context makes each sequence once,
    * with its number (engine §4). `depth` counts the parts, and `jump` is an
    * earlier sequence that a search for a part can skip to.
-   * @typedef {{parent: Captured, jump: Captured, depth: number, index: number, start: number, end: number, tags: number, structure: number, observation: import("./close-observations.js").CloseObservation|null, treeIdentity?:number, id: number} | null} Captured
+   * @typedef {{parent: Captured, jump: Captured, depth: number, index: number, start: number, end: number, tags: number, structure: number, observation: import("./close-observations.js").CloseObservation|null, treeIdentity?:number, action50?:ReadAction50, id: number} | null} Captured
    */
 
   /**
@@ -49728,6 +49790,11 @@
    */
 
   /**
+   * @internal A concrete written head and its recognition advance.
+   * @typedef {{from:number,to:number,terminal:string,unit?:any}} ReadAction50
+   */
+
+  /**
    * A span a term denotes, with the tags of the captured part when it is a
    * whole capture.
    * @typedef {object} SpanValue
@@ -49741,6 +49808,7 @@
    * @property {number} start
    * @property {number} end
    * @property {TagSet} [tags]
+   * @property {ReadAction50} [action50]
    * @property {"R" | "raw"} [space] in the check of engine §7, a span of the
    *   reconstructed input that an observation projects ("R"), or one that a
    *   fault reads as it is ("raw"); absent for a span of the stage's input

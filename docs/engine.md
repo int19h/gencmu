@@ -1008,6 +1008,12 @@ The request carries the names of the last read for late reads of the producer ba
 
 Keep a failed producer on the caller that entered it. If that caller reaches the stage failure frontier, progress inside the producer can contribute a site for diagnosis.
 
+After selection, a unit filter reads the selected face in written test order. A failed earlier test leaves later operands dormant. A reached filter fault stays on the waiting prefix at the operand's source site. The same order applies to physical terminal tests.
+
+A terminal capture keeps the selected unit's value, image and typed keys. The capture also keeps the core interval and the recognition advance. A rule that joins its children's values still needs its own value certificate for an early read.
+
+A return test uses the bound head's read and advance. A condition that becomes ready later still uses that earlier action. An empty, synthetic or separated head reports a fault at the head operand.
+
 A retained damage role can name a written ordinary arm and its strict call. The replay enters that arm on the selected owner and at the saved call position. It passes only the designated feature gate. It rebuilds the ordinary captures and bag before it resumes the selected outer request.
 
 A private return drops a fault that only that entry reaches. A demanded trial keeps its own error. A return that covers the episode keeps the original warning. Otherwise the eligible trial can supply the warning's reason and span. The trial runs with the warning enabled or disabled.
