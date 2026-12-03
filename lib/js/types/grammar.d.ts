@@ -22,6 +22,7 @@ export type RuleClauses = {
     emit: Emission | undefined;
     conditions: Condition[];
     erased: boolean;
+    silent?: boolean;
     value: import("./types.js").Recipe | undefined;
     image: import("./types.js").Recipe | undefined;
     error: import("./types.js").Recipe | undefined;

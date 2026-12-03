@@ -20935,5 +20935,545 @@
         }
       }
     ]
+  },
+  {
+    "id": "silent-ranked-returns",
+    "description": "A silent call passes each locally best proof to its waiting callers.",
+    "manuals": [
+      {
+        "file": "docs/engine.md",
+        "heading": "Silent returns"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text $x:outer",
+        "%conditions ($x ≅ #(⋮ ·two))",
+        "%rule outer one | two",
+        "%silent",
+        "%rule one \"a\"",
+        "%rule two \"a\""
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "accept",
+        "roundTrip": true,
+        "assertions": [
+          {
+            "path": "/stages/0/verdict",
+            "equals": "unique"
+          },
+          {
+            "path": "/stages/0/root",
+            "equals": 0
+          },
+          {
+            "path": "/tree",
+            "equals": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "path": "/stages/0/nodes/2/rule",
+            "equals": "two"
+          }
+        ]
+      },
+      "domPaths": {
+        "json": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"outer\"}}}],\"conditions\":[{\"op\":\"≅\",\"left\":{\"capture\":\"x\"},\"right\":{\"pattern\":{\"path\":\"descendant\",\"pattern\":{\"name\":\"two\",\"exact\":true,\"at\":[5,24]}}},\"at\":[5,17]}],\"at\":[4,1]},{\"name\":\"outer\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"ref\":\"one\"}},{\"gates\":[],\"expr\":{\"ref\":\"two\"}}],\"conditions\":[],\"silent\":true,\"at\":[6,1]},{\"name\":\"one\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}}}],\"conditions\":[],\"at\":[8,1]},{\"name\":\"two\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}}}],\"conditions\":[],\"at\":[9,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"lazy\"}],\"at\":[3,1]}],\"constants\":[]}",
+        "cache": "hit"
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text $x:outer",
+        "%conditions ($x ≅ #(⋮ ·two))",
+        "%rule outer one | two",
+        "%silent",
+        "%erased",
+        "%rule one \"a\"",
+        "%rule two \"a\""
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "The same production declares both properties.",
+        "at": {
+          "line": 7,
+          "column": 1
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text $x:outer",
+          "%conditions ($x ≅ #(⋮ ·two))",
+          "%rule outer one | two",
+          "%silent",
+          "%rule one \"a\"",
+          "%rule two p | q",
+          "%rule p \"a\"",
+          "%rule q \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "ambiguous",
+          "roundTrip": true,
+          "assertions": [
+            {
+              "path": "/stages/0/verdict",
+              "equals": "tie"
+            },
+            {
+              "path": "/tree",
+              "equals": null
+            },
+            {
+              "path": "/stages/0/root",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/readings/0/root",
+              "equals": 0
+            },
+            {
+              "path": "/stages/0/readings/1/root",
+              "equals": 0
+            },
+            {
+              "path": "/stages/0/readings/0/nodes/0/rule",
+              "equals": "text"
+            },
+            {
+              "path": "/stages/0/readings/1/nodes/0/rule",
+              "equals": "text"
+            },
+            {
+              "path": "/stages/0/readings/0/nodes/2/rule",
+              "equals": "two"
+            },
+            {
+              "path": "/stages/0/readings/1/nodes/2/rule",
+              "equals": "two"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution fewest #·two, lazy",
+          "%rule text $x:outer",
+          "%conditions ($x ≅ #(⋮ ·two))",
+          "%rule outer one | two",
+          "%silent",
+          "%rule one \"a\"",
+          "%rule two \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "rejected",
+          "roundTrip": true,
+          "assertions": [
+            {
+              "path": "/tree",
+              "equals": null
+            },
+            {
+              "path": "/stages/0/root",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/readings",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text $x:outer",
+          "%conditions ($x ≅ #(⋮ ·two))",
+          "%rule outer one | two",
+          "%silent",
+          "%silent",
+          "%rule one \"a\"",
+          "%rule two \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "load",
+          "cause": "The same production repeats the silent clause.",
+          "at": {
+            "line": 7,
+            "column": 1
+          }
+        }
+      },
+      {
+        "resultJson": "{\"format\":18,\"input\":{\"text\":\"a\",\"tokens\":[]},\"stages\":[{\"name\":\"main\",\"verdict\":\"tie\",\"readings\":[{\"root\":0,\"nodes\":[{\"id\":0,\"rule\":\"text\"}]},{\"root\":99,\"nodes\":[{\"id\":0,\"rule\":\"text\"}]}]}],\"tree\":null}",
+        "expect": {
+          "outcome": "invalid-result",
+          "phase": "decode",
+          "cause": "The second reading names a root outside its node table."
+        }
+      },
+      {
+        "domJson": "{\"format\":50,\"rules\":[{\"name\":\"text\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"capture\":\"x\",\"expr\":{\"ref\":\"outer\"}}}],\"conditions\":[{\"op\":\"≅\",\"left\":{\"capture\":\"x\"},\"right\":{\"pattern\":{\"path\":\"descendant\",\"pattern\":{\"name\":\"two\",\"exact\":true,\"at\":[5,24]}}},\"at\":[5,17]}],\"at\":[4,1]},{\"name\":\"outer\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"ref\":\"one\"}},{\"gates\":[],\"expr\":{\"ref\":\"two\"}}],\"conditions\":[],\"silent\":true,\"at\":[6,1],\"erased\":true},{\"name\":\"one\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}}}],\"conditions\":[],\"at\":[8,1]},{\"name\":\"two\",\"op\":\"define\",\"alternatives\":[{\"gates\":[],\"expr\":{\"literal\":{\"string\":\"a\"}}}],\"conditions\":[],\"at\":[9,1]}],\"directives\":[{\"name\":\"stage\",\"args\":[\"main\"],\"at\":[2,1]},{\"name\":\"ambiguity-resolution\",\"steps\":[{\"step\":\"lazy\"}],\"at\":[3,1]}],\"constants\":[]}",
+        "expect": {
+          "outcome": "invalid-dom",
+          "phase": "load",
+          "cause": "The supplied production flags conflict."
+        }
+      }
+    ]
+  },
+  {
+    "id": "silent-suppression",
+    "description": "Suppression hides messages at the root and in the body of a silent call.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Errors and warnings"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text past \"x\"",
+        "%rule past clean | $r:raw",
+        "%conditions ¬$r.parse(clean).error-free",
+        "%warning \"root\"",
+        "%silent",
+        "%rule clean one ≻ two",
+        "%rule one \"a\"",
+        "%warning \"hidden\"",
+        "%rule two \"a\"",
+        "%rule raw {_}"
+      ],
+      "input": "ax",
+      "expect": {
+        "outcome": "accept",
+        "roundTrip": true,
+        "assertions": [
+          {
+            "path": "/warnings",
+            "absent": true
+          },
+          {
+            "path": "/stages/0/warnings",
+            "absent": true
+          },
+          {
+            "path": "/stages/0/output/0",
+            "absent": true
+          },
+          {
+            "path": "/stages/0/nodes/1/rule",
+            "equals": "past"
+          },
+          {
+            "path": "/stages/0/nodes/3/rule",
+            "equals": "one"
+          }
+        ]
+      },
+      "options": {
+        "features": [
+          "past",
+          "one"
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text past \"x\"",
+        "%rule past clean | $r:raw",
+        "%conditions ¬$r.parse(clean).error-free",
+        "%warning \"root\"",
+        "%silent",
+        "%emit",
+        "%rule clean one ≻ two",
+        "%rule one \"a\"",
+        "%warning \"hidden\"",
+        "%rule two \"a\"",
+        "%rule raw {_}"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "cause": "A silent production also declares emission.",
+        "at": {
+          "line": 8,
+          "column": 1
+        }
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text past \"x\"",
+          "%rule past clean | $r:raw",
+          "%conditions ¬$r.parse(clean).error-free",
+          "%warning \"root\"",
+          "%erased",
+          "%rule clean one ≻ two",
+          "%rule one \"a\"",
+          "%warning \"hidden\"",
+          "%rule two \"a\"",
+          "%rule raw {_}"
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/warnings",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/warnings",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/output/0",
+              "absent": true
+            }
+          ]
+        },
+        "options": {
+          "features": [
+            "past",
+            "one"
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text past \"y\"",
+          "%rule past clean | $r:raw",
+          "%conditions ¬$r.parse(clean).error-free",
+          "%warning \"root\"",
+          "%silent",
+          "%rule clean \"b\"",
+          "%rule one \"a\"",
+          "%warning \"hidden\"",
+          "%rule two \"a\"",
+          "%rule raw {_}"
+        ],
+        "input": "ay",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/warnings",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/warnings",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/output/0",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/nodes/2/rule",
+              "equals": "raw"
+            }
+          ]
+        },
+        "options": {
+          "features": [
+            "past",
+            "one"
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text past \"x\"",
+          "%rule past clean | $r:raw",
+          "%conditions ¬$r.parse(clean).error-free",
+          "%warning \"root\"",
+          "%rule clean one ≻ two",
+          "%rule one \"a\"",
+          "%warning \"hidden\"",
+          "%rule two \"a\"",
+          "%rule raw {_}"
+        ],
+        "input": "ax",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/warnings/0/message",
+              "equals": "root"
+            },
+            {
+              "path": "/warnings/1/message",
+              "equals": "hidden"
+            }
+          ]
+        },
+        "options": {
+          "features": [
+            "past",
+            "one"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "erased-empty-export",
+    "description": "Erased captures compare as empty roots of their rule.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "The structural tree"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text $x:e $y:e",
+        "%conditions ($x ≅ $y)",
+        "%rule e \"a\" | \"b\"",
+        "%erased"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "accept",
+        "roundTrip": true,
+        "assertions": [
+          {
+            "path": "/stages/0/verdict",
+            "equals": "unique"
+          },
+          {
+            "path": "/stages/0/root",
+            "equals": 0
+          },
+          {
+            "path": "/tree",
+            "equals": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text $x:e",
+        "%conditions ($x ≅ #·e⁅⁆)",
+        "%rule e \"a\"",
+        "%erased"
+      ],
+      "input": "a",
+      "expect": {
+        "outcome": "grammar",
+        "assertions": [
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ],
+        "phase": "recognition",
+        "cause": "An attached empty list names a fully erased rule."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text $x:e $y:e",
+          "%conditions ($x ≅ $y)",
+          "%rule e \"a\" | \"b\"",
+          "%silent"
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "rejected",
+          "assertions": [
+            {
+              "path": "/tree",
+              "equals": null
+            },
+            {
+              "path": "/stages/0/root",
+              "absent": true
+            },
+            {
+              "path": "/stages/0/readings",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text $x:r",
+          "%conditions ($x ≅ #·r⁅ \"b\" ⁆)",
+          "%rule r e \"b\"",
+          "%rule e \"a\"",
+          "%erased"
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/verdict",
+              "equals": "unique"
+            },
+            {
+              "path": "/stages/0/root",
+              "equals": 0
+            },
+            {
+              "path": "/tree",
+              "equals": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

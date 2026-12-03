@@ -34,7 +34,7 @@ Every published token has two strings in its bag. The `value` identifies the tok
 
 Stage zero decomposes the text into Unicode Normalization Form D. For example, it emits `e` and U+0301 for `é`. Both strings start as the decomposed scalar. The token's text and source keep the original spelling.
 
-Write `$x'value` to read a node's value. Write `$x.span.tokens!'value.join()` to join the values of its original input tokens. A join of children instead reads their computed values, including omitted defaults and empty strings from erased children. A stage can declare those joins in `$DEFAULTS`. [Rule bags](#rule-bags) gives the two strings of a compound capture.
+Write `$x'value` to read a node's value. Write `$x.span.tokens!'value.join()` to join the values of its original input tokens. A join of children instead reads their computed values, including omitted defaults and empty strings from erased or silent children. A stage can declare those joins in `$DEFAULTS`. [Rule bags](#rule-bags) gives the two strings of a compound capture.
 
 Notation tokens follow these rules too. The decomposed image of `≇` is `≅` followed by U+0338. Its text retains `≇`.
 
@@ -79,7 +79,8 @@ A rule can give a bag term after an alternative or on the statement header. A te
 - `%error` or `%warning` supplies one string expression.
 - `%suppress-warnings` names warnings to suppress inside the occurrence.
 - `%emit` selects the output nodes.
-- `%erased` replaces emission and removes the occurrence from counted parts.
+- `%erased` suppresses emission and messages on the whole subtree. It exports an empty child sequence.
+- `%silent` suppresses emission and messages on the whole subtree. It keeps its structural tree and ranks its interior locally.
 
 Each trailing clause is optional and occurs at most once in this order.
 
@@ -382,7 +383,7 @@ A compound capture can contain a ranked choice at any depth. A read outside that
 
 A late read can use the winning children. An outside structural test sees one seal at the choice. An inner label keeps its option's scope.
 
-A derivation is one reading that the grammar builds. Boundary offers record neighbor nodes at a constituent's edges (engine §4.2). Boundary offers use the actual derivation. `followed-by` and `preceded-by` can see nodes inside ranked options and erased constituents.
+A derivation is one reading that the grammar builds. Boundary offers record neighbor nodes at a constituent's edges (engine §4.2). Boundary offers use the actual derivation. `followed-by` and `preceded-by` can see nodes inside ranked options and erased or silent constituents.
 
 The whole-parent `$` becomes ready only when its named alternative completes. A final ranked group can reach that point. Any remaining element, including an empty optional, delays that readiness.
 
@@ -478,7 +479,7 @@ A chosen occurrence raises its diagnostic in its own stage. Spliced calls retain
 
 A live enabled diagnostic evaluates its message after choice. An expression failure gives a `grammar` result with the completed verdict and eligible diagnostic prefix. The failed stage publishes no output and runs no reconstruction. See [Deferred reports](engine.md#121-deferred-reports).
 
-A diagnostic travels on one emitted token to later stages. Its message and coordinates remain those of its raising stage. An erased carrier drops it. A stage that emits no tokens retains its diagnostics at stage level. The reporting stage is the caller's `until` stage, or the pipeline's last stage.
+A diagnostic travels on one emitted token to later stages. Its message and coordinates remain those of its raising stage. An erased or silent carrier drops it. A stage that emits no tokens retains its diagnostics at stage level. The reporting stage is the caller's `until` stage, or the pipeline's last stage.
 
 The reporting stage collects pending stage-level diagnostics first, then its chosen derivation in preorder. A parent precedes its children, and siblings retain their order before spliced roots disappear. Token leaves contribute carried diagnostics at their positions. Errors and warnings keep separate ordered lists (engine §12.1).
 
@@ -791,6 +792,8 @@ The erased definition's own clauses use its working structure before export. Its
 
 An outside capture receives the exported view. A pattern can test the named erased root and its visible keys. Only the child list `⁅ ⋯ ⁆` can attach to a rule atom that names an erased rule. Recognition compares the stored value with the join of its input when it reaches an erased-rule value test.
 
+A silent occurrence exports its ordinary structural tree, including ranked seals. Its root exports empty value and image. A caller's structural comparison can still read the values of its children. An erased or silent rule's own clauses read its working body.
+
 A node test first tests the candidate. If that test fails and the candidate has one structural child, the test follows that child. The search repeats this step. A branching node or seal stops it. A node test with a child list tests both parts at the same visited node.
 
 The prefix `·` (U+00B7) makes one node test exact. It tests only the candidate, without the single-child search. It applies only to its own node test. In `#·a⁅ b ·c ⁆`, `a` and `c` are exact, while `b` keeps its search.
@@ -948,7 +951,7 @@ The compared tree is the structural tree above. Helpers are flattened, chain lev
 - If the token values of the spans of two seals are equal sequences, the seals are equal. The sequence has one value for each original token of the span, in order, and an empty value is an element. The chosen interior, private captures, tags and omissions take no part. A seal of an empty span is still a seal.
 - In reconstruction, a terminal that reads a synthetic token binds an omitted leaf. Its terminal identifies it in comparisons. Its default supplies its value. It contributes a child and no original input token. A restored optional keeps its written-only slot empty.
 
-In format 50, a directly captured erased node compares by its rule and empty child list. Its original token values do not enter the comparison. In format 49, its one seal child compares by the original token-value sequence. A splice capture or a compound capture cannot be an operand of node equality (see [Splices](#splices)).
+In format 50, a directly captured erased node compares by its rule and empty child list. Its original token values do not enter the comparison. In format 49, its one seal child compares by the original token-value sequence. A silent constituent compares through its ordinary children, including ranked seals. A splice capture or a compound capture cannot be an operand of node equality (see [Splices](#splices)).
 
 The comparison uses structure and written leaf values. Source coordinates, other bag entries and emission take no part.
 
@@ -1078,7 +1081,7 @@ The methods `.followed-by(S)` and `.preceded-by(S)` take one argument form. `S` 
 
 Repeated targets are accepted and change nothing. Engine tags are excluded because these shared arguments identify grammar-built targets. Strings, constants, grouped choices, and commas between targets are errors. Commas inside a call separate its arguments. Parentheses around one target preserve that target.
 
-An ordinary query ignores carried diagnostics and reads a faulty token like any other token. Its witness contains no own error occurrence outside erased subtrees. This applies to `parse`, including aligned queries. Queries evaluate no diagnostic message.
+An ordinary query ignores carried diagnostics and reads a faulty token like any other token. Its witness contains no own error occurrence outside erased or silent subtrees. This applies to `parse`, including aligned queries. Queries evaluate no diagnostic message.
 
 `span.parse(C)` returns a forest, the shared set of eligible query witnesses. C is any body constituent. A chain cannot be the whole of C (see [How braces are written](#how-braces-are-written)). No part of its argument syntax can bind a capture. Called rules retain their own captures. The anonymous query target has structural identity after lowering.
 
@@ -1090,7 +1093,7 @@ For example, `$.parse(… B …)` holds on tokens `A B C`. The witness reads onl
 
 The remainder belongs to no witness. Alignment and filtering see the witness alone. A query with `…` at the start is a loading error on a restored view. A query with `…` only at the end is legal on a restored view.
 
-As a condition, a nonempty forest holds. `.error-free` keeps only witnesses with measure `(0,0,0)`. It includes carried errors in counted input parts, while errors inside erased witness subtrees contribute zero. The same holds for the witness's own erased error occurrences. Repeated filtering changes nothing. A forest has no implicit string or set conversion.
+As a condition, a nonempty forest holds. `.error-free` keeps only witnesses with measure `(0,0,0)`. It includes carried errors in counted input parts, while errors inside erased or silent witness subtrees contribute zero. Repeated filtering changes nothing. A forest has no implicit string or set conversion.
 
 For example, `¬$i.onward.parse(@Open …).error-free` bars an error-free opening structure in a template whose `@Open` supplies that target. The engine computes the filter over shared chart items without building witness trees.
 
@@ -1143,7 +1146,7 @@ The witness's conditions and written-terminator priority can inspect following w
 
 The structural seal of a ranked group hides its content. Common entry observations describe state before the ranked group. An outside restoration view keeps that group as an opaque block with its common entry observations. The witness must keep the same block and cannot end inside it. A private capture inside an option keeps its own closes for conditions ready within the group.
 
-Erasure adds no opaque restoration block. Its demanded close observations remain in place. Existing ranked groups inside it retain their blocks. A query using `.without-elision` observes these closes and blocks.
+Erased and silent constituents add no opaque restoration blocks. They retain their demanded close observations and the blocks of ranked groups inside them. A query using `.without-elision` still observes these closes and blocks.
 
 Projection maps restored positions back to original input positions.
 
@@ -1291,7 +1294,7 @@ Two direct writes without a guard or gate to one key in the same constructor are
 
 ### Rule bags
 
-A leaf that reads a written token starts with that token's bag. An omitted leaf gets its terminal key, default value and empty image. The origin flag is separate from this bag. An erased rule has empty strings for both keys and keeps its other effective keys.
+A leaf that reads a written token starts with that token's bag. An omitted leaf gets its terminal key, default value and empty image. The origin flag is separate from this bag. An erased or silent rule has empty strings for both keys and keeps its other effective keys.
 
 A rule builds its bag from four sources in order. It uses the stage defaults, the primary or eligible sole symbol, the statement term, then the alternative term. Both terms use `→ {…}`. The statement term applies to every alternative in its definition. An extension owns its own term and clauses.
 
@@ -1305,7 +1308,7 @@ For a compound capture, apply the stage defaults to the working view of its body
 
 The enclosing rule's terms contribute nothing to the capture. An absent supplier leaves a key absent. With the two child joins, an empty sequence gives two empty strings. Separators participate in those joins. A single repeated item supplies no implicit copy. The enclosing rule evaluates its defaults, child reads, primary, and sole symbol as if the label were absent.
 
-`$DEFAULTS` is a function from a node to a bag. It supplies defaults to each unerased rule occurrence, including chain levels and spliced calls. Leaves, braced items and insertions receive no defaults. The Lojban phoneme, forms and words bases define the two joins below. The Eberban letters and forms bases and the notation lexical base also define them. Bundled pass-through and tree-only stages omit this function.
+`$DEFAULTS` is a function from a node to a bag. It supplies defaults to rule occurrences outside their own erased or silent boundary, including chain levels and spliced calls. Leaves, braced items and insertions receive no defaults. The Lojban phoneme, forms and words bases define the two joins below. The Eberban letters and forms bases and the notation lexical base also define them. Bundled pass-through and tree-only stages omit this function.
 
 ```text
 %const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}
@@ -1321,7 +1324,7 @@ A presence test of a key with no supplier gives false. The audit notes it. A rea
 
 ## Emission
 
-A rule with no `%emit` forwards the outputs of its children in order. A leaf or erased rule selects no output. Bare `%emit` selects the node and suppresses the separate publication of its descendants. Bare emission on a spliced call creates a braced item with the call's place and whole bag.
+A rule with no `%emit` forwards the outputs of its children in order. A leaf selects no output. An erased or silent rule suppresses all emission in its subtree. Bare `%emit` selects the node and suppresses the separate publication of its descendants. Bare emission on a spliced call creates a braced item with the call's place and whole bag.
 
 | Listed item | Effect |
 | --- | --- |
@@ -1513,13 +1516,13 @@ If no error counts, including pending stage-level errors, the enabled elision-on
 
 The engine first compares the three-part blame measure before every grammar step. Smaller source blame wins, then fewer sourceless errors, then more total errors. Warnings never affect ranking. The verdict counts only admitted readings with the best measure. One gives `unique`, several with one best give `resolved`, and several best give `tie`.
 
-Readings with worse measures cannot make a text ambiguous. Erased interiors with the same observable state collapse before that count, but distinct outer erasure routes remain distinct. Grammar steps see an erased root alone (engine §6).
+Readings with worse measures cannot make a text ambiguous. Erased interiors with the same observable state collapse before that count, but distinct outer erasure routes remain distinct. Grammar steps count no erased node. A parent step counts the root of a silent call once if the root matches (engine §6).
 
 A grammar then ranks admitted parses with equal measures by its `%ambiguity-resolution` directive. The directive lists one or more steps, separated by commas. Of two parses, the first step that tells them apart decides which beats the other. If no other admitted parse beats a parse, that parse is best. The stage takes a sole best parse. Several best parses give a tie.
 
 ```jbogenbau
 %ambiguity-resolution
-  fewest #·words-erasure, late #(·erased-sentence ∪ ·erased-words),
+  fewest #·words-erasure, late #(·sentence-erasure ∪ ·words-erasure),
   fewest #·passed-step, late #·_<_Elided>
 ```
 
@@ -1527,7 +1530,9 @@ Most steps count the occurrences of a node pattern (see "Tree patterns"). An occ
 
 Equal spans count separately, so nested occurrences count each. Each named chain level is a node of its rule, so it counts. Empty rule nodes, generated helpers, spliced roots, and seals count nothing in grammar key steps. The mandatory blame measure includes spliced error occurrences.
 
-Erasure resets its contribution to zero, and grammar steps see the erased root alone. Grammar key steps skip erased occurrences with empty spans. Names give no priority. Two rules that match one pattern pool their occurrences.
+Erasure resets its contribution to zero. A silent root with an empty token span or a splice mode adds no candidate. Names give no priority: two rules that one pattern matches pool their occurrences.
+
+In format 49, grammar key steps see the erased root alone. In format 50, they skip the erased root.
 
 A ranking pattern normally uses exact local node tests. The prefix `·` keeps a wrapper above the named node from counting through a single child. The pattern combines these tests with `∪`, `∩` and `∖`. It can name a pattern constant, as in `late $OMITTED` after `%const $OMITTED #·_<_Elided>`.
 
