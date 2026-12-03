@@ -1113,5 +1113,133 @@
         "detail": "invalid caller-takes head"
       }
     ]
+  },
+  {
+    "id": "Astra 6 prefix",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" close → {K,value:\"correct\"}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.live-prefix(t)",
+      "%rule raw \"[\" | \"[\" \"]\"",
+      "%rule t F<K>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 6 wait",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" close → {K,value:\"correct\"}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(t,close)",
+      "%rule raw \"[\" | \"[\" \"]\"",
+      "%rule t F<K>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 6 incompatible prefix",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" close → {K,value:\"correct\"}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.live-prefix(t)",
+      "%rule raw \"[\" | \"[\" \"]\"",
+      "%rule t F<Other>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Astra 6 incompatible wait",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" close → {K,value:\"correct\"}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(t,close)",
+      "%rule raw \"[\" | \"[\" \"]\"",
+      "%rule t F<Other>"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Astra 6 incompatible value",
+    "lines": [
+      "%unit F = item",
+      "%rule item \"[\" close → {K,value:\"correct\"}",
+      "%rule close \"]\"",
+      "%rule text $w:raw",
+      "%conditions $w.waiting-for(t,close)",
+      "%rule raw \"[\" | \"[\" \"]\"",
+      "%rule t F<K>=\"wrong\""
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Astra 6 cut in attached layout",
+    "lines": [
+      "%unit W = i",
+      "%rule i ^k \" \" \" \"",
+      "%rule k \"a\" → {K}",
+      "%rule text $r:r",
+      "%rule r \"a\" $e:\" \" \" \"",
+      "%conditions $.live-prefix(t,$e)",
+      "%rule t W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a  ",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 7 audit reaches a default producer",
+    "lines": [
+      "%unit W = i",
+      "%default",
+      "%rule i \"[\" close → {K}",
+      "%rule close \"]\"",
+      "%rule unused \"x\"",
+      "%rule text $w:\"[\"",
+      "%conditions $w.waiting-for(s,close), ¬$w.waiting-for(s,unused)",
+      "%rule s K"
+    ],
+    "runs": [
+      {
+        "input": "[",
+        "result": "ok"
+      }
+    ],
+    "audit": true
   }
 ]

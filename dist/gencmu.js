@@ -4962,432 +4962,6 @@
   }
 
 
-  // ---- unit-ranking.js
-  // Qualify a producer forest against one resolution of its exposed edges.
-  // All roots share one ranking, including roots that end at different gaps.
-
-  /** @typedef {import("./types.js").Item} Item */
-  /** @typedef {import("./types.js").Edge} Edge */
-  /** @typedef {{before:bigint,first:bigint,last:bigint,after:bigint}} Offers */
-  /** @typedef {{machine:import("./boundary.js").BoundaryRecords,left:bigint,right:(gap:number)=>bigint,
-   * physical:(at:number)=>bigint,scan:(edge:Edge)=>bigint,charge:()=>void}} UnitResolution */
-
-  /** @internal
-   * @param {Item[]} roots the roots in the restoration and ranked helper views
-   * @param {import("./ranked-admission.js").RankedAdmission|null} admission one fresh index over the entire chart
-   * @param {UnitResolution} resolution
-   */
-  function qualifyUnitRoots(roots, admission, resolution) {
-    const {machine, left, right, physical, scan, charge} = resolution;
-    const choices = new Map();
-    const groups = new Map();
-    const copies = new Map();
-    /** @type {{item:Item,copy:Item,offers:Offers}[]} */
-    const work = [];
-    /** @param {Offers} offers */
-    const keyOf = offers => [offers.before, offers.first, offers.last, offers.after].join("/");
-
-    /** @param {Item} item @param {Offers} offers @returns {Item} */
-    function view(item, offers) {
-      let variants = copies.get(item);
-      if (!variants) copies.set(item, variants = new Map());
-      const key = keyOf(offers);
-      if (variants.has(key)) return variants.get(key);
-      charge();
-      const copy = Object.setPrototypeOf({...item}, Object.getPrototypeOf(item));
-      Object.defineProperty(copy, "edges", {value:[]});
-      variants.set(key, copy);
-      work.push({item, copy, offers});
-      return copy;
-    }
-
-    /** @param {bigint} bits @param {string} direction @param {bigint} offers */
-    const meets = (bits, direction, offers) => machine.meet(bits, offers, direction, true, () => {}) !== null;
-
-    /** @param {Item} item @param {Offers} offers */
-    function eligible(item, {before, first, last, after}) {
-      const record = item.boundary;
-      if (!record) return true;
-      if (record.empty) return meets(record.end, "p", before) && meets(record.end, "f", after);
-      return meets(record.start, "p", before) && meets(record.end, "f", after) &&
-        meets(record.start, "f", first | record.first) &&
-        meets(record.end, "p", last | record.last);
-    }
-
-    /** @param {Item} parent @param {Edge} edge @param {Offers} offers @returns {Edge} */
-    function qualifyEdge(parent, edge, offers) {
-      if (!("previous" in edge)) return edge;
-      const previous = edge.previous;
-      const child = edge.kind === "complete" ? edge.child : null;
-      const childFirst = child?.boundary?.first ?? (edge.kind === "scan" ? scan(edge) : 0n);
-      const name = parent.complete && !parent.production.helper ? machine.names.get(parent.production.lhs) ?? 0n : 0n;
-      const first = offers.first | name, last = offers.last | name;
-      const emptyPrefix = previous.origin === previous.end, emptyChild = previous.end === parent.end;
-      // A positive sibling supplies the adjacent read. Empty siblings preserve
-      // the enclosing names at the same gap.
-      const prefixOffers = emptyChild ? {...offers, first, last} : {
-        before:offers.before, first:emptyPrefix ? 0n : first, last:0n, after:childFirst | (emptyPrefix ? first : 0n),
-      };
-      const prefix = view(previous, prefixOffers);
-      if (edge.kind === "scan") return {...edge, previous:prefix};
-      const before = emptyPrefix ? offers.before : (previous.boundary?.last ?? 0n) | (emptyChild ? last : 0n);
-      return {...edge, previous:prefix, child:view(edge.child, {before, first:emptyPrefix ? first : 0n, last, after:offers.after})};
-    }
-
-    /** @param {any[]} group @param {Offers} offers */
-    function qualifyGroup(group, offers) {
-      let variants = groups.get(group);
-      if (!variants) groups.set(group, variants = new Map());
-      const key = keyOf(offers);
-      if (variants.has(key)) return variants.get(key);
-      const peers = new Map();
-      for (const peer of group) {
-        charge();
-        // Keep the original open record for the dominance test.
-        peers.set(peer, {...peer, edge:qualifyEdge(peer.item, peer.edge, offers)});
-      }
-      const qualified = {peers, group:[...peers.values()]};
-      variants.set(key, qualified);
-      return qualified;
-    }
-
-    const result = roots.map(root => view(root, {
-      before:left | physical(root.origin - 1), first:0n, last:0n, after:right(root.end) | physical(root.end),
-    }));
-    for (const {item, copy, offers} of work) {
-      if (!eligible(item, offers)) continue;
-      for (const [index,edge] of item.edges.entries()) {
-        charge();
-        const choice = admission?.at.get(item)?.get(index);
-        const group = choice && qualifyGroup(choice.group, offers);
-        const peer = group?.peers.get(choice.candidate);
-        if (peer) {
-          let at = choices.get(copy);
-          if (!at) choices.set(copy, at = new Map());
-          at.set(copy.edges.length, {candidate:peer, group:group.group});
-        }
-        const next = peer?.edge ?? qualifyEdge(item, edge, offers);
-        if (admission?.forest) admission.forest.rawIndices.set(next, admission.forest.rawIndices.get(edge) ?? index);
-        copy.edges.push(next);
-      }
-    }
-    if (admission) admission.at = choices;
-    return result;
-  }
-
-  // ---- erased-classes.js
-  // Erased completions retain observable state, but no private bindings (§6).
-  /** @typedef {import('./types.js').Item} Item */
-  /** @typedef {{indices:number[],erased:boolean}} EdgeGroup */
-  class ErasedClasses {
-    /** @param {import("./close-observations.js").CloseObservations|null} [closes] */
-    constructor(closes=null){
-      this.closes=closes;
-      /** @type {WeakMap<object,number>} */ this.ids=new WeakMap();
-      /** @type {WeakMap<object,string>} */ this.keys=new WeakMap();
-      this.next=0;
-    }
-    /** @param {object} object */
-    id(object){let id=this.ids.get(object);if(id===undefined){id=this.next++;this.ids.set(object,id);}return id;}
-    /** @param {Item} item */
-    key(item){
-      let key=this.keys.get(item);
-      if(key===undefined){
-        // Only completed values cross a call. Prefixes describe its interior.
-        key=JSON.stringify([item.production.lhs,item.origin,item.end,item.tagId,item.structure,
-          item.production.closeRequested&&item.observation ? this.closes?.identity(item.observation) ?? item.observation.id : null,item.familySummary?.id,
-          item.production.treeRequested?/** @type {any} */(item).treeIdentity:null,item.boundary?.id,
-          item.strict,item.restores,!!item.production.closeRequested,!!item.production.treeRequested,
-          /** @type {any} */(item).restorationFrame ?? item.production.lexicalFrame?.id,item.slotScope?.id]);
-        this.keys.set(item,key);
-      }
-      return key;
-    }
-    /** @param {import('./types.js').Edge[]} edges @param {Set<number>|null|undefined} [mask] @param {(item:Item)=>boolean} [eligible] @returns {EdgeGroup[]} */
-    groups(edges,mask,eligible){
-      const groups=[],seen=new Map();
-      for(let index=0;index<edges.length;index++){
-        if(mask&&!mask.has(index))continue;
-        const edge=edges[index],erased=edge.kind==='complete'&&edge.child.production.erased;
-        if(erased&&eligible&&!eligible(edge.child))continue;
-        const key=erased?this.id(edge.previous)+'/'+this.key(edge.child):null;
-        const old=key===null?undefined:seen.get(key);
-        if(old)old.indices.push(index);
-        else {const group={indices:[index],erased};groups.push(group);if(key!==null)seen.set(key,group);}
-      }
-      return groups;
-    }
-    /** @param {Item[]} roots @returns {number[][]} */
-    roots(roots){
-      const groups=[],seen=new Map();
-      for(const [index,item] of roots.entries()){
-        const key=item.production.erased?this.key(item):null;
-        const old=key===null?undefined:seen.get(key);
-        if(old)old.push(index);
-        else {const group=[index];groups.push(group);if(key!==null)seen.set(key,group);}
-      }
-      return groups;
-    }
-  }
-
-  // ---- tokens.js
-  // Tokens (engine §1): what every stage reads and writes.
-
-
-
-
-  /** @import { TagSet, Span } from "./types.js" */
-  /** @import { UnicodeTable } from "./unicode.js" */
-
-  /**
-   * A token attached to another (engine §11): a token with no span, since its
-   * span counts the input of the stage that attached it.
-   * @typedef {Omit<Token, "span">} AttachedToken
-   */
-
-  // The attachments of a token that has none: one frozen list, shared, so that
-  // a character token costs no lists of its own.
-  /** @type {AttachedToken[]} */
-  const NO_ATTACHMENTS = /** @type {AttachedToken[]} */ (/** @type {unknown} */ (Object.freeze([])));
-
-  /** @type {import("./types.js").ParseWarning[]} */
-  const NO_DIAGNOSTICS = /** @type {import("./types.js").ParseWarning[]} */ (/** @type {unknown} */ (Object.freeze([])));
-
-  class Token {
-    /**
-     * @param {TagSet} tags
-     * @param {Span} span the tokens of the stage before it this token covers
-     * @param {Span} source the code points of the text it covers
-     * @param {string} text the text it covers, as written
-     * @param {string} [value] the stored comparison string
-     * @param {string | undefined} insertedBy the rule that inserted it, for a
-     *   token no text stands for
-     * @param {string} [image] what it shows to people (engine §5): by default
-     *   its text, as for a caller-supplied token
-     */
-    constructor(tags, span, source, text, value = text, insertedBy = undefined, image = text) {
-      this.tags = tags;
-      this.span = span;
-      this.source = source;
-      this.text = text;
-      this.value = value;
-      this.insertedBy = insertedBy;
-      this.image = image;
-      /** @type {import("./types.js").ParseWarning[]} */
-      this.errors = NO_DIAGNOSTICS;
-      /** @type {import("./types.js").ParseWarning[]} */
-      this.warnings = NO_DIAGNOSTICS;
-      /**
-       * The tokens attached before this one (engine §11), none by default.
-       * @type {AttachedToken[]}
-       */
-      this.before = NO_ATTACHMENTS;
-      /**
-       * The tokens attached after this one (engine §11), none by default.
-       * @type {AttachedToken[]}
-       */
-      this.after = NO_ATTACHMENTS;
-    }
-  }
-
-  /**
-   * Whether a token has attachments (engine §11).
-   * @param {AttachedToken} token
-   * @returns {boolean}
-   */
-  function hasAttachments(token) {
-    return token.before.length > 0 || token.after.length > 0;
-  }
-
-  /**
-   * A token as an attachment: the same token without its span (engine §11).
-   * @param {Token} token
-   * @returns {AttachedToken}
-   */
-  function attached(token) {
-    const { span, ...rest } = token;
-    void span;
-    return rest;
-  }
-
-  // The source of a run of tokens (engine §1): from the least source start
-  // among them to the greatest source end. Tokens usually lie in the order of
-  // their sources, and then that is the first token's start and the last
-  // token's end. Otherwise a table of the least start and the greatest end of
-  // every run of a power of two tokens answers without a scan, so that the
-  // nested nodes of a long left-recursive rule cost no more than its tokens.
-  class Sources {
-    /** @param {Token[]} tokens */
-    constructor(tokens) {
-      this.tokens = tokens;
-      /**
-       * Made at the first question: null when the tokens are in order.
-       * @type {{lows: number[][], highs: number[][]} | null | undefined}
-       */
-      this.table = undefined;
-    }
-
-    /**
-     * The source of tokens [start, end), which must not be empty.
-     * @param {number} start
-     * @param {number} end
-     * @returns {Span}
-     */
-    of(start, end) {
-      if (this.table === undefined) this.table = sourceTable(this.tokens);
-      if (this.table === null) return [this.tokens[start].source[0], this.tokens[end - 1].source[1]];
-      // Two runs of a power of two tokens cover the span between them.
-      const level = 31 - Math.clz32(end - start);
-      const other = end - (1 << level);
-      const lows = this.table.lows[level];
-      const highs = this.table.highs[level];
-      return [Math.min(lows[start], lows[other]), Math.max(highs[start], highs[other])];
-    }
-  }
-
-  /**
-   * @param {Token[]} tokens
-   * @returns {{lows: number[][], highs: number[][]} | null}
-   */
-  function sourceTable(tokens) {
-    let ordered = true;
-    for (let index = 1; index < tokens.length && ordered; index++) {
-      const before = tokens[index - 1].source;
-      const after = tokens[index].source;
-      ordered = before[0] <= after[0] && before[1] <= after[1];
-    }
-    if (ordered) return null;
-    // lows[k][i] is the least start of tokens [i, i + 2^k), and highs[k][i]
-    // the greatest end.
-    const lows = [tokens.map((token) => token.source[0])];
-    const highs = [tokens.map((token) => token.source[1])];
-    for (let width = 1; 2 * width <= tokens.length; width *= 2) {
-      const low = lows[lows.length - 1];
-      const high = highs[highs.length - 1];
-      /** @type {number[]} */
-      const nextLow = [];
-      /** @type {number[]} */
-      const nextHigh = [];
-      for (let index = 0; index + 2 * width <= tokens.length; index++) {
-        nextLow.push(Math.min(low[index], low[index + width]));
-        nextHigh.push(Math.max(high[index], high[index + width]));
-      }
-      lows.push(nextLow);
-      highs.push(nextHigh);
-    }
-    return { lows, highs };
-  }
-
-  // The first stage's input: one token per decomposed scalar, with its
-  // original source and the scalar's engine tags (engine §1).
-  /**
-   * @param {string} text
-   * @param {UnicodeTable} unicode
-   * @returns {Token[]}
-   */
-  function characterTokens(text, unicode) {
-    if (/[\uD800-\uDFFF]/u.test(text)) throw new GencmuError("usage", "the text contains a lone surrogate");
-    const tokens = [];
-    // Recognition treats these sets as immutable. The pipeline gives each
-    // public token its own set before returning a result.
-    /** @type {Map<number,TagSet>} */
-    const profiles = new Map();
-    let index = 0;
-    const original = [...text];
-    for (const { character, origin } of unicode.decomposeWithOrigins(text)) {
-      const code = /** @type {number} */ (character.codePointAt(0));
-      let tags = profiles.get(code);
-      if (!tags) {
-        tags = tagSet(unicode.profile(code));
-        profiles.set(code,tags);
-      }
-      tokens.push(new Token(tags, [index, index + 1], [origin, origin + 1], original[origin], character, undefined, character));
-      index++;
-    }
-    return tokens;
-  }
-
-  // ---- measures.js
-  // Additive diagnostic charges and profile order (engine §1, §6).
-
-
-  /** @typedef {number|bigint} Count */
-  /** @typedef {[Count,Count,Count]} Measure */
-  /** @type {Measure} */
-  const ZERO_MEASURE=Object.freeze(/** @type {any} */([0,0,0]));
-
-  /** @param {Count} left @param {Count} right @returns {Count} */
-  function addCount(left,right){
-    if(typeof left==='number' && typeof right==='number'){
-      const sum=left+right;
-      if(sum<=Number.MAX_SAFE_INTEGER || sum===Infinity)return sum;
-    }
-    if(left===Infinity || right===Infinity)return Infinity;
-    return BigInt(left)+BigInt(right);
-  }
-
-  /** @param {Measure} left @param {Measure} right @returns {Measure} */
-  function sumMeasure(left,right){
-    if(left===ZERO_MEASURE)return right;
-    if(right===ZERO_MEASURE)return left;
-    return [addCount(left[0],right[0]),addCount(left[1],right[1]),addCount(left[2],right[2])];
-  }
-
-  /** Negative means that the left measure wins. @param {ArrayLike<any>} left @param {ArrayLike<any>} right */
-  function compareMeasure(left,right){
-    for(let index=0;index<3;index++)if(left[index]<right[index] || left[index]>right[index]){
-      const order=left[index]<right[index]?-1:1;
-      return index===2?-order:order;
-    }
-    return 0;
-  }
-
-  // Public diagnostic objects carry no charge or identity fields. Copies
-  // retain this private record rather than deriving a charge from new spans.
-  /** @type {WeakMap<object,{measure:Measure,identity:object}>} */
-  const records=new WeakMap();
-  /** @param {object} diagnostic @param {Measure} measure @param {object} [identity] */
-  function recordDiagnostic(diagnostic,measure,identity={}){
-    records.set(diagnostic,{measure:/** @type {Measure} */(Object.freeze([...measure])),identity});
-    return diagnostic;
-  }
-  /** @param {object} diagnostic */
-  function diagnosticRecord(diagnostic){
-    const record=records.get(diagnostic);
-    if(!record)throw new Error('An engine diagnostic requires a fixed charge and identity.');
-    return record;
-  }
-  /** @param {object} original @param {object} copy */
-  function copyDiagnosticRecord(original,copy){
-    const record=records.get(original);
-    if(record)records.set(copy,record);
-    return copy;
-  }
-
-  class Measures {
-    /** @param {import('./tokens.js').Token[]} tokens @param {Sources} [sources] */
-    constructor(tokens,sources=new Sources(tokens)){
-      this.sources=sources;
-      /** @type {{measures:Measures,project:number[]}|null} */ this.original=null;
-      this.nonempty=[0];
-      /** @type {Measure[]} */
-      this.carried=[];
-      for(const token of tokens){
-        this.nonempty.push(this.nonempty[this.nonempty.length-1]+(token.source[0]<token.source[1]?1:0));
-        let measure=ZERO_MEASURE;
-        for(const diagnostic of token.errors)measure=sumMeasure(measure,diagnosticRecord(diagnostic).measure);
-        this.carried.push(measure);
-      }
-    }
-    /** @param {number} start @param {number} end @returns {Measure} */
-    own(start,end){
-      if(this.original)return this.original.measures.own(this.original.project[start],this.original.project[end]);
-      if(this.nonempty[end]===this.nonempty[start])return [0,1,1];
-      const [low,high]=this.sources.of(start,end);
-      return [high-low,0,1];
-    }
-  }
-
   // ---- pattern-shapes.js
   /** Source positions of pattern operands and tag requirements. */
   const patternLocations = new WeakMap();
@@ -5704,20 +5278,35 @@
   /** @param {any} pattern @param {any} leaf */
   function hasUnitKey(pattern,leaf) {
     if (!leaf?.unitKey || pattern.test !== "tags" || pattern.expr.terminal !== leaf.terminal) return true;
-    const first = pattern.requirements.find((/** @type {any} */ requirement) => !requirement.negated);
-    const key = first?.value.set.values().next().value;
+    const key = pattern.requirements.flatMap((/** @type {any} */ req) =>
+      req.negated ? [] : [...req.value.set]).find((/** @type {string} */ tag) => /^[A-Z]/.test(tag));
     return key === undefined || key === leaf.unitKey;
   }
 
-  /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
-  function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value) {
-    if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
-    if (pattern.intersection) return pattern.intersection.every((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value));
-    if (pattern.difference) return localNodeMatches(pattern.difference[0],name,tags,leaf,value) && !localNodeMatches(pattern.difference[1],name,tags,leaf,value);
-    if (pattern.test) return hasUnitKey(pattern,leaf) && localNodeMatches(pattern.expr,name,tags,leaf,value) &&
-      (pattern.test === 'tags' ? leafTest(pattern,'',tags) : value !== undefined && leafTest(pattern,value,tags));
+  /** @typedef {(key:string)=>{family:string,ambiguous:boolean}|null} TerminalResolution50 */
+
+  /** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf
+   * @param {string|undefined} [value] @param {TerminalResolution50|null} [resolveTerminal] @returns {boolean} */
+  function localNodeMatches(pattern,name,tags,leaf,value=leaf?.value,resolveTerminal = null) {
+    if (pattern.union) return pattern.union.some((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value,resolveTerminal));
+    if (pattern.intersection) return pattern.intersection.every((/** @type {any} */ p)=>localNodeMatches(p,name,tags,leaf,value,resolveTerminal));
+    if (pattern.difference) return localNodeMatches(pattern.difference[0],name,tags,leaf,value,resolveTerminal) && !localNodeMatches(pattern.difference[1],name,tags,leaf,value,resolveTerminal);
+    if (pattern.test) {
+      if (resolveTerminal && leaf?.unitKey && pattern.test === "tags" && pattern.expr.terminal === "_" &&
+          pattern.requirements.some((/** @type {any} */ req) => !req.negated && [...req.value.set].some(tag => /^[A-Z]/.test(tag)))) return false;
+      return hasUnitKey(pattern,leaf) && localNodeMatches(pattern.expr,name,tags,leaf,value,resolveTerminal) &&
+        (pattern.test === 'tags' ? leafTest(pattern,'',tags) : value !== undefined && leafTest(pattern,value,tags));
+    }
     if (pattern.name) return name === pattern.name;
-    if (pattern.terminal) return !!leaf && (pattern.terminal === '_' || leaf.terminal === pattern.terminal);
+    if (pattern.terminal && leaf) {
+      const resolved = resolveTerminal?.(pattern.terminal);
+      if (resolved?.ambiguous) {
+        const at = pattern.at ?? patternLocations.get(pattern);
+        throw new GencmuError("grammar",`ambiguous terminal ${pattern.terminal}: qualify terminal ${pattern.terminal} with its input or unit family`,{line:at?.[0],column:at?.[1]});
+      }
+      return resolved ? leaf.terminal === resolved.family && leaf.unitKey === pattern.terminal
+        : pattern.terminal === "_" || leaf.terminal === pattern.terminal;
+    }
     return !!pattern.any && (name !== null || !!leaf);
   }
 
@@ -5866,6 +5455,7 @@
       /** @type {Map<string,number>} */ this.stateIds = new Map();
       /** @type {Map<string,number>} */ this.transitions = new Map();
       /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ this.unreadValues = undefined;
+      /** @type {TerminalResolution50|null} */ this.resolveTerminal50 = null;
       /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ this.refusalOf = null;
       this.nodeTags = roots.some(machineReadsNodeTags);
       this.nodeValues = roots.some(function reads(n) {return (n.test === "=" || n.test === "≠") && !!(n.expr?.name || n.expr?.expr?.name) || patternParts(n).some(reads);});
@@ -5967,7 +5557,15 @@
       this.predicates.forEach((p,i) => {
         const bit=1n<<BigInt(i);let holds=false;
         if (p.name) holds=name===p.name;
-        else if(p.terminal) holds=!!leaf && (p.terminal==='_' || leaf.terminal===p.terminal);
+        else if(p.terminal) {
+          try {
+            holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value,this.resolveTerminal50);
+          } catch (fault) {
+            if (!(fault instanceof GencmuError)) throw fault;
+            poison|=bit;
+            error??=fault;
+          }
+        }
         else if(p.test && unread && readsUnread(p,unread)) {
           poison|=bit;
           error??=unread.error(p);
@@ -5976,7 +5574,15 @@
           poison|=bit;
           error??=/** @type {(tag: string) => Error} */ (this.refusalOf)(refused);
         }
-        else if(p.test) holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value);
+        else if(p.test) {
+          try {
+            holds=localNodeMatches(p,name,leaf?.tags ?? tags,leaf,value,this.resolveTerminal50);
+          } catch (fault) {
+            if (!(fault instanceof GencmuError)) throw fault;
+            poison|=bit;
+            error??=fault;
+          }
+        }
         else if(p.any || p.children) holds=p.any ? name!==null || leaf!==null : true;
         else if(p.path) {
           holds=!!(bits&(1n<<BigInt(p.child)));
@@ -6058,26 +5664,30 @@
     return patternParts(pattern).some(readsNodeTags);
   }
 
-  /** @param {any} pattern @param {any} node @returns {boolean|null} */
-  function possibleNodeMatch(pattern,node) {
+  /** @param {any} pattern @param {any} node
+   * @param {import("./patterns.js").TerminalResolution50|null} [resolveTerminal] @returns {boolean|null} */
+  function possibleNodeMatch(pattern,node,resolveTerminal = null) {
     const and=(/** @type {(boolean|null)[]} */ values)=>values.includes(false)?false:values.includes(null)?null:true;
     const or=(/** @type {(boolean|null)[]} */ values)=>values.includes(true)?true:values.includes(null)?null:false;
-    if (pattern.union) return or(pattern.union.map((/** @type {any} */ p)=>possibleNodeMatch(p,node)));
-    if (pattern.intersection) return and(pattern.intersection.map((/** @type {any} */ p)=>possibleNodeMatch(p,node)));
+    if (pattern.union) return or(pattern.union.map((/** @type {any} */ p)=>possibleNodeMatch(p,node,resolveTerminal)));
+    if (pattern.intersection) return and(pattern.intersection.map((/** @type {any} */ p)=>possibleNodeMatch(p,node,resolveTerminal)));
     if (pattern.difference) {
-      const right=possibleNodeMatch(pattern.difference[1],node);
-      return and([possibleNodeMatch(pattern.difference[0],node),right === null?null:!right]);
+      const right=possibleNodeMatch(pattern.difference[1],node,resolveTerminal);
+      return and([possibleNodeMatch(pattern.difference[0],node,resolveTerminal),right === null?null:!right]);
     }
     if (pattern.test) {
-      const base=possibleNodeMatch(pattern.expr,node);
+      const base=possibleNodeMatch(pattern.expr,node,resolveTerminal);
       if (base === false) return false;
-      if (pattern.test !== 'tags') return and([base,node.value === undefined?null:localNodeMatches(pattern,node.name??null,node.tags??new Set(),node.name?null:node,node.value)]);
-      if (node.tags) return and([base,localNodeMatches(pattern,node.name??null,node.tags,node.terminal?node:null,node.value)]);
+      if (pattern.test !== 'tags') return and([base,node.value === undefined?null:localNodeMatches(pattern,node.name??null,node.tags??new Set(),node.name?null:node,node.value,resolveTerminal)]);
+      if (node.tags) return and([base,localNodeMatches(pattern,node.name??null,node.tags,node.terminal?node:null,node.value,resolveTerminal)]);
       if (pattern.requirements.some((/** @type {any} */ r)=>!r.negated && r.value.set.has('_Elided'))) return false;
       return and([base,pattern.requirements.length?null:true]);
     }
     if (pattern.name) return pattern.name === node.name;
-    if (pattern.terminal) return pattern.terminal === "_" ? !!node.terminal : pattern.terminal === node.terminal;
+    if (pattern.terminal) {
+      if (!resolveTerminal) return pattern.terminal === "_" ? !!node.terminal : pattern.terminal === node.terminal;
+      return localNodeMatches(pattern,null,new Set(),node.terminal ? node : null,undefined,resolveTerminal);
+    }
     return false;
   }
 
@@ -6134,6 +5744,518 @@
     }
     profileDecisions.set(lowered,possible);
     return possible;
+  }
+
+  // ---- format50/unit-vocabulary.js
+
+
+  /** @typedef {{keys:Set<string>,open:boolean,required?:Set<string>,value?:string}} UnitVocabulary */
+  /** @typedef {UnitVocabulary & {family:string,input:Set<string>}} DefaultUnitVocabulary */
+
+  /** @param {string} key */
+  function userKey(key) { return /^[A-Z]/.test(key); }
+
+  /** @param {string} key @param {DefaultUnitVocabulary | undefined} vocabulary */
+  function resolveDefaultUnit(key,vocabulary) {
+    if (!vocabulary || !userKey(key)) return null;
+    if (vocabulary.keys.has(key)) {
+      return {family:vocabulary.family,ambiguous:vocabulary.input.has(key)};
+    }
+    return vocabulary.open ? {family:vocabulary.family,ambiguous:true} : null;
+  }
+
+  /** @param {UnitVocabulary[]} facts @returns {UnitVocabulary} */
+  function union(facts) {
+    return {keys:new Set(facts.flatMap(part => [...part.keys])),open:facts.some(part => part.open)};
+  }
+
+  /** An upper bound on a term's visible keys. A guard reads no output key.
+   * @param {any} term @param {(name:string)=>UnitVocabulary} captured @returns {UnitVocabulary}
+   */
+  function keysOf(term,captured) {
+    if (!term) return {keys:new Set(),open:false};
+    const exact = knownTags(term);
+    if (exact) return {keys:new Set([...exact].filter(userKey)),open:false};
+    if (term.if) return union([keysOf(term.then,captured),keysOf(term.else,captured)]);
+    if (term.union) return union(term.union.map((/** @type {any} */ part) => keysOf(part,captured)));
+    if (term.intersection) {
+      const parts = term.intersection.map((/** @type {any} */ part) => keysOf(part,captured));
+      const keys = union(parts).keys;
+      for (const key of keys) if (parts.some((/** @type {UnitVocabulary} */ part) => !part.open && !part.keys.has(key))) keys.delete(key);
+      return {keys,open:parts.every((/** @type {UnitVocabulary} */ part) => part.open)};
+    }
+    if (term.difference) {
+      const {keys,open} = keysOf(term.difference[0],captured);
+      const gone = knownTags(term.difference[1]);
+      return {keys:new Set([...keys].filter(key => !gone?.has(key))),open};
+    }
+    if (term.method === "tags" && term.receiver.capture) return captured(term.receiver.capture);
+    if (["native50:visible","native50:keys","native50:install"].includes(term.method)) return keysOf(term.receiver,captured);
+    if (term.value) return keysOf(term.value,captured);
+    return {keys:new Set(),open:true};
+  }
+
+  /** The specialized producers and the rules from which they can copy a bag.
+   * @param {any} lowered @param {Map<string,string>} targets @param {Set<string>} input
+   */
+  function unitVocabularies(lowered,targets,input) {
+    const named = new Map([...targets.values()].map(name => [name,{keys:new Set(),open:false}]));
+    for (const name of named.keys()) for (const production of lowered.byLhs.get(name) ?? []) {
+      for (const symbol of production.rhs) if (!symbol.terminal && !named.has(symbol.name)) {
+        named.set(symbol.name,{keys:new Set(),open:false});
+      }
+    }
+    const routes = new Map();
+    const physical = {keys:new Set([...input].filter(userKey)),open:false};
+    const empty = {keys:new Set(),open:false};
+    let changed;
+    do {
+      changed = false;
+      for (const [name,old] of named) for (const production of lowered.byLhs.get(name) ?? []) {
+        const facts = keysOf(production.tags,capture => {
+          const index = production.captures.find((/** @type {any} */ slot) => slot.name === capture)?.index;
+          const symbol = production.rhs[index];
+          if (!symbol) return {keys:new Set(),open:true};
+          if (!symbol.terminal) return named.get(symbol.name) ?? empty;
+          const target = targets.get(symbol.name);
+          return target ? named.get(target) ?? empty : physical;
+        });
+        const fixed = knownTags(production.tags);
+        routes.set(production,{...facts,...(fixed && {required:fixed})});
+        if (facts.open && !old.open) { old.open = true; changed = true; }
+        for (const key of facts.keys) if (!old.keys.has(key)) { old.keys.add(key); changed = true; }
+      }
+    } while (changed);
+    return {named,routes};
+  }
+
+  // ---- unit-ranking.js
+  // Qualify a producer forest against one resolution of its exposed edges.
+  // All roots share one ranking, including roots that end at different gaps.
+
+  /** @typedef {import("./types.js").Item} Item */
+  /** @typedef {import("./types.js").Edge} Edge */
+  /** @typedef {{before:bigint,first:bigint,last:bigint,after:bigint}} Offers */
+  /** @typedef {{machine:import("./boundary.js").BoundaryRecords,left:bigint,right:(gap:number)=>bigint,
+   * physical:(at:number)=>bigint,scan:(edge:Edge)=>bigint,charge:()=>void}} UnitResolution */
+
+  /** @internal
+   * @param {Item[]} roots the roots in the restoration and ranked helper views
+   * @param {import("./ranked-admission.js").RankedAdmission|null} admission one fresh index over the entire chart
+   * @param {UnitResolution} resolution
+   */
+  function qualifyUnitRoots(roots, admission, resolution) {
+    const {machine, left, right, physical, scan, charge} = resolution;
+    const choices = new Map();
+    const groups = new Map();
+    const copies = new Map();
+    /** @type {{item:Item,copy:Item,offers:Offers}[]} */
+    const work = [];
+    /** @param {Offers} offers */
+    const keyOf = offers => [offers.before, offers.first, offers.last, offers.after].join("/");
+
+    /** @param {Item} item @param {Offers} offers @returns {Item} */
+    function view(item, offers) {
+      let variants = copies.get(item);
+      if (!variants) copies.set(item, variants = new Map());
+      const key = keyOf(offers);
+      if (variants.has(key)) return variants.get(key);
+      charge();
+      const copy = Object.setPrototypeOf({...item}, Object.getPrototypeOf(item));
+      Object.defineProperty(copy, "edges", {value:[]});
+      variants.set(key, copy);
+      work.push({item, copy, offers});
+      return copy;
+    }
+
+    /** @param {bigint} bits @param {string} direction @param {bigint} offers */
+    const meets = (bits, direction, offers) => machine.meet(bits, offers, direction, true, () => {}) !== null;
+
+    /** @param {Item} item @param {Offers} offers */
+    function eligible(item, {before, first, last, after}) {
+      const record = item.boundary;
+      if (!record) return true;
+      if (record.empty) return meets(record.end, "p", before) && meets(record.end, "f", after);
+      return meets(record.start, "p", before) && meets(record.end, "f", after) &&
+        meets(record.start, "f", first | record.first) &&
+        meets(record.end, "p", last | record.last);
+    }
+
+    /** @param {Item} parent @param {Edge} edge @param {Offers} offers @returns {Edge} */
+    function qualifyEdge(parent, edge, offers) {
+      if (!("previous" in edge)) return edge;
+      const previous = edge.previous;
+      const child = edge.kind === "complete" ? edge.child : null;
+      const childFirst = child?.boundary?.first ?? (edge.kind === "scan" ? scan(edge) : 0n);
+      const name = parent.complete && !parent.production.helper ? machine.names.get(parent.production.lhs) ?? 0n : 0n;
+      const first = offers.first | name, last = offers.last | name;
+      const emptyPrefix = previous.origin === previous.end, emptyChild = previous.end === parent.end;
+      // A positive sibling supplies the adjacent read. Empty siblings preserve
+      // the enclosing names at the same gap.
+      const prefixOffers = emptyChild ? {...offers, first, last} : {
+        before:offers.before, first:emptyPrefix ? 0n : first, last:0n, after:childFirst | (emptyPrefix ? first : 0n),
+      };
+      const prefix = view(previous, prefixOffers);
+      if (edge.kind === "scan") return {...edge, previous:prefix};
+      const before = emptyPrefix ? offers.before : (previous.boundary?.last ?? 0n) | (emptyChild ? last : 0n);
+      return {...edge, previous:prefix, child:view(edge.child, {before, first:emptyPrefix ? first : 0n, last, after:offers.after})};
+    }
+
+    /** @param {any[]} group @param {Offers} offers */
+    function qualifyGroup(group, offers) {
+      let variants = groups.get(group);
+      if (!variants) groups.set(group, variants = new Map());
+      const key = keyOf(offers);
+      if (variants.has(key)) return variants.get(key);
+      const peers = new Map();
+      for (const peer of group) {
+        charge();
+        // Keep the original open record for the dominance test.
+        peers.set(peer, {...peer, edge:qualifyEdge(peer.item, peer.edge, offers)});
+      }
+      const qualified = {peers, group:[...peers.values()]};
+      variants.set(key, qualified);
+      return qualified;
+    }
+
+    const result = roots.map(root => view(root, {
+      before:left | physical(root.origin - 1), first:0n, last:0n, after:right(root.end) | physical(root.end),
+    }));
+    for (const {item, copy, offers} of work) {
+      if (!eligible(item, offers)) continue;
+      for (const [index,edge] of item.edges.entries()) {
+        charge();
+        const choice = admission?.at.get(item)?.get(index);
+        const group = choice && qualifyGroup(choice.group, offers);
+        const peer = group?.peers.get(choice.candidate);
+        if (peer) {
+          let at = choices.get(copy);
+          if (!at) choices.set(copy, at = new Map());
+          at.set(copy.edges.length, {candidate:peer, group:group.group});
+        }
+        const next = peer?.edge ?? qualifyEdge(item, edge, offers);
+        if (admission?.forest) admission.forest.rawIndices.set(next, admission.forest.rawIndices.get(edge) ?? index);
+        copy.edges.push(next);
+      }
+    }
+    if (admission) admission.at = choices;
+    return result;
+  }
+
+  // ---- erased-classes.js
+  // Erased completions retain observable state, but no private bindings (§6).
+  /** @typedef {import('./types.js').Item} Item */
+  /** @typedef {{indices:number[],erased:boolean}} EdgeGroup */
+  class ErasedClasses {
+    /** @param {import("./close-observations.js").CloseObservations|null} [closes] */
+    constructor(closes=null){
+      this.closes=closes;
+      /** @type {WeakMap<object,number>} */ this.ids=new WeakMap();
+      /** @type {WeakMap<object,string>} */ this.keys=new WeakMap();
+      this.next=0;
+    }
+    /** @param {object} object */
+    id(object){let id=this.ids.get(object);if(id===undefined){id=this.next++;this.ids.set(object,id);}return id;}
+    /** @param {Item} item */
+    key(item){
+      let key=this.keys.get(item);
+      if(key===undefined){
+        // Only completed values cross a call. Prefixes describe its interior.
+        key=JSON.stringify([item.production.lhs,item.origin,item.end,item.tagId,item.structure,
+          item.production.closeRequested&&item.observation ? this.closes?.identity(item.observation) ?? item.observation.id : null,item.familySummary?.id,
+          item.production.treeRequested?/** @type {any} */(item).treeIdentity:null,item.boundary?.id,
+          item.strict,item.restores,!!item.production.closeRequested,!!item.production.treeRequested,
+          /** @type {any} */(item).restorationFrame ?? item.production.lexicalFrame?.id,item.slotScope?.id]);
+        this.keys.set(item,key);
+      }
+      return key;
+    }
+    /** @param {import('./types.js').Edge[]} edges @param {Set<number>|null|undefined} [mask] @param {(item:Item)=>boolean} [eligible] @returns {EdgeGroup[]} */
+    groups(edges,mask,eligible){
+      const groups=[],seen=new Map();
+      for(let index=0;index<edges.length;index++){
+        if(mask&&!mask.has(index))continue;
+        const edge=edges[index],erased=edge.kind==='complete'&&edge.child.production.erased;
+        if(erased&&eligible&&!eligible(edge.child))continue;
+        const key=erased?this.id(edge.previous)+'/'+this.key(edge.child):null;
+        const old=key===null?undefined:seen.get(key);
+        if(old)old.indices.push(index);
+        else {const group={indices:[index],erased};groups.push(group);if(key!==null)seen.set(key,group);}
+      }
+      return groups;
+    }
+    /** @param {Item[]} roots @returns {number[][]} */
+    roots(roots){
+      const groups=[],seen=new Map();
+      for(const [index,item] of roots.entries()){
+        const key=item.production.erased?this.key(item):null;
+        const old=key===null?undefined:seen.get(key);
+        if(old)old.push(index);
+        else {const group=[index];groups.push(group);if(key!==null)seen.set(key,group);}
+      }
+      return groups;
+    }
+  }
+
+  // ---- tokens.js
+  // Tokens (engine §1): what every stage reads and writes.
+
+
+
+
+  /** @import { TagSet, Span } from "./types.js" */
+  /** @import { UnicodeTable } from "./unicode.js" */
+
+  /**
+   * A token attached to another (engine §11): a token with no span, since its
+   * span counts the input of the stage that attached it.
+   * @typedef {Omit<Token, "span">} AttachedToken
+   */
+
+  // The attachments of a token that has none: one frozen list, shared, so that
+  // a character token costs no lists of its own.
+  /** @type {AttachedToken[]} */
+  const NO_ATTACHMENTS = /** @type {AttachedToken[]} */ (/** @type {unknown} */ (Object.freeze([])));
+
+  /** @type {import("./types.js").ParseWarning[]} */
+  const NO_DIAGNOSTICS = /** @type {import("./types.js").ParseWarning[]} */ (/** @type {unknown} */ (Object.freeze([])));
+
+  class Token {
+    /** @internal @type {string|undefined} The family of a synthetic unit leaf. */
+    unitFamily50 = undefined;
+
+    /**
+     * @param {TagSet} tags
+     * @param {Span} span the tokens of the stage before it this token covers
+     * @param {Span} source the code points of the text it covers
+     * @param {string} text the text it covers, as written
+     * @param {string} [value] the stored comparison string
+     * @param {string | undefined} insertedBy the rule that inserted it, for a
+     *   token no text stands for
+     * @param {string} [image] what it shows to people (engine §5): by default
+     *   its text, as for a caller-supplied token
+     */
+    constructor(tags, span, source, text, value = text, insertedBy = undefined, image = text) {
+      this.tags = tags;
+      this.span = span;
+      this.source = source;
+      this.text = text;
+      this.value = value;
+      this.insertedBy = insertedBy;
+      this.image = image;
+      /** @type {import("./types.js").ParseWarning[]} */
+      this.errors = NO_DIAGNOSTICS;
+      /** @type {import("./types.js").ParseWarning[]} */
+      this.warnings = NO_DIAGNOSTICS;
+      /**
+       * The tokens attached before this one (engine §11), none by default.
+       * @type {AttachedToken[]}
+       */
+      this.before = NO_ATTACHMENTS;
+      /**
+       * The tokens attached after this one (engine §11), none by default.
+       * @type {AttachedToken[]}
+       */
+      this.after = NO_ATTACHMENTS;
+    }
+  }
+
+  /**
+   * Whether a token has attachments (engine §11).
+   * @param {AttachedToken} token
+   * @returns {boolean}
+   */
+  function hasAttachments(token) {
+    return token.before.length > 0 || token.after.length > 0;
+  }
+
+  /**
+   * A token as an attachment: the same token without its span (engine §11).
+   * @param {Token} token
+   * @returns {AttachedToken}
+   */
+  function attached(token) {
+    const { span, ...rest } = token;
+    void span;
+    return rest;
+  }
+
+  // The source of a run of tokens (engine §1): from the least source start
+  // among them to the greatest source end. Tokens usually lie in the order of
+  // their sources, and then that is the first token's start and the last
+  // token's end. Otherwise a table of the least start and the greatest end of
+  // every run of a power of two tokens answers without a scan, so that the
+  // nested nodes of a long left-recursive rule cost no more than its tokens.
+  class Sources {
+    /** @param {Token[]} tokens */
+    constructor(tokens) {
+      this.tokens = tokens;
+      /**
+       * Made at the first question: null when the tokens are in order.
+       * @type {{lows: number[][], highs: number[][]} | null | undefined}
+       */
+      this.table = undefined;
+    }
+
+    /**
+     * The source of tokens [start, end), which must not be empty.
+     * @param {number} start
+     * @param {number} end
+     * @returns {Span}
+     */
+    of(start, end) {
+      if (this.table === undefined) this.table = sourceTable(this.tokens);
+      if (this.table === null) return [this.tokens[start].source[0], this.tokens[end - 1].source[1]];
+      // Two runs of a power of two tokens cover the span between them.
+      const level = 31 - Math.clz32(end - start);
+      const other = end - (1 << level);
+      const lows = this.table.lows[level];
+      const highs = this.table.highs[level];
+      return [Math.min(lows[start], lows[other]), Math.max(highs[start], highs[other])];
+    }
+  }
+
+  /**
+   * @param {Token[]} tokens
+   * @returns {{lows: number[][], highs: number[][]} | null}
+   */
+  function sourceTable(tokens) {
+    let ordered = true;
+    for (let index = 1; index < tokens.length && ordered; index++) {
+      const before = tokens[index - 1].source;
+      const after = tokens[index].source;
+      ordered = before[0] <= after[0] && before[1] <= after[1];
+    }
+    if (ordered) return null;
+    // lows[k][i] is the least start of tokens [i, i + 2^k), and highs[k][i]
+    // the greatest end.
+    const lows = [tokens.map((token) => token.source[0])];
+    const highs = [tokens.map((token) => token.source[1])];
+    for (let width = 1; 2 * width <= tokens.length; width *= 2) {
+      const low = lows[lows.length - 1];
+      const high = highs[highs.length - 1];
+      /** @type {number[]} */
+      const nextLow = [];
+      /** @type {number[]} */
+      const nextHigh = [];
+      for (let index = 0; index + 2 * width <= tokens.length; index++) {
+        nextLow.push(Math.min(low[index], low[index + width]));
+        nextHigh.push(Math.max(high[index], high[index + width]));
+      }
+      lows.push(nextLow);
+      highs.push(nextHigh);
+    }
+    return { lows, highs };
+  }
+
+  // The first stage's input: one token per decomposed scalar, with its
+  // original source and the scalar's engine tags (engine §1).
+  /**
+   * @param {string} text
+   * @param {UnicodeTable} unicode
+   * @returns {Token[]}
+   */
+  function characterTokens(text, unicode) {
+    if (/[\uD800-\uDFFF]/u.test(text)) throw new GencmuError("usage", "the text contains a lone surrogate");
+    const tokens = [];
+    // Recognition treats these sets as immutable. The pipeline gives each
+    // public token its own set before returning a result.
+    /** @type {Map<number,TagSet>} */
+    const profiles = new Map();
+    let index = 0;
+    const original = [...text];
+    for (const { character, origin } of unicode.decomposeWithOrigins(text)) {
+      const code = /** @type {number} */ (character.codePointAt(0));
+      let tags = profiles.get(code);
+      if (!tags) {
+        tags = tagSet(unicode.profile(code));
+        profiles.set(code,tags);
+      }
+      tokens.push(new Token(tags, [index, index + 1], [origin, origin + 1], original[origin], character, undefined, character));
+      index++;
+    }
+    return tokens;
+  }
+
+  // ---- measures.js
+  // Additive diagnostic charges and profile order (engine §1, §6).
+
+
+  /** @typedef {number|bigint} Count */
+  /** @typedef {[Count,Count,Count]} Measure */
+  /** @type {Measure} */
+  const ZERO_MEASURE=Object.freeze(/** @type {any} */([0,0,0]));
+
+  /** @param {Count} left @param {Count} right @returns {Count} */
+  function addCount(left,right){
+    if(typeof left==='number' && typeof right==='number'){
+      const sum=left+right;
+      if(sum<=Number.MAX_SAFE_INTEGER || sum===Infinity)return sum;
+    }
+    if(left===Infinity || right===Infinity)return Infinity;
+    return BigInt(left)+BigInt(right);
+  }
+
+  /** @param {Measure} left @param {Measure} right @returns {Measure} */
+  function sumMeasure(left,right){
+    if(left===ZERO_MEASURE)return right;
+    if(right===ZERO_MEASURE)return left;
+    return [addCount(left[0],right[0]),addCount(left[1],right[1]),addCount(left[2],right[2])];
+  }
+
+  /** Negative means that the left measure wins. @param {ArrayLike<any>} left @param {ArrayLike<any>} right */
+  function compareMeasure(left,right){
+    for(let index=0;index<3;index++)if(left[index]<right[index] || left[index]>right[index]){
+      const order=left[index]<right[index]?-1:1;
+      return index===2?-order:order;
+    }
+    return 0;
+  }
+
+  // Public diagnostic objects carry no charge or identity fields. Copies
+  // retain this private record rather than deriving a charge from new spans.
+  /** @type {WeakMap<object,{measure:Measure,identity:object}>} */
+  const records=new WeakMap();
+  /** @param {object} diagnostic @param {Measure} measure @param {object} [identity] */
+  function recordDiagnostic(diagnostic,measure,identity={}){
+    records.set(diagnostic,{measure:/** @type {Measure} */(Object.freeze([...measure])),identity});
+    return diagnostic;
+  }
+  /** @param {object} diagnostic */
+  function diagnosticRecord(diagnostic){
+    const record=records.get(diagnostic);
+    if(!record)throw new Error('An engine diagnostic requires a fixed charge and identity.');
+    return record;
+  }
+  /** @param {object} original @param {object} copy */
+  function copyDiagnosticRecord(original,copy){
+    const record=records.get(original);
+    if(record)records.set(copy,record);
+    return copy;
+  }
+
+  class Measures {
+    /** @param {import('./tokens.js').Token[]} tokens @param {Sources} [sources] */
+    constructor(tokens,sources=new Sources(tokens)){
+      this.sources=sources;
+      /** @type {{measures:Measures,project:number[]}|null} */ this.original=null;
+      this.nonempty=[0];
+      /** @type {Measure[]} */
+      this.carried=[];
+      for(const token of tokens){
+        this.nonempty.push(this.nonempty[this.nonempty.length-1]+(token.source[0]<token.source[1]?1:0));
+        let measure=ZERO_MEASURE;
+        for(const diagnostic of token.errors)measure=sumMeasure(measure,diagnosticRecord(diagnostic).measure);
+        this.carried.push(measure);
+      }
+    }
+    /** @param {number} start @param {number} end @returns {Measure} */
+    own(start,end){
+      if(this.original)return this.original.measures.own(this.original.project[start],this.original.project[end]);
+      if(this.nonempty[end]===this.nonempty[start])return [0,1,1];
+      const [low,high]=this.sources.of(start,end);
+      return [high-low,0,1];
+    }
   }
 
   // ---- rank.js
@@ -7775,6 +7897,7 @@
     constructor(steps) {
       this.steps = steps;
       /** @type {any} */ this.tokens = null;
+      /** @type {import("./patterns.js").TerminalResolution50|null} */ this.resolveTerminal50 = null;
       /** @type {any} */ this.interner = null;
       /** @type {Map<string,boolean>} */ this.matches = new Map();
       /** @type {WeakMap<object,number>} */ this.tagIds = new WeakMap();
@@ -7791,7 +7914,7 @@
 
     /** @param {any} node @returns {boolean} */
     possible(node) {
-      return this.steps.some(step=>possibleNodeMatch(step.pattern,node)!==false);
+      return this.steps.some(step=>possibleNodeMatch(step.pattern,node,this.resolveTerminal50)!==false);
     }
 
     /** @param {any} node @param {number} p @param {number} q @returns {Profile} */
@@ -7817,7 +7940,7 @@
         const key=JSON.stringify([index,node.name??null,node.terminal??null,node.unitKey??null,tagId,this.valueTests[index]?node.value??null:null]);
         let match=this.matches.get(key);
         if (match === undefined) {
-          match=localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value);
+          match=localNodeMatches(step.pattern,node.name??null,node.tags,node.terminal?node:null,node.value,this.resolveTerminal50);
           this.matches.set(key,match);
         }
         if (match && (p<q || step.step!=='leftmost-longest')) {
@@ -8321,7 +8444,7 @@
     for (const part of layers.reverse()) {
       if (part.op === "tags") {
         for (const tag of part.positive ?? []) {
-          if (key === undefined && tag !== WRITTEN_FACT) key = tag;
+          if (key === undefined && /^[A-Z]/.test(tag)) key = tag;
           positive.add(tag);
         }
         for (const tag of part.negative ?? []) negative.add(tag);
@@ -17296,6 +17419,7 @@
 
 
 
+
   // Recognition (engine §4) and the terms and conditions it evaluates
   // (engine §10).
 
@@ -17774,10 +17898,14 @@
       this.unitLeftNames = 0n;
       /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
       this.unitNeighbors50 = undefined;
-      /** @type {{family:string,keys:Set<string>,input:Set<string>} | undefined} */
+      /** @type {import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined} */
       this.unitDefault50 = undefined;
+      /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
+      this.unitOutput50 = undefined;
       /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
       this.unitAt50 = undefined;
+      /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
+      this.restoreUnits50 = undefined;
       this.boundaries = boundaryMachine(lowered.productions);
       /** @type {any} */
       this.emissionBoundaries = null;
@@ -18673,11 +18801,15 @@
     const variants = new Map();
     /** @param {Production} production @param {number|boolean} requested @param {bigint} left @param {any} request @param {number} privatePath @returns {Production} */
     const variant = (production, requested, left, request, privatePath) => {
-      if (!context.closes && !context.trees && !left && !request && privatePath < 0) return production;
+      const omitted = !production.elidedFamily50 && production.elided && production.rhs.length === 0
+        ? resolveDefaultUnit(production.elided,context.unitDefault50) : null;
+      if (!context.closes && !context.trees && !left && !request && privatePath < 0 && !omitted) return production;
       const key = `${production.id}/${production.lexicalFrame?.id ?? -1}/${requested}/${left}/${request?.id ?? 0}/${privatePath}`;
       let found = variants.get(key);
       if (found) return found;
-      found = {...production, unitLeft:left, request, privatePath, baseProduction:production.baseProduction ?? production,
+      const elided = omitted && production.elided !== null ? omitted.ambiguous
+        ? {routeFault50:ambiguousDefaultUnit(production.elided,production.source?.at)} : {elidedFamily50:omitted.family} : {};
+      found = {...production,...elided, unitLeft:left, request, privatePath, baseProduction:production.baseProduction ?? production,
         closeRequested:!!(Number(requested)&1),
         treeRequested:!!(Number(requested)&2),
         walksTrees:!!context.trees && (!!(Number(requested)&2) && !production.erased || production.treeRoot && localTreeDemand(production).whole),
@@ -19030,7 +19162,7 @@
       // survive (F28).
       if (fault("F28") && /** @type {boolean[]} */ (synthetic).indexOf(true) === position) return;
       const token = tokens[position];
-      if (!token.tags.has(/** @type {string} */ (production.elided))) return;
+      if (token.unitFamily50 !== production.elidedFamily50 || !token.tags.has(/** @type {string} */ (production.elided))) return;
       const test = production.elidedTest;
       if (test && !fault("F11", "restore") && !testHolds(context, test, position, position + 1, token.tags)) return;
       const target = setAt(position + 1);
@@ -19258,7 +19390,7 @@
         }
         return null;
       }
-      if (probe && !testFault && !child && (to === end || unit?.core.span[1] === end)) {
+      if (probe && !testFault && !child && (to === end || unit && unit.core.span[1] <= end && end <= to)) {
         const boundary = boundaryStep(context, production, item.dot + 1, item.origin, to, item, null, [], () => {}, true);
         if (!context.boundaries || boundary) probe.reads.push({item,to,boundary:boundary?.record,terminal:production.rhs[item.dot].name});
       }
@@ -19585,7 +19717,7 @@
                   // symbol after it can read (engine §7.4).
                   kind = beginPredict(set, symbol.name, mode === "reconstruction" && taken.strict && !readsLater(taken), lexical?.entry(taken,symbol.name) ?? null,requestChild(taken),sensitive?.has(symbol.name) ? entryLeft(taken) : 0n, taken) ? PREDICT : EMPTIES;
                   if (kind === EMPTIES) next = -1;
-                } else if (unitFamily(context, symbol) && (!probe || at < end)) {
+                } else if (!synthetic?.[at] && unitFamily(context, symbol) && (!probe || at < end)) {
                   strictly = false;
                   kind = TERMINAL;
                 } else if (scanning) {
@@ -19659,17 +19791,21 @@
                 let to = at + 1;
                 const symbol = current.production.rhs[current.dot];
                 const family = unitFamily(context, symbol);
-                if (family) {
+                if (family && !synthetic?.[at]) {
                   const test = symbol.test;
                   const selector = family === name ? test && unitSelector(family, test)
                     : unitSelector(family, {op:"tags", written:"", positive:new Set([name]), ...(test && {inner:test})});
                   if (selector && family !== name) selector.key = name;
                   let unit;
                   try {
-                    if (family !== name && context.unitDefault50?.input.has(name)) {
-                      throw new GencmuError("grammar", `ambiguous terminal ${name}: both an input token and a unit use this key`);
+                    if (family !== name && resolveDefaultUnit(name,context.unitDefault50)?.ambiguous) {
+                      throw ambiguousDefaultUnit(name);
                     }
-                    if (!selector || selector.negative.has(WRITTEN_FACT)) break;
+                    if (!selector) {
+                      if (test) testHolds(context,test,at,at,tagSet());
+                      throw new GencmuError("grammar","invalid unit use: the filter needs a first positive tag");
+                    }
+                    if (selector.negative.has(WRITTEN_FACT)) break;
                     const purpose = unitRun ? "producer" : trial ? "trial" : query || probe ? "query" : "ordinary";
                     unit = context.unitAt50?.(family, at, entryLeft(current), purpose);
                   } catch (error) {
@@ -19679,8 +19815,8 @@
                     entryAt(current, error.where.document || !where ? error : error.withLocation(where));
                     break;
                   }
-                  if (unit?.failed && probe?.waiting) probe.units.push({item:current, chart:unit.failed, selector});
-                  if (!unit || unit.failed || unit.end > end && (!probe || unit.core.span[1] !== end)) {
+                  if (unit?.failed && !unit.finished && probe?.units) probe.units.push({item:current,chart:unit.failed,selector,left:entryLeft(current)});
+                  if (!unit || unit.failed || unit.end > end && (!probe || unit.core.span[1] > end)) {
                     if (unit?.failed) unitFailures?.set(current, unit.failed);
                     failures?.push(current);
                     break;
@@ -19691,6 +19827,10 @@
                     if (matchesUnit(neighbor, family, selector.key, true, unit.producer.bag())) offers.add(label);
                   }
                   current.unitFace = {...unit, offers, key:selector.key, family, selector};
+                }
+                if (synthetic?.[at] && resolveDefaultUnit(name,context.unitDefault50)?.ambiguous) {
+                  entryAt(current,ambiguousDefaultUnit(name,symbol.unitSite50 ?? current.production.source?.at));
+                  break;
                 }
                 const advanced = advance(current, at, to, null);
                 if (advanced === HALT) break pausing;
@@ -20048,8 +20188,24 @@
   /** @param {ParseContext} context @param {import("./types.js").GrammarSymbol} symbol */
   function unitFamily(context, symbol) {
     if (context.unitFamilies50?.has(symbol.name)) return symbol.name;
-    if (context.unitDefault50?.keys.has(symbol.name)) return context.unitDefault50.family;
-    return undefined;
+    return resolveDefaultUnit(symbol.name,context.unitDefault50)?.family;
+  }
+
+  /** @param {string} key @param {import("./types.js").ErrorLocation} [where] */
+  function ambiguousDefaultUnit(key,where) {
+    return new GencmuError("grammar",`ambiguous terminal ${key}: qualify terminal ${key} with its input or unit family`,where);
+  }
+
+  /** @internal @param {ParseContext} context @param {any} atom */
+  function checkDefaultNeighbor50(context,atom) {
+    if (!context.unitDefault50) return;
+    for (let arg of atom.args) {
+      while (arg.expr) arg = arg.expr;
+      const key = arg.terminal ?? arg.ref;
+      if (!resolveDefaultUnit(key,context.unitDefault50)?.ambiguous) continue;
+      const at = arg.at ?? WRITTEN_AT50.get(atom) ?? atom.at;
+      throw ambiguousDefaultUnit(key,{line:at?.[0],column:at?.[1]});
+    }
   }
 
   /**
@@ -20062,7 +20218,15 @@
    * @returns {boolean}
    */
   function reads(context, symbol, token, at) {
-    if (context.synthetic?.[at] && (symbol.wildcard || symbol.literal !== undefined || symbol.characters)) return false;
+    if (context.synthetic?.[at]) {
+      const family = unitFamily(context,symbol);
+      if (family || token.unitFamily50) {
+        if (!family || token.unitFamily50 !== family) return false;
+        const key = family === symbol.name ? symbol.test && unitSelector(family,symbol.test)?.key : symbol.name;
+        return !!key && token.tags.has(key);
+      }
+      if (symbol.wildcard || symbol.literal !== undefined || symbol.characters) return false;
+    }
     if (symbol.wildcard) return true;
     if (symbol.literal !== undefined) return token.value === symbol.literal;
     if (symbol.characters) {
@@ -22154,6 +22318,7 @@
       }
       const span = spanOf(context, condition.receiver, scope);
       if (BOUNDARY_METHODS.has(condition.method)) {
+        checkDefaultNeighbor50(context,condition);
         if (scope.boundaryValue !== undefined) return scope.boundaryValue;
         return /** @type {NonNullable<Scope["boundary"]>} */ (scope.boundary)(condition);
       }
@@ -22338,8 +22503,9 @@
     return JSON.stringify(key);
   }
 
-  /** @param {any} chart @param {Item} item @param {any} record @param {any[]} prefixes */
-  function supportsPrefix50(chart, item, record, prefixes) {
+  /** @param {any} chart @param {Item} item @param {any} record @param {any[]} prefixes
+   * @param {(root:Item)=>boolean} [acceptRoot] */
+  function supportsPrefix50(chart, item, record, prefixes, acceptRoot = () => true) {
     const machine = chart.context.boundaries;
     const pending = [{item,record}], seen = new Map();
     while (pending.length) {
@@ -22349,7 +22515,7 @@
       if (records.has(state.record)) continue;
       records.add(state.record);
       if (state.item.production.erased) continue;
-      if (chart.rootRequest(state.item)) {
+      if (chart.rootRequest(state.item) && acceptRoot(state.item)) {
         if (!machine) return true;
         for (const prefix of prefixes) {
           const joined = machine.advance(prefix,state.record,() => {});
@@ -22362,6 +22528,35 @@
       }
     }
     return false;
+  }
+
+  /** @param {any} chart @param {any} use @param {any[]} prefixes @param {string|undefined} waiting */
+  function pendingUnitAtCut50(chart,use,prefixes,waiting) {
+    const producer = use.chart, context = producer.context;
+    const machine = context.boundaries;
+    if (!supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return false;
+    const before = use.left ? machine?.intern(false,0n,0n,0n,use.left) : machine?.empty;
+    const reading = readingOf(context.lowered).last;
+    /** @param {Item} root */
+    const compatible = root => {
+      if (root.complete || root.production.error) return false;
+      const facts = context.unitOutput50?.get(root.production.baseProduction ?? root.production);
+      if (!facts) return true;
+      const {positive,negative,values} = use.selector;
+      if (!facts.open && [...positive].some(key => key !== WRITTEN_FACT && !facts.keys.has(key))) return false;
+      if ([...negative].some(key => facts.required?.has(key))) return false;
+      const equal = [...new Set(values.filter((/** @type {any} */ test) => test.equal).map((/** @type {any} */ test) => test.text))];
+      if (equal.length > 1) return false;
+      const fixed = facts.value ?? equal[0];
+      return fixed === undefined || values.every((/** @type {any} */ test) => (fixed === test.text) === test.equal);
+    };
+    return producer.setAt(chart.end).items.some((/** @type {Item} */ item) => {
+      const next = item.production.rhs[item.dot];
+      if (!next || item.production.error) return false;
+      if (waiting ? next.terminal || next.name !== waiting :
+          (reading.get(item.production.baseProduction ?? item.production) ?? -1) < item.dot) return false;
+      return supportsPrefix50(producer,item,item.boundary,machine ? [before] : [],compatible);
+    });
   }
 
   /** @param {any} chart @param {any} probe */
@@ -22497,18 +22692,13 @@
         /** @type {any} */
         const probe = {reads:[],blocked:[],waits:[],units:[],waiting:waiting.rule,prefixes,left};
         const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
-        if (waiting.rule) {
+        if (waiting.rule && start < end) {
           for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return positive();
-          for (const use of probe.units) {
-            const pending = use.chart.setAt(end).items.filter((/** @type {Item} */ item) =>
-              item.production.rhs[item.dot]?.name === waiting.rule);
-            if (pending.some((/** @type {Item} */ item) => supportsPrefix50(use.chart,item,item.boundary,machine ? [machine.empty] : [])) &&
-                supportsPrefix50(chart,use.item,use.item.boundary,prefixes)) return positive();
-          }
-        } else if (start === end) {
+        } else if (!waiting.rule && start === end) {
           if (chart.setAt(end).items.some((/** @type {Item} */ item) =>
             item.complete && chart.rootRequest(item) && supportsPrefix50(chart,item,item.boundary,prefixes))) return positive();
-        } else if (readAtCut50(chart,probe)) return positive();
+        } else if (!waiting.rule && readAtCut50(chart,probe)) return positive();
+        if (start < end && probe.units.some((/** @type {any} */ use) => pendingUnitAtCut50(chart,use,prefixes,waiting.rule))) return positive();
       }
       context.prefixAnswers50.set(memoKey,false);
       return false;
@@ -26819,6 +27009,7 @@
   const versionKey = site => `${site.name}@${site.index}`;
 
   // ---- format50/audit.js
+
   // The notes that the audit gives a stage of format 50 (docs/notation.md,
   // "Errors before recognition"). Each note names a form that the language
   // accepts but that can be a mistake: a class reference with no written
@@ -27026,6 +27217,7 @@
   function waitNotes(stage) {
     const grammar = stage.probe;
     if (!grammar) return [];
+    const defaultUnit = stage.auditDefaultUnit50();
     /** @type {AuditNote50[]} */
     const notes = [];
     const seen = new Set(), reach = new Map();
@@ -27042,7 +27234,8 @@
           const body = [alternative.expr];
           for (const part of body) {
             if (part.ref) {
-              const producer = grammar.unitTargets50.get(part.ref);
+              const family = resolveDefaultUnit(part.ref,defaultUnit)?.family;
+              const producer = grammar.unitTargets50.get(family ?? part.ref);
               if (producer) todo.push(producer);
               else if (grammar.rules.has(part.ref)) {
                 calls.add(part.ref);
@@ -28499,7 +28692,7 @@
 
 
 
-  /** @typedef {{terminal: string, at: number, source: [number, number], value?: string}} RestorationRecord */
+  /** @typedef {{terminal: string, at: number, source: [number, number], value?: string, family?:string}} RestorationRecord */
 
   /**
    * @param {import("./tokens.js").Token[]} tokens
@@ -28521,7 +28714,9 @@
         recordAt[index] = restored.length;
         recordOf.push(index);
         synthetic.push(true);
-        restored.push(new Token(tagSet([record.terminal]), [restored.length, restored.length], record.source, "", record.value ?? "", undefined));
+        const token = new Token(tagSet([record.terminal]), [restored.length,restored.length],record.source,"",record.value ?? "",undefined);
+        if (record.family !== undefined) token.unitFamily50 = record.family;
+        restored.push(token);
       }
       if (at < tokens.length) {
         originalAt.push(restored.length);
@@ -28578,8 +28773,10 @@
       if ("read" in node) {
         const at = originalAt[node.read.token];
         if (at !== cursor || synthetic[at]) return null;
-        cursor++;
-        spans.set(node, [at, at + 1]);
+        const advance = node.end - node.start;
+        for (let offset = 0; offset < advance; offset++) if (originalAt[node.read.token + offset] !== at + offset) return null;
+        cursor += advance;
+        spans.set(node,[at,cursor]);
         order.push(node);
         stack.pop();
         continue;
@@ -28709,10 +28906,22 @@
     // Each restoration reads its synthetic token and closes over it.
     /** @type {import("./types.js").Action[]} */
     const sequence = [];
+    const restoredReads = new Map();
+    for (const node of order) {
+      if ("read" in node || witnessElided(node)) continue;
+      node.children.forEach((child,index) => {
+        if ("read" in child && child.read.unit) {
+          const link = proofs.get(node)?.links[index];
+          const edge = link?.item.edges[link.index];
+          if (edge?.kind === "scan") restoredReads.set(child,edge.previous.unitFace);
+        }
+      });
+    }
     for (const node of order) {
       const [start] = spanOf(node);
       if ("read" in node) {
-        sequence.push({ kind: "read", token: start, terminal: node.read.terminal });
+        const unit = restoredReads.get(node);
+        sequence.push({kind:"read",token:start,terminal:node.read.terminal,...(unit && {unit})});
         continue;
       }
       if (witnessElided(node)) sequence.push({ kind: "read", token: start, terminal: /** @type {string} */ (node.production.elided) });
@@ -28928,6 +29137,7 @@
 
 
 
+
   // Running one stage: recognition, the choice of a parse, the result tree
   // (engine §12), emission (engine §11) and elision-only (engine §7).
 
@@ -28968,6 +29178,7 @@
     ranker.configured = true;
     ranker.interner = chart.context.interner;
     ranker.space.interner = chart.context.interner;
+    if (chart.context.unitFamilies50) ranker.space.resolveTerminal50 = key => resolveDefaultUnit(key,chart.context.unitDefault50);
     ranker.space.tokens = chart.context.recon && !chart.context.recon.raw ? chart.context.recon.observed.tokens : tokens;
     if (chart.context.lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart,chart.context.lowered.ranked);
     return ranker;
@@ -29161,6 +29372,7 @@
         /** @type {RestorationRecord} */
         const record = { terminal: node.terminal, at: node.span[0], source: [node.source[0], node.source[1]] };
         if (node.value !== undefined) record.value = node.value;
+        if (node.family !== undefined) Object.defineProperty(record,"family",{value:node.family});
         return record;
       });
       // The order of insertion: the records' own, or, under a fault, each run
@@ -29181,6 +29393,7 @@
       r.mode = old ? "mandatory" : "reconstruction";
       r.synthetic = synthetic;
       r.recon = { observed: main, project, raw: old, faulty: new Map() };
+      main.restoreUnits50?.(r,originalAt);
       // The recognition of R is not a query (engine §4, §7.6), unless a fault
       // makes it one (F18).
       const active = "parse\u0001text\u00010\u0001" + tokens.length;
@@ -43728,6 +43941,7 @@
 
   // ---- format50/stage.js
 
+
   // One stage of a format 50 pipeline. The format 49 recognizer finds and
   // ranks the derivations. This module builds the chosen tree of
   // occurrences, gives each rule node its bag (engine §3.7) and publishes
@@ -43784,6 +43998,7 @@
     ranker.configured = true;
     ranker.interner = chart.context.interner;
     ranker.space.interner = chart.context.interner;
+    if (chart.context.unitFamilies50) ranker.space.resolveTerminal50 = key => resolveDefaultUnit(key,chart.context.unitDefault50);
     ranker.space.tokens = chart.context.recon && !chart.context.recon.raw ? chart.context.recon.observed.tokens : tokens;
     if (chart.context.lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart, chart.context.lowered.ranked);
     return ranker;
@@ -43813,33 +44028,16 @@
     return Array.isArray(value) ? ["list",value.map(packedUnitValue)] : value;
   }
 
-  /**
-   * The default unit's visible output keys on the active lowered routes.
-   * @param {string} target @param {ParseContext} context @param {Stage50} stage @param {any} data
-   */
-  function defaultUnitKeys(target, context, stage, data) {
-    /** @type {Set<string>} */
-    const keys = new Set(), seen = new Set([target]);
-    for (const name of seen) for (const production of context.lowered.byLhs.get(name) ?? []) {
-      const source = production.logicalSource ?? production.source;
-      const origin = stage.writtenOrigin(production, source, data) ?? stage.instanceOrigin(production, source, data);
-      const terms = [origin?.rule.term,origin?.alternative.term].filter(Boolean);
-      const body = origin?.alternative.expr;
-      for (const key of mentionedKeys({rules:terms,constants:[]})) if (isVisibleKey(key)) keys.add(key);
-      // Only a primary or a sole symbol can supply another node's bag.
-      const primary = origin?.primary ?? (terms.length === 0 && body && isPlainSymbol(body) ? "" : undefined);
-      if (primary === undefined) continue;
-      const roots = primary === "" ? production.rhs : [production.rhs[production.captures.find(capture => capture.name === primary)?.index ?? -1]];
-      for (const symbol of roots) {
-        if (!symbol) continue;
-        if (!symbol.terminal) seen.add(symbol.name);
-        else if (stage.units.has(symbol.name)) {
-          const producer = data.grammar.unitTargets50.get(symbol.name);
-          if (producer) seen.add(producer);
-        } else if (data.inputKeys.has(symbol.name)) keys.add(symbol.name);
-      }
+  /** A value written unconditionally on the producer route.
+   * @param {any} origin @param {Set<string>} features */
+  function fixedUnitValue(origin,features) {
+    let value;
+    for (const term of [origin.rule.term,origin.alternative.term]) for (const entry of term?.bag ?? []) {
+      if (entry.gates.some((/** @type {any} */ gate) => features.has(gate.feature) === gate.negated)) continue;
+      if (entry.kind === "splat" || entry.key === "value") value = undefined;
+      if (entry.kind === "write" && entry.keys.includes("value")) value = entry.guard ? undefined : entry.value.string;
     }
-    return keys;
+    return value;
   }
 
   /** A token that a stage hands on, or a token of the origin table. */
@@ -44057,11 +44255,14 @@
       const neighbors = context.unitNeighbors50 = new Map();
       const users = new Map(), sensitive = context.unitLeftSensitive = new Set();
       const defaultUnit = [...this.units].find(([,binding]) => binding.default);
+      const {named,routes} = unitVocabularies(context.lowered,data.grammar.unitTargets50,data.inputKeys);
       if (defaultUnit) {
-        const family = defaultUnit[0];
-        const keys = defaultUnitKeys(data.grammar.unitTargets50.get(family), context, this, data);
-        context.unitDefault50 = {family,keys,input:data.inputKeys};
+        const family = defaultUnit[0], target = data.grammar.unitTargets50.get(family);
+        const facts = named.get(target);
+        context.unitDefault50 = {family,keys:facts?.keys ?? new Set(),open:!!facts?.open,input:data.inputKeys};
       }
+      context.unitOutput50 = routes;
+      if (context.patterns) context.patterns.resolveTerminal50 = name => resolveDefaultUnit(name,context.unitDefault50);
       const producers = new Set(data.grammar.unitTargets50.values());
       const pending = [...producers];
       // Keep a separate list of late reads per production. Their names do
@@ -44072,13 +44273,22 @@
         let mask = 0n;
         for (const arg of atom.args) {
           const name = boundaryTargetName(arg);
+          const bare = arg.terminal && resolveDefaultUnit(arg.terminal,context.unitDefault50);
+          if (bare && !bare.ambiguous && !neighbors.has(name)) {
+            neighbors.set(name,unitSelector(bare.family,{op:"tags",written:"",positive:new Set([arg.terminal])}));
+          }
           if (arg.test && !neighbors.has(name)) {
             let subject = arg;
             while (subject.expr) subject = subject.expr;
-            if (this.units.has(subject.ref)) {
+            const family = this.units.has(subject.ref) ? subject.ref : resolveDefaultUnit(subject.ref,context.unitDefault50)?.family;
+            if (family) {
               const test = data.grammar.symbolTest(arg, path, at ?? {document:path});
-              const selector = unitSelector(subject.ref, test);
-              if (selector) neighbors.set(name, selector);
+              const effective = family === subject.ref ? test : {op:"tags",written:"",positive:new Set([subject.ref]),inner:test};
+              const selector = unitSelector(family,effective);
+              if (selector) {
+                if (family !== subject.ref) selector.key = subject.ref;
+                neighbors.set(name, selector);
+              }
             }
           }
           mask |= machine.name(name);
@@ -44087,7 +44297,7 @@
       };
       for (const production of context.lowered.productions) {
         for (const symbol of production.rhs) {
-          if (symbol.terminal && (this.units.has(symbol.name) || context.unitDefault50?.keys.has(symbol.name))) sensitive.add(production.lhs);
+          if (symbol.terminal && (this.units.has(symbol.name) || resolveDefaultUnit(symbol.name,context.unitDefault50))) sensitive.add(production.lhs);
           if (!symbol.terminal) {
             if (!users.has(symbol.name)) users.set(symbol.name, new Set());
             users.get(symbol.name).add(production.lhs);
@@ -44115,6 +44325,8 @@
           // The late evaluator uses these written terms, including writes
           // to keys that do not take part in recognition.
           const bridge = new Bridge(origin.dom ?? {}, origin.document, this.origins);
+          const output = routes.get(production);
+          if (output) output.value = fixedUnitValue(origin,data.features);
           const message = production.erased ? null : origin.rule.error ??
             (data.features.has(this.effectiveName(production.spliceOf ?? production.lhs,data)) ? origin.rule.warning : null);
           const reads = writtenNeighbors([origin.rule.term,origin.alternative.term],this.constants);
@@ -44152,6 +44364,27 @@
         } finally {
           active.delete(entry);
         }
+      };
+      context.restoreUnits50 = (restored,originalAt) => {
+        restored.unitFamilies50 = context.unitFamilies50;
+        restored.unitDefault50 = context.unitDefault50;
+        restored.unitOutput50 = context.unitOutput50;
+        restored.unitNeighbors50 = context.unitNeighbors50;
+        restored.unitLeftNames = context.unitLeftNames;
+        restored.unitLeftSensitive = context.unitLeftSensitive;
+        restored.boundaries = new BoundaryRecords(restored.lowered.productions,machine);
+        if (restored.patterns) restored.patterns.resolveTerminal50 = name => resolveDefaultUnit(name,restored.unitDefault50);
+        restored.unitAt50 = (family,start,left) => {
+          const original = restored.recon?.project[start];
+          if (original === undefined || restored.synthetic?.[start]) return null;
+          const unit = context.unitAt50?.(family,original,left,"restoration");
+          if (!unit || unit.failed) return null;
+          const end = start + unit.end - original;
+          if (restored.recon?.project[end] !== unit.end) return null;
+          const [from,to] = unit.core.span;
+          const span = [originalAt[from],originalAt[to - 1]+1];
+          return {...unit,end,core:{...unit.core,span}};
+        };
       };
     }
 
@@ -44296,13 +44529,13 @@
         }
         if (pos === ends.length) break;
       }
-      if (!signature?.size) return null;
+      if (!signature?.size) return {failed:chart};
       if (signature.size > 1) throw new GencmuError("grammar", "the unit family " + family + " has two best readings", {code:"ambiguous-unit"});
       const result = samples[/** @type {number} */ (signature.values().next().value)];
       if (result.core.span[0] === result.core.span[1] || result.end === start) {
         throw new GencmuError("grammar", "empty physical unit");
       }
-      if (result.counted) return {failed:chart};
+      if (result.counted) return {failed:chart,finished:true};
       const {producer,core} = result;
       const face = new Token50({
         text:context.sourceText.slice(...core.source).join(""),
@@ -44859,6 +45092,18 @@
       // A test can check the chosen tree on the real bags (oracle.js).
       if (hooks.oracle50) hooks.oracle50(checkChosenTree(root, data, this.name, this));
       return report;
+    }
+
+    /** @internal The audit has no invocation, so gates leave its default vocabulary open. */
+    auditDefaultUnit50() {
+      const family = [...this.units].find(([,binding]) => binding.default)?.[0];
+      if (!family) return undefined;
+      const grammar = this.probe;
+      const input = new Set();
+      const {named} = unitVocabularies(grammar.lower(new Set()),grammar.unitTargets50,input);
+      const known = named.get(grammar.unitTargets50.get(family));
+      const gated = [...grammar.rules.values()].some((/** @type {any} */ rule) => rule.alternatives.some((/** @type {any} */ alt) => alt.gates.length));
+      return {family,keys:known?.keys ?? new Set(),open:gated || !!known?.open,input};
     }
 
     /** @param {Occurrence} root @param {any} data */
@@ -46105,6 +46350,7 @@
      * @param {any} atom
      */
     boundary(atom) {
+      checkDefaultNeighbor50(this.context,atom);
       if (!this.reading.first || !this.reading.last) {
         /** @type {Map<number, Set<string>>} */
         const first = new Map();
@@ -46409,7 +46655,7 @@
       const [node, expanded] = /** @type {[any, boolean]} */ (stack.pop());
       if (built.has(node)) continue;
       if (node.kind === "elided") {
-        built.set(node, { kind: "elided", terminal: node.terminal, span: node.span, source: node.source, ...(node.default !== undefined ? { value: node.default } : {}) });
+        built.set(node, { kind: "elided", terminal: node.terminal, family:node.family, span: node.span, source: node.source, ...(node.default !== undefined ? { value: node.default } : {}) });
         continue;
       }
       if (node.kind !== "rule" && node.kind !== "splice") {
@@ -49274,6 +49520,7 @@
    * A result tree node for a terminator the text left out.
    * @typedef {object} ElidedNode
    * @property {"elided"} kind
+   * @property {string} [family] the unit family on a format 50 restoration view
    * @property {string} terminal
    * @property {Span} span
    * @property {Span} source

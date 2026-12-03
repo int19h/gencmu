@@ -114,14 +114,19 @@ export declare class Stage50 {
      */
     selectUnit(context: ParseContext, data: any, family: string, start: number, left: bigint, lateRight: Map<number, bigint>): {
         failed: import("../earley.js").Chart;
+        finished?: undefined;
     } | {
-        failed?: undefined;
+        failed: import("../earley.js").Chart;
+        finished: boolean;
+    } | {
         producer: any;
         core: any;
         end: number;
         lexical: any;
         counted: boolean;
         last: bigint;
+        failed?: undefined;
+        finished?: undefined;
         token: Token;
     } | null;
     /**

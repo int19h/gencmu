@@ -116,14 +116,14 @@ export declare class ParseContext {
     unitLeftNames: bigint;
     /** @type {Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined} */
     unitNeighbors50: Map<string, import("./format50/unit-selectors.js").UnitSelector> | undefined;
-    /** @type {{family:string,keys:Set<string>,input:Set<string>} | undefined} */
-    unitDefault50: {
-        family: string;
-        keys: Set<string>;
-        input: Set<string>;
-    } | undefined;
+    /** @type {import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined} */
+    unitDefault50: import("./format50/unit-vocabulary.js").DefaultUnitVocabulary | undefined;
+    /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
+    unitOutput50: Map<Production, import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined;
     /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
     unitAt50: ((family: string, start: number, left: bigint, purpose: string) => any) | undefined;
+    /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
+    restoreUnits50: ((restored: ParseContext, originalAt: number[]) => void) | undefined;
     boundaries: import("./boundary.js").BoundaryRecords | null;
     /** @type {any} */
     emissionBoundaries: any;

@@ -11,8 +11,14 @@ export declare class UnreadValue {
     /** @param {(test: any) => Error} error the error of a test that reads the value */
     constructor(error: (test: any) => Error);
 }
-/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf @param {string|undefined} [value] @returns {boolean} */
-export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined): boolean;
+export type TerminalResolution50 = (key: string) => {
+    family: string;
+    ambiguous: boolean;
+} | null;
+/** @typedef {(key:string)=>{family:string,ambiguous:boolean}|null} TerminalResolution50 */
+/** @param {any} pattern @param {string|null} name @param {Set<string>} tags @param {any} leaf
+ * @param {string|undefined} [value] @param {TerminalResolution50|null} [resolveTerminal] @returns {boolean} */
+export declare function localNodeMatches(pattern: any, name: string | null, tags: Set<string>, leaf: any, value?: string | undefined, resolveTerminal?: TerminalResolution50 | null): boolean;
 /** @param {any} node @returns {any[]} */
 export declare function patternParts(node: any): any[];
 /**
@@ -41,6 +47,7 @@ export declare class PatternMachine {
     /** @type {Map<string,number>} */ stateIds: Map<string, number>;
     /** @type {Map<string,number>} */ transitions: Map<string, number>;
     /** @type {Map<UnreadValue,number> | undefined} the name of each unread value in the keys of the states */ unreadValues: Map<UnreadValue, number> | undefined;
+    /** @type {TerminalResolution50|null} */ resolveTerminal50: TerminalResolution50 | null;
     /** @type {((tag: string) => Error) | null} the failure of a node whose tags have no form, by its fact (earley.js, checkRefusals) */ refusalOf: ((tag: string) => Error) | null;
     nodeTags: boolean;
     nodeValues: boolean;
