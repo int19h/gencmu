@@ -1016,7 +1016,7 @@ A terminal capture keeps the selected unit's value, image and typed keys. The ca
 
 A return test uses the bound head's read and advance. A condition that becomes ready later still uses that earlier action. An empty, synthetic or separated head reports a fault at the head operand.
 
-A late expression uses the selected occurrence and its request for each prefix, wait or return test. A named function keeps its lexical bindings, and its caller supplies the selected request. Lowering binds its rule targets. A guarded bag entry or output reads the test only where the expression reaches it.
+A late expression uses the selected occurrence and its request for each prefix, wait or return test. A named function keeps its lexical bindings, and its caller supplies the selected request. A late return test replays the completed occurrence through the waiting edges of that reading. Lowering binds its rule targets. A guarded bag entry or output reads the test only where the expression reaches it.
 
 Each producer starts with the lexical offers on its actual waiting edge. A selected unit passes on the producer's last offers, including offers from attached layout. These offers do not add children to the syntax tree.
 

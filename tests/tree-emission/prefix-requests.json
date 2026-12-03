@@ -1671,5 +1671,60 @@
         "result": "rejected"
       }
     ]
+  },
+  {
+    "id": "Named caller-takes direct",
+    "lines": [
+      "%const $OUTPUTS {Match}",
+      "%const $F $p ↦ $p.any($d ↦ $d.has(Left) ∧ $p.any($h ↦ $h.has(B) ∧ $d.caller-takes($h)))",
+      "%rule text t B → {$F($.children)? Match}",
+      "%warning ($F($.children) ? \"yes\" | \"no\")",
+      "%emit ε{$F($.children)? Match,value:\"hit\",image:\"hit\"}",
+      "%rule t \"a\" → {Left}"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "features": [
+          "text"
+        ],
+        "warnings": [
+          "yes"
+        ],
+        "matches": [
+          "text"
+        ],
+        "publishedMatch": true
+      }
+    ]
+  },
+  {
+    "id": "Named caller-takes through a caller",
+    "lines": [
+      "%const $OUTPUTS {Match}",
+      "%const $F $p ↦ $p.any($d ↦ $d.has(Left) ∧ $p.any($h ↦ $h.has(B) ∧ $d.caller-takes($h)))",
+      "%rule text $s:wrap $h:B → {$F([*$s.children,$h])? Match}",
+      "%warning ($F([*$s.children,$h]) ? \"yes\" | \"no\")",
+      "%emit ε{$F([*$s.children,$h])? Match,value:\"hit\",image:\"hit\"}",
+      "%rule wrap t",
+      "%rule t \"a\" → {Left}"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "ok",
+        "features": [
+          "text"
+        ],
+        "warnings": [
+          "yes"
+        ],
+        "matches": [
+          "text"
+        ],
+        "publishedMatch": true
+      }
+    ]
   }
 ]
