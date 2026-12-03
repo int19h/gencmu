@@ -17939,6 +17939,8 @@
       this.unitDefault50 = undefined;
       /** @type {Map<Production,import("./format50/unit-vocabulary.js").UnitVocabulary> | undefined} */
       this.unitOutput50 = undefined;
+      /** @type {Map<string,()=>string> | undefined} */
+      this.unitPayloads50 = undefined;
       /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
       this.unitAt50 = undefined;
       /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
@@ -22566,8 +22568,8 @@
         if (context && KEYED_READS50.has(/** @type {object} */ (condition.right))) {
           checkRefusals(context, asSet(right), new Set([...asSet(left)].map(writtenKeyOf).filter(key => key !== null)));
         }
-        if (context) checkPayloadRead(context, asSet(left), asSet(right));
-        return isSubset(asSet(left), asSet(right)) === (op === "⊆");
+        const payload = context && deferredPayloadMatches50(context, asSet(left), asSet(right));
+        return (payload || isSubset(asSet(left), asSet(right))) === (op === "⊆");
       default:
         throw new GencmuError("grammar", `unknown comparison ${op}`);
     }
@@ -23816,24 +23818,31 @@
   }
 
   /**
-   * Raises the failure of an unread payload, where a test of a payload value
-   * of a key reads tags that hold one for that key (methods.js,
-   * unreadPayloadFact).
+   * Match only the payload that a membership test demands. The marker stays
+   * in its key group through copies and deletions, like a located failure.
    * @param {ParseContext} context
    * @param {TagSet} wanted
    * @param {TagSet} tags
    */
-  function checkPayloadRead(context, wanted, tags) {
-    if (wanted.size !== 1) return;
-    const fact = privateFact(/** @type {string} */ ([...wanted][0]));
-    if (fact?.kind !== "payload" || fact.value === undefined) return;
+  function deferredPayloadMatches50(context, wanted, tags) {
+    if (wanted.size !== 1) return false;
+    const expected = /** @type {string} */ ([...wanted][0]);
+    const fact = privateFact(expected);
+    if (fact?.kind !== "payload" || fact.value === undefined) return false;
+    let match = false;
     const prefix = `native50:payload:${fact.key}:21`;
     for (const tag of tags) {
       if (!tag.startsWith(prefix)) continue;
       const name = textOfHex(tag.slice(prefix.length));
+      const read = context.unitPayloads50?.get(name);
+      if (read) {
+        match = read() === expected || match;
+        continue;
+      }
       if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
       throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
     }
+    return match;
   }
 
   // ---- competitor-rejection.js
@@ -44223,8 +44232,9 @@
     /**
      * The token as the recognizer reads it: its visible keys and its value.
      * @param {(key: string, value: any) => string | null} [unread] the failure of a payload that the recognizer cannot read, by its name
+     * @param {(key:string, read:()=>any)=>string} [defer] a payload marker for a selected face
      */
-    recognizerToken(unread) {
+    recognizerToken(unread, defer) {
       const tags = new Set(this.props.keys().filter(isVisibleKey));
       tags.add(WRITTEN);
       // A recognizer test reads the keys of an input token through hidden
@@ -44236,6 +44246,10 @@
         if (!this.props.hasValue(key)) continue;
         tags.add(payloadTag(key));
         if (key === "value" || key === "image") continue;
+        if (defer) {
+          tags.add(defer(key, () => this.props.value(key)));
+          continue;
+        }
         const value = this.props.value(key);
         // A payload that the recognizer cannot read gives the fact of an
         // unread payload, and a reader of it refuses there.
@@ -44409,6 +44423,7 @@
      */
     prepareUnits(context, data, entry = null) {
       context.unitFamilies50 = this.units;
+      context.unitPayloads50 = data.unitPayloads50 ??= new Map();
       const machine = context.boundaries = new BoundaryRecords(context.lowered.productions,entry);
       const neighbors = context.unitNeighbors50 = new Map();
       const physicalNeighbors = context.physicalNeighbors50 = new Map();
@@ -44531,6 +44546,7 @@
         restored.unitFamilies50 = context.unitFamilies50;
         restored.unitDefault50 = context.unitDefault50;
         restored.unitOutput50 = context.unitOutput50;
+        restored.unitPayloads50 = context.unitPayloads50;
         restored.unitNeighbors50 = context.unitNeighbors50;
         restored.physicalNeighbors50 = context.physicalNeighbors50;
         restored.unitLeftNames = context.unitLeftNames;
@@ -44704,7 +44720,18 @@
         text:context.sourceText.slice(...core.source).join(""),
         props:producer.bag(), span:core.span, source:core.source,
       });
-      return {...result, token:face.recognizerToken((key,value) => this.unreadPayload(key,value))};
+      const payloads = /** @type {NonNullable<ParseContext["unitPayloads50"]>} */ (context.unitPayloads50);
+      const token = face.recognizerToken(undefined,(key,read) => {
+        const name = `unit:${payloads.size}`;
+        payloads.set(name, () => {
+          const value = read();
+          const failure = this.unreadPayload(key,value);
+          if (failure) throw this.failures50.get(failure);
+          return payloadTag(key,value);
+        });
+        return unreadPayloadFact(hexOfKey(key),name);
+      });
+      return {...result, token};
     }
 
     /**

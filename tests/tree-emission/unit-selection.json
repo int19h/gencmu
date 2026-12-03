@@ -1326,5 +1326,78 @@
         ]
       }
     ]
+  },
+  {
+    "id": "Unit payload abandoned",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"ok\",image:\"ok\",a:\"x\".split(\"\")}",
+      "%rule text W<K> \"z\" | \"a\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Unit payload word",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"ok\",image:\"ok\",a:\"x\".split(\"\")}",
+      "%rule text W<K>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Unit payload rejected filter",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"ok\",image:\"ok\",a:\"x\".split(\"\")}",
+      "%rule text W<Missing>"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "Unit payload valued presence",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"ok\",image:\"ok\",a:\"x\".split(\"\")}",
+      "%rule text $u:W<K> %conditions $u.has-value(a)"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "detail": "K"
+      }
+    ]
+  },
+  {
+    "id": "Unit payload reached property",
+    "lines": [
+      "%unit W = i",
+      "%rule i \"a\" → {K,value:\"ok\",image:\"ok\",a:\"x\".split(\"\")}",
+      "%rule text $u:W<K> %conditions $u'a = \"x\""
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "grammar",
+        "detail": "split has an empty delimiter"
+      }
+    ]
   }
 ]

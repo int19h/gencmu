@@ -34,8 +34,9 @@ export declare class Token50 {
     /**
      * The token as the recognizer reads it: its visible keys and its value.
      * @param {(key: string, value: any) => string | null} [unread] the failure of a payload that the recognizer cannot read, by its name
+     * @param {(key:string, read:()=>any)=>string} [defer] a payload marker for a selected face
      */
-    recognizerToken(unread?: (key: string, value: any) => string | null): Token;
+    recognizerToken(unread?: (key: string, value: any) => string | null, defer?: (key: string, read: () => any) => string): Token;
 }
 /**
  * The capture slots of an alternative: whether each capture is one node or
