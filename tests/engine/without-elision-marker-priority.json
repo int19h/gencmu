@@ -1,0 +1,9 @@
+{
+  "description": "The restored query tests written terminator priority beyond the required end of its witness.",
+  "grammar": "%rule text $x:c T\n%conditions $x.without-elision.parse(rival)\n%rule c X [+T]\n%rule rival X [+T]",
+  "tokens": [
+    { "text": "x", "tags": ["X"] },
+    { "text": "t", "tags": ["T"] }
+  ],
+  "expect": { "error": "rejected" }
+}
