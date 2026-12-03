@@ -880,7 +880,7 @@ function compareReached(source, dom, input, message, [line, column]) {
 }
 
 for (const [name, term] of [
-  ["conditional", "{k: ($.span.starts-input ? $c'k | $d'k)}"],
+  ["conditional", "{k: ($.present ? $c'k | $d'k)}"],
   ["conditional test and branches", "{k: ($c'k ? $d'k | $d'k)}"],
   ["implication", "{($c'k ⟹ $d'k)? k}"],
   ["comparison", "{($c'k = $d'k)? k}"],

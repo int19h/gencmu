@@ -2126,5 +2126,842 @@
       ],
       "options": {}
     }
+  },
+  "engine/backward-ends-fixed-start.json": {
+    "markers": {
+      "real": [
+        ["%rule start-b B\n%conditions $.starts-input", "%rule start-b ⊢ B"],
+        ["%rule start-b B %conditions $.starts-input", "%rule start-b ⊢ B"]
+      ],
+      "old": [
+        [".last-token.parse(start-b)", ".last-token.isolated.parse(start-b)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "Only isolated B supplies the start marker.",
+      "queryAnswers": [
+        "start-b=false"
+      ],
+      "oldQueryAnswers": [
+        "start-b=true"
+      ]
+    }
+  },
+  "engine/backward-ends-nested-end.json": {
+    "markers": {
+      "real": [
+        ["%rule inner B\n%conditions $.ends-input", "%rule inner B ⊣"],
+        ["%rule inner B %conditions $.ends-input", "%rule inner B ⊣"]
+      ],
+      "old": [
+        ["$.parse(inner)", "$.isolated.parse(inner)"]
+      ],
+      "observation": "An internal B has a right marker only in isolation.",
+      "queryAnswers": [
+        "inner=true"
+      ],
+      "oldQueryAnswers": [
+        "inner=true"
+      ]
+    }
+  },
+  "engine/initial-capture-later.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceded-by(⊢)"]
+      ]
+    }
+  },
+  "engine/initial-capture.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceded-by(⊢)"]
+      ]
+    }
+  },
+  "engine/initial-empty-rule-later.json": {
+    "markers": {
+      "real": [
+        ["%rule begin ε\n%conditions $.starts-input", "%rule begin ⊢"],
+        ["%rule begin ε %conditions $.starts-input", "%rule begin ⊢"]
+      ]
+    }
+  },
+  "engine/initial-empty-rule.json": {
+    "markers": {
+      "real": [
+        ["%rule begin ε\n%conditions $.starts-input", "%rule begin ⊢"],
+        ["%rule begin ε %conditions $.starts-input", "%rule begin ⊢"]
+      ]
+    }
+  },
+  "engine/initial-nested.json": {
+    "markers": {
+      "real": [
+        ["%rule begin ε\n%conditions $.starts-input", "%rule begin ⊢"],
+        ["%rule begin ε %conditions $.starts-input", "%rule begin ⊢"]
+      ],
+      "old": [
+        ["$b.parse(anchored)", "$b.isolated.parse(anchored)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The start marker holds only on isolated X.",
+      "queryAnswers": [
+        "anchored=false"
+      ],
+      "oldQueryAnswers": [
+        "anchored=true"
+      ]
+    }
+  },
+  "engine/notation-r2-begins-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-difference-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-difference-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-equal-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-equal-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-intersection-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-intersection-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-matches-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-member-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-member-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-ngrams-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-not-equal-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-not-equal-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-not-member-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-not-member-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-not-subset-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-not-subset-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-subset-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-subset-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-union-left-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r2-union-right-predicate.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-range-family-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-range-family-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-range-strict-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-range-strict-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-string-family-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-string-family-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-string-strict-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-string-strict-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-tag-family-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-tag-family-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-tag-strict-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-tag-strict-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-wildcard-family-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-wildcard-family-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-wildcard-strict-ends-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r3-terminal-wildcard-strict-starts-input.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-r5-string-set-guarded-emission.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/notation-small-query-second-reachability.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.parse(", "$x.isolated.parse("]
+      ],
+      "observation": "The second query succeeds in both contexts.",
+      "queryAnswers": [
+        "yes=true"
+      ],
+      "oldQueryAnswers": [
+        "yes=true"
+      ]
+    }
+  },
+  "engine/query-contains-starts-input.json": {
+    "markers": {
+      "real": [
+        ["%rule start-b B\n%conditions $.starts-input", "%rule start-b ⊢ B"],
+        ["%rule start-b B %conditions $.starts-input", "%rule start-b ⊢ B"]
+      ],
+      "old": [],
+      "observation": "The part search of the whole input misses in both contexts.",
+      "queryAnswers": [
+        "start-b=false"
+      ],
+      "oldQueryAnswers": [
+        "start-b=false"
+      ]
+    }
+  },
+  "engine/reparse-observer-initial.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceded-by(⊢)"]
+      ]
+    }
+  },
+  "engine/reparse-query-nested-bounds.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceded-by(⊢)"]
+      ],
+      "old": [
+        ["$x.parse(q)", "$x.isolated.parse(q)"]
+      ],
+      "reference": {
+        "result": {
+          "ok": true
+        }
+      },
+      "observation": "q sees B at the start only with isolation.",
+      "queryAnswers": [
+        "q=false"
+      ],
+      "oldQueryAnswers": [
+        "q=true"
+      ]
+    }
+  },
+  "engine/stage-features-discarded-declaration-test.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".isolated"]
+      ]
+    }
+  },
+  "engine/stage-features-discarded-method.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".isolated"]
+      ]
+    }
+  },
+  "engine/stage-features-discarded-query-extra-argument.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".isolated"]
+      ]
+    }
+  },
+  "engine/stage-features-illegal-ends.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "options": {}
+    }
+  },
+  "engine/stage-features-illegal-starts.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "options": {}
+    }
+  },
+  "engine/stage-features-illegal-unreachable.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "reference": {
+        "result": {
+          "ok": true
+        }
+      }
+    }
+  },
+  "engine/step-order-tag-term-at-prediction.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/suffix-recursion-direct.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.parse(", "$x.isolated.parse("],
+        [".preceding-tokens.onward.parse(", ".preceding-tokens.onward.isolated.parse("]
+      ],
+      "observation": "The active query still fails when it asks for the same target and receiver."
+    }
+  },
+  "engine/suffix-recursion-local.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.parse(", "$x.isolated.parse("],
+        [".preceding-tokens.onward.parse(", ".preceding-tokens.onward.isolated.parse("]
+      ],
+      "observation": "The active query still fails when it asks for the same target and receiver."
+    }
+  },
+  "engine/suffix-recursion-tags.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.parse(", "$x.isolated.parse("],
+        [".preceding-tokens.onward.parse(", ".preceding-tokens.onward.isolated.parse("]
+      ],
+      "observation": "The active query still fails when it asks for the same target and receiver."
+    }
+  },
+  "engine/tree-boundary-31.json": {
+    "markers": {
+      "real": [
+        [".ends-input", ".followed-by(⊣)"]
+      ]
+    }
+  },
+  "engine/tree-boundary-32.json": {
+    "markers": {
+      "real": [
+        [".ends-input", ".followed-by(⊣)"]
+      ]
+    }
+  },
+  "engine/tree-boundary-33.json": {
+    "markers": {
+      "real": [
+        ["%rule w A\n%conditions $.ends-input", "%rule w A ⊣"],
+        ["%rule w A %conditions $.ends-input", "%rule w A ⊣"]
+      ],
+      "old": [
+        ["$a.parse(w)", "$a.isolated.parse(w)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The right marker holds only on isolated A.",
+      "queryAnswers": [
+        "w=false"
+      ],
+      "oldQueryAnswers": [
+        "w=true"
+      ]
+    }
+  },
+  "engine/tree-boundary-52.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/tree-boundary-54.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$.parse(a)", "$.isolated.parse(a)"]
+      ],
+      "observation": "The reached neighbor trial still raises the recursive query error."
+    }
+  },
+  "engine/tree-boundary-60.json": {
+    "markers": {
+      "real": [
+        [".ends-input", ".followed-by(⊣)"]
+      ]
+    }
+  },
+  "engine/tree-boundary-private-whole-moved-rule.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/tree-boundary-restoration-sharing.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/tree-equality-distinct-trees.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/without-elision-projected-observers.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ]
+    }
+  },
+  "engine/without-elision-seal-distinct-public-capture-tags.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The real-context rival agrees with the original X.",
+      "replayRestored": [
+        "choice"
+      ],
+      "queryAnswers": [
+        "choice=true"
+      ],
+      "oldQueryAnswers": [
+        "choice=false"
+      ]
+    }
+  },
+  "engine/without-elision-seal-distinct-public-route.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The real-context rival agrees with the original X.",
+      "replayRestored": [
+        "choice"
+      ],
+      "queryAnswers": [
+        "choice=true"
+      ],
+      "oldQueryAnswers": [
+        "choice=false"
+      ]
+    }
+  },
+  "engine/without-elision-witness-observers.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceded-by(⊢)"]
+      ],
+      "old": [],
+      "observation": "Both contexts find the start on X.",
+      "replayRestored": [
+        "rival"
+      ],
+      "queryAnswers": [
+        "rival=true"
+      ],
+      "oldQueryAnswers": [
+        "rival=true"
+      ]
+    }
+  },
+  "notation/error-initial-term.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".present"]
+      ]
+    }
+  },
+  "engine/backward-span-nested-context.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.parse(check)", "$x.isolated.parse(check)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "Real lookbehind includes A.",
+      "queryAnswers": [
+        "check=false"
+      ],
+      "oldQueryAnswers": [
+        "check=true"
+      ]
+    }
+  },
+  "engine/backward-span-nested-onward.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.onward.parse(check", "$x.onward.isolated.parse(check"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "Real lookbehind includes A.",
+      "queryAnswers": [
+        "check=false"
+      ],
+      "oldQueryAnswers": [
+        "check=true"
+      ]
+    }
+  },
+  "engine/backward-ends-start-key.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        [".last-token.parse(", ".last-token.isolated.parse("]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "Real lookbehind sees A in both queries."
+    }
+  },
+  "engine/backward-ends-end-dependent.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$p.parse(… tail)", "$p.isolated.parse(… tail)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The clipped receiver still sees B in real context."
+    }
+  },
+  "engine/backward-ends-end-dependent-body.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$p.parse(… tail)", "$p.isolated.parse(… tail)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The clipped receiver still sees B in real context."
+    }
+  },
+  "engine/backward-ends-end-dependent-tags.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$p.parse(… tail)", "$p.isolated.parse(… tail)"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The clipped receiver still sees B in real context."
+    }
+  },
+  "engine/without-elision-memo-context-end.json": {
+    "markers": {
+      "real": [
+        [".starts-input", ".preceding-tokens.parse(… ⊢)"],
+        [".ends-input", ".following-tokens.parse(⊣ …)"]
+      ],
+      "old": [
+        ["$x.parse(driver)", "$x.isolated.parse(driver)"],
+        ["$x.onward.parse(driver", "$x.onward.isolated.parse(driver"]
+      ],
+      "reference": {
+        "error": "rejected"
+      },
+      "observation": "The real rival can see Y from both driver requests.",
+      "queryAnswers": [
+        "rival=true"
+      ],
+      "oldQueryAnswers": [
+        "rival=false"
+      ]
+    }
+  },
+  "notation/ends-input-dom.json": {
+    "markers": {
+      "real": [
+        [".ends-input", ".followed-by(⊣)"]
+      ]
+    }
+  },
+  "notation/initial.json": {
+    "markers": {
+      "real": [
+        [".tokens-after-first.starts-input", ".tokens-after-first.preceding-tokens.parse(… ⊢)"],
+        [".starts-input", ".preceded-by(⊢)"]
+      ]
+    }
   }
 }

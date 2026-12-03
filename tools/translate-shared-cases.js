@@ -133,7 +133,10 @@ function usedKeys(doms, testCase) {
 }
 
 function overridesFor(caseId) {
-  return Object.hasOwn(handMigrations, caseId) ? handMigrations[caseId] : undefined;
+  const record = handMigrations[caseId];
+  if (!record) return;
+  const { markers, ...override } = record;
+  return Object.keys(override).length ? override : undefined;
 }
 
 function tokenInput(tokens, preserve = false) {
@@ -177,6 +180,16 @@ function recordedNegative(id, testCase, documents, entry) {
 }
 
 function convertedNegative(id, testCase, { source, ...record }) {
+  const edits = handMigrations[id]?.markers?.real;
+  if (edits) {
+    const expected = record.expected;
+    const index = expected.line - 2;
+    const line = source[index];
+    const prefix = line.slice(0, expected.column - 1);
+    const edited = editMarkerSource(prefix, edits);
+    record.expected = { ...expected, column: expected.column + edited.length - prefix.length };
+    source = source.map(line => editMarkerSource(line, edits));
+  }
   const document = record.expected.document;
   const markdown = fence(source.join("\n"));
   const fixture = { ...caseInput(testCase), pipelineDocument: document, documents: { [document]: markdown } };
@@ -217,7 +230,48 @@ const OTHER_FAULT = {
   "engine/ranked-recipe-export-pruned-item-value.json": [6, 31, "The emission of the alternative $c:C reads $x, which that alternative does not bind.", [{ text: "c", props: { C: true } }]],
 };
 
+// Apply the written edits of one case. Quoted values keep their literal text.
+function editMarkerSource(source, edits) {
+  return source.split(/("[^"]*"|--[^\r\n]*)/u).map((part, index) => {
+    if (index % 2) return part;
+    for (const [before, after] of edits) part = part.replaceAll(before, after);
+    return part;
+  }).join("");
+}
+
+function markerSources(outcome, edits) {
+  const fixture = outcome.fixture;
+  const document = fixture?.document ?? outcome.document;
+  if (document !== undefined && !fixture?.documents) {
+    const written = editMarkerSource(document, edits);
+    return fixture ? { ...outcome, fixture: { ...fixture, document:written } } : { ...outcome, document:written };
+  }
+  if (!fixture) return outcome;
+  const documents = Object.fromEntries(Object.entries(fixture.documents ?? {}).map(([name, source]) =>
+    [name, name.endsWith(".md") ? editMarkerSource(source, edits) : source]));
+  return { ...outcome, fixture: { ...fixture, documents } };
+}
+
+function markerTwins(outcome) {
+  const markers = handMigrations[outcome.id]?.markers;
+  if (!markers) return outcome;
+  const sources = markerSources(outcome, markers.real ?? []);
+  const real = markers.options === undefined && markers.reference === undefined ? sources : { ...sources,
+    fixture: { ...sources.fixture, ...(markers.options !== undefined && {options:markers.options}) },
+    reference: markers.reference ?? sources.reference,
+  };
+  if (!markers.old) return real;
+  const old = markerSources(sources, markers.old);
+  return { ...real, queryAnswers:markers.queryAnswers,
+    markerTwin: { id: real.id + "#old-window", observation: markers.observation, fixture: old.fixture,
+      reference: old.reference, replayRestored:markers.replayRestored, queryAnswers:markers.oldQueryAnswers } };
+}
+
 export function translateSharedCase(family, file, testCase) {
+  return markerTwins(translateSharedCaseCore(family, file, testCase));
+}
+
+function translateSharedCaseCore(family, file, testCase) {
   const outcome = translateCase(family, file, testCase);
   const expected = [testCase.expect, ...(testCase.parses ?? []).map(run => run.expect)];
   if (outcome.status === "translated") {

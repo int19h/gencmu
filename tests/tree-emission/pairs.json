@@ -12107,7 +12107,7 @@
         "%const $OUTPUTS {}",
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text $x:[{A}]",
-        "%conditions $x.starts-input ∧ $x.ends-input"
+        "%conditions $x.preceding-tokens.parse(… ⊢) ∧ $x.following-tokens.parse(⊣ …)"
       ],
       "input": "",
       "tokens": [],
@@ -12139,7 +12139,7 @@
           "%const $OUTPUTS {}",
           "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
           "%rule text $x:[{A}]",
-          "%conditions ¬($x.starts-input ∧ $x.ends-input)"
+          "%conditions ¬($x.preceding-tokens.parse(… ⊢) ∧ $x.following-tokens.parse(⊣ …))"
         ],
         "input": "",
         "tokens": [],
@@ -12737,7 +12737,7 @@
         "%const $OUTPUTS {}",
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text $run:{$item:A}",
-        "%conditions $run.starts-input ∧ $run.ends-input",
+        "%conditions $run.preceding-tokens.parse(… ⊢) ∧ $run.following-tokens.parse(⊣ …)",
         "%emit ${image: value: $item!'value.join()}"
       ],
       "input": "a a",
@@ -12816,7 +12816,7 @@
           "%const $OUTPUTS {}",
           "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
           "%rule text $run:{$item:A}",
-          "%conditions ¬($run.starts-input ∧ $run.ends-input)",
+          "%conditions ¬($run.preceding-tokens.parse(… ⊢) ∧ $run.following-tokens.parse(⊣ …))",
           "%emit ${image: value: $item!'value.join()}"
         ],
         "input": "a a",
@@ -14084,7 +14084,7 @@
         "%const $OUTPUTS {}",
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text $g:[+JI A]",
-        "%conditions $g.starts-input ∧ $g.ends-input"
+        "%conditions $g.preceding-tokens.parse(… ⊢) ∧ $g.following-tokens.parse(⊣ …)"
       ],
       "input": "ji a",
       "tokens": [
@@ -14162,7 +14162,7 @@
           "%const $OUTPUTS {}",
           "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
           "%rule text $g:[+JI A]",
-          "%conditions ¬($g.starts-input ∧ $g.ends-input)"
+          "%conditions ¬($g.preceding-tokens.parse(… ⊢) ∧ $g.following-tokens.parse(⊣ …))"
         ],
         "input": "ji a",
         "tokens": [
@@ -17386,7 +17386,7 @@
         "%const $OUTPUTS {}",
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text $g:[+JI (hi ≻ lo)]",
-        "%conditions $g.starts-input ∧ $g.ends-input",
+        "%conditions $g.preceding-tokens.parse(… ⊢) ∧ $g.following-tokens.parse(⊣ …)",
         "%rule hi A → {K}",
         "%rule lo A"
       ],
@@ -17466,7 +17466,7 @@
           "%const $OUTPUTS {}",
           "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
           "%rule text $g:[+JI (hi ≻ lo)]",
-          "%conditions ¬($g.starts-input ∧ $g.ends-input)",
+          "%conditions ¬($g.preceding-tokens.parse(… ⊢) ∧ $g.following-tokens.parse(⊣ …))",
           "%rule hi A → {K}",
           "%rule lo A"
         ],
@@ -17524,7 +17524,7 @@
         "%const $OUTPUTS {}",
         "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
         "%rule text $o:($g:(hi ≻ lo) Q)",
-        "%conditions $g.starts-input ∧ ¬$g.ends-input ∧ $o.starts-input ∧ $o.ends-input",
+        "%conditions $g.preceding-tokens.parse(… ⊢) ∧ ¬$g.following-tokens.parse(⊣ …) ∧ $o.preceding-tokens.parse(… ⊢) ∧ $o.following-tokens.parse(⊣ …)",
         "%emit $o.children.any('K)? ${image: value: \"won\"}",
         "%rule hi A → {K}",
         "%rule lo A"
@@ -17594,7 +17594,7 @@
           "%const $OUTPUTS {}",
           "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
           "%rule text $o:($g:(hi ≻ lo) Q)",
-          "%conditions ¬($g.starts-input ∧ ¬$g.ends-input ∧ $o.starts-input ∧ $o.ends-input)",
+          "%conditions ¬($g.preceding-tokens.parse(… ⊢) ∧ ¬$g.following-tokens.parse(⊣ …) ∧ $o.preceding-tokens.parse(… ⊢) ∧ $o.following-tokens.parse(⊣ …))",
           "%emit $o.children.any('K)? ${image: value: \"won\"}",
           "%rule hi A → {K}",
           "%rule lo A"
