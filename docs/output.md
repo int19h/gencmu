@@ -361,7 +361,7 @@ Reduce an unmarked grouped single symbol, including a parameter, to its symbol a
 | Marked expression actual | `{"expression":E,"at":P}` under the expression records below. The category wrapper adds no expression depth. |
 | Named rule, call or parameter | `{rule:name,at:P}`, `CALL` or `PARAM` |
 | Untested user terminal | `{tag:name,at:P}` |
-| Untested string literal | `{literal:S,at:P}` |
+| Untested string literal, with or without the expression marker | `{literal:S,at:P}` |
 | Range, wildcard, splice or tested symbol | The corresponding body record below with a final `at:P`. A tested symbol keeps its test position. |
 | Body, targets or requirements | `{body:BODY,at:P}`, `{targets:[TARGET,TARGET,…],at:P}` or `{requirements:[REQ],at:P}` |
 | Target inside a target choice | `{rule:name}`, `{terminal:name}`, `CALL`, `PARAM` or a filtered terminal |
@@ -490,7 +490,9 @@ Every bag entry and list item has a kind, a gates array, an optional guard and a
 
 In `split-y(= 0)` at the start of line one, the argument is `{"expression":{"integer":"0"},"at":[1,11]}`. Three more spaces before the zero move the wrapper position to `[1,14]`.
 
-The marked argument retains its category even for one parameter. In a template, `= @P` wraps the parameter record in `expression`. An unmarked `@P` passes its category through. Substitution keeps the written wrapper and its scope. The canonical printer adds `= ` only for the expression category. Locations do not enter the instance key.
+A marked expression that consists of one string literal uses the untested string record. The reader normalizes supplied and cached expression records for these literals. The argument keeps the position of the literal.
+
+Other marked arguments retain their category, including one parameter. In a template, `= @P` wraps the parameter record in `expression`. An unmarked `@P` passes its category through. Substitution keeps the written wrapper and its scope. The canonical printer adds `= ` only for the expression category. Locations do not enter the instance key.
 
 In this constructor, `cbm` is a feature. The key `note` of node `$w` can be absent, bare or valued. If the key has a payload, copy it. Each character counts as one source column.
 

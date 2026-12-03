@@ -113,5 +113,6 @@
   "pattern-binding-and-ranking/control/0": "missing is not a rule of stage main",
   "pattern-binding-and-ranking/control/1": "missing is not a rule of stage main",
   "pattern-binding-and-ranking/control/2": "missing is not a rule of stage main",
-  "pattern-binding-and-ranking/control/3": "missing is not a rule of stage main"
+  "pattern-binding-and-ranking/control/3": "missing is not a rule of stage main",
+  "string-template-arguments/malformed": "an instance has at most one public name"
 }

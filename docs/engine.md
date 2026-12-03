@@ -743,10 +743,13 @@ An argument is one term, separated from other arguments by a comma at the call's
 
 The argument reader takes a marked expression after `=`. For an unmarked argument, it takes the first complete match in this order.
 
-1. A requirement list, `<…>`, with the ordinary signed requirement syntax.
-2. An ungrouped target choice, with two or more targets separated by `|`.
-3. A parenthesized body expression, optional, repetition, or `ε`.
-4. A symbol, including a rule, call, parameter, tag, string terminal, range, wildcard, splice or tested symbol.
+1. A complete quoted string. Read its decoded value. A marked expression whose parsed term is one string literal gives the same argument. The ordinary escape and grouping rules apply.
+2. A requirement list, `<…>`, with the ordinary signed requirement syntax.
+3. An ungrouped target choice, with two or more targets separated by `|`.
+4. A parenthesized body expression, optional, repetition, or `ε`.
+5. A symbol, including a rule, call, parameter, tag, range, wildcard, splice or tested symbol.
+
+The whole argument determines its category. A range or a tested symbol can start with a string. An unmarked parameter forwards the original argument.
 
 A parenthesized single symbol keeps its category. Other body arguments retain their structure. Parentheses alone add no DOM node. An unparenthesized run of body symbols cannot supply one argument.
 
@@ -760,17 +763,17 @@ The use determines the conversion, before ordinary validation:
 
 | Position | Accepted argument and conversion |
 | --- | --- |
-| Body operand | Body EXPR, one symbol atom, or a target choice converted to one choice |
-| Captured or tested symbol | One symbol after argument conversion |
+| Body operand | Body EXPR, one symbol atom, or a target choice converted to one choice. A literal string supplies one terminal. |
+| Captured or tested symbol | One symbol after argument conversion. A literal string takes the surrounding capture or tests. |
 | Boundary target | Rule name, call, user tag, or spliced target choice |
 | One rule argument | Ordinary rule name or exact instance |
 | Signed requirement | Tag, key-set constant or unnegated spliced requirement list |
 | Value test or range endpoint | String literal or string constant |
 | Pattern operand | Name, call, tag, string, constant, terminal atom, or whole pattern predicate |
 | Pattern node with `·`, tests, or children | One node test that accepts those decorations |
-| Expression | A marked expression of the required type, or an applicable parameter after substitution |
+| Expression | A marked expression or a literal string. Apply the type rule at the reached use. |
 
-A name becomes `ref` in a body, `name` in a pattern, or `rule` in a rule argument. A tag becomes a body `ref`, pattern `terminal`, or a requirement name. A string becomes a body or pattern `literal`, or retains its term form. A user constant becomes a pattern `constant` or the ordinary constructor for its other use. Other conversions keep their ordinary tests and type restrictions. No conversion changes runtime scope.
+A name becomes `ref` in a body, `name` in a pattern, or `rule` in a rule argument. A tag becomes a body `ref`, pattern `terminal`, or a requirement name. A string becomes a body or pattern `literal`, or retains its term form. A string cannot supply a rule target, a tag requirement or a key set. A user constant becomes a pattern `constant` or the ordinary constructor for its other use. Other conversions keep their ordinary tests and type restrictions. No conversion changes runtime scope.
 
 A pattern argument in a child item consumes one child. It never splices its children into the enclosing list. A node decoration requires a compatible node test after conversion. Each decoration conflicts only with the same decoration already on that argument. Written tests retain their ordinary target and order restrictions. A compound predicate cannot receive node decorations.
 
@@ -826,7 +829,7 @@ Parameters carry no runtime state.
 
 #### Identity and names
 
-An instance key uniquely identifies an instance. It contains the stage, template identity, and ordered argument DOMs after parameter substitution and argument conversion. Keys remove source positions.
+An instance key uniquely identifies an instance. It contains the stage, template identity, and ordered argument DOMs after parameter substitution and argument conversion. Keys remove source positions. A literal string uses one key based on its decoded contents. Normalize the argument before binding names, applying exact edits or looking up instances, including nested calls and cached documents.
 
 They flatten unions, concatenations, and runs as the reader does. Pattern intersections also flatten, including through grouping parentheses and in pattern-valued terms after type resolution. Pattern child arrays and choices follow the reader shapes in `docs/output.md`. Invalid supplied PATTERN nesting is an error, rather than another key. Nested body `seq`, `choice`, `and`, and `ranked` nodes remain distinct.
 
@@ -862,7 +865,7 @@ Body arguments retain outer parentheses, except bare `ε`, optionals, and repeti
 
 Parentheses follow binding strength. In bodies, sequence binds tighter than `&`, and `&` binds tighter than either choice operator. A weaker child requires parentheses. A nested `seq`, `choice`, `and`, or `ranked` retains parentheses when omitting them changes its stored nesting. Other unnecessary grouping is absent. Thus a choice argument prints `(a b | c)`, while a nested sequence prints `(a (b c))`.
 
-A marked argument prints `= ` and its canonical expression. Print the operators with spaces around them. Keep the order of bag entries and list items.
+A marked single string literal prints as the unmarked string. Other marked arguments print `= ` and their canonical expression. Print the operators with spaces around them. Keep the order of bag entries and list items.
 
 For other term operators, the printer follows §9.2 binding and associativity. It adds parentheses exactly where removing them changes the normalized DOM. It prints no leading no-op operator. Pattern operators follow the binding rules in `docs/notation.md`, with the same grouping rule.
 
@@ -2862,7 +2865,7 @@ Each function binds one item. Inside it, `'` denotes the item, `'k` reads its ke
 
 Reject a binder that hides another live name. Outside such a binding the implicit receiver is an error. A bag value that uses `'` reads an existing item. It never introduces a function.
 
-Read unmarked template actuals by the first complete match in the [document and body grammar](#document-and-body-grammar). See [Arguments and substitution](#arguments-and-substitution) for their conversions. A single parameter retains its category through substitution. The canonical spelling of an expression actual starts with an equals sign and one space. Print its normalized expression with the parentheses required to recover its tree. Preserve entry and list order.
+Read unmarked template actuals by the first complete match in the [document and body grammar](#document-and-body-grammar). See [Arguments and substitution](#arguments-and-substitution) for their conversions. A single parameter retains its category through substitution. A marked single string literal prints without the marker. The canonical spelling of any other expression actual starts with an equals sign and one space. Print its normalized expression with the parentheses required to recover its tree. Preserve entry and list order.
 
 Exact instance identity includes category and normalized syntax, excluding positions. For recursive parameter flow, discard redundant grouping and the marker. A constructor or operation around a parameter still grows it. See [Templates and instances](#23-templates-and-instances).
 
@@ -2921,13 +2924,13 @@ value-test = ("=" | "≠") test-operand
 default-value = "≝" test-operand
 test-operand = range | rule-reference | call | tag | post
 call = Call-Name "(" call-argument {"," call-argument} ")"
-call-argument = "=" expr | requirement-argument | target-argument | body-argument | symbol-argument
+call-argument = "=" expr | string | requirement-argument | target-argument | body-argument | symbol-argument
 requirement-argument = "<" [tag-requirement {tag-requirement}] ">"
 target-argument = target-option "|" target-option {"|" target-option}
 target-option = rule-reference | tag | call | parameter | filtered-target
 filtered-target = (tag | wildcard) tag-test [value-test]
 body-argument = group | optional | repetition | empty
-symbol-argument = tested-factor | range | wildcard | splice | rule-reference | call | parameter | tag | string-terminal
+symbol-argument = tested-factor | range | wildcard | splice | rule-reference | call | parameter | tag | constant-reference
 parameter = Parameter
 constant-reference = Constant
 string = String
@@ -3105,7 +3108,7 @@ A position uses the first token in the subtree. If the subtree has no token, use
 | `optional` | Select the captured or ordinary route first. Read the route's child, markers, form and contents. | `optional`, with `elidable:true` and an optional `default` on a marked route. |
 | `repetition` | First two `choice` parts, then chain markers | Item as `repeat` and optional `separator`. A marker before the item gives left chaining. A marker after it gives right chaining. |
 | `call` | Name token, then ordered argument parts | Name, argument records and source position. |
-| `call-argument` | One marked expression, requirements, targets, body or symbol | Argument record and position. Normalize a sole symbol in a body argument. |
+| `call-argument` | One marked expression, string, requirements, targets, body or symbol | Argument record and position. Normalize a sole symbol in a body argument and a sole string in a marked expression. |
 | `requirement-argument`, `target-argument` | Ordered requirements or at least two ordered targets | The array for its category. |
 | `body-argument`, `symbol-argument` | Body part or one symbol part | The normalized body or symbol argument, with its tests and position. |
 | `parameter`, `constant-reference` | One token and its position | `param` without `@` or `const` without `$`, with `at`. |

@@ -212,14 +212,19 @@ Factors are symbols, groups and the operators that apply to them. A capture or p
 
 ## Calls and arguments
 
-An equals sign before a call argument selects the expression grammar.
+A quoted string can stand alone as an argument. An equals sign before an argument selects the expression grammar.
 
 ```jbogenbau
 %rule call
   Call-Name "(" {call-argument / ","} ")"
 
 %rule call-argument
-  "=" expr | requirement-argument | target-argument | body-argument | symbol-argument
+  | "=" expr
+  | string
+  | requirement-argument
+  | target-argument
+  | body-argument
+  | symbol-argument
 
 %rule requirement-argument
   "<" [{tag-requirement}] ">"
@@ -238,7 +243,7 @@ An equals sign before a call argument selects the expression grammar.
 
 %rule symbol-argument
   | tested-factor | range | wildcard | splice
-  | rule-reference | call | parameter | tag | string-terminal
+  | rule-reference | call | parameter | tag | constant-reference
 
 %rule parameter
   Parameter

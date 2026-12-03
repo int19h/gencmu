@@ -20785,5 +20785,155 @@
         }
       }
     ]
+  },
+  {
+    "id": "string-template-arguments",
+    "description": "A string literal supplies a terminal, a value test and a result value.",
+    "manuals": [
+      {
+        "file": "docs/engine.md",
+        "heading": "Arguments and substitution"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "Identity and names"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text f(\"a\")",
+        "%rule f(@S) @S letter=@S → {value: @S}",
+        "%rule letter \"a\" → {value: \"a\"} | \"b\" → {value: \"b\"}"
+      ],
+      "input": "aa",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/nodes",
+            "contains": {
+              "kind": "rule",
+              "rule": "f(\"a\")"
+            }
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution lazy",
+        "%rule text f(\"a\")",
+        "%rule named = f(= \"a\")",
+        "%rule other = f(\"a\")",
+        "%rule f(@S) @S letter=@S → {value: @S}",
+        "%rule letter \"a\" → {value: \"a\"} | \"b\" → {value: \"b\"}"
+      ],
+      "input": "aa",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "load",
+        "at": {
+          "line": 5,
+          "column": 1
+        },
+        "cause": "One instance can have only one public name."
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text f(\"a\")",
+          "%rule f(@S) @S letter=@S → {value: @S}",
+          "%rule letter \"a\" → {value: \"a\"} | \"b\" → {value: \"b\"}"
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text f(\"b\")",
+          "%rule f(@S) @S letter=@S → {value: @S}",
+          "%rule letter \"a\" → {value: \"a\"} | \"b\" → {value: \"b\"}"
+        ],
+        "input": "ab",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule text f(\"a\")",
+          "%rule named = f(= \"a\")",
+          "%rule f(@S) @S letter=@S → {value: @S}",
+          "%rule letter \"a\" → {value: \"a\"} | \"b\" → {value: \"b\"}"
+        ],
+        "input": "aa",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/nodes",
+              "contains": {
+                "kind": "rule",
+                "rule": "named"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule tagged(@Keys) \"a\" → {*@Keys}",
+          "%rule text tagged(= {MI})<MI>"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule tagged(@Keys) \"a\" → {*@Keys}",
+          "%rule text tagged({MI})<MI>"
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "at": {
+            "line": 4,
+            "column": 19
+          },
+          "cause": "A bag splat needs a bag or node."
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution lazy",
+          "%rule tagged(@Keys) \"a\" → {*@Keys}",
+          "%rule text \"x\" tagged({MI})<MI> | \"a\""
+        ],
+        "input": "a",
+        "expect": {
+          "outcome": "accept"
+        }
+      }
+    ]
   }
 ]

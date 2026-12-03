@@ -27,4 +27,16 @@ export type Constraint50 = {
     notKinds?: Record<string, string[]>;
     check?: (node: any, kindOf: (child: any, slot: string) => string | undefined) => string | undefined;
 };
+/**
+ * A single literal has one argument record, with or without the marker.
+ * Apply this after checking the written record.
+ * @param {any} arg
+ */
+export declare function normalizeStringArgument(arg: any): any;
+/**
+ * Normalize actuals in a validated document from a cache or a supply.
+ * The same argument records occur in bodies, patterns and exact edits.
+ * @param {any} dom
+ */
+export declare function normalizeStoredArguments50(dom: any): any;
 export {};
