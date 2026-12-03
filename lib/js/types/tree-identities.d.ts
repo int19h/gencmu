@@ -60,10 +60,11 @@ export declare function treeStep(context: any, production: any, dot: number, pre
     treeIdentity: number;
     treeSequence: any;
 } | null;
-/** @param {any} lowered @returns {{comparison:any,production:any,cycle:string[]}|null} */
+/** @param {any} lowered @returns {{comparison:any,production:any,capture:string,cycle:string[]}|null} */
 export declare function treeIdentityCycle(lowered: any): {
     comparison: any;
     production: any;
+    capture: string;
     cycle: string[];
 } | null;
 /** @param {any} context @param {any} root @param {boolean} [working] @returns {number} */
