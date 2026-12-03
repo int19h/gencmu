@@ -34,6 +34,7 @@ export declare class Span {
     end: number;
     ambient: [number, number];
     source: Occurrence | undefined;
+    closeBinding: any;
     restored: {
         method: string;
         args: any[];
@@ -502,6 +503,8 @@ export declare class Occurrence {
     /** @type {any} */ rule: any;
     /** @type {any} */ origin: any;
     /** @type {any} */ derivation: any;
+    /** @type {any} the selected proof edge that supplies restoration evidence */ closeBinding: any;
+    /** @type {Map<string,Occurrence|Occurrence[]>|undefined} */ closeCaptures: Map<string, Occurrence | Occurrence[]> | undefined;
     /** @type {[number,number]|undefined} */ ambient: [number, number] | undefined;
     /** @type {any} */ span: any;
     /** @type {any} */ source: any;

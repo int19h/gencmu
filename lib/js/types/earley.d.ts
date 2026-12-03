@@ -39,6 +39,7 @@ export type QualifiedObservation = {
     observation: CloseObservation | null;
     familyAligned: boolean | null;
     direct: boolean | null;
+    proof?: Item;
 };
 /**
  * @import { Argument, CharacterClass, Condition, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
@@ -65,7 +66,7 @@ export type QualifiedObservation = {
 /**
  * One eligible completion, detached from the chart and its proof edges.
  * Family qualification fixes the candidate, so its alignment is final here.
- * @typedef {{end:number, tags:TagSet, observation:CloseObservation|null, familyAligned:boolean|null, direct:boolean|null}} QualifiedObservation
+ * @typedef {{end:number, tags:TagSet, observation:CloseObservation|null, familyAligned:boolean|null, direct:boolean|null, proof?:Item}} QualifiedObservation
  */
 export declare class TagInterner {
     /** @type {TagSet[]} */
@@ -350,6 +351,9 @@ declare class Pending {
     /** @type {[number,number] | undefined} */ ambient: [number, number] | undefined;
     receiverEnd: number;
     errorFree: boolean;
+    /** @type {((items:Item[])=>void)|undefined} */
+    proofs: ((items: Item[]) => void) | undefined;
+    observeProofs: boolean;
     /** @type {((error: GencmuError) => void) | null} */
     failedRequest: ((error: GencmuError) => void) | null;
     /** @type {import("./testing.js").QueryWindow50 | undefined} */
@@ -447,6 +451,7 @@ export declare function settled<T>(evaluation: () => T | Halt): T;
 export type QueryAnswer = boolean | {
     accepted: boolean;
     tags: TagSet;
+    proofs?: Item[];
 };
 export type Advanced = {
     dot: number;
@@ -564,6 +569,13 @@ declare class ChartScope implements Scope {
      */
     capture(name: string): SpanValue;
 }
+/**
+ * A selected predicate reads the eligible witnesses themselves. The
+ * ordinary query path supplies their close and tag observations.
+ * @param {ParseContext} context @param {any} query @param {Scope} scope @param {boolean} errorFree
+ * @param {boolean} observeProofs
+ */
+export declare function readQueryProofs(context: ParseContext, query: any, scope: Scope, errorFree: boolean, observeProofs: boolean): Item[];
 /**
  * @param {ParseContext} context
  * @param {number} start

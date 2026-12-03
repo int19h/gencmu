@@ -1,3 +1,4 @@
+import { LateClosePlan } from "./late-close.js";
 import { GencmuError } from "../errors.js";
 /**
  * The capture name that marks a primary without a written label. The
@@ -55,6 +56,7 @@ export declare class Bridge {
     stageHidden: HiddenKeys | undefined;
     /** @type {StageContext} */
     stage: StageContext;
+    lateClosePlan: LateClosePlan;
     /** @type {Map<string, any>} the constants that a lowered classification reads, with the place of the first read */
     classifierReads: Map<string, any>;
     /** @type {Map<string, Set<any>>} the written records that read each of those constants */
@@ -649,12 +651,11 @@ export declare class Bridge {
      */
     entryReadsKeys(entry: any, hidden: (key: string) => boolean): any;
     /**
-     * The recognizer lowers only the queries that its conditions and terms
-     * name. A query that only a bag term or an emission term reads after the
-     * choice of a parse rides to lowering on an emission item too.
-     * @param {any} rule
+     * Register the late targets and attach separate evidence requests to
+     * the written alternative that can publish them.
+     * @param {any} rule @param {any[]} alternatives
      */
-    queryCarriers(rule: any): any[];
+    queryCarriers(rule: any, alternatives: any[]): any[];
     /**
      * The late structural comparisons of a rule with a pattern on the right.
      * The recognizer compiles only the patterns that its records name, so

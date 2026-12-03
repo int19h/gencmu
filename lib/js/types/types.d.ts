@@ -731,6 +731,19 @@ export type Production = {
     rankedConditions?: ReadyCondition[];
     parentTags?: Term;
     lexicalFrame?: any;
+    lateClose50?: {
+        whole: boolean;
+        parts: Set<number>;
+        uses: {
+            query: any;
+            restoration: any;
+            witness?: any;
+            site?: {
+                document: string;
+                at: any;
+            };
+        }[];
+    };
     closeRequested?: boolean;
     observesCloses?: boolean;
     baseProduction?: Production;
@@ -1498,6 +1511,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {ReadyCondition[]} [rankedConditions] effective conditions across static ranked entry contexts
  * @property {Term} [parentTags]
  * @property {any} [lexicalFrame]
+ * @property {{whole:boolean,parts:Set<number>,uses:{query:any,restoration:any,witness?:any,site?:{document:string,at:any}}[]}} [lateClose50]
  * @property {boolean} [closeRequested]
  * @property {boolean} [observesCloses]
  * @property {Production} [baseProduction]
