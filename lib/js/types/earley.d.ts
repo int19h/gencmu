@@ -131,8 +131,10 @@ export declare class ParseContext {
     unitCaptured50: ((production: Production, name: string) => import("./format50/unit-vocabulary.js").UnitVocabulary) | undefined;
     /** @type {Map<string,()=>string> | undefined} */
     unitPayloads50: Map<string, () => string> | undefined;
-    /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
-    unitAt50: ((family: string, start: number, left: bigint, purpose: string) => any) | undefined;
+    /** @type {((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void) => any) | undefined} */
+    unitAt50: ((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void) => any) | undefined;
+    /** @type {Map<string, string> | undefined} */
+    unitTargets50: Map<string, string> | undefined;
     /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
     restoreUnits50: ((restored: ParseContext, originalAt: number[]) => void) | undefined;
     boundaries: import("./boundary.js").BoundaryRecords | null;
@@ -189,8 +191,11 @@ export declare class ParseContext {
     dots: number;
     /** @type {Map<string, QueryAnswer>} */
     nested: Map<string, QueryAnswer>;
-    /** @type {Map<string, boolean>} */
-    prefixAnswers50: Map<string, boolean>;
+    /** @type {Map<string, {held: boolean, demands: NestedDemand50[]}>} */
+    prefixAnswers50: Map<string, {
+        held: boolean;
+        demands: NestedDemand50[];
+    }>;
     /** @type {Map<string, QualifiedObservation[]>} */
     qualified: Map<string, QualifiedObservation[]>;
     /** @type {Set<string>} */
@@ -387,6 +392,8 @@ declare class Pending {
     errorFree: boolean;
     /** @type {((error: GencmuError) => void) | null} */
     failedRequest: ((error: GencmuError) => void) | null;
+    /** @type {((source: EntryRun50) => void) | null} */
+    readFaults: ((source: EntryRun50) => void) | null;
     /** The count of aligned queries when the query halted (engine §4.3). */
     asked: number;
     /** @type {import("./types.js").AlignedSpan|null} */
@@ -441,6 +448,7 @@ export type Run = {
      * that the run reached
      */
     entries50?: EntryRun50 | null;
+    returnFaults50?: boolean;
 };
 /**
  * One recognition in progress, and the nested parse it answers, if it is
@@ -456,6 +464,7 @@ export type Run = {
  * @property {number} outerEnd
  * @property {EntryRun50 | null} [entries50] the supports of entry faults
  *   that the run reached
+ * @property {boolean} [returnFaults50]
  */
 /**
  * Runs the recognizer over tokens[start, end) with `rule` as the start rule.
@@ -543,6 +552,7 @@ export type StepScope = {
     fault50?: any;
     slotRequest?: any;
     returnHead?: any;
+    nestedFault50?: (demand: NestedDemand50) => void;
     blockedRead?: () => void;
     boundaryFault50?: () => boolean;
 };
@@ -576,6 +586,8 @@ declare class ChartScope implements Scope {
     slotRequest: any;
     /** @type {any} */
     returnHead: any;
+    /** @type {((demand: NestedDemand50) => void) | undefined} */
+    nestedFault50: ((demand: NestedDemand50) => void) | undefined;
     /**
      * @param {ParseContext} context
      * @param {Production} production
@@ -632,6 +644,31 @@ export type EntryPath50 = {
     next: number;
     virtual: boolean;
     blocked: boolean;
+    choices?: EntryChoice50;
+};
+export type EntryRelay50 = (record: EntryBoundary50, position: number, complete: boolean, proof?: EntryProof50) => boolean | string;
+export type EntryFault50 = {
+    error: GencmuError;
+    reason?: string;
+};
+export type EntryProjection50 = (record: EntryBoundary50, position: number) => number | string | null;
+export type EntryChoice50 = {
+    site: string;
+    option: string;
+    prior?: EntryChoice50;
+};
+export type EntryProof50 = {
+    accept?: (choices?: EntryChoice50) => boolean | string;
+    required?: Map<string, string>;
+    pairs?: Map<Set<Item>, Item>;
+};
+export type EntryPair50 = (waiter: Item, entries: Set<Item>, choices?: EntryChoice50, incoming?: EntryProof50) => boolean | string;
+export type NestedDemand50 = {
+    source: EntryRun50;
+    kind: "unit" | "predicate";
+    where?: import("./types.js").ErrorLocation;
+    inherited?: (accept?: EntryPair50) => EntryRelay50;
+    project?: EntryProjection50;
 };
 export type EntrySupport50 = {
     record: EntryBoundary50;
@@ -639,10 +676,17 @@ export type EntrySupport50 = {
     next: number;
     position: number;
     run: EntryRun50;
-    accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string;
+    follow?: boolean;
+    item: Item;
+    proof?: EntryProof50;
+    choices?: EntryChoice50;
+    accepts: (record: EntryBoundary50, end: number, complete: boolean, choices?: EntryChoice50) => boolean | string;
 };
+/** @param {Chart} chart */
+export declare function readerFaults50(chart: Chart): EntryRun50 | undefined;
 declare class EntryRun50 {
     context: ParseContext;
+    inputStart: number;
     callers: (item: Item) => Item[];
     predicted: (item: Item) => Item[];
     root: (item: Item) => boolean;
@@ -654,10 +698,13 @@ declare class EntryRun50 {
     forward: Map<Item, Set<Item>>;
     /** @type {WeakSet<any>} */
     marked: WeakSet<any>;
+    hasMarked: boolean;
     /** @type {Map<Item, Set<GencmuError>>} */
     seeds: Map<Item, Set<GencmuError>>;
     /** @type {Set<Item>} */
     growth: Set<Item>;
+    /** @type {Map<Item, NestedDemand50[]>} */
+    nested: Map<Item, NestedDemand50[]>;
     /** @type {Set<Item>} The order in which the run reaches each request. */
     requests: Set<Item>;
     /** @type {WeakMap<Item, "entry"|"advance"|"omission"|"query">} */
@@ -666,15 +713,18 @@ declare class EntryRun50 {
     work: number;
     edges: number;
     live: number;
-    /** @type {Map<string, {record: EntryBoundary50, end: number}[]>} */
+    /** @type {Map<string, {record: EntryBoundary50, end: number, complete: boolean}[]>} */
     memo: Map<string, {
         record: EntryBoundary50;
         end: number;
+        complete: boolean;
     }[]>;
-    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
-    constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
+    /** @param {ParseContext} context @param {number} inputStart @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context: ParseContext, inputStart: number, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
     /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} step */
     request(item: Item, error: GencmuError, step: "entry" | "advance" | "omission" | "query"): void;
+    /** @param {Item} item @param {NestedDemand50} demand */
+    requestNested(item: Item, demand: NestedDemand50): void;
     /** @param {Item} item */
     requestGrowth(item: Item): void;
     /** @param {Item} waiter @param {Item} child */
@@ -686,10 +736,20 @@ declare class EntryRun50 {
     extensions(start: Item): Set<Item>;
     /** @param {Item[]} starts @returns {Set<Item> | string} */
     firstReads(starts: Item[]): Set<Item> | string;
+    /** @param {Chart} chart */
+    returnToReader(chart: Chart): void;
     /** @param {boolean} exhausted */
     settle(exhausted: boolean): void;
-    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @param {boolean} [stuckEntry] @returns {boolean | string} */
-    prove(seed: Item, exhausted: boolean, edges?: Map<Item, Item>, stuckEntry?: boolean): boolean | string;
+    /** @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {EntryFault50 | null} */
+    firstFault(exhausted: boolean, relay?: EntryRelay50): EntryFault50 | null;
+    /** @param {Item} item @param {NestedDemand50} demand @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {EntryFault50 | null} */
+    nestedFault(item: Item, demand: NestedDemand50, exhausted: boolean, relay?: EntryRelay50): EntryFault50 | null;
+    /** @param {EntryBoundary50} record @param {number} position @param {boolean} complete */
+    closesFault(record: EntryBoundary50, position: number, complete: boolean): boolean;
+    /** @param {Item} waiter @param {EntryBoundary50} record @param {number} position @param {boolean} complete @param {boolean} exhausted @param {EntryRelay50} [relay] @param {EntryProof50} [proof] */
+    returnFault(waiter: Item, record: EntryBoundary50, position: number, complete: boolean, exhausted: boolean, relay?: EntryRelay50, proof?: EntryProof50): string | boolean;
+    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @param {boolean} [stuckEntry] @param {EntryRelay50} [relay] @param {EntryPath50} [initial] @param {EntryProof50} [proof] @returns {boolean | string} */
+    prove(seed: Item, exhausted: boolean, edges?: Map<Item, Item>, stuckEntry?: boolean, relay?: EntryRelay50, initial?: EntryPath50, proof?: EntryProof50): boolean | string;
 }
 /**
  * @param {TermValue} value

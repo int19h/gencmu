@@ -239,8 +239,7 @@
         "input": "ab",
         "result": "growth"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N1-ordinary",
@@ -257,8 +256,7 @@
         "input": "ab",
         "result": "growth"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N2",
@@ -276,8 +274,7 @@
         "input": "ac",
         "result": "accepted"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N2-ordinary",
@@ -294,8 +291,7 @@
         "input": "ac",
         "result": "accepted"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N3",
@@ -313,8 +309,7 @@
         "input": "aa",
         "result": "rejected"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N3-ordinary",
@@ -331,8 +326,7 @@
         "input": "aa",
         "result": "rejected"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N4",
@@ -358,8 +352,7 @@
         "input": "ab",
         "result": "growth"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N4-reversed",
@@ -385,8 +378,7 @@
         "input": "ab",
         "result": "growth"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N4-literal-only",
@@ -412,8 +404,7 @@
         "input": "ab",
         "result": "accepted"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N5",
@@ -432,8 +423,7 @@
         "input": "ab",
         "result": "accepted"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "N6",
@@ -460,7 +450,6 @@
         "allowRefusal": true
       }
     ],
-    "pending": "nested reader fault return",
     "refusalSite": ".live-prefix"
   },
   {
@@ -481,7 +470,6 @@
         "result": "refusal"
       }
     ],
-    "pending": "nested reader fault return",
     "refusalSite": "W<K>"
   },
   {
@@ -506,8 +494,7 @@
         "input": "ac",
         "result": "accepted"
       }
-    ],
-    "pending": "nested reader fault return"
+    ]
   },
   {
     "id": "trial-at-stage-failure",
@@ -528,9 +515,136 @@
       },
       {
         "input": "!r",
+        "result": "accepted",
+        "erasures": 1
+      }
+    ]
+  },
+  {
+    "id": "fault in a zero-width prefix target",
+    "lines": [
+      "%rule text $x:x probe (b | c) | \"a\" \"b\" | \"a\" \"c\"",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule probe ε",
+      "%conditions $.live-prefix(zz(A))",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\"",
+      "%rule c \"c\""
+    ],
+    "runs": [
+      {
+        "input": "ac",
+        "result": "accepted"
+      },
+      {
+        "input": "ab",
+        "result": "growth"
+      },
+      {
+        "input": "aa",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "fault in a zero-width prefix target with an unfinished neighbor",
+    "lines": [
+      "%rule text $x:x probe (b | c) | \"a\" \"b\" | \"a\" \"c\"",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule probe ε",
+      "%conditions $.live-prefix(zz(A))",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\" \"d\"",
+      "%rule c \"c\""
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      },
+      {
+        "input": "abd",
+        "result": "growth"
+      },
+      {
+        "input": "ac",
         "result": "accepted"
       }
+    ]
+  },
+  {
+    "id": "fault in a zero-width prefix target with reversed callers",
+    "lines": [
+      "%rule text \"a\" \"b\" | \"a\" \"c\" | $x:x probe (b | c)",
+      "%conditions $x'Q",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule probe ε",
+      "%conditions $.live-prefix(zz(A))",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\"",
+      "%rule c \"c\""
     ],
-    "pending": "nested reader fault return"
+    "runs": [
+      {
+        "input": "ac",
+        "result": "accepted"
+      },
+      {
+        "input": "ab",
+        "result": "growth"
+      },
+      {
+        "input": "aa",
+        "result": "rejected"
+      }
+    ]
+  },
+  {
+    "id": "the inherited prefix and its requester need one alternative",
+    "lines": [
+      "%rule text q n",
+      "%rule q $w:x",
+      "%conditions $w'Q ∧ $w.live-prefix(t)",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule t $y:y zz(A)",
+      "%conditions $y'R",
+      "%rule y \"a\" → {($.followed-by(c))? R}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\"",
+      "%rule c \"b\"",
+      "%rule n b | c"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      }
+    ]
+  },
+  {
+    "id": "a span query returns the inherited alternative to its requester",
+    "lines": [
+      "%rule text probe n",
+      "%rule probe $w:x",
+      "%conditions $w'Q ∧ $w.parse(q)",
+      "%rule q $w:\"a\"",
+      "%conditions $w.live-prefix(t)",
+      "%rule x \"a\" → {($.followed-by(b))? Q}",
+      "%rule t $y:y zz(A)",
+      "%conditions $y'R",
+      "%rule y \"a\" → {($.followed-by(c))? R}",
+      "%rule zz(@X) zz((@X @X))",
+      "%rule b \"b\"",
+      "%rule c \"b\"",
+      "%rule n b | c"
+    ],
+    "runs": [
+      {
+        "input": "ab",
+        "result": "accepted"
+      }
+    ]
   }
 ]

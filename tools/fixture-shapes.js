@@ -329,8 +329,8 @@ export const fixtureShapes = {
     grammar: caseList(string), cases: caseList(object({ input: string, ok: boolean, format: positive })), stored: record,
   }), scalarStrings: true },
   "tree-emission/unit-recognition.json": { shape: caseList(object({
-    id: nonempty, lines: caseList(string), runs: caseList(object({ input: string, result: choice("accepted", "rejected", "growth", "refusal", "grammar") }, { allowRefusal: boolean, message: nonempty, ...coordinates })),
-  }, { pending: choice("nested reader fault return"), refusalSite: nonempty })), scalarStrings: true },
+    id: nonempty, lines: caseList(string), runs: caseList(object({ input: string, result: choice("accepted", "rejected", "growth", "refusal", "grammar") }, { allowRefusal: boolean, message: nonempty, erasures: natural, ...coordinates })),
+  }, { refusalSite: nonempty })), scalarStrings: true },
   "tree-emission/unit-readers.json": { shape: caseList(object({ id: nonempty, lines: caseList(string) }, {
     documents: map(strings), ordinary: string, error: nonempty, phase: choice("specialization"), ...coordinates,
   }, [together("error", "line")])), scalarStrings: true },

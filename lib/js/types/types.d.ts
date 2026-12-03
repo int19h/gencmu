@@ -643,9 +643,13 @@ export type GrammarSymbol = {
     name: string;
     terminal: boolean;
     /**
-     * the written position of a unit use
+     * the written position of a unit filter
      */
     unitSite50?: import("./types.js").ErrorLocation;
+    /**
+     * the start of the tested unit use
+     */
+    unitUseSite50?: import("./types.js").ErrorLocation;
     optionalRoute?: "empty" | "written";
     /**
      * the test on the symbol's own span; not part
