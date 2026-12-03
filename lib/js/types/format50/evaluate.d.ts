@@ -163,9 +163,10 @@ export declare class Evaluator {
      * @param {any} fn
      * @param {any} argument
      * @param {any} node
+     * @param {any} [scope] the request at the call site
      * @returns {any}
      */
-    applyFunction(fn: any, argument: any, node: any): any;
+    applyFunction(fn: any, argument: any, node: any, scope?: any): any;
     /**
      * @param {any} node
      * @param {any} scope
