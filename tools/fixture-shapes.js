@@ -282,8 +282,8 @@ const textManifest = object({ grammar_commit: { pattern: /^[0-9a-f]{40}$/ }, sou
 export const fixtureShapes = {
   "tree-emission/prefix-requests.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), runs: caseList(object({
-      input: nonempty, result: choice("ok", "rejected", "ambiguous"),
-    }, {route: string, both: boolean})),
+      input: nonempty, result: choice("ok", "rejected", "ambiguous", "grammar"),
+    }, {route: string, both: boolean, detail: nonempty})),
   }, {audit: boolean})), scalarStrings: true },
   "tree-emission/query-dependencies.json": { shape: caseList(object({
     id: nonempty, lines: caseList(string), input: string, marked: strings, independent: strings,
