@@ -11117,8 +11117,9 @@
           result.requirements=[];
           for(const requirement of value) {
             if(demand50 && position==='pattern' && requirement.value.param) {
-              result.requirements.push(...bindRequirement50(requirement,env.get(requirement.value.param),
-                message=>failure(event,requirement.value,message)));
+              const bound=bindRequirement50(requirement,env.get(requirement.value.param),
+                message=>failure(event,requirement.value,message));
+              for(const entry of bound) result.requirements.push(entry);
               continue;
             }
             const replacement=requirement.value.param?env.get(requirement.value.param):null;
@@ -19905,7 +19906,7 @@
         // A failed supplier can affect any key of its splat. A choice
         // preserves the possible writes of both arms.
         if (node.method === NATIVE_APPLY50) all = true;
-        else pending.push(...node.args);
+        else for (const arg of node.args) pending.push(arg);
       } else if (node.method === NATIVE_KEYS) {
         const mode = node.args[0].string;
         if (mode === "splat" || mode === "dropif") pending.push(node.receiver, node.args[1]);
@@ -32749,7 +32750,9 @@
   }
 
   class Bag {
-    constructor() {
+    /** @param {boolean} [buildsOccurrence] */
+    constructor(buildsOccurrence = false) {
+      this.buildsOccurrence = buildsOccurrence;
       /** @type {any[]} */
       this.writes = [];
       /** @type {Map<string, any>} */
@@ -33002,7 +33005,11 @@
      */
     entry(key) {
       if (this.resolved.has(key)) return this.resolved.get(key);
-      if (this.resolving.has(key)) throw new GencmuError("grammar", `the key ${key} of a bag reads itself`);
+      if (this.resolving.has(key)) {
+        const message = this.buildsOccurrence ? "a term cannot read the bag of $, which the term builds" :
+          `the key ${key} of a bag reads itself`;
+        throw new GencmuError("grammar", message);
+      }
       this.resolving.add(key);
       try {
         const found = this.resolve(key);
@@ -36955,13 +36962,10 @@
         copy.conditions = [this.failing(error, { capture: "" })];
       }
       // A message runs after the choice of a parse, where the stage
-      // evaluates it (engine §12.1). The recognizer gets its lowered form,
-      // so that the checks of what a message can read run on it, such as
-      // ranked-choice-export. A message that has no lowered form gets a
-      // fixed text, because the recognizer needs only to know that the rule
-      // reports.
-      if (rule.error) copy.error = this.lateMessage(rule.error);
-      if (rule.warning) copy.warning = this.lateMessage(rule.warning);
+      // evaluates it (engine §12.1). The recognizer needs the severity and
+      // rule name. Its comparison carriers already hold the pattern uses.
+      if (rule.error) copy.error = { concat: [{ string: LATE_MESSAGE }] };
+      if (rule.warning) copy.warning = { concat: [{ string: LATE_MESSAGE }] };
       if (rule.suppressWarnings) copy.suppressWarnings = rule.suppressWarnings;
       if (rule.erased) copy.erased = true;
       copy.at = rule.at;
@@ -37751,33 +37755,6 @@
       // A filtered forest is a forest too (docs/notation.md, "Conditions").
       if (node.method === "parse" || node.method === "error-free") return this.forestTags(node);
       return this.fail("read the keys of this expression", node.at ?? at);
-    }
-
-    /**
-     * The recognizer's form of a message, or a fixed text where the message
-     * has none. A message is late, so its lowering adds no recognition
-     * obligation: no value comparison, no domain, no key read.
-     * @param {any} node
-     */
-    lateMessage(node) {
-      // The stage evaluates the message, so its lowering leaves no record of
-      // a read in recognition, such as a read of a constant or of a value.
-      const before = this.snapshot();
-      try {
-        return this.message(node);
-      } catch (error) {
-        if (!(error instanceof GencmuError)) throw error;
-        return { concat: [{ string: LATE_MESSAGE }] };
-      } finally {
-        this.restoreRecords(before, { readsOnly: true });
-      }
-    }
-
-    // A message is a concatenation for the recognizer, also of one part.
-    /** @param {any} node */
-    message(node) {
-      const string = this.string(node);
-      return string.concat ? string : { concat: [string] };
     }
 
     // Each template argument form, by its record kind. A form that the
@@ -38668,7 +38645,7 @@
         return node.method === "all" ? { if: bound, then: test } : { all: [bound, test] };
       }
       if ((node.method === "has" || node.method === "has-value") && node.args[0]?.key !== undefined &&
-          !(node.receiver?.item || node.receiver?.capture === this.forestRoot && this.forestRoot)) {
+          (!node.receiver?.item || this.forestRoot)) {
         return this.keyObservation(node, node.receiver);
       }
       const payload = this.payloadComparison(node);
@@ -39213,6 +39190,7 @@
         ] };
       }
       const tag = valued ? payloadTag(key) : isVisibleKey(key) ? key : presentTag(key);
+      if (this.forestRoot && (receiver.item || receiver.capture === this.forestRoot)) return read(tag, this.receiverTags(receiver));
       if (receiver.capture !== undefined) {
         if (!valued && this.captureSymbols.get(receiver.capture) === key) {
           return this.observe("presence", this.receiverKind(receiver), { captured: receiver.capture }, use.at);
@@ -43154,8 +43132,21 @@
     const made = occurrence.reading?.made;
     /** @type {Map<any,{node:number, sequence:number}>} */
     const states = new Map();
+    // The public children of a compound flatten its helpers. Its pattern
+    // sees the original production slots, which can include ranked seals.
+    const range = occurrence.patternRange;
+    /** @type {{proof: any, sealed: boolean}[]} */
+    const pieces = [];
+    if (range) {
+      const { node, from, to } = range;
+      for (let index = from; index < to; index++) {
+        pieces.push({ proof: node.children[index], sealed: !!node.production.rhs[index].slot });
+      }
+    } else if (!root) {
+      for (const child of occurrence.children) pieces.push({ proof: child.derivation ?? child, sealed: false });
+    }
     /** @type {[any,boolean][]} */
-    const pending = root ? [[root,false]] : occurrence.children.map((/** @type {any} */ child) => [child.derivation ?? child,false]);
+    const pending = root ? [[root,false]] : pieces.filter(piece => !piece.sealed).map(piece => [piece.proof,false]);
     const leafFields = new Map([[root, occurrence]]);
     for (const child of occurrence.children) leafFields.set(child.derivation ?? child, child);
     while (pending.length) {
@@ -43205,7 +43196,9 @@
     }
     // A compound is an anonymous root over its captured pieces.
     let prefix = machine.empty;
-    for (const child of occurrence.children) prefix = machine.concat(prefix,states.get(child.derivation ?? child)?.sequence ?? machine.empty);
+    for (const { proof, sealed } of pieces) {
+      prefix = machine.concat(prefix, sealed ? machine.seal : states.get(proof)?.sequence ?? machine.empty);
+    }
     return machine.matches(machine.node(null,prefix),pattern);
   }
 
@@ -44547,7 +44540,7 @@
       const operand = origin ? compoundOperand(origin.alternative.expr, binding.name) : undefined;
       const node = new Occurrence("compound", {
         span: binding.span, source: this.sourceOf(data.tokens, binding.span[0], binding.span[1]),
-        children: children.slice(binding.start, binding.end), origin, operand, reading: data.reading,
+        children: children.slice(binding.start, binding.end), origin, operand, reading: data.reading, patternRange: binding.patternRange,
       });
       node.makeBag = () => this.compoundBag(node, children, binding, data);
       return node;
@@ -44589,7 +44582,7 @@
      * @param {any} data
      */
     ruleBag(occurrence, data) {
-      const bag = new Bag();
+      const bag = new Bag(true);
       const origin = occurrence.origin;
       const evaluator = data.evaluator;
       if (!origin) return bag;
@@ -45326,7 +45319,8 @@
       }
       for (const range of ranges) {
         if (range.from !== index) continue;
-        const binding = { name: range.name, start: items.length, end: items.length, compound: true, span: [at, at] };
+        const binding = { name: range.name, start: items.length, end: items.length, compound: true, span: [at, at],
+          patternRange: { node: frame.node, from: range.from, to: range.to } };
         bindings.push(binding);
         if (range.to > index) (frame.open ??= new Map()).set(range, binding);
       }

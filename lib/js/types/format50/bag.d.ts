@@ -54,6 +54,7 @@ export type Entry = typeof BARE | {
  */
 export declare function valued(payload: any): Entry;
 export declare class Bag {
+    buildsOccurrence: boolean;
     /** @type {any[]} */
     writes: any[];
     /** @type {Map<string, any>} */
@@ -64,7 +65,8 @@ export declare class Bag {
     resolving: Set<string>;
     /** Whether a walk of the keys of the bag runs. */
     listing: boolean;
-    constructor();
+    /** @param {boolean} [buildsOccurrence] */
+    constructor(buildsOccurrence?: boolean);
     /**
      * Runs a walk of the keys of the bag. A splat whose source reaches this
      * bag again is a cycle of constants, which fails at that splat

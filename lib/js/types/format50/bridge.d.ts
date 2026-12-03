@@ -712,15 +712,6 @@ export declare class Bridge {
      * @returns {any}
      */
     tagsHere(node: any, at: any): any;
-    /**
-     * The recognizer's form of a message, or a fixed text where the message
-     * has none. A message is late, so its lowering adds no recognition
-     * obligation: no value comparison, no domain, no key read.
-     * @param {any} node
-     */
-    lateMessage(node: any): any;
-    /** @param {any} node */
-    message(node: any): any;
     /** @param {any} arg */
     argument(arg: any): any;
     /** @param {any} arg */
