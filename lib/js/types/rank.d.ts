@@ -126,6 +126,12 @@ export type ActionPair = {
 /** @typedef {{proof:import('./witness.js').WitnessProof,item:Item,context:TraversalContext,parts:(Rope|WitnessFrame)[]|null,result:Rope|null,before?:Rope,after?:Rope}} WitnessFrame */
 /** @typedef {{ordinary:ElisionSummary,canonical:ElisionSummary}} SummaryPair */
 /** @typedef {{ordinary:Candidate[],canonical:Candidate[],measure:import("./measures.js").Measure|null}} ActionPair */
+/**
+ * Ranking in the chart's reading, including projected profiles in the check.
+ * A local reader needs the original item identities to deliver its returns.
+ * @param {import("./earley.js").Chart} chart @param {boolean} [local]
+ */
+export declare function rankerForChart(chart: import("./earley.js").Chart, local?: boolean): Ranker;
 export declare class Ranker {
     /** @type {ReturnType<typeof import("./restoration-forest.js").restorationForest>} */ restorationForest: ReturnType<typeof import("./restoration-forest.js").restorationForest>;
     erasures: ErasedClasses;
@@ -171,6 +177,7 @@ export declare class Ranker {
     /** @type {Map<string, RopeLeaf>} */
     reads: Map<string, RopeLeaf>;
     check: boolean;
+    rawWitness: boolean;
     /**
      * The runtime witness marks (tests/README.md): for each item of W(D),
      * the indices of its edges that W(D) uses. With marks, the count also

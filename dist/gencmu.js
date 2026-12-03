@@ -6607,7 +6607,303 @@
     }
   }
 
+  // ---- slot-forest.js
+  // A ranking view carries the written invocation across generated helpers.
+  // Recognition keeps the original chart and its completion tables.
+  /** @typedef {import("./types.js").Item} Item */
+  /** @typedef {{id:number,frames:Item[],bounds:{carrier:Item}[]}} SlotScope */
+  /** Copy the item lists while keeping absolute position lookup.
+   * @param {import("./earley.js").Chart} chart
+   * @returns {import("./earley.js").Chart}
+   */
+  function copyChartSets(chart) {
+    const sets = chart.sets.map(set => set ? {...set, items: /** @type {Item[]} */ ([])} : set);
+    return {...chart, sets, setAt: position => sets[position - chart.start] ?? chart.setAt(position)};
+  }
+
+  /** @param {import("./earley.js").Chart} chart @param {Set<string>} names */
+  function helperSlotForest(chart, names) {
+    const lowered = chart.context.lowered;
+    const helpers = new Set(lowered.productions.filter(p => p.helper && !p.spliceOf).map(p => p.lhs));
+    const users = new Map();
+    for (const p of lowered.productions) if (p.helper && !p.spliceOf) for (const s of p.rhs) {
+      const list = users.get(s.name) ?? [];
+      list.push(p.lhs);
+      users.set(s.name, list);
+    }
+    const wrapped = new Set(names), pending = [...names];
+    for (let at = 0; at < pending.length; at++) for (const name of users.get(pending[at]) ?? []) {
+      if (!wrapped.has(name)) { wrapped.add(name); pending.push(name); }
+    }
+    if (!wrapped.size) return null;
+    const copy = copyChartSets(chart);
+    /** @type {Map<Item,Item>} */
+    const plain = new Map();
+    /** @type {Map<SlotScope,Map<Item,Item>>} */
+    const scoped = new Map();
+    /** @type {Map<string,SlotScope>} */
+    const scopes = new Map();
+    /** @type {Item[]} */
+    const queue = [];
+    /** @type {WeakMap<import("./types.js").Edge,number>} */
+    const rawIndices = new WeakMap();
+    let nextScope = 0, nextSource = 0;
+    /** @type {WeakMap<Item,number>} */
+    const sourceIds = new WeakMap();
+    /** @param {Item} item */
+    const id = item => {
+      let found = sourceIds.get(item);
+      if (found === undefined) sourceIds.set(item, found = nextSource++);
+      return found;
+    };
+    /** @param {Item} raw @param {SlotScope|null} [scope] @returns {Item} */
+    const view = (raw, scope = null) => {
+      let map = plain;
+      if (scope) {
+        const found = scoped.get(scope);
+        if (found) map = found;
+        else { map = new Map(); scoped.set(scope, map); }
+      }
+      const old = map.get(raw);
+      if (old) return old;
+      const item = Object.setPrototypeOf({...raw, slotOriginal:raw, slotScope:scope}, Object.getPrototypeOf(raw));
+      Object.defineProperty(item, "edges", {value:[], writable:true});
+      map.set(raw, item);
+      copy.setAt(raw.end).items.push(item);
+      queue.push(item);
+      return item;
+    };
+    /** @param {Item} before @param {Item} carrier @param {SlotScope|null} outer @returns {SlotScope} */
+    const scopeFor = (before, carrier, outer) => {
+      // A flat repetition consumes another item within the same invocation.
+      if (outer && before.production.lhs === carrier.production.lhs) return outer;
+      const key = JSON.stringify([outer?.id ?? -1, id(before), id(carrier)]);
+      const old = scopes.get(key);
+      if (old) return old;
+      const scope = {id:nextScope++, frames:[...(outer?.frames ?? []), before],
+        bounds:[...(outer?.bounds ?? []), {carrier}]};
+      scopes.set(key, scope);
+      return scope;
+    };
+    for (const set of chart.sets) if (set) for (const raw of set.items) view(raw);
+    for (let at = 0; at < queue.length; at++) {
+      const item = queue[at], raw = /** @type {Item} */ (item.slotOriginal), scope = item.slotScope ?? null;
+      /** @param {import("./types.js").Edge} next @param {number} index */
+      const append = (next, index) => {
+        item.edges.push(next);
+        rawIndices.set(next, index);
+      };
+      for (const [index, edge] of raw.edges.entries()) {
+        if (edge.kind === "seed" || edge.kind === "restore") { append(edge, index); continue; }
+        const previous = view(edge.previous, scope);
+        if (edge.kind === "scan") { append({...edge, previous}, index); continue; }
+        const child = edge.child;
+        const carries = wrapped.has(child.production.lhs) && (!raw.production.helper || raw.production.spliceOf || scope);
+        if (!carries) { append({...edge, previous, child:view(child)}, index); continue; }
+        const inner = scopeFor(edge.previous, child, scope);
+        append({...edge, previous, child:view(child, inner)}, index);
+      }
+    }
+    return {chart:copy, plain, helpers, rawIndices};
+  }
+
+  // ---- ranked-admission.js
+
+
+
+
+
+  // Admission uses finite eligible facts, before the ordinary ranker.
+  class RankedAdmission {
+    /** @param {any} chart @param {any} ranked */
+    constructor(chart, ranked) {
+      const names = new Set(ranked.groups.map((/** @type {any} */ g) => g.helper));
+      this.forest = helperSlotForest(chart,names);
+      this.groups = new Map();
+      this.at = new Map();
+      this.qualified = new Map();
+      this.masks = new Map();
+      this.stats = {chartFacts:0,groups:0,candidateEdges:0,retainedEdges:0,boundarySplits:/** @type {any[]} */ ([])};
+      const reported = new Set();
+      this.reportSplit = (/** @type {any[]} */ candidates) => {
+        const {site,entry,edge} = candidates[0];
+        if (reported.has(entry)) return;
+        reported.add(entry);
+        const split = {group:site,entry,start:edge.child.origin,end:edge.child.end};
+        this.stats.boundarySplits.push(split);
+        hooks.boundaryAdmission?.([split],chart);
+      };
+      const helpers = new Map(chart.context.lowered.productions.filter((/** @type {any} */ p) => p.helper).map((/** @type {any} */ p) => [p.lhs,p]));
+      const written = (/** @type {any} */ p) => [p.owner ?? p.lhs,p.source?.at,ranked.paths.get(p.writtenExpression) ?? ''];
+      const prefix = (/** @type {any} */ item) => {
+        const captures = [];
+        for (let part = item.slots; part; part = part.parent) {
+          const name = item.production.captures[part.index].name;
+          if (!name.startsWith('\u0000')) {captures.push([name,part.start,part.end,part.tags,part.structure,part.observation && chart.context.closes ? chart.context.closes.identity(part.observation) : null]);if(chart.context.trees)captures[captures.length-1].push(part.treeIdentity);}
+        }
+        const key=[item.restorationFrame ?? item.production.lexicalFrame?.id ?? null,written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,
+          item.production.rhs.slice(0,item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
+          item.production.rhs.slice(item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
+          item.prefix,captures.reverse(),item.strict,item.restores,item.boundary?.id ?? null,item.observationPrefix && chart.context.closes ? chart.context.closes.identity(item.observationPrefix) : null];
+        if(chart.context.trees)key.push(item.treePrefix);
+        return key;
+      };
+      for (const set of (this.forest?.chart ?? chart).sets) if (set) for (const item of set.items) {
+        this.stats.chartFacts++;
+        const group = item.production.rhs[item.dot-1]?.slot;
+        if (!group || !names.has(group.helper) || item.production.helper && !item.production.spliceOf && !item.slotScope) continue;
+        for (const [index,edge] of item.edges.entries()) {
+          if (edge.kind !== 'complete') continue;
+          const scope = item.slotScope;
+          const ancestry = scope ? [scope.frames.map(prefix),scope.bounds.map((/** @type {any} */ b) => [written(b.carrier.production),b.carrier.origin,b.carrier.end])] : null;
+          const baseKey = JSON.stringify([group.id,prefix(edge.previous),ancestry,edge.child.origin,edge.child.end]);
+          const open = chart.context.boundaries?.open(edge.previous.boundary,edge.child.boundary) ?? null;
+          let candidates = this.groups.get(baseKey);
+          if (!candidates) this.groups.set(baseKey,candidates=[]);
+          const candidate = {item,index,edge,option:edge.child.production.rankedOption,open,site:group.site,entry:baseKey};
+          candidates.push(candidate);
+          let choices = this.at.get(item);
+          if (!choices) this.at.set(item,choices=new Map());
+          choices.set(index,{group:candidates,candidate});
+          this.stats.candidateEdges++;
+        }
+      }
+      this.stats.groups = this.groups.size;
+    }
+
+    /** @param {any} item @param {string} context */
+    availabilityKey(item,context) {
+      const production = item.slotScope?.frames[0].production ?? item.production;
+      return JSON.stringify([context,item.complete ? production.spliceOf ?? production.lhs : null]);
+    }
+
+    /** @param {any} item @param {string} context */
+    dependencies(item,context) {
+      const choices = this.at.get(item), key = this.availabilityKey(item,context);
+      return choices ? [...new Set([...choices.values()].map(choice => choice.group))].filter(group => !this.qualified.get(group)?.has(key))
+        .flatMap(group => group.map((/** @type {any} */ candidate) => candidate.edge)) : [];
+    }
+
+    /** @param {any} item @param {any} dependency @param {string} context */
+    compute(item,dependency,context) {
+      const choices = this.at.get(item);
+      if (!choices) return null;
+      const measure=(/** @type {any} */ item)=>item.complete&&(item.production.erased||item.production.silent)?ZERO_MEASURE:dependency(item).measure;
+      const key = this.availabilityKey(item,context), mask = new Set();
+      for (const [index,{group,candidate}] of choices) {
+        let contexts = this.qualified.get(group);
+        if (!contexts) this.qualified.set(group,contexts=new Map());
+        let kept = contexts.get(key);
+        if (kept === undefined) {
+          const viable = group.filter((/** @type {any} */ proof) => dependency(proof.edge.previous).all && dependency(proof.edge.child).all);
+          kept = new Set(viable.filter((/** @type {any} */ proof) => !viable.some((/** @type {any} */ higher) =>
+            higher.option < proof.option &&
+            compareMeasure(sumMeasure(measure(higher.edge.previous),measure(higher.edge.child)),sumMeasure(measure(proof.edge.previous),measure(proof.edge.child))) <= 0 && boundaryDominates(higher.open,proof.open))));
+          if ([...kept].some(proof => viable.some((/** @type {any} */ higher) => higher.option < proof.option))) this.reportSplit(group);
+          contexts.set(key,kept);
+        }
+        if (kept.has(candidate)) mask.add(index);
+      }
+      let contexts = this.masks.get(item);
+      if (!contexts) this.masks.set(item,contexts=new Map());
+      contexts.set(context,mask);
+      this.stats.retainedEdges += mask.size;
+      return mask;
+    }
+
+    /** @param {any} item @param {string} context */
+    mask(item,context) {
+      if (!this.at.has(item)) return null;
+      const found = this.masks.get(item)?.get(context);
+      if (!found) throw new Error('Ranked admission requires eligible child facts before ranking.');
+      return found;
+    }
+  }
+
+  // ---- restoration-forest.js
+  // Ranking forgets named-close bookkeeping only after recognition (§6).
+
+
+  /** @typedef {import('./types.js').Item} Item */
+  /** @typedef {import('./types.js').Edge} Edge */
+  /** @param {import('./earley.js').Chart} chart */
+  function restorationForest(chart) {
+    const closes=chart.context.closes;
+    if(!closes || !chart.context.lowered.productions.some(p=>p.erased))return null;
+    const identity=(/** @type {any} */ observation)=>observation ? closes.identity(observation) : null;
+    /** @type {Map<Item,Item>} */ const plain=new Map();
+    /** @type {Map<Item,number[]>} */ const indices=new Map();
+    /** @type {Map<Item,number>} */ const numbers=new Map();
+    /** @type {WeakMap<object,number>} */ const captures=new WeakMap();
+    /** @type {Map<string,number>} */ const captureIds=new Map();
+    /** @param {any} part */
+    const capture=(part)=> {
+      const pending=[];
+      for(let at=part;at&&!captures.has(at);at=at.parent)pending.push(at);
+      for(const at of pending.reverse()) {
+        if(hooks.work)countWork(hooks.work,'groups');
+        const key=JSON.stringify([at.parent?captures.get(at.parent):null,at.index,at.start,at.end,at.tags,at.structure,identity(at.observation),at.treeIdentity]);
+        if(!captureIds.has(key))captureIds.set(key,captureIds.size);
+        captures.set(at,/** @type {number} */(captureIds.get(key)));
+      }
+      return part?captures.get(part):null;
+    };
+    const copy=copyChartSets(chart);
+    /** @type {Map<string,Item>} */ const byKey=new Map();
+    /** @type {Map<Item,Edge[]>} */ const edges=new Map();
+    for(const set of chart.sets)if(set)for(const raw of set.items) {
+      if(hooks.work)countWork(hooks.work,'groups');
+      const p=raw.production;
+      const key=JSON.stringify([p.id,raw.dot,raw.origin,raw.end,raw.tagId,capture(raw.slots),raw.prefix,raw.structure,
+        identity(raw.observationPrefix),identity(raw.observation),raw.familySummary?.id,
+        /** @type {any} */(raw).treePrefix,/** @type {any} */(raw).treeIdentity,/** @type {any} */(raw).treeSequence,
+        p.closeRequested,p.treeRequested,p.lexicalFrame?.restorationKey(),raw.boundary?.id,raw.strict,raw.restores]);
+      let item=byKey.get(key);
+      if(!item) {
+        item=/** @type {Item} */(Object.setPrototypeOf({...raw},Object.getPrototypeOf(raw)));
+        Object.defineProperty(item,'edges',{value:[],writable:true});
+        /** @type {any} */(item).restorationFrame=p.lexicalFrame?.restorationKey();
+        byKey.set(key,item);numbers.set(item,numbers.size);edges.set(item,[]);copy.setAt(raw.end).items.push(item);
+      }
+      plain.set(raw,item);
+    }
+    /** @type {Map<Item,Map<string,number>>} */ const edgeIds=new Map();
+    for(const set of chart.sets)if(set)for(const raw of set.items) {
+      const item=/** @type {Item} */(plain.get(raw)),list=/** @type {Edge[]} */(edges.get(item));
+      let found=edgeIds.get(item);if(!found)edgeIds.set(item,found=new Map());
+      const positions=[];
+      for(const edge of raw.edges) {
+        if(hooks.work)countWork(hooks.work,'groups');
+        const previous='previous'in edge?/** @type {Item} */(plain.get(edge.previous)):null;
+        const child=edge.kind==='complete'?/** @type {Item} */(plain.get(edge.child)):null;
+        const key=JSON.stringify([edge.kind,previous?numbers.get(previous):null,child?numbers.get(child):null,
+          'token'in edge?edge.token:null,'terminal'in edge?edge.terminal:null]);
+        let index=found.get(key);
+        if(index===undefined) {
+          index=list.length;found.set(key,index);
+          list.push(edge.kind==='complete'?{...edge,previous:/** @type {Item} */(previous),child:/** @type {Item} */(child)}:edge.kind==='scan'?{...edge,previous:/** @type {Item} */(previous)}:edge);
+        }
+        positions.push(index);
+      }
+      indices.set(raw,positions);
+    }
+    for(const [item,list]of edges)Object.defineProperty(item,'edges',{value:list});
+    return {chart:copy,plain,indices,
+      /** @param {Map<Item,Set<number>>} marks */
+      projectMarks(marks) {
+        /** @type {Map<Item,Set<number>>} */ const result=new Map();
+        for(const [raw,marked]of marks) {
+          const item=plain.get(raw);if(!item)continue;
+          let out=result.get(item);if(!out)result.set(item,out=new Set());
+          for(const index of marked)out.add(/** @type {number[]} */(indices.get(raw))[index]);
+        }
+        return result;
+      }};
+  }
+
   // ---- rank.js
+
+
 
 
 
@@ -7006,6 +7302,36 @@
   /** @typedef {{ordinary:ElisionSummary,canonical:ElisionSummary}} SummaryPair */
   /** @typedef {{ordinary:Candidate[],canonical:Candidate[],measure:import("./measures.js").Measure|null}} ActionPair */
 
+  /**
+   * Ranking in the chart's reading, including projected profiles in the check.
+   * A local reader needs the original item identities to deliver its returns.
+   * @param {import("./earley.js").Chart} chart @param {boolean} [local]
+   */
+  function rankerForChart(chart, local = false) {
+    const {context} = chart;
+    const {steps,lean} = context.lowered.resolution;
+    const recon = context.recon;
+    const ranker = new Ranker(context.tokens,steps,recon ? "none" : lean,
+      recon && fault("F19") ? recon.project : null);
+    ranker.erasures.closes = context.closes;
+    ranker.restorationForest = local ? null : restorationForest(chart);
+    ranker.configured = true;
+    ranker.interner = context.interner;
+    ranker.space.interner = context.interner;
+    ranker.space.tokens = recon && !recon.raw ? recon.observed.tokens : context.tokens;
+    ranker.profiles ||= canCountProfiles(context.lowered) && !(context.mode === "reconstruction" &&
+      !context.lowered.productions.some(p => p.error) && steps.every(step => requiresElided(step.pattern)));
+    if (context.lowered.ranked?.groups.length) {
+      ranker.admission = new RankedAdmission(ranker.restorationForest?.chart ?? chart,context.lowered.ranked);
+    }
+    if (recon) {
+      ranker.profileProject = recon.project;
+      ranker.measures.original = {measures:new Measures(recon.observed.tokens,recon.observed.sources),project:recon.project};
+      ranker.check = true;
+    }
+    return ranker;
+  }
+
   class Ranker {
     /**
      * @param {Token[]} tokens
@@ -7061,6 +7387,7 @@
       // Whether this is the ranker of the check of engine §7, which only its
       // faults read.
       this.check = false;
+      this.rawWitness = false;
       /**
        * The runtime witness marks (tests/README.md): for each item of W(D),
        * the indices of its edges that W(D) uses. With marks, the count also
@@ -7539,7 +7866,7 @@
     countOf(item,context=EMPTY_CONTEXT) {
       const marks=this.marks;
       return this.traverse(item,this.counts,(current,dependency,key)=>{
-        if (current.silentChoice50) {
+        if (current.silentChoice50 && !this.rawWitness) {
           const proofs = current.silentChoice50.proofs;
           const marked = marks !== null && this.markedWinningProof(proofs, marks);
           return { all: proofs.count, measure: ZERO_MEASURE, w: marked, member: marked };
@@ -7809,7 +8136,7 @@
     traverse(root, memo, combine, cut, edgesOf = null, initialContext=EMPTY_CONTEXT) {
       /** @type {(item: Item, key: string) => Item[]} */
       const dependenciesOf = (item, key) => {
-        if (item.silentChoice50) return [];
+        if (item.silentChoice50 && !this.rawWitness) return [];
         /** @type {Item[]} */
         const result = [];
         const edges = edgesOf ? edgesOf(item, key) : item.edges;
@@ -8599,219 +8926,6 @@
       }
     }
     return result;
-  }
-
-  // ---- slot-forest.js
-  // A ranking view carries the written invocation across generated helpers.
-  // Recognition keeps the original chart and its completion tables.
-  /** @typedef {import("./types.js").Item} Item */
-  /** @typedef {{id:number,frames:Item[],bounds:{carrier:Item}[]}} SlotScope */
-  /** Copy the item lists while keeping absolute position lookup.
-   * @param {import("./earley.js").Chart} chart
-   * @returns {import("./earley.js").Chart}
-   */
-  function copyChartSets(chart) {
-    const sets = chart.sets.map(set => set ? {...set, items: /** @type {Item[]} */ ([])} : set);
-    return {...chart, sets, setAt: position => sets[position - chart.start] ?? chart.setAt(position)};
-  }
-
-  /** @param {import("./earley.js").Chart} chart @param {Set<string>} names */
-  function helperSlotForest(chart, names) {
-    const lowered = chart.context.lowered;
-    const helpers = new Set(lowered.productions.filter(p => p.helper && !p.spliceOf).map(p => p.lhs));
-    const users = new Map();
-    for (const p of lowered.productions) if (p.helper && !p.spliceOf) for (const s of p.rhs) {
-      const list = users.get(s.name) ?? [];
-      list.push(p.lhs);
-      users.set(s.name, list);
-    }
-    const wrapped = new Set(names), pending = [...names];
-    for (let at = 0; at < pending.length; at++) for (const name of users.get(pending[at]) ?? []) {
-      if (!wrapped.has(name)) { wrapped.add(name); pending.push(name); }
-    }
-    if (!wrapped.size) return null;
-    const copy = copyChartSets(chart);
-    /** @type {Map<Item,Item>} */
-    const plain = new Map();
-    /** @type {Map<SlotScope,Map<Item,Item>>} */
-    const scoped = new Map();
-    /** @type {Map<string,SlotScope>} */
-    const scopes = new Map();
-    /** @type {Item[]} */
-    const queue = [];
-    /** @type {WeakMap<import("./types.js").Edge,number>} */
-    const rawIndices = new WeakMap();
-    let nextScope = 0, nextSource = 0;
-    /** @type {WeakMap<Item,number>} */
-    const sourceIds = new WeakMap();
-    /** @param {Item} item */
-    const id = item => {
-      let found = sourceIds.get(item);
-      if (found === undefined) sourceIds.set(item, found = nextSource++);
-      return found;
-    };
-    /** @param {Item} raw @param {SlotScope|null} [scope] @returns {Item} */
-    const view = (raw, scope = null) => {
-      let map = plain;
-      if (scope) {
-        const found = scoped.get(scope);
-        if (found) map = found;
-        else { map = new Map(); scoped.set(scope, map); }
-      }
-      const old = map.get(raw);
-      if (old) return old;
-      const item = Object.setPrototypeOf({...raw, slotOriginal:raw, slotScope:scope}, Object.getPrototypeOf(raw));
-      Object.defineProperty(item, "edges", {value:[], writable:true});
-      map.set(raw, item);
-      copy.setAt(raw.end).items.push(item);
-      queue.push(item);
-      return item;
-    };
-    /** @param {Item} before @param {Item} carrier @param {SlotScope|null} outer @returns {SlotScope} */
-    const scopeFor = (before, carrier, outer) => {
-      // A flat repetition consumes another item within the same invocation.
-      if (outer && before.production.lhs === carrier.production.lhs) return outer;
-      const key = JSON.stringify([outer?.id ?? -1, id(before), id(carrier)]);
-      const old = scopes.get(key);
-      if (old) return old;
-      const scope = {id:nextScope++, frames:[...(outer?.frames ?? []), before],
-        bounds:[...(outer?.bounds ?? []), {carrier}]};
-      scopes.set(key, scope);
-      return scope;
-    };
-    for (const set of chart.sets) if (set) for (const raw of set.items) view(raw);
-    for (let at = 0; at < queue.length; at++) {
-      const item = queue[at], raw = /** @type {Item} */ (item.slotOriginal), scope = item.slotScope ?? null;
-      /** @param {import("./types.js").Edge} next @param {number} index */
-      const append = (next, index) => {
-        item.edges.push(next);
-        rawIndices.set(next, index);
-      };
-      for (const [index, edge] of raw.edges.entries()) {
-        if (edge.kind === "seed" || edge.kind === "restore") { append(edge, index); continue; }
-        const previous = view(edge.previous, scope);
-        if (edge.kind === "scan") { append({...edge, previous}, index); continue; }
-        const child = edge.child;
-        const carries = wrapped.has(child.production.lhs) && (!raw.production.helper || raw.production.spliceOf || scope);
-        if (!carries) { append({...edge, previous, child:view(child)}, index); continue; }
-        const inner = scopeFor(edge.previous, child, scope);
-        append({...edge, previous, child:view(child, inner)}, index);
-      }
-    }
-    return {chart:copy, plain, helpers, rawIndices};
-  }
-
-  // ---- ranked-admission.js
-
-
-
-
-
-  // Admission uses finite eligible facts, before the ordinary ranker.
-  class RankedAdmission {
-    /** @param {any} chart @param {any} ranked */
-    constructor(chart, ranked) {
-      const names = new Set(ranked.groups.map((/** @type {any} */ g) => g.helper));
-      this.forest = helperSlotForest(chart,names);
-      this.groups = new Map();
-      this.at = new Map();
-      this.qualified = new Map();
-      this.masks = new Map();
-      this.stats = {chartFacts:0,groups:0,candidateEdges:0,retainedEdges:0,boundarySplits:/** @type {any[]} */ ([])};
-      const reported = new Set();
-      this.reportSplit = (/** @type {any[]} */ candidates) => {
-        const {site,entry,edge} = candidates[0];
-        if (reported.has(entry)) return;
-        reported.add(entry);
-        const split = {group:site,entry,start:edge.child.origin,end:edge.child.end};
-        this.stats.boundarySplits.push(split);
-        hooks.boundaryAdmission?.([split],chart);
-      };
-      const helpers = new Map(chart.context.lowered.productions.filter((/** @type {any} */ p) => p.helper).map((/** @type {any} */ p) => [p.lhs,p]));
-      const written = (/** @type {any} */ p) => [p.owner ?? p.lhs,p.source?.at,ranked.paths.get(p.writtenExpression) ?? ''];
-      const prefix = (/** @type {any} */ item) => {
-        const captures = [];
-        for (let part = item.slots; part; part = part.parent) {
-          const name = item.production.captures[part.index].name;
-          if (!name.startsWith('\u0000')) {captures.push([name,part.start,part.end,part.tags,part.structure,part.observation && chart.context.closes ? chart.context.closes.identity(part.observation) : null]);if(chart.context.trees)captures[captures.length-1].push(part.treeIdentity);}
-        }
-        const key=[item.restorationFrame ?? item.production.lexicalFrame?.id ?? null,written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,
-          item.production.rhs.slice(0,item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
-          item.production.rhs.slice(item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
-          item.prefix,captures.reverse(),item.strict,item.restores,item.boundary?.id ?? null,item.observationPrefix && chart.context.closes ? chart.context.closes.identity(item.observationPrefix) : null];
-        if(chart.context.trees)key.push(item.treePrefix);
-        return key;
-      };
-      for (const set of (this.forest?.chart ?? chart).sets) if (set) for (const item of set.items) {
-        this.stats.chartFacts++;
-        const group = item.production.rhs[item.dot-1]?.slot;
-        if (!group || !names.has(group.helper) || item.production.helper && !item.production.spliceOf && !item.slotScope) continue;
-        for (const [index,edge] of item.edges.entries()) {
-          if (edge.kind !== 'complete') continue;
-          const scope = item.slotScope;
-          const ancestry = scope ? [scope.frames.map(prefix),scope.bounds.map((/** @type {any} */ b) => [written(b.carrier.production),b.carrier.origin,b.carrier.end])] : null;
-          const baseKey = JSON.stringify([group.id,prefix(edge.previous),ancestry,edge.child.origin,edge.child.end]);
-          const open = chart.context.boundaries?.open(edge.previous.boundary,edge.child.boundary) ?? null;
-          let candidates = this.groups.get(baseKey);
-          if (!candidates) this.groups.set(baseKey,candidates=[]);
-          const candidate = {item,index,edge,option:edge.child.production.rankedOption,open,site:group.site,entry:baseKey};
-          candidates.push(candidate);
-          let choices = this.at.get(item);
-          if (!choices) this.at.set(item,choices=new Map());
-          choices.set(index,{group:candidates,candidate});
-          this.stats.candidateEdges++;
-        }
-      }
-      this.stats.groups = this.groups.size;
-    }
-
-    /** @param {any} item @param {string} context */
-    availabilityKey(item,context) {
-      const production = item.slotScope?.frames[0].production ?? item.production;
-      return JSON.stringify([context,item.complete ? production.spliceOf ?? production.lhs : null]);
-    }
-
-    /** @param {any} item @param {string} context */
-    dependencies(item,context) {
-      const choices = this.at.get(item), key = this.availabilityKey(item,context);
-      return choices ? [...new Set([...choices.values()].map(choice => choice.group))].filter(group => !this.qualified.get(group)?.has(key))
-        .flatMap(group => group.map((/** @type {any} */ candidate) => candidate.edge)) : [];
-    }
-
-    /** @param {any} item @param {any} dependency @param {string} context */
-    compute(item,dependency,context) {
-      const choices = this.at.get(item);
-      if (!choices) return null;
-      const measure=(/** @type {any} */ item)=>item.complete&&(item.production.erased||item.production.silent)?ZERO_MEASURE:dependency(item).measure;
-      const key = this.availabilityKey(item,context), mask = new Set();
-      for (const [index,{group,candidate}] of choices) {
-        let contexts = this.qualified.get(group);
-        if (!contexts) this.qualified.set(group,contexts=new Map());
-        let kept = contexts.get(key);
-        if (kept === undefined) {
-          const viable = group.filter((/** @type {any} */ proof) => dependency(proof.edge.previous).all && dependency(proof.edge.child).all);
-          kept = new Set(viable.filter((/** @type {any} */ proof) => !viable.some((/** @type {any} */ higher) =>
-            higher.option < proof.option &&
-            compareMeasure(sumMeasure(measure(higher.edge.previous),measure(higher.edge.child)),sumMeasure(measure(proof.edge.previous),measure(proof.edge.child))) <= 0 && boundaryDominates(higher.open,proof.open))));
-          if ([...kept].some(proof => viable.some((/** @type {any} */ higher) => higher.option < proof.option))) this.reportSplit(group);
-          contexts.set(key,kept);
-        }
-        if (kept.has(candidate)) mask.add(index);
-      }
-      let contexts = this.masks.get(item);
-      if (!contexts) this.masks.set(item,contexts=new Map());
-      contexts.set(context,mask);
-      this.stats.retainedEdges += mask.size;
-      return mask;
-    }
-
-    /** @param {any} item @param {string} context */
-    mask(item,context) {
-      if (!this.at.has(item)) return null;
-      const found = this.masks.get(item)?.get(context);
-      if (!found) throw new Error('Ranked admission requires eligible child facts before ranking.');
-      return found;
-    }
   }
 
   // ---- eligible.js
@@ -17941,7 +18055,6 @@
 
 
 
-
   /**
    * @import { Argument, CharacterClass, Condition, Edge, Expectation, GrammarSymbol, LoweredGrammar, Production, ReadyCondition, Scope, Captured, SpanValue, SymbolTest, TagSet, Term, TermValue } from "./types.js"
    * @import { CloseEvent, CloseObservation } from "./close-observations.js"
@@ -18475,6 +18588,7 @@
    *   original tokens before it
    * @property {boolean} raw whether observations read R itself, as the old
    *   contract did (a fault)
+   * @property {boolean} [rawSilent] whether the witness membership read ignores silent ranking
    * @property {Map<string, ParseContext>} faulty the contexts of queries
    *   that a fault sends elsewhere, by fault
    */
@@ -19304,12 +19418,7 @@
         frames: lexical, closeRequested: !!query?.aligned, family, familyTrace, boundaryFailures };
       for (const [key, items] of silentPending) {
         if (blocked.has(key)) continue;
-        const { steps, lean } = lowered.resolution;
-        const ranker = new Ranker(tokens, steps, lean);
-        ranker.erasures.closes = context.closes;
-        ranker.interner = context.interner;
-        ranker.space.interner = context.interner;
-        if (lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart, lowered.ranked);
+        const ranker = rankerForChart(chart,true);
         const ranked = ranker.rank(items);
         /** @type {Map<Item, import("./rank.js").WinningProofs[]>} */
         const selected = new Map();
@@ -20052,11 +20161,11 @@
                 entry = taken;
                 const symbol = taken.production.rhs[taken.dot];
                 if (!symbol) {
-                  if (taken.production.silent && !taken.silentSettled50) {
+                  if (!context.recon?.rawSilent && taken.production.silent && !taken.silentSettled50) {
                     const key = silentKey(taken);
                     if (silentSettled.has(key)) {
-                      const { steps, lean } = lowered.resolution;
-                      const ranker = new Ranker(tokens, steps, lean);
+                      const chart = {sets,start,end:at,setAt,furthest:at,context,frames:lexical};
+                      const ranker = rankerForChart(chart,true);
                       if (!ranker.rank([taken])) continue;
                       throw silentRefusal(taken);
                     }
@@ -20121,7 +20230,7 @@
                 // what is added.
                 for (; next < waiting.length; next++) {
                   const done = waiting[next];
-                  if (done.production.silent && !done.silentChoice50) continue;
+                  if (!context.recon?.rawSilent && done.production.silent && !done.silentChoice50) continue;
                   const advanced = advance(current, at, at, done);
                   if (advanced === HALT) break pausing;
                   if (advanced) {
@@ -20616,7 +20725,7 @@
   function rootItems(chart, rule) {
     return chart.setAt(chart.end).items.filter((item) =>
       item.complete && item.origin === chart.start && item.production.lhs === rule &&
-      (!item.production.silent || item.silentChoice50) && !!item.production.closeRequested === !!chart.closeRequested);
+      (!item.production.silent || chart.context.recon?.rawSilent || item.silentChoice50) && !!item.production.closeRequested === !!chart.closeRequested);
   }
 
   /**
@@ -28163,87 +28272,6 @@
     }
   }
 
-  // ---- restoration-forest.js
-  // Ranking forgets named-close bookkeeping only after recognition (§6).
-
-
-  /** @typedef {import('./types.js').Item} Item */
-  /** @typedef {import('./types.js').Edge} Edge */
-  /** @param {import('./earley.js').Chart} chart */
-  function restorationForest(chart) {
-    const closes=chart.context.closes;
-    if(!closes || !chart.context.lowered.productions.some(p=>p.erased))return null;
-    const identity=(/** @type {any} */ observation)=>observation ? closes.identity(observation) : null;
-    /** @type {Map<Item,Item>} */ const plain=new Map();
-    /** @type {Map<Item,number[]>} */ const indices=new Map();
-    /** @type {Map<Item,number>} */ const numbers=new Map();
-    /** @type {WeakMap<object,number>} */ const captures=new WeakMap();
-    /** @type {Map<string,number>} */ const captureIds=new Map();
-    /** @param {any} part */
-    const capture=(part)=> {
-      const pending=[];
-      for(let at=part;at&&!captures.has(at);at=at.parent)pending.push(at);
-      for(const at of pending.reverse()) {
-        if(hooks.work)countWork(hooks.work,'groups');
-        const key=JSON.stringify([at.parent?captures.get(at.parent):null,at.index,at.start,at.end,at.tags,at.structure,identity(at.observation),at.treeIdentity]);
-        if(!captureIds.has(key))captureIds.set(key,captureIds.size);
-        captures.set(at,/** @type {number} */(captureIds.get(key)));
-      }
-      return part?captures.get(part):null;
-    };
-    const copy=copyChartSets(chart);
-    /** @type {Map<string,Item>} */ const byKey=new Map();
-    /** @type {Map<Item,Edge[]>} */ const edges=new Map();
-    for(const set of chart.sets)if(set)for(const raw of set.items) {
-      if(hooks.work)countWork(hooks.work,'groups');
-      const p=raw.production;
-      const key=JSON.stringify([p.id,raw.dot,raw.origin,raw.end,raw.tagId,capture(raw.slots),raw.prefix,raw.structure,
-        identity(raw.observationPrefix),identity(raw.observation),raw.familySummary?.id,
-        /** @type {any} */(raw).treePrefix,/** @type {any} */(raw).treeIdentity,/** @type {any} */(raw).treeSequence,
-        p.closeRequested,p.treeRequested,p.lexicalFrame?.restorationKey(),raw.boundary?.id,raw.strict,raw.restores]);
-      let item=byKey.get(key);
-      if(!item) {
-        item=/** @type {Item} */(Object.setPrototypeOf({...raw},Object.getPrototypeOf(raw)));
-        Object.defineProperty(item,'edges',{value:[],writable:true});
-        /** @type {any} */(item).restorationFrame=p.lexicalFrame?.restorationKey();
-        byKey.set(key,item);numbers.set(item,numbers.size);edges.set(item,[]);copy.setAt(raw.end).items.push(item);
-      }
-      plain.set(raw,item);
-    }
-    /** @type {Map<Item,Map<string,number>>} */ const edgeIds=new Map();
-    for(const set of chart.sets)if(set)for(const raw of set.items) {
-      const item=/** @type {Item} */(plain.get(raw)),list=/** @type {Edge[]} */(edges.get(item));
-      let found=edgeIds.get(item);if(!found)edgeIds.set(item,found=new Map());
-      const positions=[];
-      for(const edge of raw.edges) {
-        if(hooks.work)countWork(hooks.work,'groups');
-        const previous='previous'in edge?/** @type {Item} */(plain.get(edge.previous)):null;
-        const child=edge.kind==='complete'?/** @type {Item} */(plain.get(edge.child)):null;
-        const key=JSON.stringify([edge.kind,previous?numbers.get(previous):null,child?numbers.get(child):null,
-          'token'in edge?edge.token:null,'terminal'in edge?edge.terminal:null]);
-        let index=found.get(key);
-        if(index===undefined) {
-          index=list.length;found.set(key,index);
-          list.push(edge.kind==='complete'?{...edge,previous:/** @type {Item} */(previous),child:/** @type {Item} */(child)}:edge.kind==='scan'?{...edge,previous:/** @type {Item} */(previous)}:edge);
-        }
-        positions.push(index);
-      }
-      indices.set(raw,positions);
-    }
-    for(const [item,list]of edges)Object.defineProperty(item,'edges',{value:list});
-    return {chart:copy,plain,indices,
-      /** @param {Map<Item,Set<number>>} marks */
-      projectMarks(marks) {
-        /** @type {Map<Item,Set<number>>} */ const result=new Map();
-        for(const [raw,marked]of marks) {
-          const item=plain.get(raw);if(!item)continue;
-          let out=result.get(item);if(!out)result.set(item,out=new Set());
-          for(const index of marked)out.add(/** @type {number[]} */(indices.get(raw))[index]);
-        }
-        return result;
-      }};
-  }
-
   // ---- restoration.js
   // Tokens and source projection shared by elision-only and restored spans.
 
@@ -28676,11 +28704,8 @@
 
 
 
-
-
   // Running one stage: recognition, the choice of a parse, the result tree
   // (engine §12), emission (engine §11) and elision-only (engine §7).
-
 
 
 
@@ -28707,21 +28732,6 @@
    * @property {number} [stageOrder]
    * @property {boolean} [pendingErrors]
    */
-
-  /** @param {import("./earley.js").Chart} chart @param {Token[]} tokens @param {import("./types.js").KeyStep[]} steps @param {import("./types.js").Lean} lean @param {number[] | null} [project] */
-  function slotRanker(chart, tokens, steps, lean, project = null) {
-    const ranker = new Ranker(tokens, steps, lean, project);
-    ranker.erasures.closes=chart.context.closes;
-    ranker.restorationForest=restorationForest(chart);
-    if(ranker.restorationForest)chart=ranker.restorationForest.chart;
-    ranker.profiles ||= canCountProfiles(chart.context.lowered) && !(chart.context.mode === "reconstruction" && !chart.context.lowered.productions.some(p=>p.error) && steps.every(step=>requiresElided(step.pattern)));
-    ranker.configured = true;
-    ranker.interner = chart.context.interner;
-    ranker.space.interner = chart.context.interner;
-    ranker.space.tokens = chart.context.recon && !chart.context.recon.raw ? chart.context.recon.observed.tokens : tokens;
-    if (chart.context.lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart,chart.context.lowered.ranked);
-    return ranker;
-  }
 
   class Stage {
     /**
@@ -28767,8 +28777,7 @@
       }
       // An input whose every derivation is cyclic (engine §4) has none to
       // count, and is rejected like one with no item of `text` at all.
-      const resolution = lowered.resolution;
-      const ranking = roots.length === 0 ? null : slotRanker(chart, tokens, resolution.steps, resolution.lean).rank(roots);
+      const ranking = roots.length === 0 ? null : rankerForChart(chart).rank(roots);
       if (ranking === null) {
         const rejection = rejectionOf(chart);
         report.error = {
@@ -28926,11 +28935,15 @@
         }
       }
       const {restored,synthetic,originalAt,recordAt,recordOf,project} = restoreTokens(tokens,records,order,fault("F12"));
-      const r = new ParseContext(lowered, restored, main.sourceText, main.unicode, main.interner);
-      r.closes = main.closes;
-      r.mode = old ? "mandatory" : "reconstruction";
-      r.synthetic = synthetic;
-      r.recon = { observed: main, project, raw: old, faulty: new Map() };
+      const checkContext = (rawSilent = false) => {
+        const context = new ParseContext(lowered, restored, main.sourceText, main.unicode, main.interner);
+        context.closes = main.closes;
+        context.mode = old ? "mandatory" : "reconstruction";
+        context.synthetic = synthetic;
+        context.recon = { observed: main, project, raw: old, faulty: new Map(), rawSilent };
+        return context;
+      };
+      const r = checkContext();
       // The recognition of R is not a query (engine §4, §7.6), unless a fault
       // makes it one (F18).
       const active = "parse\u0001text\u00010\u0001" + tokens.length;
@@ -28951,24 +28964,41 @@
       const run = { chosen, chart, roots, synthetic, originalAt, recordAt };
       const walk = walkWitness(run);
       const watch = hooks.elisionCheck ? hooks.elisionCheck(run) : null;
-      if (!roots.length || !walk) {
+      // A local choice can hide a concrete witness before it reaches text.
+      // The raw membership read uses the same reconstruction without that choice.
+      let rawRoots = roots;
+      let rawWalk = walk;
+      if (!rawWalk && !fault("lost:roots") && lowered.productions.some(p => p.silent)) {
+        main.checking = true;
+        try {
+          const rawChart = recognize(checkContext(true),"text",0,restored.length);
+          rawRoots = rootItems(rawChart,"text");
+          rawWalk = walkWitness({...run,chart:rawChart,roots:rawRoots});
+        } finally {
+          main.checking = false;
+        }
+      }
+      if (!rawWalk) {
         if (watch) watch.ranked({ranking:null,counted:false});
         return old ? {kind:"pass"} : {kind:"lost",completion:records};
       }
-      // The check's ranker: every key step, no lean, and
-      // cycles over spans of R (engine §7.7).
-      const steps = lowered.resolution.steps;
-      const ranker = slotRanker(chart, restored, steps, "none", fault("F19") ? project : null);
-      ranker.profileProject = project;
-      ranker.measures.original={measures:new Measures(tokens,main.sources),project};
-      ranker.check = true;
-      ranker.marks = walk.marks;
-      // Concrete membership uses the raw chart, before the ranking view (§7.10).
-      const raw = new Ranker(restored, steps, "none", fault("F19") ? project : null);
-      raw.configured=true;raw.interner=chart.context.interner;
-      raw.measures.original=ranker.measures.original;
-      raw.check=true;raw.marks=walk.marks;raw.groupRules(roots);
-      const rawCounted=roots.some(item=>raw.countOf(item).member);
+      const ranker = rankerForChart(chart);
+      ranker.marks = walk?.marks ?? null;
+      const raw = new Ranker(restored, lowered.resolution.steps, "none", fault("F19") ? project : null);
+      raw.configured = true;
+      raw.interner = chart.context.interner;
+      raw.measures.original = ranker.measures.original;
+      raw.check = true;
+      raw.rawWitness = true;
+      raw.marks = rawWalk.marks;
+      raw.groupRules(rawRoots);
+      const rawCounted = rawRoots.some(item => raw.countOf(item).member);
+      if (!roots.length && rawCounted && !fault("lost:count")) {
+        // The concrete witness exists. The local order and the caller's
+        // conditions left no admitted complete competitor.
+        if (watch) watch.ranked({ranking:null,counted:true});
+        return {kind:"pass"};
+      }
       let ranking=ranker.rank(roots);
       if(ranking)ranking.rawWitnessCounted=rawCounted;
       if (fault("lost:count") || !rawCounted) ranking = null;
@@ -28984,9 +29014,9 @@
       }
       const profileOrder = ranker.profiles ? ranker.space.compare(ranking.profile, ranker.space.derivationProfile(chosen, tokens)) : 0;
       const excluded = ranking.witnessCounted !== true;
-      const representative=excluded?null:ranker.witnessRepresentative(walk.proof);
+      const representative=excluded || !walk ? null : ranker.witnessRepresentative(walk.proof);
       if(!excluded&&!representative)throw new Error("An admitted witness requires its class representative.");
-      const restoredWitness = representative??ropeOf(walk.sequence);
+      const restoredWitness = representative??ropeOf(rawWalk.sequence);
       const better = excluded || profileOrder < 0;
       // Observe candidate selection before arranging the diagnostic pair.
       const selectedRanking = ranking;
@@ -43333,9 +43363,6 @@
 
 
 
-
-
-
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -43353,28 +43380,6 @@
 
 
 
-
-  /**
-   * The ranker of a chart, configured as the format 49 stage configures it.
-   * @param {any} chart
-   * @param {any[]} tokens
-   * @param {any[]} steps
-   * @param {any} lean
-   */
-  function rankerOf(chart, tokens, steps, lean) {
-    const ranker = new Ranker(tokens, steps, lean, null);
-    ranker.erasures.closes = chart.context.closes;
-    ranker.restorationForest = restorationForest(chart);
-    if (ranker.restorationForest) chart = ranker.restorationForest.chart;
-    ranker.profiles ||= canCountProfiles(chart.context.lowered) && !(chart.context.mode === "reconstruction" &&
-      !chart.context.lowered.productions.some((/** @type {any} */ p) => p.error) && steps.every(step => requiresElided(step.pattern)));
-    ranker.configured = true;
-    ranker.interner = chart.context.interner;
-    ranker.space.interner = chart.context.interner;
-    ranker.space.tokens = chart.context.recon && !chart.context.recon.raw ? chart.context.recon.observed.tokens : tokens;
-    if (chart.context.lowered.ranked?.groups.length) ranker.admission = new RankedAdmission(chart, chart.context.lowered.ranked);
-    return ranker;
-  }
 
   /** A token that a stage hands on, or a token of the origin table. */
   class Token50 {
@@ -44003,8 +44008,7 @@
         }
         throw error;
       }
-      const resolution = lowered.resolution;
-      const ranking = roots.length === 0 ? null : rankerOf(chart, recognizerTokens, resolution.steps, resolution.lean).rank(roots);
+      const ranking = roots.length === 0 ? null : rankerForChart(chart).rank(roots);
       if (ranking === null) {
         // The recognizer spells the origin test of a head and the tests of
         // hidden keys with private facts. The expected terminals render from
