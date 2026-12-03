@@ -1666,6 +1666,8 @@ Every proof edge stays within its observation state. Equal states still permit d
 
 Restoration observations retain proof-sensitive close groups and opaque blocks beside the finite structural states. Only the captures that `.without-elision` or `.without-elision-except` demand, and their dependencies, need these observations. Only the witnesses of a family query carry permission marks, and each mark is relative to that query's family. Candidates, strict queries and ordinary recognition carry none.
 
+A reached query in a selected output guard or payload reads the close observation of that binding on the chosen proof. Recognition can retain this evidence without evaluating the output expression.
+
 The deletion test of §4 is the rule for a family witness. At each boundary through `min(b,c)`, the witness's group must reduce to the candidate's group by that test. A recognizer can compute the test as the witness grows. A family query fixes its candidate for the whole witness chart, so the candidate's group at each boundary is known.
 
 A family-summary context depends on the candidate's normalized observations and interval. Witness records supply family-specific permission separately.
