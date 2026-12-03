@@ -6471,6 +6471,210 @@
     return tokens;
   }
 
+  // ---- winning-actions.js
+  // The action language shares equal suffixes. The proof expressions retain
+  // the edges that produce those actions, including invisible differences.
+
+  /** @typedef {import("./rank.js").WinningProofs} Proofs */
+  /** @typedef {{key:string,kind:"read"|"close"}} Action */
+  /** @typedef {{kind:"atom",proof:Proofs,action:Action|null} | {kind:"product",left:Expression,right:Expression} | {kind:"choice",arms:Expression[]}} Expression */
+  /** @typedef {{id:number,end:boolean,edges:Map<string,Actions>}} Actions */
+  /** @typedef {Map<Actions,Proofs>} Returns */
+
+  class WinningActions {
+    /**
+     * @param {import("./types.js").Lean} lean
+     * @param {(left:Proofs,right:Proofs)=>Proofs} product
+     * @param {(choices:Proofs[])=>Proofs} union
+     * @param {()=>void} charge
+     */
+    constructor(lean,product,union,charge) {
+      this.lean = lean;
+      this.productProofs = product;
+      this.unionProofs = union;
+      this.charge = charge;
+      /** @type {Map<string,Actions>} */
+      this.states = new Map();
+      /** @type {Map<string,Actions>} */
+      this.unions = new Map();
+      /** @type {Map<Actions,Map<Actions,Actions>>} */
+      this.products = new Map();
+      /** @type {Map<Expression,Actions>} */
+      this.languages = new Map();
+      /** @type {Map<Expression,Map<Actions,Returns>>} */
+      this.intersections = new Map();
+      /** @type {Map<Actions,"r"|"c"|null>} */
+      this.preferred = new Map();
+      this.empty = this.intern(false,new Map());
+      this.end = this.intern(true,new Map());
+    }
+
+    /** @param {boolean} end @param {Map<string,Actions>} edges */
+    intern(end,edges) {
+      const key = JSON.stringify([end,[...edges].sort((a,b) => a[0] < b[0] ? -1 : 1).map(([action,next]) => [action,next.id])]);
+      let found = this.states.get(key);
+      if (!found) {
+        this.charge();
+        this.states.set(key,found = {id:this.states.size,end,edges});
+      }
+      return found;
+    }
+
+    /** @param {Action} action */
+    key(action) {
+      return (action.kind === "read" ? "r" : "c") + action.key;
+    }
+
+    /** @param {Actions} left @param {Actions} right */
+    union(left,right) {
+      /** @param {Actions} a @param {Actions} b */
+      const key = (a,b) => a.id < b.id ? a.id + "/" + b.id : b.id + "/" + a.id;
+      /** @param {Actions} a @param {Actions} b */
+      const known = (a,b) => a === b || b === this.empty ? a : a === this.empty ? b : this.unions.get(key(a,b));
+      const stack = [{left,right}];
+      while (stack.length) {
+        const {left:a,right:b} = /** @type {{left:Actions,right:Actions}} */ (stack.at(-1));
+        if (known(a,b)) {stack.pop();continue;}
+        this.charge();
+        const edges = new Map(a.edges);
+        let pending = false;
+        for (const [symbol,there] of b.edges) {
+          this.charge();
+          const here = a.edges.get(symbol);
+          if (!here) {edges.set(symbol,there);continue;}
+          const next = known(here,there);
+          if (next) edges.set(symbol,next);
+          else {stack.push({left:here,right:there});pending = true;break;}
+        }
+        if (!pending) this.unions.set(key(a,b),this.intern(a.end || b.end,edges));
+      }
+      return /** @type {Actions} */ (known(left,right));
+    }
+
+    /** @param {Actions} left @param {Actions} right */
+    concatenate(left,right) {
+      /** @param {Actions} a */
+      const known = a => a === this.end ? right : a === this.empty || right === this.end ? a : this.products.get(right)?.get(a);
+      const stack = [left];
+      while (stack.length) {
+        const at = /** @type {Actions} */ (stack.at(-1));
+        if (known(at)) {stack.pop();continue;}
+        this.charge();
+        const next = [...at.edges.values()].find(tail => !known(tail));
+        if (next) {stack.push(next);continue;}
+        const edges = new Map([...at.edges].map(([symbol,tail]) => {
+          this.charge();
+          return [symbol,/** @type {Actions} */ (known(tail))];
+        }));
+        const result = this.intern(false,edges);
+        let prefixes = this.products.get(right);
+        if (!prefixes) this.products.set(right,prefixes = new Map());
+        prefixes.set(at,at.end ? this.union(right,result) : result);
+      }
+      return /** @type {Actions} */ (known(left));
+    }
+
+    /** @param {Expression} root */
+    language(root) {
+      const stack = [root];
+      while (stack.length) {
+        const at = /** @type {Expression} */ (stack.at(-1));
+        if (this.languages.has(at)) {stack.pop();continue;}
+        this.charge();
+        if (at.kind === "atom") {
+          this.languages.set(at,at.action ? this.intern(false,new Map([[this.key(at.action),this.end]])) : this.end);
+        } else {
+          const parts = at.kind === "choice" ? at.arms : [at.left,at.right];
+          const next = parts.find(part => !this.languages.has(part));
+          if (next) {stack.push(next);continue;}
+          const languages = parts.map(part => /** @type {Actions} */ (this.languages.get(part)));
+          const result = at.kind === "choice" ? languages.reduce((a,b) => this.union(a,b),this.empty)
+            : this.concatenate(languages[0],languages[1]);
+          this.languages.set(at,result);
+        }
+      }
+      return /** @type {Actions} */ (this.languages.get(root));
+    }
+
+    /**
+     * Keep each ending path. At a shared prefix a lean keeps its preferred
+     * action kind when both kinds follow. Distinct identities of that kind
+     * retain their own branches.
+     * @param {Actions} state @param {Action} action
+     */
+    advance(state,action) {
+      const symbol = this.key(action);
+      if (!this.preferred.has(state)) {
+        const kind = this.lean === "lazy" ? "c" : this.lean === "greedy" ? "r" : null;
+        this.preferred.set(state,kind && [...state.edges.keys()].some(key => key[0] === kind) ? kind : null);
+      }
+      const wanted = this.preferred.get(state);
+      return wanted && symbol[0] !== wanted ? undefined : state.edges.get(symbol);
+    }
+
+    /**
+     * Read one proof expression against the winning action language. Each
+     * result groups only the proofs that reach the same suffix state.
+     * @param {Expression} root @param {Actions} start
+     */
+    supported(root,start) {
+      /** @param {Expression} expr @param {Actions} state */
+      const known = (expr,state) => this.intersections.get(expr)?.get(state);
+      /** @param {Expression} expr @param {Actions} state @param {Returns} result */
+      const store = (expr,state,result) => {
+        let starts = this.intersections.get(expr);
+        if (!starts) this.intersections.set(expr,starts = new Map());
+        starts.set(state,result);
+      };
+      const stack = [{expr:root,state:start}];
+      while (stack.length) {
+        const {expr,state} = /** @type {{expr:Expression,state:Actions}} */ (stack.at(-1));
+        if (known(expr,state)) {stack.pop();continue;}
+        this.charge();
+        if (expr.kind === "atom") {
+          const end = expr.action ? this.advance(state,expr.action) : state;
+          store(expr,state,end ? new Map([[end,expr.proof]]) : new Map());
+          continue;
+        }
+        const arms = expr.kind === "choice" ? expr.arms : [expr.left];
+        const unprepared = arms.find(arm => !known(arm,state));
+        if (unprepared) {stack.push({expr:unprepared,state});continue;}
+        /** @type {Map<Actions,Proofs[]>} */
+        const found = new Map();
+        const append = (/** @type {Actions} */ end,/** @type {Proofs} */ proof) => {
+          this.charge();
+          let choices = found.get(end);
+          if (!choices) found.set(end,choices = []);
+          choices.push(proof);
+        };
+        if (expr.kind === "choice") {
+          for (const arm of arms) for (const [end,proof] of /** @type {Returns} */ (known(arm,state))) append(end,proof);
+        } else {
+          const before = /** @type {Returns} */ (known(expr.left,state));
+          const next = [...before.keys()].find(at => !known(expr.right,at));
+          if (next) {stack.push({expr:expr.right,state:next});continue;}
+          for (const [at,prefix] of before) for (const [end,suffix] of /** @type {Returns} */ (known(expr.right,at))) {
+            append(end,this.productProofs(prefix,suffix));
+          }
+        }
+        store(expr,state,new Map([...found].map(([end,proofs]) => [end,this.unionProofs(proofs)])));
+      }
+      return /** @type {Returns} */ (known(root,start));
+    }
+
+    /** @param {Expression[]} entries */
+    winners(entries) {
+      const start = entries.reduce((before,entry) => this.union(before,this.language(entry)),this.empty);
+      /** @type {Map<Expression,Proofs>} */
+      const result = new Map();
+      for (const entry of entries) {
+        const choices = [...this.supported(entry,start)].filter(([state]) => state.end).map(([,proof]) => proof);
+        if (choices.length) result.set(entry,this.unionProofs(choices));
+      }
+      return result;
+    }
+  }
+
   // ---- erased-classes.js
   // Erased completions retain observable state, but no private bindings (§6).
   /** @typedef {import('./types.js').Item} Item */
@@ -6908,6 +7112,7 @@
 
 
 
+
   // Choosing a parse (engine §6): the profiles of the key steps of
   // `%ambiguity-resolution`, then the first-difference order over bottom-up
   // action sequences under greedy and lazy, both computed over the packed
@@ -6988,6 +7193,10 @@
    *   whether the count counted W(D); null without marks
    */
 
+  // A local choice is evidence on the returned proof. It travels through
+  // concatenation and stops at an erased boundary.
+  const localPreference = new WeakSet();
+
   /** @type {Rope} */
   const EMPTY = { empty: true, size: 0 };
 
@@ -7019,7 +7228,9 @@
   function concat(left, right) {
     if ("empty" in left) return right;
     if ("empty" in right) return left;
-    return { left, right, size: addCount(left.size, right.size) };
+    const joined = { left, right, size: addCount(left.size, right.size) };
+    if (localPreference.has(left) || localPreference.has(right)) localPreference.add(joined);
+    return joined;
   }
 
   /**
@@ -7451,128 +7662,127 @@
     }
 
     /**
-     * Visit each winning return of the last ranking. Keep proof products
-     * packed within each sequence of visible actions. Lean compares those
-     * sequences, with the local winners of a nested silent call as one close.
+     * Visit each profile and lean winner of the last ranking. A continuation
+     * keeps the remaining comparison separate from the proof prefix.
      * @param {(item:Item, proofs:WinningProofs) => void} visit
      * @param {() => void} charge
      */
     visitWinningProofs(visit, charge) {
-      /** @type {{plain:Map<Item,WinningProofs[]>, contextual:Map<Item,Map<string,WinningProofs[]>>}} */
-      const memo = { plain: new Map(), contextual: new Map() };
-      // Parts with the same visible actions take the same lean decisions.
-      // Keep them together even if they give distinct inspection trees.
-      /** @param {WinningProofs[]} groups @param {WinningProofs} proofs */
-      const groupByActions = (groups, proofs) => {
-        const found = groups.findIndex(group => {
-          charge();
-          return this.lean === "none" || firstDifference(group.examples[0].seq, proofs.examples[0].seq, true) === null;
-        });
-        if (found < 0) groups.push(proofs);
-        else groups[found] = this.winningUnion([groups[found], proofs]);
+      /** @typedef {import("./winning-actions.js").Expression} Expression */
+      /** @typedef {import("./winning-actions.js").Action} VisibleAction */
+      /** @type {{plain:Map<Item,Expression|null>, contextual:Map<Item,Map<string,Expression|null>>}} */
+      const memo = {plain:new Map(),contextual:new Map()};
+      const unit = this.winningLeaf(EMPTY);
+      /** @param {WinningProofs} proof @param {VisibleAction|null} [action] @returns {Expression} */
+      const atom = (proof,action = null) => ({kind:"atom",proof,action});
+      /** @param {Expression} left @param {Expression} right @returns {Expression} */
+      const product = (left,right) => ({kind:"product",left,right});
+      /** @param {Expression[]} arms @returns {Expression|null} */
+      const choice = arms => arms.length === 0 ? null : arms.length === 1 ? arms[0] : {kind:"choice",arms};
+      /** @param {Rope} seq @returns {VisibleAction|null} */
+      const rankAction = seq => {
+        if (this.lean === "none" || !("leaf" in seq) || !visible(seq.leaf)) return null;
+        const action = seq.leaf;
+        if (action.kind === "read") return {kind:"read",key:JSON.stringify([action.token,action.terminal])};
+        const {item} = action;
+        return {kind:"close",key:JSON.stringify([item.production.sourceId ?? item.production.id,item.origin,item.end])};
       };
+      /** @param {Rope} seq */
+      const action = seq => atom(this.winningLeaf(seq),rankAction(seq));
+      /** @type {WeakMap<Rope,Expression>} */
+      const comparison = new WeakMap();
+      /** @param {Rope} root @returns {Expression} */
+      const actionsOf = root => {
+        const stack = [root];
+        while (stack.length) {
+          const seq = /** @type {Rope} */ (stack.at(-1));
+          if (comparison.has(seq)) {stack.pop();continue;}
+          charge();
+          if ("left" in seq) {
+            const left = comparison.get(seq.left), right = comparison.get(seq.right);
+            if (!left) stack.push(seq.left);
+            else if (!right) stack.push(seq.right);
+            else comparison.set(seq,product(left,right));
+          } else comparison.set(seq,atom(unit,rankAction(seq)));
+        }
+        return /** @type {Expression} */ (comparison.get(root));
+      };
+      // Compare the erased representative's actions, then attach its
+      // already collapsed proof as a single segment.
+      /** @param {Rope} seq */
+      const erasedProof = seq => this.lean === "none" ? atom(this.winningLeaf(seq))
+        : product(actionsOf(seq),atom(this.winningLeaf(seq)));
       /** @param {Item} root */
       const expand = root => {
         this.candidatePair(root);
-        return this.traverse(root, memo, (item, dependency, key) => {
+        return this.traverse(root,memo,(item,dependency,key) => {
+          charge();
           if (item.silentChoice50) {
-            const choice = item.silentChoice50;
-            return [{ examples: [this.silentCandidate(item)], count: choice.proofs.count, parts: [choice.proofs] }];
+            const settled = item.silentChoice50.proofs;
+            return atom({examples:[this.silentCandidate(item)],count:settled.count,parts:[settled]},
+              rankAction(this.closeLeaf(item)));
           }
-          const kept = this.profiles ? this.summaryAt(item, key).ordinary.kept : null;
+          const kept = this.profiles ? this.summaryAt(item,key).ordinary.kept : null;
           const edges = item.edges;
-          const frame = {item, context: key ? new Set(key.split("\u0001")) : EMPTY_CONTEXT};
-          const candidates = (/** @type {Item} */ child) => this.candidatePair(child, this.contextBelow(frame, child));
-          const groups = this.erasures.groups(edges, this.admission?.mask(item, key), child => candidates(child).canonical.length > 0);
-          /** @type {WinningProofs[]} */
-          const result = [];
+          const frame = {item,context:key ? new Set(key.split("\u0001")) : EMPTY_CONTEXT};
+          const candidates = (/** @type {Item} */ child) => this.candidatePair(child,this.contextBelow(frame,child));
+          const groups = this.erasures.groups(edges,this.admission?.mask(item,key),child => candidates(child).canonical.length > 0);
+          /** @type {Expression[]} */
+          const terms = [];
+          /** @type {Map<Expression,Expression[]>} */
+          const following = new Map();
           for (const group of groups) {
             charge();
             if (kept && !group.indices.some(index => kept.has(index))) continue;
             const edge = edges[group.indices[0]];
-            const mark = { item: item.slotOriginal ?? item,
-              indices: group.indices.map(index => this.admission?.forest?.rawIndices.get(edges[index]) ?? index) };
-            if (edge.kind === "seed" || edge.kind === "restore") {
-              const seq = edge.kind === "seed" ? EMPTY : this.readLeaf(edge.token, edge.terminal);
-              groupByActions(result, { ...this.winningLeaf(seq), edge: mark });
-              continue;
-            }
-            /** @type {WinningProofs[]} */
-            let suffixes;
-            if (edge.kind === "scan") suffixes = [this.winningLeaf(this.readLeaf(edge.token, edge.terminal))];
+            const mark = atom({...unit,edge:{item:item.slotOriginal ?? item,
+              indices:group.indices.map(index => this.admission?.forest?.rawIndices.get(edges[index]) ?? index)}});
+            if (edge.kind === "seed") {terms.push(mark);continue;}
+            if (edge.kind === "restore") {terms.push(product(action(this.readLeaf(edge.token,edge.terminal)),mark));continue;}
+            const prefix = dependency(edge.previous);
+            if (!prefix) continue;
+            let suffix;
+            if (edge.kind === "scan") suffix = action(this.readLeaf(edge.token,edge.terminal));
             else if (group.erased) {
               const children = group.indices.map(index => /** @type {CompletionEdge} */ (edges[index]).child);
-              const chosen = this.erasedChoice(children, candidates);
-              suffixes = chosen ? [this.winningLeaf(chosen)] : [];
+              const chosen = this.erasedChoice(children,candidates);
+              if (chosen) suffix = erasedProof(chosen);
             } else {
-              const child = edge.child;
-              suffixes = child.silentChoice50 ? dependency(child)
-                : dependency(child).map(part => this.winningProduct(part, this.winningLeaf(this.closeLeaf(child))));
+              const child = dependency(edge.child);
+              if (child) suffix = edge.child.silentChoice50 ? child : product(child,action(this.closeLeaf(edge.child)));
             }
-            for (const prefix of dependency(edge.previous)) {
-              for (const suffix of suffixes) {
-                charge();
-                groupByActions(result, { ...this.winningProduct(prefix, suffix), edge: mark });
-              }
-            }
+            if (!suffix) continue;
+            let continuations = following.get(prefix);
+            if (!continuations) following.set(prefix,continuations = []);
+            continuations.push(product(mark,suffix));
           }
-          return result;
-        }, /** @type {WinningProofs[]} */ ([]), this.profiles ? (item, key) => this.keptEdges(item, key) : null);
-      };
-
-      // At the first differing action, the preferred kind eliminates the
-      // other kind. A sequence that ends at the branch ties with both.
-      /** @typedef {{reads: Map<string, Branch>, closes: Map<string, Branch>, ends: [Item, WinningProofs][]}} Branch */
-      /** @returns {Branch} */
-      const branch = () => ({ reads: new Map(), closes: new Map(), ends: [] });
-      const root = branch();
-      /** @param {Item} item @param {WinningProofs} proofs */
-      const insert = (item, proofs) => {
-        if (this.lean === "none") {
-          visit(item, proofs);
-          return;
-        }
-        let node = root;
-        const cursor = new Cursor(proofs.examples[0].seq);
-        for (let step = cursor.front(); step !== null; step = cursor.front()) {
-          charge();
-          if (!("leaf" in step)) {
-            cursor.descend();
-            continue;
+          // Edges at one dot can share a prefix and have different returns.
+          // A shared prefix receives the suffix choice once.
+          for (const [prefix,continuations] of following) {
+            terms.push(product(prefix,/** @type {Expression} */ (choice(continuations))));
           }
-          cursor.skip();
-          const action = step.leaf;
-          if (!visible(action)) continue;
-          const read = action.kind === "read";
-          const branches = read ? node.reads : node.closes;
-          const key = read ? JSON.stringify([action.token, action.terminal])
-            : JSON.stringify([action.item.production.sourceId ?? action.item.production.id, action.item.origin, action.item.end]);
-          let next = branches.get(key);
-          if (!next) branches.set(key, next = branch());
-          node = next;
-        }
-        node.ends.push([item, proofs]);
+          return choice(terms);
+        },null,this.profiles ? (item,key) => this.keptEdges(item,key) : null);
       };
+      const machine = new WinningActions(this.lean,
+        (left,right) => this.winningProduct(left,right),choices => this.winningUnion(choices),charge);
+      /** @type {Map<Item,Expression>} */
+      const entries = new Map();
       for (const indices of this.erasures.roots(this.bestRoots)) {
         const items = indices.map(index => this.bestRoots[index]);
         const item = items[0];
         if (item.production.erased) {
-          const chosen = this.erasedChoice(items, child => this.candidatePair(child));
-          if (chosen) insert(item, this.winningLeaf(chosen));
+          const chosen = this.erasedChoice(items,child => this.candidatePair(child));
+          if (chosen) entries.set(item,erasedProof(chosen));
         } else {
-          for (const proofs of expand(item)) {
-            const closed = item.silentChoice50 ? proofs : this.winningProduct(proofs, this.winningLeaf(this.closeLeaf(item)));
-            insert(item, closed);
-          }
+          const expression = expand(item);
+          if (expression) entries.set(item,item.silentChoice50 ? expression : product(expression,action(this.closeLeaf(item))));
         }
       }
-      const pending = [root];
-      while (pending.length) {
-        charge();
-        const node = /** @type {Branch} */ (pending.pop());
-        for (const [item, proofs] of node.ends) visit(item, proofs);
-        if (this.lean !== "lazy" || !node.closes.size) for (const child of node.reads.values()) pending.push(child);
-        if (this.lean !== "greedy" || !node.reads.size) for (const child of node.closes.values()) pending.push(child);
+      const winners = machine.winners([...entries.values()]);
+      for (const [item,entry] of entries) {
+        const proofs = winners.get(entry);
+        if (proofs) visit(item,proofs);
       }
     }
 
@@ -7630,7 +7840,7 @@
           if(best===null||totalOrder(seq,best,'none')<0)best=seq;
         }
       }
-      return best;
+      return best && localPreference.has(best) ? {...best} : best;
     }
 
     /** @param {Item} item @param {TraversalContext} [context] @returns {SummaryPair} */
@@ -7754,7 +7964,11 @@
     silentCandidate(item) {
       const choice = /** @type {NonNullable<Item["silentChoice50"]>} */ (item.silentChoice50);
       const close = this.closeLeaf(item);
-      const wrap = (/** @type {Rope} */ interior) => ({ ...close, interior });
+      const wrap = (/** @type {Rope} */ interior) => {
+        const result = {...close,interior};
+        if (choice.resolved) localPreference.add(result);
+        return result;
+      };
       const first = this.displayCandidates(choice.proofs.examples);
       const tied = first.alts.slice().sort((left, right) => totalOrder(left, right, this.lean))[0];
       return { seq: wrap(first.seq), alts: tied ? [wrap(tied)] : [], at: Infinity };
@@ -8434,8 +8648,7 @@
       const main = this.displayCandidates(kept);
       /** @type {import("./types.js").Verdict} */
       let verdict;
-      if (count === 1) verdict = [...actions(main.seq)].some(action => action.kind === "close" &&
-        action.item.silentChoice50?.resolved) ? "resolved" : "unique";
+      if (count === 1) verdict = localPreference.has(main.seq) ? "resolved" : "unique";
       else if (this.profiles && this.lean === "none" ? !tied : main.alts.length === 0) verdict = "resolved";
       else verdict = "tie";
       // Without a lean, the forest of the best derivations holds a second one
