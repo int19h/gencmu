@@ -1537,6 +1537,10 @@ Selected readers bind patterns against the stage's templates and erased rules. S
 
 Each node subtraction tests its mask in the source context. A matching node gives an absent view. Each other result joins its surviving children under the original node. The next operation starts with the projected structure and its own contexts. Exact view equality demands typed identities of the surviving trees.
 
+The reader evaluates the left operand before the right operand. It then chooses the operation by their types. A conditional mask uses the arm selected on that proof. If the splice reader cannot decide whether a possible arm names the spliced rule, it reports a refusal at the reached splice.
+
+Tests on a surviving node read its own keys and values. An explicit span reads the original input interval. A pattern key test requests only its named keys. The selected reader resumes a suspended match after it reads the requested field.
+
 A rule pattern demands visible key presence or the certified rule value. An omitted leaf exposes its terminal key and resolved default, with empty image. The pattern atom `_` matches any written or omitted leaf.
 
 A spliced occurrence uses an anonymous child-sequence observation instead of its named constructor. Recognition retains the transparent call mode wherever structural predicates or tree identities distinguish it. That mode never changes the rule-and-span cycle key. A caller captures the working call. Patterns on its parent see the flattened child sequence.

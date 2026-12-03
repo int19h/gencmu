@@ -196,6 +196,43 @@ export declare function keySet(keys: Iterable<string>): Bag;
 export declare const WITHOUT_EVIDENCE: Readonly<{
     evidence: false;
 }>;
+/** A read-only set of the keys that a view admits. */
+export declare class KeyView extends Bag {
+    source: Bag;
+    keep: (key: string) => boolean;
+    /** @param {Bag} source @param {(key:string)=>boolean} keep */
+    constructor(source: Bag, keep: (key: string) => boolean);
+    /** @override @param {string} key */
+    resolve(key: string): Readonly<{
+        bare: true;
+    }> | null;
+    /** @override @param {string} key */
+    writerSite(key: string): Readonly<{
+        evidence: false;
+    }> | undefined;
+    /** @override @param {string} key */
+    winner(key: string): {
+        entry: Readonly<{
+            bare: true;
+        }>;
+        site: Readonly<{
+            evidence: false;
+        }> | undefined;
+    } | null;
+    /** @override @param {string} key */
+    topWrite(key: string): {
+        kind: string;
+        site: Readonly<{
+            evidence: false;
+        }> | undefined;
+    } | null;
+    /** @override @param {string} key */
+    evidenceOf(key: string): boolean;
+    /** @override @param {(key:string)=>boolean} test */
+    keysWhere(test: (key: string) => boolean): string[];
+    /** @override */
+    keys(): string[];
+}
 /**
  * A key set whose entries carry the evidence that a function gives each
  * key, for a run of the oracle.

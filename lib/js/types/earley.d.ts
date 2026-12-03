@@ -646,6 +646,13 @@ declare class EntryRun50 {
  * @returns {Set<string>}
  */
 export declare function asSet(value: TermValue): Set<string>;
+export type ReadView = {
+    state: number;
+    machine: PatternMachine;
+    present: boolean;
+    identity?: number;
+    span: SpanValue;
+};
 /**
  * Whether a condition holds (engine §10). HALT where it halts for a
  * nested parse, and each part that has more to do saves a frame that goes

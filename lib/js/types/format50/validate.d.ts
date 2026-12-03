@@ -159,7 +159,7 @@ export declare function sharedSlots50(slots: Map<string, boolean>[]): {
  * @param {any} fail
  * @param {any} [options]
  */
-declare function validateClosedTypes(root: any, fail: any, { closed, slots, truth, forwarding, message, nodeTerm, hiddenKeys, hiddenStrings, boundary, whole, slot, faults, constantType }?: any): void;
+declare function validateClosedTypes(root: any, fail: any, { closed, slots, truth, forwarding, message, nodeTerm, hiddenKeys, hiddenStrings, boundary, whole, slot, faults, constantType }?: any): any;
 /**
  * @param {any} category
  * @param {any} declaration
