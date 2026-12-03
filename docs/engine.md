@@ -2051,7 +2051,7 @@ Differences within one collapsed class cannot make the text ambiguous. At equal 
 
 Rank the compatible completions of one silent invocation at a fixed span. Use the ordinary admission, error measure, grammar key steps and lean. Settle its same-cut child calls first. Keep each locally winning proof on its own return, with the structure and obligations of that completion.
 
-A registered offer alone cannot separate silent competitors. If exterior compatibility remains open, keep a conditional winner for each set of compatible interiors. Each return retains its offers and tests its condition on the actual caller proof. A filter on the returned keys cannot recover a local loser.
+Only offers that a caller or its other constituents can test separate otherwise compatible silent competitors. A closed edge still admits an empty neighbor. Rank each distinct set of compatible interiors once. If exterior tests stay open, keep a conditional winner for each set. Ranked admission compares the open facts after the actual prefix joins the return. Higher proofs can jointly cover the remaining cases of a lower option. Each return retains its offers and tests its condition on the actual caller proof. A filter on the returned keys cannot recover a local loser.
 
 Each waiting caller reads the completion that it receives. A condition can discard a return, and it cannot revive a locally worse proof. A tie reaches the stage verdict only when two distinct best complete stage proofs survive. A local preference can resolve an interior on a surviving proof.
 

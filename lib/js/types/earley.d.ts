@@ -11,6 +11,10 @@ import type { CloseEvent, CloseObservation } from "./close-observations.js";
 import type { Token } from "./tokens.js";
 import type { UnicodeTable } from "./unicode.js";
 export type Chart = {
+    /**
+     * the window for the open facts of silent returns
+     */
+    boundaryWindow50?: import("./boundary.js").BoundaryWindow50;
     sets: ChartSet[];
     start: number;
     end: number;
@@ -49,6 +53,7 @@ export type QualifiedObservation = {
 /**
  * A chart: one set per position of the span it was run over.
  * @typedef {object} Chart
+ * @property {import("./boundary.js").BoundaryWindow50} [boundaryWindow50] the window for the open facts of silent returns
  * @property {ChartSet[]} sets
  * @property {number} start
  * @property {number} end

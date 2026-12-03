@@ -60,6 +60,25 @@ export declare function boundaryReachability(grammar: any): {
         atom: any;
     }[];
 };
+export type BoundaryScope50 = {
+    first: bigint;
+    last: bigint;
+    records: WeakMap<BoundaryRecord, BoundaryRecord | null>;
+};
+export type BoundaryProduction50 = import("./types.js").Production;
+export type BoundaryUse50 = {
+    owner: BoundaryProduction50;
+    index: number;
+};
+export type BoundaryCallGraph50 = {
+    uses: Map<string, BoundaryUse50[]>;
+    scopes: Map<string, BoundaryScope50>;
+};
+export type BoundaryWindow50 = {
+    rule: string;
+    start?: number;
+    end?: number;
+};
 export type BoundaryLiteral = {
     bit: bigint;
     direction: string;
@@ -110,12 +129,10 @@ export declare class BoundaryRecords {
     /** @param {BoundaryRecord} record @param {(literal:any)=>void} fail */
     accepts(record: BoundaryRecord, fail?: (literal: any) => void): boolean;
     /** The option's facts after qualification, without the prefix's facts.
-     * @param {BoundaryRecord} prefix @param {BoundaryRecord} child @returns {BoundaryRecord|null} */
-    open(prefix: BoundaryRecord, child: BoundaryRecord): BoundaryRecord | null;
+     * @param {BoundaryRecord} prefix @param {BoundaryRecord} child
+     * @param {BoundaryScope50} [scope] @returns {BoundaryRecord|null} */
+    open(prefix: BoundaryRecord, child: BoundaryRecord, scope?: BoundaryScope50): BoundaryRecord | null;
 }
-/** A higher proof must preserve every continuation of the lower proof.
- * @param {BoundaryRecord|null} higher @param {BoundaryRecord|null} lower */
-export declare function boundaryDominates(higher: BoundaryRecord | null, lower: BoundaryRecord | null): boolean;
 /** @param {any} condition */
 export declare function firstBoundaryAtom(condition: any): any;
 /** @param {any[]} productions */
