@@ -32880,7 +32880,7 @@
    * @typedef {object} StageData
    * @property {any[]} tokens the input tokens of the stage, as format 50 tokens
    * @property {string[]} sourceText the original text as code points
-   * @property {(token: any, index: number) => any} leaf the input leaf of a token
+   * @property {(token: any, index: number, ambient?: [number,number]) => any} leaf the input leaf of a token
    * @property {Set<string>} features the features that are on
    * @property {Map<string, any[]>} constants the versions of each constant
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
@@ -33596,15 +33596,15 @@
       }
       if (receiver instanceof Occurrence) {
         switch (name) {
-          case "span": return new Span(this.stage, receiver.span[0], receiver.span[1], undefined, receiver);
+          case "span": return new Span(this.stage, receiver.span[0], receiver.span[1], receiver.ambient, receiver);
           case "without-elision": case "without-elision-except":
-            return new Span(this.stage,receiver.span[0],receiver.span[1],undefined,receiver,{method:name,args});
+            return new Span(this.stage,receiver.span[0],receiver.span[1],receiver.ambient,receiver,{method:name,args});
           case "children": return receiver.workingChildren();
           case "present": return true;
           case "keys": case "flags": case "classes": case "select": case "has": case "has-value":
             return this.bagMethod(receiver.bag(), node, scope);
           default:
-            return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1], undefined, receiver), node, scope);
+            return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1], receiver.ambient, receiver), node, scope);
         }
       }
       if (receiver instanceof Span) {
@@ -33711,7 +33711,7 @@
       switch (name) {
         case "tokens": {
           const leaves = [];
-          for (let index = span.start; index < span.end; index++) leaves.push(stage.leaf(stage.tokens[index], index));
+          for (let index = span.start; index < span.end; index++) leaves.push(stage.leaf(stage.tokens[index], index, span.ambient));
           return leaves;
         }
         case "flags": case "classes": {
@@ -34211,6 +34211,7 @@
       /** @type {any} */ this.rule = undefined;
       /** @type {any} */ this.origin = undefined;
       /** @type {any} */ this.derivation = undefined;
+      /** @type {[number,number]|undefined} */ this.ambient = undefined;
       /** @type {any} */ this.span = undefined;
       /** @type {any} */ this.source = undefined;
       /** @type {any} */ this.terminal = undefined;
@@ -43698,6 +43699,7 @@
      */
     stageData(tokens, sourceText, options) {
       const leaves = new Map();
+      const views = new Map();
       /** @type {any} */
       const data = {
         tokens, sourceText, unicode: options.unicode, features: options.features, constants: this.constants, inputKeys: options.inputKeys,
@@ -43705,15 +43707,20 @@
         /**
          * @param {any} token
          * @param {any} index
+         * @param {[number,number]} [ambient]
          */
-        leaf: (token, index) => {
+        leaf: (token, index, ambient) => {
           if (!leaves.has(index)) {
             leaves.set(index, new Occurrence("token", {
               terminal: null, token: index, span: [index, index + 1], source: token.source, input: token,
               makeBag: () => token.props,
             }));
           }
-          return leaves.get(index);
+          const leaf = leaves.get(index);
+          if (!ambient || ambient[0] === 0 && ambient[1] === tokens.length) return leaf;
+          const key = `${index}/${ambient[0]}/${ambient[1]}`;
+          if (!views.has(key)) views.set(key, Object.assign(Object.create(leaf), {ambient}));
+          return views.get(key);
         },
       };
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
