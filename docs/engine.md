@@ -1473,7 +1473,7 @@ A query twin in the conformance tests records its written call, target, mode, co
 
 A bound target list supplies separate alternatives to a neighbor test. In a body it supplies one choice. Recognition and publication use the same marker alternatives when they decide whether a rule copies a sole symbol.
 
-A failed marker actual keeps its argument position until a caller demands the instance. The caller supplies the glyph position, including when an intervening call forwards the parameter.
+A failed marker actual keeps its argument position until a caller demands the instance. The caller supplies the glyph position, including when an intervening call forwards the parameter. A target choice keeps the glyph position of each forwarded member.
 
 Use these distinctions in retained suffix computations, forest qualifications, nested errors and chosen-neighbor answers. A grammar plan can share structure independently. Reusing an answer across inputs or bounds requires equivalent observations, including outside lookaheads. Equal receiver tokens alone do not establish this equivalence. A query over Y in X Y Z can observe Z, while the same query in X Y W can observe W. An isolated query on Y can see its right marker in either input.
 

@@ -10960,6 +10960,20 @@
       if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position));
       if(root.param) {
         const converted=convert(env.get(root.param),position,event,root);
+        if (demand50 && position === "arg" && (converted.marker || converted.targets)) {
+          // A caller can put a forwarded marker inside a new target choice.
+          // Keep each member relative to the formal that supplied it.
+          /** @param {any} target @param {number} member */
+          const forwarded = (target,member) => {
+            if (!target.marker) return target;
+            const copy = {...target};
+            RANGE_ORIGINS50.set(copy,{instance:event.instance,index:event.rule.params.indexOf(root.param),member,at:root.at});
+            return copy;
+          };
+          return converted.targets
+            ? {...converted,targets:argumentTargets(converted).map(forwarded)}
+            : forwarded(converted,0);
+        }
         if(position!=='pattern' || !root.exact && !('children' in root)) return converted;
         if(['union','intersection','difference','path'].some(key=>key in converted)) fail(event,root,'a compound pattern cannot carry node decorations');
         const result={...converted};
@@ -10980,6 +10994,11 @@
         if(key==='at') {result.at=value;continue;}
         if (key === "alternatives" && demand50 && hasEmptyAlternative50(value,env)) {
           result.alternatives = value.map((/** @type {any} */ alternative) => substitute(omitSoleCopy(alternative),env,event,"term"));
+          continue;
+        }
+        if (demand50 && position === "arg" && key === "targets") {
+          const targets = substitute(value,env,event,"arg");
+          result.targets = targets.flatMap((/** @type {any} */ target) => target.targets ?? [target]);
           continue;
         }
         if(key==='args' && root.call) {
@@ -11186,13 +11205,14 @@
           const marker = markerActual.get(waiting);
           if (marker) {
             const actual = root.args[marker.index];
-            const at = argumentTargets(actual)[marker.member]?.at ?? actual.at ?? root.at;
+            const target = argumentTargets(actual)[marker.member];
+            const at = target?.at ?? actual.at ?? root.at;
             const [line,column] = at;
             const error = new GencmuError("grammar",
               `${marker.description}, in ${instance.canonical} called at ${event.path}:${root.at[0]}:${root.at[1]}`,
               {document:event.path,line,column});
-            const from = RANGE_ORIGINS50.get(actual);
-            if (from) RANGE_ORIGINS50.set(error,{...from,member:marker.member,marker:marker.description,invocation:instance.canonical});
+            const from = RANGE_ORIGINS50.get(target) ?? RANGE_ORIGINS50.get(actual);
+            if (from) RANGE_ORIGINS50.set(error,{...from,member:from.member ?? marker.member,marker:marker.description,invocation:instance.canonical});
             return reference(pendingName(error));
           }
           const index = captureActual.get(waiting);
@@ -11208,9 +11228,12 @@
         if (demand50 && position === "expr") {
           const ref = reference(name);
           RANGE_ORIGINS50.set(ref, {instance: instance?.canonical, document: event.path, args: root.args.map(
-            (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? arg.at ?? root.at,
-              markerSites:argumentTargets(arg).map(part => part.marker ? part.at : undefined), from:RANGE_ORIGINS50.get(arg)})),
-              at:root.at});
+            (/** @type {any} */ arg) => {
+              const targets = argumentTargets(arg);
+              return {at:WRITTEN_AT50.get(arg) ?? arg.at ?? root.at,from:RANGE_ORIGINS50.get(arg),
+                markerSites:targets.map(part => part.marker ? part.at : undefined),
+                markerOrigins:targets.map(part => part.marker ? RANGE_ORIGINS50.get(part) : undefined)};
+            }),at:root.at});
           return ref;
         }
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
@@ -18436,7 +18459,8 @@
           continue;
         }
         const arg = call.args[path.origin.index];
-        if (arg.from) pending.push({item: waiter, origin: {...path.origin,...arg.from}, edges});
+        const from = arg.markerOrigins?.[path.origin.member] ?? arg.from;
+        if (from) pending.push({item: waiter, origin: {...path.origin,...from}, edges});
         else {
           const [line, column] = arg.markerSites?.[path.origin.member] ?? arg.at;
           const where = {document: call.document, line, column};
