@@ -13,6 +13,13 @@ export declare class UnreadValue {
     /** @param {(test: any) => Error} error the error of a test that reads the value */
     constructor(error: (test: any) => Error);
 }
+/** The selected proof's fields wait until a matching atom needs them. */
+export declare class DeferredPatternFields {
+    has: (key: string) => boolean;
+    value: () => string | undefined;
+    /** @param {(key:string)=>boolean} has @param {() => string | undefined} value */
+    constructor(has: (key: string) => boolean, value: () => string | undefined);
+}
 /** @param {any} pattern @param {string|null} name @param {{has:(key:string)=>boolean}} tags
  * @param {any} leaf @param {string|undefined|DeferredPatternFields} [value] @returns {boolean} */
 export declare function localNodeMatches(pattern: any, name: string | null, tags: {

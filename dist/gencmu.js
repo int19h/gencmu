@@ -5700,7 +5700,7 @@
     }
   }
 
-  /** @internal The selected proof's fields wait until a matching atom needs them. */
+  /** The selected proof's fields wait until a matching atom needs them. */
   class DeferredPatternFields {
     /** @param {(key:string)=>boolean} has @param {() => string | undefined} value */
     constructor(has, value) {
