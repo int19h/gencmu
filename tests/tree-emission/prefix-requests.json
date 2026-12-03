@@ -1347,5 +1347,149 @@
         "detail": "invalid caller-takes head"
       }
     ]
+  },
+  {
+    "id": "Shared unit head K L positive",
+    "lines": [
+      "%unit W = lex",
+      "%rule lex \"b\" → {K,L,value:\"v\",image:\"i\"}",
+      "%rule text s W<K> \"!\"",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:all",
+      "%conditions $w.parse(q)",
+      "%rule all \"a\" \"b\"",
+      "%rule q $d:t $h:W<K> | $d:t $h:W<L>",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "abb!",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Shared unit head K L negative",
+    "lines": [
+      "%unit W = lex",
+      "%rule lex \"b\" → {K,L,value:\"v\",image:\"i\"}",
+      "%rule text s W<K> \"!\"",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:all",
+      "%conditions $w.parse(q)",
+      "%rule all \"a\" \"b\"",
+      "%rule q $d:t $h:W<K> | $d:t $h:W<L>",
+      "%conditions ¬$d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "abb!",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Shared unit head L K positive",
+    "lines": [
+      "%unit W = lex",
+      "%rule lex \"b\" → {K,L,value:\"v\",image:\"i\"}",
+      "%rule text s W<K> \"!\"",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:all",
+      "%conditions $w.parse(q)",
+      "%rule all \"a\" \"b\"",
+      "%rule q $d:t $h:W<L> | $d:t $h:W<K>",
+      "%conditions $d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "abb!",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Shared unit head L K negative",
+    "lines": [
+      "%unit W = lex",
+      "%rule lex \"b\" → {K,L,value:\"v\",image:\"i\"}",
+      "%rule text s W<K> \"!\"",
+      "%rule s t | probe",
+      "%rule t \"a\"",
+      "%rule probe $w:all",
+      "%conditions $w.parse(q)",
+      "%rule all \"a\" \"b\"",
+      "%rule q $d:t $h:W<L> | $d:t $h:W<K>",
+      "%conditions ¬$d.caller-takes($h)"
+    ],
+    "runs": [
+      {
+        "input": "abb!",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Named waiting-for at publication",
+    "lines": [
+      "%const $F $z ↦ $z.waiting-for(t,next)",
+      "%const $G $z ↦ $F($z)",
+      "%rule text $w:a → {$G($w)? Match}",
+      "%warning ($G($w) ? \"yes\" | \"no\")",
+      "%emit ε{$G($w)? Match,value:\"hit\",image:\"hit\"}",
+      "%rule a \"a\"",
+      "%rule t a next",
+      "%rule next \"x\"",
+      "%const $OUTPUTS {Match}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "features": [
+          "text"
+        ],
+        "warnings": [
+          "yes"
+        ],
+        "matches": [
+          "text"
+        ],
+        "publishedMatch": true
+      }
+    ]
+  },
+  {
+    "id": "Named live-prefix at publication",
+    "lines": [
+      "%const $F $z ↦ $z.live-prefix(t)",
+      "%const $G $z ↦ $F($z)",
+      "%rule text $w:a → {$G($w)? Match}",
+      "%warning ($G($w) ? \"yes\" | \"no\")",
+      "%emit ε{$G($w)? Match,value:\"hit\",image:\"hit\"}",
+      "%rule a \"a\"",
+      "%rule t a next",
+      "%rule next \"x\"",
+      "%const $OUTPUTS {Match}"
+    ],
+    "runs": [
+      {
+        "input": "a",
+        "result": "ok",
+        "features": [
+          "text"
+        ],
+        "warnings": [
+          "yes"
+        ],
+        "matches": [
+          "text"
+        ],
+        "publishedMatch": true
+      }
+    ]
   }
 ]

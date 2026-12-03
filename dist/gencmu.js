@@ -19444,9 +19444,10 @@
         item.neighborOffers50 = readNeighborOffers50(context,production.rhs[item.dot].name,from,to,unit);
         if (unit) unit.offers = item.neighborOffers50;
       }
-      if (probe && !testFault && !child && (to === end || unit && unit.core.span[1] <= end && end <= to)) {
+      const action = child ? undefined : {from,to,terminal:production.rhs[item.dot].name,unit};
+      if (probe && !testFault && action && (to === end || unit && unit.core.span[1] <= end && end <= to)) {
         const boundary = boundaryStep(context, production, item.dot + 1, item.origin, to, item, null, [], () => {}, true);
-        if (!context.boundaries || boundary) probe.reads.push({item,to,boundary:boundary?.record,terminal:production.rhs[item.dot].name});
+        if (!context.boundaries || boundary) probe.reads.push({item,action,boundary:boundary?.record});
       }
       let slots = item.slots;
       const captureIndex = production.captureAt[item.dot];
@@ -19462,7 +19463,7 @@
         let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from,unit) : undefined;
         /** @type {import("./types.js").ReadAction50|undefined} */
         let action50 = !child && (unit || sensitiveQueries?.has(production.lhs)) && !synthetic?.[from]
-          ? {from,to,terminal:production.rhs[item.dot].name,unit} : undefined;
+          ? action : undefined;
         if (child && production.captures[captureIndex].terminal) {
           const forwarded=child.production.captureSlot.get(production.captures[captureIndex].name);
           for(let part=child.slots;part;part=part.parent) if(part.index===forwarded) {
@@ -20365,7 +20366,7 @@
     if(treeIdentity !== undefined)key += `/t${treeIdentity}`;
     if(piece !== undefined)key += `/p${piece}`;
     if(value50 !== undefined)key += `/v${value50}`;
-    if(action50)key += `/a${action50.from}/${action50.to}/${JSON.stringify(action50.terminal)}/${action50.unit ? slotIdentity(action50.unit.token) : ""}`;
+    if (action50) key += `/a${readActionKey50(action50)}/${action50.unit ? slotIdentity(action50.unit.token) : ""}`;
     let found = context.captured.get(key);
     if (!found) {
       // The jumps of a skew-binary list: a sequence jumps to its parent's
@@ -22659,6 +22660,15 @@
     });
   }
 
+  /** The physical action is the same across query and ordinary selections.
+   * @param {import("./types.js").ReadAction50} action
+   */
+  function readActionKey50({from,to,terminal,unit}) {
+    return JSON.stringify(unit
+      ? [from,to,unit.family,unit.key,...unit.core.span]
+      : [from,to,terminal]);
+  }
+
   /** @param {any} chart @param {any} probe */
   function readAtCut50(chart, probe) {
     const machine = chart.context.boundaries;
@@ -22666,14 +22676,7 @@
     const end = chart.end;
     const actions = new Map();
     for (const read of probe.reads) {
-      const unit = read.item.unitFace;
-      const core = unit?.core.span ?? [read.item.end,read.to];
-      if (probe.head) {
-        const head = probe.head;
-        const action = unit ? unit.family === head.family && unit.key === head.key
-          : head.family === undefined && head.terminal === read.terminal;
-        if (!action || head.from !== read.item.end || head.to !== read.to || head.start !== core[0] || head.end !== core[1]) continue;
-      }
+      if (probe.head && readActionKey50(read.action) !== probe.head) continue;
       actions.set(read.item,read);
     }
     if (!actions.size) return false;
@@ -22750,12 +22753,13 @@
   function returnTakesHead50(context,boundItems,head,slot,callers) {
     const parents = [...slot?.entries ?? []];
     if (!parents.length) return false;
-    const {from,to,terminal,unit:face} = head.action50;
+    const {from} = head.action50;
+    const action = readActionKey50(head.action50);
     for (const bound of boundItems) {
       if (bound.end !== from || !bound.complete) continue;
       const compatible = parents.filter(waiter => waiter.end === bound.origin);
       if (!compatible.length) continue;
-      const active = JSON.stringify(["return",bound.production.lhs,bound.origin,bound.end,from,to,terminal,face?.family,face?.key]);
+      const active = JSON.stringify(["return",bound.production.lhs,bound.origin,bound.end,action]);
       if (context.inProgress.has(active)) throw new GencmuError("grammar","recursive prefix inquiry");
       const key = JSON.stringify([active,context.inputStart,context.inputEnd,slotIdentity(slot),slotIdentity(bound),
         compatible.map(waiter => slotIdentity(waiter))]);
@@ -22765,7 +22769,7 @@
       context.inProgress.add(active);
       try {
         const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
-          reads:[],blocked:[],head:{start:head.start,end:head.end,from,to,terminal,family:face?.family,key:face?.key}};
+          reads:[],blocked:[],head:action};
         const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
         const answer = readAtCut50(chart,probe);
         context.prefixAnswers50.set(key,answer);
@@ -34364,9 +34368,10 @@
      * @param {any} fn
      * @param {any} argument
      * @param {any} node
+     * @param {any} [scope] the request at the call site
      * @returns {any}
      */
-    applyFunction(fn, argument, node) {
+    applyFunction(fn, argument, node, scope) {
       if (!(fn instanceof Fn)) this.fail("only a function can take an argument", node, fn?.scope);
       // A call that enters a running call of the same function on the same
       // argument closes a cycle of constants. A call on another argument is
@@ -34380,7 +34385,9 @@
       let result;
       try {
         // The body is part of the record where the function is written.
-        result = this.owned(fn.owner, () => this.evaluate(fn.body, { ...fn.scope, names, items: [...fn.scope.items, argument] }));
+        const requestOwner = scope?.requestOwner ?? scope?.node ?? fn.scope.requestOwner;
+        const bodyScope = { ...fn.scope, names, items: [...fn.scope.items, argument], requestOwner };
+        result = this.owned(fn.owner, () => this.evaluate(fn.body, bodyScope));
       } finally {
         this.applying.pop();
       }
@@ -34478,7 +34485,7 @@
       if (node.const !== undefined) return this.constantReference(node.const, node, scope);
       if (node.apply !== undefined) {
         const fn = this.constantReference(node.apply, node, scope);
-        return this.applyFunction(fn, this.evaluate(node.arg, scope), node);
+        return this.applyFunction(fn, this.evaluate(node.arg, scope), node, scope);
       }
       if (node.item) {
         if (!scope.items.length) this.fail("no item is bound here", node, scope);
@@ -34899,7 +34906,7 @@
       if (by.property !== undefined && by.receiver === undefined) return this.common(list.map((/** @type {any} */ item) => this.property(item, by.property, by, scope)), node, scope);
       if (by.method !== undefined && by.receiver === undefined) return this.common(list.map((/** @type {any} */ item) => this.method(item, by, scope)), node, scope);
       const fn = this.predicate(by, scope);
-      return this.common(list.map((/** @type {any} */ item) => this.applyFunction(fn, item, node)), node, scope);
+      return this.common(list.map((/** @type {any} */ item) => this.applyFunction(fn, item, node, scope)), node, scope);
     }
 
     /**
@@ -34950,13 +34957,13 @@
           case "all": {
             /** @type {any} */
             const fn = this.predicate(args[0], scope);
-            return receiver.every(item => this.toTruth(this.applyFunction(fn, item, node), node, scope));
+            return receiver.every(item => this.toTruth(this.applyFunction(fn, item, node, scope), node, scope));
           }
           case "any": {
             if (!args.length) return receiver.length > 0;
             /** @type {any} */
             const fn = this.predicate(args[0], scope);
-            return receiver.some(/** @returns {any} */ item => this.toTruth(this.applyFunction(fn, item, node), node, scope));
+            return receiver.some(/** @returns {any} */ item => this.toTruth(this.applyFunction(fn, item, node, scope), node, scope));
           }
           case "join": {
             if (!receiver.every(item => typeof item === "string")) this.fail(".join() needs a list of strings", node, scope);
@@ -45546,9 +45553,9 @@
 
     /** @param {any} data @param {any} node @param {any} scope */
     lateRequest(data,node,scope) {
-      const holder = scope.node, receiver = scope.requestReceiver, endpoint = scope.requestEndpoint;
+      const holder = scope.requestOwner ?? scope.node, receiver = scope.requestReceiver, endpoint = scope.requestEndpoint;
       const caller = node.method === "caller-takes";
-      const operand = caller ? node.args[0] : node.args[1];
+      const operand = caller ? node.args[0] : node.method === "live-prefix" ? node.args[1] : undefined;
       if (!holder?.derivation || !data.context || !receiver.reading || receiver.reading !== holder.reading || receiver.erased) {
         throw evaluationError(caller ? "caller-takes needs a completed rule call" : node.method + " needs an ordinary occurrence",node.at,scope.document);
       }
@@ -46133,7 +46140,7 @@
       for (const binding of parts.bindings) {
         const { name, start, end } = binding;
         if (binding.compound) {
-          const node = this.compoundOccurrence(binding, children, origin, data);
+          const node = this.compoundOccurrence(binding, children, origin, data, occurrence);
           compounds.push(node);
           if (kinds.get(name) === "list") captures.get(name)?.push(node);
           else captures.set(name, node);
@@ -46175,14 +46182,15 @@
      * @param {any[]} children the working children of the enclosing node
      * @param {any} origin
      * @param {any} data
+     * @param {Occurrence} owner
      */
-    compoundOccurrence(binding, children, origin, data) {
+    compoundOccurrence(binding, children, origin, data, owner) {
       const operand = origin ? compoundOperand(origin.alternative.expr, binding.name) : undefined;
       const node = new Occurrence("compound", {
         span: binding.span, source: this.sourceOf(data.tokens, binding.span[0], binding.span[1]),
         children: children.slice(binding.start, binding.end), origin, operand, reading: data.reading,
       });
-      node.makeBag = () => this.compoundBag(node, children, binding, data);
+      node.makeBag = () => this.compoundBag(node, children, binding, data, owner);
       return node;
     }
 
@@ -46193,8 +46201,9 @@
      * @param {any[]} children
      * @param {any} binding
      * @param {any} data
+     * @param {Occurrence} owner
      */
-    compoundBag(node, children, binding, data) {
+    compoundBag(node, children, binding, data, owner) {
       const bag = new Bag();
       const origin = node.origin;
       const evaluator = data.evaluator;
@@ -46203,7 +46212,7 @@
       if (data.constants.has("DEFAULTS")) {
         bag.splat(() => {
           const fn = evaluator.constantReference("DEFAULTS", origin.rule, { items: [], names: new Map(), document });
-          return evaluator.bagOf(evaluator.applyFunction(fn, node, origin.rule), origin.rule, { document });
+          return evaluator.bagOf(evaluator.applyFunction(fn, node, origin.rule, {requestOwner:owner}), origin.rule, { document });
         }, null);
       }
       // A primary inside the operand supplies its bag, and so does the one
@@ -46230,7 +46239,7 @@
       if (!occurrence.erased && data.constants.has("DEFAULTS")) {
         bag.splat(() => {
           const fn = evaluator.constantReference("DEFAULTS", origin.rule, { items: [], names: new Map(), document });
-          return evaluator.bagOf(evaluator.applyFunction(fn, occurrence, origin.rule), origin.rule, { document });
+          return evaluator.bagOf(evaluator.applyFunction(fn, occurrence, origin.rule, {requestOwner:occurrence}), origin.rule, { document });
         }, null);
       }
       const terms = [origin.rule.term, origin.alternative.term].filter(Boolean);

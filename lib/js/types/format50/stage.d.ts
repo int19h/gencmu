@@ -431,8 +431,9 @@ export declare class Stage50 {
      * @param {any[]} children the working children of the enclosing node
      * @param {any} origin
      * @param {any} data
+     * @param {Occurrence} owner
      */
-    compoundOccurrence(binding: any, children: any[], origin: any, data: any): Occurrence;
+    compoundOccurrence(binding: any, children: any[], origin: any, data: any, owner: Occurrence): Occurrence;
     /**
      * The bag of a compound binding: that of a termless splice of its operand,
      * from the stage defaults and its primary or sole symbol (docs/notation.md, "Rule bags").
@@ -440,8 +441,9 @@ export declare class Stage50 {
      * @param {any[]} children
      * @param {any} binding
      * @param {any} data
+     * @param {Occurrence} owner
      */
-    compoundBag(node: any, children: any[], binding: any, data: any): Bag;
+    compoundBag(node: any, children: any[], binding: any, data: any, owner: Occurrence): Bag;
     /**
      * @param {any} occurrence
      * @param {any} data

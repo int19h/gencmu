@@ -1002,7 +1002,7 @@ A resolution tests each option against the adjacent reads on that proof. A posit
 
 At an exposed edge, the neighboring unit read can be absent. A present read has one family, one terminal key, one origin and one bag. All filters test that same read. A value test compares its string operand with the stored payload. The filters determine the possible results without a call to the neighboring producer.
 
-A terminal that names a unit reads a producer from its entry to the ambient end. The producer can return at any earlier gap. Ranking selects the best proofs before the caller tests the selected bag. The caller advances to the end of that proof. A capture uses the core, which the primary or sole symbol supplies.
+A terminal that names a unit reads a producer from its entry to the ambient end. The producer can return at any earlier gap. Ranking selects the best proofs before the caller tests the selected bag. The caller advances to the end of that proof. A capture uses the core, which the primary or sole symbol supplies. The consuming action keeps both the core and the full advance. Two keys on the same unit face give distinct actions.
 
 The request carries the names of the last read for late reads of the producer bag. The recognizer keeps these names apart from the offers that ordinary admission compares. A name used only by a late bag entry does not change ordinary dominance. When a right-edge test can change a best proof or its named bags, the terminal reports `unit selection needs a caller obligation`.
 
@@ -1016,7 +1016,7 @@ A terminal capture keeps the selected unit's value, image and typed keys. The ca
 
 A return test uses the bound head's read and advance. A condition that becomes ready later still uses that earlier action. An empty, synthetic or separated head reports a fault at the head operand.
 
-A late expression uses the selected occurrence and its request for each prefix, wait or return test. Lowering binds its rule targets. A guarded bag entry or output reads the test only where the expression reaches it.
+A late expression uses the selected occurrence and its request for each prefix, wait or return test. A named function keeps its lexical bindings, and its caller supplies the selected request. Lowering binds its rule targets. A guarded bag entry or output reads the test only where the expression reaches it.
 
 Each producer starts with the lexical offers on its actual waiting edge. A selected unit passes on the producer's last offers, including offers from attached layout. These offers do not add children to the syntax tree.
 
