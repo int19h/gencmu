@@ -1,6 +1,6 @@
 import { PatternValue } from "./structural-views.js";
 import { GencmuError } from "../errors.js";
-import { Bag } from "./bag.js";
+import { Bag, KeyView } from "./bag.js";
 export declare class Fn {
     param: any;
     body: any;
@@ -313,7 +313,7 @@ export declare class Evaluator {
      * @param {Bag} bag
      * @param {(key: string) => boolean} keep
      */
-    view(bag: Bag, keep: (key: string) => boolean): Bag;
+    view(bag: Bag, keep: (key: string) => boolean): KeyView;
     /**
      * The union or the intersection of key sets. A key keeps evidence where
      * an operand that holds it has evidence for it.

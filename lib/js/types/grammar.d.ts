@@ -89,6 +89,8 @@ export declare class Grammar {
     spliceConflicts50: Set<string> | undefined;
     /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
     patternUncertain50: boolean;
+    /** @type {Set<string>} */
+    possibleSpliceConflicts50: Set<string>;
     /** @internal @type {Set<string>} */
     failedStepTargets: Set<string>;
     stageName: string;
@@ -426,6 +428,12 @@ export declare class Grammar {
     prepareQueries(): void;
     checkReferences(): void;
     checkDiagnosticsAndSplices(): void;
+    /**
+     * A target can be definite on both arms of a choice whose guard is
+     * unavailable to the splice reader. Only possible targets need refusals.
+     * @param {any[]|undefined} uses @param {Set<string>} prohibited
+     */
+    lateSpliceNames(uses: any[] | undefined, prohibited: Set<string>): void;
     /**
      * The productions for a set of enabled features. The check of
      * elision-only reads the same productions in a mode of its own (engine
