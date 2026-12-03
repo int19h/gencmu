@@ -1036,6 +1036,16 @@ A scan supplies evidence after its terminal tests and before newly ready conditi
 
 A wait can observe an open production inside the ordinary target or the producer of a requested unit. The recognizer uses the ambient input to select the unit. If that input completes the unit past the cut, its producer supplies no wait.
 
+A nested fault keeps its reached step, its bindings and its open neighbor tests. The nested reader returns the evidence with every result, including a unit winner. Each actual request uses that evidence on its own waiting path. A cache hit keeps the same demand.
+
+For a unit, the inquiry first follows the producer. It then follows that unit use from the gap that the inquiry reaches. The inquiry uses the producer as an ordinary call and publishes no unit.
+
+A prefix or wait uses the rest of its target in the ambient input. It can cross the cut and continue through callers that the target inherits from its slot. A return test follows the saved caller from the bound completion. A span query or a trial keeps its own witness limit.
+
+One proof meets the open tests of the failed prefix and of its request. If both rely on an inherited caller, they use the same choices on that caller. A span query carries those choices with the fault. The siblings of a predicate's requester meet only that requester's tests. The inquiry adds no match, action or value.
+
+A supported fault keeps its original location and phase. If the inquiry cannot decide support, the reader gives a marked refusal that names the original fault. A fault reached only during the inquiry gives no separate error.
+
 A private replay can reach a second damage bearer on its failure frontier. That bearer opens a child episode on its own waiting edge. The child keeps its failed sites. The parent tries the remaining sites, and each episode keeps its own warning reason.
 
 A written unit leaf retains the selected producer. Its core supplies the capture span. The surrounding production advances across the complete lexical interval. Structural equality compares the family, terminal key and canonical value. An omitted unit keeps its origin in that comparison.

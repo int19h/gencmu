@@ -17062,7 +17062,9 @@
         const test = this.grammar.symbolTest(expr, where.rule.document, where.rule.at);
         const at = this.grammar.format50 ? WRITTEN_AT50.get(expr) : undefined;
         const unitSite50 = at ? {document:where.rule.document,line:at[0],column:at[1]} : undefined;
-        return [[{ symbol: { ...inner[0][0].symbol, test, ...(unitSite50 && {unitSite50}) } }]];
+        const innerAt = this.grammar.format50 ? WRITTEN_AT50.get(expr.expr) : undefined;
+        const unitUseSite50 = innerAt && {document:where.rule.document,line:innerAt[0],column:innerAt[1]};
+        return [[{ symbol: { ...inner[0][0].symbol, test, ...(unitSite50 && {unitSite50}), ...(unitUseSite50 && {unitUseSite50}) } }]];
       }
       if ("splice" in expr) {
         if (!("ref" in expr.splice)) throw loweringError(where.alternative.at,"a splice requires a resolved rule reference");
@@ -18051,8 +18053,10 @@
       this.unitCaptured50 = undefined;
       /** @type {Map<string,()=>string> | undefined} */
       this.unitPayloads50 = undefined;
-      /** @type {((family: string, start: number, left: bigint, purpose: string) => any) | undefined} */
+      /** @type {((family: string, start: number, left: bigint, purpose: string, demand?: (source: EntryRun50, project?: EntryProjection50) => void) => any) | undefined} */
       this.unitAt50 = undefined;
+      /** @type {Map<string, string> | undefined} */
+      this.unitTargets50 = undefined;
       /** @type {((restored:ParseContext, originalAt:number[])=>void)|undefined} */
       this.restoreUnits50 = undefined;
       this.boundaries = boundaryMachine(lowered.productions);
@@ -18117,7 +18121,7 @@
       this.dots = lowered.productions.reduce((most, production) => Math.max(most, production.rhs.length + 1), 1);
       /** @type {Map<string, QueryAnswer>} */
       this.nested = new Map();
-      /** @type {Map<string, boolean>} */
+      /** @type {Map<string, {held: boolean, demands: NestedDemand50[]}>} */
       this.prefixAnswers50 = new Map();
       /** @type {Map<string, QualifiedObservation[]>} */
       this.qualified = new Map();
@@ -18349,6 +18353,8 @@
       this.errorFree = false;
       /** @type {((error: GencmuError) => void) | null} */
       this.failedRequest = null;
+      /** @type {((source: EntryRun50) => void) | null} */
+      this.readFaults = null;
       /** The count of aligned queries when the query halted (engine §4.3). */
       this.asked = 0;
       /** @type {import("./types.js").AlignedSpan|null} */
@@ -18505,6 +18511,7 @@
    * @property {number} outerEnd
    * @property {EntryRun50 | null} [entries50] the supports of entry faults
    *   that the run reached
+   * @property {boolean} [returnFaults50]
    */
 
   /**
@@ -18597,6 +18604,11 @@
       context.mode, [...context.inProgress]]);
   }
 
+  /** @param {Pending} query */
+  function openQueryKey50(query) {
+    return query.kind + "/" + failedQueryKey(query);
+  }
+
   /**
    * Runs a recognition and the nested parses it needs, each on a stack of
    * runs, not of calls. A run that halts for a nested parse waits below the
@@ -18613,6 +18625,8 @@
     const runs = [root];
     /** @type {WeakMap<ParseContext,Map<string,GencmuError>>} */
     const failures = new WeakMap();
+    /** @type {WeakMap<ParseContext,Map<string,{source:EntryRun50,answer:boolean|TagSet}>>} */
+    const openAnswers = new WeakMap();
     /** @type {boolean | TagSet | GencmuError | undefined} */
     let answer;
     try {
@@ -18624,14 +18638,28 @@
           if (chart instanceof Pending) {
             const known = failures.get(chart.context);
             if (known && chart.failedRequest) answer = known.get(failedQueryKey(chart));
-            if (!answer) runs.push(startQuery(chart));
+            if (answer !== undefined) continue;
+            const open = chart.readFaults && openAnswers.get(chart.context)?.get(openQueryKey50(chart));
+            if (open) {
+              chart.readFaults?.(open.source);
+              answer = open.answer;
+            } else runs.push(startQuery(chart));
             continue;
           }
-          run.entries50?.settle(true);
+          const open = run.query?.readFaults && run.entries50?.nested.size ? run.entries50 : null;
+          if (run.returnFaults50 || open) run.entries50?.returnToReader(chart);
+          else run.entries50?.settle(true);
           runs.pop();
           endRun(run);
           if (run.query !== null) {
-            answer = settle(run.query, chart);
+            answer = settle(run.query, chart, !open);
+            if (open) {
+              const query = run.query;
+              query.readFaults?.(open);
+              let known = openAnswers.get(query.context);
+              if (!known) openAnswers.set(query.context, known = new Map());
+              known.set(openQueryKey50(query),{source:open,answer});
+            }
             // Only this query limit settled these seeds. An extension needs
             // its own chart. The exact answer already has its normal memo.
             if (run.entries50) discardSuffixRun(run.query);
@@ -18661,7 +18689,7 @@
       }
     } catch (error) {
       if (error instanceof GencmuError) {
-        for (const run of runs) run.entries50?.settle(false);
+        for (const run of runs) if (!run.returnFaults50) run.entries50?.settle(false);
       }
       throw error;
     } finally {
@@ -18747,9 +18775,10 @@
    * with an eligible witness count.
    * @param {Pending} query
    * @param {Chart} chart
+   * @param {boolean} [remember]
    * @returns {boolean | TagSet}
    */
-  function settle(query, chart) {
+  function settle(query, chart, remember = true) {
     const { context, rule, start } = query;
     const kind = /** @type {string} */ (query.kind);
     /** @type {boolean | TagSet} */
@@ -18771,9 +18800,9 @@
         direct:chart.familyTrace && context.closes ? deletionTest(context.closes.list(constraint.observation.sequence),
           chart.familyTrace.get(item) ?? [], chart.start, Math.min(constraint.candidateEnd,item.end)) : null,
       }));
-      if (sharingOf(context).suffixActive === 0 && query.qualificationKey !== null) context.qualified.set(query.qualificationKey, qualified);
+      if (remember && sharingOf(context).suffixActive === 0 && query.qualificationKey !== null) context.qualified.set(query.qualificationKey, qualified);
       const entry = alignedAnswer(context, kind, /** @type {import("./types.js").AlignedSpan} */ (query.aligned), qualified);
-      if (sharingOf(context).suffixActive === 0) context.nested.set(query.key, entry);
+      if (remember && sharingOf(context).suffixActive === 0) context.nested.set(query.key, entry);
       return queryAnswer(kind, entry);
     } else if (isEnds(kind)) {
       const state = /** @type {SuffixState} */ (suffixRequests.get(query));
@@ -18818,8 +18847,10 @@
       answer = queryAnswer(kind, entry);
       shared = { accepted: witnesses.length > 0, tags: [...tags] };
     }
-    if (sharingOf(context).suffixActive === 0) context.nested.set(query.key, entry ?? /** @type {boolean} */ (answer));
-    if (shared !== null) rememberShared(query, shared);
+    if (remember) {
+      if (sharingOf(context).suffixActive === 0) context.nested.set(query.key, entry ?? /** @type {boolean} */ (answer));
+      if (shared !== null) rememberShared(query, shared);
+    }
     return answer;
   }
 
@@ -18896,11 +18927,12 @@
     const scanning = suffix || contains;
     const prefixQuery = contains || query?.kind === "prefix" || /** @type {string|undefined} */ (query?.kind) === "prefix-tags";
     /** @param {number} at @param {boolean} complete */
-    const closedRoot = (at, complete) => at === end || complete && prefixQuery;
+    const closedRoot = (at, complete) => at === (probe ? outerEnd : end) || complete && prefixQuery;
     const outerStart = context.inputStart;
     const outerEnd = context.inputEnd;
     context.inputStart = continuation || trial || unitRun || probe || query?.slot ? outerStart : start;
     context.inputEnd = trial || probe || query?.slot ? outerEnd : end;
+    const inquiryStart = context.inputStart;
     const { lowered, tokens } = context;
     const deferFaults = !!context.boundaries && !!/** @type {any} */ (lowered).failures50;
     /** @type {any[]} */
@@ -19044,7 +19076,7 @@
       const inherited = query?.slot;
       if (inherited && origin === query?.start) return inherited;
       return {
-        start, outerCallers:callers, entries, item,
+        start, outerCallers:callers, entries, item, faultRun:trackEntries,
         /** @param {any} machine @param {number} at */
         prefixEntries(machine, at) {
           const pending = selected?.length ? [...selected] : item ? [item] : [...entries ?? []];
@@ -19077,7 +19109,7 @@
     /** @type {Map<Item, any> | null} */
     const unitFailures = (failures || unitRun) && context.unitFamilies50 ? new Map() : null;
     const trackEntries = () => {
-      return entries50 ??= run.entries50 = new EntryRun50(context, callers, rootRequest, () => end, closedRoot, waiter => {
+      return entries50 ??= run.entries50 = new EntryRun50(context, inquiryStart, callers, rootRequest, () => probe ? outerEnd : end, closedRoot, waiter => {
         const set = setAt(waiter.end);
         const key = waitingKey(waiter);
         return set.items.filter(item => item.dot === 0 && item.origin === waiter.end && completionKey(item.production) === key);
@@ -19104,21 +19136,36 @@
       }
     };
 
-    // Save the actual step that suspended. A failed predicate cannot add an
-    // item to the chart or advance its requester through the witness input.
-    /** @param {Production} production @param {number} dot @param {number} origin @param {number} at @param {Captured} slots @param {Item|null} previous @param {Item|null} child @param {StepScope} scope */
-    const saveQueryRequest = (production, dot, origin, at, slots, previous, child, scope) => {
+    // The witness adds no input to the step that demanded it.
+    /** @param {Production} production @param {number} dot @param {number} origin @param {number} at @param {Captured} slots @param {Item|null} previous @param {Item|null} child @param {StepScope} step */
+    const queryRequester = (production, dot, origin, at, slots, previous, child, step) => {
+      const prefix = boundaryStep(context, production, dot, origin, at, previous, child, step.obligations ?? [], () => {}, true);
+      if (!prefix) return null;
+      const item = new Item(production, dot, origin, slots, previous, child);
+      item.end = at;
+      item.boundary = prefix.record;
+      item.boundaryAnnotations = prefix.annotations;
+      return item;
+    };
+    /** @param {Parameters<typeof queryRequester>} args */
+    const saveQueryRequest = (...args) => {
       if (!deferFaults) return;
       const request = /** @type {Pending} */ (halting);
       request.failedRequest = error => {
-        const prefix = boundaryStep(context, production, dot, origin, at, previous, child, scope.obligations ?? [], () => {}, true);
-        if (!prefix) return;
-        const item = new Item(production, dot, origin, slots, previous, child);
-        item.end = at;
-        item.boundary = prefix.record;
-        entryAt(item, error, "query");
+        const item = queryRequester(...args);
+        if (item) entryAt(item, error, "query");
       };
+      const receive = predicateRequester(...args);
+      request.readFaults = source => receive({source,kind:"predicate"});
     };
+    /** @param {Parameters<typeof queryRequester>} args */
+    const predicateRequester = (...args) =>
+      (/** @type {NestedDemand50} */ demand) => {
+        if (context.privateReturn50) return;
+        if (continuation) throw ENTRY_UNSUPPORTED50;
+        const item = queryRequester(...args);
+        if (item) trackEntries().requestNested(item, demand);
+      };
 
     // The reconstruction mode of engine §7.4, or the old contract's
     // mandatory optionals (a fault); null for the ordinary mode of §4.
@@ -19468,7 +19515,10 @@
         /** @type {StepScope} */
         const step = { scope: null, ...structuralStep(context, production, 0, null, null, set.position), observation: closeStep(context,production,0,set.position,null,null,set.position)?.observation ?? null };
         if(context.trees)step.tree=treeStep(context,production,0,null,null,set.position);
-        if (sensitiveQueries?.has(production.lhs)) step.slotRequest = slotFor(production,set.position,null);
+        if (sensitiveQueries?.has(production.lhs)) {
+          step.slotRequest = slotFor(production,set.position,null);
+          if (deferFaults) step.nestedFault50 = predicateRequester(production, 0, set.position, set.position, null, null, null, step);
+        }
         // The tag term comes after the conditions (engine §4), unless a
         // fault evaluates it first (order:tags).
         if (production.rhs.length === 0 && fault("order:tags", "predict")) {
@@ -19571,7 +19621,7 @@
         if (unit) unit.offers = item.neighborOffers50;
       }
       const action = child ? undefined : {from,to,terminal:production.rhs[item.dot].name,unit};
-      if (probe && !testFault && action && (to === end || unit && unit.core.span[1] <= end && end <= to)) {
+      if (probe && !testFault && !entries50?.marked.has(item) && action && (to === end || unit && unit.core.span[1] <= end && end <= to)) {
         const boundary = boundaryStep(context, production, item.dot + 1, item.origin, to, item, null, [], () => {}, true);
         if (!context.boundaries || boundary) probe.reads.push({item,action,boundary:boundary?.record});
       }
@@ -19639,7 +19689,7 @@
         };
         if (step.boundaryFault50()) return null;
       }
-      if (probe && to === end) step.blockedRead = () => {
+      if (probe && !entries50?.marked.has(item) && !entries50?.marked.has(child) && to === end) step.blockedRead = () => {
         const boundary = boundaryStep(context,production,item.dot+1,item.origin,to,item,child,step.obligations ?? [],() => {},true);
         if (context.boundaries && !boundary) return;
         const stopped = new Item(production,item.dot+1,item.origin,slots,item,child);
@@ -19649,8 +19699,10 @@
       };
       if (sensitiveQueries?.has(production.lhs)) {
         step.slotRequest = slotFor(production,item.origin,item);
-        step.returnHead = (/** @type {string} */ name, /** @type {any} */ bound, /** @type {any} */ head) =>
-          callerTakes50(context,item,child,name,bound,head, step.slotRequest, callers);
+        if (deferFaults) step.nestedFault50 = predicateRequester(production, item.dot + 1, item.origin, to, slots, item, child, step);
+        step.returnHead = (/** @type {string} */ name, /** @type {any} */ bound, /** @type {any} */ head,
+          /** @type {(demand: NestedDemand50) => void} */ demandFault) =>
+          callerTakes50(context,item,child,name,bound,head,step.slotRequest,callers,demandFault);
       }
       if (item.dot + 1 === production.rhs.length && fault("order:tags", "advance")) {
         if (completeTags(context, production, slots, item.origin, to, step) === HALT) {
@@ -19814,7 +19866,9 @@
             } else {
               value = proceed(request.frames, answer);
               if (value === HALT) {
-                /** @type {Pending} */ (halting).failedRequest = request.failedRequest;
+                const nextQuery = /** @type {Pending} */ (halting);
+                nextQuery.failedRequest = request.failedRequest;
+                nextQuery.readFaults = request.readFaults;
                 break pausing;
               }
             }
@@ -19904,7 +19958,7 @@
                   next = 0;
                   kind = WAITERS;
                 } else if (!symbol.terminal) {
-                  if (probe?.waiting && at === end && symbol.name === probe.waiting) {
+                  if (probe?.waiting && at === end && symbol.name === probe.waiting && !entries50?.marked.has(taken)) {
                     probe.waits.push(taken);
                     continue;
                   }
@@ -19988,6 +20042,7 @@
                 const symbol = current.production.rhs[current.dot];
                 const family = unitFamily(context, symbol);
                 if (family && !synthetic?.[at]) {
+                  if (continuation) throw ENTRY_UNSUPPORTED50;
                   const test = symbol.test;
                   const selector = family === name ? test && unitSelector(family, test)
                     : unitSelector(family, {op:"tags", written:"", positive:new Set([name]), ...(test && {inner:test})});
@@ -20003,10 +20058,12 @@
                     }
                     if (selector.negative.has(WRITTEN_FACT)) break;
                     const purpose = unitRun ? "producer" : trial ? "trial" : query || probe ? "query" : "ordinary";
-                    unit = context.unitAt50?.(family, at, entryLeft(current), purpose);
+                    const where = symbol.unitUseSite50 ?? symbol.unitSite50 ?? current.production.logicalSource?.at ?? current.production.source?.at;
+                    unit = context.unitAt50?.(family, at, entryLeft(current), purpose, (source, project) => {
+                      if (!context.privateReturn50) trackEntries().requestNested(current, {source, kind:"unit", where, project});
+                    });
                   } catch (error) {
                     if (!(error instanceof GencmuError) || !context.boundaries) throw error;
-                    if (continuation) throw ENTRY_UNSUPPORTED50;
                     const where = symbol.unitSite50 ?? current.production.logicalSource?.at ?? current.production.source?.at;
                     entryAt(current, error.where.document || !where ? error : error.withLocation(where));
                     break;
@@ -20014,7 +20071,7 @@
                   if (unit?.failed) {
                     const use = {item:current,chart:unit.failed,selector,left:entryLeft(current),finished:unit.finished};
                     unitFailures?.set(current,use);
-                    if (!use.finished) probe?.units?.push(use);
+                    if (!use.finished && !entries50?.marked.has(current)) probe?.units?.push(use);
                   }
                   if (!unit || unit.failed || unit.end > end && (!probe || unit.core.span[1] > end)) {
                     failures?.push(current);
@@ -20073,6 +20130,7 @@
       },
     };
     if (continuation) trackEntries();
+    run.returnFaults50 = unitRun || !!probe;
     return run;
   }
 
@@ -20639,6 +20697,7 @@
       const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
       scope.slotRequest = step.slotRequest;
       scope.returnHead = step.returnHead;
+      scope.nestedFault50 = step.nestedFault50;
       scope.treeIdentity = step.tree?.treeIdentity;
       scope.status50 = step.status50 ?? 0;
       const atom = firstBoundaryAtom(condition);
@@ -20675,6 +20734,7 @@
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.slotRequest = step.slotRequest;
     scope.returnHead = step.returnHead;
+    scope.nestedFault50 = step.nestedFault50;
     scope.treeIdentity = step.tree?.treeIdentity;
     scope.status50 = step.status50 ?? 0;
     const tags = restorationStep(() => scope.constituent(), () => tagSet());
@@ -20692,7 +20752,7 @@
    * between its conditions and its tag term, so that the tag term runs at
    * most once in the step. This saves time only: how many times a step
    * evaluates its tag term is not observable (engine §4).
-   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any, slotRequest?:any, returnHead?:any, blockedRead?:()=>void,boundaryFault50?:()=>boolean}} StepScope
+   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any, slotRequest?:any, returnHead?:any, nestedFault50?:(demand: NestedDemand50)=>void, blockedRead?:()=>void,boundaryFault50?:()=>boolean}} StepScope
    */
 
   /** @type {WeakMap<Production, Map<string, number>>} */
@@ -20720,6 +20780,8 @@
     slotRequest = null;
     /** @type {any} */
     returnHead = null;
+    /** @type {((demand: NestedDemand50) => void) | undefined} */
+    nestedFault50;
 
     /**
      * @param {ParseContext} context
@@ -21544,8 +21606,15 @@
   }
 
   /** @typedef {import("./boundary.js").BoundaryRecord} EntryBoundary50 */
-  /** @typedef {{item: Item, record: EntryBoundary50, position: number, next: number, virtual: boolean, blocked: boolean}} EntryPath50 */
-  /** @typedef {{record: EntryBoundary50, production: Production, next: number, position: number, run: EntryRun50, accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string}} EntrySupport50 */
+  /** @typedef {{item: Item, record: EntryBoundary50, position: number, next: number, virtual: boolean, blocked: boolean, choices?: EntryChoice50}} EntryPath50 */
+  /** @typedef {(record: EntryBoundary50, position: number, complete: boolean, proof?: EntryProof50) => boolean | string} EntryRelay50 */
+  /** @typedef {{error: GencmuError, reason?: string}} EntryFault50 */
+  /** @typedef {(record: EntryBoundary50, position: number) => number | string | null} EntryProjection50 */
+  /** @typedef {{site: string, option: string, prior?: EntryChoice50}} EntryChoice50 */
+  /** @typedef {{accept?: (choices?: EntryChoice50) => boolean | string, required?: Map<string,string>, pairs?: Map<Set<Item>,Item>}} EntryProof50 */
+  /** @typedef {(waiter: Item, entries: Set<Item>, choices?: EntryChoice50, incoming?: EntryProof50) => boolean | string} EntryPair50 */
+  /** @typedef {{source: EntryRun50, kind: "unit" | "predicate", where?: import("./types.js").ErrorLocation, inherited?: (accept?: EntryPair50) => EntryRelay50, project?: EntryProjection50}} NestedDemand50 */
+  /** @typedef {{record: EntryBoundary50, production: Production, next: number, position: number, run: EntryRun50, follow?: boolean, item: Item, proof?: EntryProof50, choices?: EntryChoice50, accepts: (record: EntryBoundary50, end: number, complete: boolean, choices?: EntryChoice50) => boolean | string}} EntrySupport50 */
 
   const ENTRY_DROPS = 0;
   const ENTRY_HOLDS = 1;
@@ -21635,10 +21704,19 @@
   // Each ordinary join retains its receipt even when a condition or boundary
   // drops the result. A receipt belongs to one waiting edge and one actual
   // child. Its outputs are the chart items that this particular join added.
+  /** @type {WeakMap<Chart, EntryRun50>} */
+  const readerFaultsByChart50 = new WeakMap();
+
+  /** @param {Chart} chart */
+  function readerFaults50(chart) {
+    return readerFaultsByChart50.get(chart);
+  }
+
   class EntryRun50 {
-    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
-    constructor(context, callers, root, end, closedRoot, predicted) {
+    /** @param {ParseContext} context @param {number} inputStart @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context, inputStart, callers, root, end, closedRoot, predicted) {
       this.context = context;
+      this.inputStart = inputStart;
       this.callers = callers;
       this.predicted = predicted;
       this.root = root;
@@ -21650,10 +21728,13 @@
       this.forward = new Map();
       /** @type {WeakSet<any>} */
       this.marked = new WeakSet();
+      this.hasMarked = false;
       /** @type {Map<Item, Set<GencmuError>>} */
       this.seeds = new Map();
       /** @type {Set<Item>} */
       this.growth = new Set();
+      /** @type {Map<Item, NestedDemand50[]>} */
+      this.nested = new Map();
       /** @type {Set<Item>} The order in which the run reaches each request. */
       this.requests = new Set();
       /** @type {WeakMap<Item, "entry"|"advance"|"omission"|"query">} */
@@ -21662,7 +21743,7 @@
       this.work = 0;
       this.edges = 0;
       this.live = 0;
-      /** @type {Map<string, {record: EntryBoundary50, end: number}[]>} */
+      /** @type {Map<string, {record: EntryBoundary50, end: number, complete: boolean}[]>} */
       this.memo = new Map();
     }
 
@@ -21675,10 +21756,20 @@
       if (errors.has(error)) return;
       errors.add(error);
       this.marked.add(item);
+      this.hasMarked = true;
       if (hooks.work) {
         countWork(hooks.work, "entryRequests");
         hooks.work.entryPeakSupports = Math.max(hooks.work.entryPeakSupports, ++this.live);
       }
+    }
+
+    /** @param {Item} item @param {NestedDemand50} demand */
+    requestNested(item, demand) {
+      this.requests.add(item);
+      let readers = this.nested.get(item);
+      if (!readers) this.nested.set(item, readers = []);
+      readers.push(demand);
+      if (hooks.work) countWork(hooks.work, "entryRequests");
     }
 
     /** @param {Item} item */
@@ -21700,7 +21791,10 @@
 
     /** @param {Item} item @param {Item | null} previous @param {Item | null} child @param {boolean} marked */
     advanced(item, previous, child, marked) {
-      if (marked) this.marked.add(item);
+      if (marked) {
+        this.marked.add(item);
+        this.hasMarked = true;
+      }
       if (!previous) return;
       if (child) this.receipts.get(previous)?.get(child)?.add(item);
       let successors = this.forward.get(previous);
@@ -21776,22 +21870,45 @@
       return result;
     }
 
+    /** @param {Chart} chart */
+    returnToReader(chart) {
+      if (!this.requests.size) return;
+      readerFaultsByChart50.set(chart,this);
+      if (!this.hasMarked) return;
+      // Keep the receipts in this run. Only ordinary items enter local
+      // ranking or witness selection in the reader.
+      const {sets,start,setAt} = chart;
+      chart.sets = sets.map(set => ({...set,items:set.items.filter(item => !this.marked.has(item))}));
+      chart.setAt = position => chart.sets[position - start] ?? setAt(position);
+    }
+
     /** @param {boolean} exhausted */
     settle(exhausted) {
       if (this.settled) return;
       this.settled = true;
-      /** @type {{error: GencmuError, reason: string} | null} */
+      const fault = this.firstFault(exhausted);
+      if (fault) throw fault.reason ? entryRefusal50(fault.error, fault.reason) : fault.error;
+    }
+
+    /** @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {EntryFault50 | null} */
+    firstFault(exhausted, relay) {
+      /** @type {EntryFault50 | null} */
       let pending = null;
       for (const item of this.requests) {
+        for (const demand of this.nested.get(item) ?? []) {
+          const found = this.nestedFault(item, demand, exhausted, relay);
+          if (found?.reason) pending ??= found;
+          else if (found) return pending ?? found;
+        }
         const errors = this.seeds.get(item);
         if (errors) {
           const error = /** @type {GencmuError} */ (errors.values().next().value);
           if (hooks.work) this.live -= errors.size;
           for (const site of scanSites50(item, error, this.callers)) {
-            const result = this.prove(item, exhausted, site.edges);
+            const result = this.prove(item, exhausted, site.edges, false, relay);
             if (result === true) {
-              if (pending && !errors.has(pending.error)) throw entryRefusal50(pending.error, pending.reason);
-              throw pending?.error ?? site.error;
+              if (pending && !errors.has(pending.error)) return pending;
+              return {error: pending?.error ?? site.error};
             }
             if (typeof result === "string") pending ??= { error: site.error, reason: result };
           }
@@ -21800,28 +21917,83 @@
         let cycle = false;
         for (const {error, edges} of growingReturns50(item, this.callers)) {
           cycle = true;
-          const result = this.prove(item, exhausted, edges, true);
-          if (result === true && !pending) throw error;
+          const result = this.prove(item, exhausted, edges, true, relay);
+          if (result === true && !pending) return {error};
           if (typeof result === "string") pending ??= {error, reason: result};
         }
         if (!cycle) {
           const limit = item.production.rhs[item.dot].pendingCall50;
           if (limit) {
-            const result = this.prove(item, exhausted, undefined, true);
-            if (result === true && !pending) throw limit;
+            const result = this.prove(item, exhausted, undefined, true, relay);
+            if (result === true && !pending) return {error: limit};
             if (typeof result === "string") pending ??= {error: limit, reason: result};
           }
         }
       }
-      if (pending) throw entryRefusal50(pending.error, pending.reason);
+      return pending;
     }
 
-    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @param {boolean} [stuckEntry] @returns {boolean | string} */
-    prove(seed, exhausted, edges, stuckEntry = false) {
+    /** @param {Item} item @param {NestedDemand50} demand @param {boolean} exhausted @param {EntryRelay50} [relay] @returns {EntryFault50 | null} */
+    nestedFault(item, demand, exhausted, relay) {
+      let found;
+      if (demand.kind === "unit") {
+        found = demand.source.firstFault(exhausted, (record, position, complete, proof) => {
+          const gap = demand.project ? demand.project(record, position) : position;
+          if (gap === null) return false;
+          if (typeof gap === "string") return gap;
+          return this.returnFault(item,record,gap,complete,exhausted,relay,proof);
+        });
+      } else {
+        /** @param {EntryProof50} [proof] */
+        const requester = proof => this.prove(item, exhausted, undefined, false, relay,
+          {item, record:item.boundary, position:item.end, next:item.dot, virtual:true, blocked:false}, proof);
+        const continuation = demand.inherited?.((waiter,slot,choices,incoming) => {
+          const required = new Map(incoming?.required);
+          for (let choice = choices; choice; choice = choice.prior) required.set(choice.site,choice.option);
+          const pairs = new Map(incoming?.pairs).set(slot,waiter);
+          return requester({...incoming,required,pairs});
+        }) ?? ((record,position,complete,proof) =>
+          demand.source.closesFault(record,position,complete) && requester(proof));
+        found = demand.source.firstFault(exhausted, continuation);
+        if (found?.reason) {
+          const supported = requester();
+          if (!supported) return null;
+          if (typeof supported === "string") found.reason ??= supported;
+        }
+      }
+      if (!found?.reason || !demand.where) return found;
+      return {
+        error: new GencmuError("grammar", found.error.message, demand.where),
+        reason: found.error.message + ". " + found.reason,
+      };
+    }
+
+    /** @param {EntryBoundary50} record @param {number} position @param {boolean} complete */
+    closesFault(record,position,complete) {
+      return !(record.start | record.end) ||
+        this.closedRoot(position,complete) && !!this.context.boundaries?.accepts(record);
+    }
+
+    /** @param {Item} waiter @param {EntryBoundary50} record @param {number} position @param {boolean} complete @param {boolean} exhausted @param {EntryRelay50} [relay] @param {EntryProof50} [proof] */
+    returnFault(waiter, record, position, complete, exhausted, relay, proof) {
+      if (position > this.end()) return false;
+      const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (this.context.boundaries);
+      const combined = joinEntryBoundary50(machine,waiter.boundary,record);
+      if (!combined || typeof combined === "string") return combined ?? false;
+      return this.prove(waiter, exhausted, undefined, false, relay,
+        {item:waiter, record:combined, position, next:waiter.dot + 1, virtual:true, blocked:!complete}, proof);
+    }
+
+    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @param {boolean} [stuckEntry] @param {EntryRelay50} [relay] @param {EntryPath50} [initial] @param {EntryProof50} [proof] @returns {boolean | string} */
+    prove(seed, exhausted, edges, stuckEntry = false, relay, initial, proof) {
       /** @param {Item} item */
       const callers = item => {
         const required = edges?.get(item);
-        return required ? [required] : this.callers(item);
+        const candidates = required ? [required] : this.callers(item);
+        return proof?.pairs ? candidates.filter(waiter => {
+          for (const [entries, chosen] of proof.pairs ?? []) if (entries.has(waiter) && chosen !== waiter) return false;
+          return true;
+        }) : candidates;
       };
       const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (this.context.boundaries);
       /** @type {EntryPath50[]} */
@@ -21839,7 +22011,7 @@
       // No later failure can erase an unconditional demand from the root.
       const step = this.steps.get(seed);
       // An omitted default is needed only by a caller that takes the empty return.
-      const roots = step === "omission" ? [] : [seed], visited = new Set();
+      const roots = step === "omission" || relay || initial || proof ? [] : [seed], visited = new Set();
       while (roots.length) {
         const item = /** @type {Item} */ (roots.pop());
         if (visited.has(item) || item.boundary.start || item.boundary.end) continue;
@@ -21848,7 +22020,8 @@
         for (const caller of callers(item)) { this.charge(); roots.push(caller); }
       }
       const actual = this.receipts.get(seed);
-      if (step === "advance" || step === "omission") real(seed);
+      if (initial) queue(initial);
+      else if (step === "advance" || step === "omission") real(seed);
       else if (actual?.size && !stuckEntry) {
         for (const results of actual.values()) for (const item of results) real(item);
       } else {
@@ -21862,10 +22035,10 @@
       while (work.length) {
         if (++this.work > ENTRY_LIMIT50) return "the request graph exceeds its work limit";
         const path = /** @type {EntryPath50} */ (work.pop());
-        const { item, record, position, next, virtual, blocked } = path;
+        const { item, record, position, next, virtual, blocked, choices } = path;
         let visited = visitedPaths.get(item);
         if (!visited) visitedPaths.set(item, visited = new Set());
-        const key = [record.id, position, next, virtual, blocked].join("/");
+        const key = [record.id, position, next, virtual, blocked, choices && slotIdentity(choices)].join("/");
         if (visited.has(key)) continue;
         visited.add(key);
         const root = this.root(item);
@@ -21889,14 +22062,25 @@
           uncertain = true;
           continue;
         }
-        /** @param {EntryBoundary50} prefix @param {number} at */
-        const outward = (prefix, at, complete = next >= item.production.rhs.length) => {
-          if (root && (!(prefix.start | prefix.end) || this.closedRoot(at, complete) && machine.accepts(prefix))) return true;
+        /** @param {EntryBoundary50} prefix @param {number} at @param {boolean} [complete] @param {EntryChoice50} [taken] */
+        const outward = (prefix, at, complete = next >= item.production.rhs.length, taken = choices) => {
+          if (root) {
+            const result = relay ? relay(prefix,at,complete,proof) : this.closesFault(prefix,at,complete);
+            if (typeof result === "string") reason ||= result;
+            if (result === true) {
+              const supported = proof?.accept ? proof.accept(taken) : true;
+              if (supported === true) return true;
+              if (typeof supported === "string") reason ||= supported;
+            }
+          }
           for (const waiter of stuck) {
-            const combined = machine.advance(waiter.boundary, prefix, () => {});
+            const returned = proof ? chooseEntry50(proof,taken,`return/${slotIdentity(item)}`,String(slotIdentity(waiter))) : taken;
+            if (returned === null) continue;
+            const combined = joinEntryBoundary50(machine,waiter.boundary,prefix);
             if (!combined) continue;
+            if (typeof combined === "string") { reason ||= combined; continue; }
             queue({ item: waiter, record: combined, position: at, next: waiter.dot + 1, virtual: true,
-              blocked: blocked || !complete });
+              blocked: blocked || !complete, choices: returned });
           }
           return false;
         };
@@ -21910,11 +22094,18 @@
             }
           }
           if (outward(record, position)) return true;
+          // The requester can still need a first read from this producer.
+          if (virtual && relay && !blocked && next < item.production.rhs.length) {
+            const outcome = inquireEntry50({run:this, item, production:item.production, record, position, next,
+              follow:true, proof, choices, accepts:outward});
+            if (outcome === ENTRY_HOLDS) return true;
+            if (typeof outcome === "string") reason ||= outcome;
+          }
         } else if (extensions) {
           for (const extension of extensions) {
             const remaining = extension.boundary;
             if (!(remaining.start | remaining.end) && outward(remaining, extension.end, extension.complete)) return true;
-            if (root && extension.complete && this.closedRoot(extension.end, true) && machine.accepts(remaining)) return true;
+            if (extension.complete && outward(remaining, extension.end, true)) return true;
             const symbol = extension.production.rhs[extension.dot];
             if (!remaining.end || !symbol || symbol.terminal || this.receipts.get(extension)?.size) continue;
             if (symbol.test || symbol.optionalRoute || extension.production.lexicalFrame ||
@@ -21925,8 +22116,9 @@
             const reads = this.firstReads(this.predicted(extension));
             if (typeof reads === "string") { reason = reads; continue; }
             for (const read of reads) {
-              const joined = machine.advance(remaining, read.boundary, () => {});
+              const joined = joinEntryBoundary50(machine,remaining,read.boundary);
               if (!joined) continue;
+              if (typeof joined === "string") { reason ||= joined; continue; }
               if (joined.start || joined.end) reason = "the continuation leaves another neighbour obligation open";
               else if (outward(joined, read.end, false)) return true;
             }
@@ -21936,13 +22128,36 @@
             reason = blocked ? "a callee reads on after the failed operation" : "the caller has an unresolved boundary or frame";
             continue;
           }
-          const outcome = inquireEntry50({ run: this, production: item.production, record, position, next, accepts: outward });
+          const outcome = inquireEntry50({run:this, item, production:item.production, record, position, next,
+            follow:!!relay || !!initial, proof, choices, accepts:outward});
           if (outcome === ENTRY_HOLDS) return true;
           if (typeof outcome === "string") reason = outcome;
         }
       }
       return reason || (uncertain ? "ordinary recognition stopped before the request settled" : false);
     }
+  }
+
+  /**
+   * Track the choices of a continuation only when a second proof must use it.
+   * @param {EntryProof50} proof @param {EntryChoice50 | undefined} prior
+   * @param {string} site @param {string} option
+   */
+  function chooseEntry50(proof,prior,site,option) {
+    const required = proof.required?.get(site);
+    if (required !== undefined && option !== required) return null;
+    return proof.accept ? {site,option,prior} : prior;
+  }
+
+  /**
+   * A second fault cannot settle an obligation of the original fault.
+   * @param {import("./boundary.js").BoundaryRecords} machine
+   * @param {EntryBoundary50} prefix @param {EntryBoundary50} child
+   */
+  function joinEntryBoundary50(machine,prefix,child) {
+    let fault = false;
+    const record = machine.advance(prefix,child,() => {},() => { fault = true; });
+    return record && fault ? "a boundary test in the continuation fails" : record;
   }
 
   /** @param {GencmuError} error @param {string} reason */
@@ -21969,13 +22184,14 @@
     if (hooks.work) countWork(hooks.work, "entryInquiries");
     /** @type {Set<string>} */
     const seen = new Set();
-    const frontier = [{ record: support.record, next: support.next, position: support.position }];
+    const frontier = [{record:support.record, next:support.next, position:support.position, choices:support.choices}];
+    let reason = "";
     while (frontier.length) {
-      const state = /** @type {{record: import("./boundary.js").BoundaryRecord, next: number, position: number}} */ (frontier.pop());
+      const state = /** @type {NonNullable<typeof frontier[number]>} */ (frontier.pop());
       // An exhausted production returns the same gaps and obligations to
       // each saved waiter. Only the root owns the edge of this window.
       if (state.next >= rhs.length || state.position === end) {
-        const accepted = support.accepts(state.record, state.position, state.next >= rhs.length);
+        const accepted = support.accepts(state.record,state.position,state.next >= rhs.length,state.choices);
         if (accepted === true) return ENTRY_HOLDS;
         if (typeof accepted === "string") return accepted;
         continue;
@@ -21986,22 +22202,31 @@
       const candidates = entryCandidates50(support.run, symbol, state.position, end);
       if (candidates === null) return "the recognition of a symbol after the operation fails";
       for (const candidate of candidates) {
-        const advanced = machine.advance(state.record, candidate.record, () => {});
+        const choices = support.proof ? chooseEntry50(support.proof,state.choices,
+          `read/${slotIdentity(support.item)}/${state.next}/${state.position}`,
+          `${candidate.record.id}/${candidate.end}/${candidate.complete}`) : state.choices;
+        if (choices === null) continue;
+        const advanced = joinEntryBoundary50(machine,state.record,candidate.record);
         if (!advanced) continue;
+        if (typeof advanced === "string") { reason ||= advanced; continue; }
         if (!candidate.record.empty) {
-          if (advanced.start || advanced.end) return "the continuation leaves another neighbour obligation open";
-          const accepted = support.accepts(advanced, candidate.end, state.next + 1 === rhs.length);
-          if (accepted === true) return ENTRY_HOLDS;
-          if (typeof accepted === "string") return accepted;
-          continue;
+          const complete = candidate.complete && state.next + 1 === rhs.length;
+          if (complete || !(advanced.start || advanced.end)) {
+            const accepted = support.accepts(advanced,candidate.end,complete,choices);
+            if (accepted === true) return ENTRY_HOLDS;
+            if (typeof accepted === "string") reason ||= accepted;
+          } else if (!support.follow || !candidate.complete) {
+            reason ||= "the continuation leaves another neighbour obligation open";
+          }
+          if (!support.follow || !candidate.complete || complete) continue;
         }
-        const key = `${state.next + 1}/${candidate.end}/${advanced.id}`;
+        const key = `${state.next + 1}/${candidate.end}/${advanced.id}/${choices && slotIdentity(choices)}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        frontier.push({ record: advanced, next: state.next + 1, position: candidate.end });
+        frontier.push({record:advanced, next:state.next + 1, position:candidate.end, choices});
       }
     }
-    return ENTRY_DROPS;
+    return reason || ENTRY_DROPS;
   }
 
   /**
@@ -22014,31 +22239,43 @@
    * @param {GrammarSymbol} symbol
    * @param {number} position
    * @param {number} end
-   * @returns {{record: import("./boundary.js").BoundaryRecord, end: number}[] | null}
+   * @returns {{record: EntryBoundary50, end: number, complete: boolean}[] | null}
    */
   function entryCandidates50(run, symbol, position, end) {
     const { context } = run;
     if (symbol.scanFailure50) return null;
-    const key = JSON.stringify([context.inputStart, context.mode, symbol.terminal, symbol.name, position, end]);
+    const key = JSON.stringify([run.inputStart, context.mode, symbol.terminal, symbol.name, position, end]);
     const known = run.memo.get(key);
     if (known !== undefined) {
       if (hooks.work) countWork(hooks.work, "entryMemoHits");
       return known;
     }
     const machine = /** @type {import("./boundary.js").BoundaryRecords} */ (context.boundaries);
-    /** @type {{record: import("./boundary.js").BoundaryRecord, end: number}[] | null} */
+    /** @type {{record: EntryBoundary50, end: number, complete: boolean}[] | null} */
     let found = [];
-    if (symbol.terminal) {
+    const family = symbol.terminal ? unitFamily(context, symbol) : undefined;
+    const producer = family && context.unitTargets50?.get(family);
+    if (symbol.terminal && !producer) {
       if (reads(context, symbol, context.tokens[position], position)) {
-        found.push({ record: machine.leaf(symbol.name, originalPosition(context, position) === originalPosition(context, position + 1)), end: position + 1 });
+        const empty = originalPosition(context, position) === originalPosition(context, position + 1);
+        const leaf = machine.leaf(symbol.name, empty);
+        let offers = 0n;
+        if (!empty) for (const name of readNeighborOffers50(context,symbol.name,position,position + 1,undefined)) {
+          offers |= machine.names.get(name) ?? 0n;
+        }
+        const record = offers ? machine.intern(false,0n,leaf.first | (offers & machine.forward),0n,
+          leaf.last | (offers & machine.backward)) : leaf;
+        found.push({record, end:position + 1, complete:true});
       }
     } else {
       // The inquiry can observe the invocation but owns its query answers,
       // ranked observations and trace. Its chart never enters the caller.
       const local = Object.assign(Object.create(Object.getPrototypeOf(context)), context, {
-        nested: new Map(), qualified: new Map(), inProgress: new Set(context.inProgress), trace: null,
+        inputStart: run.inputStart, inputEnd: end, nested: new Map(), qualified: new Map(),
+        prefixAnswers50: new Map(), inProgress: new Set(context.inProgress), trace: null,
       });
-      const replay = startRun(local, symbol.name, position, end, null, () => {
+      const target = producer ?? symbol.name;
+      const replay = startRun(local, target, position, end, null, () => {
         if (++run.work > ENTRY_LIMIT50) throw ENTRY_UNSUPPORTED50;
       });
       try {
@@ -22046,15 +22283,15 @@
         if (chart instanceof Pending) return null;
         /** @type {Set<string>} */
         const ids = new Set();
-        const starts = chart.setAt(position).items.filter(item => item.dot === 0 && item.production.lhs === symbol.name && !item.production.closeRequested);
+        const starts = chart.setAt(position).items.filter(item => item.dot === 0 && item.production.lhs === target && !item.production.closeRequested);
         const evidence = replay.entries50?.firstReads(starts);
         if (!evidence || typeof evidence === "string") return null;
         for (const item of evidence) {
           if (hooks.work) countWork(hooks.work, "entryStates");
-          const id = `${item.boundary.id}/${item.end}`;
+          const id = `${item.boundary.id}/${item.end}/${item.complete}`;
           if (ids.has(id)) continue;
           ids.add(id);
-          found.push({ record: item.boundary, end: item.end });
+          found.push({record:item.boundary, end:item.end, complete:item.complete});
         }
       } catch (error) {
         if (!(error instanceof GencmuError) && error !== ENTRY_UNSUPPORTED50) throw error;
@@ -22935,8 +23172,8 @@
 
   /** @param {ParseContext} context @param {Item} item @param {Item | null} child
    * @param {string} name @param {any} bound @param {any} head
-   * @param {any} slot @param {(item:Item)=>Item[]} callers */
-  function callerTakes50(context,item,child,name,bound,head,slot,callers) {
+   * @param {any} slot @param {(item:Item)=>Item[]} callers @param {(demand: NestedDemand50)=>void} [demandFault] */
+  function callerTakes50(context,item,child,name,bound,head,slot,callers,demandFault) {
     if (!slot?.entries?.size) return false;
     const capture = item.production.captureSlot.get(name);
     const waiting = [item], seen = new Set(), boundItems = new Set();
@@ -22952,7 +23189,7 @@
         if ("previous" in edge) waiting.push(edge.previous);
       }
     }
-    return returnTakesHead50(context,boundItems,head,slot,callers);
+    return returnTakesHead50(context,boundItems,head,slot,callers,demandFault);
   }
 
   /** @type {WeakMap<Item,Item[]>} */
@@ -22978,8 +23215,8 @@
   }
 
   /** @internal @param {ParseContext} context @param {Iterable<Item>} boundItems
-   * @param {any} head @param {any} slot @param {(item:Item)=>Item[]} [callers] */
-  function returnTakesHead50(context,boundItems,head,slot,callers) {
+   * @param {any} head @param {any} slot @param {(item:Item)=>Item[]} [callers] @param {(demand: NestedDemand50)=>void} [demandFault] */
+  function returnTakesHead50(context,boundItems,head,slot,callers,demandFault) {
     const parents = [...slot?.entries ?? []];
     if (!parents.length) return false;
     const {from} = head.action50;
@@ -22993,15 +23230,22 @@
       const key = JSON.stringify([active,context.inputStart,context.inputEnd,slotIdentity(slot),slotIdentity(bound),
         compatible.map(waiter => slotIdentity(waiter))]);
       const known = context.prefixAnswers50.get(key);
-      if (known === true) return true;
-      if (known === false) continue;
+      if (known) {
+        for (const demand of known.demands) receivePredicateFault(demandFault,demand);
+        if (known.held) return true;
+        continue;
+      }
       context.inProgress.add(active);
       try {
         const probe = {returning:true,bound,parents:compatible,outerCallers:slot.outerCallers ?? callers,
           reads:[],blocked:[],head:action};
         const chart = drive(startRun(context,"",slot.start,head.end,null,null,null,false,probe));
         const answer = readAtCut50(chart,probe);
-        context.prefixAnswers50.set(key,answer);
+        const source = readerFaults50(chart);
+        /** @type {NestedDemand50[]} */
+        const demands = source ? [{source, kind:"predicate"}] : [];
+        context.prefixAnswers50.set(key,{held:answer,demands});
+        for (const demand of demands) receivePredicateFault(demandFault,demand);
         if (answer) return true;
       } finally {
         context.inProgress.delete(active);
@@ -23024,7 +23268,9 @@
         throw fault("invalid caller-takes head",arg);
       }
       try {
-        return scope.returnHead?.(condition.receiver.capture,bound,edge) ?? false;
+        const where = {document,line:dot?.[0],column:dot?.[1]};
+        return scope.returnHead?.(condition.receiver.capture,bound,edge,
+          (/** @type {NestedDemand50} */ demand) => receivePredicateFault(scope.nestedFault50,{...demand,where})) ?? false;
       } catch (error) {
         if (!(error instanceof GencmuError) || error.where.document || error.description !== "recursive prefix inquiry") throw error;
         throw fault(error.description,dot);
@@ -23042,15 +23288,29 @@
       scope.slotRequest ? slotIdentity(scope.slotRequest) : null,
       entries.map((/** @type {any} */ entry) => [entry.record?.id,String(entry.left)])]);
     const answer = context.prefixAnswers50.get(memoKey);
-    if (answer !== undefined) return answer;
+    if (answer !== undefined) {
+      for (const demand of answer.demands) receivePredicateFault(scope.nestedFault50, demand);
+      return answer.held;
+    }
     context.inProgress.add(key);
     try {
-      const positive = () => (context.prefixAnswers50.set(memoKey,true), true);
+      /** @type {NestedDemand50[]} */
+      const demands = [];
+      const positive = () => (context.prefixAnswers50.set(memoKey,{held:true,demands}), true);
       for (const {record,left} of entries) {
         const prefixes = machine ? [record] : [];
         /** @type {any} */
         const probe = {reads:[],blocked:[],waits:[],units:[],waiting:waiting.rule,prefixes,left};
         const chart = /** @type {any} */ (drive(startRun(context,rule,start,end,null,null,null,false,probe)));
+        const source = readerFaults50(chart);
+        if (source) {
+          const where = {document,line:dot?.[0],column:dot?.[1]};
+          /** @type {NestedDemand50} */
+          const demand = {source, kind:"predicate", where,
+            inherited: inheritedFaultRelay50(scope.slotRequest, start)};
+          demands.push(demand);
+          receivePredicateFault(scope.nestedFault50, demand);
+        }
         if (waiting.rule && start < end) {
           for (const item of probe.waits) if (supportsPrefix50(chart,item,item.boundary,prefixes)) return positive();
         } else if (!waiting.rule && start === end) {
@@ -23059,10 +23319,37 @@
         } else if (!waiting.rule && readAtCut50(chart,probe)) return positive();
         if (start < end && probe.units.some((/** @type {any} */ use) => pendingUnitAtCut50(chart,use,prefixes,waiting.rule))) return positive();
       }
-      context.prefixAnswers50.set(memoKey,false);
+      context.prefixAnswers50.set(memoKey,{held:false,demands});
       return false;
     } finally {
       context.inProgress.delete(key);
+    }
+  }
+
+  /** @param {any} slot @param {number} start @returns {NestedDemand50["inherited"]} */
+  function inheritedFaultRelay50(slot, start) {
+    if (!slot?.entries?.size || !slot.faultRun) return undefined;
+    return accept => (record, position, complete, incoming) => {
+      let open = "";
+      for (const caller of slot.entries) {
+        if (caller.end !== start) continue;
+        if (incoming?.pairs?.has(slot.entries) && incoming.pairs.get(slot.entries) !== caller) continue;
+        /** @type {EntryProof50 | undefined} */
+        const proof = accept ? {...incoming,accept: choices => accept(caller,slot.entries,choices,incoming)} : incoming;
+        const result = slot.faultRun().returnFault(caller,record,position,complete,true,undefined,proof);
+        if (result === true) return true;
+        if (typeof result === "string") open ||= result;
+      }
+      return open || false;
+    };
+  }
+
+  /** @param {((demand: NestedDemand50) => void) | undefined} receive @param {NestedDemand50} demand */
+  function receivePredicateFault(receive, demand) {
+    if (receive) receive(demand);
+    else {
+      const fault = demand.source.firstFault(true, demand.inherited?.());
+      if (fault) throw fault.reason ? entryRefusal50(fault.error, fault.reason) : fault.error;
     }
   }
 
@@ -39212,7 +39499,7 @@
         }
         // The composite forms hold only bodies, and the other leaves hold
         // only names, so each keeps its form.
-        case "reference": return { ref: node.ref };
+        case "reference": return withWrittenAt50(node, { ref: node.ref });
         case "sequence": case "choice": case "ranked": case "subset": case "optional": case "chain": case "repeat":
         case "wildcard": case "empty": case "remainder": case "splice": case "parameter": {
           /** @type {Record<string, any>} */
@@ -44761,34 +45048,43 @@
         }
       }
       if (context.unitLeftNames) context.unitLeftNames |= machine.name(LEXICAL_ACTION50);
-      const selected = new Map(), active = new Map();
-      context.unitAt50 = (family, start, left, purpose) => {
+      /** @type {Map<string, {answer: any, faults: ReturnType<typeof readerFaults50>}>} */
+      const selected = new Map();
+      const active = new Map();
+      context.unitTargets50 = data.grammar.unitTargets50;
+      context.unitAt50 = (family, start, left, purpose, demand) => {
         const entry = JSON.stringify([family,start,context.inputStart,context.inputEnd,String(left)]);
         const key = purpose + ":" + entry;
         if (active.has(entry)) {
           const path = [...active.values(), family].join(" -> ");
           throw new GencmuError("grammar", `cyclic unit selection: ${path}`);
         }
-        if (selected.has(key)) {
-          const answer = selected.get(key);
+        const known = selected.get(key);
+        if (known) {
+          const {faults, answer} = known;
+          if (faults) demand?.(faults);
           if (answer instanceof GencmuError) throw answer;
           return answer;
         }
         active.set(entry, family);
+        /** @type {ReturnType<typeof readerFaults50>} */
+        let faults;
         try {
-          const unit = this.selectUnit(context, data, family, start, left, lateRight);
-          selected.set(key, unit);
-          return unit;
+          const answer = this.selectUnit(context, data, family, start, left, lateRight, evidence => { faults = evidence; });
+          selected.set(key, {answer, faults});
+          return answer;
         } catch (error) {
           if (error instanceof GencmuError &&
-              (error.code === "ambiguous-unit" || error.code === "unit-caller-obligation")) selected.set(key, error);
+              (error.code === "ambiguous-unit" || error.code === "unit-caller-obligation")) selected.set(key, {answer:error, faults});
           throw error;
         } finally {
           active.delete(entry);
+          if (faults) demand?.(faults);
         }
       };
       context.restoreUnits50 = (restored,originalAt) => {
         restored.unitFamilies50 = context.unitFamilies50;
+        restored.unitTargets50 = context.unitTargets50;
         restored.unitDefault50 = context.unitDefault50;
         restored.unitOutput50 = context.unitOutput50;
         restored.unitCaptured50 = context.unitCaptured50;
@@ -44799,10 +45095,27 @@
         restored.unitLeftSensitive = context.unitLeftSensitive;
         restored.boundaries = new BoundaryRecords(restored.lowered.productions,machine);
         if (restored.patterns) restored.patterns.resolveTerminal50 = name => resolveDefaultUnit(name,restored.unitDefault50);
-        restored.unitAt50 = (family,start,left) => {
+        restored.unitAt50 = (family,start,left,_purpose,demand) => {
           const original = restored.recon?.project[start];
           if (original === undefined || restored.synthetic?.[start]) return null;
-          const unit = context.unitAt50?.(family,original,left,"restoration");
+          const unit = context.unitAt50?.(family,original,left,"restoration",source => {
+            demand?.(source,(record,gap) => {
+              const position = gap === original ? start : originalAt[gap - 1] + 1;
+              if (position - start !== gap - original) return null;
+              const target = /** @type {BoundaryRecords} */ (restored.boundaries);
+              const entry = /** @type {BoundaryRecords} */ (source.context.boundaries);
+              const offers = record.first | record.last, needs = record.start | record.end;
+              for (const [name,bit] of entry.names) {
+                if ((offers & bit) && target.names.get(name) !== bit) return "the restored boundary needs an unavailable offer";
+              }
+              for (const [name,literal] of entry.literalKeys) {
+                if ((needs & literal.bit) && target.literalKeys.get(name)?.bit !== literal.bit) {
+                  return "the restored boundary needs an unavailable obligation";
+                }
+              }
+              return position;
+            });
+          });
           if (!unit || unit.failed) return null;
           const end = start + unit.end - original;
           if (restored.recon?.project[end] !== unit.end) return null;
@@ -44817,11 +45130,14 @@
      * Rank all ends before the terminal applies its own filter.
      * @param {ParseContext} context @param {any} data @param {string} family
      * @param {number} start @param {bigint} left @param {Map<number,bigint>} lateRight
+     * @param {(faults: NonNullable<ReturnType<typeof readerFaults50>>) => void} keepFaults
      */
-    selectUnit(context, data, family, start, left, lateRight) {
+    selectUnit(context, data, family, start, left, lateRight, keepFaults) {
       const target = data.grammar.unitTargets50.get(family);
       if (!target) return null;
       const chart = recognize(context, target, start, context.inputEnd, true, left);
+      const faults = readerFaults50(chart);
+      if (faults) keepFaults(faults);
       const completed = chart.sets.flatMap(set => set?.items.filter(item =>
         item.complete && chart.rootRequest?.(item)) ?? []);
       if (!completed.length) return {failed:chart};
@@ -45917,8 +46233,9 @@
       const recognizerScope = {
         slotRequest:slot,
         capture:(/** @type {string} */ name) => bound(name === "head" ? endpoint : receiver),
-        returnHead:(/** @type {string} */ _name, /** @type {any} */ _bound, /** @type {any} */ head) =>
-          returnTakesHead50(data.context,receiver.derivation?.item ? [receiver.derivation.item] : [],head,slot),
+        returnHead:(/** @type {string} */ _name, /** @type {any} */ _bound, /** @type {any} */ head,
+          /** @type {Parameters<typeof returnTakesHead50>[5]} */ demandFault) =>
+          returnTakesHead50(data.context,receiver.derivation?.item ? [receiver.derivation.item] : [],head,slot,undefined,demandFault),
       };
       return settled(() => holds(data.context,condition,recognizerScope));
     }
@@ -45969,7 +46286,8 @@
         context.inputStart = input.inputStart;
         context.inputEnd = input.inputEnd;
       }
-      const chart = recognizeTrial50(context,rule,site.start,site.limit ?? data.chart.end,site.frame,site.left);
+      const chart = inPhase("recognition", this.name, () =>
+        recognizeTrial50(context,rule,site.start,site.limit ?? data.chart.end,site.frame,site.left));
       return {chart,rule,grammar};
     }
 
@@ -50672,7 +50990,8 @@
    * @property {import("./ranked.js").RankedGroup} [slot]
    * @property {string} name
    * @property {boolean} terminal
-   * @property {import("./types.js").ErrorLocation} [unitSite50] the written position of a unit use
+   * @property {import("./types.js").ErrorLocation} [unitSite50] the written position of a unit filter
+   * @property {import("./types.js").ErrorLocation} [unitUseSite50] the start of the tested unit use
    * @property {"empty"|"written"} [optionalRoute]
    * @property {SymbolTest} [test] the test on the symbol's own span; not part
    *   of the terminal's identity (engine §4)

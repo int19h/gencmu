@@ -1,6 +1,6 @@
 import { BoundaryRecords } from "../boundary.js";
 import { GencmuError } from "../errors.js";
-import { ParseContext } from "../earley.js";
+import { ParseContext, readerFaults50 } from "../earley.js";
 import { Token } from "../tokens.js";
 import { Bag } from "./bag.js";
 import { Occurrence } from "./evaluate.js";
@@ -115,8 +115,9 @@ export declare class Stage50 {
      * Rank all ends before the terminal applies its own filter.
      * @param {ParseContext} context @param {any} data @param {string} family
      * @param {number} start @param {bigint} left @param {Map<number,bigint>} lateRight
+     * @param {(faults: NonNullable<ReturnType<typeof readerFaults50>>) => void} keepFaults
      */
-    selectUnit(context: ParseContext, data: any, family: string, start: number, left: bigint, lateRight: Map<number, bigint>): {
+    selectUnit(context: ParseContext, data: any, family: string, start: number, left: bigint, lateRight: Map<number, bigint>, keepFaults: (faults: NonNullable<ReturnType<typeof readerFaults50>>) => void): {
         failed: import("../earley.js").Chart;
         finished?: undefined;
     } | {
