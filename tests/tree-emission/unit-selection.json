@@ -1212,5 +1212,119 @@
         "detail": "K"
       }
     ]
+  },
+  {
+    "id": "Astra 1 qualified neighbor mask",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule lead \"z\"",
+      "%rule text probe | \"z\" \"a\"",
+      "%rule probe $x:lead $u:W<K>",
+      "%conditions $x.followed-by(W<K $BAD>)"
+    ],
+    "runs": [
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a key set"
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 qualified neighbor value",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule lead \"z\"",
+      "%rule text probe | \"z\" \"a\"",
+      "%rule probe $x:lead $u:W<K>",
+      "%conditions ¬$x.followed-by(W<K>=$BAD)"
+    ],
+    "runs": [
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a string"
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 another unit key leaves the operand dormant",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule lead \"z\"",
+      "%rule text probe | \"z\" \"a\"",
+      "%rule probe $x:lead $u:W<K>",
+      "%conditions $x.followed-by(W<M $BAD>)"
+    ],
+    "runs": [
+      {
+        "input": "za",
+        "result": "ok"
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 a ready clause does not hide the neighbor fault",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule lead \"z\"",
+      "%rule text probe | \"z\" \"a\"",
+      "%rule probe $x:lead $u:W<K>",
+      "%conditions $x.followed-by(W<K $BAD>), $u'value = \"never\""
+    ],
+    "runs": [
+      {
+        "input": "za",
+        "result": "grammar",
+        "detail": "not a key set"
+      }
+    ]
+  },
+  {
+    "id": "Astra 1 preceding qualified neighbor",
+    "lines": [
+      "%const $BAD 9",
+      "%unit W = i",
+      "%rule i \"a\" → {K}",
+      "%rule lead \"z\"",
+      "%rule text probe | \"a\" \"z\"",
+      "%rule probe W<K> $x:lead",
+      "%conditions $x.preceded-by(W<K $BAD>)"
+    ],
+    "runs": [
+      {
+        "input": "az",
+        "result": "grammar",
+        "detail": "not a key set"
+      }
+    ]
+  },
+  {
+    "id": "Astra 7 explicit physical neighbor",
+    "lines": [
+      "%rule lead \"z\"",
+      "%rule text $x:lead _<K>",
+      "%conditions $x.followed-by(_<K>)"
+    ],
+    "runs": [
+      {
+        "input": "za",
+        "result": "ok",
+        "tags": [
+          [],
+          [
+            "K"
+          ]
+        ]
+      }
+    ]
   }
 ]

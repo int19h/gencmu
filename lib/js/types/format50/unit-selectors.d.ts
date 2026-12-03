@@ -7,8 +7,9 @@ export type UnitSelector = {
         equal: boolean;
         text: string;
     }[];
+    test?: import("../types.js").SymbolTest;
 };
-/** @typedef {{family:string,key:string,positive:Set<string>,negative:Set<string>,values:{equal:boolean,text:string}[]}} UnitSelector */
+/** @typedef {{family:string,key:string,positive:Set<string>,negative:Set<string>,values:{equal:boolean,text:string}[],test?:import("../types.js").SymbolTest}} UnitSelector */
 /** The grammar expands key lists and string operands before this step.
  * @param {string} family @param {import("../types.js").SymbolTest} test @returns {UnitSelector|null} */
 export declare function unitSelector(family: string, test: import("../types.js").SymbolTest): UnitSelector | null;
