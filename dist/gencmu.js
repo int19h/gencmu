@@ -19036,7 +19036,8 @@
         !!scanning && key === demandKey(rule, null, false);
     };
     /** @param {Item} item @returns {Item[]} */
-    const callers = item => setAt(item.origin).waiting.get(completionKey(item.production)) ?? probe?.outerCallers?.(item) ?? [];
+    const callers = item => selectedReturnCallers50.get(item) ??
+      setAt(item.origin).waiting.get(completionKey(item.production)) ?? probe?.outerCallers?.(item) ?? [];
     /** @param {Production} production @param {number} origin @param {Item | null} item @param {Item[]} [selected] */
     const slotFor = (production,origin,item,selected) => {
       const entries = production.request?.entries;
@@ -19203,6 +19204,8 @@
       // Two prefixes whose children give different stored values stay apart.
       if (production.unitLeft) key += leftKey(production.unitLeft);
       if (production.request) key += slotKey(production.request);
+      const selectedCallers = probe?.returning && previous ? selectedReturnCallers50.get(previous) : undefined;
+      if (selectedCallers) key += "/selected-return" + slotIdentity(selectedCallers);
       key += privateKey(production.privatePath);
       if (unitLast) key += `/unit-last${unitLast}`;
       if (status50) key += `/v${status50}`;
@@ -19267,6 +19270,7 @@
         return;
       }
       item = new Item(production, dot, origin, slots, previous, child);
+      if (selectedCallers) selectedReturnCallers50.set(item,selectedCallers);
       if (boundary && !boundarySeen.has(boundary.id)) {
         boundarySeen.add(boundary.id);
         if (hooks.work) countWork(hooks.work,"boundaryRecords");
@@ -22949,6 +22953,28 @@
       }
     }
     return returnTakesHead50(context,boundItems,head,slot,callers);
+  }
+
+  /** @type {WeakMap<Item,Item[]>} */
+  const selectedReturnCallers50 = new WeakMap();
+
+  /**
+   * Keep each waiting edge of a chosen call separate during replay.
+   * A repeated chart waiter can occur at several levels of one reading.
+   * @internal @param {number} start @param {Item[][]} levels nearest callers first
+   */
+  function selectedReturnSlot50(start,levels) {
+    /** @type {Item[]} */
+    let entries = [];
+    for (let i = levels.length - 1; i >= 0; i--) {
+      const callers = entries;
+      entries = levels[i].map(waiter => {
+        const copy = Object.assign(Object.create(Object.getPrototypeOf(waiter)),waiter);
+        selectedReturnCallers50.set(copy,callers);
+        return copy;
+      });
+    }
+    return {start,entries};
   }
 
   /** @internal @param {ParseContext} context @param {Iterable<Item>} boundItems
@@ -45868,14 +45894,24 @@
       if (operand) args[2] = {capture:"head"};
       const condition = {...lowered,receiver:{capture:"receiver"},args};
       const start = receiver.span[0];
-      holder.reading.requestSlots ??= new WeakMap();
-      let slots = holder.reading.requestSlots.get(holder.derivation);
-      if (!slots) holder.reading.requestSlots.set(holder.derivation,slots = new Map());
-      if (!slots.has(start)) {
-        const selected = selectedPrefixes50(holder.derivation,start);
-        slots.set(start,data.chart?.slotFor50?.(item,selected));
+      let slot;
+      if (caller && receiver.derivation) {
+        const reading = holder.reading, occurrence = receiver.derivation;
+        reading.returnSlots ??= new WeakMap();
+        if (!reading.returnSlots.has(occurrence)) {
+          reading.returnSlots.set(occurrence,selectedReturn50(reading.root,occurrence));
+        }
+        slot = reading.returnSlots.get(occurrence);
+      } else {
+        holder.reading.requestSlots ??= new WeakMap();
+        let slots = holder.reading.requestSlots.get(holder.derivation);
+        if (!slots) holder.reading.requestSlots.set(holder.derivation,slots = new Map());
+        if (!slots.has(start)) {
+          const selected = selectedPrefixes50(holder.derivation,start);
+          slots.set(start,data.chart?.slotFor50?.(item,selected));
+        }
+        slot = slots.get(start);
       }
-      const slot = slots.get(start);
       /** @param {any} occurrence */
       const bound = occurrence => ({start:occurrence.span[0],end:occurrence.span[1],action50:occurrence.action50});
       const recognizerScope = {
@@ -47554,6 +47590,21 @@
       });
     }
     return [...found];
+  }
+
+  /**
+   * Keep the selected occurrence's caller chain, even when the lexical
+   * function that asks for it comes from another scope.
+   * @param {SelectedRule50} root @param {SelectedRule50} occurrence
+   */
+  function selectedReturn50(root,occurrence) {
+    for (const {request} of retainedOpenings(root,node => node === occurrence ? true : null)) {
+      const levels = [];
+      for (let link = /** @type {SelectedRequest50 | null} */ (request); link; link = link.parent) {
+        levels.push(link.edges.map(edge => edge.waiter));
+      }
+      return selectedReturnSlot50(root.start,levels);
+    }
   }
 
   /**
