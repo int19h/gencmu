@@ -14094,6 +14094,20 @@
         if (this.format50) uses.push({ node: constant.value, use: "constant" });
         else names(constant.value.pattern);
       }
+      // The written targets of each owner of an effective definition, which
+      // lowering can fold or drop (Bridge.writtenTargets50).
+      if (this.format50 && this.writtenTargets50) {
+        const definitions = new Set();
+        for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
+          const at = /** @type {any} */ (alternative.at);
+          const key = `${alternative.document}#${at?.line}:${at?.column}`;
+          if (definitions.has(key)) continue;
+          definitions.add(key);
+          for (const node of this.writtenTargets50.get(alternative.document)?.get(`${at?.line}:${at?.column}`) ?? []) {
+            uses.push({ node, document: alternative.document, use: "written" });
+          }
+        }
+      }
       for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
         const clauses=alternative.clauses;
         if (clauses.warning) warnings.add(rule.name);
@@ -36461,6 +36475,8 @@
       this.bodies = undefined;
       /** @type {Set<string>} the compound labels of the rule being lowered */
       this.compounds = new Set();
+      /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenTargets50) */
+      this.writtenTargetsByRule50 = new Map();
       /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
       this.compoundStatuses = new Map();
       /** @type {Set<string>} the compound labels of the rule in hand whose value an early read or a copy reaches */
@@ -36670,6 +36686,7 @@
         compoundKeyReads: this.compoundKeyReads,
         tagSources: this.tagSources,
         templateCalls: this.templateCalls,
+        writtenTargets50: this.writtenTargetsByRule50,
         opaque: this.opaque,
         constantDeps: this.constantDeps,
         definedConstants: new Set(this.dom.constants.map((/** @type {any} */ constant) => constant.name)),
@@ -37150,6 +37167,9 @@
         // The recognizer evaluates the tags of an emission item only when it
         // emits, which the format 50 stage does itself. So one item carries
         // the late comparisons to lowering, and recognition never runs them.
+        // The splice inventory reads the written targets of every owner before
+        // lowering folds or drops a comparison (writtenTargets50).
+        if (!rule.params && rule.at) this.writtenTargetsByRule50.set(`${rule.at[0]}:${rule.at[1]}`, this.writtenTargets50(rule));
         const queries = rule.erased ? [] : this.queryCarriers(rule);
         const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
         if (carriers.length || queries.length) {
@@ -37733,6 +37753,64 @@
         }
       }
       return carriers;
+    }
+
+    /**
+     * The written operands of a rule that can name a splice target, before
+     * lowering: the bodies and terms of its alternatives, the conditions that
+     * an alternative admits, its messages and its emission items. A call of a
+     * written function adds the body of the version that it selects, with its
+     * argument bound. A conditional whose guard folds keeps the arm that it
+     * selects. Another conditional keeps both arms as a choice, so that a
+     * name counts as definite only where both arms name it
+     * (written.js, boundPatternUses50).
+     * @param {any} rule
+     * @returns {any[]}
+     */
+    writtenTargets50(rule) {
+      const roots = [];
+      for (const alternative of rule.alternatives ?? []) roots.push(alternative.expr, alternative.term);
+      roots.push(rule.term, rule.error, rule.warning, rule.emit);
+      for (const condition of rule.conditions ?? []) {
+        if (rule.alternatives.some((/** @type {any} */ alternative) => conditionApplies50(condition, captureSlots50(this.bodies?.get(alternative) ?? alternative.expr)))) {
+          roots.push(condition);
+        }
+      }
+      /** @type {Set<string>} */
+      const active = new Set();
+      /**
+       * @param {any} node
+       * @param {any} site
+       * @returns {any}
+       */
+      const expand = (node, site) => {
+        if (!node || typeof node !== "object") return node;
+        if (Array.isArray(node)) return node.map(item => expand(item, site));
+        if (node.apply !== undefined) {
+          const definition = constantDefinition(node.apply, this.stage.constants, site);
+          const key = definition ? `${node.apply}#${definition.site.index}` : null;
+          if (!definition || definition.value?.lambda === undefined || active.has(/** @type {string} */ (key)) || active.size >= MAX_INLINING) {
+            return { arg: expand(node.arg, site) };
+          }
+          active.add(/** @type {string} */ (key));
+          try {
+            const body = bindCallBody(node, definition.value) ?? definition.value.body;
+            return { arg: expand(node.arg, site), body: expand(body, definition.site) };
+          } finally {
+            active.delete(/** @type {string} */ (key));
+          }
+        }
+        if (node.if !== undefined && node.else !== undefined) {
+          const truth = foldedTruth50(node.if);
+          const receiver = truth === true ? { tag: WRITTEN } : truth === false ? { emptySet: true } : { if: { unknown: true } };
+          return { guard: expand(node.if, site), choice: { method: NATIVE_CHOOSE50, receiver, args: [expand(node.then, site), expand(node.else, site)] } };
+        }
+        /** @type {Record<string, any>} */
+        const copy = {};
+        for (const [key, value] of Object.entries(node)) copy[key] = key === "at" ? value : expand(value, site);
+        return copy;
+      };
+      return roots.filter(root => root !== undefined && root !== null).map(root => expand(root, this.definingSite));
     }
 
     /**

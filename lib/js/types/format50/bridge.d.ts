@@ -83,6 +83,8 @@ export declare class Bridge {
     bodies: Map<any, any> | undefined;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
+    /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenTargets50) */
+    writtenTargetsByRule50: Map<string, any[]>;
     /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
     compoundStatuses: Map<string, (() => void)[]>;
     /** @type {Set<string>} the compound labels of the rule in hand whose value an early read or a copy reaches */
@@ -251,6 +253,7 @@ export declare class Bridge {
             template: string;
             actuals: string[][];
         }[];
+        writtenTargets50: Map<string, any[]>;
         opaque: Set<string>;
         constantDeps: Map<string, Set<string>>;
         definedConstants: Set<any>;
@@ -333,6 +336,7 @@ export declare class Bridge {
             template: string;
             actuals: string[][];
         }[];
+        writtenTargets50: Map<string, any[]>;
         opaque: Set<string>;
         constantDeps: Map<string, Set<string>>;
         definedConstants: Set<any>;
@@ -669,6 +673,19 @@ export declare class Bridge {
      * @param {any} rule
      */
     queryCarriers(rule: any): any[];
+    /**
+     * The written operands of a rule that can name a splice target, before
+     * lowering: the bodies and terms of its alternatives, the conditions that
+     * an alternative admits, its messages and its emission items. A call of a
+     * written function adds the body of the version that it selects, with its
+     * argument bound. A conditional whose guard folds keeps the arm that it
+     * selects. Another conditional keeps both arms as a choice, so that a
+     * name counts as definite only where both arms name it
+     * (written.js, boundPatternUses50).
+     * @param {any} rule
+     * @returns {any[]}
+     */
+    writtenTargets50(rule: any): any[];
     /**
      * The late structural comparisons of a rule with a pattern on the right.
      * The recognizer compiles only the patterns that its records name, so
