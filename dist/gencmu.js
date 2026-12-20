@@ -33911,7 +33911,11 @@
         if (node.right.capture !== undefined) {
           const right = this.evaluate(node.right, scope);
           if (!(right instanceof Occurrence)) this.fail("a structural comparison needs a pattern or a bound node on its right", node, scope);
+          // The restriction follows the binding, not the node. Bare `$` is
+          // the rule's own occurrence, which is no splice or compound capture
+          // even where a caller splices the rule (docs/notation.md, "Splices").
           for (const [value, written] of [[left,node.left], [right,node.right]]) {
+            if (written.capture === "") continue;
             if (value.kind === "compound") this.fail(`node equality cannot compare the compound binding $${written.capture}`, node, scope);
             if (value.kind === "splice") this.fail(`node equality cannot compare the splice binding $${written.capture}`, node, scope);
           }

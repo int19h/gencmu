@@ -218,6 +218,25 @@ const OTHER_FAULT = {
   "engine/ranked-recipe-export-pruned-item-value.json": [6, 31, "The emission of the alternative $c:C reads $x, which that alternative does not bind.", [{ text: "c", props: { C: true } }]],
 };
 
+// Cases whose format 49 answer compares a splice capture by node equality.
+// Format 50 rejects a splice capture on either side of node-to-node ≅ and ≇,
+// where the comparison runs (docs/notation.md, "Splices"). Each entry gives
+// the line and column of the operator in the translated text.
+const SPLICE_EQUALITY = {
+  "engine/deferred-erasure-splice.json": [4, 17],
+  "engine/i276-splice-comparison-emission.json": [4, 14],
+  "engine/i276-splice-comparison.json": [4, 17],
+  "engine/i276-splice-different-children.json": [4, 17],
+  "engine/i276-splice-empty-comparison-emission.json": [4, 14],
+  "engine/i276-splice-empty-identity.json": [4, 17],
+  "engine/i276-splice-empty-nonempty.json": [4, 17],
+  "engine/i276-splice-flattened-identity.json": [4, 17],
+  "engine/i276-splice-named-identity.json": [4, 17],
+  "engine/i276-splice-own-empty-identity.json": [5, 16],
+  "engine/i276-splice-own-identity.json": [5, 16],
+  "engine/seal-splice-captured.json": [4, 17],
+};
+
 export function translateSharedCase(family, file, testCase) {
   const outcome = translateCase(family, file, testCase);
   const expected = [testCase.expect, ...(testCase.parses ?? []).map(run => run.expect)];
@@ -227,6 +246,13 @@ export function translateSharedCase(family, file, testCase) {
       if (reason) return { ...outcome, reference: verdict === "reject" ? { error: "rejected" } : { result: { ok: true } },
         changes: [...outcome.changes ?? [], { reason }] };
     }
+  }
+  const splice = SPLICE_EQUALITY[`${family}/${file}`];
+  if (outcome.status === "translated" && splice) {
+    const [line, column] = splice;
+    return { ...outcome, status: "native-pending", oldPath: true, section: "Notation, Splices",
+      expected: { kind: "grammar", document: "main.md", line, column },
+      reason: "Node equality rejects a splice capture on either side. The comparison fails where it runs." };
   }
   const other = OTHER_FAULT[`${family}/${file}`];
   if (outcome.status === "translated" && other) {
