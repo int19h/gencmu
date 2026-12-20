@@ -28,12 +28,15 @@
     "engine/uncalled-template-open-receiver-empty-delimiter.json": "The start rule never calls unused. Its condition never splits on $E."
   },
   "reject": {
+    "engine/binding-arguments-types-before-values.json": "No parse calls the instance named. Its range $WIDE..\"z\" and its split stay unread, and empty input rejects.",
+    "engine/binding-arguments-values-in-source-order.json": "No parse calls the instance named. Its range $WIDE..\"z\" and its split on $EMPTY stay unread, and empty input rejects.",
     "engine/concat-reject-range-wide.json": "At end of input the scanner has no token to test against $S..\"z\".",
     "engine/depth-before-range-endpoint.json": "Empty input never binds x. The condition never expands the deep pattern or its range endpoints.",
     "engine/flow-cycle-order.json": "Neither growing call in zz or aa is reachable from text.",
     "engine/layered-pattern-attached-range-scalar-count.json": "The start rule never reads the range in $Pattern.",
     "engine/layered-pattern-choice-range-order.json": "The start rule never reads the range in $Pattern.",
     "engine/layered-pattern-separator-range-scalar-count.json": "The start rule never reads the range in $Pattern.",
+    "engine/open-retained-argument-range-value.json": "The start rule never calls unused. Its range @P..$T stays unread, and empty input rejects.",
     "engine/pattern-constant-type-fault-before-later-condition.json": "Empty input never binds x, so neither the pattern #$T nor the following comparison runs.",
     "engine/pattern-depth-choice.json": "The start rule never expands the pattern in $Bad. The raw input lacks tag A.",
     "engine/pattern-depth-optional.json": "The start rule never expands the pattern in $Bad. The raw input lacks tag A.",
