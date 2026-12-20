@@ -63,6 +63,12 @@ export type PendingHelper = {
     elidedFault50?: GencmuError;
 };
 export declare class Grammar {
+    /**
+     * The written targets of each format 50 rule, by its document and its
+     * place, which the bridge records before lowering (checkDiagnosticsAndSplices).
+     * @type {Map<string, Map<string, any[]> | undefined> | undefined}
+     */
+    writtenTargets50: Map<string, Map<string, any[]> | undefined> | undefined;
     /** @type {Map<string, Error> | null} */
     constantFailures50: Map<string, Error> | null;
     /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
@@ -226,7 +232,7 @@ export declare class Grammar {
     constructor(stageName: string, documents: {
         path: string;
         dom: GrammarDom;
-    }[], unicode: import("./unicode.js").UnicodeTable);
+    }[], unicode: import("./unicode.js").UnicodeTable, options?: {});
     /**
      * @param {string} path
      * @param {GrammarDom} dom

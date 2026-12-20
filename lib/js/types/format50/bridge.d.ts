@@ -714,6 +714,18 @@ export declare class Bridge {
     tagsHere(node: any, at: any): any;
     /** @param {any} arg */
     argument(arg: any): any;
+    /**
+     * The written value of a computed actual, where the build can find it
+     * without running an operation: a call of a written function whose own
+     * argument is a written value, a conditional whose closed guard folds, and
+     * the read of a constant version. A result that is no written value keeps
+     * the actual as it is written. An operation that can fail stays where it
+     * is, and runs where a reader reads the actual.
+     * @param {any} node
+     * @param {number} [depth]
+     * @returns {any}
+     */
+    resolveActual50(node: any, depth?: number): any;
     /** @param {any} arg */
     argumentHere(arg: any): any;
     /** @param {any} target */

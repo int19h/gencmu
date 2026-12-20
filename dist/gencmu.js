@@ -861,6 +861,21 @@
    */
   const writtenActuals50 = new WeakMap();
 
+  /**
+   * The pending failure of a written actual that the bridge cannot compute,
+   * keyed by the written record. A field that consumes the actual raises this
+   * failure itself, by identity.
+   * @internal
+   * @type {WeakMap<object, Error>}
+   */
+  const actualFailures50 = new WeakMap();
+
+  /** @param {any} actual @returns {Error | undefined} */
+  function pendingFailure50(actual) {
+    const written = actual && typeof actual === "object" ? writtenActuals50.get(actual) : undefined;
+    return written ? actualFailures50.get(written) : undefined;
+  }
+
   /** @internal @param {any} source @param {any} target */
   function copyWrittenActual50(source, target) {
     const written = writtenActuals50.get(source);
@@ -878,6 +893,12 @@
    */
   function bindPatternSlot50(actual, use, children, fault) {
     const { at } = use;
+    const pending = pendingFailure50(actual);
+    if (pending) {
+      const part = { wildcard: true, at };
+      patternBindingFaults50.set(part, pending);
+      return part;
+    }
     /** @param {string} message */
     const invalid = message => {
       const part = { wildcard: true, at };
@@ -922,6 +943,12 @@
    * @returns {any[]}
    */
   function bindRequirement50(requirement, actual, fault) {
+    const pending = pendingFailure50(actual);
+    if (pending) {
+      const value = { emptySet: true };
+      patternBindingFaults50.set(value, pending);
+      return [{ ...requirement, value }];
+    }
     const written = writtenActuals50.get(actual) ?? actual;
     /** @param {string} message */
     const invalid = message => {
@@ -959,6 +986,12 @@
    * @param {"literal" | "range" | "test"} role
    */
   function bindPatternString50(actual, fault, role) {
+    const pending = pendingFailure50(actual);
+    if (pending) {
+      const placeholder = { string: "" };
+      patternBindingFaults50.set(placeholder, pending);
+      return placeholder;
+    }
     const value = actual?.expression ?? actual?.literal ?? actual;
     if (typeof value?.string === "string") return { string: value.string };
     if (typeof value?.const === "string") return value;
@@ -12804,8 +12837,14 @@
      *   the loader's table, for the tags of a range in a constant's value and
      *   the canonical value of a string constant in a test
      */
-    constructor(stageName, documents, unicode) {
+    constructor(stageName, documents, unicode, options = {}) {
       erasurePatternUses.set(this,[]);
+      /**
+       * The written targets of each format 50 rule, by its document and its
+       * place, which the bridge records before lowering (checkDiagnosticsAndSplices).
+       * @type {Map<string, Map<string, any[]> | undefined> | undefined}
+       */
+      this.writtenTargets50 = /** @type {any} */ (options).writtenTargets50;
       // The failure of each format 50 constant whose value failed for the
       // invocation, which a closed read of the constant raises
       // (withConstantFailures).
@@ -13549,7 +13588,7 @@
             }
             // A requirement of a format 50 filter needs a key set, which its
             // reader checks (docs/engine.md, "Load and specialization").
-            if (bridgeBuild() && atom.test === "tags" && !("set" in found)) {
+            if ((bridgeBuild() || this.format50) && atom.test === "tags" && !("set" in found)) {
               throw this.faultError(path,value,atom.at ?? item,expectedProblem("string" in found ? "string" : "pattern" in found ? "pattern" : "any","tags") ?? "a tag set is needed here");
             }
             return found;
@@ -36586,7 +36625,17 @@
       for (const constant of this.dom.constants) {
         if (constant.name === "INPUTS") throw new GencmuError("grammar", "a grammar cannot define $INPUTS", { document: this.path, line: constant.at[0], column: constant.at[1] });
         const site = this.stage.siteOf(constant);
-        const form = formOf(constant.value, this.stage.constants, site);
+        // A value that a call or a conditional computes has the form of the
+        // written value that it resolves to (resolveActual50).
+        const caller = this.definingSite;
+        this.definingSite = site;
+        let written;
+        try {
+          written = this.resolveActual50(constant.value);
+        } finally {
+          this.definingSite = caller;
+        }
+        const form = formOf(written, this.stage.constants, site);
         if (form === "pattern") {
           const value = this.reading(constant, () => this.patternConstant(constant));
           // A closed conditional selects its pattern at specialization.
@@ -37936,9 +37985,48 @@
     // becomes the recognizer's term for it. Any other form fails.
     /** @param {any} arg */
     argument(arg) {
-      const lowered = this.argumentHere(arg);
-      writtenActuals50.set(lowered,arg);
+      // A computed actual keeps a typed reference to its written value, which
+      // the field that consumes it converts (template-nodes.js).
+      const resolved = recordKind50(arg, "argument") === "expressionArgument" ? this.resolveActual50(arg.expression) : arg.expression;
+      const written = resolved !== arg.expression ? { ...arg, expression: resolved } : arg;
+      const lowered = this.argumentHere(written);
+      writtenActuals50.set(lowered,written);
+      // An actual that the bridge cannot compute keeps its refusal with the
+      // written record, which a consuming field raises (template-nodes.js).
+      const failure = lowered?.method === NATIVE_FAILS ? this.failures50.get(lowered.args?.[0]?.string) : undefined;
+      if (failure && ARGUMENT_REFUSALS50.has(failure)) actualFailures50.set(written, failure);
       return lowered;
+    }
+
+    /**
+     * The written value of a computed actual, where the build can find it
+     * without running an operation: a call of a written function whose own
+     * argument is a written value, a conditional whose closed guard folds, and
+     * the read of a constant version. A result that is no written value keeps
+     * the actual as it is written. An operation that can fail stays where it
+     * is, and runs where a reader reads the actual.
+     * @param {any} node
+     * @param {number} [depth]
+     * @returns {any}
+     */
+    resolveActual50(node, depth = 0) {
+      if (!node || typeof node !== "object" || depth > MAX_INLINING) return node;
+      /** @type {any} */
+      let next = null;
+      if (node.apply !== undefined && writtenValue50(node.arg)) {
+        const definition = this.writtenVersion(node.apply);
+        if (definition?.value?.lambda !== undefined) next = bindCallBody(node, definition.value);
+      } else if (node.if !== undefined && node.else !== undefined) {
+        const truth = foldedTruth50(node.if);
+        if (truth !== null) next = truth ? node.then : node.else;
+      } else if (node.const !== undefined && node.const !== "INPUTS" && depth > 0) {
+        // A constant that the caller names stays a reference, which names its
+        // instance. One that a call or a conditional reaches is resolved.
+        next = this.writtenVersion(node.const)?.value ?? null;
+      }
+      if (!next) return node;
+      const resolved = this.resolveActual50(next, depth + 1);
+      return writtenValue50(resolved) ? resolved : node;
     }
 
     /** @param {any} arg */
@@ -45968,23 +46056,6 @@
     }
   }
 
-  /**
-   * The refusal of a template argument that the shared builder rejects. The
-   * argument stands as a term that fails where it is read. Where the template
-   * needs another form, such as a pattern, the builder names that term in its
-   * message, and the argument's own refusal replaces the message.
-   * @param {unknown} error
-   * @param {[string, GencmuError][]} failures
-   * @returns {GencmuError | undefined}
-   */
-  function argumentRefusal50(error, failures) {
-    if (!(error instanceof GencmuError)) return undefined;
-    for (const [name, failure] of failures) {
-      if (ARGUMENT_REFUSALS50.has(failure) && error.message.includes(`(${JSON.stringify(name)})`)) return failure;
-    }
-    return undefined;
-  }
-
   class Loader50 {
     /**
      * @param {(path: string) => string | undefined} read
@@ -46325,23 +46396,11 @@
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
         const bindRuleNames = bindWrittenNames50(declarations, written, stageConstants, stage.name, bindings);
+        // The written targets of the rules of each document, for the splice
+        // inventory (grammar.js, checkDiagnosticsAndSplices).
+        const writtenTargets50 = new Map([...new Set(stage.documents.map(run => run.path))].map(path => [path, bridged.get(path)?.writtenTargets50]));
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => {
-          const failures = documents.flatMap(document => [...document.failures50]);
-          let made;
-          try {
-            made = new Grammar(stage.name, runs, this.unicode);
-          } catch (error) {
-            throw argumentRefusal50(error, failures) ?? error;
-          }
-          // A pending reference whose failure names the term of an argument
-          // that the bridge cannot pass fails with that argument's refusal.
-          for (const [name, error] of made.pending50 ?? []) {
-            const refused = argumentRefusal50(error, failures);
-            if (refused) made.pending50?.set(name, refused);
-          }
-          return made;
-        });
+        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50 }));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         // The final rule names bind after the stage checks its resolution
         // directive and its start rule (docs/engine.md, "2. Grammars").
