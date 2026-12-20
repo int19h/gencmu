@@ -845,6 +845,16 @@ export declare class Bridge {
         body: any;
     }, lower: (body: any) => any, truth?: boolean): any;
     /**
+     * A term that evaluates an argument for its faults, where the call keeps
+     * the written form of the argument in its body. A written value, a
+     * capture, a pattern and a bag, whose fields stay lazy, need none. A call
+     * runs with its own argument. A form that the recognizer cannot compute
+     * refuses where the call runs.
+     * @param {any} node
+     * @returns {any} a term, or null where the argument cannot fail
+     */
+    argumentDemand(node: any): any;
+    /**
      * @param {any} node
      * @returns {any}
      */

@@ -38551,19 +38551,23 @@
         else if (node.arg.not || node.arg.any || node.arg.all || node.arg.op && node.arg.op !== "+" ||
                  ["has", "has-value", "present", "overlaps"].includes(node.arg.method)) receiver = truthTerm50(this.truth(node.arg));
       }
-      if (receiver) name = { string: `${document}!${this.nextArgument50++}` };
+      // An argument that no slot holds is still evaluated where the call
+      // runs, before the body, which reads its written form (docs/engine.md,
+      // "Operators and truth"). The demand evaluates it for its faults only.
+      const demand = receiver || outer ? null : this.argumentDemand(node.arg);
+      if (receiver || demand) name = { string: `${document}!${this.nextArgument50++}` };
       this.inlining.push(call.key);
       this.definingSite = call.site;
       this.path = call.document;
       this.ownerAt = this.stage.constants.get(call.site.name)?.[call.site.index]?.record.at;
       try {
         if (!name) return lower(call.body);
-        this.argumentSlots50.set(node.arg, { method: NATIVE_ARGUMENT50, receiver: { emptySet: true }, args: [name] });
+        if (receiver) this.argumentSlots50.set(node.arg, { method: NATIVE_ARGUMENT50, receiver: { emptySet: true }, args: [name] });
         const value = this.operandTerm(() => {
           const body = lower(call.body);
           return truth ? truthTerm50(body) : body;
         });
-        const applied = { method: NATIVE_APPLY50, receiver, args: [name, value] };
+        const applied = { method: NATIVE_APPLY50, receiver: receiver ?? demand, args: [name, value] };
         return truth ? termTruth50(applied) : applied;
       } finally {
         this.definingSite = caller;
@@ -38573,6 +38577,37 @@
         else this.argumentSlots50.delete(node.arg);
         this.inlining.pop();
       }
+    }
+
+    /**
+     * A term that evaluates an argument for its faults, where the call keeps
+     * the written form of the argument in its body. A written value, a
+     * capture, a pattern and a bag, whose fields stay lazy, need none. A call
+     * runs with its own argument. A form that the recognizer cannot compute
+     * refuses where the call runs.
+     * @param {any} node
+     * @returns {any} a term, or null where the argument cannot fail
+     */
+    argumentDemand(node) {
+      if (!node || typeof node !== "object") return null;
+      if (node.capture !== undefined || node.item || node.string !== undefined || node.integer !== undefined || node.lambda !== undefined ||
+        node.pattern !== undefined || node.emptySet || isPatternSet(node) || Array.isArray(node.bag)) return null;
+      return this.operandTerm(() => {
+        if (node.apply !== undefined) {
+          const call = this.inline(node);
+          if (!call) return this.fail("evaluate this argument", node.at);
+          return this.inlinedCall(node, call, body => this.argumentDemand(body) ?? truthTerm50(DOM_TRUE));
+        }
+        const form = formOf(node, this.stage.constants, this.definingSite);
+        if (form === "strings") return this.strings(node);
+        if (form === "string") return this.string(node);
+        if (form === "keys" || node.union || node.intersection || node.difference) return this.keySet(node);
+        if (node.not || node.any || node.all || node.op && !ARITHMETIC50.has(node.op) || node.method !== undefined && TRUTH_METHODS50.has(node.method)) {
+          return truthTerm50(this.truth(node));
+        }
+        if (node.op || node.property !== undefined) return this.string(node);
+        return truthTerm50(DOM_TRUE);
+      });
     }
 
     // A condition: an expression in a truth position. In a clause of a rule, a
@@ -41162,6 +41197,42 @@
     return SYMBOL_KEYS.some(key => Object.hasOwn(node, key)) && !node.optional && !node.repeat;
   }
 
+
+  /**
+   * Whether a written expression is a value that needs no operation: a string,
+   * a number, a pattern, a bag of plain keys, or a set of such parts.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function writtenValue50(node) {
+    if (!node || typeof node !== "object") return false;
+    if (node.string !== undefined || node.integer !== undefined || node.pattern !== undefined || node.emptySet || typeof node.tag === "string") return true;
+    if (Array.isArray(node.bag)) return node.bag.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates?.length && !entry.guard);
+    const operands = node.union ?? node.intersection ?? node.difference;
+    return Array.isArray(operands) && operands.every(writtenValue50);
+  }
+
+  /**
+   * The truth of a closed guard that reads no constant and calls nothing, or
+   * null.
+   * @param {any} node
+   * @returns {boolean | null}
+   */
+  function foldedTruth50(node) {
+    if (!isClosed(node) || JSON.stringify(node).includes('"const"') || JSON.stringify(node).includes('"apply"')) return null;
+    try {
+      const value = new Evaluator({ tokens: [], sourceText: [], features: new Set(), constants: new Map(), leaf: () => null }).truth(node, { items: [], names: new Map() });
+      return typeof value === "boolean" ? value : null;
+    } catch (error) {
+      if (error instanceof GencmuError) return null;
+      throw error;
+    }
+  }
+
+  /** The operators of numbers, whose value the recognizer reads as a string. */
+  const ARITHMETIC50 = new Set(["+", "-", "×", "÷", "*", "/"]);
+  /** The methods whose value is a truth. */
+  const TRUTH_METHODS50 = new Set(["has", "has-value", "present", "overlaps", "all", "any"]);
 
   /** The placeholder of a constant whose value the recognizer cannot hold. */
   const OPAQUE = Object.freeze({ string: "" });
