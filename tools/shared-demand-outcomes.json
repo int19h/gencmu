@@ -24,6 +24,7 @@
     "engine/uncalled-template-independent-body-endpoint.json": "The start rule never calls unused. Its body never scans @X..$W.",
     "engine/uncalled-template-independent-pattern-endpoint.json": "The start rule never calls unused. Its pattern never reads the endpoint $W.",
     "engine/uncalled-template-independent-pattern-range.json": "The start rule never calls unused. Its pattern never reads the endpoint $W.",
+    "engine/uncalled-template-open-argument-range.json": "The start rule never calls unused. Its call to sink never reads the range $W..\"z\".",
     "engine/uncalled-template-open-receiver-empty-delimiter.json": "The start rule never calls unused. Its condition never splits on $E."
   },
   "reject": {
@@ -63,6 +64,10 @@
     "engine/type-before-pattern-depth.json": "Empty input never binds x. The condition never expands the deep pattern or its range endpoints.",
     "engine/type-fault-pattern-negative-requirement-operand.json": "Empty input never binds x. The pattern does not read the requirement on $BAD.",
     "engine/type-fault-pattern-requirement-operand.json": "Empty input never binds x. The pattern does not read the requirement on $BAD.",
+    "engine/unused-argument-nested-pattern-range-width.json": "Empty input reaches the call of f, which never reads its argument. The range $S..\"z\" stays unread.",
+    "engine/unused-argument-pattern-range-order.json": "Empty input reaches the call of f, which never reads its argument. The range $S..\"a\" stays unread.",
+    "engine/unused-argument-pattern-range-width.json": "Empty input reaches the call of f, which never reads its argument. The range $S..\"z\" stays unread.",
+    "engine/unused-argument-pattern.json": "Empty input reaches the call of f, which never reads its argument. The atom #$T stays unread.",
     "engine/validation-only-nested-replaced-template.json": "The redefinition replaces the body of f. Its old compound argument never reaches the capture in bad.",
     "engine/validation-only-replaced-clause.json": "The redefinition replaces text. The compound argument of the old call to bad never reaches its capture.",
     "engine/validation-only-replaced-ordinary.json": "The redefinition replaces text. The compound argument of the old call to bad never reaches its capture.",

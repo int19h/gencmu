@@ -14162,7 +14162,11 @@
     }
     /** @type {(name:string)=>TermType} */
     const types=name=>/** @type {StageConstant} */ (grammar.constants.get(name)).type;
-    for (const phase of ['type','value']) {
+    // A format 50 actual keeps its category until a reader asks for it. Its
+    // types and closed values fail where that reader runs, and an actual that
+    // no reader reads never fails (docs/engine.md, "Load and specialization").
+    const format50=bridgeBuild();
+    for (const phase of format50 ? ['value'] : ['type','value']) {
       /** @type {{error:GencmuError,position:number[]}[]} */
       const faults=[];
       for (const record of records) {
@@ -14179,7 +14183,7 @@
               if (problem) throw grammar.faultError(path,term,at,problem);
             }
           } else {
-            grammar.checkValueUses(rule??term,path,at);
+            if (!format50) grammar.checkValueUses(rule??term,path,at);
             if (fragment) {
               const checked=grammar.resolvePatterns(resolveNode(rule,grammar.constants),path,at);
               const problem=definitionProblem(checked,true);
