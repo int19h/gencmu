@@ -18282,6 +18282,23 @@
   }
 
   /**
+   * How a production binds a capture: "compound" for a compound label,
+   * "splice" for a label of a splice, or null (docs/notation.md, "Splices").
+   * Each route of an alternative has its own production.
+   * @param {any} production
+   * @param {string} name
+   * @returns {"splice" | "compound" | null}
+   */
+  function bindingOrigin50(production, name) {
+    if (!production) return null;
+    if (production.compounds?.some((/** @type {any} */ compound) => compound.name === name)) return "compound";
+    const slot = production.captureSlot?.get(name);
+    if (slot === undefined) return null;
+    const symbol = production.rhs[production.captures[slot].index];
+    return symbol && !symbol.terminal && symbol.name.startsWith("\u0000splice:") ? "splice" : null;
+  }
+
+  /**
    * The first condition of a production that is ready at `readyAt` and fails,
    * or null when they all hold.
    * @param {ParseContext} context
@@ -20290,6 +20307,16 @@
       const captured = selected ? null : scope.capture(name);
       if ("capture" in comparison.right) {
         const treeScope=/** @type {any} */ (scope);
+        // Node equality rejects a splice or a compound capture. The route
+        // that this proof took decides how the capture was bound.
+        const origins = /** @type {any} */ (comparison).origins50;
+        if (origins && !treeScope.treeIdentityOf) {
+          for (const side of ["left", "right"]) {
+            const restriction = origins[side];
+            const origin = restriction ? bindingOrigin50(treeScope.production, restriction.capture) : null;
+            if (origin && restriction[origin]) throw /** @type {any} */ (context.lowered).failures50?.get(restriction[origin]) ?? new GencmuError("grammar", `node equality cannot compare the ${origin} binding $${restriction.capture}`);
+          }
+        }
         const left=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(name) : captured?.treeIdentity;
         const right=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(comparison.right.capture) : scope.capture(comparison.right.capture).treeIdentity;
         return (left === right) === (comparison.op === "≅");
@@ -24382,14 +24409,20 @@
    * The caller supplies either a value or a written reference to it.
    * @internal
    * @template T
-   * @param {{names: Map<string,T>, items:T[]}} scope
+   * @param {{names: Map<string,T>, items:T[], origins?: Map<string, any>, itemOrigins?: any[]}} scope
    * @param {string} formal
    * @param {T} argument
+   * @param {any} [origin] the origin of the binding that supplied the argument
    */
-  function bindFunctionScope50(scope, formal, argument) {
+  function bindFunctionScope50(scope, formal, argument, origin = null) {
     const names = new Map(scope.names);
     if (formal) names.set(formal, argument);
-    return { names, items: [...scope.items, argument] };
+    // The origin of the binding that supplied the argument: a splice or a
+    // compound capture, or null. Node equality reads it (evaluate.js,
+    // bindingOrigin).
+    const origins = new Map(scope.origins ?? []);
+    if (formal) origins.set(formal, origin);
+    return { names, items: [...scope.items, argument], origins, itemOrigins: [...scope.itemOrigins ?? [], origin] };
   }
 
   /** @param {VersionSite} site */
@@ -33338,6 +33371,13 @@
     return plain(left) && plain(right) && naturalJSON(left) === naturalJSON(right);
   }
 
+  /**
+   * The origins of the bindings of the elements of a list that the evaluator
+   * built, where one is a splice or a compound capture (Evaluator.list).
+   * @type {WeakMap<any[], any[]>}
+   */
+  const LIST_ORIGINS50 = new WeakMap();
+
   class Fn {
     /**
      * @param {any} param
@@ -33404,6 +33444,7 @@
    * @property {Set<string>} features the features that are on
    * @property {Map<string, any[]>} constants the versions of each constant
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
+   * @property {(occurrence: any, working: boolean) => any} [nodeIdentity] the structural identity of a selected occurrence
    * @property {string} [stageName] the name of the stage, which a report of the oracle names
    */
 
@@ -33563,7 +33604,7 @@
      * @param {any} node
      * @returns {any}
      */
-    applyFunction(fn, argument, node) {
+    applyFunction(fn, argument, node, origin = null) {
       if (!(fn instanceof Fn)) this.fail("only a function can take an argument", node, fn?.scope);
       // A call that enters a running call of the same function on the same
       // argument closes a cycle of constants. A call on another argument is
@@ -33571,7 +33612,7 @@
       if (this.applying.some(active => active.fn === fn && sameArgument(active.argument, argument))) {
         this.fail(`a cycle of constants reaches $${fn.scope.constant?.name ?? "a function"}`, node, fn.scope);
       }
-      const bindings = bindFunctionScope50(fn.scope, fn.param, argument);
+      const bindings = bindFunctionScope50(fn.scope, fn.param, argument, origin);
       this.applying.push({ fn, argument });
       let result;
       try {
@@ -33674,7 +33715,8 @@
       if (node.const !== undefined) return this.constantReference(node.const, node, scope);
       if (node.apply !== undefined) {
         const fn = this.constantReference(node.apply, node, scope);
-        return this.applyFunction(fn, this.evaluate(node.arg, scope), node);
+        const argument = this.evaluate(node.arg, scope);
+        return this.applyFunction(fn, argument, node, this.bindingOrigin(node.arg, argument, scope));
       }
       if (node.item) {
         if (!scope.items.length) this.fail("no item is bound here", node, scope);
@@ -33816,6 +33858,39 @@
     }
 
     /**
+     * The origin of the binding that an operand reads: the kind, "splice" or
+     * "compound", with the name of the capture, or null for any other value.
+     * A function formal and an item keep the origin of the expression that
+     * supplied them.
+     * @param {any} written the operand
+     * @param {any} value its value
+     * @param {any} scope
+     * @returns {any} an origin, or a list of origins for a list
+     */
+    bindingOrigin(written, value, scope) {
+      if (Array.isArray(value) && LIST_ORIGINS50.has(value)) return LIST_ORIGINS50.get(value);
+      const kind = (/** @type {any} */ item) => item instanceof Occurrence && (item.kind === "splice" || item.kind === "compound") ?
+        { kind: item.kind, capture: written.capture } : null;
+      if (written?.capture === "") return Array.isArray(value) ? value.map(() => null) : null;
+      if (written?.capture !== undefined && scope.names?.has(written.capture)) return scope.origins?.get(written.capture) ?? null;
+      if (written?.item) return scope.itemOrigins?.at(-1) ?? null;
+      if (written?.capture !== undefined) return Array.isArray(value) ? value.map(kind) : kind(value);
+      return Array.isArray(value) ? value.map(() => null) : null;
+    }
+
+    /**
+     * The origin of each item of a list that an expression gives.
+     * @param {any} written
+     * @param {any[]} list
+     * @param {any} scope
+     * @returns {any[]}
+     */
+    itemOrigins(written, list, scope) {
+      const origin = this.bindingOrigin(written, list, scope);
+      return Array.isArray(origin) ? origin : list.map(() => null);
+    }
+
+    /**
      * The receiver of a property read or a method. A capture has no place of
      * its own, so a read that fails on it stands at the read.
      * @param {any} node
@@ -33918,6 +33993,9 @@
      */
     list(items, scope, node) {
       const list = [];
+      // The origin of the binding of each element, which node equality reads.
+      /** @type {any[]} */
+      const origins = [];
       for (const item of items) {
         if (!this.gatesHold(item.gates, item, scope)) continue;
         if (item.guard && !this.truth(item.guard, scope)) continue;
@@ -33925,14 +34003,18 @@
         const value = this.evaluate(item.value, scope);
         if (item.kind === "splat") {
           if (!Array.isArray(value)) this.fail("a list splat needs a list", item, scope);
-          for (const element of value) list.push(element);
+          const inner = this.itemOrigins(item.value, value, scope);
+          value.forEach((/** @type {any} */ element, /** @type {number} */ index) => { list.push(element); origins.push(inner[index]); });
         } else {
           // A function is a local value, which no collection holds.
           if (value instanceof Fn) this.fail("a list cannot store a function", item.value ?? item, scope);
           list.push(value);
+          origins.push(this.bindingOrigin(item.value, value, scope));
         }
       }
-      return this.common(list, node, scope);
+      const result = this.common(list, node, scope);
+      if (result === list && origins.some(origin => origin !== null)) LIST_ORIGINS50.set(result, origins);
+      return result;
     }
 
     /**
@@ -33966,15 +34048,20 @@
         if (node.right.capture !== undefined) {
           const right = this.evaluate(node.right, scope);
           if (!(right instanceof Occurrence)) this.fail("a structural comparison needs a pattern or a bound node on its right", node, scope);
-          // The restriction follows the binding, not the node. Bare `$` is
-          // the rule's own occurrence, which is no splice or compound capture
+          // The restriction follows the binding, not the node. A splice or a
+          // compound capture keeps its origin through a list and a function.
+          // Bare `$` is the rule's own occurrence, which is no splice capture
           // even where a caller splices the rule (docs/notation.md, "Splices").
           for (const [value, written] of [[left,node.left], [right,node.right]]) {
-            if (written.capture === "") continue;
-            if (value.kind === "compound") this.fail(`node equality cannot compare the compound binding $${written.capture}`, node, scope);
-            if (value.kind === "splice") this.fail(`node equality cannot compare the splice binding $${written.capture}`, node, scope);
+            const origin = this.bindingOrigin(written, value, scope);
+            if (origin) this.fail(`node equality cannot compare the ${origin.kind} binding $${origin.capture}`, node, scope);
           }
           if (left === right) this.fail("a structural comparison cannot compare a binding with itself", node, scope);
+          // The two occurrences that this proof bound compare by their
+          // structural identity, which needs no capture name.
+          if (!this.stage.nodeIdentity) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, scope?.document);
+          const same = this.stage.nodeIdentity(left, node.left.capture === "") === this.stage.nodeIdentity(right, node.right.capture === "");
+          return same === (node.op === "≅");
         }
         if (this.stage.lateQuery && node.left.capture !== undefined) {
           return this.stage.lateQuery("compare", node, { ...scope, compared: left });
@@ -34107,7 +34194,8 @@
       if (by.property !== undefined && by.receiver === undefined) return this.common(list.map((/** @type {any} */ item) => this.property(item, by.property, by, scope)), node, scope);
       if (by.method !== undefined && by.receiver === undefined) return this.common(list.map((/** @type {any} */ item) => this.method(item, by, scope)), node, scope);
       const fn = this.predicate(by, scope);
-      return this.common(list.map((/** @type {any} */ item) => this.applyFunction(fn, item, node)), node, scope);
+      const origins = this.itemOrigins(node.map, list, scope);
+      return this.common(list.map((/** @type {any} */ item, /** @type {number} */ index) => this.applyFunction(fn, item, node, origins[index])), node, scope);
     }
 
     /**
@@ -34146,13 +34234,15 @@
           case "all": {
             /** @type {any} */
             const fn = this.predicate(args[0], scope);
-            return receiver.every(item => this.toTruth(this.applyFunction(fn, item, node), node, scope));
+            const origins = this.itemOrigins(node.receiver, receiver, scope);
+            return receiver.every((item, index) => this.toTruth(this.applyFunction(fn, item, node, origins[index]), node, scope));
           }
           case "any": {
             if (!args.length) return receiver.length > 0;
             /** @type {any} */
             const fn = this.predicate(args[0], scope);
-            return receiver.some(/** @returns {any} */ item => this.toTruth(this.applyFunction(fn, item, node), node, scope));
+            const origins = this.itemOrigins(node.receiver, receiver, scope);
+            return receiver.some(/** @returns {any} */ (item, index) => this.toTruth(this.applyFunction(fn, item, node, origins[index]), node, scope));
           }
           case "join": {
             if (!receiver.every(item => typeof item === "string")) this.fail(".join() needs a list of strings", node, scope);
@@ -39581,22 +39671,31 @@
       // Node equality cannot compare a compound binding. Only a pattern on the
       // right can read its structure (docs/notation.md, "Captures"). The
       // comparison fails where it runs.
+      /** @type {any} */
+      let origins50 = null;
       if (op === "≅" || op === "≇") {
+        const site = { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) };
         const compound = (/** @type {any} */ operand) => operand?.capture !== undefined && this.compounds.has(operand.capture);
         const pattern = isPatternSet(node.right) || node.right.emptySet || node.right.pattern !== undefined || node.right.const !== undefined;
-        const side = compound(node.left) && !pattern ? node.left : compound(node.right) ? node.right : null;
-        if (side) {
-          const shown = ITEM_CAPTURES.has(side) ? "an item that is a compound binding" : `the compound binding $${side.capture}`;
-          return this.failing(new GencmuError("grammar", `node equality cannot compare ${shown}`,
-            { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
-        }
+        // An item of braces is a compound binding on every route.
+        const item = [node.left, node.right].find(operand => ITEM_CAPTURES.has(operand) && compound(operand) && (operand === node.right || !pattern));
+        if (item) return this.failing(new GencmuError("grammar", "node equality cannot compare an item that is a compound binding", site), node);
+        // Node equality rejects a splice or a compound capture on either side.
+        // Each route binds the capture in its own way, so the recognizer tests
+        // the binding of the route that it reaches (earley.js, bindingOrigin50).
         if (node.right.capture !== undefined) {
-          for (const operand of [node.left,node.right]) {
-            const targets = this.captureTargets.get(operand.capture);
-            if (targets?.length && targets.every(target => target.splice)) {
-              return this.failing(new GencmuError("grammar", `node equality cannot compare the splice binding $${operand.capture}`,
-                { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) }), node);
-            }
+          for (const [side, operand] of /** @type {[string, any][]} */ ([["left", node.left], ["right", node.right]])) {
+            if (operand.capture === undefined || operand.capture === "") continue;
+            const splice = (this.captureTargets.get(operand.capture) ?? []).some((/** @type {any} */ target) => target.splice);
+            if (!splice && !compound(operand)) continue;
+            /** @param {string} kind */
+            const failure = kind => {
+              const name = `${this.path}!${this.failures50.size}`;
+              this.failures50.set(name, new GencmuError("grammar", `node equality cannot compare the ${kind} binding $${operand.capture}`, site));
+              return name;
+            };
+            (origins50 ??= {})[side] = { capture: operand.capture, ...(splice ? { splice: failure("splice") } : {}),
+              ...(compound(operand) ? { compound: failure("compound") } : {}) };
           }
         }
       }
@@ -39618,7 +39717,9 @@
         const right = node.right.pattern !== undefined ? { pattern: this.pattern(node.right.pattern) } :
           node.right.capture !== undefined ? { capture: node.right.capture } :
           node.right.const !== undefined ? this.constantRead(node.right, "pattern") : null;
-        if (right && node.left.capture !== undefined) return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right }, node.at);
+        if (right && node.left.capture !== undefined) {
+          return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right, ...(origins50 ? { origins50 } : {}) }, node.at);
+        }
       }
       if (op === "∈" || op === "∉") {
         return { op, left: this.string(node.left), right: this.strings(node.right) };
@@ -44094,9 +44195,6 @@
             break;
           }
         }
-        if (!condition && node.right.capture !== undefined) {
-          condition = { op: node.op, left: { capture: node.left.capture }, right: { capture: node.right.capture } };
-        }
         if (!condition) {
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
         }
@@ -44373,6 +44471,12 @@
         },
       };
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
+      // The structural identity of a selected occurrence, for node equality.
+      // Bare `$` reads the working view of its own rule.
+      data.nodeIdentity = (/** @type {any} */ occurrence, /** @type {boolean} */ working) => {
+        if (!occurrence?.derivation || !data.context) throw new Error("a selected occurrence has no derivation");
+        return derivationIdentity(data.context, occurrence.derivation, working);
+      };
       data.evaluator = new Evaluator(data);
       data.evaluator.inputs = () => this.inputKeySet(data);
       // The permission set of the invocation is $INPUTS. A written document
@@ -44535,14 +44639,14 @@
         const token = data.tokens[index];
         return new Occurrence("token", {
           terminal: derivation.read.terminal, token: index, span: [derivation.start, derivation.end],
-          source: token.source, input: token, makeBag: () => token.props,
+          source: token.source, input: token, makeBag: () => token.props, derivation,
         });
       }
       const production = derivation.production;
       const at = this.emptySource(data.tokens, derivation.start);
       const value = production.elidedValue ?? "";
       const occurrence = new Occurrence("elided", {
-        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at],
+        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at], derivation,
         ...(production.elidedValue !== undefined ? { default: production.elidedValue, value: production.elidedValue } : {}),
       });
       /** @type {[string, import("./bag.js").Entry][]} */
