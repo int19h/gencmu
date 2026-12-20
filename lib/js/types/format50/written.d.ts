@@ -1,3 +1,11 @@
+export type WrittenDeclaration50 = {
+    rule: any;
+    document: string;
+} | {
+    constant: any;
+    document: string;
+    index: number;
+};
 /**
  * Each argument for a parameter that stands in an expression is a marked
  * expression, a string, a constant or a parameter. A tag, a rule, a body

@@ -4363,12 +4363,12 @@
     }
   },
   "notation/diagnostic-method-bare-except.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input A reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input A reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions $.onward.without-elision-except(a).parse(a)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule a A\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4388,12 +4388,12 @@
     ]
   },
   "notation/diagnostic-method-bare.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input A reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input A reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions $.onward.without-elision.parse(a)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule a A\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4688,12 +4688,12 @@
     }
   },
   "notation/without-elision-except-family-receiver.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule a $x:B\n%conditions $x.without-elision-except(math).without-elision.parse(r)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule math B\n%rule r B\n%rule text a\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4713,12 +4713,12 @@
     ]
   },
   "notation/without-elision-except-onward-receiver.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule a $x:B\n%conditions $x.onward.without-elision-except(math).parse(r)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule math B\n%rule r B\n%rule text a\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4738,12 +4738,12 @@
     ]
   },
   "notation/without-elision-except-strict-receiver.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule a $x:B\n%conditions $x.without-elision.without-elision-except(math).parse(r)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule math B\n%rule r B\n%rule text a\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4763,12 +4763,12 @@
     ]
   },
   "notation/without-elision-except-string-receiver.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The empty input reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The empty input reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule a B\n%conditions \"x\".without-elision-except(math).parse(r)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule math B\n%rule r B\n%rule text a\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4781,12 +4781,12 @@
     "tokens": []
   },
   "notation/without-elision-from-argument.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The input B reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule a $x:B\n%conditions $x.onward.without-elision.parse(r)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule r B\n%rule text a\n```\n"
     },
     "expected": {
       "kind": "grammar",
@@ -4806,12 +4806,12 @@
     ]
   },
   "notation/without-elision-noncapture.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The empty input reaches it.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it. The empty input reaches it. The targets that the query names are rules, as binding requires.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule a B\n%conditions \"b\".without-elision.parse(r)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule r B\n%rule text a\n```\n"
     },
     "expected": {
       "kind": "grammar",

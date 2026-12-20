@@ -12464,15 +12464,27 @@
   }
 
   /**
-   * Bind the written names before any specialization can discard an arm.
-   * A reference retains its written role through a function or actual.
+   * A declaration of a stage whose written names the loader binds: a rule,
+   * or one version of a constant with its index among the versions.
    * @internal
+   * @typedef {{rule: any, document: string} | {constant: any, document: string, index: number}} WrittenDeclaration50
+   */
+
+  /**
+   * Bind the written names before any specialization can discard an arm
+   * (docs/engine.md, "2. Grammars"). The declarations are inspected in
+   * written order, and the operands of each in expression order. A constant,
+   * a body reference, a rule actual, a recognition or neighbor target and a
+   * template call each need a declaration. A pattern atom tests the name of
+   * a node and needs none: an atom that names no rule matches no node.
+   * @internal
+   * @param {WrittenDeclaration50[]} declarations in written order
    * @param {{rule: any, document: string}[]} rules
    * @param {Map<string, {record:any, document:string}[]>} constants the versions of each constant of the stage
    * @param {string} stage the name of the stage
    * @param {Parameters<typeof bindWrittenRulesAndPatterns50>[1]} bindings
    */
-  function bindWrittenNames50(rules, constants, stage, bindings) {
+  function bindWrittenNames50(declarations, rules, constants, stage, bindings) {
     const names = new Set(rules.map(({rule}) => rule.name));
     const templates = new Set(rules.filter(({rule}) => rule.params).map(({rule}) => rule.name));
     /**
@@ -12485,16 +12497,16 @@
       for (const {node, slot} of operands) {
         const constant = node.const ?? node.apply ?? node.constant;
         if (typeof constant === "string" && constant !== "INPUTS" && !constants.has(constant)) {
-          throw located(version ? `the constant $${constant} is not defined` : `$${constant} is not defined in stage ${stage}`,
-            document,node.at ?? declaration.at);
+          // A constant that reads an undefined constant names the dependency.
+          const dependency = version ? `; dependency $${version.name} → $${constant}` : "";
+          throw located(`$${constant} is not defined in stage ${stage}${dependency}`, document, node.at ?? declaration.at);
         }
         if (version?.index === 0 && constant === version.name) {
           throw located(`$${constant} calls itself, a cycle of constants`,document,declaration.at);
         }
         const kind = recordKind50(node,slot);
-        const name = kind === "patternName" ? node.name :
-          kind === "ruleArgument" || kind === "ruleTarget" ? node.rule :
-            kind === "reference" && !/^[A-Z_]/.test(node.ref) ? node.ref : undefined;
+        const name = kind === "ruleArgument" || kind === "ruleTarget" ? node.rule :
+          kind === "reference" && !/^[A-Z_]/.test(node.ref) ? node.ref : undefined;
         if (typeof name === "string" && !names.has(name)) {
           throw located(`${name} is not a rule of stage ${stage}`,document,node.at ?? declaration.at).withLocation({stage});
         }
@@ -12503,13 +12515,15 @@
         }
       }
     };
-    for (const { rule, document } of rules) {
-      inspect(bindWrittenRulesAndPatterns50(rule, bindings), document, rule);
+    for (const declaration of declarations) {
+      if ("rule" in declaration) {
+        inspect(bindWrittenRulesAndPatterns50(declaration.rule, bindings), declaration.document, declaration.rule);
+        continue;
+      }
+      const { constant, document, index } = declaration;
+      const operands = writtenOperands([{ node:constant.value, slot:"expression", use:"constant" }]);
+      inspect(operands,document,constant,{name:constant.name,index});
     }
-    for (const [name, versions] of constants) versions.forEach(({record,document},index) => {
-      const operands = writtenOperands([{ node:record.value, slot:"expression", use:"constant" }]);
-      inspect(operands,document,record,{name,index});
-    });
   }
 
   // The methods whose arguments are no expressions: a query body, neighbor
@@ -45987,7 +46001,17 @@
         const documents = [...new Set(stage.documents.map(run => run.path))].map(document => bridged.get(document));
         /** @type {{rule: any, document: string}[]} */
         const written = [];
-        for (const run of stage.documents) for (const rule of run.dom.rules) {
+        // The declarations of each run in written order, for the binding of
+        // their names (written.js, bindWrittenNames50).
+        /** @type {import("./written.js").WrittenDeclaration50[]} */
+        const declarations = [];
+        /** @type {Map<string, number>} */
+        const versionCount = new Map();
+        for (const run of stage.documents) {
+          /** @type {{at:any, category:number, declaration:import("./written.js").WrittenDeclaration50}[]} */
+          const here = [];
+          const before = written.length;
+          for (const rule of run.dom.rules) {
           // An instance binding, `%rule a = t(…)`, with its format 50 call,
           // which the bridge keeps beside the document.
           if (/** @type {any} */ (rule).instance) {
@@ -46000,6 +46024,18 @@
           if (!rule.alternatives?.length) continue;
           const origin = origins.get(rule.params ? `template:${alternativeKey(run.path, rule.at, 0)}` : alternativeKey(run.path, rule.at, 0));
           if (origin) written.push({ rule: origin.rule, document: run.path });
+          }
+          for (const entry of written.slice(before)) here.push({ at: entry.rule.at, category: 0, declaration: { rule: entry.rule, document: entry.document } });
+          for (const placeholder of run.dom.constants) {
+            const { constant, document } = origins.get(/** @type {any} */ (placeholder).origin50);
+            const index = versionCount.get(constant.name) ?? 0;
+            versionCount.set(constant.name, index + 1);
+            here.push({ at: constant.at, category: 2, declaration: { constant, document, index } });
+          }
+          // Equal positions keep category order (docs/engine.md, "2. Grammars").
+          const place = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
+          here.sort((left, right) => place(left.at) - place(right.at) || left.category - right.category);
+          for (const { declaration } of here) declarations.push(declaration);
         }
         /** @type {Map<string, {record:any, document:string}[]>} */
         const stageConstants = new Map();
@@ -46040,7 +46076,7 @@
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
         giveValueStatuses(documents, calls, params);
-        bindWrittenNames50(written, stageConstants, stage.name, bindings);
+        bindWrittenNames50(declarations, written, stageConstants, stage.name, bindings);
         /** @param {any} runs */
         const grammar = runs => withNativeMethods(() => {
           const failures = documents.flatMap(document => [...document.failures50]);
