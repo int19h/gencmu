@@ -24439,6 +24439,10 @@
     // The key sets of references in the entries of the tables.
     /** @type {Set<any>} */
     const referenceSets = new Set();
+    // The masks of a selection or a difference in a table or a reference.
+    // They name keys without supplying them or referring to them.
+    /** @type {Set<any>} */
+    const masks = new Set();
     /** @type {{name: string, document: string, at: any}[]} */
     const references = [];
     /** @typedef {import("./versions.js").VersionSite} Site */
@@ -24509,6 +24513,23 @@
         walkRole(part(node.else), role, active, argument);
         return;
       }
+      // A set operation passes the role of its value to the operands that
+      // supply it. The later operands of a difference and the mask of a
+      // selection only name keys (docs/notation.md, "Lists, functions and
+      // numbers").
+      const operands = node.union ?? node.intersection ?? node.difference;
+      if (Array.isArray(operands) && !argument) {
+        operands.forEach((/** @type {any} */ operand, /** @type {number} */ index) => {
+          if (node.difference && index > 0) markMask(operand);
+          else walkRole(part(operand), role, active);
+        });
+        return;
+      }
+      if (node.method === "select" && !argument) {
+        walkRole(part(node.receiver), role, active);
+        for (const mask of node.args ?? []) markMask(mask);
+        return;
+      }
       if (!Array.isArray(node.bag) || argument) return;
       if (role === "reference") {
         if (referenceSets.has(node)) return;
@@ -24522,6 +24543,12 @@
         if (role === "table" && entry.kind === "write") walkRole(part(entry.value), "reference", active);
       }
     };
+    /** @param {any} node */
+    function markMask(node) {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node.bag)) masks.add(node);
+      for (const child of Object.values(node)) if (child && typeof child === "object") markMask(child);
+    }
     /** @param {any} node @param {string} document @param {Site|null} self */
     const findTables = (node, document, self) => walkRole({ node, document, self, names: new Map(), items: [] }, "find", []);
     for (const [rule, document] of rules) findTables(rule, document, null);
@@ -24531,7 +24558,7 @@
     const supplied = new Set();
     /** @param {any} node */
     const findKeys = node => {
-      if (!node || typeof node !== "object" || referenceSets.has(node)) return;
+      if (!node || typeof node !== "object" || referenceSets.has(node) || masks.has(node)) return;
       if (Array.isArray(node)) return node.forEach(findKeys);
       if (node.kind === "write") for (const key of node.keys) supplied.add(key);
       if ((node.kind === "bare" || node.kind === "copy") && typeof node.key === "string") supplied.add(node.key);
