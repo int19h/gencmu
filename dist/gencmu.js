@@ -12465,21 +12465,25 @@
 
   /**
    * A declaration of a stage whose written names the loader binds: a rule,
-   * or one version of a constant with its index among the versions.
+   * one version of a constant with its index among the versions, or a
+   * feature declaration with its conditions.
    * @internal
-   * @typedef {{rule: any, document: string} | {constant: any, document: string, index: number}} WrittenDeclaration50
+   * @typedef {{rule: any, document: string} | {constant: any, document: string, index: number} | {feature: any, document: string}} WrittenDeclaration50
    */
 
   /**
    * Bind the written names before any specialization can discard an arm, in
    * the order of docs/engine.md, "2. Grammars". First come the constant
-   * versions in written order, then the constant references in the rules in
-   * written order. The operands of each declaration go in expression order.
-   * The stage then checks its resolution directive and its start rule. The
-   * function that this returns binds the final rule names afterwards: body
-   * references, rule actuals, recognition and neighbor targets and template
-   * calls. A pattern atom tests the name of a node and needs no declaration:
-   * an atom that names no rule matches no node.
+   * versions in written order. Then come the constant and function
+   * references of the rules and of the feature declarations, in written
+   * order. The operands of each declaration go in expression order. The
+   * stage then checks its resolution directive and its start rule. The
+   * function that this returns binds the final rule names afterwards, in
+   * every owner: rules, constant versions and feature declarations, including
+   * function bodies that nothing calls and nested call arguments. A final
+   * rule name is a body reference, a rule actual, a recognition or neighbor
+   * target or a template call. A pattern atom tests the name of a node and
+   * needs no declaration: an atom that names no rule matches no node.
    * @internal
    * @param {WrittenDeclaration50[]} declarations in written order
    * @param {{rule: any, document: string}[]} rules
@@ -12491,39 +12495,55 @@
   function bindWrittenNames50(declarations, rules, constants, stage, bindings) {
     const names = new Set(rules.map(({rule}) => rule.name));
     const templates = new Set(rules.filter(({rule}) => rule.params).map(({rule}) => rule.name));
-    /** @type {{rule:any, document:string}[]} */
-    const written = declarations.filter(declaration => "rule" in declaration).map(declaration => /** @type {any} */ (declaration));
+    /** @param {any[]} nodes */
+    const expressions = nodes => writtenOperands(nodes.map(node => ({ node, slot: "expression", use: "constant" })));
+    /**
+     * The written operands of one declaration, with its document and place.
+     * @param {WrittenDeclaration50} declaration
+     */
+    const operandsOf = declaration => "rule" in declaration ? bindWrittenRulesAndPatterns50(declaration.rule, bindings)
+      : "constant" in declaration ? expressions([declaration.constant.value])
+        : expressions(declaration.feature.conditions50 ?? []);
+    /** @param {any} node */
+    const constantName = node => {
+      const name = node.const ?? node.apply ?? node.constant;
+      return typeof name === "string" && name !== "INPUTS" ? name : undefined;
+    };
     // A constant version that reads an undefined constant keeps the message
     // of the binding rule for constants.
     for (const declaration of declarations) {
-      if ("rule" in declaration) continue;
+      if (!("constant" in declaration)) continue;
       const { constant, document, index } = declaration;
-      for (const { node } of writtenOperands([{ node:constant.value, slot:"expression", use:"constant" }])) {
-        const name = node.const ?? node.apply ?? node.constant;
-        if (typeof name !== "string" || name === "INPUTS") continue;
+      for (const { node } of operandsOf(declaration)) {
+        const name = constantName(node);
+        if (name === undefined) continue;
         if (!constants.has(name)) throw located(`the constant $${name} is not defined`, document, node.at ?? constant.at);
         if (index === 0 && name === constant.name) throw located(`$${name} calls itself, a cycle of constants`, document, constant.at);
       }
     }
-    for (const { rule, document } of written) {
-      for (const { node } of bindWrittenRulesAndPatterns50(rule, bindings)) {
-        const name = node.const ?? node.apply ?? node.constant;
-        if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) {
-          throw located(`$${name} is not defined in stage ${stage}`, document, node.at ?? rule.at);
-        }
+    for (const declaration of declarations) {
+      if ("constant" in declaration) continue;
+      const { document } = declaration;
+      for (const { node } of operandsOf(declaration)) {
+        const name = constantName(node);
+        if (name === undefined || constants.has(name)) continue;
+        if ("rule" in declaration) throw located(`$${name} is not defined in stage ${stage}`, document, node.at ?? declaration.rule.at);
+        throw located(`a %features condition cannot read $${name}, which is not defined`, document, node.at ?? declaration.feature.at);
       }
     }
     return () => {
-      for (const { rule, document } of written) {
-        for (const { node, slot } of bindWrittenRulesAndPatterns50(rule, bindings)) {
+      for (const declaration of declarations) {
+        const { document } = declaration;
+        const at = "rule" in declaration ? declaration.rule.at : "constant" in declaration ? declaration.constant.at : declaration.feature.at;
+        for (const { node, slot } of operandsOf(declaration)) {
           const kind = recordKind50(node, slot);
           const name = kind === "ruleArgument" || kind === "ruleTarget" ? node.rule :
             kind === "reference" && !/^[A-Z_]/.test(node.ref) ? node.ref : undefined;
           if (typeof name === "string" && !names.has(name)) {
-            throw located(`${name} is not a rule of stage ${stage}`, document, node.at ?? rule.at).withLocation({stage});
+            throw located(`${name} is not a rule of stage ${stage}`, document, node.at ?? at).withLocation({stage});
           }
           if (typeof node.call === "string" && !templates.has(node.call)) {
-            throw located(`unknown template ${node.call}`, document, node.at ?? rule.at).withLocation({stage});
+            throw located(`unknown template ${node.call}`, document, node.at ?? at).withLocation({stage});
           }
         }
       }
@@ -46082,6 +46102,9 @@
             versionCount.set(constant.name, index + 1);
             here.push({ at: constant.at, category: 2, declaration: { constant, document, index } });
           }
+          for (const directive of run.dom.directives) {
+            if (directive.name === "features") here.push({ at: directive.at, category: 1, declaration: { feature: directive, document: run.path } });
+          }
           // Equal positions keep category order (docs/engine.md, "2. Grammars").
           const place = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
           here.sort((left, right) => place(left.at) - place(right.at) || left.category - right.category);
@@ -46153,7 +46176,6 @@
           .map(directive => ({ directive, document: run.path })));
         for (const { directive, document } of made.featureDeclarations) {
           validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
-          for (const condition of directive.conditions50 ?? []) featureConditionNames(condition, stageConstants, document);
         }
         // An obligatory closed role fails at load where its evaluation fails
         // (closedRoles), after the written checks of every stage.
@@ -46683,33 +46705,6 @@
       for (const { gate } of constantGates(stage)) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
     }
     for (const name of [...declared, ...local]) if (kinds.get(name) === "error") throw new GencmuError("grammar", `%features cannot name error code ${name}`);
-  }
-
-  /**
-   * Each constant that a %features condition reads has a definition in the
-   * stage (the binding rule). What the condition reads is checked where the
-   * stage decides its features (stage.js, declareFeatures).
-   * @param {any} condition
-   * @param {Map<string, any[]>} constants the constants of the stage
-   * @param {string} document
-   */
-  function featureConditionNames(condition, constants, document) {
-    /** @type {any[]} */
-    const stack = [condition];
-    while (stack.length) {
-      const node = stack.pop();
-      if (!node || typeof node !== "object") continue;
-      if (Array.isArray(node)) {
-        for (const item of node) stack.push(item);
-        continue;
-      }
-      if (node.const !== undefined && node.const !== "INPUTS" && !constants.has(node.const)) {
-        const at = node.at;
-        throw new GencmuError("grammar", (at ? document + ":" + at[0] + ":" + at[1] : document) + ": a %features condition cannot read $" + node.const + ", which is not defined",
-          { document, ...(at ? { line: at[0], column: at[1] } : {}) });
-      }
-      for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
-    }
   }
 
   /**

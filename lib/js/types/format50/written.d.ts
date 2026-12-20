@@ -5,6 +5,9 @@ export type WrittenDeclaration50 = {
     constant: any;
     document: string;
     index: number;
+} | {
+    feature: any;
+    document: string;
 };
 /**
  * Each argument for a parameter that stands in an expression is a marked
