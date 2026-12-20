@@ -12509,7 +12509,7 @@
       for (const { node } of bindWrittenRulesAndPatterns50(rule, bindings)) {
         const name = node.const ?? node.apply ?? node.constant;
         if (typeof name === "string" && name !== "INPUTS" && !constants.has(name)) {
-          throw located(`$${name} is not defined in stage ${stage}`, document, node.at ?? rule.at).withLocation({stage});
+          throw located(`$${name} is not defined in stage ${stage}`, document, node.at ?? rule.at);
         }
       }
     }
