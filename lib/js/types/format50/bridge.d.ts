@@ -1558,6 +1558,9 @@ export declare function orderedFold(key: "all" | "any", parts: any[], base?: any
 /**
  * An implication with its constant parts folded: the antecedent runs first,
  * so one that can fail stays before a consequent that holds.
+ * A failure term reads as a term under a guard, whose absent value is the
+ * empty set (dom.js, isCondition). A failing consequent therefore stands in
+ * a conjunction, which raises the failure where it runs.
  * @param {any} test the folded antecedent
  * @param {() => any} consequent the folded consequent, which runs only where the antecedent can hold
  * @param {any} [base] the other fields of the written form
