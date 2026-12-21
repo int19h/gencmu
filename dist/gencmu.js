@@ -876,10 +876,28 @@
     return written ? actualFailures50.get(written) : undefined;
   }
 
+  /**
+   * The written expression of a computed actual of format 50, without source
+   * positions, and its canonical spelling. An instance key and a canonical
+   * name read them, and never the value that the bridge computes for field
+   * conversion (docs/engine.md, "Identity and names").
+   * @internal
+   * @type {WeakMap<object, { expression: any, text: (unicode: any) => string }>}
+   */
+  const actualKeys50 = new WeakMap();
+
+  /** @internal @param {any} source @param {any} target */
+  function copyActualKey50(source, target) {
+    const key = actualKeys50.get(source);
+    if (key !== undefined) actualKeys50.set(target, key);
+  }
+
   /** @internal @param {any} source @param {any} target */
   function copyWrittenActual50(source, target) {
     const written = writtenActuals50.get(source);
     if (written !== undefined) writtenActuals50.set(target, written);
+    const key = actualKeys50.get(source);
+    if (key !== undefined) actualKeys50.set(target, key);
   }
 
   /**
@@ -10724,6 +10742,9 @@
   function templateIdentity(value) {
     if(Array.isArray(value)) return value.map(templateIdentity);
     if(!value || typeof value!=="object") return value;
+    // A computed actual keeps its written expression (engine §2.3).
+    const written=actualKeys50.get(value);
+    if(written!==undefined) return {computed:templateIdentity(written.expression)};
     return Object.fromEntries(Object.keys(value).filter((/** @type {any} */ k)=>k!=="at").sort().map((/** @type {any} */ k)=>[k,templateIdentity(value[k])]));
   }
 
@@ -10746,6 +10767,8 @@
   /** @param {any} n @param {any} unicode @returns {string} */
   function canonicalArgument(n,unicode) {
     const print=(/** @type {any} */ x)=>canonicalArgument(x,unicode);
+    const written=actualKeys50.get(n);
+    if(written!==undefined) return '= '+written.text(unicode);
     if(n.set instanceof Set) return [...n.set].sort().join(' ') || '∅';
     if(n.call) return `${n.call}(${n.args.map(print).join(", ")})`;
     if(n.param) return '@'+n.param;
@@ -11449,14 +11472,16 @@
         const an=a?.rule??a?.ref??a?.name,bn=b?.rule??b?.ref??b?.name;
         const expand=(/** @type {any} */ node,/** @type {any} */ instance)=>({...instance.call,...Object.fromEntries(Object.entries(node).filter(([key])=>!['rule','ref','name'].includes(key)))});
         if(an && byName.has(an) && b?.call) {
-          if(byName.get(an).key!==JSON.stringify(templateIdentity(normalizeArgument({call:b.call,args:b.args})))) return false;
+          if(byName.get(an).key!==JSON.stringify(templateIdentity(normalizeTemplateArgument({call:b.call,args:b.args})))) return false;
           a=expand(a,byName.get(an));
         }
         if(bn && byName.has(bn) && a?.call) {
-          if(byName.get(bn).key!==JSON.stringify(templateIdentity(normalizeArgument({call:a.call,args:a.args})))) return false;
+          if(byName.get(bn).key!==JSON.stringify(templateIdentity(normalizeTemplateArgument({call:a.call,args:a.args})))) return false;
           b=expand(b,byName.get(bn));
         }
         if(Array.isArray(a)||Array.isArray(b)) return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));
+        // Computed actuals are the same when their written expressions are.
+        if(actualKeys50.has(a)||actualKeys50.has(b)) return JSON.stringify(templateIdentity(a))===JSON.stringify(templateIdentity(b));
         if(!a||!b||typeof a!=='object'||typeof b!=='object') return a===b;
         const ka=Object.keys(a).filter(k=>k!=='at'),kb=Object.keys(b).filter(k=>k!=='at');
         return ka.length===kb.length&&ka.every(k=>kb.includes(k)&&same(a[k],b[k]));
@@ -12439,6 +12464,26 @@
     };
     return roots.flatMap(({ node, document, use }) =>
       [...collect(node).values()].map(target => ({ ...target, document, use })));
+  }
+
+  /**
+   * The written targets of a template definition, as one instance reads them:
+   * each formal that the instance binds to a rule names that rule.
+   * @internal
+   * @param {any} node
+   * @param {Map<string, string>} rules the rule of each formal
+   * @param {boolean} [pattern]
+   * @returns {any}
+   */
+  function instanceTargets50(node, rules, pattern = false) {
+    if (!node || typeof node !== "object") return node;
+    if (Array.isArray(node)) return node.map(item => instanceTargets50(item, rules, pattern));
+    if (typeof node.param === "string" && rules.has(node.param)) {
+      const { param, ...rest } = node;
+      return pattern ? { ...rest, name: rules.get(param) } : { ...rest, rule: rules.get(param) };
+    }
+    return Object.fromEntries(Object.entries(node).map(([key, value]) =>
+      [key, key === "at" ? value : instanceTargets50(value, rules, pattern || key === "pattern")]));
   }
 
   /**
@@ -14101,13 +14146,27 @@
       // lowering can fold or drop (Bridge.writtenTargets50).
       if (this.format50 && this.writtenTargets50) {
         const definitions = new Set();
+        // Each instance reads the definition of its template with its own
+        // actuals (docs/engine.md, "Identity and names").
+        const instances = new Map((this.instances ?? []).map((/** @type {any} */ instance) => [instance.name ?? instance.canonical, instance]));
         for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
           const at = /** @type {any} */ (alternative.at);
-          const key = `${alternative.document}#${at?.line}:${at?.column}`;
+          /** @type {any} */
+          const nodes = this.writtenTargets50.get(alternative.document)?.get(`${at?.line}:${at?.column}`) ?? [];
+          const key = `${nodes.params ? rule.name : ""}#${alternative.document}#${at?.line}:${at?.column}`;
           if (definitions.has(key)) continue;
           definitions.add(key);
-          for (const node of this.writtenTargets50.get(alternative.document)?.get(`${at?.line}:${at?.column}`) ?? []) {
-            uses.push({ node, document: alternative.document, use: "written" });
+          const instance = nodes.params ? instances.get(rule.name) : undefined;
+          if (nodes.params && !instance) continue;
+          /** @type {Map<string, string>} */
+          const rules = new Map();
+          for (const [index, param] of (nodes.params ?? []).entries()) {
+            const actual = instance.call.args[index];
+            const name = actual?.rule ?? actual?.ref;
+            if (typeof name === "string") rules.set(param, name);
+          }
+          for (const node of nodes) {
+            uses.push({ node: nodes.params ? instanceTargets50(node, rules) : node, document: alternative.document, use: "written" });
           }
         }
       }
@@ -36292,12 +36351,151 @@
     }
   }
 
+  // ---- format50/print.js
+  // The canonical spelling of a template call of format 50 (engine §2.3,
+  // "Identity and names"). A marked expression argument prints `= ` and its
+  // normalized expression, with the parentheses that recover its tree
+  // (docs/engine.md, "Expression grammar"). Other arguments keep the spellings of format 49.
+
+
+
+
+
+  // Binding strength, strongest first (docs/engine.md, "Expression grammar").
+  const LEVEL = { atom: 0, post: 1, sum: 2, inter: 3, union: 4, comparison: 5, neg: 6, conj: 7, disj: 8, implication: 9 };
+
+  /** @param {any} node */
+  function levelOf(node) {
+    if (node.concat || node.op === "+") return LEVEL.sum;
+    if (node.intersection) return LEVEL.inter;
+    if (node.union || node.difference) return LEVEL.union;
+    if (node.op !== undefined) return LEVEL.comparison;
+    if (node.not !== undefined) return LEVEL.neg;
+    if (node.all) return LEVEL.conj;
+    if (node.any) return LEVEL.disj;
+    if (node.if !== undefined && node.else === undefined) return LEVEL.implication;
+    if (node.lambda !== undefined && node.lambda !== "") return LEVEL.implication;
+    if (node.property !== undefined || node.method !== undefined || node.map !== undefined || node.flatten !== undefined) return LEVEL.post;
+    return LEVEL.atom;
+  }
+
+  /**
+   * The canonical spelling of an expression.
+   * @param {any} node
+   * @param {any} unicode
+   * @returns {any}
+   */
+  function printExpression(node, unicode) {
+    /** @param {any} item */
+    const print = item => printExpression(item, unicode);
+    // An operand that binds more weakly than its place takes parentheses.
+    /**
+     * @param {any} item
+     * @param {any} limit
+     */
+    const operand = (item, limit) => levelOf(item) > limit ? `(${print(item)})` : print(item);
+    if (node.string !== undefined) return stringName(node.string, unicode);
+    if (node.integer !== undefined) return node.integer;
+    if (node.capture !== undefined) return `$${node.capture}`;
+    if (node.const !== undefined) return `$${node.const}`;
+    if (node.apply !== undefined) return `$${node.apply}(${print(node.arg)})`;
+    if (node.param !== undefined) return `@${node.param}`;
+    if (node.item) return "'";
+    if (node.pattern !== undefined) return canonicalArgument({ pattern: node.pattern }, unicode);
+    if (node.emptySet) return "∅";
+    if (node.bag) return `{${node.bag.map((/** @type {any} */ entry) => printEntry(entry, unicode)).join(", ")}}`;
+    if (node.list) return `[${node.list.map((/** @type {any} */ item) => prefix(item, unicode) + (item.kind === "splat" ? "*" : "") + print(item.value)).join(", ")}]`;
+    if (node.if !== undefined && node.else !== undefined) return `(${print(node.if)} ? ${print(node.then)} | ${print(node.else)})`;
+    if (node.if !== undefined) return `${operand(node.if, LEVEL.implication - 1)} ⟹ ${operand(node.then, LEVEL.implication)}`;
+    if (node.lambda !== undefined) return node.lambda === "" ? print(node.body) : `$${node.lambda} ↦ ${print(node.body)}`;
+    if (node.any) return node.any.map((/** @type {any} */ item) => operand(item, LEVEL.disj - 1)).join(" ∨ ");
+    if (node.all) return node.all.map((/** @type {any} */ item) => operand(item, LEVEL.conj - 1)).join(" ∧ ");
+    if (node.not !== undefined) return `¬${operand(node.not, LEVEL.neg)}`;
+    if (node.op === "+") return `${operand(node.left, LEVEL.sum)} + ${operand(node.right, LEVEL.sum - 1)}`;
+    if (node.op !== undefined) return `${operand(node.left, LEVEL.comparison - 1)} ${node.op} ${operand(node.right, LEVEL.comparison - 1)}`;
+    if (node.concat) return node.concat.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.sum - 1 : LEVEL.sum)).join(" ++ ");
+    if (node.intersection) return node.intersection.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.inter - 1 : LEVEL.inter)).join(" ∩ ");
+    // A union is flat. A difference after its first operand takes parentheses.
+    if (node.union) return node.union.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.union - 1 : LEVEL.union)).join(" ∪ ");
+    if (node.difference) return `${operand(node.difference[0], LEVEL.union)} ∖ ${operand(node.difference[1], LEVEL.union - 1)}`;
+    const receiver = node.receiver ? operand(node.receiver, LEVEL.post) : "";
+    if (node.property !== undefined) return `${receiver}'${node.property}`;
+    if (node.flatten !== undefined) return `${operand(node.flatten, LEVEL.post)}↓`;
+    if (node.map !== undefined) {
+      const by = node.by;
+      const selector = by.property !== undefined && !by.receiver ? `'${by.property}`
+        : by.method !== undefined && !by.receiver ? `.${method(by, unicode)}` : `(${print(by)})`;
+      return `${operand(node.map, LEVEL.post)}!${selector}`;
+    }
+    if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
+    return JSON.stringify(node);
+  }
+
+  /**
+   * @param {any} node
+   * @param {any} unicode
+   */
+  function method(node, unicode) {
+    const takes = (methods50.get(node.method)?.max ?? 0) > 0;
+    if (!takes) return node.method;
+    const args = node.args.map((/** @type {any} */ arg) => {
+      if (arg.key !== undefined) return arg.key;
+      if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
+      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
+      return printExpression(arg, unicode);
+    });
+    const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
+    return `${node.method}(${args.join(separator)})`;
+  }
+
+  /**
+   * @param {any} item
+   * @param {any} unicode
+   */
+  function prefix(item, unicode) {
+    const gates = (item.gates ?? []).map((/** @type {any} */ gate) => `${gate.negated ? "¬" : ""}${gate.feature}? `).join("");
+    return gates + (item.guard ? `${printExpression(item.guard, unicode)}? ` : "");
+  }
+
+  /**
+   * @param {any} entry
+   * @param {any} unicode
+   */
+  function printEntry(entry, unicode) {
+    const head = prefix(entry, unicode);
+    switch (entry.kind) {
+      case "bare": return head + entry.key;
+      case "write": return head + entry.keys.map((/** @type {any} */ key) => `${key}: `).join("") + printExpression(entry.value, unicode);
+      case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
+      case "splat": return head + `*${printExpression(entry.value, unicode)}`;
+      case "delete": return head + `¬${entry.key}`;
+      default: return head + JSON.stringify(entry);
+    }
+  }
+
+  /**
+   * The canonical spelling of a template call of format 50.
+   * @param {any} call a call record of a DOM 50
+   * @param {any} unicode
+   */
+  function printCall(call, unicode) {
+    const args = call.args.map((/** @type {any} */ arg) => {
+      if (arg.expression) return `= ${printExpression(arg.expression, unicode)}`;
+      if (arg.call !== undefined) return printCall(arg, unicode);
+      const { at, ...rest } = arg;
+      void at;
+      return canonicalArgument(rest, unicode);
+    });
+    return `${call.call}(${args.join(", ")})`;
+  }
+
   // ---- format50/bridge.js
   // The format 50 loader recognizes a stage with the format 49 recognizer.
   // This module lowers one DOM 50 document to the records that the recognizer
   // reads. Recognition sees the visible keys of a bag as tags, the certified
   // rule values as strings, and the conditions as format 49 conditions. Bags,
   // emission and results stay in the format 50 modules.
+
 
 
 
@@ -37174,7 +37372,13 @@
         // the late comparisons to lowering, and recognition never runs them.
         // The splice inventory reads the written targets of every owner before
         // lowering folds or drops a comparison (writtenTargets50).
-        if (!rule.params && rule.at) this.writtenTargetsByRule50.set(`${rule.at[0]}:${rule.at[1]}`, this.writtenTargets50(rule));
+        // A template definition keeps its formals, which each instance binds
+        // to its own actuals (grammar.js, checkDiagnosticsAndSplices).
+        if (rule.at) {
+          const targets = this.writtenTargets50(rule);
+          if (rule.params) Object.assign(targets, { params: rule.params });
+          this.writtenTargetsByRule50.set(`${rule.at[0]}:${rule.at[1]}`, targets);
+        }
         const queries = rule.erased ? [] : this.queryCarriers(rule);
         const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
         if (carriers.length || queries.length) {
@@ -37765,10 +37969,13 @@
      * lowering: the bodies and terms of its alternatives, the conditions that
      * an alternative admits, its messages and its emission items. A call of a
      * written function adds the body of the version that it selects, with its
-     * argument bound. A conditional whose guard folds keeps the arm that it
-     * selects. Another conditional keeps both arms as a choice, so that a
-     * name counts as definite only where both arms name it
-     * (written.js, boundPatternUses50).
+     * argument bound. A function reference in the slot of `all`, `any` or a
+     * map counts as that call on an item (docs/notation.md, "Lists,
+     * functions and numbers"). A Boolean test cannot hide a written use, so
+     * both arms of a conditional count. Only a conditional that produces a
+     * pattern selects its target. One whose guard folds keeps the arm that it
+     * selects. Another keeps both arms as a choice, so that a name counts as
+     * definite only where both arms name it (written.js, boundPatternUses50).
      * @param {any} rule
      * @returns {any[]}
      */
@@ -37788,9 +37995,30 @@
        * @param {any} site
        * @returns {any}
        */
-      const expand = (node, site) => {
+      /** @param {any} node @returns {boolean} */
+      const producesPattern = node => !!node && typeof node === "object" && (node.pattern !== undefined ||
+        node.if !== undefined && node.else !== undefined && (producesPattern(node.then) || producesPattern(node.else)) ||
+        ["union", "intersection", "difference"].some(key => Array.isArray(node[key]) && node[key].some(producesPattern)));
+      /**
+       * @param {any} node
+       * @param {any} site
+       * @param {boolean} [pattern] whether the node produces the pattern of a comparison
+       * @returns {any}
+       */
+      const expand = (node, site, pattern = false) => {
         if (!node || typeof node !== "object") return node;
-        if (Array.isArray(node)) return node.map(item => expand(item, site));
+        if (Array.isArray(node)) return node.map(item => expand(item, site, pattern));
+        // A function reference in a function slot is a call on an item.
+        /** @param {any} slot */
+        const called = slot => slot?.const !== undefined && Object.keys(slot).every(key => key === "const" || key === "at")
+          ? { apply: slot.const, arg: { item: true }, ...(slot.at ? { at: slot.at } : {}) } : slot;
+        if ((node.method === "all" || node.method === "any") && node.args?.length === 1 && called(node.args[0]) !== node.args[0]) {
+          return expand({ ...node, args: [called(node.args[0])] }, site);
+        }
+        if (node.map !== undefined && node.by?.const !== undefined) return expand({ ...node, by: called(node.by) }, site);
+        if (node.op === "≅" || node.op === "≇") {
+          return { ...node, left: expand(node.left, site), right: expand(node.right, site, true) };
+        }
         if (node.apply !== undefined) {
           const definition = constantDefinition(node.apply, this.stage.constants, site);
           const key = definition ? `${node.apply}#${definition.site.index}` : null;
@@ -37800,15 +38028,21 @@
           active.add(/** @type {string} */ (key));
           try {
             const body = bindCallBody(node, definition.value) ?? definition.value.body;
-            return { arg: expand(node.arg, site), body: expand(body, definition.site) };
+            return { arg: expand(node.arg, site), body: expand(body, definition.site, pattern) };
           } finally {
             active.delete(/** @type {string} */ (key));
           }
         }
         if (node.if !== undefined && node.else !== undefined) {
+          if (!pattern && !producesPattern(node)) {
+            return { guard: expand(node.if, site), then: expand(node.then, site), else: expand(node.else, site) };
+          }
           const truth = foldedTruth50(node.if);
           const receiver = truth === true ? { tag: WRITTEN } : truth === false ? { emptySet: true } : { if: { unknown: true } };
-          return { guard: expand(node.if, site), choice: { method: NATIVE_CHOOSE50, receiver, args: [expand(node.then, site), expand(node.else, site)] } };
+          return { guard: expand(node.if, site), choice: { method: NATIVE_CHOOSE50, receiver, args: [expand(node.then, site, true), expand(node.else, site, true)] } };
+        }
+        if (pattern && ["union", "intersection", "difference"].some(key => Array.isArray(node[key]))) {
+          return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "at" ? value : expand(value, site, true)]));
         }
         /** @type {Record<string, any>} */
         const copy = {};
@@ -38074,6 +38308,13 @@
       const written = resolved !== arg.expression ? { ...arg, expression: resolved } : arg;
       const lowered = this.argumentHere(written);
       writtenActuals50.set(lowered,written);
+      // A computed actual names its instance by its written expression, not by
+      // the value above or a refusal (docs/engine.md, "Identity and names").
+      if (recordKind50(arg, "argument") === "expressionArgument" && arg.expression.pattern === undefined &&
+          argumentTerm(arg.expression) === null && lowered && typeof lowered === "object") {
+        const expression = withoutPositions(arg.expression);
+        actualKeys50.set(lowered, { expression, text: (/** @type {any} */ unicode) => printExpression(expression, unicode) });
+      }
       // An actual that the bridge cannot compute keeps its refusal with the
       // written record, which a consuming field raises (template-nodes.js).
       const failure = lowered?.method === NATIVE_FAILS ? this.failures50.get(lowered.args?.[0]?.string) : undefined;
@@ -43422,144 +43663,6 @@
     return face;
   }
 
-  // ---- format50/print.js
-  // The canonical spelling of a template call of format 50 (engine §2.3,
-  // "Identity and names"). A marked expression argument prints `= ` and its
-  // normalized expression, with the parentheses that recover its tree
-  // (docs/engine.md, "Expression grammar"). Other arguments keep the spellings of format 49.
-
-
-
-
-
-  // Binding strength, strongest first (docs/engine.md, "Expression grammar").
-  const LEVEL = { atom: 0, post: 1, sum: 2, inter: 3, union: 4, comparison: 5, neg: 6, conj: 7, disj: 8, implication: 9 };
-
-  /** @param {any} node */
-  function levelOf(node) {
-    if (node.concat || node.op === "+") return LEVEL.sum;
-    if (node.intersection) return LEVEL.inter;
-    if (node.union || node.difference) return LEVEL.union;
-    if (node.op !== undefined) return LEVEL.comparison;
-    if (node.not !== undefined) return LEVEL.neg;
-    if (node.all) return LEVEL.conj;
-    if (node.any) return LEVEL.disj;
-    if (node.if !== undefined && node.else === undefined) return LEVEL.implication;
-    if (node.lambda !== undefined && node.lambda !== "") return LEVEL.implication;
-    if (node.property !== undefined || node.method !== undefined || node.map !== undefined || node.flatten !== undefined) return LEVEL.post;
-    return LEVEL.atom;
-  }
-
-  /**
-   * The canonical spelling of an expression.
-   * @param {any} node
-   * @param {any} unicode
-   * @returns {any}
-   */
-  function printExpression(node, unicode) {
-    /** @param {any} item */
-    const print = item => printExpression(item, unicode);
-    // An operand that binds more weakly than its place takes parentheses.
-    /**
-     * @param {any} item
-     * @param {any} limit
-     */
-    const operand = (item, limit) => levelOf(item) > limit ? `(${print(item)})` : print(item);
-    if (node.string !== undefined) return stringName(node.string, unicode);
-    if (node.integer !== undefined) return node.integer;
-    if (node.capture !== undefined) return `$${node.capture}`;
-    if (node.const !== undefined) return `$${node.const}`;
-    if (node.apply !== undefined) return `$${node.apply}(${print(node.arg)})`;
-    if (node.param !== undefined) return `@${node.param}`;
-    if (node.item) return "'";
-    if (node.pattern !== undefined) return canonicalArgument({ pattern: node.pattern }, unicode);
-    if (node.emptySet) return "∅";
-    if (node.bag) return `{${node.bag.map((/** @type {any} */ entry) => printEntry(entry, unicode)).join(", ")}}`;
-    if (node.list) return `[${node.list.map((/** @type {any} */ item) => prefix(item, unicode) + (item.kind === "splat" ? "*" : "") + print(item.value)).join(", ")}]`;
-    if (node.if !== undefined && node.else !== undefined) return `(${print(node.if)} ? ${print(node.then)} | ${print(node.else)})`;
-    if (node.if !== undefined) return `${operand(node.if, LEVEL.implication - 1)} ⟹ ${operand(node.then, LEVEL.implication)}`;
-    if (node.lambda !== undefined) return node.lambda === "" ? print(node.body) : `$${node.lambda} ↦ ${print(node.body)}`;
-    if (node.any) return node.any.map((/** @type {any} */ item) => operand(item, LEVEL.disj - 1)).join(" ∨ ");
-    if (node.all) return node.all.map((/** @type {any} */ item) => operand(item, LEVEL.conj - 1)).join(" ∧ ");
-    if (node.not !== undefined) return `¬${operand(node.not, LEVEL.neg)}`;
-    if (node.op === "+") return `${operand(node.left, LEVEL.sum)} + ${operand(node.right, LEVEL.sum - 1)}`;
-    if (node.op !== undefined) return `${operand(node.left, LEVEL.comparison - 1)} ${node.op} ${operand(node.right, LEVEL.comparison - 1)}`;
-    if (node.concat) return node.concat.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.sum - 1 : LEVEL.sum)).join(" ++ ");
-    if (node.intersection) return node.intersection.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.inter - 1 : LEVEL.inter)).join(" ∩ ");
-    // A union is flat. A difference after its first operand takes parentheses.
-    if (node.union) return node.union.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.union - 1 : LEVEL.union)).join(" ∪ ");
-    if (node.difference) return `${operand(node.difference[0], LEVEL.union)} ∖ ${operand(node.difference[1], LEVEL.union - 1)}`;
-    const receiver = node.receiver ? operand(node.receiver, LEVEL.post) : "";
-    if (node.property !== undefined) return `${receiver}'${node.property}`;
-    if (node.flatten !== undefined) return `${operand(node.flatten, LEVEL.post)}↓`;
-    if (node.map !== undefined) {
-      const by = node.by;
-      const selector = by.property !== undefined && !by.receiver ? `'${by.property}`
-        : by.method !== undefined && !by.receiver ? `.${method(by, unicode)}` : `(${print(by)})`;
-      return `${operand(node.map, LEVEL.post)}!${selector}`;
-    }
-    if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
-    return JSON.stringify(node);
-  }
-
-  /**
-   * @param {any} node
-   * @param {any} unicode
-   */
-  function method(node, unicode) {
-    const takes = (methods50.get(node.method)?.max ?? 0) > 0;
-    if (!takes) return node.method;
-    const args = node.args.map((/** @type {any} */ arg) => {
-      if (arg.key !== undefined) return arg.key;
-      if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
-      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
-      return printExpression(arg, unicode);
-    });
-    const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
-    return `${node.method}(${args.join(separator)})`;
-  }
-
-  /**
-   * @param {any} item
-   * @param {any} unicode
-   */
-  function prefix(item, unicode) {
-    const gates = (item.gates ?? []).map((/** @type {any} */ gate) => `${gate.negated ? "¬" : ""}${gate.feature}? `).join("");
-    return gates + (item.guard ? `${printExpression(item.guard, unicode)}? ` : "");
-  }
-
-  /**
-   * @param {any} entry
-   * @param {any} unicode
-   */
-  function printEntry(entry, unicode) {
-    const head = prefix(entry, unicode);
-    switch (entry.kind) {
-      case "bare": return head + entry.key;
-      case "write": return head + entry.keys.map((/** @type {any} */ key) => `${key}: `).join("") + printExpression(entry.value, unicode);
-      case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
-      case "splat": return head + `*${printExpression(entry.value, unicode)}`;
-      case "delete": return head + `¬${entry.key}`;
-      default: return head + JSON.stringify(entry);
-    }
-  }
-
-  /**
-   * The canonical spelling of a template call of format 50.
-   * @param {any} call a call record of a DOM 50
-   * @param {any} unicode
-   */
-  function printCall(call, unicode) {
-    const args = call.args.map((/** @type {any} */ arg) => {
-      if (arg.expression) return `= ${printExpression(arg.expression, unicode)}`;
-      if (arg.call !== undefined) return printCall(arg, unicode);
-      const { at, ...rest } = arg;
-      void at;
-      return canonicalArgument(rest, unicode);
-    });
-    return `${call.call}(${args.join(", ")})`;
-  }
-
   // ---- format50/selected-pattern.js
   // Supply a resolved pattern with the facts of one selected occurrence.
 
@@ -43934,6 +44037,9 @@
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
         copyBoundaryLocation(node, copy);
+        // A computed actual keeps the written expression that names its
+        // instance (docs/engine.md, "Identity and names").
+        copyActualKey50(node, copy);
         copies.set(node, copy);
         return copy;
       };
@@ -43984,6 +44090,7 @@
         const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, foldTerm(value)]));
         if (Object.entries(copy).every(([key, value]) => value === node[key])) return node;
         copyBoundaryLocation(node, copy);
+        copyActualKey50(node, copy);
         return copy;
       };
       /**

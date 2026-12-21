@@ -678,10 +678,13 @@ export declare class Bridge {
      * lowering: the bodies and terms of its alternatives, the conditions that
      * an alternative admits, its messages and its emission items. A call of a
      * written function adds the body of the version that it selects, with its
-     * argument bound. A conditional whose guard folds keeps the arm that it
-     * selects. Another conditional keeps both arms as a choice, so that a
-     * name counts as definite only where both arms name it
-     * (written.js, boundPatternUses50).
+     * argument bound. A function reference in the slot of `all`, `any` or a
+     * map counts as that call on an item (docs/notation.md, "Lists,
+     * functions and numbers"). A Boolean test cannot hide a written use, so
+     * both arms of a conditional count. Only a conditional that produces a
+     * pattern selects its target. One whose guard folds keeps the arm that it
+     * selects. Another keeps both arms as a choice, so that a name counts as
+     * definite only where both arms name it (written.js, boundPatternUses50).
      * @param {any} rule
      * @returns {any[]}
      */
