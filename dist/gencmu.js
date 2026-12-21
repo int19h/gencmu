@@ -34116,8 +34116,9 @@
           // The two occurrences that this proof bound compare by their
           // structural identity, which needs no capture name.
           if (!this.stage.nodeIdentity) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, scope?.document);
-          const same = this.stage.nodeIdentity(left, node.left.capture === "") === this.stage.nodeIdentity(right, node.right.capture === "");
-          return same === (node.op === "≅");
+          const identities = [this.stage.nodeIdentity(left, node.left.capture === ""), this.stage.nodeIdentity(right, node.right.capture === "")];
+          if (identities.includes(null)) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, scope?.document);
+          return (identities[0] === identities[1]) === (node.op === "≅");
         }
         if (this.stage.lateQuery && node.left.capture !== undefined) {
           return this.stage.lateQuery("compare", node, { ...scope, compared: left });
@@ -34884,7 +34885,8 @@
       // fields that it does not have.
       /** @type {any} */ this.rule = undefined;
       /** @type {any} */ this.origin = undefined;
-      /** @type {any} */ this.derivation = undefined;
+      /** @type {any} the production node of the chart that made a rule node */ this.derivation = undefined;
+      /** @type {any} the read or elision of the chart that made a leaf */ this.leafProof = undefined;
       /** @type {any} */ this.span = undefined;
       /** @type {any} */ this.source = undefined;
       /** @type {any} */ this.terminal = undefined;
@@ -43573,7 +43575,8 @@
    */
   function selectedPatternMatches50(occurrence, pattern, context, working) {
     const machine = new PatternMachine([pattern]);
-    const root = occurrence.derivation;
+    // A rule node and a leaf each keep the proof of the chart that made it.
+    const root = occurrence.derivation ?? occurrence.leafProof;
     const made = occurrence.reading?.made;
     /** @type {Map<any,{node:number, sequence:number}>} */
     const states = new Map();
@@ -43588,12 +43591,12 @@
         pieces.push({ proof: node.children[index], sealed: !!node.production.rhs[index].slot });
       }
     } else if (!root) {
-      for (const child of occurrence.children) pieces.push({ proof: child.derivation ?? child, sealed: false });
+      for (const child of occurrence.children) pieces.push({ proof: child.derivation ?? child.leafProof ?? child, sealed: false });
     }
     /** @type {[any,boolean][]} */
     const pending = root ? [[root,false]] : pieces.filter(piece => !piece.sealed).map(piece => [piece.proof,false]);
     const leafFields = new Map([[root, occurrence]]);
-    for (const child of occurrence.children) leafFields.set(child.derivation ?? child, child);
+    for (const child of occurrence.children) leafFields.set(child.derivation ?? child.leafProof ?? child, child);
     while (pending.length) {
       const [proof, reduce] = /** @type {[any,boolean]} */ (pending.pop());
       if (states.has(proof)) continue;
@@ -44731,11 +44734,13 @@
         },
       };
       data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
-      // The structural identity of a selected occurrence, for node equality.
+      // The structural identity of a selected occurrence, for node equality,
+      // or null for a node that no proof of the chart made.
       // Bare `$` reads the working view of its own rule.
       data.nodeIdentity = (/** @type {any} */ occurrence, /** @type {boolean} */ working) => {
-        if (!occurrence?.derivation || !data.context) throw new Error("a selected occurrence has no derivation");
-        return derivationIdentity(data.context, occurrence.derivation, working);
+        const proof = occurrence?.derivation ?? occurrence?.leafProof;
+        if (!proof || !data.context) return null;
+        return derivationIdentity(data.context, proof, working);
       };
       data.evaluator = new Evaluator(data);
       data.evaluator.inputs = () => this.inputKeySet(data);
@@ -44899,14 +44904,14 @@
         const token = data.tokens[index];
         return new Occurrence("token", {
           terminal: derivation.read.terminal, token: index, span: [derivation.start, derivation.end],
-          source: token.source, input: token, makeBag: () => token.props, derivation,
+          source: token.source, input: token, makeBag: () => token.props, leafProof: derivation,
         });
       }
       const production = derivation.production;
       const at = this.emptySource(data.tokens, derivation.start);
       const value = production.elidedValue ?? "";
       const occurrence = new Occurrence("elided", {
-        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at], derivation,
+        terminal: production.elided, span: [derivation.start, derivation.start], source: [at, at], leafProof: derivation,
         ...(production.elidedValue !== undefined ? { default: production.elidedValue, value: production.elidedValue } : {}),
       });
       /** @type {[string, import("./bag.js").Entry][]} */

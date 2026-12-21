@@ -513,7 +513,8 @@ export declare class Occurrence {
     kind: any;
     /** @type {any} */ rule: any;
     /** @type {any} */ origin: any;
-    /** @type {any} */ derivation: any;
+    /** @type {any} the production node of the chart that made a rule node */ derivation: any;
+    /** @type {any} the read or elision of the chart that made a leaf */ leafProof: any;
     /** @type {any} */ span: any;
     /** @type {any} */ source: any;
     /** @type {any} */ terminal: any;
