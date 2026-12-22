@@ -45,28 +45,32 @@ function chain(job, description, matrix) {
   const name = [job, ...Object.values(matrix)].join("-");
   const toolchains = [];
   const steps = [];
-  for (const step of description.steps) {
-    const where = `${name}, step ${step.name ?? step.uses}`;
+  for (const written of description.steps) {
+    const where = `${name}, step ${written.name ?? written.uses}`;
+    const action = written.uses?.split("@")[0];
+    const setup = SETUP_ACTIONS[action];
+    // Only a command and the version of a toolchain can hold an expression.
+    const step = { ...written };
+    if (step.run) step.run = fill(step.run, matrix);
+    if (setup) step.with = { ...step.with, [setup.input]: fill(step.with[setup.input], matrix) };
+    noExpression(step, where);
     knownKeys(step, step.uses ? ["name", "if", "uses", "with"] : ["name", "if", "working-directory", "shell", "env", "run"], where);
-    noExpression({ ...step, with: {}, run: "" }, where);
     if (step.if && !holds(step.if, matrix, where)) continue;
     if (step.uses) {
-      const action = step.uses.split("@")[0];
       if (action === "actions/checkout") {
         knownKeys(step.with, [], where);
         continue;
       }
-      const setup = SETUP_ACTIONS[action];
       if (!setup) throw new Error(`${where}: unknown action ${action}`);
       knownKeys(step.with, [setup.input, ...setup.ignored], where);
-      toolchains.push({ tool: setup.tool, version: fill(step.with[setup.input], matrix, where) });
+      toolchains.push({ tool: setup.tool, version: step.with[setup.input] });
       continue;
     }
     if (!step.name || !step.run) throw new Error(`${where}: a step needs a name and a command`);
     if (step.shell && step.shell !== "bash") throw new Error(`${where}: unknown shell ${step.shell}`);
     steps.push({
       name: step.name,
-      run: fill(step.run, matrix, where),
+      run: step.run,
       directory: step["working-directory"] ?? description.defaults?.run["working-directory"] ?? ".",
       // GitHub adds pipefail only when the step names bash.
       pipefail: step.shell === "bash",
@@ -89,12 +93,9 @@ function holds(condition, matrix, where) {
   return matrix[match[1]] === match[2];
 }
 
-function fill(text, matrix, where) {
-  return text.replace(/\$\{\{(.*?)\}\}/g, (_, expression) => {
-    const key = /^ matrix\.(\w+) $/.exec(expression)?.[1];
-    if (!key || !(key in matrix)) throw new Error(`${where}: unknown expression ${expression}`);
-    return matrix[key];
-  });
+// Expands the references to the matrix, and leaves every other expression for noExpression.
+function fill(text, matrix) {
+  return text.replace(/\$\{\{ matrix\.(\w+) \}\}/g, (expression, key) => matrix[key] ?? expression);
 }
 
 function knownKeys(object, known, where) {
@@ -103,9 +104,8 @@ function knownKeys(object, known, where) {
   }
 }
 
-// Only a command and the version of a toolchain can hold an expression.
 function noExpression(object, where) {
-  if (JSON.stringify(object).includes("${{")) throw new Error(`${where}: an expression in an unknown place`);
+  if (JSON.stringify(object).includes("${{")) throw new Error(`${where}: an expression that the command cannot expand`);
 }
 
 /**

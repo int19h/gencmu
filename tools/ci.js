@@ -416,7 +416,7 @@ async function main() {
 
   const out = path.resolve(values.out);
   fs.mkdirSync(out, { recursive: true });
-  console.log(`${chains.length} chains, ${jobs} at once, at most ${threads} workers per pool. The output folder is ${out}`);
+  console.log(`${chains.length} chains, ${jobs} at once, ${threads} workers per pool by default. The output folder is ${out}`);
   const start = performance.now();
   const run = runChains(chains, {
     jobs, out, root,

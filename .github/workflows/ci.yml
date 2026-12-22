@@ -2,9 +2,8 @@ name: CI
 
 # `node tools/ci.js` reads this file and runs the same steps on a
 # contributor's machine. tools/ci-workflow.js reads the few YAML and workflow
-# forms that this file uses, and a test fails on any other form. A step
-# puts its reports and packages under $RUNNER_TEMP. No step changes a file
-# that git tracks.
+# forms that this file uses, and a test fails on any other form. No
+# step changes a file that git tracks.
 
 on:
   push:
