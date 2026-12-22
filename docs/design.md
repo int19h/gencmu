@@ -60,6 +60,7 @@ lib/                       the four libraries, each with its own copies of gramm
   rust/                    crate `gencmu`
 dist/                      the browser bundle and the grammar bundle
 tools/sync.js              regenerates every generated file below
+tools/ci.js                runs the CI steps on a local machine
 .github/workflows/         CI
 ```
 
@@ -1235,6 +1236,8 @@ Update a case's expectations in the same commit as the grammar change that affec
 Every library runs the whole corpus. On a pull request, the core cases in `tests/core.txt` run in every language. They form a sample, together with the cases that pin the texts that the grammar documents quote. Rust and JavaScript also run the whole corpus there. All four languages run the whole corpus nightly and before a release, sharded if Python needs it. No language is permanently exempt.
 
 ## CI
+
+`node tools/ci.js` runs the steps of `ci.yml` on a contributor's machine. It reads the workflow, so the workflow is the only list of the steps. `tests/README.md` describes the command.
 
 CI has two workflows. `ci.yml` runs for each pull request and each push to `main`. Each toolchain in this list gets its own test job:
 

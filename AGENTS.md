@@ -20,7 +20,8 @@ gencmu is a parser for Lojban and other loglangs. Its grammars are literate Mark
 - Remove grammar alternatives that can never match.
 - Readability comes first. If the notation forces an awkward grammar form, report it in the review or pull request. Propose a notation change.
 - Run the whole corpus once per grammar change in Rust, the fastest library. List every changed outcome with its reason. Continuous integration covers the other libraries.
-- Before opening a pull request, run the CI checks. These are `node tools/sync.js --check`, `cargo clippy --all-targets -- -D warnings` in `lib/rust`, `npm test` and `npm run types` in `lib/js` (the declarations must not change), and `node tools/smoke-playground.js --browser chromium`.
+- Before opening a pull request, run the CI checks with `node tools/ci.js`. It runs every step of `.github/workflows/ci.yml` in parallel, and `tests/README.md` describes its options. A skipped step did not pass.
+- For a quick check, run `node tools/sync.js --check`, `cargo clippy --all-targets -- -D warnings` in `lib/rust`, `npm test` and `npm run types` in `lib/js` (the declarations must not change), and `node tools/smoke-playground.js --browser chromium`.
 - A pull request body closes each issue with its own keyword, as in `Closes #12. Closes #13.`
 
 ## Writing rules
