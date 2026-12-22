@@ -59,6 +59,31 @@ Rust, Go, and JavaScript have separate corpus pools, which `GENCMU_CORPUS_WORKER
 
 Tests must not depend on execution order. Go tests with process-wide controls or allocation counts stay serial. Other tests cannot enter these controls or change those counts.
 
+## Running every CI check
+
+`node tools/ci.js` runs every step of `.github/workflows/ci.yml` on one machine. It needs bash, so on Windows it needs WSL.
+
+Each job of the workflow is a chain. A job with several toolchain versions or browsers has one chain for each, such as `rust-1.75` and `rust-stable`. Chains run in parallel, and the steps of a chain run in order. After a step fails, the rest of its chain does not run, and the command fails.
+
+The command never installs a toolchain. If a toolchain is missing, its chain is skipped. Two steps need one more program: the Pages step needs `python3`, and the Go race step needs `cc`. If that program is missing, only that step is skipped. Any other missing program makes its step fail.
+
+The summary lists each skipped step with its reason. If every other step passes, the command exits with 0. A skipped step still did not pass.
+
+- `--list` shows the chains, the toolchains that the command found, and the steps.
+- `--only rust,go-stable` runs only the chains or jobs with these names.
+- `--skip-step "Every corpus case"` leaves out the steps with this name. A later step can fail without the files of a step that you leave out.
+- `--jobs N` sets how many chains run at once. The default is half of the CPUs, and at most 4. Four chains at once can need more than 18 GB of memory. If your machine has less, set a lower number.
+- `--threads N` limits each worker pool of a chain. The default divides the CPUs among the chains that run at once. `--threads rust=N` sets the limit of one chain or job. The JavaScript suite has more than one pool, so it can use more threads for a time. A browser and a test of concurrency also start their own threads.
+- `--out FOLDER` sets the output folder. The default is `.ci/`, which git ignores.
+
+If you set `GENCMU_CORPUS_WORKERS` or `RUST_TEST_THREADS` yourself, the smaller of your value and the limit applies. `GENCMU_TEST_CONCURRENCY` sets the number of JavaScript test files in the same way. The command removes every other `GENCMU_` variable of yours, because some of them narrow the tests or rewrite expectations.
+
+The output folder holds `summary.txt` and one folder for each chain. `logs/` holds one log per step. The JavaScript chains share one `npm ci`, and its log is in the first of them. `target/` holds the Cargo build, which the next run uses again. Each run replaces the other files of its chains. Do not start two runs with the same output folder at once.
+
+The command runs `npm ci` in `lib/js` and downloads the browsers of Playwright. `cargo package` refuses uncommitted changes in `lib/rust`, so commit them first. To stop a run, press Ctrl+C. The command then ends every process that it started.
+
+A local toolchain can differ from the one in CI. `stable` means the default Go or the installed stable Rust, and a Node later than version 24 also counts. `--list` shows the versions.
+
 ## Engine cases: `engine/*.json`
 
 The bundled grammars use the current notation. A case that loads a bundled pipeline tests that pipeline's documents ([engine.md](../docs/engine.md)). The JavaScript runner executes every engine and notation case and the complete corpus when `GENCMU_CORPUS=full`.
