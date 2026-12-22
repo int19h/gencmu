@@ -1,0 +1,17 @@
+{
+  "description": "The rule na-ku reads no KU that the elision-only check writes back. So a bare NA term keeps one reading of the written-back text.",
+  "pipelineDocument": "pipeline.md",
+  "documents": {
+    "pipeline.md": "```jbogenbau\n%include \"../grammars/lojban/experimental/pipeline.md\"\n```"
+  },
+  "input": "mi klama na",
+  "options": {
+    "elisionOnly": true
+  },
+  "expect": {
+    "result": {
+      "ok": true
+    },
+    "brackets": "(mi [klama na])"
+  }
+}
