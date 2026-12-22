@@ -24397,7 +24397,7 @@
     const versions = constants.get(name);
     const index = versionIndex(name, self, versions?.length ?? 0);
     const version = versions?.[index];
-    return version && { ...version, site: { name, index } };
+    return version && { ...version, site: { name: constantName50(name), index } };
   }
 
   /**
@@ -24421,8 +24421,74 @@
     return { names, items: [...scope.items, argument], origins, itemOrigins: [...scope.itemOrigins ?? [], origin] };
   }
 
-  /** @param {VersionSite} site */
-  const versionKey = site => `${site.name}@${site.index}`;
+  /**
+   * A read that names its version. An inlined argument moves from the scope
+   * of its call to the scope of the function, where the names of the two
+   * scopes select another version. So the argument reads those names by
+   * version (pinVersions50).
+   * @param {VersionSite} site
+   */
+  const pinnedName = site => `${site.name}@${site.index}`;
+
+  /** The name of the constant that a read names, with or without a version. @internal @param {string} name */
+  const constantName50 = name => name.split("@", 1)[0];
+
+  /**
+   * The versions of each constant of a stage by its name. A read that names
+   * its version finds the versions up to that one, so that it selects it as
+   * the final version.
+   * @internal
+   * @extends {Map<string, {record: any, document: string}[]>}
+   */
+  class ConstantVersions50 extends Map {
+    /** @override @param {string} name */
+    get(name) {
+      const at = name.indexOf("@");
+      return at < 0 ? super.get(name) : super.get(name.slice(0, at))?.slice(0, Number(name.slice(at + 1)) + 1);
+    }
+
+    /** @override @param {string} name */
+    has(name) {
+      return super.has(constantName50(name));
+    }
+  }
+
+  /**
+   * An expression for a move from one scope to another. A read of the
+   * constant of either scope names the version that it selects in the first
+   * one. Every other name selects its final version in both scopes. A part
+   * without such a read stays the same object.
+   * @internal
+   * @param {any} node
+   * @param {VersionSite | null} from
+   * @param {VersionSite | null} to
+   * @param {Map<string, {record: any, document: string}[]>} constants
+   * @param {(part: any, copy: any) => void} [copied] receives each part that changes, with its copy
+   * @returns {any}
+   */
+  function pinVersions50(node, from, to, constants, copied) {
+    if (from?.name === to?.name && from?.index === to?.index) return node;
+    /** @param {any} part @returns {any} */
+    const pin = part => {
+      if (!part || typeof part !== "object") return part;
+      /** @type {any} */
+      let copy = part;
+      for (const [key, child] of Object.entries(part)) {
+        if (key === "at") continue;
+        let next = pin(child);
+        if ((key === "apply" || key === "const") && (child === from?.name || child === to?.name)) {
+          const index = versionIndex(child, from, constants.get(child)?.length ?? 0);
+          if (index >= 0) next = pinnedName({ name: child, index });
+        }
+        if (next === child) continue;
+        if (copy === part) copy = Array.isArray(part) ? part.slice() : { ...part };
+        copy[key] = next;
+      }
+      if (copy !== part) copied?.(part, copy);
+      return copy;
+    };
+    return pin(node);
+  }
 
   // ---- format50/audit.js
   // The notes that the audit gives a stage of format 50 (docs/notation.md,
@@ -33560,6 +33626,7 @@
      */
     constant(name, index, node, scope) {
       const versions = this.stage.constants.get(name);
+      name = constantName50(name);
       if (!versions || index < 0) this.fail(`the constant $${name} is not defined`, node, scope);
       const version = versions[Math.min(index, versions.length - 1)];
       if (this.constantValues.has(version)) return this.constantValues.get(version);
@@ -37484,7 +37551,7 @@
      */
     splatTags(value, at, hidden) {
       const call = this.inline(value);
-      if (call) return this.inlinedCall(value, call, body => this.splatTags(body, at, hidden));
+      if (call) return this.inlinedCall(call, body => this.splatTags(body, at, hidden));
       if (value?.bag) return this.bagTags(value, null) ?? { emptySet: true };
       // A conditional splats the bag of the branch that its test selects. A
       // branch whose lowering fails raises the failure only where its test
@@ -37745,7 +37812,7 @@
           }
           active.add(/** @type {string} */ (key));
           try {
-            const body = bindCallBody(node, definition.value) ?? definition.value.body;
+            const body = bindCallBody(pinVersions50(node.arg, site, definition.site, this.stage.constants), definition.value) ?? definition.value.body;
             return { arg: expand(node.arg, site), body: expand(body, definition.site, pattern) };
           } finally {
             active.delete(/** @type {string} */ (key));
@@ -37949,7 +38016,7 @@
       const argument = this.argumentSlots50.get(node);
       if (argument) return argument;
       const inlined = this.inline(node);
-      if (inlined) return this.inlinedCall(node, inlined, body => this.tagsOf(body, at));
+      if (inlined) return this.inlinedCall(inlined, body => this.tagsOf(body, at));
       if (node.capture !== undefined) return this.capturedTags(node.capture);
       if (node.const !== undefined) {
         // A constant with no definition keeps its reference, which the
@@ -38031,7 +38098,7 @@
       let next = null;
       if (node.apply !== undefined && writtenValue50(node.arg)) {
         const definition = this.writtenVersion(node.apply);
-        if (definition?.value?.lambda !== undefined) next = bindCallBody(node, definition.value);
+        if (definition?.value?.lambda !== undefined) next = pinVersions50(bindCallBody(node.arg, definition.value), definition.site, this.definingSite, this.stage.constants);
       } else if (node.if !== undefined && node.else !== undefined) {
         const truth = foldedTruth50(node.if);
         if (truth !== null) next = truth ? node.then : node.else;
@@ -38557,42 +38624,48 @@
       if (node?.apply === undefined) return null;
       const definition = this.writtenVersion(node.apply);
       if (!definition || definition.value.lambda === undefined) return null;
-      const key = JSON.stringify([definition.site, stripPlaces(node.arg)]);
+      // The argument leaves the scope of the call, so each name that the
+      // body can read as another version names its own (versions.js).
+      const arg = pinVersions50(node.arg, this.definingSite, definition.site, this.stage.constants, (part, copy) => {
+        const slot = this.argumentSlots50.get(part);
+        if (slot) this.argumentSlots50.set(copy, slot);
+      });
+      const key = JSON.stringify([definition.site, stripPlaces(arg)]);
       const site = { document: this.path, ...(node.at ? { line: node.at[0], column: node.at[1] } : {}) };
-      if (this.inlining.includes(key)) throw new GencmuError("grammar", `a cycle of constants reaches $${node.apply}`, site);
+      if (this.inlining.includes(key)) throw new GencmuError("grammar", `a cycle of constants reaches $${constantName50(node.apply)}`, site);
       if (this.inlining.length >= MAX_INLINING) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet inline calls nested deeper than ${MAX_INLINING}`, site));
-      const body = bindCallBody(node, definition.value);
-      return body && { ...definition, key, body };
+      const body = bindCallBody(arg, definition.value);
+      return body && { ...definition, key, arg, body };
     }
 
     /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
-     * @param {any} node the call
-     * @param {{site: import("./versions.js").VersionSite, document:string, key:string, body:any}} call
+     * @param {{site: import("./versions.js").VersionSite, document:string, key:string, arg:any, body:any}} call
      * @param {(body:any) => any} lower
      * @param {boolean} [truth]
      * @returns {any}
      */
-    inlinedCall(node, call, lower, truth = false) {
-      const outer = this.argumentSlots50.get(node.arg);
+    inlinedCall(call, lower, truth = false) {
+      const { arg } = call;
+      const outer = this.argumentSlots50.get(arg);
       const caller = this.definingSite;
       const document = this.path;
       const owner = this.ownerAt;
       /** @type {any} */
       let receiver = outer;
       let name;
-      if (!outer && node.arg.string === undefined) {
-        const form = formOf(node.arg, this.stage.constants, caller);
-        if (form === "strings") receiver = this.strings(node.arg);
-        else if (form === "string" || ["value", "image"].includes(node.arg.property)) receiver = this.string(node.arg);
-        else if (node.arg.not || node.arg.any || node.arg.all || node.arg.op && node.arg.op !== "+" ||
-                 ["has", "has-value", "present", "overlaps"].includes(node.arg.method)) receiver = truthTerm50(this.truth(node.arg));
+      if (!outer && arg.string === undefined) {
+        const form = formOf(arg, this.stage.constants, caller);
+        if (form === "strings") receiver = this.strings(arg);
+        else if (form === "string" || ["value", "image"].includes(arg.property)) receiver = this.string(arg);
+        else if (arg.not || arg.any || arg.all || arg.op && arg.op !== "+" ||
+                 ["has", "has-value", "present", "overlaps"].includes(arg.method)) receiver = truthTerm50(this.truth(arg));
       }
       // An argument that no slot holds is still evaluated where the call
       // runs, before the body, which reads its written form (docs/engine.md,
       // "Operators and truth"). The demand evaluates it for its faults only.
-      const demand = receiver || outer ? null : this.argumentDemand(node.arg);
+      const demand = receiver || outer ? null : this.argumentDemand(arg);
       if (receiver || demand) name = { string: `${document}!${this.nextArgument50++}` };
       this.inlining.push(call.key);
       this.definingSite = call.site;
@@ -38600,7 +38673,7 @@
       this.ownerAt = this.stage.constants.get(call.site.name)?.[call.site.index]?.record.at;
       try {
         if (!name) return lower(call.body);
-        if (receiver) this.argumentSlots50.set(node.arg, { method: NATIVE_ARGUMENT50, receiver: { emptySet: true }, args: [name] });
+        if (receiver) this.argumentSlots50.set(arg, { method: NATIVE_ARGUMENT50, receiver: { emptySet: true }, args: [name] });
         const value = this.operandTerm(() => {
           const body = lower(call.body);
           return truth ? truthTerm50(body) : body;
@@ -38611,8 +38684,8 @@
         this.definingSite = caller;
         this.path = document;
         this.ownerAt = owner;
-        if (outer) this.argumentSlots50.set(node.arg, outer);
-        else this.argumentSlots50.delete(node.arg);
+        if (outer) this.argumentSlots50.set(arg, outer);
+        else this.argumentSlots50.delete(arg);
         this.inlining.pop();
       }
     }
@@ -38634,7 +38707,7 @@
         if (node.apply !== undefined) {
           const call = this.inline(node);
           if (!call) return this.fail("evaluate this argument", node.at);
-          return this.inlinedCall(node, call, body => this.argumentDemand(body) ?? truthTerm50(DOM_TRUE));
+          return this.inlinedCall(call, body => this.argumentDemand(body) ?? truthTerm50(DOM_TRUE));
         }
         const form = formOf(node, this.stage.constants, this.definingSite);
         if (form === "strings") return this.strings(node);
@@ -38823,7 +38896,7 @@
       const argument = this.argumentSlots50.get(node);
       if (argument) return { op: "≠", left: argument, right: { emptySet: true } };
       const inlined = this.inline(node);
-      if (inlined) return this.inlinedCall(node, inlined, body => this.truth(body), true);
+      if (inlined) return this.inlinedCall(inlined, body => this.truth(body), true);
       // A closed expression reads only constants and literals. The stage
       // evaluates it for its features and input, before recognition. Its
       // lowered form stands beside it: where the early evaluation fails, the
@@ -39213,7 +39286,7 @@
     splatStatus(value, status, below) {
       const call = this.inline(value);
       if (call) {
-        const bound = this.inlinedCall(value, call, body => this.splatStatus(body, status, below) ?? below());
+        const bound = this.inlinedCall(call, body => this.splatStatus(body, status, below) ?? below());
         return bound.method === NATIVE_APPLY50 ? status("call", bound) : bound;
       }
       // The bag of a splat is its own bag, which starts empty: an entry that
@@ -39428,7 +39501,7 @@
         return termTruth50(this.chooseOperand(receiver, part => truthTerm50(this.keyObservation(use, part))));
       }
       const call = this.inline(receiver);
-      if (call) return this.inlinedCall(receiver, call, body => this.keyObservation(use, body), true);
+      if (call) return this.inlinedCall(call, body => this.keyObservation(use, body), true);
       const read = (/** @type {string} */ tag, /** @type {any} */ tags) => ({ op: "⊆", left: { tag }, right: tags });
       if (receiver.method === "select") {
         return { all: [
@@ -39810,7 +39883,7 @@
         }
         if (node.apply !== undefined) {
           const call = this.inline(node);
-          if (call) return this.inlinedCall(node, call, body => this.patternChoice(body, read, budget), true);
+          if (call) return this.inlinedCall(call, body => this.patternChoice(body, read, budget), true);
           return this.fail("read a pattern from this function", node.at);
         }
         const operation = ["union", "intersection", "difference"].find(key => node[key]);
@@ -39862,7 +39935,7 @@
       const argument = this.argumentSlots50.get(node);
       if (argument) return argument;
       const call = this.inline(node);
-      if (call) return this.inlinedCall(node, call, body => this.strings(body));
+      if (call) return this.inlinedCall(call, body => this.strings(body));
       if (node.list) {
         // A list that names constants keeps their references, so that it reads
         // their final versions.
@@ -39911,7 +39984,7 @@
       const argument = this.argumentSlots50.get(node);
       if (argument) return argument;
       const inlined = this.inline(node);
-      if (inlined) return this.inlinedCall(node, inlined, body => this.string(body));
+      if (inlined) return this.inlinedCall(inlined, body => this.string(body));
       if (node.string !== undefined) return { string: node.string };
       if (node.const !== undefined) return this.constantRead(node);
       if (node.concat) return { concat: node.concat.map((/** @type {any} */ item) => this.string(item)) };
@@ -40144,8 +40217,8 @@
     return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "at").map(([key, value]) => [key, stripPlaces(value)]));
   }
 
-  /** @param {any} node @param {any} value */
-  function bindCallBody(node, value) {
+  /** @param {any} arg @param {any} value */
+  function bindCallBody(arg, value) {
     // An argument that names a binder of the body would change its meaning
     // inside that binder.
     const binders = new Set();
@@ -40158,7 +40231,7 @@
       for (const [field, child] of Object.entries(item)) if (field !== "at") collect(child, into, key);
     };
     collect(value.body, binders, "lambda");
-    collect(node.arg, names, "capture");
+    collect(arg, names, "capture");
     for (const name of names) if (binders.has(name)) return null;
     /**
      * @param {any} item
@@ -40169,7 +40242,7 @@
       if (Array.isArray(item)) return item.map(child => substitute(child, implicit));
       if (!item || typeof item !== "object") return item;
       if (item.capture === value.lambda && !item.expr || item.item && implicit) {
-        return node.arg;
+        return arg;
       }
       if (item.lambda !== undefined && item.lambda === value.lambda) return item;
       return Object.fromEntries(Object.entries(item).map(([key, child]) =>
@@ -40897,7 +40970,7 @@
    */
   function documentStage(dom, path) {
     /** @type {Map<string, {record: any, document: string}[]>} */
-    const versions = new Map();
+    const versions = new ConstantVersions50();
     /** @type {Map<any, import("./versions.js").VersionSite>} */
     const sites = new Map();
     for (const constant of dom.constants ?? []) {
@@ -41600,7 +41673,7 @@
         }
         path.push(key);
         met.push(new Set([key]));
-        const form = walk(versions[index].record.value, { name: node.const, index });
+        const form = walk(versions[index].record.value, { name: constantName50(node.const), index });
         path.pop();
         const own = /** @type {Set<string>} */ (met.pop());
         for (const step of own) met.at(-1)?.add(step);
@@ -41683,7 +41756,7 @@
       // twice walks it once.
       const found = known.get(key);
       if (found) return found;
-      const keys = closedKeySet(versions[index].record.value, constants, { name: node.const, index }, new Set([...seen, key]), known);
+      const keys = closedKeySet(versions[index].record.value, constants, { name: constantName50(node.const), index }, new Set([...seen, key]), known);
       if (keys) known.set(key, keys);
       return keys;
     }
@@ -43255,6 +43328,7 @@
 
 
 
+
   /**
    * The ranker of a chart, configured as the format 49 stage configures it.
    * @param {any} chart
@@ -44310,7 +44384,7 @@
       data.evaluator.inputs = () => this.inputKeySet(data);
       // The permission set of the invocation is $INPUTS. A written document
       // cannot define it (bridge.js, lowerDocument).
-      data.constants = new Map(data.constants);
+      data.constants = new ConstantVersions50(data.constants);
       data.constants.set("INPUTS", [{ record: { value: { inputs: true } }, document: undefined }]);
       return data;
     }
@@ -46165,6 +46239,7 @@
 
 
 
+
   /** The bundle of notation 50 in the package. */
   const BUNDLE_50 = Object.freeze({
     format: 50,
@@ -46623,8 +46698,7 @@
    * @param {Map<any, any>} owners the DOM 50 that holds each written record
    */
   function lowerStage(stage, expansion, bindings, owners) {
-    /** @type {Map<string, {record: any, document: string}[]>} */
-    const constants = new Map();
+    const constants = new ConstantVersions50();
     /** @type {Map<any, import("./versions.js").VersionSite>} */
     const sites = new Map();
     /** @type {Map<string, {format: 50, rules: any[], directives: any[], constants: any[]}>} the records of the stage in each document */
