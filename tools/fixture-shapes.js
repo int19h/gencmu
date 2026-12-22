@@ -156,6 +156,13 @@ const textManifest = object({ grammar_commit: { pattern: /^[0-9a-f]{40}$/ }, sou
     object({ chunk: string, paragraphs: list(positive) }, { heading: string })),
   variants: list(object({ name: string, changes: list(sourceChange), text_sha256: digest, cases: list(string, 1) })),
 })) }, { audit_grammar_commit: { pattern: /^[0-9a-f]{40}$/ } });
+// A short real text has a public address instead of a snapshot.
+const date = { pattern: /^\d{4}-\d\d-\d\d$/ }, address = { pattern: /^https:\/\/[^\s@]+$/ }, personName = { pattern: /^[^@]+$/ };
+const excerptManifest = object({ excerpts: caseList(object({ id: { pattern: /^(irc|mail|minutes|discord|nalvai|wiki|web)\.\d{3}$/ }, url: address, cases: list(string, 1) }, {
+  archive: address, date, fetched: date, author: personName, translator: personName, title: string, list: string, note: string,
+  marks: list(choice("no-merger", "soi-pair", "ce-ki-tau", "jboponei", "h-apostrophe", "dot-below", "jacu", "ajbo"), 1),
+  changes: list(sourceChange, 1),
+}, [(v) => has(v, "date") || has(v, "fetched") ? [] : ["an excerpt needs its date or the day of its download"]])) });
 
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
@@ -208,6 +215,7 @@ export const fixtureShapes = {
   "text-sources/manifest.json": { shape: textManifest,
     references: (v) => v.sources.flatMap((source) => [`text-sources/${source.html}`, `text-sources/${source.extracted}`]),
     audit: manifestProblems },
+  "text-sources/excerpts.json": { shape: excerptManifest, audit: excerptProblems },
   "core.txt": { format: "text", rows: coreRows,
     audit: (text, context) => text.split(/\r\n|\r|\n/).filter(Boolean)
       .filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
@@ -294,6 +302,25 @@ function manifestProblems(value, context) {
       }
     }
   }
+  return problems;
+}
+
+// Each excerpt lists its cases, and each case of a real text has one excerpt.
+function excerptProblems(value, context) {
+  const problems = [], corpus = context.corpus(), ids = new Set(), listed = new Set();
+  for (const { id, cases } of value.excerpts) {
+    if (ids.has(id)) problems.push(`${id}: repeated excerpt id`);
+    ids.add(id);
+    const texts = new Set();
+    for (const name of cases) {
+      if (!name.startsWith(`real.${id}.`)) problems.push(`${id}: the case ${name} belongs to another excerpt`);
+      if (!corpus.has(name)) problems.push(`${id}: unknown corpus case ${name}`);
+      else for (const text of corpus.get(name)) texts.add(text);
+      listed.add(name);
+    }
+    if (texts.size > 1) problems.push(`${id}: the corpus cases must share one text`);
+  }
+  for (const name of corpus.keys()) if (name.startsWith("real.") && !listed.has(name)) problems.push(`no excerpt lists the corpus case ${name}`);
   return problems;
 }
 
