@@ -136,7 +136,7 @@ export function findToolchains(chain, env) {
     if (found.missing) return found;
     all.label += `${all.label && ", "}${found.label}`;
     Object.assign(all.env, found.env);
-    all.path.push(...(found.path ?? []));
+    all.path = all.path.concat(found.path ?? []);
     all.python ??= found.python;
   }
   return all;
@@ -163,8 +163,10 @@ function requireChain(chains, name) {
 
 /** The thread variables of a step: the smallest of the cap, the workflow's value and the caller's. */
 export function threadLimits(threads, step, env) {
-  return Object.fromEntries(THREAD_VARIABLES.map((name) =>
-    [name, String(Math.min(...[threads, step.env[name], env[name]].filter(Boolean).map(Number)))]));
+  return Object.fromEntries(THREAD_VARIABLES.map((name) => {
+    const smallest = [step.env[name], env[name]].filter(Boolean).map(Number).reduce((a, b) => Math.min(a, b), threads);
+    return [name, String(smallest)];
+  }));
 }
 
 /** Sends a signal to a process group. False means that the group is gone. */
@@ -323,7 +325,7 @@ function duration(seconds) {
 export function summary(results) {
   const rows = results.map(({ chain, step, outcome, seconds, note }) =>
     [outcome, outcome === "skipped" || outcome === "not run" ? "-" : duration(seconds), chain, step, note]);
-  const widths = [0, 1, 2, 3].map((column) => Math.max(...rows.map((row) => row[column].length)));
+  const widths = [0, 1, 2, 3].map((column) => rows.reduce((width, row) => Math.max(width, row[column].length), 0));
   const lines = rows.map((row) => row.map((cell, column) =>
     column === 1 ? cell.padStart(widths[1]) : cell.padEnd(widths[column] ?? 0)).join("  ").trimEnd());
   const counts = ["passed", "failed", "skipped", "not run", "stopped"]
