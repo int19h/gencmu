@@ -887,12 +887,6 @@
   const actualKeys50 = new WeakMap();
 
   /** @internal @param {any} source @param {any} target */
-  function copyActualKey50(source, target) {
-    const key = actualKeys50.get(source);
-    if (key !== undefined) actualKeys50.set(target, key);
-  }
-
-  /** @internal @param {any} source @param {any} target */
   function copyWrittenActual50(source, target) {
     const written = writtenActuals50.get(source);
     if (written !== undefined) writtenActuals50.set(target, written);
@@ -44037,9 +44031,10 @@
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
         copyBoundaryLocation(node, copy);
-        // A computed actual keeps the written expression that names its
-        // instance (docs/engine.md, "Identity and names").
-        copyActualKey50(node, copy);
+        // An actual keeps its written record, which converts the field that
+        // reads it, and the written expression that names its instance
+        // (docs/engine.md, "Identity and names").
+        copyWrittenActual50(node, copy);
         copies.set(node, copy);
         return copy;
       };
@@ -44090,7 +44085,7 @@
         const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, foldTerm(value)]));
         if (Object.entries(copy).every(([key, value]) => value === node[key])) return node;
         copyBoundaryLocation(node, copy);
-        copyActualKey50(node, copy);
+        copyWrittenActual50(node, copy);
         return copy;
       };
       /**
