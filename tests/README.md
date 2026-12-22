@@ -82,7 +82,7 @@ The output folder holds `summary.txt` and one folder for each chain. `logs/` hol
 
 The command runs `npm ci` in `lib/js` and downloads the browsers of Playwright. `cargo package` refuses uncommitted changes in `lib/rust`, so commit them first. To stop a run, press Ctrl+C. The command then ends every process that it started.
 
-Another local toolchain can differ from the one in CI. `stable` means the default Go or the installed stable Rust, and a Node later than version 24 also counts. `--list` shows the versions.
+A local toolchain can differ from the one in CI. `stable` means the default Go or the installed stable Rust, and a Node later than version 24 also counts. `--list` shows the versions.
 
 ## Engine cases: `engine/*.json`
 

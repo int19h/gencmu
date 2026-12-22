@@ -54,6 +54,7 @@ function chain(job, description, matrix) {
     if (step.run) step.run = fill(step.run, matrix);
     if (setup) step.with = { ...step.with, [setup.input]: fill(step.with[setup.input], matrix) };
     noExpression(step, where);
+    noRunnerVariable(step, where);
     knownKeys(step, step.uses ? ["name", "if", "uses", "with"] : ["name", "if", "working-directory", "shell", "env", "run"], where);
     if (step.if && !holds(step.if, matrix, where)) continue;
     if (step.uses) {
@@ -106,6 +107,13 @@ function knownKeys(object, known, where) {
 
 function noExpression(object, where) {
   if (JSON.stringify(object).includes("${{")) throw new Error(`${where}: an expression that the command cannot expand`);
+}
+
+// The command sets RUNNER_TEMP and no other variable of the hosted runner.
+function noRunnerVariable(step, where) {
+  const text = [step.run, ...Object.values(step.env ?? {})].join("\n");
+  const name = /\b(GITHUB_\w+|RUNNER_(?!TEMP\b)\w+|CI)\b/.exec(text)?.[0];
+  if (name) throw new Error(`${where}: the command does not set ${name}`);
 }
 
 /**

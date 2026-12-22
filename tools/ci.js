@@ -55,7 +55,7 @@ const THREAD_VARIABLES = [
 ];
 
 // The JavaScript jobs share lib/js/node_modules, so this command runs once.
-const SHARED_COMMAND = "npm ci";
+export const SHARED_COMMAND = "npm ci";
 
 /**
  * @typedef {import("./ci-workflow.js").Chain} Chain
@@ -401,7 +401,8 @@ async function main() {
 
   // At least two threads per chain, and few chains, because one corpus run takes several GB.
   const cores = os.availableParallelism();
-  const jobs = values.jobs ? count(values.jobs, "--jobs") : Math.max(1, Math.min(4, Math.floor(cores / 2)));
+  const wanted = values.jobs ? count(values.jobs, "--jobs") : Math.max(1, Math.min(4, Math.floor(cores / 2)));
+  const jobs = Math.min(wanted, chains.length);
   let threads = Math.max(1, Math.floor(cores / jobs));
   const ownThreads = new Map();
   for (const value of values.threads) {
