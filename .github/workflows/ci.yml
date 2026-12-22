@@ -3,7 +3,8 @@ name: CI
 # `node tools/ci.js` reads this file and runs the same steps on a
 # contributor's machine. tools/ci-workflow.js reads the few YAML and workflow
 # forms that this file uses, and a test fails on any other form. A step
-# writes its own files under $RUNNER_TEMP, never in the checkout.
+# puts its reports and packages under $RUNNER_TEMP. No step changes a file
+# that git tracks.
 
 on:
   push:
@@ -196,6 +197,7 @@ jobs:
         run: cargo test
       - name: The crate holds everything it needs
         run: |
+          rm -f "${CARGO_TARGET_DIR:-target}"/package/gencmu-*.crate
           cargo package
           sh ../../tools/check-rust-package.sh "${CARGO_TARGET_DIR:-target}"/package/gencmu-*.crate
       # The whole Lojban corpus, on each pull request (design, "Tests"):
@@ -222,16 +224,22 @@ jobs:
           cache: false
       - name: Formatting
         working-directory: lib/go
-        run: test -z "$(gofmt -l .)"
+        # The assignment fails the step if gofmt itself fails.
+        run: |
+          files=$(gofmt -l .)
+          echo "$files"
+          test -z "$files"
       - name: Vet
         working-directory: lib/go
         run: go vet ./...
+      # Go would reuse a passed result after a change to ../../tests, so
+      # -count=1 runs the tests again.
       - name: Tests
         working-directory: lib/go
-        run: go test -timeout 30m ./...
+        run: go test -count=1 -timeout 30m ./...
       - name: Concurrent parses under the race detector
         working-directory: lib/go
-        run: go test -race -run Concurrent ./...
+        run: go test -count=1 -race -run Concurrent ./...
       - name: The module holds everything it needs
         run: |
           # A copy of lib/go/ alone, built in module mode, and a program that
