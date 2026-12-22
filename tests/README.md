@@ -72,7 +72,7 @@ The summary lists each skipped step with its reason. If every other step passes,
 - `--list` shows the chains, the toolchains that the command found, and the steps.
 - `--only rust,go-stable` runs only the chains or jobs with these names.
 - `--skip-step "Every corpus case"` leaves out the steps with this name. A later step can fail without the files of a step that you leave out.
-- `--jobs N` sets how many chains run at once. The default is half of the CPUs, and at most 4.
+- `--jobs N` sets how many chains run at once. The default is half of the CPUs, and at most 4. Four chains at once can need more than 18 GB of memory. If your machine has less, set a lower number.
 - `--threads N` limits each worker pool of a chain. The default divides the CPUs among the chains that run at once. `--threads rust=N` sets the limit of one chain or job. The JavaScript suite has more than one pool, so it can use more threads for a time. A browser and a test of concurrency also start their own threads.
 - `--out FOLDER` sets the output folder. The default is `.ci/`, which git ignores.
 
