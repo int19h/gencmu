@@ -65,18 +65,20 @@ Tests must not depend on execution order. Go tests with process-wide controls or
 
 Each job of the workflow is a chain. A job with several toolchain versions or browsers has one chain for each, such as `rust-1.75` and `rust-stable`. Chains run in parallel, and the steps of a chain run in order. After a step fails, the rest of its chain does not run, and the command fails.
 
-The command never installs a toolchain. If a toolchain is missing, its chain is skipped. If a step needs another program that is missing, that step is skipped. The summary lists each skipped step with its reason. A skipped step does not make the command fail, but it did not pass.
+The command never installs a toolchain. If a toolchain is missing, its chain is skipped. Two steps need one more program: the Pages step needs `python3`, and the Go race step needs `cc`. If that program is missing, only that step is skipped. Any other missing program makes its step fail.
+
+The summary lists each skipped step with its reason. If every other step passes, the command exits with 0. A skipped step still did not pass.
 
 - `--list` shows the chains, the toolchains that the command found, and the steps.
 - `--only rust,go-stable` runs only the chains or jobs with these names.
-- `--skip-step "Every corpus case"` leaves out the steps with this name.
+- `--skip-step "Every corpus case"` leaves out the steps with this name. A later step can fail without the files of a step that you leave out.
 - `--jobs N` sets how many chains run at once. The default is half of the CPUs, and at most 4.
-- `--threads N` sets the thread limit of each chain. The default divides the CPUs among the chains that run at once. `--threads rust=N` sets the limit of one chain or job.
+- `--threads N` limits each worker pool of a chain. The default divides the CPUs among the chains that run at once. `--threads rust=N` sets the limit of one chain or job. The JavaScript suite has more than one pool, so it can use more threads for a time. A browser and a test of concurrency also start their own threads.
 - `--out FOLDER` sets the output folder. The default is `.ci/`, which git ignores.
 
-If you set a control such as `GENCMU_CORPUS_WORKERS` yourself, the smaller of your value and the thread limit applies.
+If you set `GENCMU_CORPUS_WORKERS` or `RUST_TEST_THREADS` yourself, the smaller of your value and the limit applies. `GENCMU_TEST_CONCURRENCY` sets the number of JavaScript test files in the same way. The command removes every other `GENCMU_` variable of yours, because some of them narrow the tests or rewrite expectations.
 
-The output folder holds `summary.txt` and one folder for each chain. `logs/` holds one log per step. `target/` holds the Cargo build, which the next run uses again. Each run replaces the other files of its chains. Do not start two runs with the same output folder at once.
+The output folder holds `summary.txt` and one folder for each chain. `logs/` holds one log per step. The JavaScript chains share one `npm ci`, and its log is in the first of them. `target/` holds the Cargo build, which the next run uses again. Each run replaces the other files of its chains. Do not start two runs with the same output folder at once.
 
 The command runs `npm ci` in `lib/js` and downloads the browsers of Playwright. `cargo package` refuses uncommitted changes in `lib/rust`, so commit them first. To stop a run, press Ctrl+C. The command then ends every process that it started.
 

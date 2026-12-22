@@ -9,16 +9,14 @@
  * @typedef {{ name: string, job: string, toolchains: Toolchain[], steps: Step[] }} Chain
  */
 
-// The actions that install a toolchain, each with the input that names its version.
+// The actions that install a toolchain, each with the input that names its
+// version, and the inputs that change nothing for the local command.
 const SETUP_ACTIONS = {
-  "actions/setup-node": { tool: "node", input: "node-version" },
-  "actions/setup-python": { tool: "python", input: "python-version" },
-  "actions/setup-go": { tool: "go", input: "go-version" },
-  "dtolnay/rust-toolchain": { tool: "rust", input: "toolchain" },
+  "actions/setup-node": { tool: "node", input: "node-version", ignored: [] },
+  "actions/setup-python": { tool: "python", input: "python-version", ignored: [] },
+  "actions/setup-go": { tool: "go", input: "go-version", ignored: ["cache"] },
+  "dtolnay/rust-toolchain": { tool: "rust", input: "toolchain", ignored: ["components"] },
 };
-
-const JOB_KEYS = ["name", "runs-on", "strategy", "defaults", "steps"];
-const STEP_KEYS = ["name", "if", "uses", "with", "working-directory", "shell", "env", "run"];
 
 /**
  * One chain for each job of the workflow, or for each matrix value of a job.
@@ -27,8 +25,15 @@ const STEP_KEYS = ["name", "if", "uses", "with", "working-directory", "shell", "
  */
 export function workflowChains(text) {
   const chains = [];
-  for (const [job, description] of Object.entries(readYaml(text).jobs)) {
-    knownKeys(description, JOB_KEYS, `job ${job}`);
+  const workflow = readYaml(text);
+  knownKeys(workflow, ["name", "on", "permissions", "jobs"], "the workflow");
+  for (const [job, description] of Object.entries(workflow.jobs)) {
+    const where = `job ${job}`;
+    knownKeys(description, ["name", "runs-on", "strategy", "defaults", "steps"], where);
+    knownKeys(description.strategy, ["fail-fast", "matrix"], where);
+    knownKeys(description.defaults, ["run"], where);
+    knownKeys(description.defaults?.run, ["working-directory"], where);
+    noExpression({ ...description, name: "", steps: [] }, where);
     for (const matrix of matrixValues(description.strategy?.matrix, job)) {
       chains.push(chain(job, description, matrix));
     }
@@ -42,13 +47,18 @@ function chain(job, description, matrix) {
   const steps = [];
   for (const step of description.steps) {
     const where = `${name}, step ${step.name ?? step.uses}`;
-    knownKeys(step, STEP_KEYS, where);
+    knownKeys(step, step.uses ? ["name", "if", "uses", "with"] : ["name", "if", "working-directory", "shell", "env", "run"], where);
+    noExpression({ ...step, with: {}, run: "" }, where);
     if (step.if && !holds(step.if, matrix, where)) continue;
     if (step.uses) {
       const action = step.uses.split("@")[0];
-      if (action === "actions/checkout") continue;
+      if (action === "actions/checkout") {
+        knownKeys(step.with, [], where);
+        continue;
+      }
       const setup = SETUP_ACTIONS[action];
       if (!setup) throw new Error(`${where}: unknown action ${action}`);
+      knownKeys(step.with, [setup.input, ...setup.ignored], where);
       toolchains.push({ tool: setup.tool, version: fill(step.with[setup.input], matrix, where) });
       continue;
     }
@@ -69,7 +79,7 @@ function chain(job, description, matrix) {
 function matrixValues(matrix, job) {
   if (!matrix) return [{}];
   const [[key, values], ...others] = Object.entries(matrix);
-  if (others.length || !Array.isArray(values)) throw new Error(`job ${job}: the matrix needs exactly one list`);
+  if (others.length || !Array.isArray(values) || values.some((value) => typeof value !== "string")) throw new Error(`job ${job}: the matrix needs exactly one list of plain values`);
   return values.map((value) => ({ [key]: value }));
 }
 
@@ -88,9 +98,14 @@ function fill(text, matrix, where) {
 }
 
 function knownKeys(object, known, where) {
-  for (const key of Object.keys(object)) {
+  for (const key of Object.keys(object ?? {})) {
     if (!known.includes(key)) throw new Error(`${where}: unknown key ${key}`);
   }
+}
+
+// Only a command and the version of a toolchain can hold an expression.
+function noExpression(object, where) {
+  if (JSON.stringify(object).includes("${{")) throw new Error(`${where}: an expression in an unknown place`);
 }
 
 /**

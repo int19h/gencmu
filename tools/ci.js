@@ -28,7 +28,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const USAGE = `Usage: node tools/ci.js [options]
 
   --jobs N            run at most N chains at once
-  --threads N         let each chain use at most N threads
+  --threads N         limit each worker pool of a chain to N workers
   --threads CHAIN=N   the same for one chain or job (can repeat)
   --only NAMES        run only these chains or jobs, as in rust,go-stable (can repeat)
   --skip-step NAME    leave out the steps with this name (can repeat)
@@ -46,7 +46,9 @@ export const STEP_PROGRAMS = {
   "Concurrent parses under the race detector": "cc",
 };
 
-// Each variable limits the threads of one tool that the steps run.
+// Each variable limits the worker pool of one tool that the steps run. The
+// JavaScript suite can run its corpus pool beside its other test files, so
+// it can pass the limit for a time.
 const THREAD_VARIABLES = [
   "CARGO_BUILD_JOBS", "RUST_TEST_THREADS", "GOMAXPROCS", "PYTEST_XDIST_AUTO_NUM_WORKERS",
   "GENCMU_TEST_CONCURRENCY", "GENCMU_CORPUS_WORKERS",
@@ -161,6 +163,11 @@ function requireChain(chains, name) {
   }
 }
 
+/** The caller's environment without the project's own switches, which can narrow or rewrite tests. */
+export function stepEnvironment(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("GENCMU_")));
+}
+
 /** The thread variables of a step: the smallest of the cap, the workflow's value and the caller's. */
 export function threadLimits(threads, step, env) {
   return Object.fromEntries(THREAD_VARIABLES.map((name) => {
@@ -180,7 +187,8 @@ function signalGroup(id, signal) {
 }
 
 /**
- * Runs chains in parallel.
+ * Runs chains in parallel. No step starts before the caller's current turn
+ * ends, so the caller can first connect stop() to the signals.
  * @param {Chain[]} chains
  * @param {{
  *   jobs: number,
@@ -196,7 +204,7 @@ function signalGroup(id, signal) {
  */
 export function runChains(chains, { jobs, threads, out, root, env, skipSteps = [], report = () => {} }) {
   const running = new Set();
-  /** @type {Map<string, ReturnType<typeof runStep>>} */
+  /** @type {Map<string, { chain: string, result: ReturnType<typeof runStep> }>} */
   const shared = new Map();
   let stopping = false;
 
@@ -226,6 +234,9 @@ export function runChains(chains, { jobs, threads, out, root, env, skipSteps = [
     });
   }
 
+  // Lets the event loop deliver a signal that arrived during synchronous work.
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+
   async function runChain(chain) {
     /** @type {Result[]} */
     const results = [];
@@ -235,12 +246,13 @@ export function runChains(chains, { jobs, threads, out, root, env, skipSteps = [
     };
     const without = (outcome, note) => ({ outcome, seconds: 0, note });
 
-    const found = findToolchains(chain, env);
-    if (found.missing) {
-      for (const step of chain.steps) add(step, without("skipped", `${found.missing} is not installed`));
+    const withoutAll = (outcome, note) => {
+      for (const step of chain.steps) add(step, without(outcome, note));
       return results;
-    }
+    };
 
+    await turn();
+    if (stopping) return withoutAll("not run", "the run was stopped");
     const folder = path.join(out, chain.name);
     const logs = path.join(folder, "logs");
     const temporary = path.join(folder, "tmp");
@@ -248,6 +260,13 @@ export function runChains(chains, { jobs, threads, out, root, env, skipSteps = [
       fs.rmSync(old, { recursive: true, force: true });
       fs.mkdirSync(old, { recursive: true });
     }
+
+    const found = findToolchains(chain, env);
+    // Ctrl+C also ends the lookup, which then finds nothing.
+    await turn();
+    if (stopping) return withoutAll("not run", "the run was stopped");
+    if (found.missing) return withoutAll("skipped", `${found.missing} is not installed`);
+
     const searchPath = [...found.path, env.PATH];
     if (found.python) {
       // The workflow calls `python`, which many machines do not have.
@@ -257,7 +276,7 @@ export function runChains(chains, { jobs, threads, out, root, env, skipSteps = [
       searchPath.unshift(programs);
     }
     const chainEnv = {
-      ...env, ...found.env,
+      ...stepEnvironment(env), ...found.env,
       PATH: searchPath.join(path.delimiter),
       RUNNER_TEMP: temporary,
       CARGO_TARGET_DIR: path.join(folder, "target"),
@@ -276,8 +295,10 @@ export function runChains(chains, { jobs, threads, out, root, env, skipSteps = [
         let result;
         if (step.run === SHARED_COMMAND) {
           const key = `${step.directory}: ${step.run}`;
-          if (!shared.has(key)) shared.set(key, start());
-          result = await shared.get(key);
+          const first = shared.get(key);
+          if (!first) shared.set(key, { chain: chain.name, result: start() });
+          result = await shared.get(key).result;
+          if (first) result = { ...result, seconds: 0, note: result.note || `ran once, in ${first.chain}` };
         } else {
           result = await start();
         }
@@ -395,7 +416,7 @@ async function main() {
 
   const out = path.resolve(values.out);
   fs.mkdirSync(out, { recursive: true });
-  console.log(`${chains.length} chains, ${jobs} at once, ${threads} threads each. The output folder is ${out}`);
+  console.log(`${chains.length} chains, ${jobs} at once, at most ${threads} workers per pool. The output folder is ${out}`);
   const start = performance.now();
   const run = runChains(chains, {
     jobs, out, root,
