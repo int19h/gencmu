@@ -649,370 +649,8 @@
     return found;
   }
 
-  // ---- pattern-shapes.js
-  /** Source positions of pattern operands and tag requirements. */
-  const patternLocations = new WeakMap();
-  /** @internal @type {WeakMap<object, Error>} */
-  const patternBindingFaults50 = new WeakMap();
-
-  /** @param {any} source @param {any} target */
-  function copyPatternLocation(source,target) {
-    const position=patternLocations.get(source);
-    if(position) patternLocations.set(target,position);
-    const fault=patternBindingFaults50.get(source);
-    if(fault) patternBindingFaults50.set(target,fault);
-  }
-
-  // Layered pattern constructors (docs/output.md, "Pattern values").
-  // This walk keeps pattern and item positions distinct before substitution.
-
-  /**
-   * @param {any} root
-   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
-   * @returns {string|null}
-   */
-  function layeredPatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, false);
-  }
-
-  /**
-   * @internal
-   * @param {any} root
-   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
-   * @returns {string|null}
-   */
-  function sourcePatternProblem(root, inspect = {}) {
-    return inspectPattern(root, inspect, true);
-  }
-
-  /**
-   * @param {any} root
-   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
-   * @param {boolean} deferGroups
-   * @returns {string|null}
-   */
-  function inspectPattern(root, inspect, deferGroups) {
-    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
-    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
-    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
-    const stringTerm = (/** @type {any} */ n) => object(n) && (
-      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
-      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
-    );
-    const requirementTerm = (/** @type {any} */ n) => patternBindingFaults50.has(n) || stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
-    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
-    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
-    while (stack.length) {
-      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
-      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
-      if (!object(n)) return 'a malformed pattern';
-      const keys = Object.keys(n);
-      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
-      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
-      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
-        if (!Array.isArray(array) || !empty && !array.length) return false;
-        for (const node of array) push(node,true,inRepeat);
-        return true;
-      };
-      if (item) {
-        if (deferGroups && exact(['sequence'])) {
-          if (!items(n.sequence)) return 'a malformed pattern sequence';
-        } else if (exact(['child'])) push(n.child,false,false);
-        else if (exact(['siblings'])) {
-          if (n.siblings !== true) return 'a malformed sibling ellipsis';
-          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
-        } else if (exact(['optional'])) {
-          if (!items(n.optional)) return 'a malformed pattern optional';
-        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
-          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
-        } else if (exact(['choice'])) {
-          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
-          for (const arm of n.choice) {
-            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
-          }
-        } else return 'a malformed pattern child item';
-        continue;
-      }
-      const compound = ['union','intersection','difference'].find(k => k in n);
-      if (compound) {
-        const operands = n[compound];
-        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
-        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
-        for (const node of operands) push(node,false,false);
-        continue;
-      }
-      if ('path' in n) {
-        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
-        push(n.pattern,false,false);
-        continue;
-      }
-      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
-      if (form.length !== 1) return 'a malformed pattern node test';
-      const key = form[0];
-      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
-      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
-      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
-      if (key === 'test') {
-        if (n.test === 'tags') {
-          fields.push('requirements', 'expr');
-          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
-          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
-          for (const requirement of n.requirements) {
-            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
-          }
-        } else {
-          fields.push('value','expr');
-          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
-          if (!stringTerm(n.value)) return 'a malformed pattern value test';
-        }
-        const problem = inspect.test?.(n);
-        if (problem) return problem;
-        if ("expr" in n) push(n.expr,false,false,true);
-      } else if (key === 'any') {
-        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
-      } else {
-        fields.push('at');
-        if (!position(n.at)) return 'a malformed pattern position';
-        if (key === 'call') {
-          fields.push('args');
-          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
-        } else if (key === 'name') {
-          if (!ruleName(n.name)) return 'a malformed pattern rule name';
-        } else if (key === 'param' || key === 'constant') {
-          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
-        } else if (key === 'terminal') {
-          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
-          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
-        } else if (key === 'wildcard') {
-          if (n.wildcard !== true) return 'a malformed pattern wildcard';
-        } else if (key === 'literal') {
-          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
-        } else if (key === 'range') {
-          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
-        }
-      }
-      if (!exact(fields)) return 'a malformed pattern node test';
-      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
-    }
-    return null;
-  }
-
-  /**
-   * @param {any} root
-   * @param {(term:any)=>string} term
-   * @param {boolean} [literal]
-   * @returns {string}
-   */
-  function layeredPatternText(root, term, literal = true) {
-    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path'].some(k => k in n);
-    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
-    /** @type {(items:any[])=>string} */
-    const items = array => array.map(n => {
-      let text;
-      if (n.child) text = pattern(n.child);
-      else if (n.siblings) return '⋯';
-      else if (n.optional) return '['+items(n.optional)+']';
-      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
-      else text = n.choice.map(items).join(' | ');
-      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
-    }).join(' ');
-    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
-    /** @type {(n:any)=>string} */
-    const pattern = n => {
-      if (n.path) {
-        const operand = atom(n.pattern) ? pattern(n.pattern) : '('+pattern(n.pattern)+')';
-        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
-      }
-      if (set(n)) {
-        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
-        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
-          const grouped = key === 'intersection' && (x.union || x.difference)
-            || key === 'difference' && i === 1 && (x.union || x.difference)
-            || key === 'union' && i > 0 && x.difference;
-          const text = pattern(x);
-          return grouped ? '('+text+')' : text;
-        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
-      }
-      let text;
-      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
-      else if (n.any) text = '';
-      else if (n.literal) text = term(n.literal);
-      else if (n.range) text = n.range.map(term).join('..');
-      else if (n.wildcard) text = '_';
-      else if (n.constant) text = '$'+n.constant;
-      else text = term(n);
-      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
-    };
-    const text = pattern(root);
-    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
-  }
-
   // ---- template-nodes.js
   // Shared unresolved template nodes. This module has no loader dependencies.
-
-
-
-  /**
-   * The written actual that a format 50 argument passes to a lowered call.
-   * The lowered fragment is useful to the chart, but does not say which
-   * argument category the caller supplied.
-   * @internal
-   * @type {WeakMap<object, any>}
-   */
-  const writtenActuals50 = new WeakMap();
-
-  /**
-   * The pending failure of a written actual that the bridge cannot compute,
-   * keyed by the written record. A field that consumes the actual raises this
-   * failure itself, by identity.
-   * @internal
-   * @type {WeakMap<object, Error>}
-   */
-  const actualFailures50 = new WeakMap();
-
-  /** @param {any} actual @returns {Error | undefined} */
-  function pendingFailure50(actual) {
-    const written = actual && typeof actual === "object" ? writtenActuals50.get(actual) : undefined;
-    return written ? actualFailures50.get(written) : undefined;
-  }
-
-  /**
-   * The written expression of a computed actual of format 50, without source
-   * positions, and its canonical spelling. An instance key and a canonical
-   * name read them, and never the value that the bridge computes for field
-   * conversion (docs/engine.md, "Identity and names").
-   * @internal
-   * @type {WeakMap<object, { expression: any, text: (unicode: any) => string }>}
-   */
-  const actualKeys50 = new WeakMap();
-
-  /** @internal @param {any} source @param {any} target */
-  function copyWrittenActual50(source, target) {
-    const written = writtenActuals50.get(source);
-    if (written !== undefined) writtenActuals50.set(target, written);
-    const key = actualKeys50.get(source);
-    if (key !== undefined) actualKeys50.set(target, key);
-  }
-
-  /**
-   * Bind the written category before adding a pattern atom's decorations.
-   * @internal
-   * @param {any} actual
-   * @param {any} use
-   * @param {() => any} children
-   * @param {(message: string) => Error} fault
-   * @returns {any}
-   */
-  function bindPatternSlot50(actual, use, children, fault) {
-    const { at } = use;
-    const pending = pendingFailure50(actual);
-    if (pending) {
-      const part = { wildcard: true, at };
-      patternBindingFaults50.set(part, pending);
-      return part;
-    }
-    /** @param {string} message */
-    const invalid = message => {
-      const part = { wildcard: true, at };
-      patternBindingFaults50.set(part, fault(message));
-      return part;
-    };
-    /** @param {any} arg @returns {any} */
-    const atom = arg => {
-      if (!arg || typeof arg !== "object") return invalid("a pattern parameter requires a rule, terminal, string or pattern");
-      if (arg.rule) return { name: arg.rule, at };
-      if (arg.tag || arg.terminal) return { terminal: arg.tag ?? arg.terminal, at };
-      if (arg.pattern) return arg.pattern;
-      if (arg.literal || "string" in arg) return { literal: bindPatternString50(arg,fault,"literal"), at };
-      if (arg.const) return { constant: arg.const, at };
-      if (arg.test) return { ...arg, expr: atom(argumentOfExpression(arg.expr)) };
-      if (arg.range || arg.wildcard || arg.call) return { ...arg, at };
-      return invalid("a pattern parameter requires a rule, terminal, string or pattern");
-    };
-    const written = writtenActuals50.get(actual);
-    // A lowered pattern includes the converted names and exact calls.
-    const supplied = actual?.pattern ? actual : written ?? actual;
-    const result = atom(supplied?.expression ?? supplied);
-    if (patternBindingFaults50.has(result) || !use.exact && !("children" in use)) return result;
-    if (["union", "intersection", "difference", "path"].some(key => key in result)) {
-      return invalid("a compound pattern cannot carry node decorations");
-    }
-    if (use.exact && result.exact) return invalid("an exact prefix conflicts with an argument prefix");
-    if ("children" in use && (!("name" in result || "call" in result) || "children" in result)) {
-      return invalid("an attached list requires a rule test without children");
-    }
-    return { ...result, ...(use.exact && { exact: true }), ...("children" in use && { children: children() }) };
-  }
-
-  /**
-   * Binds a formal in a pattern requirement at the field that consumes it.
-   * A failure remains on that field. The rest of the atom still supplies its
-   * written names and can belong to an expression that never runs.
-   * @internal
-   * @param {any} requirement
-   * @param {any} actual
-   * @param {(message: string) => Error} fault
-   * @returns {any[]}
-   */
-  function bindRequirement50(requirement, actual, fault) {
-    const pending = pendingFailure50(actual);
-    if (pending) {
-      const value = { emptySet: true };
-      patternBindingFaults50.set(value, pending);
-      return [{ ...requirement, value }];
-    }
-    const written = writtenActuals50.get(actual) ?? actual;
-    /** @param {string} message */
-    const invalid = message => {
-      const value = { emptySet: true };
-      patternBindingFaults50.set(value, fault(message));
-      return [{ ...requirement, value }];
-    };
-    if (written?.requirements) {
-      if (requirement.negated) return invalid("a requirement list cannot replace a negated requirement");
-      return written.requirements.map((/** @type {any} */ member) => ({
-        negated: member.negated,
-        value: typeof member.value.tag === "string" ? { tag: member.value.tag } : member.value,
-      }));
-    }
-    const value = written?.expression ?? written;
-    if (typeof value?.tag === "string") return [{ ...requirement, value: { tag: value.tag } }];
-    if (typeof value?.const === "string") return [{ ...requirement, value }];
-    if (value?.emptySet) return [];
-    const tags = value?.bag?.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.guard && !entry.gates.length)
-      ? value.bag.map((/** @type {any} */ entry) => ({ tag: entry.key }))
-      : actual?.union?.every((/** @type {any} */ entry) => typeof entry.tag === "string") ? actual.union : null;
-    if (tags) return tags.map((/** @type {any} */ tag) => ({ ...requirement, value: tag }));
-    // A closed expression keeps its lowered scalar key or empty set.
-    if (typeof actual?.tag === "string") return [{ ...requirement, value: actual }];
-    if (actual?.emptySet) return [];
-    return invalid("a pattern test needs a key set");
-  }
-
-  /**
-   * The string value of a literal, endpoint or pattern test supplied by an
-   * actual. A failed conversion stays on the consuming field.
-   * @internal
-   * @param {any} actual
-   * @param {(message: string) => Error} fault
-   * @param {"literal" | "range" | "test"} role
-   */
-  function bindPatternString50(actual, fault, role) {
-    const pending = pendingFailure50(actual);
-    if (pending) {
-      const placeholder = { string: "" };
-      patternBindingFaults50.set(placeholder, pending);
-      return placeholder;
-    }
-    const value = actual?.expression ?? actual?.literal ?? actual;
-    if (typeof value?.string === "string") return { string: value.string };
-    if (typeof value?.const === "string") return value;
-    const placeholder = { string: "" };
-    const message = role === "test" ? "a pattern test needs a string" :
-      role === "range" ? "a range endpoint needs a string" : "a pattern literal needs a string";
-    patternBindingFaults50.set(placeholder, fault(message));
-    return placeholder;
-  }
 
   /** @param {any} node @returns {string[]} */
   function sourceKeys(node) {
@@ -1066,9 +704,7 @@
       return result;
     }
     if(value.body) {
-      const converted=argumentOfExpression(normalizeArgument(value.body,copyLocation,patterns));
-      copyWrittenActual50(value,converted);
-      return converted;
+      return argumentOfExpression(normalizeArgument(value.body,copyLocation,patterns));
     }
     /** @type {Record<string,any>} */
     const result={};
@@ -5663,6 +5299,204 @@
     return table(root).get(root).identity;
   }
 
+  // ---- pattern-shapes.js
+  /** Source positions of pattern operands and tag requirements. */
+  const patternLocations = new WeakMap();
+  /** @internal @type {WeakMap<object, Error>} */
+  const patternBindingFaults50 = new WeakMap();
+
+  /** @param {any} source @param {any} target */
+  function copyPatternLocation(source,target) {
+    const position=patternLocations.get(source);
+    if(position) patternLocations.set(target,position);
+    const fault=patternBindingFaults50.get(source);
+    if(fault) patternBindingFaults50.set(target,fault);
+  }
+
+  // Layered pattern constructors (docs/output.md, "Pattern values").
+  // This walk keeps pattern and item positions distinct before substitution.
+
+  /**
+   * @param {any} root
+   * @param {{name?:(name:string)=>boolean, terminal?:(name:string)=>boolean, test?:(test:any)=>string|null, depth?:number, deferDepth?:boolean}} [inspect]
+   * @returns {string|null}
+   */
+  function layeredPatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, false);
+  }
+
+  /**
+   * @internal
+   * @param {any} root
+   * @param {Parameters<typeof layeredPatternProblem>[1]} [inspect]
+   * @returns {string|null}
+   */
+  function sourcePatternProblem(root, inspect = {}) {
+    return inspectPattern(root, inspect, true);
+  }
+
+  /**
+   * @param {any} root
+   * @param {NonNullable<Parameters<typeof layeredPatternProblem>[1]>} inspect
+   * @param {boolean} deferGroups
+   * @returns {string|null}
+   */
+  function inspectPattern(root, inspect, deferGroups) {
+    const stack = [{node:root,item:false,repeated:false,depth:inspect.depth ?? 0,inner:false}];
+    const object = (/** @type {any} */ n) => n && typeof n === 'object' && !Array.isArray(n);
+    const position = (/** @type {any} */ n) => Array.isArray(n) && n.length === 2 && n.every((/** @type {any} */ x) => Number.isSafeInteger(x) && x > 0);
+    const stringTerm = (/** @type {any} */ n) => object(n) && (
+      Object.keys(n).length === 1 && typeof n.string === 'string' && [...n.string].every(c => c.codePointAt(0) < 0xd800 || c.codePointAt(0) > 0xdfff)
+      || Object.keys(n).length === 2 && position(n.at) && (typeof n.const === 'string' && /^[A-Z][A-Za-z0-9_-]*$/.test(n.const) || typeof n.param === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(n.param))
+    );
+    const requirementTerm = (/** @type {any} */ n) => patternBindingFaults50.has(n) || stringTerm(n) && !('string' in n) || object(n) && Object.keys(n).length === 1 && typeof n.tag === 'string' && (inspect.terminal ? inspect.terminal(n.tag) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.tag) || n.tag.startsWith('_'));
+    const ruleName = (/** @type {any} */ name) => typeof name === 'string' && (inspect.name ? inspect.name(name) : /^[a-z][A-Za-z0-9_-]*$/.test(name) || [...name].length === 1 && (name.codePointAt(0) ?? 0) > 127);
+    const terminalAtom = (/** @type {any} */ n) => object(n) && ['terminal','literal','range','wildcard','constant','param'].some(k => k in n) && !('exact' in n || 'children' in n);
+    while (stack.length) {
+      const {node:n,item,repeated,depth,inner} = /** @type {any} */ (stack.pop());
+      if (!inspect.deferDepth && depth > 256) return 'nested too deeply';
+      if (!object(n)) return 'a malformed pattern';
+      const keys = Object.keys(n);
+      const exact = (/** @type {string[]} */ fields) => keys.length === fields.length && fields.every(k => k in n);
+      const push = (/** @type {any} */ node, isItem = false, inRepeat = repeated, isInner = false) => stack.push({node,item:isItem,repeated:inRepeat,depth:depth+1,inner:isInner});
+      const items = (/** @type {any} */ array, inRepeat = repeated, empty = false) => {
+        if (!Array.isArray(array) || !empty && !array.length) return false;
+        for (const node of array) push(node,true,inRepeat);
+        return true;
+      };
+      if (item) {
+        if (deferGroups && exact(['sequence'])) {
+          if (!items(n.sequence)) return 'a malformed pattern sequence';
+        } else if (exact(['child'])) push(n.child,false,false);
+        else if (exact(['siblings'])) {
+          if (n.siblings !== true) return 'a malformed sibling ellipsis';
+          if (repeated) return 'a sibling ellipsis cannot be a repeat item or separator';
+        } else if (exact(['optional'])) {
+          if (!items(n.optional)) return 'a malformed pattern optional';
+        } else if (exact(['repeat']) || exact(['repeat','separator'])) {
+          if (!items(n.repeat,true) || 'separator' in n && !items(n.separator,true)) return 'a malformed pattern repeat';
+        } else if (exact(['choice'])) {
+          if (!Array.isArray(n.choice) || n.choice.length < 2) return 'a malformed pattern choice';
+          for (const arm of n.choice) {
+            if (!items(arm) || !deferGroups && arm.length === 1 && object(arm[0]) && 'choice' in arm[0]) return 'a malformed pattern choice';
+          }
+        } else return 'a malformed pattern child item';
+        continue;
+      }
+      const compound = ['union','intersection','difference'].find(k => k in n);
+      if (compound) {
+        const operands = n[compound];
+        if (!exact([compound]) || !Array.isArray(operands) || operands.length < 2 || compound === 'difference' && operands.length !== 2) return 'a malformed pattern';
+        if (!deferGroups && compound !== 'difference' && operands.some((/** @type {any} */ x) => object(x) && compound in x)) return 'a nested pattern set must be flat';
+        for (const node of operands) push(node,false,false);
+        continue;
+      }
+      if ('path' in n) {
+        if (!exact(['path','pattern']) || !['descendant','first','last'].includes(n.path)) return 'a malformed pattern path';
+        push(n.pattern,false,false);
+        continue;
+      }
+      const form = ['name','call','param','terminal','literal','range','wildcard','constant','test','any'].filter(k => k in n);
+      if (form.length !== 1) return 'a malformed pattern node test';
+      const key = form[0];
+      if ('exact' in n && (n.exact !== true || inner)) return 'a malformed exact pattern prefix';
+      if ('children' in n && (inner || !['name','call','param','any'].includes(key))) return 'a child list requires a rule test';
+      let fields = [key, ...('exact' in n ? ['exact'] : []), ...('children' in n ? ['children'] : [])];
+      if (key === 'test') {
+        if (n.test === 'tags') {
+          fields.push('requirements', 'expr');
+          const ruleAtom = object(n.expr) && ['name','call'].some(k => k in n.expr) && !('exact' in n.expr || 'children' in n.expr);
+          if (!(terminalAtom(n.expr) || ruleAtom) || !Array.isArray(n.requirements)) return 'a pattern tag test requires a node atom';
+          for (const requirement of n.requirements) {
+            if (!object(requirement) || Object.keys(requirement).length !== 2 || !('value' in requirement) || typeof requirement.negated !== 'boolean' || !requirementTerm(requirement.value)) return 'a malformed pattern requirement';
+          }
+        } else {
+          fields.push('value','expr');
+          if (!['=','≠'].includes(n.test) || !(terminalAtom(n.expr) || object(n.expr) && ['name','call'].some(k => k in n.expr) || object(n.expr) && n.expr.test === 'tags' && !('exact' in n.expr || 'children' in n.expr) && (terminalAtom(n.expr.expr) || object(n.expr.expr) && ['name','call'].some(k => k in n.expr.expr)))) return 'a pattern value test requires a node atom';
+          if (!stringTerm(n.value)) return 'a malformed pattern value test';
+        }
+        const problem = inspect.test?.(n);
+        if (problem) return problem;
+        if ("expr" in n) push(n.expr,false,false,true);
+      } else if (key === 'any') {
+        if (n.any !== true || !('children' in n)) return 'a malformed bare child list';
+      } else {
+        fields.push('at');
+        if (!position(n.at)) return 'a malformed pattern position';
+        if (key === 'call') {
+          fields.push('args');
+          if (!ruleName(n.call) || !Array.isArray(n.args) || !n.args.length || n.args.some((/** @type {any} */ x) => !object(x))) return 'a malformed pattern call';
+        } else if (key === 'name') {
+          if (!ruleName(n.name)) return 'a malformed pattern rule name';
+        } else if (key === 'param' || key === 'constant') {
+          if (typeof n[key] !== 'string' || !(key === 'param' ? /^[A-Za-z][A-Za-z0-9_-]*$/ : /^[A-Z][A-Za-z0-9_-]*$/).test(n[key])) return 'a malformed pattern reference';
+        } else if (key === 'terminal') {
+          if (n.terminal === '_Elided') return '_Elided stands only in a pattern tag test';
+          if (typeof n.terminal !== 'string' || !(inspect.terminal ? inspect.terminal(n.terminal) : /^[A-Z][A-Za-z0-9_-]*$/.test(n.terminal) || n.terminal.startsWith('_'))) return 'a malformed pattern terminal';
+        } else if (key === 'wildcard') {
+          if (n.wildcard !== true) return 'a malformed pattern wildcard';
+        } else if (key === 'literal') {
+          if (!stringTerm(n.literal) || !('string' in n.literal)) return 'a malformed pattern literal';
+        } else if (key === 'range') {
+          if (!Array.isArray(n.range) || n.range.length !== 2 || n.range.some((/** @type {any} */ x) => !stringTerm(x))) return 'a malformed pattern range';
+        }
+      }
+      if (!exact(fields)) return 'a malformed pattern node test';
+      if ('children' in n && !items(n.children,false,true)) return 'a malformed pattern child list';
+    }
+    return null;
+  }
+
+  /**
+   * @param {any} root
+   * @param {(term:any)=>string} term
+   * @param {boolean} [literal]
+   * @returns {string}
+   */
+  function layeredPatternText(root, term, literal = true) {
+    const atom = (/** @type {any} */ n) => !['union','intersection','difference','path'].some(k => k in n);
+    const set = (/** @type {any} */ n) => ['union','intersection','difference'].some(k => k in n);
+    /** @type {(items:any[])=>string} */
+    const items = array => array.map(n => {
+      let text;
+      if (n.child) text = pattern(n.child);
+      else if (n.siblings) return '⋯';
+      else if (n.optional) return '['+items(n.optional)+']';
+      else if (n.repeat) return '{'+items(n.repeat)+(n.separator?' / '+items(n.separator):'')+'}';
+      else text = n.choice.map(items).join(' | ');
+      return array.length > 1 && (n.choice || n.child && set(n.child)) ? '('+text+')' : text;
+    }).join(' ');
+    const children = (/** @type {any[]} */ array) => array.length ? '⁅ '+items(array)+' ⁆' : '⁅⁆';
+    /** @type {(n:any)=>string} */
+    const pattern = n => {
+      if (n.path) {
+        const operand = atom(n.pattern) ? pattern(n.pattern) : '('+pattern(n.pattern)+')';
+        return n.path === 'first' ? operand+' ⋰' : (n.path === 'last' ? '⋱ ' : '⋮ ')+operand;
+      }
+      if (set(n)) {
+        const key = n.union ? 'union' : n.intersection ? 'intersection' : 'difference';
+        return n[key].map((/** @type {any} */ x,/** @type {number} */ i) => {
+          const grouped = key === 'intersection' && (x.union || x.difference)
+            || key === 'difference' && i === 1 && (x.union || x.difference)
+            || key === 'union' && i > 0 && x.difference;
+          const text = pattern(x);
+          return grouped ? '('+text+')' : text;
+        }).join(key === 'union' ? ' ∪ ' : key === 'intersection' ? ' ∩ ' : ' ∖ ');
+      }
+      let text;
+      if (n.test) text = (n.any ? '' : pattern(n.expr))+(n.test === 'tags' ? term({requirements:n.requirements}) : n.test+term(n.value));
+      else if (n.any) text = '';
+      else if (n.literal) text = term(n.literal);
+      else if (n.range) text = n.range.map(term).join('..');
+      else if (n.wildcard) text = '_';
+      else if (n.constant) text = '$'+n.constant;
+      else text = term(n);
+      return (n.exact ? '·' : '')+text+('children' in n ? children(n.children) : '');
+    };
+    const text = pattern(root);
+    return literal ? '#'+(atom(root) ? text : '('+text+')') : text;
+  }
+
   // ---- trampoline.js
   // Runs mutually recursive readers and walks without the call stack, so a
   // document's nesting cannot exhaust it (engine §9).
@@ -7420,9 +7254,7 @@
         }
         if (value.literal) push("term",value.literal,depth,{params:task.params});
         if (value.range) {
-          if (!expanded || !bridgeBuild()) {
-            const problem = rangeProblem(value.range); if (problem) return problem;
-          }
+          const problem = rangeProblem(value.range); if (problem) return problem;
           for (const endpoint of value.range) push("term",endpoint,depth,{params:task.params});
         }
         if (value.test === "tags") for (const requirement of value.requirements) child("term",requirement.value,{patternTag:true});
@@ -7453,9 +7285,6 @@
       }
       if (kind === "arg") {
         if (argumentReadsCapture(value)) return "an argument cannot read or declare captures";
-        // The native reader validated the written expression. Its numeric
-        // result can pass through a template without becoming a capture.
-        if (expanded && bridgeBuild() && "integer" in value && writtenActuals50.has(value)) continue;
         if ("capture" in value || "classifier" in value || "integer" in value) return "an argument cannot read or declare captures";
         if ("body" in value) {
           if (!exact(value,["body"])) return "a malformed body argument";
@@ -7531,9 +7360,7 @@
         else if ("range" in value) {
           if (fields.length !== 1 || !Array.isArray(value.range) || value.range.length !== 2 || !value.range.every(stringTerm)) return "a malformed range";
           for (const end of value.range) push("term", end, depth);
-          if (!expanded || !bridgeBuild()) {
-            const problem = rangeProblem(value.range); if (problem) return problem;
-          }
+          const problem = rangeProblem(value.range); if (problem) return problem;
         } else if ("ref" in value) { if (fields.length !== 1 || !(ruleName(value.ref) || tag(value.ref))) return "a malformed reference"; }
         else if (!(fields.length === 1 && (value.empty === true || value.wildcard === true))) return "a malformed expression";
       } else if (kind === "tags") {
@@ -10673,87 +10500,57 @@
     visit("image");
   }
 
-  // ---- templates.js
-  // Load-time template expansion (engine §2.3). Source DOMs stay unresolved.
+  // ---- format50/signatures.js
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-  /** @param {any} node @returns {string[]} */
-  function orderedKeys(node) {
-    const order = ['if', 'then', 'op', 'left', 'right', 'not', 'any', 'all', 'body', 'targets', 'requirements', 'negated', 'value', 'pattern', 'child', 'children', 'expr', 'repeat', 'separator', 'optional', 'seq', 'choice', 'ranked', 'and', 'union', 'intersection', 'difference', 'concat', 'items', 'tags', 'image', 'before', 'after'];
-    return [...order.filter(key=>Object.hasOwn(node,key)), ...Object.keys(node).filter(key=>key!=='at' && !order.includes(key)).sort()];
-  }
-
-
-  /** @param {any} value @param {Set<string>} [patterns] @returns {any} */
-  function normalizeTemplateArgument(value, patterns = new Set()) {
-    return normalizeArgument(value,(source,target)=>{
-      copyRankedLocation(source,target);
-      copyRecipeLocation(source,target);
-      copyBoundaryLocation(source,target);
-      copyPatternLocation(source,target);
-      copyTestRead(source,target);
-    },patterns);
-  }
+  // Method arities from Engine §10, including short map selectors.
+  const zero = [
+    "span", "children", "present", "without-elision", "tokens", "flags", "classes",
+    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
+    "preceding-tokens", "starts-input", "ends-input", "source-text",
+    "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
+  ];
+  const unary = [
+    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
+    "classify", "all", "split", "ngrams", "at-most",
+  ];
 
   /**
-   * A copy of a value test of the format 50 bridge keeps the read that it
-   * names (methods.js, VALUE_TEST_READS). A copy of a binder or a body keeps
-   * its route marks (methods.js, BODY_MARKS50).
-   * @param {any} source
-   * @param {any} target
+   * The arity of each of these methods.
+   * @param {string[]} names
+   * @param {number} min
+   * @param {number} max
+   * @returns {[string, {min: number, max: number}][]}
    */
-  function copyTestRead(source,target) {
-    copyWrittenActual50(source,target);
-    const read=VALUE_TEST_READS.get(source);
-    if(read!==undefined) VALUE_TEST_READS.set(target,read);
-    const marks=BODY_MARKS50.get(source);
-    if(marks!==undefined) BODY_MARKS50.set(target,marks);
+  const arity = (names, min, max) => names.map(name => [name, { min, max }]);
+
+  const methods50 = new Map([
+    ...arity(zero, 0, 0),
+    ...arity(unary, 1, 1),
+    ...arity(["any", "join"], 0, 1),
+    ...arity(["followed-by", "preceded-by"], 1, Infinity),
+  ]);
+
+  /**
+   * @param {any} name
+   * @param {any} unicode
+   */
+  function validProperty50(name, unicode) {
+    return typeof name === "string" && (/^(?!.*--)[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
+      (name !== "_Elided" && (unicode ? unicode.canonicalTag(name) === name :
+        Object.hasOwn(PROPERTY_CATALOG.tags, name))));
   }
 
-  /** @param {any} test @returns {any} */
-  function distributeFamilyTest(test) {
-    for(const key of ['union','intersection','difference']) if(test.expr?.[key]) {
-      const result={ [key]:test.expr[key].map((/** @type {any} */ part)=>distributeFamilyTest({...test,expr:part})) };
-      copyPatternLocation(test,result);
-      return result;
-    }
-    return test;
-  }
+  // ---- template-text.js
+  // The canonical spelling of the arguments and the calls of a template
+  // (docs/engine.md, "Identity and names"). A marked expression argument of
+  // format 50 prints `= ` and its normalized expression, with the parentheses
+  // that recover its tree (docs/engine.md, "Expression grammar"). Every other
+  // argument has one spelling in both formats.
 
-  /** @param {any} value @returns {any} */
-  function templateIdentity(value) {
-    if(Array.isArray(value)) return value.map(templateIdentity);
-    if(!value || typeof value!=="object") return value;
-    // A computed actual keeps its written expression (engine §2.3).
-    const written=actualKeys50.get(value);
-    if(written!==undefined) return {computed:templateIdentity(written.expression)};
-    return Object.fromEntries(Object.keys(value).filter((/** @type {any} */ k)=>k!=="at").sort().map((/** @type {any} */ k)=>[k,templateIdentity(value[k])]));
-  }
 
-  /** @param {any} root @returns {any[]} */
-  function templateNodes(root) {
-    const found=[],pending=[root];
-    while(pending.length) {
-      const n=pending.pop();
-      if(!n || typeof n!=="object") continue;
-      if(!Array.isArray(n)) found.push(n);
-      const children=(Array.isArray(n) ? n : sourceKeys(n).filter(k=>k!=="at").map(k=>n[k])).filter(v=>v && typeof v==="object");
-      for(let i=children.length-1;i>=0;i--) pending.push(children[i]);
-    }
-    return found;
-  }
+
+
 
   /** @param {any} value @param {any} unicode @returns {string} */
   function templateQuoted(value,unicode) { return stringName(value,unicode); }
@@ -10761,8 +10558,7 @@
   /** @param {any} n @param {any} unicode @returns {string} */
   function canonicalArgument(n,unicode) {
     const print=(/** @type {any} */ x)=>canonicalArgument(x,unicode);
-    const written=actualKeys50.get(n);
-    if(written!==undefined) return '= '+written.text(unicode);
+    if(n.expression) return '= '+printExpression(n.expression,unicode);
     if(n.set instanceof Set) return [...n.set].sort().join(' ') || '∅';
     if(n.call) return `${n.call}(${n.args.map(print).join(", ")})`;
     if(n.param) return '@'+n.param;
@@ -10849,6 +10645,481 @@
     return canonicalArgument(n,unicode);
   }
 
+  // Binding strength, strongest first (docs/engine.md, "Expression grammar").
+  const LEVEL = { atom: 0, post: 1, sum: 2, inter: 3, union: 4, comparison: 5, neg: 6, conj: 7, disj: 8, implication: 9 };
+
+  /** @param {any} node */
+  function levelOf(node) {
+    if (node.concat || node.op === "+") return LEVEL.sum;
+    if (node.intersection) return LEVEL.inter;
+    if (node.union || node.difference) return LEVEL.union;
+    if (node.op !== undefined) return LEVEL.comparison;
+    if (node.not !== undefined) return LEVEL.neg;
+    if (node.all) return LEVEL.conj;
+    if (node.any) return LEVEL.disj;
+    if (node.if !== undefined && node.else === undefined) return LEVEL.implication;
+    if (node.lambda !== undefined && node.lambda !== "") return LEVEL.implication;
+    if (node.property !== undefined || node.method !== undefined || node.map !== undefined || node.flatten !== undefined) return LEVEL.post;
+    return LEVEL.atom;
+  }
+
+  /**
+   * The canonical spelling of an expression.
+   * @param {any} node
+   * @param {any} unicode
+   * @returns {any}
+   */
+  function printExpression(node, unicode) {
+    /** @param {any} item */
+    const print = item => printExpression(item, unicode);
+    // An operand that binds more weakly than its place takes parentheses.
+    /**
+     * @param {any} item
+     * @param {any} limit
+     */
+    const operand = (item, limit) => levelOf(item) > limit ? `(${print(item)})` : print(item);
+    if (node.string !== undefined) return stringName(node.string, unicode);
+    if (node.integer !== undefined) return node.integer;
+    if (node.capture !== undefined) return `$${node.capture}`;
+    if (node.const !== undefined) return `$${node.const}`;
+    if (node.apply !== undefined) return `$${node.apply}(${print(node.arg)})`;
+    if (node.param !== undefined) return `@${node.param}`;
+    if (node.item) return "'";
+    if (node.pattern !== undefined) return canonicalArgument({ pattern: node.pattern }, unicode);
+    if (node.emptySet) return "∅";
+    if (node.bag) return `{${node.bag.map((/** @type {any} */ entry) => printEntry(entry, unicode)).join(", ")}}`;
+    if (node.list) return `[${node.list.map((/** @type {any} */ item) => prefix(item, unicode) + (item.kind === "splat" ? "*" : "") + print(item.value)).join(", ")}]`;
+    if (node.if !== undefined && node.else !== undefined) return `(${print(node.if)} ? ${print(node.then)} | ${print(node.else)})`;
+    if (node.if !== undefined) return `${operand(node.if, LEVEL.implication - 1)} ⟹ ${operand(node.then, LEVEL.implication)}`;
+    if (node.lambda !== undefined) return node.lambda === "" ? print(node.body) : `$${node.lambda} ↦ ${print(node.body)}`;
+    if (node.any) return node.any.map((/** @type {any} */ item) => operand(item, LEVEL.disj - 1)).join(" ∨ ");
+    if (node.all) return node.all.map((/** @type {any} */ item) => operand(item, LEVEL.conj - 1)).join(" ∧ ");
+    if (node.not !== undefined) return `¬${operand(node.not, LEVEL.neg)}`;
+    if (node.op === "+") return `${operand(node.left, LEVEL.sum)} + ${operand(node.right, LEVEL.sum - 1)}`;
+    if (node.op !== undefined) return `${operand(node.left, LEVEL.comparison - 1)} ${node.op} ${operand(node.right, LEVEL.comparison - 1)}`;
+    if (node.concat) return node.concat.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.sum - 1 : LEVEL.sum)).join(" ++ ");
+    if (node.intersection) return node.intersection.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.inter - 1 : LEVEL.inter)).join(" ∩ ");
+    // A union is flat. A difference after its first operand takes parentheses.
+    if (node.union) return node.union.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.union - 1 : LEVEL.union)).join(" ∪ ");
+    if (node.difference) return `${operand(node.difference[0], LEVEL.union)} ∖ ${operand(node.difference[1], LEVEL.union - 1)}`;
+    const receiver = node.receiver ? operand(node.receiver, LEVEL.post) : "";
+    if (node.property !== undefined) return `${receiver}'${node.property}`;
+    if (node.flatten !== undefined) return `${operand(node.flatten, LEVEL.post)}↓`;
+    if (node.map !== undefined) {
+      const by = node.by;
+      const selector = by.property !== undefined && !by.receiver ? `'${by.property}`
+        : by.method !== undefined && !by.receiver ? `.${method(by, unicode)}` : `(${print(by)})`;
+      return `${operand(node.map, LEVEL.post)}!${selector}`;
+    }
+    if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
+    return JSON.stringify(node);
+  }
+
+  /**
+   * @param {any} node
+   * @param {any} unicode
+   */
+  function method(node, unicode) {
+    const takes = (methods50.get(node.method)?.max ?? 0) > 0;
+    if (!takes) return node.method;
+    const args = node.args.map((/** @type {any} */ arg) => {
+      if (arg.key !== undefined) return arg.key;
+      if (arg.body !== undefined && arg.lambda === undefined) return templateBodyText(arg.body, unicode);
+      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
+      return printExpression(arg, unicode);
+    });
+    const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
+    return `${node.method}(${args.join(separator)})`;
+  }
+
+  /**
+   * @param {any} item
+   * @param {any} unicode
+   */
+  function prefix(item, unicode) {
+    const gates = (item.gates ?? []).map((/** @type {any} */ gate) => `${gate.negated ? "¬" : ""}${gate.feature}? `).join("");
+    return gates + (item.guard ? `${printExpression(item.guard, unicode)}? ` : "");
+  }
+
+  /**
+   * @param {any} entry
+   * @param {any} unicode
+   */
+  function printEntry(entry, unicode) {
+    const head = prefix(entry, unicode);
+    switch (entry.kind) {
+      case "bare": return head + entry.key;
+      case "write": return head + entry.keys.map((/** @type {any} */ key) => `${key}: `).join("") + printExpression(entry.value, unicode);
+      case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
+      case "splat": return head + `*${printExpression(entry.value, unicode)}`;
+      case "delete": return head + `¬${entry.key}`;
+      default: return head + JSON.stringify(entry);
+    }
+  }
+
+  // ---- template-schedule.js
+  // The order in which templates expand (docs/engine.md §2.3, "Finite
+  // expansion and errors"). The schedule reads the events of a stage, finds
+  // each instance and replays its events. The records of a grammar format
+  // differ, so each format supplies its own operations on them (templates.js,
+  // format50/expand.js).
+
+
+
+
+  /** @typedef {{path: string, rule: any, index: number, inspectionRun: number, kind?: number, origin?: any, instance?: string, growthDepth?: number, [key: string]: any}} TemplateEvent */
+  /** @typedef {{key: string, call: any, canonical: string, name: string | null, binding?: any, origin: {document: string, at: any},
+   *   locals: TemplateEvent[], definitions: TemplateEvent[], discovered?: boolean, growthDepth?: number, failure?: GencmuError}} TemplateInstance */
+  /** @typedef {{name: string, arity: number, events: TemplateEvent[], at: any, path: string}} ScheduledTemplate */
+
+  /**
+   * The operations of one format on its records.
+   * @typedef {object} TemplateOperations
+   * @property {(root: any) => any[]} nodes the records below a root, in source order
+   * @property {(root: any, visit: (call: any) => void) => void} references visits each call, with the calls of its arguments first
+   * @property {(argument: any) => any} normalize the normalized form of an argument
+   * @property {(call: any) => string} key the key of a normalized call
+   * @property {(node: any) => string} print the canonical spelling of a call or an argument
+   * @property {(event: TemplateEvent, env: Map<string, any>, context: TemplateEvent, instance: TemplateInstance) => TemplateEvent} expand a definition of an instance
+   * @property {boolean} [captures] whether the schedule rejects a capture in an argument
+   * @property {boolean} [lazy] whether a failure waits for a call that recognition enters
+   */
+
+  const KINDS = ["rules", "constants", "directives", "classifiers", "implications"];
+  const INSPECTION_KINDS = ["rules", "directives", "constants", "classifiers", "implications"];
+
+  /**
+   * An error at a node of an event, with the call that made the instance.
+   * @param {TemplateEvent} event
+   * @param {any} node
+   * @param {string} message
+   */
+  function templateFailure(event, node, message) {
+    const at = node?.at ?? event.rule.at;
+    const context = event.origin ? `, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}` : "";
+    return new GencmuError("grammar", `${event.path}:${at[0]}:${at[1]}: ${message}${context}`,
+      { document: event.path, line: at[0], column: at[1], ...(message.startsWith("unbounded-instantiation:") ? { code: "unbounded-instantiation" } : {}) });
+  }
+
+  /**
+   * The place of a written call, which each instance of its definition shares.
+   * @param {string} path
+   * @param {any} node
+   */
+  const callSite = (path, node) => `${path}:${node.at?.[0]}:${node.at?.[1]}:${node.call}`;
+
+  /** @param {TemplateInstance} instance */
+  const effectiveName = instance => instance.name ?? instance.canonical;
+
+  /**
+   * @param {{path: string, dom: any}[]} documents
+   * @param {TemplateOperations} operations
+   */
+  function scheduleTemplates(documents, operations) {
+    const { nodes, normalize, print, lazy } = operations;
+    /** @type {Map<string, ScheduledTemplate>} */
+    const templates = new Map();
+    const names = new Map();
+    /** @type {Map<string, TemplateInstance>} */
+    const instances = new Map();
+    /** @type {string[]} */
+    const slots = [];
+    /** @type {TemplateEvent[]} */
+    const events = [];
+    /** @type {TemplateInstance[]} */
+    const queue = [];
+    /** @type {TemplateEvent[]} */
+    const sourceEvents = [];
+    const extraIndexes = new Set();
+    /** @type {(event: TemplateEvent, node: any, message: string) => never} */
+    const fail = (event, node, message) => { throw templateFailure(event, node, message); };
+    /** @type {Set<string>} the calls whose wrapping can grow around a written cycle */
+    const growing = new Set();
+    /** @type {Map<string, import("./methods.js").TemplateFlow50[]>} */
+    const flows = new Map();
+    /** @type {Map<string, GencmuError>} */
+    const limited = new Map();
+
+    let serial = 0;
+    for (const [inspectionRun, document] of documents.entries()) {
+      const declarations = KINDS.flatMap(kind => (document.dom[kind] ?? []).map((/** @type {any} */ rule) => ({ kind, rule })))
+        .sort((a, b) => a.rule.at[0] - b.rule.at[0] || a.rule.at[1] - b.rule.at[1]);
+      for (const { kind, rule } of declarations) {
+        const event = { path: document.path, rule, index: serial++, inspectionRun, kind: INSPECTION_KINDS.indexOf(kind) };
+        sourceEvents.push(event);
+        if (kind !== "rules") {
+          extraIndexes.add(event.index);
+          continue;
+        }
+        events.push(event);
+        if (rule.params) {
+          const previous = templates.get(rule.name);
+          if (rule.op === "define") {
+            if (previous || names.has(rule.name)) fail(event, rule, `duplicate template ${rule.name}`);
+            templates.set(rule.name, { name: rule.name, arity: rule.params.length, events: [event], at: rule.at, path: event.path });
+          } else {
+            if (!previous || previous.arity !== rule.params.length) fail(event, rule, `template ${rule.name} requires an earlier declaration with the same arity`);
+            /** @type {ScheduledTemplate} */ (previous).events.push(event);
+          }
+        } else if (!rule.args) {
+          if (templates.has(rule.name)) fail(event, rule, "a template and an ordinary rule cannot share a name");
+          const previous = names.get(rule.name);
+          if (rule.op === "define") {
+            if (previous) fail(event, rule, `duplicate rule ${rule.name}`);
+            names.set(rule.name, true);
+            slots.push(rule.name);
+          } else if (!previous) fail(event, rule, `${rule.name} requires an earlier definition`);
+        }
+      }
+    }
+
+    // Inspect every definition, including discarded and uncalled definitions.
+    /** @type {Map<string, any[]>} */
+    const edges = new Map();
+    for (const template of templates.values()) for (let i = 0; i < template.arity; i++) edges.set(template.name + ":" + i, []);
+    for (const event of sourceEvents) {
+      const { rule } = event, params = rule.params ?? [];
+      for (const n of nodes(rule)) {
+        if (n.param && !params.includes(n.param)) fail(event, n, `undeclared parameter @${n.param}`);
+        if (!n.call) continue;
+        const target = templates.get(n.call);
+        if (!target) return fail(event, n, `unknown template ${n.call}`);
+        if (n.args.length !== target.arity) fail(event, n, `template ${n.call} expects ${target.arity} arguments`);
+        n.args.forEach((/** @type {any} */ arg, /** @type {number} */ i) => {
+          let normalized;
+          for (const part of nodes(arg)) {
+            if (operations.captures && (part.capture !== undefined || part.captured !== undefined)) fail(event, part, "an argument cannot read or declare captures");
+            if (!part.param || !params.includes(part.param)) continue;
+            const from = rule.name + ":" + params.indexOf(part.param);
+            const to = n.call + ":" + i;
+            const wraps = (normalized ??= normalize(arg)).param !== part.param;
+            edges.get(from)?.push({ to, growing: wraps, event, node: n, argument: arg });
+            if (!lazy) continue;
+            const key = callSite(event.path, n);
+            const list = flows.get(key) ?? [];
+            if (!list.some(flow => flow.from === from && flow.to === to)) {
+              list.push({ from, to, document: event.path, at: n.at, argument: wraps ? print(arg) : null });
+            }
+            flows.set(key, list);
+          }
+        });
+      }
+    }
+    // Every growing edge must lack a return path. Unchanged cycles are finite.
+    for (const [from, list] of edges) for (const edge of list) if (edge.growing) {
+      /** @type {any[]} */
+      const pending = [{ to: edge.to, previous: null }];
+      const seen = new Set();
+      while (pending.length) {
+        const state = pending.pop();
+        if (state.to === from) {
+          const steps = [];
+          for (let step = state.previous; step; step = step.previous) steps.push(step);
+          steps.reverse();
+          const trail = [{ from, edge }, ...steps]
+            .map(({ from, edge }) => `${from} → ${edge.to} at ${edge.event.path}:${edge.node.at[0]}:${edge.node.at[1]}`).join(" then ");
+          if (!lazy) fail(edge.event, edge.node, `unbounded-instantiation: ${trail}, growing argument ${print(edge.argument)}`);
+          // A possible cycle bounds preparation. Its verdict belongs to the
+          // actual calls that reach a return to the growing parameter.
+          growing.add(callSite(edge.event.path, edge.node));
+          break;
+        }
+        if (seen.has(state.to)) continue;
+        seen.add(state.to);
+        for (const next of edges.get(state.to) ?? []) pending.push({ to: next.to, previous: { from: state.to, edge: next, previous: state.previous } });
+      }
+    }
+
+    /** @param {any} call @returns {{call: any, key: string}} */
+    const identity = call => {
+      const normalized = { call: call.call, args: call.args.map(normalize), at: call.at };
+      return { call: normalized, key: operations.key(normalized) };
+    };
+    /** @type {(call: any, event: TemplateEvent, discover?: boolean) => TemplateInstance} */
+    const intern = (call, event, discover = false) => {
+      const signature = templates.get(call.call);
+      if (!signature || !Array.isArray(call.args) || signature.arity !== call.args.length) return fail(event, call, "an instance call requires the declared arity");
+      const { call: normalized, key } = identity(call);
+      let instance = instances.get(key);
+      if (!instance) {
+        instance = { key, call: normalized, canonical: print(normalized), name: null, origin: { document: event.path, at: call.at }, locals: [], definitions: [] };
+        instances.set(key, instance);
+      }
+      if (discover && !instance.discovered) {
+        instance.discovered = true;
+        instance.origin = { document: event.path, at: call.at };
+        instance.growthDepth = (event.growthDepth ?? 0) + Number(growing.has(callSite(event.path, call)));
+        queue.push(instance);
+      }
+      return instance;
+    };
+    /** @type {(root: any, event: TemplateEvent, record?: (call: any, event: TemplateEvent, discover: boolean) => any) => void} */
+    const discover = (root, event, record = intern) => operations.references(root, call => {
+      if (nodes(call.args).some(x => x.param)) return;
+      const site = callSite(event.path, call);
+      if (growing.has(site) && ((event.growthDepth ?? 0) >= 2 || queue.length >= 4096)) {
+        if (!limited.has(site)) limited.set(site, refusal(templateFailure(event, call, "the format 50 recognizer cannot yet prepare this template call within its expansion limit")));
+      } else record(call, event, true);
+    });
+
+    // Resolve public-name edits at their written position, before final bindings.
+    /** @type {Map<string, TemplateInstance>} */
+    const current = new Map();
+    /** @type {Map<string, TemplateEvent[]>} */
+    const ordinary = new Map();
+    for (const event of events) {
+      const { rule } = event;
+      if (rule.params) continue;
+      if (rule.args) {
+        const template = templates.get(rule.name);
+        if (!template || template.events[0].index >= event.index) fail(event, rule, "an instance edit requires an earlier template");
+        intern({ call: rule.name, args: rule.args, at: rule.at }, event).locals.push(event);
+        continue;
+      }
+      if (rule.instance) {
+        const instance = intern(rule.instance, event), old = current.get(rule.name);
+        if (instance.name && instance.name !== rule.name) fail(event, rule, "an instance has at most one public name");
+        if (old === instance) fail(event, rule, "repeating an instance binding is invalid");
+        if (old) {
+          old.name = null;
+          old.binding = null;
+        }
+        instance.name = rule.name;
+        instance.binding = { document: event.path, line: rule.at[0], column: rule.at[1] };
+        current.set(rule.name, instance);
+        ordinary.delete(rule.name);
+        continue;
+      }
+      const named = current.get(rule.name);
+      if (named) named.locals.push(event);
+      else {
+        const list = ordinary.get(rule.name) ?? [];
+        list.push(event);
+        ordinary.set(rule.name, list);
+      }
+    }
+    /** @type {(list: TemplateEvent[]) => TemplateEvent[]} */
+    const retained = list => {
+      let start = 0;
+      list.forEach((event, i) => { if (event.rule.op !== "extend") start = i; });
+      return list.slice(start);
+    };
+    const retainedIndexes = new Set();
+    /** @param {TemplateEvent[][]} histories */
+    const rememberRetained = (...histories) => {
+      let first = 0;
+      for (const history of histories) for (const event of history) if (event.rule.op !== "extend") first = Math.max(first, event.index);
+      for (const history of histories) for (const event of history) if (event.index >= first) retainedIndexes.add(event.index);
+    };
+    /** @param {TemplateInstance} instance */
+    const templateOf = instance => /** @type {ScheduledTemplate} */ (templates.get(instance.call.call));
+    for (const template of templates.values()) rememberRetained(template.events);
+    for (const history of ordinary.values()) rememberRetained(history);
+    for (const instance of instances.values()) rememberRetained(templateOf(instance).events, instance.locals);
+    // Complete the source pass before processing expanded definitions.
+    for (const event of sourceEvents) {
+      const rule = event.rule;
+      if (extraIndexes.has(event.index)) { discover(rule, event); continue; }
+      if (rule.instance) { discover(rule.instance, event); continue; }
+      if (rule.args) discover({ call: rule.name, args: rule.args, at: rule.at }, event);
+      if (retainedIndexes.has(event.index)) {
+        const body = { ...rule };
+        delete body.args;
+        discover(body, event);
+      }
+    }
+    // Calls in expanded definitions stay structural until the complete queue exists.
+    for (let cursor = 0; cursor < queue.length; cursor++) {
+      const instance = queue[cursor];
+      const applicable = [...templateOf(instance).events, ...instance.locals].sort((a, b) => a.index - b.index);
+      for (const event of applicable) {
+        const env = new Map((event.rule.params ?? []).map((/** @type {string} */ name, /** @type {number} */ i) => [name, instance.call.args[i]]));
+        const context = { ...event, origin: instance.origin, instance: instance.canonical, growthDepth: instance.growthDepth };
+        try {
+          instance.definitions.push(operations.expand(event, env, context, instance));
+        } catch (error) {
+          // A lazy instance whose expansion fails fails where a call to it is
+          // demanded.
+          if (!lazy || !(error instanceof GencmuError)) throw error;
+          instance.failure ??= error;
+          continue;
+        }
+        if (hooks.work) countWork(hooks.work, "templateExpansions");
+      }
+      if (instance.failure) continue;
+      for (const event of retained(instance.definitions)) discover(event.rule, event);
+    }
+    /** @param {any} call @returns {TemplateInstance | undefined} */
+    const instanceOf = call => instances.get(identity(call).key);
+    const order = () => {
+      const failed = new Set(queue.filter(x => x.failure).map(effectiveName));
+      return [...slots.filter(name => (current.has(name) || ordinary.has(name)) && !failed.has(name)),
+        ...queue.filter(x => !x.name && !x.failure).map(effectiveName)];
+    };
+    return { templates, instances, queue, events, sourceEvents, extraIndexes, ordinary, retained, discover, identity, instanceOf, order, growing, flows, limited, fail };
+  }
+
+  // ---- templates.js
+  // Load-time template expansion (engine §2.3). Source DOMs stay unresolved.
+
+
+
+
+
+
+
+
+
+
+
+
+  /** @param {any} node @returns {string[]} */
+  function orderedKeys(node) {
+    const order = ['if', 'then', 'op', 'left', 'right', 'not', 'any', 'all', 'body', 'targets', 'requirements', 'negated', 'value', 'pattern', 'child', 'children', 'expr', 'repeat', 'separator', 'optional', 'seq', 'choice', 'ranked', 'and', 'union', 'intersection', 'difference', 'concat', 'items', 'tags', 'image', 'before', 'after'];
+    return [...order.filter(key=>Object.hasOwn(node,key)), ...Object.keys(node).filter(key=>key!=='at' && !order.includes(key)).sort()];
+  }
+
+
+  /** @param {any} value @param {Set<string>} [patterns] @returns {any} */
+  function normalizeTemplateArgument(value, patterns = new Set()) {
+    return normalizeArgument(value,(source,target)=>{
+      copyRankedLocation(source,target);
+      copyRecipeLocation(source,target);
+      copyBoundaryLocation(source,target);
+      copyPatternLocation(source,target);
+    },patterns);
+  }
+
+  /** @param {any} test @returns {any} */
+  function distributeFamilyTest(test) {
+    for(const key of ['union','intersection','difference']) if(test.expr?.[key]) {
+      const result={ [key]:test.expr[key].map((/** @type {any} */ part)=>distributeFamilyTest({...test,expr:part})) };
+      copyPatternLocation(test,result);
+      return result;
+    }
+    return test;
+  }
+
+  /** @param {any} value @returns {any} */
+  function templateIdentity(value) {
+    if(Array.isArray(value)) return value.map(templateIdentity);
+    if(!value || typeof value!=="object") return value;
+    return Object.fromEntries(Object.keys(value).filter((/** @type {any} */ k)=>k!=="at").sort().map((/** @type {any} */ k)=>[k,templateIdentity(value[k])]));
+  }
+
+  /** @param {any} root @returns {any[]} */
+  function templateNodes(root) {
+    const found=[],pending=[root];
+    while(pending.length) {
+      const n=pending.pop();
+      if(!n || typeof n!=="object") continue;
+      if(!Array.isArray(n)) found.push(n);
+      const children=(Array.isArray(n) ? n : sourceKeys(n).filter(k=>k!=="at").map(k=>n[k])).filter(v=>v && typeof v==="object");
+      for(let i=children.length-1;i>=0;i--) pending.push(children[i]);
+    }
+    return found;
+  }
+
   /** @param {any[]} documents @param {any} unicode @returns {any} */
   function expandTemplates(documents,unicode) {
     if(!documents.some((/** @type {any} */ d)=>hasUnresolved(d.dom))) return {documents,order:null,templates:[],instances:[]};
@@ -10856,239 +11127,30 @@
     const erasureChecks=[];
     const patterns=patternConstantNames(documents.flatMap(d=>d.dom.constants));
     const normalize=(/** @type {any} */ value)=>normalizeTemplateArgument(value,patterns);
-    const templates=new Map(), names=new Map(), instances=new Map();
-    /** @type {string[]} */ const slots=[];
-    /** @type {any[]} */ const events=[];
-    /** @type {any[]} */ const queue=[];
-    /** @type {any[]} */ const extraEvents=[];
-    /** @type {any[]} */ const sourceEvents=[];
     /** @type {(event:any,node:any,message:string)=>never} */
-    /** @type {(event:any,node:any,message:string)=>GencmuError} */
-    const failure=(event,node,message)=>{
-      const at=node?.at??event.rule.at;
-      const context=event.origin ? `, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}` : '';
-      return new GencmuError('grammar',`${event.path}:${at[0]}:${at[1]}: ${message}${context}`,{document:event.path,line:at[0],column:at[1],...(message.startsWith('unbounded-instantiation:')?{code:'unbounded-instantiation'}:{})});
-    };
-    const fail=(/** @type {any} */ event,/** @type {any} */ node,/** @type {string} */ message)=>{throw failure(event,node,message);};
-    // Format 50 prepares the instances that a finite expansion reaches, and
-    // leaves a pending reference where an expansion needs more: at a call on
-    // a growing cycle, at a family that a parameter passes to an exact target,
-    // and at a call to an instance whose expansion failed. Recognition raises
-    // the failure of a pending reference where the dot of its production
-    // reaches it (docs/engine.md, "Load and specialization").
-    const demand50=bridgeBuild();
-    /** @type {WeakMap<GencmuError, number>} formal whose actual cannot be captured as one symbol */
-    const captureActual = new WeakMap();
-    /** @param {any} instance @param {any} doc @param {any} callAt @param {any} at */
-    const badCapture = (instance, doc, callAt, at) => new GencmuError("grammar",
-      `rule ${instance}: a malformed capture, in ${instance} called at ${doc}:${callAt[0]}:${callAt[1]}`,
-      { document: doc, line: at[0], column: at[1] });
-    /** @type {Set<string>} Calls whose wrapping can grow around a written cycle. */
-    const growing = new Set();
-    /** @type {Map<string, import("./methods.js").TemplateFlow50[]>} */
-    const flows = new Map();
-    /** @type {Map<string, GencmuError>} */
-    const limited = new Map();
-    /** @type {(path:string, node:any)=>string} */
-    const siteKey=(path,node)=>`${path}:${node.at?.[0]}:${node.at?.[1]}:${node.call}`;
-    /** @type {Map<string, GencmuError>} the failure of each pending reference, by its name */
-    const pending=new Map();
-    /** @type {(error:GencmuError)=>string} */
-    const pendingName=(error)=>{
-      // The form of an instance name, which no written name takes.
-      const name=`\u0000pending(${pending.size})`;
-      pending.set(name,error);
-      return name;
-    };
-    let serial=0;
-    for(const [inspectionRun, document] of documents.entries()) {
-      const declarations=['rules','constants','directives','classifiers','implications'].flatMap(kind=>document.dom[kind].map((/** @type {any} */ rule)=>({kind,rule}))).sort((a,b)=>a.rule.at[0]-b.rule.at[0]||a.rule.at[1]-b.rule.at[1]);
-      for(const {kind,rule} of declarations) {
-      const event={path:document.path,rule,index:serial++,inspectionRun,kind:['rules','directives','constants','classifiers','implications'].indexOf(kind)};
-      sourceEvents.push(event);
-      if(kind!=='rules') {extraEvents.push(event);continue;}
-      events.push(event);
-      if(rule.params) {
-        const previous=templates.get(rule.name);
-        if(rule.op==='define') {
-          if(previous || names.has(rule.name)) fail(event,rule,`duplicate template ${rule.name}`);
-          templates.set(rule.name,{name:rule.name,arity:rule.params.length,events:[event],at:rule.at,path:event.path});
-        } else {
-          if(!previous || previous.arity!==rule.params.length) fail(event,rule,`template ${rule.name} requires an earlier declaration with the same arity`);
-          previous.events.push(event);
-        }
-      } else if(!rule.args) {
-        if(templates.has(rule.name)) fail(event,rule,'a template and an ordinary rule cannot share a name');
-        const previous=names.get(rule.name);
-        if(rule.op==='define') {
-          if(previous) fail(event,rule,`duplicate rule ${rule.name}`);
-          names.set(rule.name,{events:[event],binding:null});slots.push(rule.name);
-        } else {
-          if(!previous) fail(event,rule,`${rule.name} requires an earlier definition`);
-          previous.events.push(event);
-        }
-      }
-    }
-    }
-    // Inspect every definition, including discarded and uncalled definitions.
-    const edges=new Map();
-    for(const template of templates.values()) for(let i=0;i<template.arity;i++) edges.set(template.name+':'+i,[]);
-    for(const event of sourceEvents) {
-      const {rule}=event,params=rule.params??[];
-      for(const n of templateNodes(rule)) {
-        if(n.param && !params.includes(n.param)) fail(event,n,`undeclared parameter @${n.param}`);
-        if(!n.call) continue;
-        const target=templates.get(n.call);
-        if(!target) fail(event,n,`unknown template ${n.call}`);
-        if(n.args.length!==target.arity) fail(event,n,`template ${n.call} expects ${target.arity} arguments`);
-        n.args.forEach((/** @type {any} */ arg,/** @type {number} */ i)=>{
-          let normalized;
-          for(const part of templateNodes(arg)) {
-            if(part.capture!==undefined || part.captured!==undefined) fail(event,part,'an argument cannot read or declare captures');
-            if (part.param && params.includes(part.param)) {
-              const from = rule.name + ':' + params.indexOf(part.param);
-              const to = n.call + ':' + i;
-              const wraps = (normalized ??= normalize(arg)).param !== part.param;
-              edges.get(from)?.push({to, growing:wraps, event, node:n, argument:arg});
-              if (demand50) {
-                const key = siteKey(event.path, n);
-                const list = flows.get(key) ?? [];
-                if (!list.some(flow => flow.from === from && flow.to === to)) {
-                  list.push({ from, to, document: event.path, at: n.at,
-                    argument: wraps ? canonicalArgument(arg, unicode) : null });
-                }
-                flows.set(key, list);
-              }
-            }
-          }
-        });
-      }
-    }
-    // Every growing edge must lack a return path. Unchanged cycles are finite.
-    for(const [from,list] of edges) for(const edge of list) if(edge.growing) {
-      const pending=[{to:edge.to,previous:/** @type {any} */ (null)}],seen=new Set();
-      while(pending.length) {
-        const state=pending.pop();
-        if(!state) break;
-        if(state.to===from) {
-          const steps=[];
-          for(let step=state.previous;step;step=step.previous) steps.push(step);
-          steps.reverse();
-          const cycle=[{from,edge},...steps];
-          const trail=cycle.map(({from,edge})=>`${from} → ${edge.to} at ${edge.event.path}:${edge.node.at[0]}:${edge.node.at[1]}`).join(' then ');
-          const witness=failure(edge.event,edge.node,`unbounded-instantiation: ${trail}, growing argument ${canonicalArgument(edge.argument,unicode)}`);
-          if(!demand50) throw witness;
-          // A possible cycle bounds preparation. Its verdict belongs to the
-          // actual calls that reach a return to the growing parameter.
-          growing.add(siteKey(edge.event.path, edge.node));
-          break;
-        }
-        if(seen.has(state.to)) continue;
-        seen.add(state.to);
-        for(const next of edges.get(state.to)??[]) pending.push({to:next.to,previous:{from:state.to,edge:next,previous:state.previous}});
-      }
-    }
-    /** @type {(call:any,event:any,discover?:boolean)=>any} */
-    const intern=(call,event,discover=false)=>{
-      const signature=templates.get(call.call);
-      if(!signature || !Array.isArray(call.args) || signature.arity!==call.args.length) fail(event,call,'an instance call requires the declared arity');
-      const args=call.args.map(normalize);
-      const normalized={call:call.call,args,at:call.at};
-      const key=JSON.stringify(templateIdentity(normalized));
-      if(!instances.has(key)) {
-        const item={key,call:normalized,canonical:canonicalArgument(normalized,unicode),name:null,origin:{document:event.path,at:call.at},locals:[],definitions:[],
-          // The written place of each actual that names a rule, where a
-          // format 50 reader of it fails (rewrite).
-          actuals:call.args.map((/** @type {any} */ arg)=>({name:arg?.rule ?? arg?.ref,at:arg?.at ?? (arg && typeof arg==='object' ? recipeLocations.get(arg) : undefined)}))};
-        instances.set(key,item);
-      }
-      const instance=instances.get(key);
-      if(discover && !instance.discovered) {
-        instance.discovered=true;instance.origin={document:event.path,at:call.at};
-        instance.growthDepth = (event.growthDepth ?? 0) + Number(growing.has(siteKey(event.path, call)));
-        queue.push(instance);
-      }
-      return instance;
-    };
-    /** @type {(root:any,event:any,record?:typeof intern)=>void} */
-    const discover=(root,event,record=intern)=>{
-      /** @type {(n:any)=>void} */
-    const visit=(/** @type {any} */ n)=>{
+    const fail=(event,node,message)=>{throw templateFailure(event,node,message);};
+    /** @type {(root:any,visit:(call:any)=>void)=>void} */
+    const references=(root,visit)=>{
+      /** @param {any} n */
+      const walk=n=>{
         if(!n || typeof n!=='object') return;
-        if(Array.isArray(n)) { n.forEach(visit); return; }
+        if(Array.isArray(n)) { n.forEach(walk); return; }
         if(n.alternatives) {
           n.alternatives.forEach((/** @type {any} */ alternative,/** @type {number} */ index)=>{
-            visit(alternative.expr);visit(alternative.tags);visit(alternative.value);visit(alternative.image);
+            walk(alternative.expr);walk(alternative.tags);walk(alternative.value);walk(alternative.image);
             if(index===0) {
-              visit(n.tags);visit(n.value);visit(n.image);visit(n.conditions);visit(n.error);visit(n.warning);visit(n.emit);
+              walk(n.tags);walk(n.value);walk(n.image);walk(n.conditions);walk(n.error);walk(n.warning);walk(n.emit);
             }
           });
           return;
         }
-        const children=n.method?[n.receiver,n.args]:n.call?[n.args]:orderedKeys(n).map(key=>n[key]);
-        for(const value of children) {
-          if(Array.isArray(value)) value.forEach(visit);else if(value && typeof value==='object') visit(value);
-        }
-        if (n.call && !templateNodes(n.args).some((/** @type {any} */ x) => x.param)) {
-          const site = siteKey(event.path, n);
-          if (growing.has(site) && ((event.growthDepth ?? 0) >= 2 || queue.length >= 4096)) {
-            if (!limited.has(site)) limited.set(site, refusal(failure(event, n, "the format 50 recognizer cannot yet prepare this template call within its expansion limit")));
-          } else record(n, event, true);
-        }
-        if(n.call && n.children) visit(n.children);
+        for(const child of n.method?[n.receiver,n.args]:n.call?[n.args]:orderedKeys(n).map(key=>n[key])) walk(child);
+        if(!n.call) return;
+        visit(n);
+        if(n.children) walk(n.children);
       };
-      visit(root);
+      walk(root);
     };
-    // Resolve public-name edits at their written position, before final bindings.
-    const current=new Map(),ordinary=new Map();
-    for(const event of events) {
-      const {rule}=event;
-      if(rule.params) continue;
-      if(rule.args) {
-        const template=templates.get(rule.name);
-        if(!template || template.events[0].index>=event.index) fail(event,rule,'an instance edit requires an earlier template');
-        const instance=intern({call:rule.name,args:rule.args,at:rule.at},event);instance.locals.push(event);
-        continue;
-      }
-      if(rule.instance) {
-        const instance=intern(rule.instance,event),old=current.get(rule.name);
-        if(instance.name && instance.name!==rule.name) fail(event,rule,'an instance has at most one public name');
-        if(old===instance) fail(event,rule,'repeating an instance binding is invalid');
-        if(old) {old.name=null;old.binding=null;}
-        instance.name=rule.name;instance.binding={document:event.path,line:rule.at[0],column:rule.at[1]};current.set(rule.name,instance);ordinary.delete(rule.name);
-      } else if(current.has(rule.name)) current.get(rule.name).locals.push(event);
-      else {
-        const list=ordinary.get(rule.name)??[];list.push(event);ordinary.set(rule.name,list);
-      }
-    }
-    /** @type {(list:any[])=>any[]} */
-    const retained=(/** @type {any} */ list)=>{
-      let start=0;
-      list.forEach((/** @type {any} */ event,/** @type {number} */ i)=>{if(event.rule.op!=='extend') start=i;});
-      return list.slice(start);
-    };
-    const extraIndexes=new Set(extraEvents.map(event=>event.index));
-    const retainedIndexes=new Set();
-    /** @param {any[][]} histories */
-    const rememberRetained=(...histories)=>{
-      let first=0;
-      for(const history of histories) for(const event of history) if(event.rule.op!=='extend') first=Math.max(first,event.index);
-      for(const history of histories) for(const event of history) if(event.index>=first) retainedIndexes.add(event.index);
-    };
-    for(const template of templates.values()) rememberRetained(template.events);
-    for(const history of ordinary.values()) rememberRetained(history);
-    for(const instance of instances.values()) rememberRetained(templates.get(instance.call.call).events,instance.locals);
-    // Complete the source pass before processing expanded definitions.
-    for(const event of sourceEvents) {
-      const rule=event.rule;
-      if(extraIndexes.has(event.index)) {discover(rule,event);continue;}
-      if(rule.instance) {discover(rule.instance,event);continue;}
-      if(rule.args) discover({call:rule.name,args:rule.args,at:rule.at},event);
-      if(retainedIndexes.has(event.index)) {
-        const body={...rule};delete body.args;
-        discover(body,event);
-      }
-    }
     /** @type {(arg:any,position:string,event:any,use:any)=>any} */
     const convert=(arg,position,event,use)=>{
       arg=normalize(arg);
@@ -11118,10 +11180,6 @@
       if(!root || typeof root!=='object' || isDomConstant(root)) return root;
       if(Array.isArray(root)) return root.map((/** @type {any} */ x)=>substitute(x,env,event,position));
       if(root.param) {
-        if(demand50 && position==='pattern') {
-          return bindPatternSlot50(env.get(root.param),root,()=>substitute(root.children,env,event,'pattern-item'),
-            message=>failure(event,root,message));
-        }
         const converted=convert(env.get(root.param),position,event,root);
         if(position!=='pattern' || !root.exact && !('children' in root)) return converted;
         if(['union','intersection','difference','path'].some(key=>key in converted)) fail(event,root,'a compound pattern cannot carry node decorations');
@@ -11142,14 +11200,7 @@
         const value=root[key];
         if(key==='at') {result.at=value;continue;}
         if(key==='args' && root.call) {
-          result.args=value.map((/** @type {any} */ x)=>{
-            const arg=substitute(x,env,event,'arg');
-            if (!demand50 || !x.param) return arg;
-            const copy={...arg};
-            copyWrittenActual50(arg,copy);
-            RANGE_ORIGINS50.set(copy, {instance:event.instance,index:event.rule.params.indexOf(x.param),at:x.at});
-            return copy;
-          });
+          result.args=value.map((/** @type {any} */ x)=>substitute(x,env,event,'arg'));
           continue;
         }
         if(key==='args' && root.method) {
@@ -11169,12 +11220,6 @@
         if(key==='requirements') {
           result.requirements=[];
           for(const requirement of value) {
-            if(demand50 && position==='pattern' && requirement.value.param) {
-              const bound=bindRequirement50(requirement,env.get(requirement.value.param),
-                message=>failure(event,requirement.value,message));
-              for(const entry of bound) result.requirements.push(entry);
-              continue;
-            }
             const replacement=requirement.value.param?env.get(requirement.value.param):null;
             if(replacement && Object.keys(replacement).length===1 && 'requirements' in replacement) {
               if(requirement.negated) fail(event,requirement.value,'a requirement list cannot replace a negated requirement');
@@ -11197,29 +11242,7 @@
         if(key==='expr') next=position==='pattern'?'pattern':'expr';
         if(key==='pattern' || key==='child') next='pattern';
         if(key==='children' || position==='pattern-item' && ['choice','optional','repeat','separator','splice'].includes(key)) next='pattern-item';
-        if (demand50 && position === "pattern" && (key === "range" || key === "literal" || key === "value")) {
-          /** @param {any} part */
-          const bind = part => part.param === undefined ? substitute(part,env,event,next) :
-            bindPatternString50(env.get(part.param),message=>failure(event,part,message),key === "value" ? "test" : key);
-          result[key] = key === "range" ? value.map(bind) : bind(value);
-        } else result[key]=substitute(value,env,event,next);
-        if (demand50 && key === "range") {
-          for (const [index, endpoint] of value.entries()) {
-            if (!endpoint.param) continue;
-            const source = result.range[index];
-            const bound = result.range[index] = { ...source };
-            copyPatternLocation(source, bound);
-            RANGE_ORIGINS50.set(bound, { instance: event.instance, index: event.rule.params.indexOf(endpoint.param), at: endpoint.at });
-          }
-        }
-        if (demand50 && key === "expr" && root.capture !== undefined && value.param &&
-            (result.expr.choice || result.expr.seq || result.expr.optional || result.expr.repeat || result.expr.ranked || result.expr.and)) {
-          const index = event.rule.params.indexOf(value.param);
-          const at = event.actuals?.[index]?.at ?? event.origin.at;
-          const error = badCapture(event.instance, event.origin.document, event.origin.at, at);
-          captureActual.set(error, index);
-          throw error;
-        }
+        result[key]=substitute(value,env,event,next);
         if(key==='default') {
           result[key]={...result[key]};
           copyRecipeLocation(value,result[key]);
@@ -11238,48 +11261,35 @@
       copyRecipeLocation(root,result);
       copyBoundaryLocation(root,result);
       copyPatternLocation(root,result);
-      copyTestRead(root,result);
       return result;
     };
     // ARG preserves its category while parameters nested in another call bind.
-    // Calls in expanded definitions stay structural until the complete queue exists.
-    for(let cursor=0;cursor<queue.length;cursor++) {
-      const instance=queue[cursor],template=templates.get(instance.call.call);
-      const applicable=[...template.events,...instance.locals].sort((a,b)=>a.index-b.index);
-      for(const event of applicable) {
-        const env=new Map((event.rule.params??[]).map((/** @type {string} */ name,/** @type {number} */ i)=>[name,instance.call.args[i]]));
-        const body={...event.rule};delete body.params;delete body.args;delete body.instance;
-        body.name=instance.name??instance.canonical;
-        const templateConditions=(body.conditions??[]).map((/** @type {any} */ condition)=>mentionsParameter(condition)?condition:undefined);
-        let expanded;
-        try {
-          expanded=substitute(body,env,{...event,origin:instance.origin,instance:instance.canonical,actuals:instance.actuals});
-          const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
-          if(problem) fail({...event,origin:instance.origin,instance:instance.canonical},expanded,`rule ${expanded.name}: ${problem}`);
-        } catch (error) {
-          // A format 50 instance whose expansion fails fails where a call to
-          // it is demanded.
-          if(!demand50 || !(error instanceof GencmuError)) throw error;
-          instance.failure??=error;
-          continue;
-        }
-        if(hooks.work) countWork(hooks.work,'templateExpansions');
-        instance.definitions.push({...event,origin:instance.origin,instance:instance.canonical,rule:expanded,templateConditions,actuals:instance.actuals,growthDepth:instance.growthDepth});
-      }
-      if(instance.failure) continue;
-      for(const event of retained(instance.definitions)) discover(event.rule,event);
-    }
+    // Each instance expands on the lowered records of its template.
+    /** @type {(event:any,env:Map<string,any>,context:any,name:string)=>any} */
+    const definitionOf=(event,env,context,name)=>{
+      const body={...event.rule,name};delete body.params;delete body.args;delete body.instance;
+      const templateConditions=(body.conditions??[]).map((/** @type {any} */ condition)=>mentionsParameter(condition)?condition:undefined);
+      const expanded=substitute(body,env,context);
+      const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
+      if(problem) fail(context,expanded,`rule ${expanded.name}: ${problem}`);
+      return {...context,rule:expanded,templateConditions};
+    };
+    const {templates,instances,queue,events,sourceEvents,extraIndexes,ordinary,discover,instanceOf,order}=scheduleTemplates(documents,{
+      nodes:templateNodes,references,normalize,captures:true,
+      key:call=>JSON.stringify(templateIdentity(call)),
+      print:node=>canonicalArgument(node,unicode),
+      expand:(event,env,context,instance)=>definitionOf(event,env,context,effectiveName(instance)),
+    });
     const validationKeys=new Set(instances.keys());
     /** @type {any[]} */
     const validationQueue=[];
-    /** @type {typeof intern} */
+    /** @type {(call:any,event:any)=>void} */
     const validateCall=(call,event)=>{
       const normalized={call:call.call,args:normalize(call.args),at:call.at};
       const key=JSON.stringify(templateIdentity(normalized));
       if(!validationKeys.has(key)) {
         validationKeys.add(key);
-        validationQueue.push({call:normalized,origin:{document:event.path,at:call.at},
-          growthDepth:(event.growthDepth ?? 0) + Number(growing.has(siteKey(event.path, call)))});
+        validationQueue.push({call:normalized,origin:{document:event.path,at:call.at}});
       }
     };
     for(const event of events) if(!event.rule.params && !event.rule.args && !event.rule.instance) discover(event.rule,event,validateCall);
@@ -11287,32 +11297,15 @@
     /** @type {any[]} */
     const validationDefinitions=[];
     for(let cursor=0;cursor<validationQueue.length;cursor++) {
-      const {call,origin,growthDepth}=validationQueue[cursor],name=canonicalArgument(call,unicode);
-      for(const event of templates.get(call.call).events) {
+      const {call,origin}=validationQueue[cursor],name=canonicalArgument(call,unicode);
+      for(const event of /** @type {any} */ (templates.get(call.call)).events) {
         const env=new Map(event.rule.params.map((/** @type {string} */ parameter,/** @type {number} */ i)=>[parameter,call.args[i]]));
-        const body={...event.rule,name};delete body.params;
-        const context={...event,origin,instance:name,growthDepth};
-        const templateConditions=(body.conditions??[]).map((/** @type {any} */ condition)=>mentionsParameter(condition)?condition:undefined);
-        let expanded;
-        try {
-          expanded=substitute(body,env,context);
-          const problem=expandedDomProblem({format:documents[0].dom.format,rules:[expanded],directives:[],constants:[],classifiers:[],implications:[]},unicode,true,templateConditions);
-          if(problem) fail(context,expanded,`rule ${expanded.name}: ${problem}`);
-        } catch (error) {
-          if(!demand50 || !(error instanceof GencmuError)) throw error;
-          continue;
-        }
+        const definition=definitionOf(event,env,{...event,origin,instance:name},name);
         if(hooks.work) countWork(hooks.work,'templateValidations');
-        const definition={...context,rule:expanded,templateConditions};
         validationDefinitions.push(definition);
-        discover(expanded,definition,validateCall);
+        discover(definition.rule,definition,validateCall);
       }
     }
-    /** @type {(instance:any)=>string} */
-    const effective=(/** @type {any} */ instance)=>instance.name??instance.canonical;
-    // The instances of format 50 whose expansion failed, by name. A reference
-    // to one fails where recognition enters it, and it defines no rule.
-    const failedNames=new Map(queue.filter((/** @type {any} */ x)=>x.failure).map((/** @type {any} */ x)=>[effective(x),x.failure]));
     /** @type {(root:any,event:any,position?:string)=>any} */
     const rewrite=(root,event,position='term')=>{
       if(!root || typeof root!=='object') return root;
@@ -11326,58 +11319,19 @@
       };
       if(root.name && !templates.has(root.name)) erasedCheck([root.name],root.name);
       if(root.call) {
-        const instance=instances.get(JSON.stringify(templateIdentity(normalize({call:root.call,args:root.args,at:root.at}))));
-        // A pending call of format 50 fails where recognition enters it.
-        const site = siteKey(event.path, root);
-        const flow = growing.size ? flows.get(site) : undefined;
-        const waiting = demand50 && position === 'expr' ? instance?.failure ?? (!instance?.discovered ? limited.get(site) : undefined) : undefined;
-        /** @param {string} ref */
-        const reference = ref => {
-          const node = { ref };
-          if (flow) TEMPLATE_FLOW50.set(node, flow);
-          return node;
-        };
-        if(waiting) {
-          const index = captureActual.get(waiting);
-          if (index !== undefined) {
-            const arg = root.args[index];
-            const at = recipeLocations.get(arg) ?? arg.at ?? root.at;
-            return {ref:pendingName(badCapture(instance.canonical, event.path, root.at, at))};
-          }
-          return reference(pendingName(waiting));
-        }
-        const name=instance?effective(instance):canonicalArgument(root,unicode);
+        const instance=instanceOf(root);
+        const name=instance?effectiveName(instance):canonicalArgument(root,unicode);
         erasedCheck([name],name);
-        if (demand50 && position === "expr") {
-          const ref = reference(name);
-          RANGE_ORIGINS50.set(ref, {instance: instance?.canonical, document: event.path, args: root.args.map(
-            (/** @type {any} */ arg) => ({at: WRITTEN_AT50.get(arg) ?? arg.at ?? root.at, from: RANGE_ORIGINS50.get(arg)}))});
-          return ref;
-        }
         return position==='pattern'?{name,...(root.exact?{exact:true}:{}),...(root.children?{children:rewrite(root.children,event,'pattern-item')}:{ }),at:root.at}:position==='expr'?{ref:name}:{rule:name};
       }
       if(position==='pattern' && root.name && templates.has(root.name)) {
         const instances=queue.filter((/** @type {any} */ x)=>x.call.call===root.name);
-        erasedCheck(instances.map(effective),root.name);
+        erasedCheck(instances.map(effectiveName),root.name);
         const children=root.children ? rewrite(root.children,event,'pattern-item') : undefined;
-        const members=instances.map((/** @type {any} */ x)=>({...root,name:effective(x),...(children?{children}: {})}));
+        const members=instances.map((/** @type {any} */ x)=>({...root,name:effectiveName(x),...(children?{children}: {})}));
         return members.length===1?members[0]:members.length?{union:members}:{difference:[{name:'text',at:root.at,...(root.exact?{exact:true}:{})},{name:'text',at:root.at,...(root.exact?{exact:true}:{})}]};
       }
-      if(demand50 && position==='expr' && root.ref && failedNames.has(root.ref)) return {ref:pendingName(failedNames.get(root.ref))};
       if(root.ref && templates.has(root.ref) || root.rule && templates.has(root.rule)) {
-        // A family that a parameter of format 50 passes to an exact target
-        // fails where its reader reads it. A directly written one failed at
-        // load (format50/loader.js, directTemplateTargets).
-        if(demand50 && position==='expr' && root.ref) {
-          // The failure stands at the written actual, in the document of the
-          // call, with the instance that reads it.
-          const actual=event.actuals?.find((/** @type {any} */ item)=>item.name===root.ref && item.at);
-          const error=actual && event.origin
-            ? new GencmuError('grammar',`${event.origin.document}:${actual.at[0]}:${actual.at[1]}: a bare template reference must name one instance, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}`,
-              {document:event.origin.document,line:actual.at[0],column:actual.at[1]})
-            : failure(event,root,'a bare template reference must name one instance');
-          return {ref:pendingName(error)};
-        }
         fail(event,root,'a bare template reference must name one instance');
       }
       /** @type {Record<string,any>} */
@@ -11394,7 +11348,6 @@
       copyRecipeLocation(root,result);
       copyBoundaryLocation(root,result);
       copyPatternLocation(root,result);
-      copyTestRead(root,result);
       if(position==='pattern' && result.test) return distributeFamilyTest(result);
       if(position==='pattern') for(const key of ['union','intersection']) if(result[key]) result[key]=result[key].flatMap((/** @type {any} */ part)=>part[key]??[part]);
       return result;
@@ -11433,7 +11386,7 @@
       if(event.rule.params) {rewrite(event.rule,event);validation.push(event);}
       else if(!event.rule.args && !event.rule.instance) rewriteDefinition(event);
     }
-    for(const instance of queue) for(const event of instance.definitions) rewriteDefinition(event,{...event.rule,name:effective(instance)});
+    for(const instance of queue) for(const event of instance.definitions) rewriteDefinition(event,{...event.rule,name:effectiveName(instance)});
     for(const event of validationDefinitions) rewriteDefinition(event);
     for(const event of sourceEvents) inspectArguments(event);
     for(const instance of queue) for(const event of instance.definitions) inspectArguments(event);
@@ -11449,7 +11402,7 @@
     const expandedDocs=documents.map((/** @type {any} */ d,inspectionRun)=>({...d,inspectionRun,dom:{...d.dom,rules:[],...Object.fromEntries(['constants','directives','classifiers','implications'].map(key=>[key,d.dom[key].map((/** @type {any} */ item)=>rewrite(item,{path:d.path,rule:item}))]))}}));
     for(const event of output) expandedDocs.push({path:event.path,inspectionRun:event.inspectionRun,dom:{format:documents[0].dom.format,rules:[event.rule],directives:[],constants:[],classifiers:[],implications:[]}});
     const parameterRules=output.filter((/** @type {any} */ event)=>event.templateConditions).map((/** @type {any} */ event)=>({path:event.path,inspectionRun:event.inspectionRun,at:event.rule.at,name:event.rule.name,templateConditions:event.templateConditions}));
-    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,pending50:pending,order:[...slots.filter((/** @type {any} */ n)=>(current.has(n)||ordinary.has(n)) && !failedNames.has(n)),...queue.filter((/** @type {any} */ x)=>!x.name && !x.failure).map(effective)],templates:[...templates.values()],instances:queue};
+    return {documents:expandedDocs,validation,argumentsToCheck,erasureChecks,parameterRules,order:order(),templates:[...templates.values()],instances:queue};
   }
 
   /** @param {any} grammar @returns {{templates:any[],instances:any[]}} */
@@ -11474,8 +11427,6 @@
           b=expand(b,byName.get(bn));
         }
         if(Array.isArray(a)||Array.isArray(b)) return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));
-        // Computed actuals are the same when their written expressions are.
-        if(actualKeys50.has(a)||actualKeys50.has(b)) return JSON.stringify(templateIdentity(a))===JSON.stringify(templateIdentity(b));
         if(!a||!b||typeof a!=='object'||typeof b!=='object') return a===b;
         const ka=Object.keys(a).filter(k=>k!=='at'),kb=Object.keys(b).filter(k=>k!=='at');
         return ka.length===kb.length&&ka.every(k=>kb.includes(k)&&same(a[k],b[k]));
@@ -12461,24 +12412,13 @@
   }
 
   /**
-   * The written targets of a template definition, as one instance reads them:
-   * each formal that the instance binds to a rule names that rule.
+   * The key of a rule among the written targets of its document. The
+   * instances of one template share its place.
    * @internal
-   * @param {any} node
-   * @param {Map<string, string>} rules the rule of each formal
-   * @param {boolean} [pattern]
-   * @returns {any}
+   * @param {string} name the effective name
+   * @param {any} at
    */
-  function instanceTargets50(node, rules, pattern = false) {
-    if (!node || typeof node !== "object") return node;
-    if (Array.isArray(node)) return node.map(item => instanceTargets50(item, rules, pattern));
-    if (typeof node.param === "string" && rules.has(node.param)) {
-      const { param, ...rest } = node;
-      return pattern ? { ...rest, name: rules.get(param) } : { ...rest, rule: rules.get(param) };
-    }
-    return Object.fromEntries(Object.entries(node).map(([key, value]) =>
-      [key, key === "at" ? value : instanceTargets50(value, rules, pattern || key === "pattern")]));
-  }
+  const writtenRuleKey = (name, at) => `${at?.[0]}:${at?.[1]}:${name}`;
 
   /**
    * The written operands of one rule. The slot comes from the record table.
@@ -12578,7 +12518,7 @@
      */
     const operandsOf = declaration => "rule" in declaration ? bindWrittenRulesAndPatterns50(declaration.rule, bindings)
       : "constant" in declaration ? expressions([declaration.constant.value])
-        : expressions(declaration.feature.conditions50 ?? []);
+        : expressions(declaration.feature.conditions ?? []);
     /** @param {any} node */
     const constantName = node => {
       const name = node.const ?? node.apply ?? node.constant;
@@ -12759,6 +12699,7 @@
 
 
 
+
   // A stage's grammar: its documents stitched together (engine §2) and
   // lowered to productions for one set of features (engine §3).
 
@@ -12881,8 +12822,10 @@
      */
     constructor(stageName, documents, unicode, options = {}) {
       erasurePatternUses.set(this,[]);
+      /** The instances of the templates of a format 50 stage (format50/expand.js). */
+      const templates50 = /** @type {any} */ (options).templates50;
       /**
-       * The written targets of each format 50 rule, by its document and its
+       * The written targets of each format 50 rule, by its document, name and
        * place, which the bridge records before lowering (checkDiagnosticsAndSplices).
        * @type {Map<string, Map<string, any[]> | undefined> | undefined}
        */
@@ -12904,7 +12847,7 @@
       this.rankingFailures50 = [];
       /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
       this.erased50 = undefined;
-      /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (templates.js, demand50) */
+      /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (format50/expand.js) */
       this.pending50 = undefined;
       /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
       this.spliceConflicts50 = undefined;
@@ -12955,9 +12898,10 @@
           const problem = definitionProblem(rule,true);
           if (problem) throw this.documentError(path,rule.at,problem);
         }
-        const expansion = expandTemplates(documents,unicode);
+        // The loader of format 50 expands the written records (format50/expand.js).
+        const expansion = this.format50 ? { documents, ...templates50 } : expandTemplates(documents,unicode);
         // The pending references of format 50 fail where recognition enters
-        // them (templates.js, demand50).
+        // them (format50/expand.js).
         this.pending50 = new Map(expansion.pending50 ?? []);
         const argumentsBySite = new Map();
         for (const argument of expansion.argumentsToCheck ?? []) {
@@ -12967,8 +12911,8 @@
         }
         argumentUses.set(this,argumentsBySite);
         this.erasureChecks=expansion.erasureChecks;
-        this.templates=expansion.templates;
-        this.instances=expansion.instances;
+        this.templates=expansion.templates ?? [];
+        this.instances=expansion.instances ?? [];
         // Which conditions of each template rule held a parameter as
         // written, keyed as the arguments are (engine §3.6).
         parameterFlags.set(this, new Map((expansion.parameterRules ?? []).map((/** @type {any} */ entry) => [argumentSite(entry.inspectionRun,entry.path,entry.at), entry.templateConditions])));
@@ -13523,7 +13467,7 @@
         }
         if (typeof node.name === "string" && node.children && !(node.children.length === 1 && node.children[0].siblings)) {
           // The expansion of templates records the written atom of a family
-          // pattern with every instance that it names (templates.js, rewrite).
+          // pattern with every instance that it names (format50/expand.js).
           const at = patternLocations.get(node) ?? node.at ?? item;
           const family = (this.erasureChecks ?? []).find((/** @type {any} */ check) => check.where.document === path &&
             check.where.line === at[0] && check.where.column === at[1] && check.names.includes(node.name));
@@ -13689,11 +13633,11 @@
       for (const part of valueParts(node)) {
         if ((part.node.op === "≅" || part.node.op === "≇") && typeof part.node.right?.capture === "string" && constituentComparisons([node.tags,node.conditions,...(node.alternatives ?? []).map((/** @type {any} */ alternative)=>alternative.tags)]).length) this.treeComparisons = true;
         if (part.pattern && !hasUnresolved(part.node)) {
-          // A pattern that reads a format 50 constant whose value failed stays
-          // a read, which raises the failure where recognition reaches it.
-          // Another failure of a format 50 pattern stands in its place, so the
-          // comparison that reads the pattern raises it where it runs
-          // (docs/engine.md, "Load and specialization").
+          // A constant of format 50 whose value failed stays a read, which
+          // raises the failure where recognition reaches it. The failure of a
+          // written pattern stands in its place, so the comparison that reads
+          // the pattern raises it where it runs (docs/engine.md, "Load and
+          // specialization").
           if (!bridgeBuild()) {
             this.checkReached50(() => patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern")));
             continue;
@@ -13702,7 +13646,7 @@
             patterns.set(part.node, this.evaluateClosed(path,part.node,at,undefined,"pattern"));
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
-            if (this.failedConstant50(error) === null) {
+            if (part.node.const === undefined || this.failedConstant50(error) === null) {
               const failure = this.failingTerm50(error);
               failedPatternUse50.set(failure, part.node);
               patterns.set(part.node, failure);
@@ -14140,28 +14084,12 @@
       // lowering can fold or drop (Bridge.writtenTargets50).
       if (this.format50 && this.writtenTargets50) {
         const definitions = new Set();
-        // Each instance reads the definition of its template with its own
-        // actuals (docs/engine.md, "Identity and names").
-        const instances = new Map((this.instances ?? []).map((/** @type {any} */ instance) => [instance.name ?? instance.canonical, instance]));
         for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
           const at = /** @type {any} */ (alternative.at);
-          /** @type {any} */
-          const nodes = this.writtenTargets50.get(alternative.document)?.get(`${at?.line}:${at?.column}`) ?? [];
-          const key = `${nodes.params ? rule.name : ""}#${alternative.document}#${at?.line}:${at?.column}`;
-          if (definitions.has(key)) continue;
-          definitions.add(key);
-          const instance = nodes.params ? instances.get(rule.name) : undefined;
-          if (nodes.params && !instance) continue;
-          /** @type {Map<string, string>} */
-          const rules = new Map();
-          for (const [index, param] of (nodes.params ?? []).entries()) {
-            const actual = instance.call.args[index];
-            const name = actual?.rule ?? actual?.ref;
-            if (typeof name === "string") rules.set(param, name);
-          }
-          for (const node of nodes) {
-            uses.push({ node: nodes.params ? instanceTargets50(node, rules) : node, document: alternative.document, use: "written" });
-          }
+          const key = writtenRuleKey(rule.name, [at?.line, at?.column]);
+          if (definitions.has(`${alternative.document}#${key}`)) continue;
+          definitions.add(`${alternative.document}#${key}`);
+          for (const node of this.writtenTargets50.get(alternative.document)?.get(key) ?? []) uses.push({ node, document: alternative.document, use: "written" });
         }
       }
       for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
@@ -22299,47 +22227,6 @@
     return {keySteps:reports,countedChanges:changes};
   }
 
-  // ---- format50/signatures.js
-
-
-  // Method arities from Engine §10, including short map selectors.
-  const zero = [
-    "span", "children", "present", "without-elision", "tokens", "flags", "classes",
-    "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
-    "preceding-tokens", "starts-input", "ends-input", "source-text",
-    "decomposed-source-text", "verbatim-text", "keys", "union", "error-free",
-  ];
-  const unary = [
-    "without-elision-except", "parse", "has", "has-value", "select", "overlaps",
-    "classify", "all", "split", "ngrams", "at-most",
-  ];
-
-  /**
-   * The arity of each of these methods.
-   * @param {string[]} names
-   * @param {number} min
-   * @param {number} max
-   * @returns {[string, {min: number, max: number}][]}
-   */
-  const arity = (names, min, max) => names.map(name => [name, { min, max }]);
-
-  const methods50 = new Map([
-    ...arity(zero, 0, 0),
-    ...arity(unary, 1, 1),
-    ...arity(["any", "join"], 0, 1),
-    ...arity(["followed-by", "preceded-by"], 1, Infinity),
-  ]);
-
-  /**
-   * @param {any} name
-   * @param {any} unicode
-   */
-  function validProperty50(name, unicode) {
-    return typeof name === "string" && (/^(?!.*--)[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
-      (name !== "_Elided" && (unicode ? unicode.canonicalTag(name) === name :
-        Object.hasOwn(PROPERTY_CATALOG.tags, name))));
-  }
-
   // ---- format50/validate.js
 
 
@@ -24574,7 +24461,7 @@
     const constants = [];
     for (const origin of stage.origins.values()) {
       if (origin?.rule && !rules.has(origin.rule)) rules.set(origin.rule, origin.document);
-      if (origin?.constant && !origin.inputs) constants.push({ record: origin.constant, document: origin.document });
+      if (origin?.constant && !origin.inputs && !origin.constant.argument50) constants.push({ record: origin.constant, document: origin.document });
     }
     return { rules, constants };
   }
@@ -24872,6 +24759,7 @@
   // ---- diagnostics.js
 
   /** @typedef {import("./source-lines.js").LineIndex} LineIndex */
+
 
 
 
@@ -36345,151 +36233,12 @@
     }
   }
 
-  // ---- format50/print.js
-  // The canonical spelling of a template call of format 50 (engine §2.3,
-  // "Identity and names"). A marked expression argument prints `= ` and its
-  // normalized expression, with the parentheses that recover its tree
-  // (docs/engine.md, "Expression grammar"). Other arguments keep the spellings of format 49.
-
-
-
-
-
-  // Binding strength, strongest first (docs/engine.md, "Expression grammar").
-  const LEVEL = { atom: 0, post: 1, sum: 2, inter: 3, union: 4, comparison: 5, neg: 6, conj: 7, disj: 8, implication: 9 };
-
-  /** @param {any} node */
-  function levelOf(node) {
-    if (node.concat || node.op === "+") return LEVEL.sum;
-    if (node.intersection) return LEVEL.inter;
-    if (node.union || node.difference) return LEVEL.union;
-    if (node.op !== undefined) return LEVEL.comparison;
-    if (node.not !== undefined) return LEVEL.neg;
-    if (node.all) return LEVEL.conj;
-    if (node.any) return LEVEL.disj;
-    if (node.if !== undefined && node.else === undefined) return LEVEL.implication;
-    if (node.lambda !== undefined && node.lambda !== "") return LEVEL.implication;
-    if (node.property !== undefined || node.method !== undefined || node.map !== undefined || node.flatten !== undefined) return LEVEL.post;
-    return LEVEL.atom;
-  }
-
-  /**
-   * The canonical spelling of an expression.
-   * @param {any} node
-   * @param {any} unicode
-   * @returns {any}
-   */
-  function printExpression(node, unicode) {
-    /** @param {any} item */
-    const print = item => printExpression(item, unicode);
-    // An operand that binds more weakly than its place takes parentheses.
-    /**
-     * @param {any} item
-     * @param {any} limit
-     */
-    const operand = (item, limit) => levelOf(item) > limit ? `(${print(item)})` : print(item);
-    if (node.string !== undefined) return stringName(node.string, unicode);
-    if (node.integer !== undefined) return node.integer;
-    if (node.capture !== undefined) return `$${node.capture}`;
-    if (node.const !== undefined) return `$${node.const}`;
-    if (node.apply !== undefined) return `$${node.apply}(${print(node.arg)})`;
-    if (node.param !== undefined) return `@${node.param}`;
-    if (node.item) return "'";
-    if (node.pattern !== undefined) return canonicalArgument({ pattern: node.pattern }, unicode);
-    if (node.emptySet) return "∅";
-    if (node.bag) return `{${node.bag.map((/** @type {any} */ entry) => printEntry(entry, unicode)).join(", ")}}`;
-    if (node.list) return `[${node.list.map((/** @type {any} */ item) => prefix(item, unicode) + (item.kind === "splat" ? "*" : "") + print(item.value)).join(", ")}]`;
-    if (node.if !== undefined && node.else !== undefined) return `(${print(node.if)} ? ${print(node.then)} | ${print(node.else)})`;
-    if (node.if !== undefined) return `${operand(node.if, LEVEL.implication - 1)} ⟹ ${operand(node.then, LEVEL.implication)}`;
-    if (node.lambda !== undefined) return node.lambda === "" ? print(node.body) : `$${node.lambda} ↦ ${print(node.body)}`;
-    if (node.any) return node.any.map((/** @type {any} */ item) => operand(item, LEVEL.disj - 1)).join(" ∨ ");
-    if (node.all) return node.all.map((/** @type {any} */ item) => operand(item, LEVEL.conj - 1)).join(" ∧ ");
-    if (node.not !== undefined) return `¬${operand(node.not, LEVEL.neg)}`;
-    if (node.op === "+") return `${operand(node.left, LEVEL.sum)} + ${operand(node.right, LEVEL.sum - 1)}`;
-    if (node.op !== undefined) return `${operand(node.left, LEVEL.comparison - 1)} ${node.op} ${operand(node.right, LEVEL.comparison - 1)}`;
-    if (node.concat) return node.concat.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.sum - 1 : LEVEL.sum)).join(" ++ ");
-    if (node.intersection) return node.intersection.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.inter - 1 : LEVEL.inter)).join(" ∩ ");
-    // A union is flat. A difference after its first operand takes parentheses.
-    if (node.union) return node.union.map((/** @type {any} */ item, /** @type {any} */ index) => operand(item, index ? LEVEL.union - 1 : LEVEL.union)).join(" ∪ ");
-    if (node.difference) return `${operand(node.difference[0], LEVEL.union)} ∖ ${operand(node.difference[1], LEVEL.union - 1)}`;
-    const receiver = node.receiver ? operand(node.receiver, LEVEL.post) : "";
-    if (node.property !== undefined) return `${receiver}'${node.property}`;
-    if (node.flatten !== undefined) return `${operand(node.flatten, LEVEL.post)}↓`;
-    if (node.map !== undefined) {
-      const by = node.by;
-      const selector = by.property !== undefined && !by.receiver ? `'${by.property}`
-        : by.method !== undefined && !by.receiver ? `.${method(by, unicode)}` : `(${print(by)})`;
-      return `${operand(node.map, LEVEL.post)}!${selector}`;
-    }
-    if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
-    return JSON.stringify(node);
-  }
-
-  /**
-   * @param {any} node
-   * @param {any} unicode
-   */
-  function method(node, unicode) {
-    const takes = (methods50.get(node.method)?.max ?? 0) > 0;
-    if (!takes) return node.method;
-    const args = node.args.map((/** @type {any} */ arg) => {
-      if (arg.key !== undefined) return arg.key;
-      if (arg.body !== undefined) return templateBodyText(arg.body, unicode);
-      if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined) return canonicalArgument(arg, unicode);
-      return printExpression(arg, unicode);
-    });
-    const separator = node.method === "followed-by" || node.method === "preceded-by" ? " | " : ", ";
-    return `${node.method}(${args.join(separator)})`;
-  }
-
-  /**
-   * @param {any} item
-   * @param {any} unicode
-   */
-  function prefix(item, unicode) {
-    const gates = (item.gates ?? []).map((/** @type {any} */ gate) => `${gate.negated ? "¬" : ""}${gate.feature}? `).join("");
-    return gates + (item.guard ? `${printExpression(item.guard, unicode)}? ` : "");
-  }
-
-  /**
-   * @param {any} entry
-   * @param {any} unicode
-   */
-  function printEntry(entry, unicode) {
-    const head = prefix(entry, unicode);
-    switch (entry.kind) {
-      case "bare": return head + entry.key;
-      case "write": return head + entry.keys.map((/** @type {any} */ key) => `${key}: `).join("") + printExpression(entry.value, unicode);
-      case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
-      case "splat": return head + `*${printExpression(entry.value, unicode)}`;
-      case "delete": return head + `¬${entry.key}`;
-      default: return head + JSON.stringify(entry);
-    }
-  }
-
-  /**
-   * The canonical spelling of a template call of format 50.
-   * @param {any} call a call record of a DOM 50
-   * @param {any} unicode
-   */
-  function printCall(call, unicode) {
-    const args = call.args.map((/** @type {any} */ arg) => {
-      if (arg.expression) return `= ${printExpression(arg.expression, unicode)}`;
-      if (arg.call !== undefined) return printCall(arg, unicode);
-      const { at, ...rest } = arg;
-      void at;
-      return canonicalArgument(rest, unicode);
-    });
-    return `${call.call}(${args.join(", ")})`;
-  }
-
   // ---- format50/bridge.js
   // The format 50 loader recognizes a stage with the format 49 recognizer.
   // This module lowers one DOM 50 document to the records that the recognizer
   // reads. Recognition sees the visible keys of a bag as tags, the certified
   // rule values as strings, and the conditions as format 49 conditions. Bags,
   // emission and results stay in the format 50 modules.
-
 
 
 
@@ -36542,13 +36291,20 @@
   }
 
   /**
-   * The refusals of template arguments that the recognizer cannot pass. The
-   * term that stands for such an argument fails where the template reads it.
-   * The shared builder rejects it where the template needs another form, and
-   * the loader then gives this refusal (loader.js, argumentRefusal50).
-   * @type {WeakSet<GencmuError>}
+   * A lowered copy keeps what the expansion of templates notes beside the
+   * written record (expand.js).
+   * @template T
+   * @param {any} written
+   * @param {T} lowered
+   * @returns {T}
    */
-  const ARGUMENT_REFUSALS50 = new WeakSet();
+  function keepExpansionMarks50(written, lowered) {
+    for (const marks of [RANGE_ORIGINS50, TEMPLATE_FLOW50, patternBindingFaults50]) {
+      const mark = marks.get(written);
+      if (mark) marks.set(/** @type {any} */ (lowered), /** @type {any} */ (mark));
+    }
+    return lowered;
+  }
 
   /**
    * The format 49 records of one DOM 50 document, for recognition.
@@ -36565,7 +36321,7 @@
   }
 
   /**
-   * @typedef {{constants: Map<string, {record: any, document: string}[]>, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null}} StageContext
+   * @typedef {{constants: Map<string, {record: any, document: string}[]>, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null, instances?: Map<any, string>, failures?: Map<string, GencmuError>}} StageContext
    * The stitched stage that a document is lowered in: the versions of each
    * constant in stitched order, the version of each constant record, how the
    * final stage defaults write value (loader.js, defaultsForm), and the keys
@@ -36576,7 +36332,7 @@
   let valueNames = 0;
 
   /**
-   * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>, instances?: Set<string>}} HiddenKeys
+   * @typedef {{demanded: Set<string>, valued?: Set<string>, domains: Map<string, any[]>, roots: Map<string, Set<string>>}} HiddenKeys
    * The keys that are not visible and that recognizer tests read, with the
    * finite set of values of each key that has one. `roots` gives, for `value`
    * and `image`, the rules at the root of a forest whose predicate reads that
@@ -36664,8 +36420,6 @@
       this.rootValueReads = undefined;
       /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
       this.failures50 = new Map();
-      /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
-      this.argumentTerms50 = new Map();
       /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
       this.dormant = false;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
@@ -36717,15 +36471,8 @@
       // primary or its sole symbol.
       /** @type {Map<string, Set<string>>} */
       this.tagSources = new Map();
-      // The parameters of each template of this document, and the names that
-      // the actuals of each call bind, by template. A key read through a
-      // parameter of a template reads the rules of its actuals.
-      /** @type {{template: string, actuals: string[][]}[]} */
-      this.templateCalls = [];
       /** @type {Map<string, Set<string>>} */
       this.captureRules = new Map();
-      /** @type {any[]} the instance bindings of the document, with their format 50 calls */
-      this.instances50 = [];
       /** @type {Set<string>} the constants that the recognizer gets a placeholder for */
       this.opaque = new Set();
       // The first recognizer read of each constant. A read fails at load where
@@ -36747,7 +36494,7 @@
       // symbols that the receiver can bind. Each compares the stored value of
       // every such symbol with the join of its input (observations.js, "certified-value"). A read inside
       // a tag term counts where a recognizer test reads that rule's keys.
-      /** @type {{targets: any[], shown: string, at: any, term: string | null, template?: string}[]} */
+      /** @type {{targets: any[], shown: string, at: any, term: string | null}[]} */
       this.valueReads = [];
       /** @type {{rule: string, copy: any, choice: any, sole: string | null, wrap: boolean, symbols: string[]}[]} the value status of each alternative, which the loader gives the rules that an early read reaches */
       this.valueStatuses = [];
@@ -36755,8 +36502,6 @@
       this.reads50 = new Map();
       /** @type {Map<string, string>} each supplier of a value status, by its name */
       this.suppliers50 = new Map();
-      /** @type {string | undefined} the template being lowered */
-      this.currentTemplate = undefined;
       /** @type {WeakSet<object>} the reads handed to the recognizer that have a row of the table */
       this.observed = new WeakSet();
       /** @type {Map<string, any[]>} the symbols that each capture of the rule in hand binds */
@@ -36773,13 +36518,6 @@
       this.definingSite = null;
       /** @type {Map<string, string>} the symbol of each capture of the rule in hand */
       this.captureSymbols = new Map();
-    }
-
-    // The written calls by their site, for the names of their instances.
-    /** @param {any} call */
-    registerCall(call) {
-      this.noteCall(call);
-      if (call.at) this.origins.set(`call:${this.path}#${call.at[0]}:${call.at[1]}`, call);
     }
 
     // Each bridged record names its format 50 record, so that the stage can
@@ -36839,16 +36577,18 @@
         if (constant.name === "INPUTS") throw new GencmuError("grammar", "a grammar cannot define $INPUTS", { document: this.path, line: constant.at[0], column: constant.at[1] });
         const site = this.stage.siteOf(constant);
         // A value that a call or a conditional computes has the form of the
-        // written value that it resolves to (resolveActual50).
+        // written value that it resolves to (resolvedValue50).
         const caller = this.definingSite;
         this.definingSite = site;
         let written;
         try {
-          written = this.resolveActual50(constant.value);
+          written = this.resolvedValue50(constant.value);
         } finally {
           this.definingSite = caller;
         }
-        const form = formOf(written, this.stage.constants, site);
+        // A field that takes no expression reads its marked argument in the
+        // form that the field needs (expand.js).
+        const form = constant.argument50 && constant.argument50.form !== "pattern" ? constant.argument50.form : formOf(written, this.stage.constants, site);
         if (form === "pattern") {
           const value = this.reading(constant, () => this.patternConstant(constant));
           // A closed conditional selects its pattern at specialization.
@@ -36865,7 +36605,7 @@
       }
       return {
         format: 49,
-        rules: this.dom.rules.map((/** @type {any} */ rule) => this.reading(rule, () => this.rule(rule))),
+        rules: this.dom.rules.map((/** @type {any} */ rule) => this.reading(rule, () => this.stage.instances?.has(rule) ? this.instanceRule(rule) : this.rule(rule))),
         directives: this.dom.directives.map((/** @type {any} */ directive) => this.reading(directive, () => this.directive(directive))),
         constants,
         // The recognizer reads each classifier through the index of its
@@ -36882,7 +36622,6 @@
         keyReaders: this.keyReaders,
         compoundKeyReads: this.compoundKeyReads,
         tagSources: this.tagSources,
-        templateCalls: this.templateCalls,
         writtenTargets50: this.writtenTargetsByRule50,
         opaque: this.opaque,
         constantDeps: this.constantDeps,
@@ -36897,7 +36636,6 @@
         domains: this.hidden.domains,
         reads50: this.reads50,
         suppliers50: this.suppliers50,
-        instances50: this.instances50,
       };
     }
 
@@ -36934,7 +36672,6 @@
     }
 
     /**
-     * The lowered form of a closed part, which the recognizer evaluates only  /**
      * The lowered form of a closed part, which the recognizer evaluates only
      * where the stage cannot evaluate the part early. Its lowering leaves no
      * record in the document, since the recognizer reads the form only then.
@@ -36981,7 +36718,7 @@
     records() {
       const nested = (/** @type {Map<any, any>} */ map) => [...map.values()].reduce((total, value) => total + (value?.size ?? value?.length ?? 1), map.size);
       return [this.classifierReads.size, this.untranslated.size, this.deferred.length, this.keyReaders.size, this.compoundKeyReads.length,
-        nested(this.tagSources), this.templateCalls.length, nested(this.captureRules), this.untaggedPayloads.size,
+        nested(this.tagSources), nested(this.captureRules), this.untaggedPayloads.size,
         this.nativeReads.size, this.domainReads.length, this.valueReads.length, this.hidden.demanded.size, nested(this.hidden.domains), nested(this.hidden.roots)];
     }
 
@@ -37005,7 +36742,7 @@
      * @param {{readsOnly?: boolean}} [options]
      */
     restoreRecords(snapshot, options = {}) {
-      const [classifierReads, untranslated, deferred, keyReaders, compoundKeyReads, , templateCalls, , untaggedPayloads,
+      const [classifierReads, untranslated, deferred, keyReaders, compoundKeyReads, , , untaggedPayloads,
         nativeReads, domainReads, valueReads, demanded] = snapshot.sizes;
       const keep = (/** @type {Map<any, any> | Set<any>} */ collection, /** @type {number} */ size) => {
         for (const key of [...collection.keys()].slice(size)) collection.delete(key);
@@ -37021,7 +36758,6 @@
       keep(this.classifierReads, classifierReads);
       keep(this.untranslated, untranslated);
       this.deferred.length = deferred;
-      this.templateCalls.length = templateCalls;
       keep(this.hidden.demanded, demanded);
       for (const [map, copy] of snapshot.nested) {
         map.clear();
@@ -37202,7 +36938,7 @@
     /**
      * Notes a recognizer read of a constant. Every form that hands a constant
      * to the recognizer notes it: a string, a key set, a requirement, a
-     * pattern and a template argument.
+     * pattern and an argument of a template.
      * @param {string} name
      * @param {any} at
      */
@@ -37273,34 +37009,39 @@
 
     /** @param {any} rule */
     rule(rule) {
-      if (rule.instance) {
-        this.registerCall(rule.instance);
-        // The recognizer names an instance binding by the binding's place.
-        if (rule.at) this.origins.set(`call:${this.path}#${rule.at[0]}:${rule.at[1]}`, rule.instance);
-        this.addTagSource(rule.name, rule.instance.call);
-        // The stage checks read the format 50 actuals, which stay beside the
-        // document that the recognizer reads.
-        this.instances50.push({ name: rule.name, op: rule.op, at: rule.at, instance: rule.instance, conditions: [] });
-        return { ...rule, instance: { ...rule.instance, args: rule.instance.args.map((/** @type {any} */ arg) => this.argument(arg)) } };
-      }
       // A part with no place of its own stands at the place of the rule, as a
       // written diagnostic gives it (validate.js, withOwner50).
       return this.owned(rule.at, () => this.ownRule(rule));
     }
 
     /**
-     * Lowers a rule that is not a template instance (rule).
+     * Lowers a definition of a template instance, or gives null where the
+     * definition has no valid form. The instance then fails where recognition
+     * enters it (docs/engine.md, "Load and specialization").
      * @param {any} rule
      */
+    instanceRule(rule) {
+      const before = this.snapshot();
+      try {
+        const lowered = this.rule(rule);
+        const problem = definitionProblem(lowered, true);
+        if (!problem) return lowered;
+        throw new GencmuError("grammar", `${this.path}:${rule.at[0]}:${rule.at[1]}: rule ${rule.name}: ${problem}${this.stage.instances?.get(rule)}`, { document: this.path, line: rule.at[0], column: rule.at[1] });
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        this.restoreRecords(before);
+        if (!this.stage.failures?.has(rule.name)) this.stage.failures?.set(rule.name, error);
+        return null;
+      }
+    }
+
+    /** @param {any} rule */
     ownRule(rule) {
       /** @type {any} */
       const copy = { name: rule.name, op: rule.op };
-      if (rule.params) copy.params = rule.params;
       this.typeFaults = new Map();
       this.captureSymbols = new Map();
       this.currentRule = rule.name;
-      this.currentTemplate = rule.params ? rule.name : undefined;
-      if (rule.args) copy.args = rule.args.map((/** @type {any} */ arg) => this.argument(arg));
       // The captures that bind at most one node on every route of the rule.
       this.atMostOne = new Set();
       const counts = new Map();
@@ -37366,13 +37107,7 @@
         // the late comparisons to lowering, and recognition never runs them.
         // The splice inventory reads the written targets of every owner before
         // lowering folds or drops a comparison (writtenTargets50).
-        // A template definition keeps its formals, which each instance binds
-        // to its own actuals (grammar.js, checkDiagnosticsAndSplices).
-        if (rule.at) {
-          const targets = this.writtenTargets50(rule);
-          if (rule.params) Object.assign(targets, { params: rule.params });
-          this.writtenTargetsByRule50.set(`${rule.at[0]}:${rule.at[1]}`, targets);
-        }
+        if (rule.at) this.writtenTargetsByRule50.set(writtenRuleKey(rule.name, rule.at), this.writtenTargets50(rule));
         const queries = rule.erased ? [] : this.queryCarriers(rule);
         const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
         if (carriers.length || queries.length) {
@@ -37484,19 +37219,9 @@
       const primary = { name: null, synthetic, used: new Set(used.keys()) };
       const expr = this.body(written, primary);
       const record = { rule, alternative, ...(primary.name !== null ? { primary: primary.name, primarySynthetic: primary.name === synthetic } : {}) };
-      // The recognizer validates instance definitions strictly, so the
-      // alternatives of a template name no origin. The stage finds them by
-      // the statement that writes them and the index of the alternative in
-      // it, since a template can have several statements.
+      this.origins.set(alternativeKey(this.path, rule, rule.alternatives.indexOf(alternative)), { ...record, document: this.path });
       /** @type {any} */
-      let copy;
-      if (rule.params) {
-        this.origins.set(`template:${alternativeKey(this.path, rule.at, rule.alternatives.indexOf(alternative))}`, { ...record, document: this.path });
-        copy = { gates: alternative.gates, expr };
-      } else {
-        this.origins.set(alternativeKey(this.path, rule.at, rule.alternatives.indexOf(alternative)), { ...record, document: this.path });
-        copy = { gates: alternative.gates, expr };
-      }
+      const copy = { gates: alternative.gates, expr };
       // The keys of a primary or a sole symbol become the keys of this rule.
       const sources = primary.name !== null ? primaryNames(written)
         : !rule.term && !alternative.term && isSingleSymbol(written) ? symbolNames(written) : new Set();
@@ -37518,10 +37243,9 @@
       // A copy of the value of a capture reads the status of each symbol
       // that the capture can bind.
       const copied = [...this.inherited].flatMap(capture => this.captureTargets.get(capture) ?? [])
-        .map(target => target.ref ?? target.call ?? (target.param !== undefined ? `@${target.param}` : undefined)).filter(name => typeof name === "string");
+        .map(target => target.ref).filter(name => typeof name === "string");
       this.valueStatuses.push({ rule: rule.name, copy: null, choice, sole, wrap: single && sole !== written.capture,
-        symbols: [...joins ? bodySymbols(written, rule.params ? rule.name : undefined) : own.filter(isRuleName), ...copied.filter(isRuleName)]
-          .map(name => this.qualified(name)) });
+        symbols: [...joins ? bodySymbols(written) : own.filter(isRuleName), ...copied.filter(isRuleName)] });
       const statusEntry = this.valueStatuses.at(-1);
       let tags;
       // A term that reads a private ranked capture has no keys for an early
@@ -38227,7 +37951,6 @@
       const inlined = this.inline(node);
       if (inlined) return this.inlinedCall(node, inlined, body => this.tagsOf(body, at));
       if (node.capture !== undefined) return this.capturedTags(node.capture);
-      if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
       if (node.const !== undefined) {
         // A constant with no definition keeps its reference, which the
         // binding rule reports.
@@ -38291,43 +38014,18 @@
       return this.fail("read the keys of this expression", node.at ?? at);
     }
 
-    // Each template argument form, by its record kind. A form that the
-    // recognizer reads as written passes as it is. An expression argument
-    // becomes the recognizer's term for it. Any other form fails.
-    /** @param {any} arg */
-    argument(arg) {
-      // A computed actual keeps a typed reference to its written value, which
-      // the field that consumes it converts (template-nodes.js).
-      const resolved = recordKind50(arg, "argument") === "expressionArgument" ? this.resolveActual50(arg.expression) : arg.expression;
-      const written = resolved !== arg.expression ? { ...arg, expression: resolved } : arg;
-      const lowered = this.argumentHere(written);
-      writtenActuals50.set(lowered,written);
-      // A computed actual names its instance by its written expression, not by
-      // the value above or a refusal (docs/engine.md, "Identity and names").
-      if (recordKind50(arg, "argument") === "expressionArgument" && arg.expression.pattern === undefined &&
-          argumentTerm(arg.expression) === null && lowered && typeof lowered === "object") {
-        const expression = withoutPositions(arg.expression);
-        actualKeys50.set(lowered, { expression, text: (/** @type {any} */ unicode) => printExpression(expression, unicode) });
-      }
-      // An actual that the bridge cannot compute keeps its refusal with the
-      // written record, which a consuming field raises (template-nodes.js).
-      const failure = lowered?.method === NATIVE_FAILS ? this.failures50.get(lowered.args?.[0]?.string) : undefined;
-      if (failure && ARGUMENT_REFUSALS50.has(failure)) actualFailures50.set(written, failure);
-      return lowered;
-    }
-
     /**
-     * The written value of a computed actual, where the build can find it
+     * The written value of a constant, where the build can find it
      * without running an operation: a call of a written function whose own
      * argument is a written value, a conditional whose closed guard folds, and
      * the read of a constant version. A result that is no written value keeps
-     * the actual as it is written. An operation that can fail stays where it
-     * is, and runs where a reader reads the actual.
+     * the value as it is written. An operation that can fail stays where it
+     * is, and runs where a reader reads the constant.
      * @param {any} node
      * @param {number} [depth]
      * @returns {any}
      */
-    resolveActual50(node, depth = 0) {
+    resolvedValue50(node, depth = 0) {
       if (!node || typeof node !== "object" || depth > MAX_INLINING) return node;
       /** @type {any} */
       let next = null;
@@ -38338,77 +38036,21 @@
         const truth = foldedTruth50(node.if);
         if (truth !== null) next = truth ? node.then : node.else;
       } else if (node.const !== undefined && node.const !== "INPUTS" && depth > 0) {
-        // A constant that the caller names stays a reference, which names its
-        // instance. One that a call or a conditional reaches is resolved.
+        // A constant that is only another constant stays a reference. One that
+        // a call or a conditional reaches is resolved.
         next = this.writtenVersion(node.const)?.value ?? null;
       }
       if (!next) return node;
-      const resolved = this.resolveActual50(next, depth + 1);
+      const resolved = this.resolvedValue50(next, depth + 1);
       return writtenValue50(resolved) ? resolved : node;
     }
 
-    /** @param {any} arg */
-    argumentHere(arg) {
-      // The recognizer's argument records carry no position. The format 50
-      // records keep it for the stage checks.
-      const { at, ...rest } = arg;
-      const kind = recordKind50(arg, "argument");
-      switch (kind) {
-        case "expressionArgument": {
-          if (arg.expression.const !== undefined) this.noteConstantRead(arg.expression.const, arg.expression.at ?? at);
-          const term = arg.expression.pattern !== undefined ? { pattern: this.pattern(arg.expression.pattern) } :
-            argumentTerm(arg.expression) ?? foldedArgument(arg.expression);
-          if (term !== null) return term;
-          // The template reads the argument where it needs it, so the refusal
-          // waits for that read, and an unused argument never fails
-          // (docs/engine.md, "Load and specialization").
-          // Equal written arguments keep one term, so that they name one
-          // instance of the template.
-          const written = JSON.stringify(arg.expression, (key, value) => key === "at" ? undefined : value);
-          const known = this.argumentTerms50.get(written);
-          if (known) return known;
-          const site = at ?? this.ownerAt;
-          const name = `${this.path}!argument${this.argumentTerms50.size}`;
-          const failure = refusal(new GencmuError("grammar", "the format 50 recognizer cannot yet pass this expression to a template",
-            { document: this.path, ...(site ? { line: site[0], column: site[1] } : {}) }));
-          ARGUMENT_REFUSALS50.add(failure);
-          this.failures50.set(name, failure);
-          const placeholder = { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
-          this.argumentTerms50.set(written, placeholder);
-          return placeholder;
-        }
-        case "literalArgument": return withWrittenAt50(arg, this.stringOperand(rest.literal));
-        case "rangeArgument": return { range: rest.range.map((/** @type {any} */ item) => this.stringOperand(item)) };
-        case "bodyArgument": case "targetsArgument": {
-          const value = kind === "bodyArgument" ? { body: this.body(rest.body, { name: null }) }
-            : { targets: rest.targets.map((/** @type {any} */ target) => this.target(target)) };
-          if (at) recipeLocations.set(value, at);
-          return value;
-        }
-        // A call keeps its own position, which the recognizer needs where the
-        // call stands in a body after substitution.
-        case "call":
-          this.noteCall(rest);
-          return { ...rest, args: rest.args.map((/** @type {any} */ item) => this.argument(item)), ...(at ? { at } : {}) };
-        case "requirementsArgument": return { requirements: rest.requirements.map((/** @type {any} */ item) => this.requirementItem(item)) };
-        case "bodyTags": case "bodyTest": case "spliceArgument": return this.body(rest, { name: null });
-        // A rule, a tag, a wildcard and a parameter hold only names. A rule
-        // keeps its written place beside the record, where a template that
-        // needs one instance fails on it (templates.js, rewrite).
-        case "ruleArgument": case "tagArgument": case "wildcardArgument": case "parameter":
-          if (kind === "ruleArgument" && at) recipeLocations.set(rest, at);
-          return rest;
-        default: return this.fail(`pass ${kind === undefined ? "this argument" : `the argument form ${kind}`} to a template`, at);
-      }
-    }
-
-    // A target of a neighbor test: a rule, a terminal, a parameter or a call.
+    // A target of a neighbor test: a rule or a terminal.
     /** @param {any} target */
     target(target) {
       const kind = recordKind50(target, "target");
       switch (kind) {
-        case "ruleTarget": case "terminalTarget": case "parameter": return { ...target };
-        case "call": return { ...target, args: target.args.map((/** @type {any} */ item) => this.argument(item)) };
+        case "ruleTarget": case "terminalTarget": return { ...target };
         default: return this.fail(`read ${kind === undefined ? "this target" : `the target form ${kind}`}`, target.at);
       }
     }
@@ -38469,18 +38111,18 @@
             let base = node.expr;
             while (base.capture !== undefined && !isCompoundCapture50(base) || base.test !== undefined || base.primary) base = base.expr ?? base.primary;
             const target = valueTarget(base, this.currentRule);
-            if (target) this.valueReads.push({ targets: [target], shown: `the value test on ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
+            if (target) this.valueReads.push({ targets: [target], shown: `the value test on ${shownTarget(target)}`, at: node.at, term: null });
             if (target) read = this.valueRead(`the value test on ${shownTarget(target)}`, node.at);
           }
           /** @type {any} */
           const copy = { test: node.test };
           if (read !== undefined) VALUE_TEST_READS.set(copy, read);
           if (node.requirements) copy.requirements = node.requirements.map((/** @type {any} */ item) => this.requirementItem(item));
-          // The origin test applies only to a terminal. On a parameter whose
-          // actual is a rule, it fails where the recognizer applies it.
+          // The origin test applies only to a terminal. A template can apply it
+          // to a rule, where it fails as the recognizer applies it.
           let tested = node.expr;
           while (tested?.capture !== undefined && tested.expr) tested = tested.expr;
-          if (node.test === "tags" && tested?.param !== undefined &&
+          if (node.test === "tags" && typeof tested?.ref === "string" && !/^[A-Z_]/.test(tested.ref) &&
               node.requirements.some((/** @type {any} */ item) => item.value?.tag === "_Elided")) {
             const name = `${this.path}!${this.failures50.size}`;
             this.failures50.set(name, new GencmuError("grammar", "the _Elided origin test applies only to a terminal, and the argument is a rule",
@@ -38508,9 +38150,6 @@
           }
           return copy;
         }
-        case "call":
-          this.registerCall(node);
-          return { ...node, args: node.args.map((/** @type {any} */ arg) => this.argument(arg)) };
         // A compound label (engine §3.5) lowers to the internal form of the
         // recognizer: its operand, then a capture of the empty expression,
         // which binds the name on each visit. Its tags are those of its
@@ -38529,7 +38168,7 @@
         // The composite forms hold only bodies, and the other leaves hold
         // only names, so each keeps its form.
         case "sequence": case "choice": case "ranked": case "subset": case "optional": case "chain": case "repeat":
-        case "reference": case "wildcard": case "empty": case "remainder": case "splice": case "parameter": {
+        case "reference": case "wildcard": case "empty": case "remainder": case "splice": {
           /** @type {Record<string, any>} */
           const copy = {};
           for (const [key, value] of Object.entries(node)) copy[key] = this.body(value, primary);
@@ -38537,6 +38176,7 @@
           // spliceFault50).
           const site = kind === "splice" ? DEFAULT_SITES50.get(node) ?? node.splice?.at ?? node.at : undefined;
           if (site) recipeLocations.set(copy, site);
+          keepExpansionMarks50(node, copy);
           return copy;
         }
         default: return this.fail(`read ${kind === undefined ? "this body" : `the body form ${kind}`}`, node.at);
@@ -38584,7 +38224,6 @@
       // of a rule value"). Its bag is that of a termless node: its primary or
       // sole symbol, or else the stage defaults over its children.
       const rule = this.currentRule;
-      const template = this.currentTemplate;
       const give = () => {
         if (record.status50) return;
         const supplier = this.valueSupplier(`${rule}: the compound binding $${node.capture} keeps a value that is not the join of its input`);
@@ -38603,7 +38242,7 @@
         record.supplier50 = supplier;
         if (JSON.stringify(term).includes('"children"')) record.join50 = status("children");
         this.valueStatuses.push({ rule: compoundRuleName(rule, node.capture), copy: null, choice: null, sole: null, wrap: false,
-          symbols: bodySymbols(node.expr, template).map(name => this.qualified(name)) });
+          symbols: bodySymbols(node.expr) });
       };
       if (!this.compoundStatuses.has(node.capture)) this.compoundStatuses.set(node.capture, []);
       this.compoundStatuses.get(node.capture)?.push(give);
@@ -38750,7 +38389,7 @@
 
     /**
      * Why the recognizer cannot match a compound binding against a written
-     * pattern: one that lists children, or one that a parameter supplies.
+     * pattern: one that lists children.
      * A constant or a function can give the pattern in any of its versions.
      * Null where it can match it.
      * @param {any} node
@@ -38766,7 +38405,6 @@
         }
         return null;
       }
-      if (node.param !== undefined) return "a pattern that a parameter supplies";
       if (Array.isArray(node.children)) return "a pattern that lists children";
       const name = typeof node.const === "string" ? node.const : typeof node.apply === "string" ? node.apply : typeof node.constant === "string" ? node.constant : null;
       if (name !== null) {
@@ -38788,16 +38426,16 @@
 
     /** @param {any} value */
     requirement(value) {
-      if (value.tag !== undefined || value.param !== undefined) return { ...value };
+      if (value.tag !== undefined) return { ...value };
+      if (patternBindingFaults50.has(value)) return keepExpansionMarks50(value, { ...value });
       if (value.const !== undefined) return this.constantRead(value, "keys");
       return this.fail("read this requirement", value.at);
     }
 
     /** @param {any} node */
     stringOperand(node) {
-      if (node.string !== undefined) return { string: node.string };
-      if (node.const !== undefined) return this.constantRead(node);
-      if (node.param !== undefined) return { ...node };
+      if (node.string !== undefined) return keepExpansionMarks50(node, { string: node.string });
+      if (node.const !== undefined) return keepExpansionMarks50(node, this.constantRead(node));
       return this.fail("read this string operand", node.at);
     }
 
@@ -38810,29 +38448,23 @@
     pattern(node, slot = "pattern") {
       if (Array.isArray(node)) return node.map(item => this.pattern(item, slot.replace(/\[\]$/, "")));
       if (!node || typeof node !== "object") return node;
-      const copy = { ...node };
-      if (typeof node.call === "string" && Array.isArray(node.args)) {
-        this.noteCall(node);
-        copy.args = node.args.map((/** @type {any} */ arg) => this.argument(arg));
-      }
+      const copy = keepExpansionMarks50(node, { ...node });
       if (node.test) {
         let base = node.expr;
         while (base && (base.test !== undefined || base.capture !== undefined)) base = base.expr;
         if (node.test === "tags") {
           if (typeof base?.name === "string") this.readKeysOf(base.name);
-          else if (typeof base?.call === "string") this.readKeysOf(base.call);
-          else if (typeof base?.param === "string") this.readKeysOf("@" + base.param);
         } else {
           // A value test of a rule atom compares the join of the input values.
           const target = typeof base?.name === "string" ? { ref: base.name } : valueTarget(base, this.currentRule);
-          if (target) this.valueReads.push({ targets: [target], shown: `the value test of the pattern atom ${shownTarget(target)}`, at: node.at, term: null, template: this.currentTemplate });
+          if (target) this.valueReads.push({ targets: [target], shown: `the value test of the pattern atom ${shownTarget(target)}`, at: node.at, term: null });
         }
       }
       if (typeof node.constant === "string") this.noteConstantRead(node.constant, node.at);
       // Test and set positions are implicit in the lowered format.
       if (node.test || node.union || node.intersection || node.difference) delete copy.at;
       for (const [key, value, field] of operandFields50(node,slot)) {
-        if (key !== "args") copy[key] = this.pattern(value,field);
+        copy[key] = this.pattern(value,field);
       }
       return copy;
     }
@@ -39389,7 +39021,7 @@
       if (kind === "omitted") return this.fail(`read the value of ${this.shownReceiver(receiver)}, which can be an omitted leaf with a default`, at);
       const targets = receiver.capture === "" ? [{ ref: this.currentRule }] : this.captureTargets.get(receiver.capture) ?? [];
       if (!targets.length) return this.fail(`read the value of ${this.shownReceiver(receiver)}`, at);
-      this.valueReads.push({ targets, shown: `the read of the value of ${this.shownReceiver(receiver)} in recognition`, at, term: this.inTagTerm, template: this.currentTemplate });
+      this.valueReads.push({ targets, shown: `the read of the value of ${this.shownReceiver(receiver)} in recognition`, at, term: this.inTagTerm });
     }
 
     /**
@@ -39829,45 +39461,20 @@
       return this.observe("root-key", "root", { method, receiver: this.expression(forest), args: [] });
     }
 
-    // A recognizer test reads the keys of the rule that a name gives. A
-    // parameter of the template being lowered stands for the actuals of its
-    // calls, which the loader reads through the marker @template:param.
+    // A recognizer test reads the keys of the rule that a name gives.
     /** @param {string} name */
     readKeysOf(name) {
       if (!isRuleName(name)) return;
-      this.keyReaders.add(this.qualified(name));
+      this.keyReaders.add(name);
     }
 
-    /** @param {string} name */
-    qualified(name) {
-      return name.startsWith("@") && !name.includes(":") ? `@${this.currentRule}:${name.slice(1)}` : name;
-    }
-
-    // The keys of a rule flow into the keys of another, through its primary,
-    // its sole symbol or its template.
+    // The keys of a rule flow into the keys of another, through its primary
+    // or its sole symbol.
     /** @param {string} rule @param {string} source */
     addTagSource(rule, source) {
       if (!isRuleName(source)) return;
       if (!this.tagSources.has(rule)) this.tagSources.set(rule, new Set());
-      this.tagSources.get(rule)?.add(this.qualified(source));
-    }
-
-    // A call of a template, with the names that each of its actuals binds.
-    /** @param {any} call */
-    noteCall(call) {
-      if (!Array.isArray(call.args)) return;
-      const actuals = call.args.map((/** @type {any} */ arg) => {
-        const kind = recordKind50(arg, "argument");
-        /** @type {Set<string>} */
-        let names = new Set();
-        if (kind === "ruleArgument") names.add(arg.rule);
-        else if (kind === "call") names.add(arg.call);
-        else if (kind === "parameter") names.add("@" + arg.param);
-        else if (kind === "bodyArgument") names = symbolNames(arg.body);
-        else if (kind === "bodyTags" || kind === "bodyTest" || kind === "spliceArgument") names = symbolNames(arg);
-        return [...names].filter(isRuleName).map(name => this.qualified(name));
-      });
-      this.templateCalls.push({ template: call.call, actuals });
+      this.tagSources.get(rule)?.add(source);
     }
 
     // The binder of a forest predicate names a root of the forest, which the
@@ -39916,11 +39523,6 @@
       const rootRead = side => (side?.property === "value" || side?.property === "image") && this.forestRoot !== undefined &&
         this.forestRoot !== null && (side.receiver?.capture === this.forestRoot || side.receiver?.item) &&
         this.forestRootRule !== undefined && !!this.hidden.roots.get(side.property)?.has(this.forestRootRule);
-      for (const side of [node.left, node.right]) {
-        if (rootRead(side) && this.hidden.instances?.has(/** @type {string} */ (this.forestRootRule))) {
-          this.fail(`read the ${side.property} of a root of a forest that the instance binding ${this.forestRootRule} gives`, node.at);
-        }
-      }
       /** @param {any} side */
       const onRoot = side => !!side && this.forestRoot !== undefined && this.forestRoot !== null &&
         (side.receiver?.capture === this.forestRoot || !!side.receiver?.item);
@@ -39936,7 +39538,7 @@
       for (const side of [left, right]) {
         if (side && side.property === "value" && rootRead(side)) {
           const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
-          this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm, template: this.currentTemplate });
+          this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm });
           this.rootValueReads?.push(this.valueRead(shown, node.at));
         }
       }
@@ -40289,7 +39891,6 @@
       // second lacks, and a set of strings needs only that.
       if (node.difference && node.difference.length === 2) return { difference: node.difference.map((/** @type {any} */ part) => this.strings(part)) };
       if (node.const !== undefined) return this.constantRead(node, "strings");
-      if (node.param !== undefined) return { ...node };
       return this.fail("read this list", node.at);
     }
 
@@ -40313,9 +39914,6 @@
       if (inlined) return this.inlinedCall(node, inlined, body => this.string(body));
       if (node.string !== undefined) return { string: node.string };
       if (node.const !== undefined) return this.constantRead(node);
-      // A template parameter stands for its actual, which the recognizer
-      // substitutes in each instance (engine §2.3).
-      if (node.param !== undefined) return { ...node };
       if (node.concat) return { concat: node.concat.map((/** @type {any} */ item) => this.string(item)) };
       // A leaf bound under T="s" has the value s, written or omitted.
       if (node.property === "value" && node.receiver?.capture !== undefined && typeof this.captureSymbols.get(`${node.receiver.capture}=`) === "string") {
@@ -40381,7 +39979,7 @@
         }
         const args = node.args.map((/** @type {any} */ arg) => {
           if (arg.body) return { body: this.body(arg.body, { name: null }) };
-          if (arg.rule !== undefined || arg.terminal !== undefined || arg.call !== undefined || arg.param !== undefined) return this.target(arg);
+          if (arg.rule !== undefined || arg.terminal !== undefined) return this.target(arg);
           return this.fail(`pass this argument to .${node.method}`, node.at);
         });
         return this.observe("span", this.receiverKind(node.receiver), { method: node.method, receiver: this.expression(node.receiver), args }, node.at);
@@ -40669,8 +40267,6 @@
       for (const value of Object.values(node)) if (value && typeof value === "object") forests(value);
     };
     for (const dom of doms) forests([dom.rules, dom.constants]);
-    // The instance bindings, whose tags hold no payload of a root key.
-    const instances = new Set(doms.flatMap(dom => (dom.rules ?? []).filter((/** @type {any} */ rule) => rule.instance).map((/** @type {any} */ rule) => rule.name)));
     // The keys that the writer of a key whose value recognition reads reads
     // are read too.
     for (let size = -1; size !== demanded.size + valued.size;) {
@@ -40708,7 +40304,7 @@
       }
     }
     for (const domain of domains.values()) domain.sort((a, b) => scalarKind(a) === scalarKind(b) ? (isNumber(a) ? compareNaturals(a, b) : a < b ? -1 : a > b ? 1 : 0) : isNumber(a) ? -1 : 1);
-    return { demanded, valued, domains, roots, instances };
+    return { demanded, valued, domains, roots };
   }
 
   /**
@@ -41062,65 +40658,14 @@
 
   /**
    * The key of an alternative in the origin table: its document, the
-   * position of its definition and its index there.
+   * position of its definition, its effective rule and its index there. The
+   * instances of one template share its position.
    * @param {any} document
-   * @param {any} at
+   * @param {{name: string, at: any}} rule
    * @param {any} index
    */
-  function alternativeKey(document, at, index) {
-    return `${document}#${at[0]}:${at[1]}#${index}`;
-  }
-
-  /**
-   * The format 50 expression of an argument as the recognizer stores it in
-   * an instance: the inverse of argumentTerm. Other arguments stay as they are.
-   * @param {any} arg
-   */
-  function argumentExpression(arg) {
-    /** @param {any} key */
-    const bare = key => ({ kind: "bare", key, gates: [] });
-    if (!arg || typeof arg !== "object") return arg;
-    if (arg.tag !== undefined && Object.keys(arg).length === 1) return { bag: [bare(arg.tag)] };
-    if (arg.emptySet) return { bag: [] };
-    if (arg.union?.every((/** @type {any} */ item) => item.tag !== undefined)) return { bag: arg.union.map((/** @type {any} */ item) => bare(item.tag)) };
-    return arg;
-  }
-
-  /**
-   * The recognizer's term for a closed argument that reads no constant: its
-   * value, computed now. Null for any other argument.
-   * @param {any} node
-   */
-  function foldedArgument(node) {
-    if (!isClosed(node) || JSON.stringify(node).includes('"const"') || JSON.stringify(node).includes('"apply"')) return null;
-    let value;
-    try {
-      value = new Evaluator({ tokens: [], sourceText: [], features: new Set(), constants: new Map(), leaf: () => null }).evaluate(node, { items: [], names: new Map() });
-    } catch (error) {
-      if (error instanceof GencmuError) return null;
-      throw error;
-    }
-    if (typeof value === "string") return { string: value };
-    if (isNumber(value)) return { integer: String(value) };
-    if (value instanceof Bag && value.keys().every(key => !value.hasValue(key))) {
-      const tags = value.keys().map(tag => ({ tag }));
-      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-    }
-    return null;
-  }
-
-  // The recognizer's term for an expression argument of a template, or null.
-  /** @param {any} node */
-  function argumentTerm(node) {
-    if (node.string !== undefined) return { string: node.string };
-    if (node.integer !== undefined) return { integer: node.integer };
-    if (node.const !== undefined) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
-    if (node.param !== undefined) return { param: node.param, ...(node.at ? { at: node.at } : {}) };
-    if (node.bag?.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates.length && !entry.guard)) {
-      const tags = node.bag.map((/** @type {any} */ entry) => ({ tag: entry.key }));
-      return tags.length === 0 ? { emptySet: true } : tags.length === 1 ? tags[0] : { union: tags };
-    }
-    return null;
+  function alternativeKey(document, { name, at }, index) {
+    return `${document}#${at[0]}:${at[1]}#${index}#${name}`;
   }
 
   /**
@@ -41393,7 +40938,7 @@
   }
 
   // The names that a single symbol, or each route of a choice of single
-  // symbols, reads: a rule, a template or a terminal.
+  // symbols, reads: a rule or a terminal.
   /**
    * @param {any} node
    * @param {Set<string>} [into]
@@ -41408,8 +40953,6 @@
     let base = node;
     while (base && (base.capture !== undefined && base.expr || base.test !== undefined || base.primary)) base = base.expr ?? base.primary;
     if (base?.ref !== undefined) into.add(base.ref);
-    else if (base?.call !== undefined) into.add(base.call);
-    else if (base?.param !== undefined) into.add("@" + base.param);
     else if (base?.splice !== undefined) symbolNames(base.splice, into);
     return into;
   }
@@ -41564,15 +41107,12 @@
     if (base.ref !== undefined) return /^[A-Z_]/.test(base.ref) ? null : { ref: base.ref };
     // A splice reads the value of the node of its rule or call.
     if (base.splice !== undefined) return valueTarget(base.splice, rule);
-    if (base.call !== undefined || base.param !== undefined) return base;
     return null;
   }
 
   /** @param {any} target */
   function shownTarget(target) {
     if (typeof target.ref === "string") return target.ref.startsWith("\u0000compound:") ? `the compound binding $${target.ref.split(":").at(-1)}` : target.ref;
-    if (target.call !== undefined) return `the call ${target.call}`;
-    if (target.param !== undefined) return `@${target.param}`;
     return "the splice";
   }
 
@@ -41603,7 +41143,7 @@
           let inner = choice;
           while (inner && (inner.test !== undefined || inner.primary || inner.capture !== undefined && inner.expr)) inner = inner.expr ?? inner.primary;
           if (inner?.ref !== undefined) list.push(elidable && /^[A-Z_]/.test(inner.ref) ? { ref: inner.ref, omittedDefault: true } : { ref: inner.ref });
-          else if (inner?.call !== undefined || inner?.splice !== undefined || inner?.param !== undefined) list.push(inner);
+          else if (inner?.splice !== undefined) list.push(inner);
           else if (inner?.literal !== undefined || inner?.range !== undefined || inner?.wildcard !== undefined) list.push({ leaf: true });
           else list.push({ unknown: true });
         }
@@ -41865,13 +41405,11 @@
   }
 
   /**
-   * The rules, templates and parameters that a body reads as symbols. A
-   * parameter of a template is named `@template:param`.
+   * The rules that a body reads as symbols.
    * @param {any} body
-   * @param {string} [template] the template whose parameters the body names
    * @returns {string[]}
    */
-  function bodySymbols(body, template) {
+  function bodySymbols(body) {
     /** @type {Set<string>} */
     const names = new Set();
     const stack = [body];
@@ -41883,8 +41421,6 @@
         continue;
       }
       if (typeof node.ref === "string" && !/^[A-Z_]/.test(node.ref)) names.add(node.ref);
-      if (typeof node.call === "string") names.add(node.call);
-      if (typeof node.param === "string" && template !== undefined) names.add(`@${template}:${node.param}`);
       for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
     }
     return [...names];
@@ -42051,6 +41587,8 @@
         if (!versions?.length) return "other";
         const index = self?.name === node.const ? /** @type {any} */ (self).index - 1 : versions.length - 1;
         if (index < 0) return "other";
+        const argument = versions[index].record.argument50;
+        if (argument && argument.form !== "pattern") return argument.form;
         const key = `${node.const}#${index}`;
         met.at(-1)?.add(key);
         // A cycle is on the path of the read, not across sibling operands.
@@ -43038,7 +42576,7 @@
       }
       if (expr.capture !== undefined && expr.expr) return this.capture(expr, routes);
       if (expr.test !== undefined) return this.tested(expr, routes);
-      if (expr.remainder || expr.param !== undefined) throw new OracleLimit(`the oracle cannot yet match the body form ${JSON.stringify(Object.keys(expr))}`, UNDECIDED.form);
+      if (expr.remainder) throw new OracleLimit(`the oracle cannot yet match the body form ${JSON.stringify(Object.keys(expr))}`, UNDECIDED.form);
       return routes.flatMap(route => {
         const child = this.children[route.at];
         return child && this.symbol(expr, child) ? [{ ...route, at: route.at + 1 }] : [];
@@ -43237,15 +42775,8 @@
         }
         return child.kind === "rule" && child.rule === name;
       }
-      if (expr.call !== undefined) return child.kind === "rule" && this.sameInstance(child, expr);
-      if (expr.splice) {
-        if (child.kind !== "splice") return false;
-        const target = expr.splice;
-        return target.ref !== undefined ? child.rule === target.ref : this.sameInstance(child, target);
-      }
+      if (expr.splice) return child.kind === "splice" && child.rule === expr.splice.ref;
       if (expr.wildcard) return child.kind === "token";
-      // A string argument of an instance stands in its body as the string.
-      if (expr.string !== undefined) return child.kind === "token" && child.bag().value("value") === expr.string;
       if (expr.literal !== undefined) {
         if (child.kind !== "token") return false;
         return child.bag().value("value") === this.context.evaluator.string(expr.literal, this.scope);
@@ -43260,31 +42791,6 @@
       }
       throw new OracleLimit(`the oracle cannot yet match the body form ${JSON.stringify(Object.keys(expr))}`, UNDECIDED.form);
     }
-
-    /**
-     * Whether a rule occurrence is the instance that a written call names:
-     * the same template and the same written arguments, without their
-     * positions. The arguments of an instance are those of the written call
-     * that made it, which the stage keeps by its place.
-     * @param {any} child
-     * @param {any} call
-     */
-    sameInstance(child, call) {
-      const lhs = child.derivation?.production?.spliceOf ?? child.derivation?.production?.lhs;
-      const instance = this.context.data.grammar?.instances?.find((/** @type {any} */ item) => (item.name ?? item.canonical) === lhs);
-      if (!instance || instance.call?.call !== call.call || instance.call.args.length !== call.args.length) return false;
-      // Each argument of the written call against the argument of the
-      // instance, both in the plain form of an argument key.
-      for (let index = 0; index < call.args.length; index++) {
-        const written = argumentKey(call.args[index]);
-        const actual = argumentKey(instance.call.args[index]);
-        if (written === null || actual === null) {
-          throw new OracleLimit(`the oracle cannot yet tell the instance of a call of ${call.call} by argument ${index + 1}`, UNDECIDED.form);
-        }
-        if (written !== actual) return false;
-      }
-      return true;
-    }
   }
 
   /**
@@ -43296,45 +42802,6 @@
     const bindings = new Map(outer);
     for (const [name, values] of inner) bindings.set(name, values);
     return bindings;
-  }
-
-  /**
-   * The key of an argument of a call, from its written record or from the
-   * record of an instance: a string, a tag, a rule, a constant, a call, or a
-   * union of these, with unions flattened. Null for any other form, which
-   * the oracle cannot yet compare.
-   * @param {any} arg
-   * @returns {string | null}
-   */
-  function argumentKey(arg) {
-    /** @param {any} node @returns {any} */
-    const plain = node => {
-      if (!node || typeof node !== "object") return null;
-      if (node.expression !== undefined) return plain(node.expression);
-      if (node.literal !== undefined) return plain(node.literal);
-      if (typeof node.string === "string") return { string: node.string };
-      if (typeof node.tag === "string") return { tag: node.tag };
-      if (typeof node.rule === "string") return { rule: node.rule };
-      if (typeof node.const === "string") return { const: node.const };
-      if (typeof node.call === "string" && Array.isArray(node.args)) {
-        const args = node.args.map(plain);
-        return args.includes(null) ? null : { call: node.call, args };
-      }
-      // A key set of bare tags is the union of its tags.
-      if (Array.isArray(node.bag)) {
-        if (!node.bag.every((/** @type {any} */ entry) => entry.kind === "bare" && !entry.gates?.length && !entry.guard)) return null;
-        const tags = node.bag.map((/** @type {any} */ entry) => ({ tag: entry.key }));
-        return tags.length === 1 ? tags[0] : { union: tags };
-      }
-      if (Array.isArray(node.union)) {
-        const parts = node.union.map(plain);
-        if (parts.includes(null)) return null;
-        return { union: parts.flatMap((/** @type {any} */ part) => part.union ?? [part]) };
-      }
-      return null;
-    };
-    const key = plain(arg);
-    return key === null ? null : JSON.stringify(key);
   }
 
   /** @param {string} name */
@@ -43771,10 +43238,8 @@
 
 
 
-
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
-
 
 
 
@@ -44031,10 +43496,7 @@
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
         copyBoundaryLocation(node, copy);
-        // An actual keeps its written record, which converts the field that
-        // reads it, and the written expression that names its instance
-        // (docs/engine.md, "Identity and names").
-        copyWrittenActual50(node, copy);
+        keepExpansionMarks50(node, copy);
         copies.set(node, copy);
         return copy;
       };
@@ -44085,7 +43547,7 @@
         const copy = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, foldTerm(value)]));
         if (Object.entries(copy).every(([key, value]) => value === node[key])) return node;
         copyBoundaryLocation(node, copy);
-        copyWrittenActual50(node, copy);
+        keepExpansionMarks50(node, copy);
         return copy;
       };
       /**
@@ -44326,7 +43788,7 @@
             literal = literalOf(value, form, placeholder);
           }
           if (!literal) {
-            failure = refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet hold the value of the constant $${constant.name} in recognition`,
+            failure = constant.argument50?.error ?? refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet hold the value of the constant $${constant.name} in recognition`,
               { document, ...(constant.at ? { line: constant.at[0], column: constant.at[1] } : {}) }));
           }
         } catch (error) {
@@ -44895,30 +44357,6 @@
     }
 
     /**
-     * The effective name of a rule: an unnamed instance takes the canonical
-     * spelling of its format 50 call (engine §2.3). A call whose arguments
-     * still hold parameters keeps the recognizer's spelling.
-     * @param {any} name
-     * @param {any} data
-     */
-    effectiveName(name, data) {
-      const grammar = data.grammar;
-      if (!grammar?.instances?.length) return name;
-      if (!this.instanceNames || this.instanceNames.grammar !== grammar) {
-        const names = new Map();
-        for (const item of grammar.instances) {
-          if (item.name) continue;
-          const at = Array.isArray(item.origin?.at) ? item.origin.at : [item.origin?.at?.line, item.origin?.at?.column];
-          const call = this.origins.get(`call:${item.origin?.document}#${at[0]}:${at[1]}`);
-          if (!call || JSON.stringify(call.args).includes('"param"')) continue;
-          names.set(item.canonical, printCall(call, data.unicode));
-        }
-        this.instanceNames = { grammar, names };
-      }
-      return this.instanceNames.names.get(name) ?? name;
-    }
-
-    /**
      * The records of a written alternative, by its definition and index.
      * @param {any} production
      * @param {any} source
@@ -44931,69 +44369,7 @@
         item.at.line === source.at.line && item.at.column === source.at.column) : [];
       const index = same.indexOf(source);
       if (index < 0) return undefined;
-      return this.origins.get(alternativeKey(source.document, [source.at.line, source.at.column], index));
-    }
-
-    /**
-     * The records of an alternative of a template instance: the template's
-     * records with each parameter replaced by its argument.
-     * @param {any} production
-     * @param {any} source
-     * @param {any} data
-     * @returns {any}
-     */
-    instanceOrigin(production, source, data) {
-      const grammar = data.grammar;
-      const instance = grammar?.instances?.find((/** @type {any} */ item) => (item.name ?? item.canonical) === production.lhs);
-      if (!instance) return undefined;
-      // The alternative of the template is that of the same statement, at
-      // the same index in it. A template can have several statements: its
-      // definition and its extensions.
-      if (!source?.document || !source.at) return undefined;
-      const rule = grammar.rules.get(production.lhs);
-      const same = rule ? rule.alternatives.filter((/** @type {any} */ item) => item.document === source.document &&
-        item.at.line === source.at.line && item.at.column === source.at.column) : [];
-      const index = same.indexOf(source);
-      const template = index < 0 ? undefined : this.origins.get(`template:${alternativeKey(source.document, [source.at.line, source.at.column], index)}`);
-      if (!template) return undefined;
-      const args = instance.call.args.map((/** @type {any} */ arg) => {
-        const actual = writtenActuals50.get(arg);
-        return actual !== undefined && !mentionsParameter(actual) ? actual : arg;
-      });
-      const env = new Map(template.rule.params.map((/** @type {any} */ param, /** @type {number} */ position) => [param, args[position]]));
-      /**
-       * @param {any} node
-       * @param {string} [slot]
-       * @returns {any}
-       */
-      const substitute = (node, slot) => {
-        if (Array.isArray(node)) return node.map(item => substitute(item, slot?.replace(/\[\]$/, "")));
-        if (!node || typeof node !== "object") return node;
-        // The instance's compiled carrier already holds the substituted
-        // structural operand. Publication keeps its written use as the handle.
-        if (CARRIED.has(node)) return node;
-        if (node.param !== undefined && env.has(node.param)) {
-          const actual = env.get(node.param);
-          if (slot === "body" || slot === "spliceTarget") return argumentBody(actual);
-          if (slot === "argument") return actual;
-          return expressionOfArgument(actual);
-        }
-        const copy = { ...node };
-        for (const [key, value, field] of operandFields50(node, slot)) {
-          copy[key] = substitute(value, field);
-        }
-        return copy;
-      };
-      // The alternative is the one of the substituted rule, so that each of
-      // its operands has the written path of its statement (oracle.js,
-      // operandPath).
-      const expanded = substitute(template.rule, "rules");
-      const position = template.rule.alternatives.indexOf(template.alternative);
-      return {
-        ...template,
-        rule: expanded,
-        alternative: position >= 0 ? expanded.alternatives[position] : substitute(template.alternative, "alternative"),
-      };
+      return this.origins.get(alternativeKey(source.document, { name: production.spliceOf ?? production.lhs, at: [source.at.line, source.at.column] }, index));
     }
 
     /**
@@ -45031,11 +44407,11 @@
     ruleOccurrence(derivation, parts, made, data) {
       const production = derivation.production;
       const source = production.logicalSource ?? production.source;
-      const origin = this.writtenOrigin(production, source, data) ?? this.instanceOrigin(production, source, data);
+      const origin = this.writtenOrigin(production, source, data);
       const children = parts.items.map((/** @type {any} */ item) => made.get(item));
       // A spliced call is an occurrence of its own, named by its rule.
       const occurrence = new Occurrence(production.spliceOf ? "splice" : "rule", {
-        rule: this.effectiveName(production.spliceOf ?? production.lhs, data), span: [derivation.start, derivation.end],
+        rule: production.spliceOf ?? production.lhs, span: [derivation.start, derivation.end],
         source: this.sourceOf(data.tokens, derivation.start, derivation.end),
         erased: production.erased, origin, children, derivation,
       });
@@ -45547,36 +44923,6 @@
     }
   }
 
-  /**
-   * The expression that a template argument gives in an expression position.
-   * A format 50 argument holds its expression or its string literal.
-   * @param {any} arg
-   */
-  function expressionOfArgument(arg) {
-    if (arg && typeof arg === "object" && arg.expression !== undefined) return arg.expression;
-    if (arg && typeof arg === "object" && arg.literal !== undefined && Object.keys(arg).every(key => key === "literal" || key === "at")) return arg.literal;
-    return argumentExpression(arg);
-  }
-
-  /**
-   * The body form of a template argument.
-   * @param {any} arg
-   * @returns {any}
-   */
-  function argumentBody(arg) {
-    if (!arg || typeof arg !== "object") return arg;
-    if (arg.rule !== undefined) return { ref: arg.rule };
-    if (arg.tag !== undefined) return { ref: arg.tag };
-    if (arg.body !== undefined) return arg.body;
-    if (arg.splice !== undefined) return { splice: arg.splice };
-    if (arg.wildcard !== undefined) return { wildcard: arg.wildcard };
-    if (arg.range !== undefined) return { range: arg.range };
-    if (arg.literal !== undefined) return { literal: arg.literal };
-    if (arg.string !== undefined || arg.const !== undefined) return { literal: arg };
-    if (arg.terminal !== undefined) return { ref: arg.terminal };
-    return arg;
-  }
-
   /** @param {any} root */
   function treeHasElided(root) {
     const stack = [root];
@@ -46060,6 +45406,651 @@
     return null;
   }
 
+  // ---- format50/expand.js
+  // Template expansion of format 50 (docs/engine.md §2.3). Each template
+  // expands on the written records of a stitched stage, before the bridge
+  // lowers them. An instance is then an ordinary written rule with its
+  // effective name, and no later step reads a formal or a call.
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /** @typedef {import("../template-schedule.js").TemplateEvent} TemplateEvent */
+  /** @typedef {import("../template-schedule.js").TemplateInstance} TemplateInstance */
+
+  /**
+   * A constant that holds a marked expression for a field that takes no
+   * expression. The evaluator gives its value at each specialization, and a
+   * read of the field raises a failure.
+   * @typedef {object} ArgumentConstant50
+   * @property {string} name a name that no author can write
+   * @property {"define"} op
+   * @property {any} value the written expression
+   * @property {[number, number]} at
+   * @property {{form: "string" | "keys" | "pattern", error: GencmuError}} argument50 the form that the field needs, and the failure of a value of another form
+   */
+
+  const NEIGHBOR_METHODS = new Set(["followed-by", "preceded-by"]);
+  const RULE_ARGUMENT_METHODS = new Set([...NEIGHBOR_METHODS, "without-elision-except"]);
+  const PATTERN_SLOTS = new Set(["pattern", "patternAtom", "resolutionPattern"]);
+  const SYMBOL_KINDS = new Set(["reference", "call", "splice", "literal", "wildcard", "range", "parameter", "bodyTags", "bodyTest"]);
+  /** @type {Record<string, string>} the failure of a string field, by its member */
+  const NO_STRING = { value: "a value test needs a string", range: "a range endpoint needs a string", literal: "a literal needs a string", default: "a default needs a string" };
+  /** @type {Record<string, string>} */
+  const NO_PATTERN_STRING = { ...NO_STRING, value: "a pattern test needs a string", literal: "a pattern literal needs a string" };
+  const NO_RULE = "a pattern parameter requires a rule, terminal, string or pattern";
+
+  /** @param {any} name */
+  const isTerminal = name => /^[A-Z_]/.test(name);
+
+  const NO_FIELD = { key: "", pattern: false };
+
+  /** @param {string} [slot] */
+  const itemSlot = slot => slot?.endsWith("[]") ? slot.slice(0, -2) : slot;
+
+  /**
+   * The slot of a root that the schedule walks: a declaration or an argument.
+   * @param {any} root
+   */
+  function rootSlot(root) {
+    if (Array.isArray(root)) return "argument[]";
+    if (root.op !== undefined && root.name !== undefined) return root.value === undefined ? "rules" : "constants";
+    return Array.isArray(root.at) && (root.steps || Array.isArray(root.conditions) || root.name === "ambiguity-resolution") ? "directives" : "argument";
+  }
+
+  /**
+   * The records below a root, in the reference order of docs/engine.md §2.2.
+   * @param {any} root
+   * @returns {any[]}
+   */
+  function writtenNodes(root) {
+    /** @type {any[]} */
+    const found = [];
+    /** @type {[any, string | undefined][]} */
+    const pending = [[root, rootSlot(root)]];
+    while (pending.length) {
+      const [node, slot] = /** @type {[any, string | undefined]} */ (pending.pop());
+      if (!Array.isArray(node)) found.push(node);
+      const fields = operandFields50(node, slot);
+      for (let index = fields.length - 1; index >= 0; index--) pending.push([fields[index][1], fields[index][2]]);
+    }
+    return found;
+  }
+
+  /**
+   * Visits each call below a root. The calls of the arguments come before
+   * the call that holds them.
+   * @param {any} root
+   * @param {(call: any) => void} visit
+   */
+  function visitCalls(root, visit) {
+    /** @type {(node: any, slot: string | undefined) => void} */
+    const walk = (node, slot) => {
+      const call = typeof node.call === "string" && Array.isArray(node.args);
+      for (const [key, child, field] of operandFields50(node, slot)) if (!call || key === "args") walk(child, field);
+      if (!call) return;
+      visit(node);
+      if (node.children) walk(node.children, "childItem[]");
+    };
+    walk(root, typeof root.call === "string" ? "body" : rootSlot(root));
+  }
+
+  /**
+   * A copy of a record with other operands. It keeps what the reader notes
+   * beside the record.
+   * @param {any} source
+   * @param {any} target
+   */
+  function keepNotes(source, target) {
+    copyPatternLocation(source, target);
+    const site = DEFAULT_SITES50.get(source);
+    if (site) DEFAULT_SITES50.set(target, site);
+    const origin = RANGE_ORIGINS50.get(source);
+    if (origin) RANGE_ORIGINS50.set(target, origin);
+    return target;
+  }
+
+  /**
+   * Whether an expression is written as a pattern (docs/engine.md, "Arguments
+   * and substitution"). A name, a call, a constant and a conditional are not,
+   * whatever their values are.
+   * @param {any} node
+   * @returns {boolean}
+   */
+  function writtenAsPattern(node) {
+    return node.pattern !== undefined || node.emptySet === true || node.difference !== undefined && writtenAsPattern(node.difference[0]) ||
+      (node.union ?? node.intersection)?.some(writtenAsPattern) === true;
+  }
+
+  /**
+   * Flattens the set operations of a record that substitution can nest. The
+   * operands are normalized already. An intersection of expressions is flat
+   * only where one operand is written as a pattern.
+   * @param {any} node
+   * @param {boolean} pattern whether the record stands in a pattern
+   */
+  function flatten(node, pattern) {
+    for (const key of ["union", "concat"]) if (node[key]) node[key] = node[key].flatMap((/** @type {any} */ item) => item[key] ?? [item]);
+    if (!node.intersection) return node;
+    /** @type {any[]} */
+    const operands = [];
+    /** @param {any} item */
+    const add = item => { if (item.intersection) item.intersection.forEach(add); else operands.push(item); };
+    node.intersection.forEach(add);
+    if (pattern || operands.some(writtenAsPattern)) node.intersection = operands;
+    return node;
+  }
+
+  /**
+   * The normalized record of an argument (docs/output.md, "A grammar DOM"). A
+   * marked string literal is the string argument, and a body that is one
+   * symbol is that symbol.
+   * @param {any} argument
+   * @returns {any}
+   */
+  function normalized(argument) {
+    if (argument.expression?.string !== undefined) return keepNotes(argument, { literal: { string: argument.expression.string }, at: argument.at });
+    const body = argument.body;
+    if (body === undefined) return argument;
+    const kind = recordKind50(body, "body");
+    if (kind === "reference") return { [isTerminal(body.ref) ? "tag" : "rule"]: body.ref, at: argument.at };
+    return SYMBOL_KINDS.has(/** @type {string} */ (kind)) ? keepNotes(body, { ...body, at: body.at ?? argument.at }) : argument;
+  }
+
+  /**
+   * The identity of a normalized record: its members without positions.
+   * @param {any} node
+   * @returns {any}
+   */
+  function identity(node) {
+    if (Array.isArray(node)) return node.map(identity);
+    if (!node || typeof node !== "object") return node;
+    return Object.fromEntries(Object.keys(node).filter(key => key !== "at").sort().map(key => [key, identity(node[key])]));
+  }
+
+  /**
+   * Expands the templates of one stitched stage.
+   * @param {{path: string, dom: any}[]} runs the written records of the stage
+   * @param {any} unicode
+   */
+  function expandStage50(runs, unicode) {
+    if (!runs.some(run => hasUnresolved(run.dom))) return { documents: runs, grammar: undefined, constants: /** @type {{record: any, document: string}[]} */ ([]), instanceRules: /** @type {Map<any, string>} */ (new Map()) };
+    /** @type {{record: ArgumentConstant50, document: string}[]} */
+    const constants = [];
+    /** @type {Map<string, {record: any, document: string}[]>} */
+    const versions = new Map();
+    for (const run of runs) for (const record of run.dom.constants) versions.set(record.name, [...versions.get(record.name) ?? [], { record, document: run.path }]);
+    /** @type {WeakMap<GencmuError, number>} the position of an argument that a capture cannot bind */
+    const uncapturable = new WeakMap();
+
+    /** @typedef {{env: Map<string, any>, event: TemplateEvent, instance: TemplateInstance}} Use */
+    /** @typedef {{key: string, pattern: boolean}} Field */
+
+    /**
+     * A copy of a record with each formal replaced by its actual, and with
+     * its set operations flat. Without a use, the copy keeps the formals.
+     * @param {any} node
+     * @param {string | undefined} slot
+     * @param {Use | null} use
+     * @param {Field} [field] the member that holds the record
+     * @returns {any}
+     */
+    const copy = (node, slot, use, field = NO_FIELD) => {
+      if (Array.isArray(node)) {
+        const item = itemSlot(slot);
+        return node.flatMap(child => use && spliced(child, item, use, field) || [copy(child, item, use, field)]);
+      }
+      if (use && typeof node.param === "string") return converted(node, slot, use, field);
+      /** @type {any} */
+      const result = keepNotes(node, { ...node });
+      const pattern = PATTERN_SLOTS.has(/** @type {string} */ (slot)) || slot === "requirement" && field.pattern;
+      for (const [key, child, childSlot] of operandFields50(node, slot)) {
+        result[key] = copy(child, key === "args" && RULE_ARGUMENT_METHODS.has(node.method) ? "target[]" : childSlot, use, { key, pattern });
+      }
+      if (use) checkForms(node, result, slot, use);
+      if (slot === "argument") return normalized(flatten(result, false));
+      return flatten(result, PATTERN_SLOTS.has(/** @type {string} */ (slot)));
+    };
+
+    /**
+     * The targets or the requirements that a formal splices into its list,
+     * or null.
+     * @param {any} node
+     * @param {string | undefined} slot
+     * @param {Use} use
+     * @param {Field} field
+     * @returns {any[] | null}
+     */
+    const spliced = (node, slot, use, field) => {
+      if (slot === "target" && node.param !== undefined) {
+        const actual = use.env.get(node.param);
+        return actual.targets ? copy(actual.targets, "target[]", null) : null;
+      }
+      if (slot !== "requirement" || node.value?.param === undefined) return null;
+      const actual = use.env.get(node.value.param);
+      if (!actual.requirements) return null;
+      if (node.negated) {
+        const message = "a requirement list cannot replace a negated requirement";
+        return field.pattern ? [{ ...node, value: failingField({ emptySet: true }, use, node.value)(message) }] : fail(use, node.value, message);
+      }
+      return copy(actual.requirements, "requirement[]", null);
+    };
+
+    /** @type {(use: Use, node: any, message: string) => never} */
+    const fail = (use, node, message) => { throw templateFailure(use.event, node, message); };
+
+    /**
+     * The actual of a formal, in the form that the slot of the formal takes
+     * (docs/engine.md, "Arguments and substitution").
+     * @param {any} node the formal
+     * @param {string | undefined} slot
+     * @param {Use} use
+     * @param {Field} field
+     * @returns {any}
+     */
+    const converted = (node, slot, use, field) => {
+      const actual = use.env.get(node.param);
+      switch (slot) {
+        case "argument": {
+          const forwarded = copy(actual, "argument", null);
+          RANGE_ORIGINS50.set(forwarded, { instance: use.instance.canonical, index: use.event.rule.params.indexOf(node.param), at: node.at });
+          return forwarded;
+        }
+        case "body": case "spliceTarget": return bodyOf(actual, node, use);
+        case "target": return targetOf(actual, node, use);
+        case "stringTerm": return stringOf(actual, node, use, field);
+        case "requirementValue": return requirementOf(actual, node, use, field);
+        case "pattern": case "patternAtom": case "resolutionPattern": return patternOf(actual, node, use);
+        default: {
+          if (actual.expression) return copy(actual.expression, "expression", null);
+          if (actual.literal) return copy(actual.literal, "expression", null);
+          return invalid(actual, node, use, "term");
+        }
+      }
+    };
+
+    /** @type {(actual: any, node: any, use: Use, position: string) => never} */
+    const invalid = (actual, node, use, position) => fail(use, node, `argument ${canonicalArgument(actual, unicode)} is invalid at @${node.param} in ${position} position`);
+
+    /**
+     * A field that takes no expression reads the value of a marked expression
+     * through a constant of the stage.
+     * @param {any} actual
+     * @param {any} node
+     * @param {Use} use
+     * @param {"string" | "keys" | "pattern"} form
+     * @param {string} message the failure of a value of another form
+     */
+    const computed = (actual, node, use, form, message) => {
+      const name = `Argument--${constants.length}`;
+      constants.push({ document: use.instance.origin.document, record: { name, op: "define", value: copy(actual.expression, "expression", null), at: actual.at,
+        argument50: { form, error: templateFailure(use.event, node, message) } } });
+      return name;
+    };
+
+    /**
+     * The operand of a field that takes a constant as it is, unless the
+     * written form of the constant is another one.
+     * @param {any} actual
+     * @param {any} node
+     * @param {Use} use
+     * @param {"string" | "keys"} form
+     * @param {string} message
+     */
+    const constantOperand = (actual, node, use, form, message) => {
+      const operand = actual.literal ?? actual.expression;
+      const found = operand.const === undefined ? undefined : operand.const === "INPUTS" ? "keys" : formOf(operand, versions);
+      if (found === form || found === "other") return copy(operand, "expression", null);
+      return { const: computed({ expression: operand, at: actual.at }, node, use, form, message), at: actual.at };
+    };
+
+    /** @type {(actual: any, node: any, use: Use) => any} */
+    const bodyOf = (actual, node, use) => {
+      if (actual.expression) {
+        if (staticForm(actual.expression) === "other") return invalid(actual, node, use, "expr");
+        return { literal: constantOperand(actual, node, use, "string", "a body literal needs a string") };
+      }
+      if (actual.requirements) return invalid(actual, node, use, "expr");
+      const clone = copy(actual, "argument", null);
+      if (clone.body) return clone.body;
+      if (clone.targets) return { choice: clone.targets.map((/** @type {any} */ target) => target.rule ?? target.terminal ? { ref: target.rule ?? target.terminal } : target) };
+      if (clone.rule ?? clone.tag) return { ref: clone.rule ?? clone.tag };
+      if (clone.literal) return { literal: clone.literal.const ? constantOperand(actual, node, use, "string", "a body literal needs a string") : clone.literal };
+      // Only a call and a test of a body keep a place of their own.
+      if (clone.call || clone.test) return clone;
+      const { at, ...symbol } = clone;
+      if (clone.splice && at) DEFAULT_SITES50.set(symbol, at);
+      return symbol;
+    };
+
+    /** @type {(actual: any, node: any, use: Use) => any} */
+    const targetOf = (actual, node, use) => {
+      if (actual.tag) return { terminal: actual.tag };
+      if (actual.rule) return { rule: actual.rule };
+      return actual.call ? copy(actual, "target", null) : invalid(actual, node, use, "target");
+    };
+
+    /**
+     * The string of a terminal, a value test, a default or a range endpoint.
+     * @type {(actual: any, node: any, use: Use, field: Field) => any}
+     */
+    const stringOf = (actual, node, use, field) => {
+      const message = (field.pattern ? NO_PATTERN_STRING : NO_STRING)[field.key];
+      /** @type {any} */
+      let operand;
+      if (actual.literal?.string !== undefined) operand = copy(actual.literal, "stringTerm", null);
+      else if (actual.literal ?? actual.expression) operand = constantOperand(actual, node, use, "string", message);
+      else return field.pattern ? failingField({ string: "" }, use, node)(message) : invalid(actual, node, use, "term");
+      if (field.key === "range") RANGE_ORIGINS50.set(operand, { instance: use.instance.canonical, index: use.event.rule.params.indexOf(node.param), at: node.at });
+      return operand;
+    };
+
+    /** @type {(actual: any, node: any, use: Use, field: Field) => any} */
+    const requirementOf = (actual, node, use, field) => {
+      if (actual.tag) return { tag: actual.tag };
+      const message = field.pattern ? "a pattern test needs a key set" : "a requirement needs a key set";
+      if (!actual.expression && !actual.literal?.const) return field.pattern ? failingField({ emptySet: true }, use, node)(message) : invalid(actual, node, use, "requirement");
+      const entries = actual.expression?.bag;
+      if (entries?.length === 1 && entries[0].kind === "bare" && !entries[0].guard && !entries[0].gates.length) return { tag: entries[0].key };
+      return constantOperand(actual, node, use, "keys", message);
+    };
+
+    /**
+     * A field of a pattern raises the failure of its actual where a reader
+     * reaches the pattern. The rest of the pattern keeps its names.
+     * @param {any} record
+     * @param {Use} use
+     * @param {any} node
+     */
+    const failingField = (record, use, node) => (/** @type {string} */ message) => {
+      patternBindingFaults50.set(record, templateFailure(use.event, node, message));
+      return record;
+    };
+
+    /**
+     * The pattern of an actual, with the decorations of the formal.
+     * @param {any} actual
+     * @param {any} node
+     * @param {Use} use
+     */
+    const patternOf = (actual, node, use) => {
+      const { at } = node;
+      const wrong = failingField({ wildcard: true, at }, use, node);
+      const result = atomOf(actual, node, use, wrong);
+      if (patternBindingFaults50.has(result) || !node.exact && !node.children) return result;
+      if (["union", "intersection", "difference", "path"].some(key => key in result)) return wrong("a compound pattern cannot carry node decorations");
+      if (node.exact && result.exact) return wrong("an exact prefix conflicts with an argument prefix");
+      if (node.children && (!("name" in result || "call" in result) || "children" in result)) return wrong("an attached list requires a rule test without children");
+      if (node.exact) result.exact = true;
+      if (node.children) result.children = copy(node.children, "childItem[]", use);
+      return result;
+    };
+
+    /**
+     * @param {any} actual
+     * @param {any} node
+     * @param {Use} use
+     * @param {(message: string) => any} wrong
+     * @returns {any}
+     */
+    const atomOf = (actual, node, use, wrong) => {
+      const { at } = node;
+      const { expression } = actual;
+      if (expression) {
+        if (isPatternSet(expression)) return copy(patternSet(expression), "pattern", null);
+        if (expression.pattern) return copy(expression.pattern, "pattern", null);
+        if (expression.const) return { constant: expression.const, at };
+        return staticForm(expression) === "other" ? wrong(NO_RULE) : { constant: computed(actual, node, use, "pattern", NO_RULE), at };
+      }
+      if (actual.rule) return { name: actual.rule, at };
+      if (actual.tag) return { terminal: actual.tag, at };
+      if (actual.literal) return actual.literal.const ? { constant: actual.literal.const, at } : { literal: { ...actual.literal }, at };
+      if (actual.range || actual.wildcard || actual.call) return { ...copy(actual, "argument", null), at };
+      if (!actual.test) return wrong(NO_RULE);
+      const test = copy(actual, "argument", null);
+      const inner = recordKind50(test.expr, "body") === "reference" ? { [isTerminal(test.expr.ref) ? "tag" : "rule"]: test.expr.ref } : test.expr;
+      return { ...test, expr: atomOf({ ...inner, at: test.at }, node, use, wrong), at };
+    };
+
+    /**
+     * Checks the forms that a formal can fill, but whose record takes only
+     * some actuals (docs/engine.md, "Arguments and substitution").
+     * @param {any} node
+     * @param {any} result
+     * @param {string | undefined} slot
+     * @param {Use} use
+     */
+    const checkForms = (node, result, slot, use) => {
+      if (node.method === "parse" && hasUnresolved(node.args)) validateQuery50(result, (/** @type {any} */ _, /** @type {string} */ message) => fail(use, node, message));
+      const rule = (/** @type {string} */ problem) => fail(use, { at: use.event.rule.at }, `rule ${effectiveName(use.instance)}: ${problem}`);
+      if (slot === "body" || slot === "argument") {
+        // A binder and a primary take the written form of their operand, so a
+        // compound actual does not become a compound binding.
+        const formal = (node.capture !== undefined ? node.expr : node.primary)?.param;
+        if (formal !== undefined && !SYMBOL_KINDS.has(/** @type {string} */ (recordKind50(result.expr ?? result.primary, "body")))) {
+          const { document, at } = use.instance.origin;
+          const error = captureFault(use.instance.canonical, document, at, use.env.get(formal).at);
+          uncapturable.set(error, use.event.rule.params.indexOf(formal));
+          throw error;
+        }
+        if (node.test !== undefined && node.expr.param !== undefined && !SYMBOL_KINDS.has(/** @type {string} */ (recordKind50(result.expr, "body")))) rule("a malformed test");
+        if (node.splice?.param !== undefined && result.splice.ref === undefined && result.splice.call === undefined) rule("a malformed splice");
+        if (node.elidable) {
+          let head = node.optional.seq?.[0] ?? node.optional;
+          while (head.expr || head.primary) head = head.expr ?? head.primary;
+          const tag = head.param === undefined ? "A" : use.env.get(head.param).tag;
+          if (!/^[A-Z]/.test(tag ?? "")) fail(use, head, "an elidable parameter head requires one bare user tag");
+        }
+        return;
+      }
+      if (!PATTERN_SLOTS.has(/** @type {string} */ (slot)) || node.test === undefined || result.expr?.exact === undefined) return;
+      // An exact prefix of a tested atom belongs to the whole test.
+      if (result.exact) failingField(result, use, node.expr)("an exact prefix conflicts with an argument prefix");
+      result.exact = true;
+      delete result.expr.exact;
+    };
+
+    const schedule = scheduleTemplates(runs, {
+      nodes: writtenNodes,
+      references: visitCalls,
+      normalize: argument => copy(argument, "argument", null),
+      key: call => JSON.stringify(identity(call)),
+      print: node => canonicalArgument(node, unicode),
+      expand: (event, env, context, instance) => {
+        const { params, args, instance: binding, ...body } = event.rule;
+        return { ...context, rule: copy({ ...body, name: effectiveName(instance) }, "rules", { env, event: context, instance }) };
+      },
+      lazy: true,
+    });
+    const { templates, queue } = schedule;
+
+    /** @type {Map<string, GencmuError>} the failure of each reference that recognition cannot enter, by its name */
+    const pending = new Map();
+    /** @param {GencmuError} error */
+    const pendingName = error => {
+      // No written name takes this form.
+      const name = `\u0000pending(${pending.size})`;
+      pending.set(name, error);
+      return name;
+    };
+    /** @type {any[]} the patterns with a child list, which cannot name an erased rule */
+    const erasureChecks = [];
+    /** @param {string[]} names @param {string} name @param {any} node @param {TemplateEvent} event */
+    const noteChildren = (names, name, node, event) => {
+      if (!node.children || node.children.length === 1 && node.children[0].siblings) return;
+      const at = node.at ?? event.rule.at;
+      erasureChecks.push({ names, name, where: { document: event.path, line: at?.[0], column: at?.[1] } });
+    };
+    /** @type {Map<string, GencmuError>} */
+    const failedNames = new Map(queue.filter(instance => instance.failure).map(instance => [effectiveName(instance), /** @type {GencmuError} */ (instance.failure)]));
+
+    /**
+     * The name that stands for a call in a body, or the name of the failure
+     * that recognition raises there.
+     * @param {any} call
+     * @param {TemplateEvent} event
+     */
+    const callReference = (call, event) => {
+      const instance = schedule.instanceOf(call);
+      const site = callSite(event.path, call);
+      const waiting = instance?.failure ?? (!instance?.discovered ? schedule.limited.get(site) : undefined);
+      const index = waiting && uncapturable.get(waiting);
+      /** @type {any} */
+      let node;
+      if (waiting && instance && index !== undefined) return { ref: pendingName(captureFault(instance.canonical, event.path, call.at, call.args[index].at)) };
+      if (waiting) node = { ref: pendingName(waiting) };
+      else {
+        node = { ref: instance ? effectiveName(instance) : canonicalArgument(schedule.identity(call).call, unicode) };
+        RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: event.path,
+          args: call.args.map((/** @type {any} */ argument) => ({ at: argument.at, from: RANGE_ORIGINS50.get(argument) })) });
+      }
+      const flow = schedule.growing.size ? schedule.flows.get(site) : undefined;
+      if (flow) TEMPLATE_FLOW50.set(node, flow);
+      return node;
+    };
+
+    /**
+     * A copy of a record with each call and each family replaced by the names
+     * of its instances.
+     * @param {any} node
+     * @param {string | undefined} slot
+     * @param {TemplateEvent} event
+     * @returns {any}
+     */
+    const resolve = (node, slot, event) => {
+      if (Array.isArray(node)) {
+        const item = itemSlot(slot);
+        return node.map(child => resolve(child, item, event));
+      }
+      const pattern = PATTERN_SLOTS.has(/** @type {string} */ (slot));
+      if (typeof node.call === "string") {
+        if (slot === "body" || slot === "spliceTarget") return callReference(node, event);
+        const instance = schedule.instanceOf(node);
+        const name = instance ? effectiveName(instance) : canonicalArgument(schedule.identity(node).call, unicode);
+        if (!pattern) return { rule: name };
+        noteChildren([name], name, node, event);
+        return { name, ...(node.exact ? { exact: true } : {}), ...(node.children ? { children: resolve(node.children, "childItem[]", event) } : {}), at: node.at };
+      }
+      if (pattern && typeof node.name === "string") {
+        if (!templates.has(node.name)) noteChildren([node.name], node.name, node, event);
+        else return family(node, event);
+      }
+      if ((slot === "body" || slot === "spliceTarget") && failedNames.has(node.ref)) return { ref: pendingName(/** @type {GencmuError} */ (failedNames.get(node.ref))) };
+      const direct = slot === "body" || slot === "spliceTarget" ? node.ref : slot === "target" || slot === "methodArgument" ? node.rule : undefined;
+      if (templates.has(direct)) {
+        const message = "a bare template reference must name one instance";
+        if (node.rule) throw templateFailure(event, node, message);
+        const actual = familyArgument(direct, event);
+        const error = actual ? templateFailure({ ...event, path: event.origin.document }, actual, message) : templateFailure(event, node, message);
+        return { ref: pendingName(error) };
+      }
+      const result = keepNotes(node, { ...node });
+      // A splice of a supplied document stands at its call.
+      if (node.splice?.at && !DEFAULT_SITES50.has(node)) DEFAULT_SITES50.set(result, node.splice.at);
+      for (const [key, child, field] of operandFields50(node, slot)) {
+        result[key] = resolve(child, key === "args" && RULE_ARGUMENT_METHODS.has(node.method) ? "target[]" : field, event);
+      }
+      if (!pattern) return result;
+      return node.test ? distributed(result) : flatten(result, true);
+    };
+
+    /**
+     * The actual of the instance in hand that names a template as a whole.
+     * @param {string} name
+     * @param {TemplateEvent} event
+     */
+    const familyArgument = (name, event) => {
+      const instance = event.key && schedule.instances.get(event.key);
+      return instance?.call.args.find((/** @type {any} */ argument) => argument.rule === name);
+    };
+
+    /** @param {any} node @param {TemplateEvent} event */
+    const family = (node, event) => {
+      const members = queue.filter(instance => instance.call.call === node.name).map(effectiveName);
+      noteChildren(members, node.name, node, event);
+      const { at } = node;
+      /** @param {string} name */
+      const member = name => ({ ...node, name, ...(node.children ? { children: resolve(node.children, "childItem[]", event) } : {}) });
+      if (members.length === 1) return member(members[0]);
+      if (members.length) return { union: members.map(member), at };
+      const text = () => ({ name: "text", ...(node.exact ? { exact: true } : {}), at });
+      return { difference: [text(), text()], at };
+    };
+
+    const documents = runs.map(run => {
+      /** @param {any} record @param {string} slot */
+      const own = (record, slot) => resolve(record, slot, { path: run.path, rule: record, index: -1, inspectionRun: 0 });
+      return { path: run.path, dom: { ...run.dom, rules: /** @type {any[]} */ ([]),
+        constants: run.dom.constants.map((/** @type {any} */ constant) => own(constant, "constants")),
+        directives: run.dom.directives.map((/** @type {any} */ directive) => own(directive, "directives")) } };
+    });
+    /** @param {string} path @param {Partial<{rules: any[], constants: any[]}>} records */
+    const add = (path, records) => documents.push({ path, dom: { format: 50, rules: [], directives: [], constants: [], ...records } });
+    for (const history of schedule.ordinary.values()) for (const event of history) add(event.path, { rules: [resolve(event.rule, "rules", event)] });
+    /** @type {Map<any, string>} each definition of an instance, with the text that names its call */
+    const instanceRules = new Map();
+    for (const instance of queue) {
+      const { document, at } = instance.origin;
+      for (const event of instance.definitions) {
+        const rule = resolve(event.rule, "rules", { ...event, key: instance.key });
+        instanceRules.set(rule, `, in ${instance.canonical} called at ${document}:${at[0]}:${at[1]}`);
+        add(event.path, { rules: [rule] });
+      }
+    }
+    for (const { record, document } of constants) add(document, { constants: [resolve(record, "constants", { path: document, rule: record, index: -1, inspectionRun: 0 })] });
+    return {
+      documents,
+      grammar: { order: schedule.order(), templates: [...templates.values()], instances: queue, pending50: pending, erasureChecks },
+      constants,
+      instanceRules,
+    };
+  }
+
+  /**
+   * The failure of a binder whose formal has a compound actual.
+   * @param {string} instance
+   * @param {string} document
+   * @param {[number, number]} call
+   * @param {[number, number]} at the place of the actual
+   */
+  function captureFault(instance, document, call, at) {
+    return new GencmuError("grammar", `rule ${instance}: a malformed capture, in ${instance} called at ${document}:${call[0]}:${call[1]}`,
+      { document, line: at[0], column: at[1] });
+  }
+
+  /**
+   * What the written form of an expression says about its value: a string or
+   * a pattern can come from it, or neither can.
+   * @param {any} node
+   * @returns {"open" | "other"}
+   */
+  function staticForm(node) {
+    return node.bag || node.list || node.integer !== undefined || node.lambda !== undefined || node.op !== undefined || node.not !== undefined ||
+      node.all || node.any || node.if !== undefined && node.else === undefined ? "other" : "open";
+  }
+
+  /**
+   * A test of a family tests each instance.
+   * @param {any} test
+   * @returns {any}
+   */
+  function distributed(test) {
+    for (const key of ["union", "difference"]) {
+      if (!test.expr[key]) continue;
+      return { [key]: test.expr[key].map((/** @type {any} */ expr) => distributed(keepNotes(test, { ...test, expr }))), at: test.at };
+    }
+    return test;
+  }
+
   // ---- format50/render.js
   // The bracket and tree renderings of a format 50 tree (docs/output.md,
   // "Renderings"). A root of a native result reaches its stage input through
@@ -46150,6 +46141,7 @@
   // ---- format50/loader.js
   // The format 50 loader: the bundle of notation 50, its bootstrap, the
   // reader of grammar documents, and pipelines that parse text.
+
 
 
 
@@ -46499,8 +46491,6 @@
      * @returns {Pipeline50}
      */
     build(path, domOf) {
-      /** @type {Map<string, any>} the DOM 50 of each document */
-      const doms = new Map();
       // The written records are stitched before any semantic fold
       // (docs/engine.md, "Load and specialization"): the stages take the
       // records of DOM 50, and each document is lowered afterwards in each
@@ -46510,113 +46500,43 @@
       const written = splicePipeline(path, (document, inherited) => {
         const dom = domOf(document, inherited);
         if (!dom) return undefined;
-        doms.set(document, dom);
         // A document that two includes read with other inherited names has
         // a DOM for each read, so each record names its own.
         for (const record of [...dom.rules, ...dom.constants, ...dom.directives]) owners.set(record, dom);
         return { format: dom.format, rules: dom.rules, directives: dom.directives, constants: dom.constants, classifiers: [], implications: [] };
       });
-      const spliced = { stages: written.stages.map(stage => lowerStage(stage, owners)), features: written.features };
+      const { features } = written;
       /** @type {(() => void)[]} the checks of the obligatory closed roles, in stage order */
       const roles = [];
-      const stages = spliced.stages.map(({ stage, bridged, origins, bindings }) => {
-        // A bag term whose keys have no tag term is legal only where no
-        // recognizer test of the stage reads the keys of its rule.
-        const documents = [...new Set(stage.documents.map(run => run.path))].map(document => bridged.get(document));
-        /** @type {{rule: any, document: string}[]} */
-        const written = [];
-        // The declarations of each run in written order, for the binding of
-        // their names (written.js, bindWrittenNames50).
-        /** @type {import("./written.js").WrittenDeclaration50[]} */
-        const declarations = [];
-        /** @type {Map<string, number>} */
-        const versionCount = new Map();
-        for (const run of stage.documents) {
-          /** @type {{at:any, category:number, declaration:import("./written.js").WrittenDeclaration50}[]} */
-          const here = [];
-          const before = written.length;
-          for (const rule of run.dom.rules) {
-          // An instance binding, `%rule a = t(…)`, with its format 50 call,
-          // which the bridge keeps beside the document.
-          if (/** @type {any} */ (rule).instance) {
-            const instances = bridged.get(run.path)?.instances50 ?? [];
-            const at = JSON.stringify(rule.at);
-            const instance = instances.find((/** @type {any} */ item) => item.name === rule.name && JSON.stringify(item.at) === at);
-            if (instance) written.push({ rule: instance, document: run.path });
-            continue;
-          }
-          if (!rule.alternatives?.length) continue;
-          const origin = origins.get(rule.params ? `template:${alternativeKey(run.path, rule.at, 0)}` : alternativeKey(run.path, rule.at, 0));
-          if (origin) written.push({ rule: origin.rule, document: run.path });
-          }
-          for (const entry of written.slice(before)) here.push({ at: entry.rule.at, category: 0, declaration: { rule: entry.rule, document: entry.document } });
-          for (const placeholder of run.dom.constants) {
-            const { constant, document } = origins.get(/** @type {any} */ (placeholder).origin50);
-            const index = versionCount.get(constant.name) ?? 0;
-            versionCount.set(constant.name, index + 1);
-            here.push({ at: constant.at, category: 2, declaration: { constant, document, index } });
-          }
-          for (const directive of run.dom.directives) {
-            if (directive.name === "features") here.push({ at: directive.at, category: 1, declaration: { feature: directive, document: run.path } });
-          }
-          // Equal positions keep category order (docs/engine.md, "2. Grammars").
-          const place = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
-          here.sort((left, right) => place(left.at) - place(right.at) || left.category - right.category);
-          for (const { declaration } of here) declarations.push(declaration);
-        }
-        /** @type {Map<string, {record:any, document:string}[]>} */
-        const stageConstants = new Map();
-        for (const run of stage.documents) for (const placeholder of run.dom.constants) {
-          const { constant, document } = origins.get(/** @type {any} */ (placeholder).origin50);
-          if (!stageConstants.has(constant.name)) stageConstants.set(constant.name, []);
-          stageConstants.get(constant.name)?.push({ record: constant, document });
-        }
-        // An argument fits each position of its parameter. The steps of the
-        // resolution directives can call templates in their patterns.
-        const stageDirectives = [...new Set(stage.documents.map(run => run.path))]
-          .flatMap(document => (doms.get(document)?.directives ?? []).map((/** @type {any} */ directive) => ({ directive, document })));
-        expressionArguments(written, [...stageConstants.values()].flat(), stageDirectives);
+      const stages = written.stages.map(writtenStage => {
+        const source = sourceStage(writtenStage, owners);
+        expressionArguments(source.rules, source.constants, source.directives);
         // A body symbol or a target that names a template family directly is
         // the wrong written category (directTemplateTargets).
-        directTemplateTargets(written, stage.name);
-        // The positions of each parameter of each template, and the actuals
-        // of each call, which carry value statuses through templates.
-        /** @type {Map<string, Map<string, Set<number>>>} */
-        const params = new Map();
-        for (const { rule } of written) {
-          if (!rule.params) continue;
-          if (!params.has(rule.name)) params.set(rule.name, new Map());
-          const own = /** @type {Map<string, Set<number>>} */ (params.get(rule.name));
-          rule.params.forEach((/** @type {string} */ name, /** @type {number} */ index) => {
-            if (!own.has(name)) own.set(name, new Set());
-            own.get(name)?.add(index);
-          });
-        }
-        /** @type {Map<string, string[][][]>} */
-        const calls = new Map();
-        for (const document of documents) {
-          for (const { template, actuals } of document.templateCalls) {
-            if (!calls.has(template)) calls.set(template, []);
-            calls.get(template)?.push(actuals);
-          }
-        }
+        directTemplateTargets(source.rules, writtenStage.name);
+        const bindings = new WeakMap();
+        const bindRuleNames = bindWrittenNames50(source.declarations, source.rules, source.versions, writtenStage.name, bindings);
+        const expansion = expandStage50(writtenStage.documents, this.unicode);
+        const { stage, bridged, origins, constants: stageConstants, pending50 } = lowerStage(writtenStage, expansion, bindings, owners);
+        const documents = [...bridged.values()];
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
-        giveValueStatuses(documents, calls, params);
-        const bindRuleNames = bindWrittenNames50(declarations, written, stageConstants, stage.name, bindings);
+        giveValueStatuses(documents);
         // The written targets of the rules of each document, for the splice
         // inventory (grammar.js, checkDiagnosticsAndSplices).
-        const writtenTargets50 = new Map([...new Set(stage.documents.map(run => run.path))].map(path => [path, bridged.get(path)?.writtenTargets50]));
+        const writtenTargets50 = new Map([...bridged].map(([document, result]) => [document, result.writtenTargets50]));
+        const templates50 = expansion.grammar && { ...expansion.grammar, order: expansion.grammar.order.filter(name => !pending50.has(name)), pending50 };
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50 }));
+        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50 }));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         // The final rule names bind after the stage checks its resolution
         // directive and its start rule (docs/engine.md, "2. Grammars").
         bindRuleNames();
-        made.featureDeclarations = stage.documents.flatMap(run => run.dom.directives
-          .filter(directive => directive.name === "features")
-          .map(directive => ({ directive, document: run.path })));
-        for (const { directive, document } of made.featureDeclarations) {
+        const featureDeclarations = stage.documents.flatMap((/** @type {any} */ run) => run.dom.directives
+          .filter((/** @type {any} */ directive) => directive.name === "features")
+          .map((/** @type {any} */ directive) => ({ directive, document: run.path })));
+        made.featureDeclarations = featureDeclarations;
+        for (const { directive, document } of featureDeclarations) {
           validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
         }
         // An obligatory closed role fails at load where its evaluation fails
@@ -46638,78 +46558,120 @@
         const document = stage.runs[0]?.path;
         throw new GencmuError("grammar", `the ${stage.name} stage has no $OUTPUTS, so it must be last`, { ...(document ? { document } : {}), stage: stage.name });
       }
-      checkFeatures(stages, spliced.features);
+      checkFeatures(stages, features);
       // The written checks of the whole pipeline come first, and then the
       // closed roles in stage order (docs/engine.md, "Load and specialization").
       for (const check of roles) check();
-      return new Pipeline50(path, stages, this, spliced.features);
+      return new Pipeline50(path, stages, this, features);
     }
   }
 
   /**
-   * Lowers each document of a stitched stage in that stage (docs/engine.md,
-   * "Load and specialization"): the stage gives one static evaluator over its
-   * constants in stitched order, and the bridge reads every constant through
-   * it. The stage then holds the lowered records of its runs, in the same
-   * order.
-   * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
+   * The written records of a stitched stage, before expansion: its rules, the
+   * versions of its constants, the directives of its documents, and all of
+   * its declarations in written order.
+   * @param {import("../splice.js").SplicedStage} stage
    * @param {Map<any, any>} owners the DOM 50 that holds each written record
-   * @returns {{stage: import("../splice.js").SplicedStage, bridged: Map<string, any>, origins: Map<string, any>, bindings: WeakMap<object, any[]>}}
    */
-  function lowerStage(stage, owners) {
+  function sourceStage(stage, owners) {
+    /** @type {{rule: any, document: string}[]} */
+    const rules = [];
+    /** @type {import("./written.js").WrittenDeclaration50[]} */
+    const declarations = [];
+    /** @type {Map<string, {record: any, document: string}[]>} */
+    const versions = new Map();
+    /** @type {Map<string, any>} */
+    const doms = new Map();
+    for (const { path: document, dom } of stage.documents) {
+      /** @type {{at:any, category:number, declaration:import("./written.js").WrittenDeclaration50}[]} */
+      const here = [];
+      for (const rule of /** @type {any[]} */ (dom.rules)) {
+        rules.push({ rule, document });
+        here.push({ at: rule.at, category: 0, declaration: { rule, document } });
+      }
+      for (const constant of /** @type {any[]} */ (dom.constants)) {
+        const own = versions.get(constant.name) ?? [];
+        versions.set(constant.name, own);
+        here.push({ at: constant.at, category: 2, declaration: { constant, document, index: own.length } });
+        own.push({ record: constant, document });
+      }
+      for (const directive of dom.directives) {
+        if (directive.name === "features") here.push({ at: directive.at, category: 1, declaration: { feature: directive, document } });
+      }
+      // Equal positions keep category order (docs/engine.md, "2. Grammars").
+      const place = (/** @type {any} */ at) => Array.isArray(at) ? at[0] * 1e6 + at[1] : Infinity;
+      here.sort((left, right) => place(left.at) - place(right.at) || left.category - right.category);
+      for (const { declaration } of here) declarations.push(declaration);
+      const owner = owners.get(dom.rules[0] ?? dom.constants[0] ?? dom.directives[0]);
+      if (owner) doms.set(document, owner);
+    }
+    // The steps of the resolution directives can call templates in their
+    // patterns.
+    const directives = [...doms].flatMap(([document, dom]) => dom.directives.map((/** @type {any} */ directive) => ({ directive, document })));
+    return { rules, constants: [...versions.values()].flat(), directives, versions, declarations };
+  }
+
+  /**
+   * Lowers the expanded records of a stitched stage in that stage
+   * (docs/engine.md, "Load and specialization"): the stage gives one static
+   * evaluator over its constants in stitched order, and the bridge reads
+   * every constant through it. The stage then holds the lowered records of
+   * its runs, in the same order.
+   * @param {import("../splice.js").SplicedStage} stage a stage of written records, as splicePipeline gives it
+   * @param {ReturnType<typeof expandStage50>} expansion the same stage with an ordinary rule for each instance
+   * @param {WeakMap<object, any[]>} bindings the written operands of each rule (written.js)
+   * @param {Map<any, any>} owners the DOM 50 that holds each written record
+   */
+  function lowerStage(stage, expansion, bindings, owners) {
     /** @type {Map<string, {record: any, document: string}[]>} */
     const constants = new Map();
     /** @type {Map<any, import("./versions.js").VersionSite>} */
     const sites = new Map();
-    for (const run of stage.documents) {
+    /** @type {Map<string, {format: 50, rules: any[], directives: any[], constants: any[]}>} the records of the stage in each document */
+    const sources = new Map();
+    for (const run of expansion.documents) {
       for (const constant of run.dom.constants) {
         if (!constants.has(constant.name)) constants.set(constant.name, []);
         const versions = /** @type {any[]} */ (constants.get(constant.name));
         sites.set(constant, { name: constant.name, index: versions.length });
         versions.push({ record: constant, document: run.path });
       }
+      const source = sources.get(run.path) ?? { format: 50, rules: [], directives: [], constants: [] };
+      sources.set(run.path, source);
+      for (const key of /** @type {const} */ (["rules", "directives", "constants"])) for (const record of run.dom[key]) source[key].push(record);
     }
-    const bindings = new WeakMap();
-    const context = { constants, bindings, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants) };
+    /** @type {Map<string, GencmuError>} the failure of each reference that recognition cannot enter, by its name */
+    const pending50 = new Map(expansion.grammar?.pending50);
+    const context = { constants, bindings, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants),
+      instances: expansion.instanceRules, failures: pending50 };
     const origins = new Map();
-    /** @type {Map<any, string>} the DOM 50 of each run, with its path */
-    const sources = new Map();
-    for (const run of stage.documents) {
-      const record = run.dom.rules[0] ?? run.dom.constants[0] ?? run.dom.directives[0];
-      const dom = owners.get(record);
-      if (dom && !sources.has(dom)) sources.set(dom, run.path);
-    }
     // A recognizer test reads the hidden keys of a node that another document
-    // of its stage can write.
-    const table = hiddenKeys([...sources.keys()], constants);
+    // of its stage can write. A payload of an input token can come from an
+    // earlier stage, whose records in the same documents give its values too.
+    const own = new Set(stage.documents.flatMap((/** @type {any} */ run) => [...run.dom.rules, ...run.dom.constants, ...run.dom.directives]));
+    const others = [...new Set([...own].map(record => owners.get(record)))].filter(Boolean).map(dom => ({ format: 50,
+      rules: dom.rules.filter((/** @type {any} */ rule) => !own.has(rule)), directives: dom.directives.filter((/** @type {any} */ directive) => !own.has(directive)),
+      constants: dom.constants.filter((/** @type {any} */ constant) => !own.has(constant)) }));
+    const table = hiddenKeys([...sources.values(), ...others], constants);
     /** @type {Map<string, any>} */
     const bridged = new Map();
     /** @type {Map<any, any>} the lowered record of each written record */
     const lowered = new Map();
-    for (const [dom, document] of sources) {
+    for (const [document, dom] of sources) {
       const result = bridgeDocument(dom, document, origins, relevantHiddenKeys(table, dom), context);
       bridged.set(document, result);
-      dom.rules.forEach((/** @type {any} */ rule, /** @type {number} */ index) => lowered.set(rule, result.rules[index]));
-      dom.constants.forEach((/** @type {any} */ constant, /** @type {number} */ index) => lowered.set(constant, result.constants[index]));
-      dom.directives.forEach((/** @type {any} */ directive, /** @type {number} */ index) => lowered.set(directive, result.directives[index]));
+      for (const key of /** @type {const} */ (["rules", "directives", "constants"])) {
+        dom[key].forEach((record, index) => lowered.set(record, result[key][index]));
+      }
     }
     /** @type {Set<string>} */
     const declared = new Set();
-    const documents = stage.documents.map((/** @type {any} */ run) => {
-      /** @type {any[]} */
-      const classifiers = [];
-      // The classifiers that the records of the stage in a document read
-      // stand in its first run. A record of another stage in the same
-      // document reads its own (docs/engine.md §2, "Classification").
-      if (!declared.has(run.path)) {
-        declared.add(run.path);
-        const own = new Set(stage.documents.filter((/** @type {any} */ other) => other.path === run.path)
-          .flatMap((/** @type {any} */ other) => [...other.dom.rules, ...other.dom.constants, ...other.dom.directives]));
-        for (const classifier of bridged.get(run.path)?.classifiers ?? []) {
-          if ([...classifier.readers50 ?? []].some(reader => own.has(reader))) classifiers.push(classifier);
-        }
-      }
-      return { path: run.path, dom: { format: 49, rules: run.dom.rules.map((/** @type {any} */ rule) => lowered.get(rule)),
+    const documents = expansion.documents.map((/** @type {any} */ run) => {
+      // The classifiers that the records of a document read stand in its
+      // first run (docs/engine.md §2, "Classification").
+      const classifiers = declared.has(run.path) ? [] : bridged.get(run.path).classifiers;
+      declared.add(run.path);
+      return { path: run.path, dom: { format: 49, rules: run.dom.rules.filter((/** @type {any} */ rule) => !pending50.has(rule.name)).map((/** @type {any} */ rule) => lowered.get(rule)),
         directives: run.dom.directives.map((/** @type {any} */ directive) => lowered.get(directive)),
         constants: run.dom.constants.map((/** @type {any} */ constant) => lowered.get(constant)), classifiers, implications: [] } };
     });
@@ -46719,9 +46681,9 @@
       const constant = { name: "INPUTS", op: "define", value: { inputs: true }, at: [1, 1] };
       const id = `inputs:${stage.name}`;
       origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
-      documents[0].dom.constants.unshift({ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id });
+      documents[0].dom.constants = [{ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id }, ...documents[0].dom.constants];
     }
-    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, bindings };
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, constants, pending50 };
   }
 
   /**
@@ -47221,7 +47183,6 @@
       domains: new Map([...table.domains].filter(([name]) => mentioned.has(name))),
       roots: new Map([...table.roots].map(([key, rules]) => /** @type {[string, Set<string>]} */ ([key, new Set([...rules].filter(name => defined.has(name)))]))
         .filter(([, rules]) => rules.size)),
-      instances: table.instances,
     };
   }
 
@@ -47293,12 +47254,10 @@
    * Gives a value status to each alternative of each rule that an early read
    * of a value reaches (docs/engine.md, "Recognition reads of a rule value"):
    * the targets of every read of a value, and then each rule whose status an
-   * alternative of a reached rule reads, through the actuals of templates.
+   * alternative of a reached rule reads.
    * @param {any[]} documents the bridged documents of the stage
-   * @param {Map<string, string[][][]>} calls the actuals of each call of each template
-   * @param {Map<string, Map<string, Set<number>>>} params the positions of each parameter of each template
    */
-  function giveValueStatuses(documents, calls, params) {
+  function giveValueStatuses(documents) {
     /** @type {Map<string, any[]>} */
     const statuses = new Map();
     for (const document of documents) {
@@ -47307,11 +47266,6 @@
         statuses.get(entry.rule)?.push(entry);
       }
     }
-    // An instance binding gets its alternatives from its template, so a read
-    // of its value reaches the template (docs/notation.md, "Parameterized rules").
-    /** @type {Map<string, string>} */
-    const bindings = new Map();
-    for (const document of documents) for (const binding of document.instances50 ?? []) bindings.set(binding.name, binding.instance.call);
     /** @type {Set<string>} */
     const reached = new Set();
     /** @type {string[]} */
@@ -47326,23 +47280,12 @@
       for (const read of document.valueReads) {
         for (const target of read.targets) {
           if (target.ref !== undefined) reach(target.ref);
-          // A call gets its alternatives from its template.
-          else if (typeof target.call === "string") reach(target.call);
-          else if (target.param !== undefined && read.template !== undefined) reach(`@${read.template}:${target.param}`);
         }
       }
     }
     while (pending.length) {
       const name = /** @type {string} */ (pending.pop());
-      const marker = /^@(.+):([^:]+)$/.exec(name);
-      if (marker) {
-        const indexes = [...params.get(marker[1])?.get(marker[2]) ?? []];
-        for (const actuals of calls.get(marker[1]) ?? []) for (const index of indexes) for (const actual of actuals[index] ?? []) reach(actual);
-        continue;
-      }
       for (const entry of statuses.get(name) ?? []) for (const symbol of entry.symbols) reach(symbol);
-      const template = bindings.get(name);
-      if (template !== undefined) reach(template);
     }
     for (const [name, entries] of statuses) {
       if (!reached.has(name)) continue;
