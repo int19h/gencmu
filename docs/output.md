@@ -398,7 +398,7 @@ It is never a bag expression. The same requirement record applies to a pattern a
 | `neg` | `{"not":E,"at":P}` |
 | `comparison` | `{"op":S,"left":E,"right":R,"at":P}` with the comparator spelling of the expression grammar. For `≅` and `≇`, `left` must be `{"capture":N}` or `{"item":true}`. |
 | `union` | `{"union":[E,R],"at":P}` or `{"difference":[E,R],"at":P}`. Difference always takes two operands. |
-| `inter` | `{"intersection":[E,R],"at":P}`. Preserve the nesting of binary operations before type resolution. |
+| `inter` | `{"intersection":[E,R],"at":P}`. Preserve the nesting of binary operations. |
 | `sum` | `{"concat":[E,R],"at":P}` for strings, `{"op":"+","left":E,"right":R,"at":P}` for numbers. |
 | `post` | Apply successive records from the left. Flatten uses `{"flatten":E,"at":P}`. |
 | `prop` | `{"property":N,"receiver":E,"at":P}`. Store only the final key in this record. |
@@ -426,7 +426,7 @@ A normalized operator array represents one operation. Its final `at` locates the
 
 Flatten nested unions and concatenations in order, without removing duplicate or empty operands. The reader groups one uninterrupted conjunction or disjunction in one array. Preserve nested Boolean groups. Each operator array has at least two operands.
 
-A leading Boolean operator used for layout adds no operand or position to a run. A typed pattern intersection uses the pattern normalization for instance keys. Retain other binary nesting, including the left operand of a second difference.
+A leading Boolean operator used for layout adds no operand or position to a run. In an instance key, an intersection with an operand that is written as a pattern is flat ([engine.md §2.3](engine.md#arguments-and-substitution)). Retain other binary nesting, including the left operand of a second difference.
 
 ### Entries and host records
 
@@ -441,7 +441,7 @@ Every bag entry and list item has a kind, a gates array, an optional guard and a
 | `prefix` | The gates and guard of the containing record. No standalone expression wraps the entry. |
 | `gate` | `{"feature":N,"kind":"gate","negated":B}`. B is a JSON Boolean. |
 | `item` | `{"kind":"item","value":E,T}` or `{"kind":"splat","value":E,T}`. |
-| `actual`, marked expression | `{"expression":E,"at":P}`. The wrapper adds no depth. |
+| `actual`, marked expression | `{"expression":E,"at":P}`. The wrapper adds no depth. An instance key replaces a wrapper of one string literal by the symbol record of that string. |
 | `actual`, other categories | Use the requirements, targets, body or symbol argument record of the document records above with its final `at:P`. |
 | `emit` | `{"items":[O,…]}`. Bare `%emit` has an empty array. An absent directive has no record. |
 | `output`, forwarding | `{"capture":N,T}` with a nonempty name. |

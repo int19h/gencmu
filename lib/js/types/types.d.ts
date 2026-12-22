@@ -813,6 +813,10 @@ export type LoweredGrammar = {
     queryTargets: Map<string, string>;
     queryNames: Map<string, string>;
     /**
+     * the body of each query that runs after the choice of a parse, by its link
+     */
+    queryLinks50: Map<number, any>;
+    /**
      * the failures of neighbour guards of format 50, which recognition raises where it reads them
      */
     guardFailures50?: Map<string, import("./errors.js").GencmuError>;
@@ -1539,6 +1543,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @typedef {object} LoweredGrammar
  * @property {Map<string,string>} queryTargets
  * @property {Map<string,string>} queryNames
+ * @property {Map<number,any>} queryLinks50 the body of each query that runs after the choice of a parse, by its link
  * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
  * @property {boolean} treeComparisons
  * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites

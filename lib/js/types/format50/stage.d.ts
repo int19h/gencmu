@@ -62,6 +62,8 @@ export declare class Stage50 {
     staged: string[];
     /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */
     placeholders: Map<string, any>;
+    /** @type {import("./bridge.js").QueryLinks50} the links of the queries that run after the choice of a parse */
+    queryLinks: import("./bridge.js").QueryLinks50;
     /** @type {any[] | undefined} the %features directives, with their documents */
     featureDeclarations: any[] | undefined;
     /** @type {Map<string, {failure: GencmuError | null, mask: Set<string> | null, constants?: any}>} the specialization of each input interface and gate vector */
@@ -84,10 +86,6 @@ export declare class Stage50 {
     domains50: Map<string, any[]>;
     /** @type {any} the stitched grammar, which the pipeline checks for its features */
     probe: any;
-    instanceNames: {
-        grammar: any;
-        names: Map<any, any>;
-    } | undefined;
     /**
      * @param {string} name
      * @param {any} runs the bridged runs of the stage
@@ -249,6 +247,16 @@ export declare class Stage50 {
      */
     lateQuery(data: any, kind: any, node: any, scope: any): any;
     /**
+     * The body of a query in the grammar of the parse, by the link of its
+     * written body (bridge.js, queryLinks).
+     * @param {any} body
+     * @param {any} lowered
+     * @param {any} node the query
+     * @param {any} scope
+     * @returns {any}
+     */
+    linkedQuery(body: any, lowered: any, node: any, scope: any): any;
+    /**
      * The messages of the chosen tree (engine §12.1): each %error, and each
      * %warning whose code is on and not suppressed, in preorder. Erased
      * subtrees evaluate no message. Where a message fails, the found list
@@ -301,29 +309,12 @@ export declare class Stage50 {
      */
     tree(root: any, data: any, context: any): any;
     /**
-     * The effective name of a rule: an unnamed instance takes the canonical
-     * spelling of its format 50 call (engine §2.3). A call whose arguments
-     * still hold parameters keeps the recognizer's spelling.
-     * @param {any} name
-     * @param {any} data
-     */
-    effectiveName(name: any, data: any): any;
-    /**
      * The records of a written alternative, by its definition and index.
      * @param {any} production
      * @param {any} source
      * @param {any} data
      */
     writtenOrigin(production: any, source: any, data: any): any;
-    /**
-     * The records of an alternative of a template instance: the template's
-     * records with each parameter replaced by its argument.
-     * @param {any} production
-     * @param {any} source
-     * @param {any} data
-     * @returns {any}
-     */
-    instanceOrigin(production: any, source: any, data: any): any;
     /**
      * @param {any} derivation
      * @param {any} data

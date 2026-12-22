@@ -4,6 +4,8 @@
  * @returns {unknown[]}
  */
 export declare function clauseChildren(value: unknown): unknown[];
+/** The queries of clauses that run after the choice of a parse. @param {any} clauses @returns {any[]} */
+export declare const lateQueries: (clauses: any) => any[];
 /**
  * The clauses that query and close discovery must inspect. Written clauses
  * keep conditions deferred to a ranked frame or simplified for a capture.

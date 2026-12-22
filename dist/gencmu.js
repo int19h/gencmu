@@ -518,8 +518,11 @@
     if (node.const) return node.value === undefined ? [] : [node.value];
     if (node.condition) return [node.condition];
     if (!node.conditions && !node.tags && !node.emit && !node.value && !node.image && !node.error && !node.warning) return [];
-    return [node.conditions, node.tags, node.emit, node.value, node.image, node.error, node.warning].filter(child => child !== undefined);
+    return [node.conditions, node.tags, node.emit, node.value, node.image, node.error, node.warning, ...lateQueries(node)].filter(child => child !== undefined);
   }
+
+  /** The queries of clauses that run after the choice of a parse. @param {any} clauses @returns {any[]} */
+  const lateQueries = clauses => (clauses?.queries50 ?? []).map((/** @type {any} */ query) => query.term);
 
   /**
    * The clauses that query and close discovery must inspect. Written clauses
@@ -640,6 +643,13 @@
       for (const child of expressionChildren(node).slice().reverse()) pending.push(child);
     }
     return found;
+  }
+
+  /** The `parse` of a query term, below each filter of its forest. @param {any} term @returns {any} */
+  function queryOf(term) {
+    let query = term;
+    while (query.method !== "parse") query = query.receiver;
+    return query;
   }
 
   /** @param {any} lowered @param {any} body @returns {string} */
@@ -953,17 +963,6 @@
    * @type {WeakSet<object>}
    */
   const ENTRY_FAULTS50 = new WeakSet();
-
-  /**
-   * @internal Whether a term stands for a template argument that the bridge
-   * cannot pass. The term fails where the template reads it, and it has every
-   * type, as a parameter has (format50/bridge.js, argument).
-   * @param {any} term
-   * @returns {boolean}
-   */
-  function isArgumentPlaceholder50(term) {
-    return term?.method === NATIVE_FAILS && /!argument[0-9]+$/.test(term.args?.[0]?.string ?? "");
-  }
 
   /**
    * @internal The value status of a completed item of the format 50 bridge:
@@ -4816,7 +4815,8 @@
     const old = localDemands.get(base);
     if (old) return old;
     const result = {whole:false, parts:new Set(), queries:new Map()};
-    const stack = [...productionClauses(base).slice(0, -1), (base.source ?? base.logicalSource)?.clauses.conditions];
+    const stack = [...productionClauses(base).slice(0, -1), (base.source ?? base.logicalSource)?.clauses.conditions,
+      ...lateQueries((base.source ?? base.logicalSource)?.clauses)];
     const seen = new Set();
     while (stack.length) {
       const node = /** @type {any} */ (stack.pop());
@@ -7199,7 +7199,7 @@
         if (!["redefine","extend"].includes(rule.op)) return "an instance head requires an edit";
         push("call",{call:rule.name,args:rule.args,at:rule.at});
       }
-      if (!exact(rule, ["name", "params", "args", "op",  "tags", "value", "image", "alternatives", "emit", "conditions", "erased", "error", "warning", "suppressWarnings", "at"]) || !(typeof rule.name === "string" && ruleName(rule.name)) || !["define", "redefine", "extend"].includes(rule.op) || !Array.isArray(rule.alternatives) || !rule.alternatives.length || !Array.isArray(rule.conditions)) return "a malformed rule";
+      if (!exact(rule, ["name", "params", "args", "op",  "tags", "value", "image", "alternatives", "emit", "conditions", "erased", "error", "warning", "suppressWarnings", "at", ...nativeDepth > 0 ? ["queries50"] : []]) || !(typeof rule.name === "string" && ruleName(rule.name)) || !["define", "redefine", "extend"].includes(rule.op) || !Array.isArray(rule.alternatives) || !rule.alternatives.length || !Array.isArray(rule.conditions)) return "a malformed rule";
       if ("erased" in rule && (rule.erased !== true || rule.emit || rule.value || rule.image)) return "a malformed erased rule";
       if (rule.error !== undefined && rule.warning !== undefined || rule.params && (rule.error !== undefined || rule.warning !== undefined)) return "a definition accepts one diagnostic, and a template accepts none";
       if (rule.suppressWarnings !== undefined && (!Array.isArray(rule.suppressWarnings) || !rule.suppressWarnings.length || !(rule.suppressWarnings.length === 1 && rule.suppressWarnings[0] === "_") && !rule.suppressWarnings.every((/** @type {any} */ code) => typeof code === "string" && FEATURE_NAME.test(code)))) return "a malformed warning suppression";
@@ -9422,7 +9422,7 @@
    * @returns {Generator<Step, {type: TermType} | TypeFault, any>}
    */
   function* typingOnce(term, constants) {
-    if (term.param || isArgumentPlaceholder50(term)) return {type:"any"};
+    if (term.param) return {type:"any"};
     if (term.call) return {type:"any"};
     if ("pattern" in term) {
       const pending = [term.pattern];
@@ -12754,6 +12754,7 @@
    * @property {import("./types.js").Recipe | undefined} error
    * @property {import("./types.js").Recipe | undefined} warning
    * @property {string[] | undefined} suppressWarnings
+   * @property {{link: number, term: any}[]} [queries50] the queries that run after the choice of a parse, by their links
    */
 
   /**
@@ -12917,7 +12918,8 @@
         // written, keyed as the arguments are (engine §3.6).
         parameterFlags.set(this, new Map((expansion.parameterRules ?? []).map((/** @type {any} */ entry) => [argumentSite(entry.inspectionRun,entry.path,entry.at), entry.templateConditions])));
         for (const [index, {path, dom, inspectionRun = index}] of expansion.documents.entries()) {
-          if (expansion.order) for (const rule of dom.rules) {
+          // The bridge of format 50 checks each instance as it lowers it.
+          if (expansion.order && !this.format50) for (const rule of dom.rules) {
             const problem = definitionProblem(rule,true,parameterFlags.get(this)?.get(argumentSite(inspectionRun,path,rule.at)));
             if (problem) throw this.documentError(path,rule.at,problem);
           }
@@ -13086,7 +13088,7 @@
           }
           if (deferredEmissionProblem(rule) || deferredRecipeProblem(rule)) this.emissionUsers.push({path, rule, run:inspectionRun});
           const at = { document: path, line: rule.at[0], column: rule.at[1] };
-          const clauses = { tags: rule.tags, emit: rule.emit, conditions: rule.conditions || [], erased: rule.erased === true, value:rule.value, image:rule.image, error:rule.error, warning:rule.warning, suppressWarnings:rule.suppressWarnings };
+          const clauses = { tags: rule.tags, emit: rule.emit, conditions: rule.conditions || [], erased: rule.erased === true, value:rule.value, image:rule.image, error:rule.error, warning:rule.warning, suppressWarnings:rule.suppressWarnings, queries50:/** @type {any} */ (rule).queries50 };
           const alternatives = rule.alternatives.map((alternative) => ({ ...alternative, clauses, document: path, at, order:this.alternativeOrder++ }));
           const previous = this.rules.get(rule.name);
           if (rule.op === "define") {
@@ -13859,7 +13861,7 @@
           if (!names && !clauseNeedsResolution([alternative.tags, alternative.value, alternative.image])) return alternative;
           let shared = resolved.get(clauses);
           if (!shared) {
-            shared = { ...clauses, tags: resolve(clauses.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), error:resolve(clauses.error,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), warning:resolve(clauses.warning,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), conditions: keepMarks50(clauses.conditions, resolve(clauses.conditions, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0])), emit: resolve(clauses.emit, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), value:resolve(clauses.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(clauses.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]) };
+            shared = { ...clauses, tags: resolve(clauses.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), error:resolve(clauses.error,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), warning:resolve(clauses.warning,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), conditions: keepMarks50(clauses.conditions, resolve(clauses.conditions, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0])), emit: resolve(clauses.emit, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), value:resolve(clauses.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(clauses.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), queries50:resolve(clauses.queries50,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]) };
             resolved.set(clauses, shared);
           }
           return { ...alternative, value:resolve(alternative.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(alternative.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), tags: resolve(alternative.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), clauses: shared };
@@ -13959,6 +13961,9 @@
       /** @type {Map<string,string>} */ this.queryTargets = new Map();
       /** @type {Map<string,string>} */ this.queryNames = new Map();
       /** @type {Map<string,StitchedRule>} */ this.queryRules = new Map();
+      // The body of each query that runs after the choice of a parse, by its
+      // link (format50/bridge.js, queryLinks).
+      /** @type {Map<number,any>} */ this.queryLinks50 = new Map();
       const seen = new Set();
       for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
         /** @type {unknown[]} */
@@ -13993,6 +13998,7 @@
           const children = clauseChildren(part);
           for (let index = children.length-1; index >= 0; index--) pending.push(children[index]);
         }
+        for (const { link, term } of alternative.clauses.queries50 ?? []) this.queryLinks50.set(link,queryOf(term).args[0].body);
       }
     }
 
@@ -14081,7 +14087,7 @@
         else names(constant.value.pattern);
       }
       // The written targets of each owner of an effective definition, which
-      // lowering can fold or drop (Bridge.writtenTargets50).
+      // lowering can fold or drop (Bridge.writtenUses50).
       if (this.format50 && this.writtenTargets50) {
         const definitions = new Set();
         for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
@@ -14544,6 +14550,7 @@
         boundarySites:this.grammar.boundarySites,
         queryTargets:this.grammar.queryTargets,
         queryNames:this.grammar.queryNames,
+        queryLinks50:this.grammar.queryLinks50,
         guardFailures50:this.guardFailures50,
       };
     }
@@ -25671,6 +25678,7 @@
           // Rules named in clauses count only where the clause applies to the
           // alternative (engine §3.6).
           const clauses = alternative.clauses;
+          for (const query of lateQueries(clauses)) for (const name of queryReferences(queryOf(query).args[0].body)) found.add(name);
           if ([alternative.tags, clauses.tags, clauses.conditions, clauses.emit?.items].some((part) => hasRuleQuery(part, queries))) {
             const structure = scopesFor(alternative, scopes);
             const has = (/** @type {string} */ name) => structure.names.has(name);
@@ -36324,7 +36332,6 @@
 
 
 
-
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -36388,11 +36395,18 @@
   }
 
   /**
-   * @typedef {{constants: Map<string, {record: any, document: string}[]>, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null, instances?: Map<any, string>, failures?: Map<string, GencmuError>}} StageContext
+   * @typedef {{constants: Map<string, {record: any, document: string}[]>, siteOf: (record: any) => import("./versions.js").VersionSite | null, defaults?: {gates: any[], form: string}[], defaultsKeys?: string | null, instances?: Map<any, string>, failures?: Map<string, GencmuError>, queryLinks?: QueryLinks50}} StageContext
    * The stitched stage that a document is lowered in: the versions of each
    * constant in stitched order, the version of each constant record, how the
    * final stage defaults write value (loader.js, defaultsForm), and the keys
    * other than value and image that they write.
+   */
+
+  /**
+   * @typedef {{bodies: Map<any, number>, failures: Map<number, GencmuError>}} QueryLinks50
+   * The links of the queries of a stage that run after the choice of a
+   * parse: the number of each written body, and the failure of each body
+   * that has no recognizer form.
    */
 
   /** The names of the reads of values and of the suppliers of statuses, unique in a run. */
@@ -36493,7 +36507,7 @@
       this.bodies = undefined;
       /** @type {Set<string>} the compound labels of the rule being lowered */
       this.compounds = new Set();
-      /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenTargets50) */
+      /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
       this.writtenTargetsByRule50 = new Map();
       /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
       this.compoundStatuses = new Map();
@@ -36509,6 +36523,8 @@
       this.inlining = [];
       /** @type {WeakMap<object, {method:string, receiver:any, args:any[]}>} */
       this.argumentSlots50 = new WeakMap();
+      /** @type {((body: any) => any) | undefined} the body of a query that runs after the choice of a parse (stage.js, linkedQuery) */
+      this.linkedBody = undefined;
       this.nextArgument50 = 0;
       this.nextComparison50 = 0;
       /** @type {any} the place of the body in hand, for its nodes that have none */
@@ -37173,11 +37189,13 @@
         // emits, which the format 50 stage does itself. So one item carries
         // the late comparisons to lowering, and recognition never runs them.
         // The splice inventory reads the written targets of every owner before
-        // lowering folds or drops a comparison (writtenTargets50).
-        if (rule.at) this.writtenTargetsByRule50.set(writtenRuleKey(rule.name, rule.at), this.writtenTargets50(rule));
-        const queries = rule.erased ? [] : this.queryCarriers(rule);
+        // lowering folds or drops a comparison (writtenUses50).
+        const uses = this.writtenUses50(rule);
+        if (rule.at) this.writtenTargetsByRule50.set(writtenRuleKey(rule.name, rule.at), uses.targets);
+        const links = this.queryLinks(rule, uses.queries);
+        if (links.length) copy.queries50 = links;
         const carriers = rule.erased ? [] : this.comparisonCarriers(rule);
-        if (carriers.length || queries.length) {
+        if (carriers.length) {
           // One item carries everything, since items of one node cannot
           // overlap. A comparison carrier ends in a hidden tag, so that
           // lowering does not fold it away. It reads its captures only where
@@ -37188,8 +37206,6 @@
             for (const name of captures) if (name !== undefined && name !== "") tag = { if: { captured: name }, then: tag };
             return tag;
           });
-          // A query is a term, which lowering keeps even with an empty value.
-          for (const query of queries) tags.push({ if: query, then: { emptySet: true } });
           copy.emit = { items: [{ capture: "", tags: tags.length === 1 ? tags[0] : { union: tags } }] };
         }
       } catch (error) {
@@ -37716,37 +37732,54 @@
     }
 
     /**
-     * The recognizer lowers only the queries that its conditions and terms
-     * name. A query that only a bag term or an emission term reads after the
-     * choice of a parse rides to lowering on an emission item too.
+     * The query of a written `parse`, for its link to a target. A term, an
+     * emission item and the function that either calls run after the choice
+     * of a parse, so recognition does not meet these queries. The target
+     * reads the body alone, and the receiver says which observations of its
+     * captures the query needs. A receiver that recognition cannot read, or
+     * the item of a function, stands for the node itself.
      * @param {any} rule
+     * @param {any} query a `parse` with its receiver bound (writtenUses50)
+     * @returns {any}
      */
-    queryCarriers(rule) {
-      /** @type {any[]} */
-      const queries = [];
-      /** @param {any} node */
-      const visit = node => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(node)) return node.forEach(visit);
-        if (node.method === "parse" || node.method === "error-free") {
-          queries.push(node);
-          return;
-        }
-        for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
-      };
-      visit([rule.term, rule.alternatives.map((/** @type {any} */ alternative) => alternative.term), rule.emit?.items.map((/** @type {any} */ item) => item.term)]);
-      const carriers = [];
-      for (const query of queries) {
-        let base = query;
-        while (base.receiver) base = base.receiver;
-        if (base.capture === undefined) continue;
+    queryTerm(rule, query) {
+      let base = query;
+      while (base.receiver) base = base.receiver;
+      const slot = base.capture !== undefined && rule.alternatives.some((/** @type {any} */ alternative) =>
+        base.capture === "" || captureSlots50(this.bodies?.get(alternative) ?? alternative.expr).has(base.capture));
+      if (slot) {
         try {
-          carriers.push(this.expression(query));
+          return this.expression(query);
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
         }
       }
-      return carriers;
+      return this.expression({ ...query, receiver: { capture: "" } });
+    }
+
+    /**
+     * The links of the queries of a rule that run after the choice of a
+     * parse. The number of a link belongs to the written body of its query,
+     * which each reader finds again (stage.js, lateQuery). A body that has no
+     * recognizer form keeps its failure, which the query raises.
+     * @param {any} rule
+     * @param {{query: any, body: any}[]} queries
+     * @returns {{link: number, term: any}[]}
+     */
+    queryLinks(rule, queries) {
+      const { bodies, failures } = this.stage.queryLinks ??= { bodies: new Map(), failures: new Map() };
+      const linked = [];
+      for (const { query, body } of queries) {
+        if (!bodies.has(body)) bodies.set(body, bodies.size);
+        const link = /** @type {number} */ (bodies.get(body));
+        try {
+          linked.push({ link, term: this.queryTerm(rule, query) });
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          failures.set(link, error);
+        }
+      }
+      return linked;
     }
 
     /**
@@ -37761,18 +37794,22 @@
      * pattern selects its target. One whose guard folds keeps the arm that it
      * selects. Another keeps both arms as a choice, so that a name counts as
      * definite only where both arms name it (written.js, boundPatternUses50).
+     * The same walk finds each query that a term or an emission item reaches,
+     * with its written body and with its receiver bound by the calls.
      * @param {any} rule
-     * @returns {any[]}
+     * @returns {{targets: any[], queries: {query: any, body: any}[]}}
      */
-    writtenTargets50(rule) {
-      const roots = [];
-      for (const alternative of rule.alternatives ?? []) roots.push(alternative.expr, alternative.term);
-      roots.push(rule.term, rule.error, rule.warning, rule.emit);
+    writtenUses50(rule) {
+      const early = (rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.expr);
+      const late = [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term), rule.emit];
+      early.push(rule.error, rule.warning);
       for (const condition of rule.conditions ?? []) {
         if (rule.alternatives.some((/** @type {any} */ alternative) => conditionApplies50(condition, captureSlots50(this.bodies?.get(alternative) ?? alternative.expr)))) {
-          roots.push(condition);
+          early.push(condition);
         }
       }
+      /** @type {{query: any, body: any}[]} */
+      const queries = [];
       /** @type {Set<string>} */
       const active = new Set();
       /**
@@ -37832,9 +37869,14 @@
         /** @type {Record<string, any>} */
         const copy = {};
         for (const [key, value] of Object.entries(node)) copy[key] = key === "at" ? value : expand(value, site);
+        if (node.method === "parse") queries.push({ query: copy, body: node.args[0].body });
         return copy;
       };
-      return roots.filter(root => root !== undefined && root !== null).map(root => expand(root, this.definingSite));
+      /** @param {any[]} roots */
+      const walk = roots => roots.filter(root => root !== undefined && root !== null).map(root => expand(root, this.definingSite));
+      const targets = walk(early);
+      queries.length = 0;
+      return { targets: [...targets, ...walk(late)], queries };
     }
 
     /**
@@ -40051,7 +40093,7 @@
           this.fail(`restore the compound binding $${node.receiver.capture}`, node.at);
         }
         const args = node.args.map((/** @type {any} */ arg) => {
-          if (arg.body) return { body: this.body(arg.body, { name: null }) };
+          if (arg.body) return { body: this.linkedBody?.(arg.body) ?? this.body(arg.body, { name: null }) };
           if (arg.rule !== undefined || arg.terminal !== undefined) return this.target(arg);
           return this.fail(`pass this argument to .${node.method}`, node.at);
         });
@@ -40239,14 +40281,19 @@
      * @returns {any}
      */
     const substitute = (item, implicit = true) => {
-      if (Array.isArray(item)) return item.map(child => substitute(child, implicit));
+      if (Array.isArray(item)) {
+        const items = item.map(child => substitute(child, implicit));
+        return items.every((child, index) => child === item[index]) ? item : items;
+      }
       if (!item || typeof item !== "object") return item;
       if (item.capture === value.lambda && !item.expr || item.item && implicit) {
         return arg;
       }
       if (item.lambda !== undefined && item.lambda === value.lambda) return item;
-      return Object.fromEntries(Object.entries(item).map(([key, child]) =>
-        [key, substitute(child, implicit && item.lambda === undefined)]));
+      const entries = Object.entries(item).map(([key, child]) => [key, substitute(child, implicit && item.lambda === undefined)]);
+      // A part that does not read the argument stays the written record, so
+      // the link of a query finds its body (queryLinks).
+      return entries.every(([key, child]) => child === item[key]) ? item : Object.fromEntries(entries);
     };
     return substitute(value.body);
   }
@@ -40771,7 +40818,7 @@
     if (node === null || typeof node !== "object") return true;
     if (Array.isArray(node)) return node.every(item => isClosed(item, bound));
     if (node.capture !== undefined) return node.capture !== "" && bound.has(node.capture);
-    if (node.item || node.param !== undefined || node.body !== undefined && node.lambda === undefined) return false;
+    if (node.item || node.body !== undefined && node.lambda === undefined) return false;
     if (node.lambda !== undefined) {
       if (node.lambda === "") return false;
       return isClosed(node.body, new Set([...bound, node.lambda]));
@@ -41825,7 +41872,7 @@
         for (const item of node) stack.push(item);
         continue;
       }
-      if (node.const !== undefined || node.param !== undefined || node.method === "classify") return true;
+      if (node.const !== undefined || node.method === "classify") return true;
       if (typeof node.tag === "string" && node.tag.startsWith("_")) return true;
       for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") stack.push(value);
     }
@@ -41845,7 +41892,7 @@
   function evidencedTags(term) {
     const none = { emptySet: true };
     if (!term || typeof term !== "object") return none;
-    if (term.tag !== undefined || term.const !== undefined || term.param !== undefined || term.emptySet || term.string !== undefined) return none;
+    if (term.tag !== undefined || term.const !== undefined || term.emptySet || term.string !== undefined) return none;
     if (Array.isArray(term.union)) return { union: term.union.map(evidencedTags) };
     if (Array.isArray(term.intersection)) return { intersection: [{ union: term.intersection.map(evidencedTags) }, ...term.intersection] };
     if (Array.isArray(term.difference)) return { difference: [evidencedTags(term.difference[0]), ...term.difference.slice(1)] };
@@ -43310,7 +43357,6 @@
 
 
 
-
   // The written form of a condition that holds nowhere, as the bridge writes it.
   const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
 
@@ -43505,6 +43551,8 @@
       this.staged = [];
       /** @type {Map<string, any>} the placeholder of each of those versions, which gives its kind */
       this.placeholders = new Map();
+      /** @type {import("./bridge.js").QueryLinks50} the links of the queries that run after the choice of a parse */
+      this.queryLinks = { bodies: new Map(), failures: new Map() };
       /** @type {any[] | undefined} the %features directives, with their documents */
       this.featureDeclarations = undefined;
       /** @type {Map<string, {failure: GencmuError | null, mask: Set<string> | null, constants?: any}>} the specialization of each input interface and gate vector */
@@ -44153,6 +44201,7 @@
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
       // The query stands at the place of the record that holds it.
       bridge.ownerAt = data.evaluator.ownerAt;
+      bridge.linkedBody = (/** @type {any} */ body) => this.linkedQuery(body, data.context.lowered, node, scope);
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
       if (kind === "keys") {
@@ -44161,6 +44210,24 @@
       }
       const condition = bridge.truth(rebase(node));
       return settled(() => holds(data.context, condition, recognizerScope));
+    }
+
+    /**
+     * The body of a query in the grammar of the parse, by the link of its
+     * written body (bridge.js, queryLinks).
+     * @param {any} body
+     * @param {any} lowered
+     * @param {any} node the query
+     * @param {any} scope
+     * @returns {any}
+     */
+    linkedQuery(body, lowered, node, scope) {
+      const link = this.queryLinks.bodies.get(body);
+      const failure = link !== undefined && this.queryLinks.failures.get(link);
+      if (failure) throw failure;
+      const target = lowered.queryLinks50.get(link);
+      if (!target) throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
+      return target;
     }
 
     /**
@@ -46592,7 +46659,7 @@
         const bindings = new WeakMap();
         const bindRuleNames = bindWrittenNames50(source.declarations, source.rules, source.versions, writtenStage.name, bindings);
         const expansion = expandStage50(writtenStage.documents, this.unicode);
-        const { stage, bridged, origins, constants: stageConstants, pending50 } = lowerStage(writtenStage, expansion, bindings, owners);
+        const { stage, bridged, origins, constants: stageConstants, pending50, queryLinks } = lowerStage(writtenStage, expansion, bindings, owners);
         const documents = [...bridged.values()];
         // Each rule that an early read of a value reaches gives its completed
         // items a value status (earley.js, valueStatus).
@@ -46610,6 +46677,7 @@
         const featureDeclarations = stage.documents.flatMap((/** @type {any} */ run) => run.dom.directives
           .filter((/** @type {any} */ directive) => directive.name === "features")
           .map((/** @type {any} */ directive) => ({ directive, document: run.path })));
+        made.queryLinks = queryLinks;
         made.featureDeclarations = featureDeclarations;
         for (const { directive, document } of featureDeclarations) {
           validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
@@ -46717,7 +46785,7 @@
     /** @type {Map<string, GencmuError>} the failure of each reference that recognition cannot enter, by its name */
     const pending50 = new Map(expansion.grammar?.pending50);
     const context = { constants, bindings, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants),
-      instances: expansion.instanceRules, failures: pending50 };
+      instances: expansion.instanceRules, failures: pending50, queryLinks: { bodies: new Map(), failures: new Map() } };
     const origins = new Map();
     // A recognizer test reads the hidden keys of a node that another document
     // of its stage can write. A payload of an input token can come from an
@@ -46757,7 +46825,7 @@
       origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
       documents[0].dom.constants = [{ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id }, ...documents[0].dom.constants];
     }
-    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, constants, pending50 };
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, constants, pending50, queryLinks: context.queryLinks };
   }
 
   /**
@@ -48522,6 +48590,7 @@
    * @typedef {object} LoweredGrammar
    * @property {Map<string,string>} queryTargets
    * @property {Map<string,string>} queryNames
+   * @property {Map<number,any>} queryLinks50 the body of each query that runs after the choice of a parse, by its link
    * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
    * @property {boolean} treeComparisons
    * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites

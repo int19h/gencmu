@@ -27,6 +27,13 @@ export type RuleClauses = {
     error: import("./types.js").Recipe | undefined;
     warning: import("./types.js").Recipe | undefined;
     suppressWarnings: string[] | undefined;
+    /**
+     * the queries that run after the choice of a parse, by their links
+     */
+    queries50?: {
+        link: number;
+        term: any;
+    }[];
 };
 export type StitchedRule = {
     name: string;
@@ -64,7 +71,7 @@ export type PendingHelper = {
 };
 export declare class Grammar {
     /**
-     * The written targets of each format 50 rule, by its document and its
+     * The written targets of each format 50 rule, by its document, name and
      * place, which the bridge records before lowering (checkDiagnosticsAndSplices).
      * @type {Map<string, Map<string, any[]> | undefined> | undefined}
      */
@@ -79,7 +86,7 @@ export declare class Grammar {
     rankingFailures50: GencmuError[];
     /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
     erased50: Set<string> | undefined;
-    /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (templates.js, demand50) */
+    /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (format50/expand.js) */
     pending50: Map<string, GencmuError> | undefined;
     /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
     spliceConflicts50: Set<string> | undefined;
@@ -217,6 +224,7 @@ export declare class Grammar {
     /** @type {Map<string,string>} */ queryTargets: Map<string, string>;
     /** @type {Map<string,string>} */ queryNames: Map<string, string>;
     /** @type {Map<string,StitchedRule>} */ queryRules: Map<string, StitchedRule>;
+    /** @type {Map<number,any>} */ queryLinks50: Map<number, any>;
     /** @type {{rule:StitchedRule,alternative:StitchedAlternative}[]} */
     errorAlternatives: {
         rule: StitchedRule;

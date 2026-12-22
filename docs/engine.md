@@ -746,6 +746,8 @@ The argument reader takes a marked expression after `=`. For an unmarked argumen
 3. A parenthesized body expression, optional, repetition, or `ε`.
 4. A symbol, including a rule, call, parameter, tag, string terminal, range, wildcard, splice or tested symbol.
 
+A complete quoted string is a string argument with its decoded value. A marked expression that is one string literal gives the same argument. A range, a tested symbol, a choice or a concatenation that starts with a string keeps its own category. A parameter that another call receives passes the original argument through.
+
 A parenthesized single symbol keeps its category. Other body arguments retain their structure. Parentheses alone add no DOM node. An unparenthesized run of body symbols cannot supply one argument.
 
 An argument cannot declare or read a capture, including `$` and captured string methods. Capture reads nested inside patterns or calls also fail. Constants retain their separate closure rules. An argument inside a template can use only that definition's declared parameters.
@@ -766,9 +768,9 @@ The use determines the conversion, before ordinary validation:
 | Value test or range endpoint | String literal or string constant |
 | Pattern operand | Name, call, tag, string, constant, terminal atom, or whole pattern predicate |
 | Pattern node with `·`, tests, or children | One node test that accepts those decorations |
-| Expression | A marked expression of the required type, or an applicable parameter after substitution |
+| Expression | A marked expression of the required type, a string, a constant, or an applicable parameter after substitution |
 
-A name becomes `ref` in a body, `name` in a pattern, or `rule` in a rule argument. A tag becomes a body `ref`, pattern `terminal`, or a requirement name. A string becomes a body or pattern `literal`, or retains its term form. A user constant becomes a pattern `constant` or the ordinary constructor for its other use. Other conversions keep their ordinary tests and type restrictions. No conversion changes runtime scope.
+A name becomes `ref` in a body, `name` in a pattern, or `rule` in a rule argument. A tag becomes a body `ref`, pattern `terminal`, or a requirement name. A string becomes a body or pattern `literal`, or retains its term form. It supplies no rule target, tag requirement or key set. A user constant becomes a pattern `constant` or the ordinary constructor for its other use. Other conversions keep their ordinary tests and type restrictions. No conversion changes runtime scope.
 
 A pattern argument in a child item consumes one child. It never splices its children into the enclosing list. A node decoration requires a compatible node test after conversion. Each decoration conflicts only with the same decoration already on that argument. Written tests retain their ordinary target and order restrictions. A compound predicate cannot receive node decorations.
 
@@ -806,9 +808,13 @@ Elsewhere, substitution keeps the argument as one node. Ranked groups keep their
 
 Substitution also flattens pattern intersections before expanded-pattern validation, including in conditions and call arguments. Each resulting array retains operand order, duplicates, and source attribution. This normalization applies only to nesting that substitution creates. Initial shape inspection still rejects nested intersections in supplied or cached PATTERN constructors.
 
-After type resolution, term-level intersections with pattern type also flatten nested intersections in their effective form. This normalization precedes evaluation, expanded type inspection, and instance keys. The cached term keeps its unresolved shape. Key-set intersections retain their nesting. Difference retains both operands for every type.
+The written form of an intersection in an expression decides its nesting. Take the largest tree of intersections that nest directly, through grouping parentheses, after substitution. If any operand of the tree is written as a pattern, the tree is one flat intersection in written order. Otherwise the tree keeps its nesting. This normalization precedes instance keys. The cached term keeps its written shape.
 
-For example, a template condition can contain `#(@P ∩ A)`. With argument `= #(A ∩ B)`, substitution produces `#(A ∩ B ∩ A)`. The expanded pattern has one intersection array with three operands. Term-level intersections of pattern values also flatten, through groups and after substitution.
+A pattern literal and `∅` are written as patterns. A union or an intersection is too, where one of its operands is. A difference is, where its left operand is. A name, a constant, a call, an open parameter and a conditional are not, whatever their values are. An operand below one of these is normalized on its own and gives nothing to the tree above it.
+
+For example, `#a ∩ ($X ∩ $Y)` and `#a ∩ $X ∩ $Y` have one key. `$X ∩ ($Y ∩ $Z)` and `$X ∩ $Y ∩ $Z` have two keys. Constants that hold patterns do not change this. The result of an evaluation still depends on the actual types. Difference retains both operands for every type.
+
+For example, a template condition can contain `#(@P ∩ A)`. With argument `= #(A ∩ B)`, substitution produces `#(A ∩ B ∩ A)`. The expanded pattern has one intersection array with three operands. An expression intersection with an operand that is written as a pattern also flattens, through groups and after substitution.
 
 ```jbogenbau
 %rule t(@P) A
@@ -824,9 +830,11 @@ Parameters carry no runtime state.
 
 An instance key uniquely identifies an instance. It contains the stage, template identity, and ordered argument DOMs after parameter substitution and argument conversion. Keys remove source positions.
 
-They flatten unions, concatenations, and runs as the reader does. Pattern intersections also flatten, including through grouping parentheses and in pattern-valued terms after type resolution. Pattern child arrays and choices follow the reader shapes in `docs/output.md`. Invalid supplied PATTERN nesting is an error, rather than another key. Nested body `seq`, `choice`, `and`, and `ranked` nodes remain distinct.
+They flatten unions, concatenations, and runs as the reader does. Pattern intersections also flatten, including through grouping parentheses. An intersection in an expression follows the rule for written patterns in [Arguments and substitution](#arguments-and-substitution). Pattern child arrays and choices follow the reader shapes in `docs/output.md`. Invalid supplied PATTERN nesting is an error, rather than another key. Nested body `seq`, `choice`, `and`, and `ranked` nodes remain distinct.
 
 They retain argument categories, operator order, constants by name, and rule references by name. They never expand a referenced rule's body or compare evaluated argument values.
+
+A string argument has one key with its decoded contents. The loader normalizes it before it looks up an instance, a binding or an exact-instance edit. So `f("a")` and `f(= "a")` name one instance, and both print as `f("a")`. The same rule applies inside another call and to a supplied or cached DOM. A constant with the value `"a"` keeps its name in the key. A compound expression with that value keeps its structure.
 
 A nominal reference names a rule without expanding it. A nested call contributes its own template and argument key. Giving that nested instance a public name does not change the key of its enclosing call. A nominal reference to the public name remains a distinct argument. Thus `f(named-pair)` and `f(pair("a", "b"))` have different keys.
 
@@ -858,7 +866,7 @@ Body arguments retain outer parentheses, except bare `ε`, optionals, and repeti
 
 Parentheses follow binding strength. In bodies, sequence binds tighter than `&`, and `&` binds tighter than either choice operator. A weaker child requires parentheses. A nested `seq`, `choice`, `and`, or `ranked` retains parentheses when omitting them changes its stored nesting. Other unnecessary grouping is absent. Thus a choice argument prints `(a b | c)`, while a nested sequence prints `(a (b c))`.
 
-A marked argument prints `= ` and its canonical expression. Print the operators with spaces around them. Keep the order of bag entries and list items.
+A marked argument prints `= ` and its canonical expression. A marked string literal prints as the string alone. Print the operators with spaces around them. Keep the order of bag entries and list items.
 
 For other term operators, the printer follows §9.2 binding and associativity. It adds parentheses exactly where removing them changes the normalized DOM. It prints no leading no-op operator. Pattern operators follow the binding rules in `docs/notation.md`, with the same grouping rule.
 
@@ -3142,7 +3150,7 @@ A primary, grouping parentheses, exact prefix, argument wrapper, entry wrapper, 
 
 A constructor around a string can nest 256 levels at an expression root. A 257th level puts the string beyond the limit. A guard in the last list has the same depth as its item value. Its own comparison adds one before its operands.
 
-Before measuring depth, flatten nested unions and concatenations. Preserve grouped conjunctions and disjunctions as the expression records require. Include guards, directive conditions and call arguments. Flatten nested pattern intersections too. Expression intersections keep their written nesting until type resolution.
+Before measuring depth, flatten nested unions and concatenations. Preserve grouped conjunctions and disjunctions as the expression records require. Include guards, directive conditions and call arguments. Flatten nested pattern intersections too. Expression intersections follow the rule for written patterns in §2.3.
 
 For resolved depth, each pattern expression adds one level before its normalized pattern. Flatten adjacent pattern unions and intersections before counting. Bound constants contribute their pattern shape without another level. Normalize an empty pattern to the difference of two unrestricted child lists.
 

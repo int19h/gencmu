@@ -11,13 +11,14 @@ export declare const SYMBOL_KEYS: string[];
  */
 export declare function isVisibleKey(key: any): boolean;
 /**
- * The refusals of template arguments that the recognizer cannot pass. The
- * term that stands for such an argument fails where the template reads it.
- * The shared builder rejects it where the template needs another form, and
- * the loader then gives this refusal (loader.js, argumentRefusal50).
- * @type {WeakSet<GencmuError>}
+ * A lowered copy keeps what the expansion of templates notes beside the
+ * written record (expand.js).
+ * @template T
+ * @param {any} written
+ * @param {T} lowered
+ * @returns {T}
  */
-export declare const ARGUMENT_REFUSALS50: WeakSet<GencmuError>;
+export declare function keepExpansionMarks50<T>(written: any, lowered: T): T;
 /**
  * The format 49 records of one DOM 50 document, for recognition.
  * @param {any} dom a valid DOM 50
@@ -40,13 +41,19 @@ export type StageContext = {
         form: string;
     }[];
     defaultsKeys?: string | null;
+    instances?: Map<any, string>;
+    failures?: Map<string, GencmuError>;
+    queryLinks?: QueryLinks50;
+};
+export type QueryLinks50 = {
+    bodies: Map<any, number>;
+    failures: Map<number, GencmuError>;
 };
 export type HiddenKeys = {
     demanded: Set<string>;
     valued?: Set<string>;
     domains: Map<string, any[]>;
     roots: Map<string, Set<string>>;
-    instances?: Set<string>;
 };
 export declare class Bridge {
     dom: any;
@@ -75,15 +82,13 @@ export declare class Bridge {
     rootValueReads: string[] | undefined;
     /** @type {Map<string, GencmuError>} the failure of each part of a clause that fails where the recognizer reaches it */
     failures50: Map<string, GencmuError>;
-    /** @type {Map<string, any>} the term of each written template argument that the recognizer cannot pass (argument) */
-    argumentTerms50: Map<string, any>;
     /** Whether the bridge lowers a clause of a rule, whose faults wait for the recognizer. */
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
-    /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenTargets50) */
+    /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
     writtenTargetsByRule50: Map<string, any[]>;
     /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
     compoundStatuses: Map<string, (() => void)[]>;
@@ -106,6 +111,8 @@ export declare class Bridge {
         receiver: any;
         args: any[];
     }>;
+    /** @type {((body: any) => any) | undefined} the body of a query that runs after the choice of a parse (stage.js, linkedQuery) */
+    linkedBody: ((body: any) => any) | undefined;
     nextArgument50: number;
     nextComparison50: number;
     /** @type {any} the place of the body in hand, for its nodes that have none */
@@ -135,15 +142,8 @@ export declare class Bridge {
     }[];
     /** @type {Map<string, Set<string>>} */
     tagSources: Map<string, Set<string>>;
-    /** @type {{template: string, actuals: string[][]}[]} */
-    templateCalls: {
-        template: string;
-        actuals: string[][];
-    }[];
     /** @type {Map<string, Set<string>>} */
     captureRules: Map<string, Set<string>>;
-    /** @type {any[]} the instance bindings of the document, with their format 50 calls */
-    instances50: any[];
     /** @type {Set<string>} the constants that the recognizer gets a placeholder for */
     opaque: Set<string>;
     /** @type {Map<string, GencmuError>} */
@@ -157,13 +157,12 @@ export declare class Bridge {
         key: string;
         at: any;
     }[];
-    /** @type {{targets: any[], shown: string, at: any, term: string | null, template?: string}[]} */
+    /** @type {{targets: any[], shown: string, at: any, term: string | null}[]} */
     valueReads: {
         targets: any[];
         shown: string;
         at: any;
         term: string | null;
-        template?: string;
     }[];
     /** @type {{rule: string, copy: any, choice: any, sole: string | null, wrap: boolean, symbols: string[]}[]} the value status of each alternative, which the loader gives the rules that an early read reaches */
     valueStatuses: {
@@ -182,8 +181,6 @@ export declare class Bridge {
     }>;
     /** @type {Map<string, string>} each supplier of a value status, by its name */
     suppliers50: Map<string, string>;
-    /** @type {string | undefined} the template being lowered */
-    currentTemplate: string | undefined;
     /** @type {WeakSet<object>} the reads handed to the recognizer that have a row of the table */
     observed: WeakSet<object>;
     /** @type {Map<string, any[]>} the symbols that each capture of the rule in hand binds */
@@ -214,8 +211,6 @@ export declare class Bridge {
      * @param {StageContext} [stage] the stitched stage, which every fold reads
      */
     constructor(dom: any, path: any, origins: any, stageHidden?: HiddenKeys, stage?: StageContext);
-    /** @param {any} call */
-    registerCall(call: any): void;
     /** @param {any} record */
     origin(record: any): string;
     /**
@@ -249,10 +244,6 @@ export declare class Bridge {
             rule: string;
         }[];
         tagSources: Map<string, Set<string>>;
-        templateCalls: {
-            template: string;
-            actuals: string[][];
-        }[];
         writtenTargets50: Map<string, any[]>;
         opaque: Set<string>;
         constantDeps: Map<string, Set<string>>;
@@ -270,7 +261,6 @@ export declare class Bridge {
             shown: string;
             at: any;
             term: string | null;
-            template?: string;
             document: any;
         }[];
         valueStatuses: {
@@ -289,7 +279,6 @@ export declare class Bridge {
             at: any;
         }>;
         suppliers50: Map<string, string>;
-        instances50: any[];
     };
     /** The versions of each constant of the stitched stage. */
     get constants(): Map<string, {
@@ -332,10 +321,6 @@ export declare class Bridge {
             rule: string;
         }[];
         tagSources: Map<string, Set<string>>;
-        templateCalls: {
-            template: string;
-            actuals: string[][];
-        }[];
         writtenTargets50: Map<string, any[]>;
         opaque: Set<string>;
         constantDeps: Map<string, Set<string>>;
@@ -353,7 +338,6 @@ export declare class Bridge {
             shown: string;
             at: any;
             term: string | null;
-            template?: string;
             document: any;
         }[];
         valueStatuses: {
@@ -372,7 +356,6 @@ export declare class Bridge {
             at: any;
         }>;
         suppliers50: Map<string, string>;
-        instances50: any[];
     };
     /**
      * The recognizer's value of a pattern constant: its written pattern, a set
@@ -382,7 +365,6 @@ export declare class Bridge {
      */
     patternConstant(constant: any): any;
     /**
-     * The lowered form of a closed part, which the recognizer evaluates only  /**
      * The lowered form of a closed part, which the recognizer evaluates only
      * where the stage cannot evaluate the part early. Its lowering leaves no
      * record in the document, since the recognizer reads the form only then.
@@ -494,7 +476,7 @@ export declare class Bridge {
     /**
      * Notes a recognizer read of a constant. Every form that hands a constant
      * to the recognizer notes it: a string, a key set, a requirement, a
-     * pattern and a template argument.
+     * pattern and an argument of a template.
      * @param {string} name
      * @param {any} at
      */
@@ -513,9 +495,13 @@ export declare class Bridge {
     /** @param {any} rule */
     rule(rule: any): any;
     /**
-     * Lowers a rule that is not a template instance (rule).
+     * Lowers a definition of a template instance, or gives null where the
+     * definition has no valid form. The instance then fails where recognition
+     * enters it (docs/engine.md, "Load and specialization").
      * @param {any} rule
      */
+    instanceRule(rule: any): any;
+    /** @param {any} rule */
     ownRule(rule: any): any;
     /**
      * Marks a read handed to the recognizer with its row of the table of
@@ -667,12 +653,33 @@ export declare class Bridge {
      */
     entryReadsKeys(entry: any, hidden: (key: string) => boolean): any;
     /**
-     * The recognizer lowers only the queries that its conditions and terms
-     * name. A query that only a bag term or an emission term reads after the
-     * choice of a parse rides to lowering on an emission item too.
+     * The query of a written `parse`, for its link to a target. A term, an
+     * emission item and the function that either calls run after the choice
+     * of a parse, so recognition does not meet these queries. The target
+     * reads the body alone, and the receiver says which observations of its
+     * captures the query needs. A receiver that recognition cannot read, or
+     * the item of a function, stands for the node itself.
      * @param {any} rule
+     * @param {any} query a `parse` with its receiver bound (writtenUses50)
+     * @returns {any}
      */
-    queryCarriers(rule: any): any[];
+    queryTerm(rule: any, query: any): any;
+    /**
+     * The links of the queries of a rule that run after the choice of a
+     * parse. The number of a link belongs to the written body of its query,
+     * which each reader finds again (stage.js, lateQuery). A body that has no
+     * recognizer form keeps its failure, which the query raises.
+     * @param {any} rule
+     * @param {{query: any, body: any}[]} queries
+     * @returns {{link: number, term: any}[]}
+     */
+    queryLinks(rule: any, queries: {
+        query: any;
+        body: any;
+    }[]): {
+        link: number;
+        term: any;
+    }[];
     /**
      * The written operands of a rule that can name a splice target, before
      * lowering: the bodies and terms of its alternatives, the conditions that
@@ -685,10 +692,18 @@ export declare class Bridge {
      * pattern selects its target. One whose guard folds keeps the arm that it
      * selects. Another keeps both arms as a choice, so that a name counts as
      * definite only where both arms name it (written.js, boundPatternUses50).
+     * The same walk finds each query that a term or an emission item reaches,
+     * with its written body and with its receiver bound by the calls.
      * @param {any} rule
-     * @returns {any[]}
+     * @returns {{targets: any[], queries: {query: any, body: any}[]}}
      */
-    writtenTargets50(rule: any): any[];
+    writtenUses50(rule: any): {
+        targets: any[];
+        queries: {
+            query: any;
+            body: any;
+        }[];
+    };
     /**
      * The late structural comparisons of a rule with a pattern on the right.
      * The recognizer compiles only the patterns that its records name, so
@@ -732,22 +747,18 @@ export declare class Bridge {
      * @returns {any}
      */
     tagsHere(node: any, at: any): any;
-    /** @param {any} arg */
-    argument(arg: any): any;
     /**
-     * The written value of a computed actual, where the build can find it
+     * The written value of a constant, where the build can find it
      * without running an operation: a call of a written function whose own
      * argument is a written value, a conditional whose closed guard folds, and
      * the read of a constant version. A result that is no written value keeps
-     * the actual as it is written. An operation that can fail stays where it
-     * is, and runs where a reader reads the actual.
+     * the value as it is written. An operation that can fail stays where it
+     * is, and runs where a reader reads the constant.
      * @param {any} node
      * @param {number} [depth]
      * @returns {any}
      */
-    resolveActual50(node: any, depth?: number): any;
-    /** @param {any} arg */
-    argumentHere(arg: any): any;
+    resolvedValue50(node: any, depth?: number): any;
     /** @param {any} target */
     target(target: any): any;
     /** @param {any} item */
@@ -815,7 +826,7 @@ export declare class Bridge {
     valueCompound(capture: string): void;
     /**
      * Why the recognizer cannot match a compound binding against a written
-     * pattern: one that lists children, or one that a parameter supplies.
+     * pattern: one that lists children.
      * A constant or a function can give the pattern in any of its versions.
      * Null where it can match it.
      * @param {any} node
@@ -826,7 +837,12 @@ export declare class Bridge {
     /** @param {any} value */
     requirement(value: any): any;
     /** @param {any} node */
-    stringOperand(node: any): any;
+    stringOperand(node: any): {
+        const: any;
+        at?: any;
+    } | {
+        string: any;
+    };
     /**
      * Bind the pattern's fields and record the facts its atoms request.
      * @param {any} node
@@ -864,16 +880,16 @@ export declare class Bridge {
     /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
-     * @param {any} node the call
-     * @param {{site: import("./versions.js").VersionSite, document:string, key:string, body:any}} call
+     * @param {{site: import("./versions.js").VersionSite, document:string, key:string, arg:any, body:any}} call
      * @param {(body:any) => any} lower
      * @param {boolean} [truth]
      * @returns {any}
      */
-    inlinedCall(node: any, call: {
+    inlinedCall(call: {
         site: import("./versions.js").VersionSite;
         document: string;
         key: string;
+        arg: any;
         body: any;
     }, lower: (body: any) => any, truth?: boolean): any;
     /**
@@ -1117,12 +1133,8 @@ export declare class Bridge {
     };
     /** @param {string} name */
     readKeysOf(name: string): void;
-    /** @param {string} name */
-    qualified(name: string): string;
     /** @param {string} rule @param {string} source */
     addTagSource(rule: string, source: string): void;
-    /** @param {any} call */
-    noteCall(call: any): void;
     /** @param {string} capture @param {any} [at] the place of the read */
     notForestRoot(capture: string, at?: any): void;
     /** @param {string} capture */
@@ -1515,18 +1527,16 @@ export declare function classifierName(name: any): string;
 export declare function classifierConstant(name: string): string;
 /**
  * The key of an alternative in the origin table: its document, the
- * position of its definition and its index there.
+ * position of its definition, its effective rule and its index there. The
+ * instances of one template share its position.
  * @param {any} document
- * @param {any} at
+ * @param {{name: string, at: any}} rule
  * @param {any} index
  */
-export declare function alternativeKey(document: any, at: any, index: any): string;
-/**
- * The format 50 expression of an argument as the recognizer stores it in
- * an instance: the inverse of argumentTerm. Other arguments stay as they are.
- * @param {any} arg
- */
-export declare function argumentExpression(arg: any): any;
+export declare function alternativeKey(document: any, { name, at }: {
+    name: string;
+    at: any;
+}, index: any): string;
 /**
  * @param {any} node
  * @returns {any}
@@ -1570,6 +1580,13 @@ export declare function orderedFold(key: "all" | "any", parts: any[], base?: any
  * @returns {any}
  */
 export declare function orderedImplication(test: any, consequent: () => any, base?: any): any;
+/**
+ * One pattern of the recognizer for a set of patterns. Keep every
+ * operand so that an empty intersection still binds and reads its fields.
+ * @param {any} node
+ * @returns {any}
+ */
+export declare function patternSet(node: any): any;
 /**
  * The value record of the version of a constant that a read selects, with
  * each alias followed to its value: the version before a version for a

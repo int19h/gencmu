@@ -12,5 +12,3 @@ export type VersionSite = {
  * @param {number} count the number of versions of the name
  */
 export declare function versionIndex(name: string, self: VersionSite | null | undefined, count: number): number;
-/** @param {VersionSite} site */
-export declare const versionKey: (site: VersionSite) => string;
