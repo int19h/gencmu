@@ -1,20 +1,20 @@
 # Text sources
 
-This directory records where the literary texts and the short real texts of the corpus come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts, and `../corpus/real-texts.jsonl` is their main file. This one manifest lists the `real.` cases of both corpus folders.
+This directory records where the literary texts and the short real texts of the corpus come from. `literary.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts, and `../corpus/real-texts.jsonl` is their main file. This one record lists the `real.` cases of both corpus folders.
+
+The two files have one form, which [the shared tests](../README.md#source-records-text-sourcesexcerptsjson-and-text-sourcesliteraryjson) describe. Each record gives the address of the source, and the repository holds no copy of the page.
 
 ## Literary texts
 
 The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes eight short works, eleven song bodies, one journal entry, one story chapter, and one repaired sentence. The longest accepted body is Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
 
-`manifest.json` records each source URL, download date, HTML snapshot, extracted text, and transformation. SHA-256 hashes identify the exact downloaded bytes and text inputs. Each variant lists its corpus case identifiers. The grammar commit records the version that produced the current expectations. The audit grammar commit records the parser version from the original survey.
-
-The HTML files preserve the fetched pages without edits. The text files preserve the extracted source before typography cleanup or repairs.
+`literary.json` records the address, the author, the translator, the day of the visit, the place in the page and the changes of each text.
 
 ### Extraction and boundaries
 
-For lojban.pw, extraction selects one Lojban column and omits heading and metadata rows from short bodies. The Book uses the Jordan DeLong column. The Tlön sentence uses row 18 of the Lojban column. The manifest records the source rows for each extraction.
+For lojban.pw, extraction selects one Lojban column and omits heading and metadata rows from short bodies. The Book uses the Jordan DeLong column. The Tlön sentence uses row 18 of the Lojban column. The record names the source rows of each text.
 
-For suzypavlis, extraction selects the song body, the Lojban journal column, or one chapter of a story. It omits English translations, hover glosses, introductions, navigation, and footers. It retains small-font paragraph markers because the page displays them as text. The manifest records paragraph indices and the chapter heading where present.
+For suzypavlis, extraction selects the song body, the Lojban journal column, or one chapter of a story. It omits English translations, hover glosses, introductions, navigation, and footers. It retains small-font paragraph markers because the page displays them as text. The record names the source paragraphs.
 
 The Great Winged Snake case covers chapter one only. Whole books are not inputs in this collection. The earlier audit tested Alice by chapter and Tlön by section, with smaller topic divisions within its longest section. No complete narrative chunk from those works passed `lojban/cll` or `lojban/bpfk`. This collection includes the Tlön quotation repair as a sentence with an original rejection twin.
 
@@ -34,7 +34,7 @@ The corpus also records both outcomes for songs that pass `lojban/bpfk` and fail
 
 ### Maintenance
 
-If a source changes, retain these snapshots until the replacement receives a separate review. If a grammar change alters an expectation, update the case with that grammar change. Keep the words, brackets, rejection stage, and failure position consistent with the corpus format in `../README.md`. The source manifest stores provenance outside the corpus schema. The cases do not use `seeded` or `reason`, because no other parser supplied their initial verdicts.
+If a grammar change alters an expectation, update the case with that grammar change. Keep the words, brackets, rejection stage, and failure position consistent with the corpus format in `../README.md`. The source record stores provenance outside the corpus schema. The cases do not use `seeded` or `reason`, because no other parser supplied their initial verdicts.
 
 ## Short real texts
 

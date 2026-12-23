@@ -28,27 +28,25 @@ Blank JSONL lines contain only spaces, tabs, or carriage returns. A byte order m
 
 JSON numbers use integer spellings without decimal points or exponents. They must fit in a signed 64-bit integer. This rule also applies inside payload objects. Strings preserve their embedded text, including malformed JSON and noninteger number spellings.
 
-Deliberately malformed grammar, DOM, notation, token, and result payloads remain library inputs. Their fixture wrappers still follow the declared shape. Text fixtures use their documented line or column formats. Source snapshots are opaque UTF-8 text. A new fixture file needs a shape description before a library reads it.
+Deliberately malformed grammar, DOM, notation, token, and result payloads remain library inputs. Their fixture wrappers still follow the declared shape. Text fixtures use their documented line or column formats. A new fixture file needs a shape description before a library reads it.
 
 Every file of cases contains at least one case. Each memo run has nonempty input and configuration lists.
 
 A test that selects fixtures by their names or contents must assert that its selection is not empty.
 
-## Source manifest: `text-sources/manifest.json`
+## Source records: `text-sources/excerpts.json` and `text-sources/literary.json`
 
-Each source names its HTML snapshot and extracted text with one file name inside `text-sources/`. Absolute paths and directory segments are invalid. Each file must exist. Its SHA-256 digest must equal `html_sha256` or `extracted_sha256`, respectively.
+An excerpt is the source record of one text by another author. `excerpts.json` covers the short real texts, and `corpus/real-texts.jsonl` is their main file. `literary.json` covers the longer works in `corpus/literary.jsonl`. Both files have one form, and each file lists cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the records hold no mail address.
 
-Each variant lists at least one existing corpus case identifier. All listed cases share one text. The SHA-256 digest of that text must equal `text_sha256`. A variant with no changes uses the extracted text digest.
+`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case starts with `real.` and the excerpt's `id`. In `literary.json`, it starts with `texts.` and the `id`. A case with one of these prefixes needs an excerpt that lists it.
 
-## Excerpt manifest: `text-sources/excerpts.json`
+An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.original`.
 
-Each excerpt is the source record of one short real text. The main file for these texts is `corpus/real-texts.jsonl`. This one manifest lists the `real.` cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the manifest holds no mail address.
+`author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. If the source names no author or no translator, the record leaves the member out. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `place` is the part of the page that has the text. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`, or with the words `before` and `after`.
 
-`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. The name of each starts with `real.` and the excerpt's `id`. In either folder, a case whose name starts with `real.` needs an excerpt that lists it. An `id` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds.
+`date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of the visit in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
 
-`author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`.
-
-`date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of its download in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
+The repository holds no copy of a source page.
 
 ## Running the tests
 
@@ -682,7 +680,7 @@ Corpus identifiers stay stable when grammar rules change.
 
 Pipeline and grammar documents define pipeline behavior. Corpus cases pin their texts, verdicts, and images. Shared engine cases also test stage values, recipes, attachment ownership, and source gaps. Image equality alone does not establish equal structure or ownership. Structural comparisons use each stage's input coordinates and map positions when token counts differ between stages.
 
-`corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their source snapshots, extraction boundaries, and transformations.
+`corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their sources and the changes of the texts.
 
 `corpus/real-texts.jsonl` is the main file for short texts that speakers wrote in chat, mail, meetings, and web pages. The same document describes the records of their addresses, dates and authors. It also gives the rules for a new text in either folder.
 

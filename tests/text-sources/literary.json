@@ -1,0 +1,458 @@
+{
+ "excerpts": [
+  {
+   "id": "pw-the-book.original",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "place": "the column of Jordan DeLong's translation, rows 6 to 50",
+   "author": "H. P. Lovecraft",
+   "translator": "Jordan DeLong",
+   "title": "The Book",
+   "cases": [
+    "texts.pw-the-book.original.cll",
+    "texts.pw-the-book.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-how-the-enemy-came-to-thlunrana.original",
+   "url": "https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 24",
+   "author": "Lord Dunsany",
+   "translator": "Gleki Arxokuna",
+   "title": "How the enemy came to Thlunrana",
+   "note": "The page names the translator la gleki, and it gives 51 Tales of 1915 as the source.",
+   "cases": [
+    "texts.pw-how-the-enemy-came-to-thlunrana.original.cll",
+    "texts.pw-how-the-enemy-came-to-thlunrana.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-how-the-enemy-came-to-thlunrana.bianfu-adaptation",
+   "url": "https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 24",
+   "author": "Lord Dunsany",
+   "translator": "Gleki Arxokuna",
+   "title": "How the enemy came to Thlunrana",
+   "note": "The page names the translator la gleki, and it gives 51 Tales of 1915 as the source.",
+   "changes": [
+    {
+     "before": "bianfu",
+     "after": "bi'anfu",
+     "kind": "grammar adaptation, not a proven typo"
+    }
+   ],
+   "cases": [
+    "texts.pw-how-the-enemy-came-to-thlunrana.bianfu-adaptation.cll",
+    "texts.pw-how-the-enemy-came-to-thlunrana.bianfu-adaptation.bpfk"
+   ]
+  },
+  {
+   "id": "pw-terry-the-tiger-visits-the-big-city.original",
+   "url": "https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 15",
+   "author": "Michael Turniansky",
+   "title": "Terry the Tiger Visits the Big City",
+   "note": "The author wrote the story in Lojban.",
+   "cases": [
+    "texts.pw-terry-the-tiger-visits-the-big-city.original.cll",
+    "texts.pw-terry-the-tiger-visits-the-big-city.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-terry-the-tiger-visits-the-big-city.typography",
+   "url": "https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 15",
+   "author": "Michael Turniansky",
+   "title": "Terry the Tiger Visits the Big City",
+   "note": "The author wrote the story in Lojban.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Spaces replace the decorative quotation marks."
+    }
+   ],
+   "cases": [
+    "texts.pw-terry-the-tiger-visits-the-big-city.typography.cll",
+    "texts.pw-terry-the-tiger-visits-the-big-city.typography.bpfk"
+   ]
+  },
+  {
+   "id": "pw-emerald-tablet.original",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 19",
+   "translator": "Gleki Arxokuna",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author, and la gleki as the translator.",
+   "cases": [
+    "texts.pw-emerald-tablet.original.cll",
+    "texts.pw-emerald-tablet.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-the-north-wind-and-the-sun.original",
+   "url": "https://lojban.pw/en/texts/the-north-wind-and-the-sun/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 9",
+   "author": "Aesop",
+   "translator": "Gleki Arxokuna",
+   "title": "The North Wind and the Sun",
+   "note": "The page names the translator la gleki.",
+   "cases": [
+    "texts.pw-the-north-wind-and-the-sun.original.cll",
+    "texts.pw-the-north-wind-and-the-sun.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-the-girl-from-ipanema.original",
+   "url": "https://lojban.pw/en/texts/the-girl-from-ipanema/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 27",
+   "author": "Vinicius de Moraes",
+   "translator": "Gleki Arxokuna",
+   "title": "The Girl from Ipanema",
+   "note": "The page names the translator la gleki. It does not name the composer, Antônio Carlos Jobim.",
+   "cases": [
+    "texts.pw-the-girl-from-ipanema.original.cll",
+    "texts.pw-the-girl-from-ipanema.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-there-will-come-soft-rains.original",
+   "url": "https://lojban.pw/en/texts/there-will-come-soft-rains/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 16",
+   "author": "Sara Teasdale",
+   "translator": "la lalxu",
+   "title": "There Will Come Soft Rains",
+   "note": "The page says that la gleki changed the translation a little.",
+   "cases": [
+    "texts.pw-there-will-come-soft-rains.original.cll",
+    "texts.pw-there-will-come-soft-rains.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-various-texts.original",
+   "url": "https://lojban.pw/en/texts/various-texts/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 20",
+   "author": "Joanna Kurki",
+   "title": "The black-n-blue night, and The Red Moon",
+   "note": "Joanna Kurki wrote The Red Moon in Lojban. The first poem is also an original in Lojban, and the page names nobody as its author.",
+   "cases": [
+    "texts.pw-various-texts.original.cll",
+    "texts.pw-various-texts.original.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-tarzan.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/tarzan.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 9 to 20",
+   "author": "Smash Mouth",
+   "translator": "suzypavlis",
+   "title": "All Star",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-tarzan.typography.cll",
+    "texts.suzy-zgike-valsi-tarzan.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-uenaisai.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 11",
+   "author": "Gilbert O'Sullivan",
+   "translator": "suzypavlis",
+   "title": "Alone Again (Naturally)",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-uenaisai.typography.cll",
+    "texts.suzy-zgike-valsi-uenaisai.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-dranicohe.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/dranicohe.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 7",
+   "author": "Daft Punk",
+   "translator": "suzypavlis",
+   "title": "Doin' It Right",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-dranicohe.typography.cll",
+    "texts.suzy-zgike-valsi-dranicohe.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-klinasexance.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/klinasexance.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 10",
+   "author": "Genesis",
+   "translator": "suzypavlis",
+   "title": "Invisible Touch",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-klinasexance.typography.cll",
+    "texts.suzy-zgike-valsi-klinasexance.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-catramilxe.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/catramilxe.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 10",
+   "author": "Lori Lieberman and others",
+   "translator": "suzypavlis",
+   "title": "Killing Me Softly With His Song",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-catramilxe.typography.cll",
+    "texts.suzy-zgike-valsi-catramilxe.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-puzukusolji.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 6",
+   "author": "Enya",
+   "translator": "suzypavlis",
+   "title": "Once You Had Gold",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-puzukusolji.typography.cll",
+    "texts.suzy-zgike-valsi-puzukusolji.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-prenucuntu.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/prenucuntu.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 7",
+   "author": "Thom Bell and Linda Creed",
+   "translator": "suzypavlis",
+   "title": "People Make the World Go Round",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-prenucuntu.typography.cll",
+    "texts.suzy-zgike-valsi-prenucuntu.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-nupre.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 6 to 8",
+   "author": "Burt Bacharach",
+   "translator": "suzypavlis",
+   "title": "Promises, Promises",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-nupre.typography.cll",
+    "texts.suzy-zgike-valsi-nupre.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-lameris.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 6 to 11",
+   "author": "Creedence Clearwater Revival",
+   "translator": "suzypavlis",
+   "title": "Proud Mary",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-lameris.typography.cll",
+    "texts.suzy-zgike-valsi-lameris.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-kolaurgau.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 6",
+   "author": "Technotronic",
+   "translator": "suzypavlis",
+   "title": "Pump Up the Jam",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-kolaurgau.typography.cll",
+    "texts.suzy-zgike-valsi-kolaurgau.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-lebifmlo.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 7",
+   "author": "Michel Legrand",
+   "translator": "suzypavlis",
+   "title": "The Windmills of Your Mind",
+   "note": "The Lojban follows the English words of Alan and Marilyn Bergman.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-lebifmlo.typography.cll",
+    "texts.suzy-zgike-valsi-lebifmlo.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-karni-2026-08-31-coi-coi.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-08-31-coi-coi.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 1 to 3",
+   "author": "suzypavlis",
+   "title": "2026/8/31: coi coi",
+   "note": "The text is an entry of the author's journal, written in Lojban.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-karni-2026-08-31-coi-coi.typography.cll",
+    "texts.suzy-karni-2026-08-31-coi-coi.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-banli-chapter-1.typography",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter one, paragraphs 5 to 14",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "note": "The text is chapter one of a story that the author wrote in Lojban.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-banli-chapter-1.typography.cll",
+    "texts.suzy-banli-chapter-1.typography.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-banli-chapter-1.paragraph-repair",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter one, paragraphs 5 to 14",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "note": "The text is chapter one of a story that the author wrote in Lojban.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    },
+    {
+     "before": "ni'o .i",
+     "after": "ni'o",
+     "count": 10
+    }
+   ],
+   "cases": [
+    "texts.suzy-banli-chapter-1.paragraph-repair.cll",
+    "texts.suzy-banli-chapter-1.paragraph-repair.bpfk"
+   ]
+  },
+  {
+   "id": "pw-tlon-row-18.original",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 18",
+   "author": "Jorge Luis Borges",
+   "translator": "Gleki Arxokuna",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "note": "The case is one sentence of the story. The page names the translator la gleki.",
+   "cases": [
+    "texts.pw-tlon-row-18.original.cll",
+    "texts.pw-tlon-row-18.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-tlon-row-18.delimiter-repair",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 18",
+   "author": "Jorge Luis Borges",
+   "translator": "Gleki Arxokuna",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "note": "The case is one sentence of the story. The page names the translator la gleki.",
+   "changes": [
+    {
+     "kind": "quotation repair",
+     "description": "Insert the opening zoi delimiter before Ucbar, Ookbar, and Oukbahr."
+    }
+   ],
+   "cases": [
+    "texts.pw-tlon-row-18.delimiter-repair.cll",
+    "texts.pw-tlon-row-18.delimiter-repair.bpfk"
+   ]
+  }
+ ]
+}

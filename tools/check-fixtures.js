@@ -156,7 +156,7 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
     }
     return index;
   };
-  return { files: new Set(files), read, corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra };
+  return { files: new Set(files), corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra };
 }
 
 export function fixtureShapeProblems(root) {
