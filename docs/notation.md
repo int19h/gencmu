@@ -227,7 +227,7 @@ A chain is the whole of its rule. That means two things. First, the chain is the
 
 Second, that alternative is the only alternative of its rule that the gates leave (see "Feature gates"). A warning does not remove an alternative. So a rule with another alternative beside its chain is an error of the grammar for the features that leave both. For those features, gencmu finds the error when it prepares the grammar, before recognition. An `%extend-rule` of a chain's rule can cause this error.
 
-The chain's alternative can still have gates and a term of its own, and its rule can have trailing clauses. A chain can be optional, or part of a sequence, through a rule. Name the chain as a rule. Then write the rule's name there, as in `[tag]`.
+The chain's alternative can still have gates and a term of its own, and its rule can have rule clauses. A chain can be optional, or part of a sequence, through a rule. Name the chain as a rule. Then write the rule's name there, as in `[tag]`.
 
 A chain cannot be the entire target of a query. A named rule in a query can contain a chain and expose its root through the forest.
 

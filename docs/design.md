@@ -586,7 +586,7 @@ A caller selects features separately. The `lojban/experimental` pipeline uses ca
 
 `%error` and `%warning` attach one message expression to each production of their definition. An extension supplies its own clauses. A template cannot carry either diagnostic, but it can carry suppression.
 
-The trailing clause order is conditions, diagnostic, suppression, then emission or erasure. `%suppress-warnings` names codes, or `_` for all warnings. It covers its own occurrence and every descendant, including spliced calls. Nested lists unite, and no inner rule enables a suppressed or stage-disabled code.
+The rule clause order is conditions, diagnostic, suppression, then emission or erasure. `%suppress-warnings` names codes, or `_` for all warnings. It covers its own occurrence and every descendant, including spliced calls. Nested lists unite, and no inner rule enables a suppressed or stage-disabled code.
 
 Reports follow the chosen derivation before spliced nodes disappear, parent before children and siblings in order. Spliced and empty warning occurrences retain their positions. The engine evaluates each selected message once after choice, before emission and carrier assignment. Disabled and suppressed warnings evaluate none.
 
@@ -620,7 +620,7 @@ The loader rejects a splice of a rule named by a stage ranking pattern, another 
 
 A statement or alternative term can guard a visible bare key or a splat of a closed visible key set. Use one neighbor atom on `$`, with optional negation. The loader keeps each result with its boundary obligations.
 
-The loader prunes covered contradictory assignments. More than eight variants receive an audit note. More than sixteen cause a load error.
+The loader prunes covered contradictory assignments. More than eight variants receive an audit note. More than sixteen are a grammar error where recognition completes the production.
 
 ## Eberban diagnostics
 
@@ -1008,7 +1008,7 @@ The audit also reports these notes:
 - Each suppression code that its subtree can never raise, after stitching each stage.
 - Each presence test of a key that no source in the stage can supply. The test gives false.
 - Each rule with `%emit` in a tree-only last stage. The loader inspects its clauses, and the engine skips them at runtime.
-- Each effective production that needs more than eight neighbor-guard variants. More than sixteen is a document error.
+- Each effective production that needs more than eight neighbor-guard variants. More than sixteen are a grammar error where recognition completes the production.
 - Each class name that a classifier table of the stage references, where no written entry of the stage supplies that key. The reference contributes no match.
 - Each declared neighbor target that no body reaches from `text` or from a query body. A test of that target gives false.
 - Each shared clause that no unit of its rule admits. Such a clause runs nowhere.

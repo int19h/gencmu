@@ -46674,6 +46674,24 @@
     }
   }
 
+  const RULE_HEADS = new Set(["%rule", "%extend-rule", "%redefine-rule"]);
+  const RULE_CLAUSES = new Set(["%conditions", "%emit", "%erased", "%error", "%warning", "%suppress-warnings"]);
+  const HEADERS = new Set(["%group", "%try"]);
+
+  /**
+   * Whether the notation reader stops at the first group or try header of a
+   * rule, or at a rule clause before that header (docs/notation.md, "Groups
+   * and tries"). This library cannot load such a rule yet.
+   * @param {any[]} tokens the input of the syntax stage
+   * @param {number} stop
+   */
+  function stopsAtHeader(tokens, stop) {
+    /** @param {any} token */
+    const opens = token => token.text.startsWith("%") && !RULE_CLAUSES.has(token.text);
+    if (!HEADERS.has(tokens[stop]?.text) && !RULE_CLAUSES.has(tokens[stop]?.text)) return false;
+    return HEADERS.has(tokens.slice(stop).find(opens)?.text) && RULE_HEADS.has(tokens.slice(0, stop).filter(opens).at(-1)?.text);
+  }
+
   class Loader50 {
     /**
      * @param {(path: string) => string | undefined} read
@@ -46744,7 +46762,8 @@
         if (error.kind === "ambiguous") throw new GencmuError("grammar", error.message, { document: path, stage: error.stage });
         const token = error.token !== undefined ? result.stages.at(-1).input[error.token] : undefined;
         const [line, column] = position(token?.source[0] ?? (error.token === undefined ? 0 : [...text].length));
-        throw new GencmuError("grammar", error.message, { document: path, line, column, stage: error.stage });
+        const failure = new GencmuError("grammar", error.message, { document: path, line, column, stage: error.stage });
+        throw error.token !== undefined && stopsAtHeader(result.stages.at(-1).input, error.token) ? refusal(failure) : failure;
       }
       const syntax = result.stages.at(-1);
       const dom = new DomBuilder(syntax.input, position, path, unicode, strings, stitched).build(syntax.root);

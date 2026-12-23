@@ -546,7 +546,7 @@ A predecessor remains an expression. Its other references use final definitions.
 
 This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
 
-Inspect delimiters, range endpoints and pattern values in [written declaration order](#written-declaration-order).
+Inspect range endpoints and pattern values in [written declaration order](#written-declaration-order).
 
 A constant in a value test must resolve to a string (§9). The requirements of §9 that depend on the value of a constant apply there too. The loader applies these requirements to every definition of the stage. That includes a definition that a later `%redefine-rule` replaces, although its alternatives are then gone.
 
@@ -3489,7 +3489,7 @@ A node's bag and span are separate observations. Truth conversion applies in a c
 | String, number, pattern or function | Type error. |
 | Group label, reading, physical reading span, rank, needs set or offers set | Type error. Use the explicit operations for that type. |
 
-The actual operand must support conversion where the read runs. A string, a number, a pattern and a function have none.
+The actual operand must support conversion where the read runs. The operands of the last two rows have none.
 
 ### Method signatures
 

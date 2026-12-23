@@ -48,7 +48,7 @@ Zero is valid. A bare splice emission records the called splice. Forwarding pres
 
 A whole-occurrence projection can use the same ID for both links. For example, occurrence 6 can select a part at occurrence 9. The projection records `"producer":6,"part":{"node":9}`. An insertion by occurrence 6 records `"producer":6` and omits `part`.
 
-A compound capture has no local ID or node record. Keep the enclosing children, primary, and occurrence numbering independent of the label. Forwarding keeps each descendant's producer. A braced item can refer only to an existing result occurrence through `part.node`. Loading rejects a compound capture used as that part.
+A compound capture has no local ID or node record. Keep the enclosing children, primary, and occurrence numbering independent of the label. Forwarding keeps each descendant's producer. A braced item can refer only to an existing result occurrence through `part.node`. A compound capture as that part is a grammar error where the stage publishes the item.
 
 Synthetic records stay beside the original tree. In particular, a braced item over the whole node points to its origin without becoming its origin’s child.
 
