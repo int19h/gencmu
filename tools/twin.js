@@ -25,7 +25,7 @@ const RAW_RULES = new Set(["zoi-body", "single-run-payload", "raw-tokens"]);
 const PREDICATE_VARIABLES = new Set(["broda", "brode", "brodi", "brodo", "brodu"]);
 // These pipelines need a pause at each end of a name. The others can divide a
 // name at `la` or `doi`.
-const WHOLE_NAMES = new Set(["lojban/bpfk", "lojban/experimental"]);
+const WHOLE_NAMES = new Set(["lojban/bpfk", "lojban/experimental", "lojban/zantufa"]);
 const EARLY_STAGES = new Set(["phonemes", "forms"]);
 const MAX_ROUNDS = 40, MAX_DRAWS = 1000, SMALL_CLASS = 10, FAILURES_BEFORE_WINDOW = 8, LONGEST_WINDOW = 4;
 
