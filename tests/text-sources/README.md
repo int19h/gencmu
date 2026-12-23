@@ -1,6 +1,6 @@
 # Text sources
 
-This directory records where the texts of two corpus files come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts in `../corpus/real-texts.jsonl`.
+This directory records where the texts of two files of the main corpus come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts in `../corpus/real-texts.jsonl`.
 
 ## Literary texts
 
@@ -54,11 +54,13 @@ The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for othe
 
 ### Rules for a new text
 
+These rules hold for both corpus folders. [Rules for the two folders](../README.md#rules-for-the-two-folders) says which folder a case belongs to.
+
 A parser result alone is no expectation. Before you add a case, make sure that its brackets group the words as a fluent reader does. If the author left out a word and the grammar must group the text differently, do not add the text.
 
 The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
 
-Give a text a case in each pipeline that reads it as the author means. A text with a dialect that a pipeline does not know can also have a rejected case. Its `reason` names the dialect.
+Give a text a case in each pipeline that reads it as the author means. A text with a dialect that a pipeline does not know can also have a rejected case. Its `reason` names the dialect, so the case is in the main corpus.
 
 Record the name that the author uses in the source. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
 

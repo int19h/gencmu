@@ -51,8 +51,9 @@ docs/
 tests/
   engine/                  small grammars with expected parses: the engine spec as tests
   notation/                small grammar documents with their expected DOMs and errors
-  corpus/                  Lojban texts with expected verdicts and trees
-  core.txt                 the ids of the corpus subset every language runs in CI
+  corpus/                  the main corpus: texts with expected verdicts and trees
+  corpus-extra/            the extra corpus: cases from collections, most of which repeat main cases
+  core.txt                 the ids of the core sample, the main cases that every language runs in CI
 lib/                       the four libraries, each with its own copies of grammars/ and data/
   js/                      npm package `gencmu`: library, CLI (`lib/js/cli.js`) and type declarations
   python/                  Python package `gencmu`
@@ -1219,7 +1220,7 @@ There are three kinds of shared test. Every library runs each case that its API 
 
 - `tests/engine/` holds the engine specification's cases. Each case gives a pattern that the canonical result JSON must match. A pattern can pin stages, tokens, tags, verdicts, witnesses, errors and coordinates.
 - `tests/notation/` holds small grammar documents with their expected DOMs and errors.
-- `tests/corpus/*.jsonl` holds Lojban texts, one case per line:
+- `tests/corpus/*.jsonl` and `tests/corpus-extra/*.jsonl` hold texts, one case per line:
 
   ```
   {"id": "cll.10.183.c10e24d5", "text": "puzu", "pipeline": "lojban/cll",
@@ -1228,6 +1229,8 @@ There are three kinds of shared test. Every library runs each case that its API 
   ```
 
   `expect` is whether gencmu is meant to accept the text, `words` the tokens of the words stage, and `brackets` the tree. A full result for each case needs hundreds of megabytes. The engine cases pin down the full result, and the corpus pins what a Lojban reader cares about.
+
+  The main corpus in `tests/corpus/` holds the cases that a person reads when a grammar change gives them a new outcome. The extra corpus in `tests/corpus-extra/` holds cases from collections, and most of them repeat what main cases show. `tests/README.md` says where a case belongs.
 
 Corpus comparison ignores JSON object member order and preserves array order. A corpus case can include provenance fields, `seeded` and `reason`. The reason states the case's expectation in terms of gencmu's grammars. `tests/README.md` defines these fields.
 
