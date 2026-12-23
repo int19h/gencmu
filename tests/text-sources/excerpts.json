@@ -11751,7 +11751,7 @@
    "date": "2017-04-30",
    "author": "jelca",
    "title": "#lojban",
-   "meant": "The author means `ri` as the first sumti of `mutce` and not as the sumti of `ki'u ba`. The words `bo` after `ki'u` and `ku` after `ba` are missing.",
+   "meant": "The author means `ri` as the first sumti of `mutce` and not as the sumti of the tag before it. The words `bo` after `ki'u` and `ku` after `ba` are missing.",
    "cases": [
     "real.irc.269.cll",
     "real.irc.269.bpfk",
@@ -11765,7 +11765,7 @@
    "author": "Alex Burka",
    "title": "Re: [bpfk] {broda lo se broda} problem",
    "list": "bpfk",
-   "meant": "The author means `mu'i ma` as a part of the `nu` clause. The second `basti` is a stray word, and the brackets take it as the selbri of the description.",
+   "meant": "The author means `mu'i ma` as a part of the `nu` clause, but the brackets take the second `basti` as the selbri of the description. This `basti` is a stray word, or a connective is missing before it.",
    "cases": [
     "real.mail.129.cll",
     "real.mail.129.bpfk",
@@ -11907,6 +11907,7 @@
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "date": "2023-05-18",
    "author": "la melmi",
+   "note": "The message has one more sentence before this text.",
    "meant": "The author means `.a` as the start of a new question, but the brackets make it a connective inside the `ka` clause. The usual words for this start are `.i pau`.",
    "marks": [
     "ajbo"
@@ -12048,7 +12049,7 @@
    "date": "2026-07-29",
    "author": "suzypavlis",
    "title": "mi ckafi zvati",
-   "meant": "The author means `lo camdu'e gusni co gunta` as one sumti, but the brackets take `gusni co gunta` as the selbri of the `noi` clause. The selbri `du` is missing after `noi`.",
+   "meant": "The author means the `ja'e` term as a term of `benji` and not of the first `noi` clause, and `lo camdu'e gusni co gunta` as one sumti. The words `ku'o` after `mi` and `du` after the second `noi` are missing.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -12091,6 +12092,7 @@
    "date": "2026-05-16",
    "author": "suzypavlis",
    "title": "le lisxra po’u la nensis.",
+   "note": "The author writes `cu` in place of a closing word in other places too.",
    "meant": "The author means `lo barda temci` as the second sumti of `nitcu`, but the brackets make it the first term of a second predicate. The author writes `cu` in place of `ku` after it.",
    "changes": [
     {
