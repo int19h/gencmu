@@ -540,17 +540,13 @@ The printed dependency path starts at the repeated version and ends by naming it
 
 The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Each operation checks the actual value that it reads.
 
-After the loader stitches the stage, it makes sure that each rule definition that holds a constant meets the requirements of this section. An undefined user constant is an error there. The types of the terms, conditions and tests that hold constants must agree (§9, §10).
+After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no types. A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
 
 A predecessor remains an expression. Its other references use final definitions. For example, if the preceding `$A` refers to `$B`, `$B` still uses its final expression.
 
-This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
+The loader inspects written forms and required names in [written declaration order](#written-declaration-order). This inspection includes template arguments that no parameter uses, and definitions that a later `%redefine-rule` replaces. A range endpoint that is a written string must be one scalar, and the loader reports it there.
 
-Inspect range endpoints and pattern values in [written declaration order](#written-declaration-order).
-
-A constant in a value test must resolve to a string (§9). The requirements of §9 that depend on the value of a constant apply there too. The loader applies these requirements to every definition of the stage. That includes a definition that a later `%redefine-rule` replaces, although its alternatives are then gone.
-
-Constant type propagation revisits dependent declarations in ascending declaration order. This order also decides which dependent type error the loader reports first.
+A computed endpoint or pattern operand is an error only where a consumer demands its value. For example, the unused argument `= #$K.."z"` is valid with a `$K` of `"ab"`. A value test that a parse reaches requires a string (§9).
 
 A constant belongs to its stage, as a rule does. A document in several stages or pipelines takes the values of each. The DOM of a document holds its definitions and its references to constants, never their values (§8).
 
