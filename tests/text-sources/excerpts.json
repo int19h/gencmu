@@ -13975,16 +13975,6 @@
    ]
   },
   {
-   "id": "irc.420",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2019/2019-07-16.txt#L25",
-   "date": "2019-07-16",
-   "author": "dbrock",
-   "title": "#lojban",
-   "cases": [
-    "real.irc.420.experimental"
-   ]
-  },
-  {
    "id": "irc.421",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2019/2019-07-24.txt#L42",
    "date": "2019-07-24",
@@ -16567,7 +16557,7 @@
   },
   {
    "id": "irc.619",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2023/2023-02-13.txt#L16",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2023/2023-02-13.txt#L18",
    "date": "2023-02-13",
    "title": "#ckule",
    "note": "A program copied this line from another chat, without the name of the writer.",

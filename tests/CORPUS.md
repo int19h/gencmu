@@ -42,7 +42,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | muplis phrases | 1865 | 500 | 1423 | 4.5% |
 | The Complete Lojban Language | 1667 | 1726 | 0 | 4.1% |
 | Literary texts from lojban.pw and suzypavlis.neocities.org | 26 | 52 | 0 | 0.1% |
-| Short real texts from chat, mail, wiki pages and web pages | 1799 | 2184 | 2708 | 11.5% |
+| Short real texts from chat, mail, wiki pages and web pages | 1798 | 2184 | 2707 | 11.5% |
 | Real sentences in the tests of this project | 152 | 154 | 0 | 0.4% |
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.8% |
 | Eberban tests of this project | 631 | 636 | 0 | 1.5% |

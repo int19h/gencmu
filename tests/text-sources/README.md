@@ -84,7 +84,7 @@ Two limits hold for a text whose author means another grouping:
 
 The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
 
-If the author corrects a text, take the last version that the source has in full. This can be an edit of the message or a new message with the whole text. If no pipeline accepts the last version, keep the version before it and say so in `note`. If the author corrects only one word in a later message, keep the text.
+If the author corrects a text, take the last version that the source has in full. This can be an edit of the message or a new message with the whole text. If no pipeline accepts the last version, keep the version before it and say so in `note`. If the author corrects only one word in a later message, keep the text. If the log names no writer for a later version, and the lines around it do not show the same author, keep the text too. Such lines show the same author if the log repeats a message of several lines with a change.
 
 Give a text a case in each pipeline that accepts it. If a pipeline rejects a text because of its dialect or a slip of the author, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect or the slip, so the case is in the main corpus.
 
