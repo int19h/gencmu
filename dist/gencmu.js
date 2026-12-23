@@ -14775,6 +14775,13 @@
      */
     flushHelpers(sequences, rule, alternative) {
       const stack = this.usedHelpers(sequences).reverse();
+      if (!stack.length) return;
+      // The helper of a format 50 production that joins the values of
+      // its children gives the status of its own children, which the
+      // production joins in turn.
+      // So does one inside a compound binding that joins the values of its
+      // children, whose value an early read reaches.
+      const joining = valueStatuses(alternative.tags).find(status => status.args[0].string === "children") ?? compoundJoin(alternative.expr);
       const emitted = new Set();
       for (let name = stack.pop(); name !== undefined; name = stack.pop()) {
         if (emitted.has(name)) continue;
@@ -14801,12 +14808,6 @@
           }
           const items = helperItems;
           if (single && captures.length === 0) captures.push({name:"\u0000child",index:/** @type {number} */ (inherited)});
-          // The helper of a format 50 production that joins the values of
-          // its children gives the status of its own children, which the
-          // production joins in turn.
-          // So does one inside a compound binding that joins the values of its
-          // children, whose value an early read reaches.
-          const joining = valueStatuses(alternative.tags).find(status => status.args[0].string === "children") ?? compoundJoin(alternative.expr);
           /** @type {any} */
           let helperTags = single ? { method: "tags", receiver: { capture: captures[0].name }, args: [] } : null;
           if (joining) {
@@ -36550,6 +36551,8 @@
       this.dormant = false;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
       this.bodies = undefined;
+      /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
+      this.slots = new WeakMap();
       /** @type {Set<string>} the compound labels of the rule being lowered */
       this.compounds = new Set();
       /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
@@ -37201,7 +37204,10 @@
       this.captureTargets = new Map();
       for (const alternative of rule.alternatives) collectCaptureTargets(bodies.get(alternative), this.captureTargets, rule.name);
       // The tags of each alternative read the capture sets of this rule.
-      copy.alternatives = rule.alternatives.map((/** @type {any} */ alternative) => this.alternative(alternative, rule));
+      /** @type {Map<string, any>} */
+      const used = new Map();
+      for (const body of bodies.values()) collectCaptureSymbols(body, used);
+      copy.alternatives = rule.alternatives.map((/** @type {any} */ alternative) => this.alternative(alternative, rule, used));
       // A forest predicate reads the value or image of a root of this rule
       // through a hidden tag, which only a write in the terms of each
       // alternative gives. The stage defaults and the symbols give no tag.
@@ -37333,15 +37339,25 @@
     }
 
     /**
+     * The capture slots of the body of an alternative (validate.js,
+     * captureSlots50). Each clause of the rule reads them.
+     * @param {any} alternative
+     * @returns {Map<string, boolean>}
+     */
+    slotsOf(alternative) {
+      const body = this.bodies?.get(alternative) ?? alternative.expr;
+      let slots = this.slots.get(body);
+      if (!slots) this.slots.set(body, slots = /** @type {Map<string, boolean>} */ (captureSlots50(body)));
+      return slots;
+    }
+
+    /**
      * @param {any} alternative
      * @param {any} rule
+     * @param {Map<string, any>} used the captures of every alternative of the rule
      */
-    alternative(alternative, rule) {
-      const used = new Map();
-      /** @param {any} each */
-      const bodyOf = each => this.bodies?.get(each) ?? each.expr;
-      for (const each of rule.alternatives) collectCaptureSymbols(bodyOf(each), used);
-      const written = bodyOf(alternative);
+    alternative(alternative, rule, used) {
+      const written = this.bodies?.get(alternative) ?? alternative.expr;
       this.bodyAt = written?.at ?? alternative.at ?? rule.at;
       let synthetic = PRIMARY_CAPTURE;
       while ([...used.keys()].includes(synthetic)) synthetic += "_";
@@ -37789,7 +37805,7 @@
       let base = query;
       while (base.receiver) base = base.receiver;
       const slot = base.capture !== undefined && rule.alternatives.some((/** @type {any} */ alternative) =>
-        base.capture === "" || captureSlots50(this.bodies?.get(alternative) ?? alternative.expr).has(base.capture));
+        base.capture === "" || this.slotsOf(alternative).has(base.capture));
       if (slot) {
         try {
           return this.expression(query);
@@ -37847,7 +37863,7 @@
       const late = [rule.term, ...(rule.alternatives ?? []).map((/** @type {any} */ alternative) => alternative.term), rule.emit];
       early.push(rule.error, rule.warning);
       for (const condition of rule.conditions ?? []) {
-        if (rule.alternatives.some((/** @type {any} */ alternative) => conditionApplies50(condition, captureSlots50(this.bodies?.get(alternative) ?? alternative.expr)))) {
+        if (rule.alternatives.some((/** @type {any} */ alternative) => conditionApplies50(condition, this.slotsOf(alternative)))) {
           early.push(condition);
         }
       }
@@ -37940,7 +37956,7 @@
       /** @type {Set<string>} */
       const slots = new Set();
       for (const alternative of rule.alternatives ?? []) {
-        for (const name of captureSlots50(this.bodies?.get(alternative) ?? alternative.expr).keys()) slots.add(name);
+        for (const name of this.slotsOf(alternative).keys()) slots.add(name);
       }
       for (const { node: comparison, owner, use } of bindWrittenRulesAndPatterns50(rule, this.writtenOperands)) {
         if (comparison.op !== "≅" && comparison.op !== "≇" || comparison.left?.capture === undefined ||
@@ -37948,7 +37964,7 @@
         if (comparison.left.capture !== "" && !slots.has(comparison.left.capture)) continue;
         if (use === "condition") {
           if (!admitted.has(owner)) admitted.set(owner, rule.alternatives.some((/** @type {any} */ alternative) =>
-            conditionApplies50(owner, captureSlots50(this.bodies?.get(alternative) ?? alternative.expr))));
+            conditionApplies50(owner, this.slotsOf(alternative))));
           if (!admitted.get(owner)) continue;
         }
         /** @type {any} */
@@ -38414,7 +38430,7 @@
     clauseFaults(rule) {
       /** @type {Map<any, {description: string, mixed?: boolean}>} */
       const faults = new Map();
-      const slots = rule.alternatives.map((/** @type {any} */ alternative) => captureSlots50(this.bodies?.get(alternative) ?? alternative.expr));
+      const slots = rule.alternatives.map((/** @type {any} */ alternative) => this.slotsOf(alternative));
       const { shared, mixed } = sharedSlots50(slots);
       this.listSlots = new Set(slots.flatMap((/** @type {Map<string, boolean>} */ slot) => [...slot].filter(([, list]) => list).map(([name]) => name)));
       for (const condition of rule.conditions ?? []) {
@@ -38940,7 +38956,7 @@
      */
     clauseUnits(copy, rule, node, parts) {
       if (rule.alternatives.length < 2) return parts;
-      const admits = rule.alternatives.map((/** @type {any} */ alternative) => conditionApplies50(node, captureSlots50(this.bodies?.get(alternative) ?? alternative.expr)));
+      const admits = rule.alternatives.map((/** @type {any} */ alternative) => conditionApplies50(node, this.slotsOf(alternative)));
       if (admits.every(Boolean)) return parts;
       if (!admits.some(Boolean)) return [];
       const units = new Set(copy.alternatives.flatMap((/** @type {any} */ alternative, /** @type {number} */ index) =>

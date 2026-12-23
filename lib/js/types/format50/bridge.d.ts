@@ -90,6 +90,8 @@ export declare class Bridge {
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
+    /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
+    slots: WeakMap<object, Map<string, boolean>>;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
     /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
@@ -528,10 +530,18 @@ export declare class Bridge {
      */
     assertObserved(node: any): undefined;
     /**
+     * The capture slots of the body of an alternative (validate.js,
+     * captureSlots50). Each clause of the rule reads them.
+     * @param {any} alternative
+     * @returns {Map<string, boolean>}
+     */
+    slotsOf(alternative: any): Map<string, boolean>;
+    /**
      * @param {any} alternative
      * @param {any} rule
+     * @param {Map<string, any>} used the captures of every alternative of the rule
      */
-    alternative(alternative: any, rule: any): any;
+    alternative(alternative: any, rule: any, used: Map<string, any>): any;
     /**
      * Marks the lowered body of an alternative with its primary rule: where
      * the alternative has a primary, each route needs exactly one. A route
