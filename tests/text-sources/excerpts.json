@@ -12107,6 +12107,1203 @@
    ]
   },
   {
+   "id": "irc.270",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-01-02.txt#L168",
+   "date": "2016-01-02",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.270.cll",
+    "real.irc.270.bpfk",
+    "real.irc.270.experimental"
+   ]
+  },
+  {
+   "id": "irc.271",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-01-15.txt#L11",
+   "date": "2016-01-15",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.271.cll",
+    "real.irc.271.bpfk",
+    "real.irc.271.experimental"
+   ]
+  },
+  {
+   "id": "irc.272",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-01-16.txt#L148",
+   "date": "2016-01-16",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.272.cll",
+    "real.irc.272.bpfk",
+    "real.irc.272.experimental"
+   ]
+  },
+  {
+   "id": "irc.273",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-01-20.txt#L11",
+   "date": "2016-01-20",
+   "author": "akmnlrse",
+   "title": "#jbosnu",
+   "marks": [
+    "jacu"
+   ],
+   "cases": [
+    "real.irc.273.cll",
+    "real.irc.273.bpfk",
+    "real.irc.273.experimental"
+   ]
+  },
+  {
+   "id": "irc.274",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-01-20.txt#L52",
+   "date": "2016-01-20",
+   "author": "solpahi",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.274.cll",
+    "real.irc.274.bpfk",
+    "real.irc.274.experimental"
+   ]
+  },
+  {
+   "id": "irc.275",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-01-31.txt#L25",
+   "date": "2016-01-31",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.275.cll",
+    "real.irc.275.bpfk",
+    "real.irc.275.experimental"
+   ]
+  },
+  {
+   "id": "irc.276",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-01-31.txt#L141",
+   "date": "2016-01-31",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.276.experimental"
+   ]
+  },
+  {
+   "id": "irc.277",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-02-01.txt#L14",
+   "date": "2016-02-01",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.277.cll",
+    "real.irc.277.bpfk",
+    "real.irc.277.experimental"
+   ]
+  },
+  {
+   "id": "irc.278",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-02-03.txt#L303",
+   "date": "2016-02-03",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.278.cll",
+    "real.irc.278.bpfk",
+    "real.irc.278.experimental"
+   ]
+  },
+  {
+   "id": "irc.279",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-02-05.txt#L5",
+   "date": "2016-02-05",
+   "author": "gleki",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.279.cll",
+    "real.irc.279.bpfk",
+    "real.irc.279.experimental"
+   ]
+  },
+  {
+   "id": "irc.280",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-02-08.txt#L62",
+   "date": "2016-02-08",
+   "author": "niftg",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.280.cll",
+    "real.irc.280.bpfk",
+    "real.irc.280.experimental"
+   ]
+  },
+  {
+   "id": "irc.281",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-02-13.txt#L174",
+   "date": "2016-02-13",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.281.cll",
+    "real.irc.281.bpfk",
+    "real.irc.281.experimental"
+   ]
+  },
+  {
+   "id": "irc.282",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-02-22.txt#L165",
+   "date": "2016-02-22",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.282.cll",
+    "real.irc.282.bpfk",
+    "real.irc.282.experimental"
+   ]
+  },
+  {
+   "id": "irc.283",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-02-25.txt#L54",
+   "date": "2016-02-25",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.283.cll",
+    "real.irc.283.bpfk",
+    "real.irc.283.experimental"
+   ]
+  },
+  {
+   "id": "irc.284",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-03-13.txt#L9",
+   "date": "2016-03-13",
+   "author": "Ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.284.cll",
+    "real.irc.284.bpfk",
+    "real.irc.284.experimental"
+   ]
+  },
+  {
+   "id": "irc.285",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-03-21.txt#L19",
+   "date": "2016-03-21",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.285.experimental"
+   ]
+  },
+  {
+   "id": "irc.286",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-04-07.txt#L254",
+   "date": "2016-04-07",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.286.cll",
+    "real.irc.286.bpfk",
+    "real.irc.286.experimental"
+   ]
+  },
+  {
+   "id": "irc.287",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-05-10.txt#L81",
+   "date": "2016-05-10",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.287.cll",
+    "real.irc.287.bpfk",
+    "real.irc.287.experimental"
+   ]
+  },
+  {
+   "id": "irc.288",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-05-16.txt#L257",
+   "date": "2016-05-16",
+   "author": "uakci",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.288.cll",
+    "real.irc.288.bpfk",
+    "real.irc.288.experimental"
+   ]
+  },
+  {
+   "id": "irc.289",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-06-24.txt#L9",
+   "date": "2016-06-24",
+   "author": "Ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.289.cll",
+    "real.irc.289.bpfk",
+    "real.irc.289.experimental"
+   ]
+  },
+  {
+   "id": "irc.290",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-07-22.txt#L11",
+   "date": "2016-07-22",
+   "author": "ciuak",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.290.cll",
+    "real.irc.290.bpfk",
+    "real.irc.290.experimental"
+   ]
+  },
+  {
+   "id": "irc.291",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-07-22.txt#L61",
+   "date": "2016-07-22",
+   "author": "danr",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.291.cll",
+    "real.irc.291.bpfk",
+    "real.irc.291.experimental"
+   ]
+  },
+  {
+   "id": "irc.292",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-08-01.txt#L16",
+   "date": "2016-08-01",
+   "author": "uakci",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.292.cll",
+    "real.irc.292.bpfk",
+    "real.irc.292.experimental"
+   ]
+  },
+  {
+   "id": "irc.293",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-08-07.txt#L20",
+   "date": "2016-08-07",
+   "author": "solpahi",
+   "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.293.cll",
+    "real.irc.293.bpfk",
+    "real.irc.293.experimental"
+   ]
+  },
+  {
+   "id": "irc.294",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-08-28.txt#L89",
+   "date": "2016-08-28",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.294.cll",
+    "real.irc.294.bpfk",
+    "real.irc.294.experimental"
+   ]
+  },
+  {
+   "id": "irc.295",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-09-17.txt#L6",
+   "date": "2016-09-17",
+   "author": "gleki",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.295.cll",
+    "real.irc.295.bpfk",
+    "real.irc.295.experimental"
+   ]
+  },
+  {
+   "id": "irc.296",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-09-26.txt#L51",
+   "date": "2016-09-26",
+   "author": "Zearen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.296.experimental"
+   ]
+  },
+  {
+   "id": "irc.297",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-09-26.txt#L111",
+   "date": "2016-09-26",
+   "author": "suzanys",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.297.cll",
+    "real.irc.297.bpfk",
+    "real.irc.297.experimental"
+   ]
+  },
+  {
+   "id": "irc.298",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-03.txt#L69",
+   "date": "2016-10-03",
+   "author": "ehajelca",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.298.cll",
+    "real.irc.298.bpfk",
+    "real.irc.298.experimental"
+   ]
+  },
+  {
+   "id": "irc.299",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-09.txt#L30",
+   "date": "2016-10-09",
+   "author": "suzanys",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.299.cll",
+    "real.irc.299.bpfk",
+    "real.irc.299.experimental"
+   ]
+  },
+  {
+   "id": "irc.300",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-10-10.txt#L152",
+   "date": "2016-10-10",
+   "author": "selckiku",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.300.cll",
+    "real.irc.300.bpfk",
+    "real.irc.300.experimental"
+   ]
+  },
+  {
+   "id": "irc.301",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-16.txt#L8",
+   "date": "2016-10-16",
+   "author": "selckiku",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.301.cll",
+    "real.irc.301.bpfk",
+    "real.irc.301.experimental"
+   ]
+  },
+  {
+   "id": "irc.302",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-10-19.txt#L80",
+   "date": "2016-10-19",
+   "author": "gleki",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.302.cll",
+    "real.irc.302.bpfk",
+    "real.irc.302.experimental"
+   ]
+  },
+  {
+   "id": "irc.303",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-10-22.txt#L301",
+   "date": "2016-10-22",
+   "author": "selckiku",
+   "title": "#lojban",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.303.experimental"
+   ]
+  },
+  {
+   "id": "irc.304",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-26.txt#L7",
+   "date": "2016-10-26",
+   "author": "gubysizykai",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.304.cll",
+    "real.irc.304.bpfk",
+    "real.irc.304.experimental"
+   ]
+  },
+  {
+   "id": "irc.305",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-26.txt#L43",
+   "date": "2016-10-26",
+   "author": "vlalaha",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.305.cll",
+    "real.irc.305.bpfk",
+    "real.irc.305.experimental"
+   ]
+  },
+  {
+   "id": "irc.306",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-28.txt#L56",
+   "date": "2016-10-28",
+   "author": "la_suzil",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.306.cll",
+    "real.irc.306.bpfk",
+    "real.irc.306.experimental"
+   ]
+  },
+  {
+   "id": "irc.307",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-10-29.txt#L224",
+   "date": "2016-10-29",
+   "author": "la_suzil",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.307.cll",
+    "real.irc.307.bpfk",
+    "real.irc.307.experimental"
+   ]
+  },
+  {
+   "id": "irc.308",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-01.txt#L19",
+   "date": "2016-11-01",
+   "author": "la_suzil",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.308.cll",
+    "real.irc.308.bpfk",
+    "real.irc.308.experimental"
+   ]
+  },
+  {
+   "id": "irc.309",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-06.txt#L3",
+   "date": "2016-11-06",
+   "author": "la_jelca",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.309.cll",
+    "real.irc.309.bpfk",
+    "real.irc.309.experimental"
+   ]
+  },
+  {
+   "id": "irc.310",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-11-08.txt#L8",
+   "date": "2016-11-08",
+   "author": "selckiku",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.310.cll",
+    "real.irc.310.bpfk",
+    "real.irc.310.experimental"
+   ]
+  },
+  {
+   "id": "irc.311",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-11-30.txt#L12",
+   "date": "2016-11-30",
+   "author": "lalxu",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.311.cll",
+    "real.irc.311.bpfk",
+    "real.irc.311.experimental"
+   ]
+  },
+  {
+   "id": "irc.312",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-11-30.txt#L68",
+   "date": "2016-11-30",
+   "author": "lalxu",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.312.cll",
+    "real.irc.312.bpfk",
+    "real.irc.312.experimental"
+   ]
+  },
+  {
+   "id": "irc.313",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-12-16.txt#L21",
+   "date": "2016-12-16",
+   "author": "mukti",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.313.cll",
+    "real.irc.313.bpfk",
+    "real.irc.313.experimental"
+   ]
+  },
+  {
+   "id": "irc.314",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-12-18.txt#L31",
+   "date": "2016-12-18",
+   "author": "jelca",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.314.cll",
+    "real.irc.314.bpfk",
+    "real.irc.314.experimental"
+   ]
+  },
+  {
+   "id": "irc.316",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-12-28.txt#L15",
+   "date": "2016-12-28",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.316.cll",
+    "real.irc.316.bpfk",
+    "real.irc.316.experimental"
+   ]
+  },
+  {
+   "id": "irc.317",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-01-30.txt#L4",
+   "date": "2017-01-30",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.317.cll",
+    "real.irc.317.bpfk",
+    "real.irc.317.experimental"
+   ]
+  },
+  {
+   "id": "irc.318",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-01-30.txt#L23",
+   "date": "2017-01-30",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.318.bpfk",
+    "real.irc.318.experimental"
+   ]
+  },
+  {
+   "id": "irc.319",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-02-07.txt#L31",
+   "date": "2017-02-07",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.319.cll",
+    "real.irc.319.bpfk",
+    "real.irc.319.experimental"
+   ]
+  },
+  {
+   "id": "irc.320",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-02-20.txt#L4",
+   "date": "2017-02-20",
+   "author": "maks",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.320.cll",
+    "real.irc.320.bpfk",
+    "real.irc.320.experimental"
+   ]
+  },
+  {
+   "id": "irc.321",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-02-20.txt#L89",
+   "date": "2017-02-20",
+   "author": "gleki",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.321.cll",
+    "real.irc.321.bpfk",
+    "real.irc.321.experimental"
+   ]
+  },
+  {
+   "id": "irc.322",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-02-24.txt#L7",
+   "date": "2017-02-24",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.322.cll",
+    "real.irc.322.bpfk",
+    "real.irc.322.experimental"
+   ]
+  },
+  {
+   "id": "irc.323",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-02-26.txt#L40",
+   "date": "2017-02-26",
+   "author": "solpahi",
+   "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.323.cll",
+    "real.irc.323.bpfk",
+    "real.irc.323.experimental"
+   ]
+  },
+  {
+   "id": "irc.324",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-02-27.txt#L56",
+   "date": "2017-02-27",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.324.cll",
+    "real.irc.324.bpfk",
+    "real.irc.324.experimental"
+   ]
+  },
+  {
+   "id": "irc.325",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-03-11.txt#L5",
+   "date": "2017-03-11",
+   "author": "solpahi",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.325.cll",
+    "real.irc.325.bpfk",
+    "real.irc.325.experimental"
+   ]
+  },
+  {
+   "id": "irc.326",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-03-11.txt#L53",
+   "date": "2017-03-11",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.326.cll",
+    "real.irc.326.bpfk",
+    "real.irc.326.experimental"
+   ]
+  },
+  {
+   "id": "irc.327",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-03-12.txt#L2",
+   "date": "2017-03-12",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.327.cll",
+    "real.irc.327.bpfk",
+    "real.irc.327.experimental"
+   ]
+  },
+  {
+   "id": "irc.328",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-03-24.txt#L37",
+   "date": "2017-03-24",
+   "author": "dank",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.328.experimental"
+   ]
+  },
+  {
+   "id": "irc.329",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-04-10.txt#L4",
+   "date": "2017-04-10",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.329.cll",
+    "real.irc.329.bpfk",
+    "real.irc.329.experimental"
+   ]
+  },
+  {
+   "id": "irc.330",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-04-30.txt#L9",
+   "date": "2017-04-30",
+   "author": "donden",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.330.cll",
+    "real.irc.330.bpfk",
+    "real.irc.330.experimental"
+   ]
+  },
+  {
+   "id": "irc.331",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-05-03.txt#L20",
+   "date": "2017-05-03",
+   "author": "ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.331.experimental"
+   ]
+  },
+  {
+   "id": "irc.332",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-05-15.txt#L29",
+   "date": "2017-05-15",
+   "author": "gleki",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.332.cll",
+    "real.irc.332.bpfk",
+    "real.irc.332.experimental"
+   ]
+  },
+  {
+   "id": "irc.333",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-05-17.txt#L32",
+   "date": "2017-05-17",
+   "author": "lalxu",
+   "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.333.cll",
+    "real.irc.333.bpfk",
+    "real.irc.333.experimental"
+   ]
+  },
+  {
+   "id": "irc.334",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-05-19.txt#L23",
+   "date": "2017-05-19",
+   "author": "gleki",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.334.cll",
+    "real.irc.334.bpfk",
+    "real.irc.334.experimental"
+   ]
+  },
+  {
+   "id": "irc.335",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-06-16.txt#L25",
+   "date": "2017-06-16",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.335.cll",
+    "real.irc.335.bpfk",
+    "real.irc.335.experimental"
+   ]
+  },
+  {
+   "id": "irc.336",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-06-16.txt#L48",
+   "date": "2017-06-16",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.336.cll",
+    "real.irc.336.bpfk",
+    "real.irc.336.experimental"
+   ]
+  },
+  {
+   "id": "irc.337",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-06-28.txt#L65",
+   "date": "2017-06-28",
+   "author": "ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.337.cll",
+    "real.irc.337.bpfk",
+    "real.irc.337.experimental"
+   ]
+  },
+  {
+   "id": "irc.338",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-06-28.txt#L155",
+   "date": "2017-06-28",
+   "author": "ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.338.cll",
+    "real.irc.338.bpfk",
+    "real.irc.338.experimental"
+   ]
+  },
+  {
+   "id": "irc.339",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-06-30.txt#L36",
+   "date": "2017-06-30",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.339.cll",
+    "real.irc.339.bpfk",
+    "real.irc.339.experimental"
+   ]
+  },
+  {
+   "id": "irc.340",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-07-08.txt#L9",
+   "date": "2017-07-08",
+   "author": "jelca",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.340.cll",
+    "real.irc.340.bpfk",
+    "real.irc.340.experimental"
+   ]
+  },
+  {
+   "id": "irc.341",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-07-08.txt#L38",
+   "date": "2017-07-08",
+   "author": "Ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.341.cll",
+    "real.irc.341.bpfk",
+    "real.irc.341.experimental"
+   ]
+  },
+  {
+   "id": "irc.342",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-07-20.txt#L33",
+   "date": "2017-07-20",
+   "author": "Ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.342.cll",
+    "real.irc.342.bpfk",
+    "real.irc.342.experimental"
+   ]
+  },
+  {
+   "id": "irc.343",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-07-21.txt#L29",
+   "date": "2017-07-21",
+   "author": "foobarker",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.343.cll",
+    "real.irc.343.bpfk",
+    "real.irc.343.experimental"
+   ]
+  },
+  {
+   "id": "irc.344",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-08-16.txt#L3",
+   "date": "2017-08-16",
+   "author": "jelca",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.344.experimental"
+   ]
+  },
+  {
+   "id": "irc.345",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-08-29.txt#L35",
+   "date": "2017-08-29",
+   "author": "Adam",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.345.cll",
+    "real.irc.345.bpfk",
+    "real.irc.345.experimental"
+   ]
+  },
+  {
+   "id": "irc.346",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-09-15.txt#L35",
+   "date": "2017-09-15",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.346.experimental"
+   ]
+  },
+  {
+   "id": "irc.347",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-10-04.txt#L22",
+   "date": "2017-10-04",
+   "author": "Xiaoyao",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.347.cll",
+    "real.irc.347.bpfk",
+    "real.irc.347.experimental"
+   ]
+  },
+  {
+   "id": "irc.348",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-10-06.txt#L5",
+   "date": "2017-10-06",
+   "author": "labriii",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.348.cll",
+    "real.irc.348.bpfk",
+    "real.irc.348.experimental"
+   ]
+  },
+  {
+   "id": "irc.349",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-11-09.txt#L18",
+   "date": "2017-11-09",
+   "author": "gleki",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.349.cll",
+    "real.irc.349.bpfk",
+    "real.irc.349.experimental"
+   ]
+  },
+  {
+   "id": "irc.350",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-12-19.txt#L38",
+   "date": "2017-12-19",
+   "author": "solpahi",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.350.cll",
+    "real.irc.350.bpfk",
+    "real.irc.350.experimental"
+   ]
+  },
+  {
+   "id": "irc.351",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-12-19.txt#L56",
+   "date": "2017-12-19",
+   "author": "melop",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.351.cll",
+    "real.irc.351.bpfk",
+    "real.irc.351.experimental"
+   ]
+  },
+  {
+   "id": "irc.352",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-12-26.txt#L6",
+   "date": "2017-12-26",
+   "author": "durka42",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.352.cll",
+    "real.irc.352.bpfk",
+    "real.irc.352.experimental"
+   ]
+  },
+  {
+   "id": "irc.353",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-12-29.txt#L17",
+   "date": "2017-12-29",
+   "author": "niek",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.353.experimental"
+   ]
+  },
+  {
+   "id": "irc.354",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-01-24.txt#L5",
+   "date": "2018-01-24",
+   "author": "durka42",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.354.cll",
+    "real.irc.354.bpfk",
+    "real.irc.354.experimental"
+   ]
+  },
+  {
+   "id": "irc.355",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-01-29.txt#L31",
+   "date": "2018-01-29",
+   "author": "gleki",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.355.cll",
+    "real.irc.355.bpfk",
+    "real.irc.355.experimental"
+   ]
+  },
+  {
+   "id": "irc.356",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-01-30.txt#L17",
+   "date": "2018-01-30",
+   "author": "skapata",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.356.cll",
+    "real.irc.356.bpfk",
+    "real.irc.356.experimental"
+   ]
+  },
+  {
+   "id": "irc.357",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-02-21.txt#L3",
+   "date": "2018-02-21",
+   "author": "adi3255",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.357.cll",
+    "real.irc.357.bpfk",
+    "real.irc.357.experimental"
+   ]
+  },
+  {
+   "id": "irc.358",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-04-12.txt#L147",
+   "date": "2018-04-12",
+   "author": "jelca",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.358.cll",
+    "real.irc.358.bpfk",
+    "real.irc.358.experimental"
+   ]
+  },
+  {
+   "id": "irc.359",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-04-12.txt#L148",
+   "date": "2018-04-12",
+   "author": "Mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.359.cll",
+    "real.irc.359.bpfk",
+    "real.irc.359.experimental"
+   ]
+  },
+  {
+   "id": "irc.360",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-04-20.txt#L295",
+   "date": "2018-04-20",
+   "author": "Mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.360.cll",
+    "real.irc.360.bpfk",
+    "real.irc.360.experimental"
+   ]
+  },
+  {
+   "id": "irc.361",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-04-24.txt#L82",
+   "date": "2018-04-24",
+   "author": "jelca",
+   "title": "#lojban",
+   "marks": [
+    "jacu"
+   ],
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.361.experimental"
+   ]
+  },
+  {
+   "id": "irc.362",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-04-24.txt#L116",
+   "date": "2018-04-24",
+   "author": "Mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.362.cll",
+    "real.irc.362.bpfk",
+    "real.irc.362.experimental"
+   ]
+  },
+  {
+   "id": "irc.363",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-06.txt#L39",
+   "date": "2018-05-06",
+   "author": "Mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.363.cll",
+    "real.irc.363.bpfk",
+    "real.irc.363.experimental"
+   ]
+  },
+  {
+   "id": "irc.364",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-07.txt#L21",
+   "date": "2018-05-07",
+   "author": "Ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.364.cll",
+    "real.irc.364.bpfk",
+    "real.irc.364.experimental"
+   ]
+  },
+  {
+   "id": "irc.365",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-11.txt#L6",
+   "date": "2018-05-11",
+   "author": "Ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.365.cll",
+    "real.irc.365.bpfk",
+    "real.irc.365.experimental"
+   ]
+  },
+  {
+   "id": "irc.366",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-05-16.txt#L25",
+   "date": "2018-05-16",
+   "author": "minibug",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.366.cll",
+    "real.irc.366.bpfk",
+    "real.irc.366.experimental"
+   ]
+  },
+  {
+   "id": "irc.367",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-19.txt#L82",
+   "date": "2018-05-19",
+   "author": "fagri",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.367.cll",
+    "real.irc.367.bpfk",
+    "real.irc.367.experimental"
+   ]
+  },
+  {
+   "id": "irc.368",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-22.txt#L113",
+   "date": "2018-05-22",
+   "author": "malcompam",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.368.cll",
+    "real.irc.368.bpfk",
+    "real.irc.368.experimental"
+   ]
+  },
+  {
    "id": "discord.012",
    "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1378727357359067328",
    "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L4",
