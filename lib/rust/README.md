@@ -152,7 +152,9 @@ The shared engine runner enables `gencmu::tools::with_family_conformance` on eac
 
   Its own ranking then says whether it counted them, and where its readings stand against them. The library's own tests lose that witness on purpose with `gencmu::tools::losing_witness`, which the documented API does not name. They also turn on faults of the library's own paths in the check with `gencmu::tools::with_fault`. `tests/faults.rs` shows that the shared cases catch each one, through the result or through the hook alone (tests/README.md).
 
-`GENCMU_PROPERTY_CASES` and `GENCMU_PROPERTY_SEED` run a larger sweep. `GENCMU_CORPUS=full cargo test --release --test corpus` runs the whole corpus, on `GENCMU_CORPUS_WORKERS` threads. By default, the number of threads is one fewer than the number of cores.
+`GENCMU_PROPERTY_CASES` and `GENCMU_PROPERTY_SEED` run a larger sweep.
+
+`cargo test --release --test corpus` runs the core sample of the corpus. `GENCMU_CORPUS` selects other cases. `main` selects the main corpus in `tests/corpus/`, `extra` selects the extra corpus in `tests/corpus-extra/`, and `full` selects both. The default is `core`. A value that is none of these four fails. The runner uses `GENCMU_CORPUS_WORKERS` threads. By default, the number of threads is one fewer than the number of cores.
 
 Set `GENCMU_BOUNDARY_SPLITS` to a log path when you run the corpus to record admission groups that retain lower options. Each entry names the case, recognition, group span, and prefix context. An empty file means that no such group survives in the run. `gencmu::tools::with_slot_statistics` exposes the same reports for focused tests.
 

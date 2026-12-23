@@ -52,7 +52,16 @@ Each excerpt is the source record of one short real text in `corpus/real-texts.j
 
 ## Running the tests
 
-After a change to `grammars/` or `data/`, run `node tools/sync.js` from the repository root. Each library runs all of its tests and the corpus sample in `core.txt` by default. Use `GENCMU_CORPUS=full` to select the whole corpus.
+After a change to `grammars/` or `data/`, run `node tools/sync.js` from the repository root. Each library runs all of its tests and the core sample of the corpus by default. `GENCMU_CORPUS` selects the corpus cases, and every library reads it in the same way:
+
+| Value | Cases that run |
+| --- | --- |
+| `core`, or not set | The main cases that `core.txt` names |
+| `main` | Every case of `corpus/*.jsonl`, the main corpus |
+| `extra` | Every case of `corpus-extra/*.jsonl`, the extra corpus |
+| `full` | Every case of both folders, the whole corpus |
+
+Any other value fails, and so does an empty one. A runner also fails if a selected folder holds no case, or if two cases of the selected folders have one id.
 
 Run each command from the named library directory:
 
@@ -96,7 +105,7 @@ A local toolchain can differ from the one in CI. `stable` means the default Go o
 
 ## Engine cases: `engine/*.json`
 
-The bundled grammars use the current notation. A case that loads a bundled pipeline tests that pipeline's documents ([engine.md](../docs/engine.md)). The JavaScript runner executes every engine and notation case and the complete corpus when `GENCMU_CORPUS=full`.
+The bundled grammars use the current notation. A case that loads a bundled pipeline tests that pipeline's documents ([engine.md](../docs/engine.md)). The JavaScript runner executes every engine and notation case, and the corpus cases that `GENCMU_CORPUS` selects.
 
 The corpus records full outcomes. These shared fixtures also express stage cutoffs and token metadata that the corpus cannot record. A description names the grammar documents when a case tests their rules.
 

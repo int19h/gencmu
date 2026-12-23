@@ -143,7 +143,7 @@ The tests cover these items:
 - A property test of the ranking against brute-force enumeration
 - The core sample of the Lojban corpus (`tests/core.txt`)
 
-`GENCMU_CORPUS=full` runs every corpus case. The `-n` flag controls its workers too. A book chapter of about 15,000 characters takes up to a minute and about a gigabyte. `GENCMU_PROPERTY_CASES` and `GENCMU_PROPERTY_SEED` run a larger sweep of the property test. `GENCMU_INSTALLED=1` tests an installed package instead of `src/`.
+`GENCMU_CORPUS` selects other cases. `main` selects the main corpus in `tests/corpus/`, `extra` selects the extra corpus in `tests/corpus-extra/`, and `full` selects both. The default is `core`. A value that is none of these four fails. The `-n` flag controls the workers of each selection. A book chapter of about 15,000 characters takes up to a minute and about a gigabyte. `GENCMU_PROPERTY_CASES` and `GENCMU_PROPERTY_SEED` run a larger sweep of the property test. `GENCMU_INSTALLED=1` tests an installed package instead of `src/`.
 
 The wheel build needs `build` and setuptools, at build time only. To build the wheel, run this command:
 
