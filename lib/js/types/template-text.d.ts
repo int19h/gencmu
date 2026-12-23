@@ -3,7 +3,8 @@ export declare function canonicalArgument(n: any, unicode: any): string;
 /** @param {any} n @param {any} unicode @param {string} [parent] @returns {string} */
 export declare function templateBodyText(n: any, unicode: any, parent?: string): string;
 /**
- * The canonical spelling of an expression.
+ * The canonical spelling of an expression. It names an instance, so no text
+ * can hold a position, and a record with no spelling is an error.
  * @param {any} node
  * @param {any} unicode
  * @returns {any}

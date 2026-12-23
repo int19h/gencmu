@@ -10664,7 +10664,8 @@
   }
 
   /**
-   * The canonical spelling of an expression.
+   * The canonical spelling of an expression. It names an instance, so no text
+   * can hold a position, and a record with no spelling is an error.
    * @param {any} node
    * @param {any} unicode
    * @returns {any}
@@ -10712,7 +10713,7 @@
       return `${operand(node.map, LEVEL.post)}!${selector}`;
     }
     if (node.method !== undefined) return `${receiver}.${method(node, unicode)}`;
-    return JSON.stringify(node);
+    throw new Error("unprintable expression " + JSON.stringify(node));
   }
 
   /**
@@ -10753,7 +10754,7 @@
       case "copy": return head + `${printExpression(entry.source, unicode)}'${entry.key}`;
       case "splat": return head + `*${printExpression(entry.value, unicode)}`;
       case "delete": return head + `¬${entry.key}`;
-      default: return head + JSON.stringify(entry);
+      default: throw new Error("unprintable bag entry " + JSON.stringify(entry));
     }
   }
 
@@ -46243,6 +46244,9 @@
     /** @type {Map<any, InstanceRule50>} each definition of an instance */
     const instanceRules = new Map();
     for (const instance of queue) {
+      // A call to a failed instance has the name of its failure, so no rule
+      // holds the definitions that did expand.
+      if (instance.failure) continue;
       const { document, at } = instance.origin;
       for (const event of instance.definitions) {
         const rule = resolve(event.rule, "rules", { ...event, key: instance.key });
