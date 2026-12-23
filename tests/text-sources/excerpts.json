@@ -1,0 +1,2074 @@
+{
+ "excerpts": [
+  {
+   "id": "irc.001",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2019/2019-01-16.txt#L11",
+   "date": "2019-01-16",
+   "author": "Gleki Arxokuna",
+   "title": "#ckule",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.001.cll",
+    "real.irc.001.bpfk",
+    "real.irc.001.experimental"
+   ]
+  },
+  {
+   "id": "irc.002",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-03-09.txt#L33",
+   "date": "2024-03-09",
+   "author": "EEG_emperor",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.002.cll",
+    "real.irc.002.bpfk",
+    "real.irc.002.experimental"
+   ]
+  },
+  {
+   "id": "irc.003",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2019/2019-09-07.txt#L2",
+   "date": "2019-09-07",
+   "author": "ilmen",
+   "title": "#ckule",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.003.cll",
+    "real.irc.003.bpfk",
+    "real.irc.003.experimental"
+   ]
+  },
+  {
+   "id": "irc.005",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2020/2020-06-19.txt#L23",
+   "date": "2020-06-19",
+   "author": "Ilmen",
+   "title": "#ckule",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.irc.005.experimental"
+   ]
+  },
+  {
+   "id": "irc.006",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2018/2018-04-20.txt#L187",
+   "date": "2018-04-20",
+   "author": "jelca",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.006.experimental"
+   ]
+  },
+  {
+   "id": "irc.007",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2021/2021-02-03.txt#L12",
+   "date": "2021-02-03",
+   "author": "Ntsékees",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.007.experimental"
+   ]
+  },
+  {
+   "id": "irc.008",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-02-11.txt#L14",
+   "date": "2021-02-11",
+   "author": "xunsku",
+   "title": "#jbosnu",
+   "marks": [
+    "ce-ki-tau"
+   ],
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.008.experimental"
+   ]
+  },
+  {
+   "id": "irc.009",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-10-11.txt#L60",
+   "date": "2020-10-11",
+   "author": "tsauni",
+   "title": "#jbosnu",
+   "marks": [
+    "ce-ki-tau"
+   ],
+   "cases": [
+    "real.irc.009.experimental"
+   ]
+  },
+  {
+   "id": "irc.010",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-22.txt#L72",
+   "date": "2018-05-22",
+   "author": "Mungojelly",
+   "title": "#jbosnu",
+   "marks": [
+    "jboponei"
+   ],
+   "cases": [
+    "real.irc.010.experimental"
+   ]
+  },
+  {
+   "id": "irc.011",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-06-08.txt#L52",
+   "date": "2019-06-08",
+   "author": "la sezgle",
+   "title": "#jbosnu",
+   "marks": [
+    "jboponei"
+   ],
+   "cases": [
+    "real.irc.011.experimental"
+   ]
+  },
+  {
+   "id": "mail.001",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/967610042.31d759bbad481f63.lojban%3A2%2CS",
+   "date": "2000-08-30",
+   "author": "Invent Yourself",
+   "title": "Re: [jbosnu] di'a selsku",
+   "list": "jbosnu",
+   "marks": [
+    "soi-pair"
+   ],
+   "cases": [
+    "real.mail.001.cll",
+    "real.mail.001.bpfk",
+    "real.mail.001.experimental"
+   ]
+  },
+  {
+   "id": "mail.002",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1272916665.16e6515788f787f5.lojban%3A2%2CS",
+   "date": "2010-05-03",
+   "author": "Jorge Llambías",
+   "title": "Re: [bpfk] Henry is on Liza's right",
+   "list": "bpfk",
+   "marks": [
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.002.cll",
+    "real.mail.002.bpfk",
+    "real.mail.002.experimental"
+   ]
+  },
+  {
+   "id": "mail.003",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/984577453.54854d818a807220.lojban%3A2%2CS",
+   "date": "2001-03-14",
+   "author": "Arnt Richard Johansen",
+   "title": "Re: [jbosnu] .i ko jbosnu!",
+   "list": "jbosnu",
+   "marks": [
+    "h-apostrophe",
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.003.experimental"
+   ]
+  },
+  {
+   "id": "mail.004",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1454894867.1fa76e28af33e871.lojban%3A2%2CS",
+   "date": "2016-02-08",
+   "author": "guskant",
+   "title": "Re: [bpfk] ma ka'e bridi",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.004.cll",
+    "real.mail.004.bpfk",
+    "real.mail.004.experimental"
+   ]
+  },
+  {
+   "id": "mail.005",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1033689777.3f991b71d7bea227.lojban%3A2%2CS",
+   "date": "2002-10-04",
+   "author": "Jorge Llambias",
+   "title": "Re: [jboske] RE: Re: xoi'a",
+   "list": "jboske",
+   "cases": [
+    "real.mail.005.cll",
+    "real.mail.005.bpfk",
+    "real.mail.005.experimental"
+   ]
+  },
+  {
+   "id": "mail.006",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1026485521.a5695929e9aa2c13.lojban%3A2%2CS",
+   "date": "2002-07-12",
+   "author": "Invent Yourself",
+   "title": "Re: [jbosnu] fanva le drata pemcrxaiku pefi'e la bacou.",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.006.cll",
+    "real.mail.006.bpfk",
+    "real.mail.006.experimental"
+   ]
+  },
+  {
+   "id": "mail.007",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995207496.2319c332e8bbc177.lojban%3A2%2CS",
+   "date": "2001-07-15",
+   "author": "Adam Raizen",
+   "title": "Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.007.cll",
+    "real.mail.007.bpfk",
+    "real.mail.007.experimental"
+   ]
+  },
+  {
+   "id": "mail.008",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1454766101.ed74a067234df97d.lojban%3A2%2CS",
+   "date": "2016-02-06",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.008.cll",
+    "real.mail.008.bpfk",
+    "real.mail.008.experimental"
+   ]
+  },
+  {
+   "id": "discord.001",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558588650848260117",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L19",
+   "date": "2026-10-10",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.discord.001.experimental"
+   ]
+  },
+  {
+   "id": "discord.002",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617676385329183",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L12",
+   "date": "2026-10-02",
+   "author": "wilh3lm",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.discord.002.cll",
+    "real.discord.002.bpfk",
+    "real.discord.002.experimental"
+   ]
+  },
+  {
+   "id": "discord.003",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558600845032038562",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L33",
+   "date": "2026-10-10",
+   "author": "ntsekees",
+   "cases": [
+    "real.discord.003.experimental"
+   ]
+  },
+  {
+   "id": "discord.004",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557169630068351067",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L21",
+   "date": "2026-10-06",
+   "author": "wilh3lm",
+   "note": "This is the text before the author edited the message.",
+   "cases": [
+    "real.discord.004.cll",
+    "real.discord.004.bpfk",
+    "real.discord.004.experimental"
+   ]
+  },
+  {
+   "id": "minutes.001",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2020_Annual_Meeting_Transcript.wiki?plain=1#L574",
+   "title": "LLG 2020 Annual Meeting Transcript",
+   "author": "la srasu",
+   "date": "2020-12-29",
+   "note": "A member wrote down a spoken introduction.",
+   "cases": [
+    "real.minutes.001.cll",
+    "real.minutes.001.bpfk",
+    "real.minutes.001.experimental"
+   ]
+  },
+  {
+   "id": "minutes.002",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L365",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "author": "uakci",
+   "date": "2018-10-30",
+   "cases": [
+    "real.minutes.002.cll",
+    "real.minutes.002.bpfk",
+    "real.minutes.002.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.001",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1180988477177860117",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "bancip",
+   "date": "2023-12-04",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.001.cll",
+    "real.nalvai.001.bpfk",
+    "real.nalvai.001.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.002",
+   "url": "https://discord.com/channels/771781383361921024/873980119742545980/900115440225882142",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "la srasu",
+   "date": "2021-10-20",
+   "marks": [
+    "jacu"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.002.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.003",
+   "url": "https://discord.com/channels/771781383361921024/901453524926332989/933142376757743657",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "la srasu",
+   "date": "2022-01-19",
+   "marks": [
+    "ajbo"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.003.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.004",
+   "url": "https://mw.lojban.org/papri/le_cmalu_noltru",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "Antoine de Saint-Exupéry",
+   "translator": "la .xorxes.",
+   "title": "le cmalu noltru",
+   "fetched": "2026-10-11",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.004.cll",
+    "real.nalvai.004.bpfk",
+    "real.nalvai.004.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.005",
+   "url": "https://docs.google.com/document/d/10Rnm80SieLrpFnk9kn_9bCuon96CNSPTA8hqVaWQYbQ/edit?tab=t.0",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "Kenji Miyazawa",
+   "translator": "la .tijlan.",
+   "title": "The Restaurant of Many Orders",
+   "fetched": "2026-10-11",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.005.cll",
+    "real.nalvai.005.bpfk",
+    "real.nalvai.005.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.006",
+   "url": "https://www.youtube.com/watch?v=FGY3awgABhU",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "Zhuangzi",
+   "translator": "geezmolycos",
+   "title": "Carefree Wandering",
+   "fetched": "2026-10-11",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.006.cll",
+    "real.nalvai.006.bpfk",
+    "real.nalvai.006.experimental"
+   ]
+  },
+  {
+   "id": "wiki.001",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.001.cll",
+    "real.wiki.001.bpfk",
+    "real.wiki.001.experimental"
+   ]
+  },
+  {
+   "id": "wiki.002",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.002.cll",
+    "real.wiki.002.bpfk",
+    "real.wiki.002.experimental"
+   ]
+  },
+  {
+   "id": "wiki.003",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.003.cll",
+    "real.wiki.003.bpfk",
+    "real.wiki.003.experimental"
+   ]
+  },
+  {
+   "id": "wiki.004",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.004.cll",
+    "real.wiki.004.bpfk",
+    "real.wiki.004.experimental"
+   ]
+  },
+  {
+   "id": "web.001",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "cases": [
+    "real.web.001.cll",
+    "real.web.001.bpfk",
+    "real.web.001.experimental"
+   ]
+  },
+  {
+   "id": "web.002",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "cases": [
+    "real.web.002.cll",
+    "real.web.002.bpfk",
+    "real.web.002.experimental"
+   ]
+  },
+  {
+   "id": "web.003",
+   "url": "https://selpahi.de/godot.html",
+   "fetched": "2026-10-11",
+   "translator": "la selpa'i",
+   "title": "lo selsku be la. godot.",
+   "marks": [
+    "dot-below"
+   ],
+   "cases": [
+    "real.web.003.experimental"
+   ]
+  },
+  {
+   "id": "web.004",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "Michael Helsem",
+   "title": "The Book",
+   "cases": [
+    "real.web.004.cll",
+    "real.web.004.bpfk",
+    "real.web.004.experimental"
+   ]
+  },
+  {
+   "id": "web.005",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "la gleki",
+   "title": "The Book",
+   "cases": [
+    "real.web.005.cll",
+    "real.web.005.bpfk",
+    "real.web.005.experimental"
+   ]
+  },
+  {
+   "id": "web.006",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.006.cll",
+    "real.web.006.bpfk",
+    "real.web.006.experimental"
+   ]
+  },
+  {
+   "id": "web.007",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-11-balre2.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-05-11",
+   "title": "la “le talsa balre” ku (2/2)",
+   "marks": [
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.007.cll",
+    "real.web.007.bpfk",
+    "real.web.007.experimental"
+   ]
+  },
+  {
+   "id": "web.008",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-10-balre1.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-05-10",
+   "title": "la “le talsa balre” ku (1/2)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.008.experimental"
+   ]
+  },
+  {
+   "id": "web.009",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-29-vimlihu.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-05-29",
+   "title": "la “vimli’u” ku",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.009.experimental"
+   ]
+  },
+  {
+   "id": "web.010",
+   "url": "https://lojban.pw/en/texts/navy-seal-copypasta/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260809200807/https://lojban.pw/en/texts/navy-seal-copypasta/",
+   "translator": "la pimlu",
+   "title": "Navy Seal Copypasta",
+   "cases": [
+    "real.web.010.experimental"
+   ]
+  },
+  {
+   "id": "web.011",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712205415/https://lojban.pw/en/texts/tlon-uqbar/",
+   "author": "Jorge Luis Borges",
+   "translator": "la gleki",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "cases": [
+    "real.web.011.bpfk",
+    "real.web.011.experimental"
+   ]
+  },
+  {
+   "id": "irc.012",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2026/2026-07-21.txt#L34",
+   "date": "2026-07-21",
+   "author": "travud (ku ne la Bradi)",
+   "title": "#ckule",
+   "cases": [
+    "real.irc.012.cll",
+    "real.irc.012.bpfk",
+    "real.irc.012.experimental"
+   ]
+  },
+  {
+   "id": "irc.013",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-24.txt#L23",
+   "date": "2016-11-24",
+   "author": "solpahi",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.013.cll",
+    "real.irc.013.bpfk",
+    "real.irc.013.experimental"
+   ]
+  },
+  {
+   "id": "irc.014",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-07-14.txt#L5",
+   "date": "2018-07-14",
+   "author": "gleki",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.014.cll",
+    "real.irc.014.bpfk",
+    "real.irc.014.experimental"
+   ]
+  },
+  {
+   "id": "irc.015",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-11-05.txt#L9",
+   "date": "2018-11-05",
+   "author": "lalxu",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.015.cll",
+    "real.irc.015.bpfk",
+    "real.irc.015.experimental"
+   ]
+  },
+  {
+   "id": "irc.016",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-07-23.txt#L26",
+   "date": "2020-07-23",
+   "author": "sasygrafu",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.016.experimental"
+   ]
+  },
+  {
+   "id": "irc.017",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-01-02.txt#L6",
+   "date": "2022-01-02",
+   "author": "Łukasz",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.017.bpfk",
+    "real.irc.017.experimental"
+   ]
+  },
+  {
+   "id": "irc.018",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L44",
+   "date": "2025-10-20",
+   "author": "canre",
+   "title": "#jbosnu",
+   "cases": [
+    "real.irc.018.cll",
+    "real.irc.018.bpfk",
+    "real.irc.018.experimental"
+   ]
+  },
+  {
+   "id": "irc.019",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2026/2026-02-11.txt#L16",
+   "date": "2026-02-11",
+   "author": "korvo",
+   "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.019.cll",
+    "real.irc.019.bpfk",
+    "real.irc.019.experimental"
+   ]
+  },
+  {
+   "id": "irc.020",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-04-05.txt#L77",
+   "date": "2016-04-05",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.020.cll",
+    "real.irc.020.bpfk",
+    "real.irc.020.experimental"
+   ]
+  },
+  {
+   "id": "irc.021",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-07-07.txt#L58",
+   "date": "2017-07-07",
+   "author": "Ilmen",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.021.cll",
+    "real.irc.021.bpfk",
+    "real.irc.021.experimental"
+   ]
+  },
+  {
+   "id": "irc.022",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2020/2020-01-13.txt#L32",
+   "date": "2020-01-13",
+   "author": "plise",
+   "title": "#lojban",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.irc.022.cll",
+    "real.irc.022.bpfk",
+    "real.irc.022.experimental"
+   ]
+  },
+  {
+   "id": "irc.023",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2020/2020-02-15.txt#L163",
+   "date": "2020-02-15",
+   "author": "Mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.023.cll",
+    "real.irc.023.bpfk",
+    "real.irc.023.experimental"
+   ]
+  },
+  {
+   "id": "irc.024",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2021/2021-06-04.txt#L10",
+   "date": "2021-06-04",
+   "author": "qq542vev",
+   "title": "#lojban",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.024.cll",
+    "real.irc.024.bpfk",
+    "real.irc.024.experimental"
+   ]
+  },
+  {
+   "id": "irc.025",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2022/2022-08-05.txt#L4",
+   "date": "2022-08-05",
+   "author": "la kanba",
+   "title": "#lojban",
+   "note": "This is the text before the author edited the message.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.025.cll",
+    "real.irc.025.bpfk",
+    "real.irc.025.experimental"
+   ]
+  },
+  {
+   "id": "irc.026",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-04-21.txt#L12",
+   "date": "2024-04-21",
+   "author": "solnunsne",
+   "title": "#lojban",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.026.cll",
+    "real.irc.026.bpfk",
+    "real.irc.026.experimental"
+   ]
+  },
+  {
+   "id": "irc.027",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-05-28.txt#L14",
+   "date": "2024-05-28",
+   "author": "solnunsne",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.027.cll",
+    "real.irc.027.bpfk",
+    "real.irc.027.experimental"
+   ]
+  },
+  {
+   "id": "irc.028",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2025/2025-12-07.txt#L7",
+   "date": "2025-12-07",
+   "author": "Kimar",
+   "title": "#lojban",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.028.cll",
+    "real.irc.028.bpfk",
+    "real.irc.028.experimental"
+   ]
+  },
+  {
+   "id": "irc.029",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2026/2026-03-01.txt#L4",
+   "date": "2026-03-01",
+   "author": "bairyn",
+   "title": "#lojban",
+   "cases": [
+    "real.irc.029.cll",
+    "real.irc.029.bpfk",
+    "real.irc.029.experimental"
+   ]
+  },
+  {
+   "id": "mail.009",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1447929182.57b64c9ad5c09f95.lojban%3A2%2CS",
+   "date": "2015-11-19",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lu .i broda li'u jo'u lo si'o .opservative",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.009.cll",
+    "real.mail.009.bpfk",
+    "real.mail.009.experimental"
+   ]
+  },
+  {
+   "id": "mail.010",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1454359573.23534843e1f15f2d.lojban%3A2%2CS",
+   "date": "2016-02-01",
+   "author": "Jorge Llambías",
+   "title": "Re: [bpfk] mi se nabmi tu'a zo zenba",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.010.cll",
+    "real.mail.010.bpfk",
+    "real.mail.010.experimental"
+   ]
+  },
+  {
+   "id": "mail.011",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1454622823.fd8547fa2b438d82.lojban%3A2%2CS",
+   "date": "2016-02-04",
+   "author": "selpahi",
+   "title": "Re: [bpfk] zo ji'i",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.011.experimental"
+   ]
+  },
+  {
+   "id": "mail.012",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1455441166.280b53a02aca028a.lojban%3A2%2CS",
+   "date": "2016-02-14",
+   "author": "Gleki Arxokuna",
+   "title": "[bpfk] la'o zoi.Assembly.zoi. .e la'o zoi.HTML.zoi. bangu ma",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.012.cll",
+    "real.mail.012.bpfk",
+    "real.mail.012.experimental"
+   ]
+  },
+  {
+   "id": "mail.013",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1455770252.0c966c394d7a190c.lojban%3A2%2CS",
+   "date": "2016-02-18",
+   "author": "guskant",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.013.cll",
+    "real.mail.013.bpfk",
+    "real.mail.013.experimental"
+   ]
+  },
+  {
+   "id": "mail.014",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1459304677.986c42a8822c1e90.lojban%3A2%2CS",
+   "date": "2016-03-30",
+   "author": "guskant",
+   "title": "Re: [bpfk] broda be ba brode",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.014.experimental"
+   ]
+  },
+  {
+   "id": "mail.015",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/949017971.2c699675d4e670df.lojban%3A2%2CS",
+   "date": "2000-01-28",
+   "author": "SwiftRain",
+   "title": "lu le selsumne be le selprami li'u",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.015.cll",
+    "real.mail.015.bpfk",
+    "real.mail.015.experimental"
+   ]
+  },
+  {
+   "id": "mail.016",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/952369037.fc5f4b67349def40.lojban%3A2%2CS",
+   "date": "2000-03-06",
+   "author": "michael helsem",
+   "title": "pemci drata drata",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.016.cll",
+    "real.mail.016.bpfk",
+    "real.mail.016.experimental"
+   ]
+  },
+  {
+   "id": "mail.017",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/952820799.f962910d78f4a482.lojban%3A2%2CS",
+   "date": "2000-03-12",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] xa'unro'a xipabi",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.017.cll",
+    "real.mail.017.bpfk",
+    "real.mail.017.experimental"
+   ]
+  },
+  {
+   "id": "mail.018",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/978453784.6a3acbfeef8d4ab5.lojban%3A2%2CS",
+   "date": "2001-01-02",
+   "author": "michael helsem",
+   "title": "xa'unro'a",
+   "list": "jbosnu",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.018.cll",
+    "real.mail.018.bpfk",
+    "real.mail.018.experimental"
+   ]
+  },
+  {
+   "id": "mail.019",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/989792882.ecc88f640f62691c.lojban%3A2%2CS",
+   "date": "2001-05-13",
+   "author": "Robin Lee Powell",
+   "title": "Re: [jbosnu] kau",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.019.cll",
+    "real.mail.019.bpfk",
+    "real.mail.019.experimental"
+   ]
+  },
+  {
+   "id": "mail.020",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995037851.1f375c51a81ad23a.lojban%3A2%2CS",
+   "date": "2001-07-13",
+   "author": "michael helsem",
+   "title": "Re: [jbosnu] le turni catra",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.020.cll",
+    "real.mail.020.bpfk",
+    "real.mail.020.experimental"
+   ]
+  },
+  {
+   "id": "mail.021",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995588308.2ebe2a2b95440223.lojban%3A2%2CS",
+   "date": "2001-07-20",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.021.cll",
+    "real.mail.021.bpfk",
+    "real.mail.021.experimental"
+   ]
+  },
+  {
+   "id": "mail.022",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995766758.41fd8b85e95a9b84.lojban%3A2%2CS",
+   "date": "2001-07-22",
+   "author": "Adam Raizen",
+   "title": "Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.022.cll",
+    "real.mail.022.bpfk",
+    "real.mail.022.experimental"
+   ]
+  },
+  {
+   "id": "mail.023",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/996244307.e05bbb321c2adb2b.lojban%3A2%2CS",
+   "date": "2001-07-27",
+   "author": "Adam Raizen",
+   "title": "Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.023.cll",
+    "real.mail.023.bpfk",
+    "real.mail.023.experimental"
+   ]
+  },
+  {
+   "id": "mail.024",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1002553761.cda1fc791ce99d72.lojban%3A2%2CS",
+   "date": "2001-10-08",
+   "title": "Re: pau ro'u",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.024.cll",
+    "real.mail.024.bpfk",
+    "real.mail.024.experimental"
+   ]
+  },
+  {
+   "id": "mail.025",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1002760240.71f7a575705d2dcb.lojban%3A2%2CS",
+   "date": "2001-10-11",
+   "author": "Mark E. Shoulson",
+   "title": "Re: [jbosnu] Re: pau ro'u",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.025.cll",
+    "real.mail.025.bpfk",
+    "real.mail.025.experimental"
+   ]
+  },
+  {
+   "id": "mail.026",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1009042072.2899edbb77b081f8.lojban%3A2%2CS",
+   "date": "2001-12-22",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] kalsa gugrgentina",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.026.cll",
+    "real.mail.026.bpfk",
+    "real.mail.026.experimental"
+   ]
+  },
+  {
+   "id": "mail.027",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039623931.d8a052dc5a7a5d3f.lojban%3A2%2CS",
+   "date": "2002-12-11",
+   "author": "Jordan DeLong",
+   "title": "Re: [jboske] RE: Re: lo'edu'u",
+   "list": "jboske",
+   "cases": [
+    "real.mail.027.cll",
+    "real.mail.027.bpfk",
+    "real.mail.027.experimental"
+   ]
+  },
+  {
+   "id": "mail.028",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/999275575.fabaaa67de24ac2e.lojban%3A2%2CS",
+   "date": "2001-08-31",
+   "author": "Jay Kominek",
+   "title": "[lojban-story] 1.1.1 nenri la ve'e ze'e barja",
+   "list": "lojban_story",
+   "cases": [
+    "real.mail.028.cll",
+    "real.mail.028.bpfk",
+    "real.mail.028.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.007",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "fetched": "2026-10-11",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.007.cll",
+    "real.nalvai.007.bpfk",
+    "real.nalvai.007.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.008",
+   "url": "https://mw.lojban.org/images/f/fc/lonubinxo.pdf",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "author": "Franz Kafka",
+   "translator": "la .xorxes.",
+   "title": "The Metamorphosis",
+   "fetched": "2026-10-11",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.008.cll",
+    "real.nalvai.008.bpfk",
+    "real.nalvai.008.experimental"
+   ]
+  },
+  {
+   "id": "wiki.005",
+   "url": "https://mw.lojban.org/papri/gadri:_an_unofficial_commentary_from_a_logical_point_of_view",
+   "fetched": "2026-10-11",
+   "author": "guskant",
+   "title": "gadri: an unofficial commentary from a logical point of view",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.wiki.005.cll",
+    "real.wiki.005.bpfk",
+    "real.wiki.005.experimental"
+   ]
+  },
+  {
+   "id": "wiki.006",
+   "url": "https://mw.lojban.org/papri/gadri:_an_unofficial_commentary_from_a_logical_point_of_view",
+   "fetched": "2026-10-11",
+   "author": "guskant",
+   "title": "gadri: an unofficial commentary from a logical point of view",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.wiki.006.cll",
+    "real.wiki.006.bpfk",
+    "real.wiki.006.experimental"
+   ]
+  },
+  {
+   "id": "wiki.007",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.007.cll",
+    "real.wiki.007.bpfk",
+    "real.wiki.007.experimental"
+   ]
+  },
+  {
+   "id": "wiki.008",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.008.cll",
+    "real.wiki.008.bpfk",
+    "real.wiki.008.experimental"
+   ]
+  },
+  {
+   "id": "wiki.009",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.009.cll",
+    "real.wiki.009.bpfk",
+    "real.wiki.009.experimental"
+   ]
+  },
+  {
+   "id": "wiki.010",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.010.cll",
+    "real.wiki.010.bpfk",
+    "real.wiki.010.experimental"
+   ]
+  },
+  {
+   "id": "wiki.011",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.011.cll",
+    "real.wiki.011.bpfk",
+    "real.wiki.011.experimental"
+   ]
+  },
+  {
+   "id": "wiki.012",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.012.cll",
+    "real.wiki.012.bpfk",
+    "real.wiki.012.experimental"
+   ]
+  },
+  {
+   "id": "wiki.013",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.013.cll",
+    "real.wiki.013.bpfk",
+    "real.wiki.013.experimental"
+   ]
+  },
+  {
+   "id": "wiki.014",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.014.cll",
+    "real.wiki.014.bpfk",
+    "real.wiki.014.experimental"
+   ]
+  },
+  {
+   "id": "wiki.015",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.wiki.015.cll",
+    "real.wiki.015.bpfk",
+    "real.wiki.015.experimental"
+   ]
+  },
+  {
+   "id": "wiki.016",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.016.cll",
+    "real.wiki.016.bpfk",
+    "real.wiki.016.experimental"
+   ]
+  },
+  {
+   "id": "wiki.017",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.017.cll",
+    "real.wiki.017.bpfk",
+    "real.wiki.017.experimental"
+   ]
+  },
+  {
+   "id": "wiki.018",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.018.cll",
+    "real.wiki.018.bpfk",
+    "real.wiki.018.experimental"
+   ]
+  },
+  {
+   "id": "wiki.019",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.019.cll",
+    "real.wiki.019.bpfk",
+    "real.wiki.019.experimental"
+   ]
+  },
+  {
+   "id": "wiki.020",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.020.cll",
+    "real.wiki.020.bpfk",
+    "real.wiki.020.experimental"
+   ]
+  },
+  {
+   "id": "wiki.021",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.021.cll",
+    "real.wiki.021.bpfk",
+    "real.wiki.021.experimental"
+   ]
+  },
+  {
+   "id": "wiki.022",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.022.cll",
+    "real.wiki.022.bpfk",
+    "real.wiki.022.experimental"
+   ]
+  },
+  {
+   "id": "wiki.023",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.023.cll",
+    "real.wiki.023.bpfk",
+    "real.wiki.023.experimental"
+   ]
+  },
+  {
+   "id": "wiki.024",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "fetched": "2026-10-11",
+   "cases": [
+    "real.wiki.024.cll",
+    "real.wiki.024.bpfk",
+    "real.wiki.024.experimental"
+   ]
+  },
+  {
+   "id": "web.012",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.012.cll",
+    "real.web.012.bpfk",
+    "real.web.012.experimental"
+   ]
+  },
+  {
+   "id": "web.013",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "cases": [
+    "real.web.013.cll",
+    "real.web.013.bpfk",
+    "real.web.013.experimental"
+   ]
+  },
+  {
+   "id": "web.014",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.014.cll",
+    "real.web.014.bpfk",
+    "real.web.014.experimental"
+   ]
+  },
+  {
+   "id": "web.015",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "cases": [
+    "real.web.015.cll",
+    "real.web.015.bpfk",
+    "real.web.015.experimental"
+   ]
+  },
+  {
+   "id": "web.016",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.016.cll",
+    "real.web.016.bpfk",
+    "real.web.016.experimental"
+   ]
+  },
+  {
+   "id": "web.017",
+   "url": "https://selpahi.de/snimeblabi.html",
+   "fetched": "2026-10-11",
+   "author": "Brothers Grimm",
+   "translator": "la selpa'i",
+   "title": "la snime blabi",
+   "cases": [
+    "real.web.017.experimental"
+   ]
+  },
+  {
+   "id": "web.018",
+   "url": "https://guskant.github.io/lojbo/jetnujarco.html",
+   "fetched": "2026-10-11",
+   "author": "guskant",
+   "date": "2015-07-03",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.018.experimental"
+   ]
+  },
+  {
+   "id": "web.019",
+   "url": "https://lojban.pw/en/texts/alice-in-wonderland/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice in Wonderland",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.019.cll",
+    "real.web.019.bpfk",
+    "real.web.019.experimental"
+   ]
+  },
+  {
+   "id": "web.020",
+   "url": "https://lojban.pw/en/texts/alice-in-wonderland/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
+   "author": "Lewis Carroll",
+   "translator": "la gleki",
+   "title": "Alice in Wonderland",
+   "cases": [
+    "real.web.020.cll",
+    "real.web.020.bpfk",
+    "real.web.020.experimental"
+   ]
+  },
+  {
+   "id": "web.021",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712205415/https://lojban.pw/en/texts/tlon-uqbar/",
+   "author": "Jorge Luis Borges",
+   "translator": "la gleki",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.021.bpfk",
+    "real.web.021.experimental"
+   ]
+  },
+  {
+   "id": "web.022",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712205415/https://lojban.pw/en/texts/tlon-uqbar/",
+   "author": "Jorge Luis Borges",
+   "translator": "la gleki",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.web.022.cll",
+    "real.web.022.experimental"
+   ]
+  },
+  {
+   "id": "web.023",
+   "url": "https://lojban.pw/en/texts/the-mask/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
+   "author": "Stanisław Lem",
+   "translator": "la gleki",
+   "title": "The Mask",
+   "cases": [
+    "real.web.023.cll",
+    "real.web.023.bpfk",
+    "real.web.023.experimental"
+   ]
+  },
+  {
+   "id": "web.024",
+   "url": "https://lojban.pw/en/texts/forest-nymph/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
+   "author": "Elin Pelin",
+   "translator": "la gleki",
+   "title": "Forest nymph",
+   "cases": [
+    "real.web.024.cll",
+    "real.web.024.bpfk",
+    "real.web.024.experimental"
+   ]
+  },
+  {
+   "id": "web.025",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "la gleki",
+   "title": "The Book",
+   "cases": [
+    "real.web.025.cll",
+    "real.web.025.bpfk",
+    "real.web.025.experimental"
+   ]
+  },
+  {
+   "id": "web.026",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "la gleki",
+   "title": "The Book",
+   "cases": [
+    "real.web.026.cll",
+    "real.web.026.bpfk",
+    "real.web.026.experimental"
+   ]
+  },
+  {
+   "id": "web.027",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "Michael Helsem",
+   "title": "The Book",
+   "cases": [
+    "real.web.027.cll",
+    "real.web.027.bpfk",
+    "real.web.027.experimental"
+   ]
+  },
+  {
+   "id": "web.028",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "Michael Helsem",
+   "title": "The Book",
+   "cases": [
+    "real.web.028.cll",
+    "real.web.028.bpfk",
+    "real.web.028.experimental"
+   ]
+  },
+  {
+   "id": "web.029",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "Michael Helsem",
+   "title": "The Book",
+   "cases": [
+    "real.web.029.cll",
+    "real.web.029.bpfk",
+    "real.web.029.experimental"
+   ]
+  },
+  {
+   "id": "web.030",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "Michael Helsem",
+   "title": "The Book",
+   "cases": [
+    "real.web.030.cll",
+    "real.web.030.bpfk",
+    "real.web.030.experimental"
+   ]
+  },
+  {
+   "id": "web.031",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "author": "H. P. Lovecraft",
+   "translator": "Michael Helsem",
+   "title": "The Book",
+   "cases": [
+    "real.web.031.cll",
+    "real.web.031.bpfk",
+    "real.web.031.experimental"
+   ]
+  },
+  {
+   "id": "web.038",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.038.cll",
+    "real.web.038.bpfk",
+    "real.web.038.experimental"
+   ]
+  },
+  {
+   "id": "web.039",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.039.cll",
+    "real.web.039.bpfk",
+    "real.web.039.experimental"
+   ]
+  },
+  {
+   "id": "web.040",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.040.cll",
+    "real.web.040.bpfk",
+    "real.web.040.experimental"
+   ]
+  },
+  {
+   "id": "web.041",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.041.cll",
+    "real.web.041.bpfk",
+    "real.web.041.experimental"
+   ]
+  },
+  {
+   "id": "web.042",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-20-ralcydaha2.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-09-20",
+   "title": "la “le ralcyda’a joi le po’o tunta” ku (2/4)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.042.cll",
+    "real.web.042.bpfk",
+    "real.web.042.experimental"
+   ]
+  },
+  {
+   "id": "web.043",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-03-zalvi.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-09-03",
+   "title": "ralci nu zalvi",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.043.cll",
+    "real.web.043.bpfk",
+    "real.web.043.experimental"
+   ]
+  },
+  {
+   "id": "web.044",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-03-zalvi.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-09-03",
+   "title": "ralci nu zalvi",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.044.cll",
+    "real.web.044.bpfk",
+    "real.web.044.experimental"
+   ]
+  },
+  {
+   "id": "web.045",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-06-28-jelca-damba2.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-06-28",
+   "title": "la “jelca damba” ku (2/?)",
+   "cases": [
+    "real.web.045.cll",
+    "real.web.045.bpfk",
+    "real.web.045.experimental"
+   ]
+  },
+  {
+   "id": "web.046",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-06-28-jelca-damba2.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-06-28",
+   "title": "la “jelca damba” ku (2/?)",
+   "marks": [
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.046.cll",
+    "real.web.046.bpfk",
+    "real.web.046.experimental"
+   ]
+  },
+  {
+   "id": "web.047",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-06-22-jetnu-vrici.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-06-22",
+   "title": "jetnu vrici",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.047.cll",
+    "real.web.047.bpfk",
+    "real.web.047.experimental"
+   ]
+  },
+  {
+   "id": "web.048",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-06-09-carvi-tcati.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-06-09",
+   "title": "lo carvi ku joi lo tcati",
+   "marks": [
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.048.cll",
+    "real.web.048.bpfk",
+    "real.web.048.experimental"
+   ]
+  },
+  {
+   "id": "web.049",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-22-narcinse.html",
+   "fetched": "2026-10-10",
+   "author": "suzypavlis",
+   "date": "2026-05-22",
+   "title": "narcinse nunci’a",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.web.049.cll",
+    "real.web.049.bpfk",
+    "real.web.049.experimental"
+   ]
+  }
+ ]
+}

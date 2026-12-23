@@ -1,4 +1,8 @@
-# Literary text sources
+# Text sources
+
+This directory records where the texts of two corpus files come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts in `../corpus/real-texts.jsonl`.
+
+## Literary texts
 
 The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes eight short works, eleven song bodies, one journal entry, one story chapter, and one repaired sentence. The longest accepted body is Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
 
@@ -6,7 +10,7 @@ The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavli
 
 The HTML files preserve the fetched pages without edits. The text files preserve the extracted source before typography cleanup or repairs.
 
-## Extraction and boundaries
+### Extraction and boundaries
 
 For lojban.pw, extraction selects one Lojban column and omits heading and metadata rows from short bodies. The Book uses the Jordan DeLong column. The Tlön sentence uses row 18 of the Lojban column. The manifest records the source rows for each extraction.
 
@@ -14,7 +18,7 @@ For suzypavlis, extraction selects the song body, the Lojban journal column, or 
 
 The Great Winged Snake case covers chapter one only. Whole books are not inputs in this collection. The earlier audit tested Alice by chapter and Tlön by section, with smaller topic divisions within its longest section. No complete narrative chunk from those works passed `lojban/cll` or `lojban/bpfk`. This collection includes the Tlön quotation repair as a sentence with an original rejection twin.
 
-## Typography and repairs
+### Typography and repairs
 
 Original variants preserve the extracted body exactly. Typography variants replace decorative punctuation with spaces and preserve periods, commas, and phonemic apostrophes. They preserve Lojban quotation particles. They preserve foreign quotation bodies. Marked acute vowels become uppercase stress, grave vowels lose their accent, and digits become Lojban number words.
 
@@ -28,6 +32,47 @@ Three changes beyond typography have separate variants and original rejection tw
 
 The corpus also records both outcomes for songs that pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. The fixtures preserve the source wording apart from the listed transformations. No fixture silently replaces a dialect feature or a deliberate lyrical spelling.
 
-## Maintenance
+### Maintenance
 
 If a source changes, retain these snapshots until the replacement receives a separate review. If a grammar change alters an expectation, update the case with that grammar change. Keep the words, brackets, rejection stage, and failure position consistent with the corpus format in `../README.md`. The source manifest stores provenance outside the corpus schema. The cases do not use `seeded` or `reason`, because no other parser supplied their initial verdicts.
+
+## Short real texts
+
+The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for other speakers. Most of the texts add a structure that no other case has. The others show a convention of their author or a kind of source.
+
+`excerpts.json` records each text's address, author, and date. The first part of an identifier names the kind of source:
+
+| Kind | Source |
+| --- | --- |
+| `irc` | A channel log in the [jbocirvei](https://github.com/int19h/jbocirvei) archive |
+| `mail` | A mailing list message in the same archive |
+| `minutes` | A meeting transcript in the same archive |
+| `discord` | A message in the [public archive](https://github.com/lojbo/roljboguhe-discord) of the roljbogu'e server. The archive has the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each record gives the author, the address, and any changes. |
+| `nalvai` | An example that the [nalvai](https://github.com/nalvai/nalvai.github.io) dictionary quotes from a chat or a work |
+| `wiki` | A page of the Lojban wiki |
+| `web` | A page of another site |
+
+### Rules for a new text
+
+A parser result alone is no expectation. Before you add a case, make sure that its brackets group the words as a fluent reader does. If the author left out a word and the grammar must group the text differently, do not add the text.
+
+The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
+
+Give a text a case in each pipeline that reads it as the author means. A text with a dialect that a pipeline does not know can also have a rejected case. Its `reason` names the dialect.
+
+Record the name that the author uses in the source. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
+
+### Marks
+
+`marks` lists the conventions that change how a text is read:
+
+| Mark | Convention |
+| --- | --- |
+| `no-merger` | The author writes a name directly before its selbri, as in `la xag. troci`. The case turns `cbm` off in `lojban/experimental`. |
+| `soi-pair` | The author writes `soi` with two sumti. The case turns `soi-clause` off in `lojban/experimental`. |
+| `ce-ki-tau` | The author swaps cmavo, for example `tau` for `tu'a` and `ki` for `ke'a`. |
+| `jboponei` | The author writes `po` for `lo su'u` and `nei` for `kei`. |
+| `h-apostrophe` | The author writes `h` for the apostrophe. |
+| `dot-below` | The author writes a dot below the glide of a diphthong, as in `poị`. |
+| `jacu` | The author joins predicates with `je cu` in place of `gi'e`. |
+| `ajbo` | The author starts a question with `.a` in place of `.i pau`. `lojban/experimental` reads this `.a` as a leading connective. |
