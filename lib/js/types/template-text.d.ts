@@ -1,5 +1,5 @@
-/** @param {any} n @param {any} unicode @returns {string} */
-export declare function canonicalArgument(n: any, unicode: any): string;
+/** @param {any} n @param {any} unicode @param {boolean} [inner] whether other text can follow the operand @returns {string} */
+export declare function canonicalArgument(n: any, unicode: any, inner?: boolean): string;
 /** @param {any} n @param {any} unicode @param {string} [parent] @returns {string} */
 export declare function templateBodyText(n: any, unicode: any, parent?: string): string;
 /**

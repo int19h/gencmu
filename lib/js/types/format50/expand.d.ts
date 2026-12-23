@@ -24,6 +24,12 @@ export type ArgumentConstant50 = {
         error: GencmuError;
     };
 };
+export type HeldActual50 = {
+    form?: "string" | "keys" | "pattern";
+    error: GencmuError;
+    document: string;
+    at: [number, number];
+};
 /**
  * The document of each place that the written records of a stage hold. A
  * copy of a record keeps the place itself, so a part that the expander or

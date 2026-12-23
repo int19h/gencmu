@@ -834,6 +834,8 @@ They flatten unions, concatenations, and runs as the reader does. Pattern inters
 
 They retain argument categories, operator order, constants by name, and rule references by name. They never expand a referenced rule's body or compare evaluated argument values.
 
+A marked argument can stand for a formal in a field that holds no expression. Such a field is a requirement, a value test, a literal, a range endpoint or a pattern atom. The key of an enclosing call then holds the field and the normalized expression. It holds no name that the loader makes for the value. A pattern field that cannot take its argument also keeps the written argument in the key.
+
 A string argument has one key with its decoded contents. The loader normalizes it before it looks up an instance, a binding or an exact-instance edit. So `f("a")` and `f(= "a")` name one instance, and both print as `f("a")`. The same rule applies inside another call and to a supplied or cached DOM. A constant with the value `"a"` keeps its name in the key. A compound expression with that value keeps its structure.
 
 A nominal reference names a rule without expanding it. A nested call contributes its own template and argument key. Giving that nested instance a public name does not change the key of its enclosing call. A nominal reference to the public name remains a distinct argument. Thus `f(named-pair)` and `f(pair("a", "b"))` have different keys.
@@ -868,6 +870,8 @@ Parentheses follow binding strength. In bodies, sequence binds tighter than `&`,
 
 A marked argument prints `= ` and its canonical expression. A marked string literal prints as the string alone. Print the operators with spaces around them. Keep the order of bag entries and list items.
 
+A marked argument in a field of another argument prints in the place of the field. For example, `r<@P>` prints as `r<= {A, K}>`, and `r=@P` prints as `r= "a" ++ "b"`. If other text can follow the expression, or `¬` stands before it, the field prints in parentheses. For example, `(r=@P z)` prints as `(r=(= "a" ++ "b") z)`. This spelling serves names and messages only, and the reader does not accept it.
+
 For other term operators, the printer follows §9.2 binding and associativity. It adds parentheses exactly where removing them changes the normalized DOM. It prints no leading no-op operator. Pattern operators follow the binding rules in `docs/notation.md`, with the same grouping rule.
 
 Pattern literals print `#` directly before a node test, constant, parameter, or bare child list. Other whole patterns print inside `#(…)`. A node's exact prefix prints `·` without a following space. Tests follow their terminal without spaces. A child list attaches without a space and always retains its brackets, including with one child.
@@ -886,7 +890,7 @@ A choice uses ` | ` between alternative arrays. If a choice or set item shares i
 
 Tests follow their symbol without spaces. Method selectors follow their receiver without spaces. Methods use ` | ` for target choices and `, ` for other argument lists. A zero-argument selector has no parentheses. Call parentheses follow the same no-space adjacency rule.
 
-Every accepted argument has a canonical spelling. Complex arguments never require a public name merely to obtain a spelling. Canonical names identify argument trees injectively. The ordinary reader accepts those spellings under the same Unicode tables and bindings. Canonical spellings require no names resource.
+Every accepted argument has a canonical spelling. Complex arguments never require a public name merely to obtain a spelling. Canonical names identify argument trees injectively. Except for a marked argument in a field, the ordinary reader accepts those spellings under the same Unicode tables and bindings. Canonical spellings require no names resource.
 
 For every valid pattern P, `key(read(print(P))) = key(P)`. The key removes source positions and retains constants by name, decorations, boundaries, operator order, and duplicates. It does not identify patterns merely because they match the same trees. The requirement also applies to a pattern inside another argument or call.
 
