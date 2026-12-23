@@ -134,6 +134,12 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
 
   const readPipeline = entry => pipelineReadings(entry, read ?? bundled, documentEntry);
 
+  function lexDocument(markdown, document) {
+    const { text, positions } = extractGrammarText(markdown, document, unicode);
+    const result = pipeline.run(text, { features: new Set(), until: "lexical" });
+    return { text, positions, tokens: result.ok ? result.stages[0].output : null };
+  }
+
   function compilePipeline(entry) {
     return Object.fromEntries([...readPipeline(entry)].map(([file, readings]) => {
       const first = readings[0].entry;
@@ -141,7 +147,7 @@ export function createTransitionCompiler(read, { observeDocument } = {}) {
         first : { readings }];
     }));
   }
-  return { compileDocument, compilePipeline, pipelineReadings: readPipeline, documentEntry, unicode };
+  return { compileDocument, compilePipeline, pipelineReadings: readPipeline, documentEntry, lexDocument, unicode };
 }
 
 function main() {
