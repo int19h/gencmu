@@ -11833,11 +11833,13 @@
         const itemConditions = production.itemAlternative ? itemFrameConditions(production.itemConditions,present,bound,frame.captures) : [];
         if (!production.source) {
           // A helper outside every ranked alternative: a frame gives it the
-          // enclosing item's captures and nothing else.
+          // enclosing item's captures and nothing else. Its own conditions are
+          // the failures of the symbols that it enters.
           /** @type {any[][]} */
           const conditionsAt = Array.from({length:production.rhs.length+1},() => []);
-          for (const c of itemConditions) conditionsAt[c.readyAt+1].push(c);
-          const result = {...production,baseProduction:production,lexicalFrame:frame,conditions:itemConditions,conditionsAt};
+          const conditions = [...production.guardConditions ?? [],...itemConditions];
+          for (const c of conditions) conditionsAt[c.readyAt+1].push(c);
+          const result = {...production,baseProduction:production,lexicalFrame:frame,conditions,conditionsAt};
           productions.set(key,result);
           return result;
         }
@@ -15082,6 +15084,17 @@
     }
 
     /**
+     * The failing condition of a pending reference or splice of format 50.
+     * @param {GencmuError} error
+     */
+    pendingFault50(error) {
+      const name = `pending50:${this.guardFailures50.size}`;
+      ENTRY_FAULTS50.add(error);
+      this.guardFailures50.set(name, error);
+      return { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] };
+    }
+
+    /**
      * The conditions of the splices of a sequence that fail where recognition
      * enters them (spliceFault50).
      * @param {SequenceItem[]} sequence
@@ -15292,16 +15305,16 @@
         // helper (engine §3).
         const inner = this.expand(expr.expr, where);
         const test = this.grammar.symbolTest(expr, where.rule.document, where.rule.at);
-        return [[{ symbol: { ...inner[0][0].symbol, test } }]];
+        return [[{ ...inner[0][0], symbol: { ...inner[0][0].symbol, test } }]];
       }
       if ("splice" in expr) {
         if (!("ref" in expr.splice)) throw loweringError(where.alternative.at,"a splice requires a resolved rule reference");
         const target=expr.splice.ref;
         let name=this.spliceNames.get(target);
         if (name===undefined) {name="\u0000splice:"+target;this.spliceNames.set(target,name);}
-        const fault=this.spliceFault50(target,expr,where);
         const flow50 = TEMPLATE_FLOW50.get(expr.splice);
         const pendingCall50 = this.grammar.pending50?.get(target);
+        const fault = pendingCall50 && !flow50 ? this.pendingFault50(pendingCall50) : this.spliceFault50(target,expr,where);
         return [[{symbol:{name,terminal:false,...(flow50 && {flow50, pendingCall50})},...(fault ? /** @type {any} */ ({spliceFault50:fault}) : {})}]];
       }
       // A pending reference of format 50 fails where the dot reaches it, and
@@ -15310,10 +15323,7 @@
       if (waiting && "ref" in expr) {
         const flow50 = TEMPLATE_FLOW50.get(expr);
         if (flow50) return [[{ symbol: { name: expr.ref, terminal: false, flow50, pendingCall50: waiting } }]];
-        const name = `pending50:${this.guardFailures50.size}`;
-        ENTRY_FAULTS50.add(waiting);
-        this.guardFailures50.set(name, waiting);
-        return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false }, spliceFault50: { method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] } })]];
+        return [[/** @type {any} */ ({ symbol: { name: expr.ref, terminal: false }, spliceFault50: this.pendingFault50(waiting) })]];
       }
       if ("ref" in expr) {
         const call = RANGE_ORIGINS50.get(expr);
@@ -15363,7 +15373,7 @@
       if ("capture" in expr) {
         const inner = this.expand(expr.expr, where);
         const marks = BODY_MARKS50.get(expr);
-        return [[{ symbol: inner[0][0].symbol, capture: expr.capture, ...(marks ? { marks50: marks } : {}) }]];
+        return [[{ ...inner[0][0], capture: expr.capture, ...(marks ? { marks50: marks } : {}) }]];
       }
       throw loweringError(where.alternative.at, `an unknown expression in ${where.rule.name}`);
     }
