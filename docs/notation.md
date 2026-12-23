@@ -1323,15 +1323,15 @@ A condition with such a test holds or fails as any condition does. So `¬$.follo
 The test reads the actual neighbor, which a lookahead cannot do. A Lojban example comes from the experimental grammar. There a bare `na` omits its `ku` only where its place closes, or before a term in the same reading:
 
 ```jbogenbau
-%const $BARE-NA #⁅ NA [🆓] KU="" [🆓] ⁆
 %rule bare-na
-  $n:NA 🆓 [+KU] 🆓
+  $n:NA 🆓 [+KU=""] 🆓
 %conditions
   ¬$n.onward.parse((gek | joik-jek-ek | gihek) …),
-  $ ≇ $BARE-NA ∨ $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨ $.followed-by(gihek | term)
+  $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨
+    $.followed-by(gihek | term)
 ```
 
-`$BARE-NA` matches the bare form with an omitted KU. Other forms bypass the closing-place test.
+The optional `[+KU=""]` admits only an omitted KU, because an omitted terminator has an empty value. Another rule, `na-ku`, reads `na` with a written KU.
 
 `$PLACE-CLOSE` holds the single words that close the place, such as `cu`, `.i` and the written terminators. A gihek and a term can start with many words, so the test names them as nodes of the parse. The receiver `$` ends after the term's own free modifiers, so they never count.
 
