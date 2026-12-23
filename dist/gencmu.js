@@ -45778,12 +45778,13 @@
       }
       if (slot !== "requirement" || node.value?.param === undefined) return null;
       const actual = use.env.get(node.value.param);
-      if (!actual.requirements) return null;
+      const requirements = requirementList(actual);
+      if (!requirements) return null;
       if (node.negated) {
         const message = "a requirement list cannot replace a negated requirement";
         return field.pattern ? [{ ...node, value: failingField({ emptySet: true }, use, node.value)(message) }] : fail(use, node.value, message);
       }
-      return copy(actual.requirements, "requirement[]", null);
+      return copy(requirements, "requirement[]", null);
     };
 
     /** @type {(use: Use, node: any, message: string) => never} */
@@ -45860,7 +45861,7 @@
         if (staticForm(actual.expression) === "other") return invalid(actual, node, use, "expr");
         return { literal: constantOperand(actual, node, use, "string", "a body literal needs a string") };
       }
-      if (actual.requirements) return invalid(actual, node, use, "expr");
+      if (requirementList(actual)) return invalid(actual, node, use, "expr");
       const clone = copy(actual, "argument", null);
       if (clone.body) return clone.body;
       if (clone.targets) return { choice: clone.targets.map((/** @type {any} */ target) => target.rule ?? target.terminal ? { ref: target.rule ?? target.terminal } : target) };
@@ -46166,6 +46167,16 @@
   function captureFault(instance, document, call, at) {
     return new GencmuError("grammar", `rule ${instance}: a malformed capture, in ${instance} called at ${document}:${call[0]}:${call[1]}`,
       { document, line: at[0], column: at[1] });
+  }
+
+  /**
+   * The requirements of an actual that is a requirement list, as `<A ¬B>`. A
+   * filtered term, as `r<A>`, is a test and holds its own requirements.
+   * @param {any} actual
+   * @returns {any[] | undefined}
+   */
+  function requirementList(actual) {
+    return actual.test ? undefined : actual.requirements;
   }
 
   /**
