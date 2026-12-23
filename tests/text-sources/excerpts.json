@@ -1615,7 +1615,10 @@
    "author": "Brothers Grimm",
    "translator": "la selpa'i",
    "title": "la snime blabi",
+   "meant": "The author means `ba na'e zu ku` as one term. `lojban/cll` and `lojban/bpfk` read the two terms `ba` and `na'e zu ku`.",
    "cases": [
+    "real.web.017.cll",
+    "real.web.017.bpfk",
     "real.web.017.experimental"
    ]
   },
@@ -3301,7 +3304,10 @@
    "date": "2020-10-10",
    "author": "xunsku",
    "title": "#jbosnu",
+   "meant": "The author means `ca` as the tense of `pagzu'e`. `lojban/cll` and `lojban/bpfk` put it into the `ka` clause, because `cu` is missing before it.",
    "cases": [
+    "real.irc.125.cll",
+    "real.irc.125.bpfk",
     "real.irc.125.experimental"
    ]
   },
@@ -3893,7 +3899,10 @@
    "date": "2017-02-22",
    "author": "ilmen",
    "title": "#lojban",
+   "meant": "The author means `pu` as the tense of `mansa`. `lojban/cll` and `lojban/bpfk` put it into the `si'o` clause, because `cu` is missing before it.",
    "cases": [
+    "real.irc.178.cll",
+    "real.irc.178.bpfk",
     "real.irc.178.experimental"
    ]
   },
@@ -5061,7 +5070,10 @@
    "author": "Gleki Arxokuna",
    "title": "Re: [bpfk] doi lo cmima be la kamni",
    "list": "bpfk",
+   "meant": "The author means `ka'e co'a` as the tense of the last `cmima`. `lojban/cll` and `lojban/bpfk` do not read it as one tense, so they put it into the `poi` clause as two terms.",
    "cases": [
+    "real.mail.039.cll",
+    "real.mail.039.bpfk",
     "real.mail.039.experimental"
    ]
   },
@@ -5412,7 +5424,10 @@
    "translator": "Bjoern Gohla",
    "title": "la ikonomist",
    "list": "jbosnu",
+   "meant": "The author means `ba` as the tense of `binxo`. `lojban/cll` and `lojban/bpfk` put it into the `noi` clause, because `cu` is missing before it.",
    "cases": [
+    "real.mail.067.cll",
+    "real.mail.067.bpfk",
     "real.mail.067.experimental"
    ]
   },
@@ -8183,7 +8198,10 @@
    "author": "Michael Helsem",
    "title": "la poi pelxu vau trajynobli",
    "note": "The wiki page `lojban_literary_forms` names the author.",
+   "meant": "The author means `ca'o` as the tense of `casnu`. `lojban/cll` and `lojban/bpfk` put it into the `noi` clause, because `cu` is missing before it.",
    "cases": [
+    "real.wiki.090.cll",
+    "real.wiki.090.bpfk",
     "real.wiki.090.experimental"
    ]
   },
@@ -10627,6 +10645,7 @@
    "date": "2026-06-03",
    "author": "suzypavlis",
    "title": "pe’a la cevni ku nenri le tcila",
+   "meant": "The author means `pacraircrida` as one word. `lojban/cll` reads the two words `pa craircrida`.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -10638,6 +10657,7 @@
     }
    ],
    "cases": [
+    "real.web.193.cll",
     "real.web.193.bpfk",
     "real.web.193.experimental"
    ]
@@ -11000,6 +11020,7 @@
    "date": "2026-05-11",
    "author": "suzypavlis",
    "title": "la “le talsa balre” ku (2/2)",
+   "meant": "The author means `bazi` as the tense of `fanmo`. `lojban/cll` and `lojban/bpfk` put it into the `nu` clause, because `cu` is missing before it.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -11011,6 +11032,8 @@
     }
    ],
    "cases": [
+    "real.web.212.cll",
+    "real.web.212.bpfk",
     "real.web.212.experimental"
    ]
   },
