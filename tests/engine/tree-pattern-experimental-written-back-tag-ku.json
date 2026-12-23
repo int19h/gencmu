@@ -1,0 +1,17 @@
+{
+  "description": "A bare tag can omit KU before a na term with its own written KU, also when the elision-only check writes that omitted KU back. The text keeps one reading.",
+  "pipelineDocument": "pipeline.md",
+  "documents": {
+    "pipeline.md": "```jbogenbau\n%include \"../grammars/lojban/experimental/pipeline.md\"\n```"
+  },
+  "input": "mi pu na ku kakne",
+  "options": {
+    "elisionOnly": true
+  },
+  "expect": {
+    "result": {
+      "ok": true
+    },
+    "brackets": "([mi pu {na ku}] kakne)"
+  }
+}

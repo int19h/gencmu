@@ -7103,6 +7103,8 @@ ku-omission.naku.connected
 ku-omission.naku.after-na
 ku-omission.naku.description
 ku-omission.naku.description-written
+ku-omission.naku.phrase
+ku-omission.naku.jaha
 ku-omission.na.fa
 ku-omission.selbri.be-quote
 ku-omission.selbri.goi
@@ -7120,6 +7122,9 @@ ku-omission.termset.linked
 ku-omission.termset.lahe
 ku-omission.termset.written-ku
 ku-omission.termset.no-nuhi
+ku-omission.termset.cll-10-189-cu
+ku-omission.termset.cll-10-190-cu
+ku-omission.termset.fa-branches
 ku-omission.bpfk.bare-termset
 ku-omission.bpfk.nuhi-termset
 ku-omission.bpfk.trailing-nohi

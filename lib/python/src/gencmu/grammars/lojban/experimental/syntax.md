@@ -484,13 +484,13 @@ JA, A, JOI, and VUhU alone do not close a term's place. These words can also con
 
 A bare NA term can also omit KU before any term in the same reading. These terms include sumti, tagged terms, termsets, SOI terms, and other bare NA terms. Thus `ro da na ka'e` and `na fa mi klama` parse.
 
-The words `na ku` can start neither a sumti nor a selbri, so a bare tag before them stands alone. Thus `mi pu na ku kakne` contains the terms `pu` and `na ku`. The tense comes first, so the negation is inside its scope. A `na` without KU gives no such permission, because it can start a selbri. Thus `ze'u na do tavla` still needs `ze'u ku`.
+The words `na ku` can start neither a sumti nor a selbri, so a bare tag before them stands alone. Thus `mi pu na ku kakne` contains the terms `pu` and `na ku`. The tense comes first, so the negation is inside its scope. A `na` without KU gives no such permission, because it can start a selbri. Thus `ze'u na do tavla` still fails. It needs a written `ku` after `ze'u` or after `na`.
 
-A tag with its own sumti or its own NUhI termset uses a separate alternative of `tagged-term` and needs no KU.
+A tag with its own sumti or its own NUhI termset needs no KU. The rule `tagged-term` reads both forms.
 
 The KU test starts after the term's own free modifiers. The test of the next written word uses its selma'o. The gihek, `na-ku` and term tests read the complete tree. They parse nothing again.
 
-The rule `na-ku` reads a `na` term with its own written KU. The rule `bare-na` reads one that omits KU, so the tree records every omitted KU. `KU=""` matches only an omitted KU because an omitted terminator has an empty value. The test `KU≠""` keeps `na-ku` from reading a KU that an elision check writes back.
+The rule `na-ku` reads a `na` term with its own written KU. The rule `bare-na` reads one that omits KU, and its `[+KU=""]` records that KU in the tree. `KU=""` matches only an omitted KU because an omitted terminator has an empty value. The test `KU≠""` keeps `na-ku` from reading a KU that an elision check writes back. In the same way, an alternative of `tagged-term` reads a tag with a written KU, and `bare-tag` reads one that omits KU. Each is one tagged term, so `tagged-term` includes `bare-tag`.
 
 The tag's condition names `na-ku`, so the `ku` must belong to the `na` term. In `le nu broda pu na ku brode`, the KU can close either `na` or the description. Only the first reading permits the bare `pu`.
 
@@ -508,7 +508,9 @@ A termset closed by written NUhU is not a sumti, and a link that starts with it 
 
 Each term level has its own link rules and sumti conditions. A BO group takes its start tag from its first term and its end tags from the group after BO. Neither `term-link` nor `term-bo-link` is counted by the `fewest` step. `term-bo-link` permits BO with or without a stag, as in `fa mi .e bo fe do klama`.
 
-A tag can govern a NUhI termset, as in the `lojban/cll` pipeline.[^cll-s10-25] Thus `pu nu'i la'u lo cacra be li so'o` is one term, and `la'u` gives the size of the step into the past. A written KU after the tag makes the tag and the termset separate terms. The words of FA are tags here, so `fa nu'i mi do nu'u` is one term too.
+A tag can govern a NUhI termset, as in the `lojban/cll` pipeline.[^cll-s10-25] Thus `pu nu'i la'u lo cacra be li so'o` is one term, and `la'u` gives the size of the step into the past. A written KU after the tag makes the tag and the termset separate terms.
+
+The words of FA are tags here, so `fa nu'i mi do nu'u` is one term too. The word of FA names the place of the first term. Later terms take the next places, as they do after one sumti with FA.[^cll-s9-3] With forethought branches, each branch starts at the named place. Thus `klama fa nu'i ge mi le zarci gi do le zdani` puts `mi` and `do` in the first place. A separate bare `fa` stands outside the connection, so it cannot name the place for both branches.
 
 A termset without NUhI takes no tag. In `pu ge mi gi do klama`, the tag takes the connected sumti `ge mi gi do`.
 
@@ -576,9 +578,6 @@ No step names these terms. Their contained predicates use the `fewest` and `late
   TOI ∪ NUhU ∪ GEhU ∪ SEhU ∪ LUhU ∪ TEhU ∪ MEhU ∪ BOI ∪ VEhO ∪ KEhE ∪ LOhO ∪ DOhU ∪ FEhU ∪ TUhU ∪
   KUhE ∪ KUhAU ∪ KUhOI ∪ IhAU ∪ LIhAU ∪ KUhEI
 
-%const $BARE-TAG #⁅ tag KU="" [🆓] ⁆
-%const $BARE-NA #⁅ NA [🆓] KU="" [🆓] ⁆
-
 -- term_3 <- sumti / tag_term / termset
 %rule term-3
   | $s:sumti :: Sumti-Start ∪ $s.tags
@@ -587,17 +586,17 @@ No step names these terms. Their contained predicates use the `fewest` and `late
   | soi-clause? soi-term
   | noiha-term | sohoi-term | cahei-term
 
--- !gek !ek !joik_jek !gihek NA_clause free* KU_elidible free*. Here na-ku has a written KU, and bare-na omits it.
+-- NA_clause free* KU_clause free*
 %rule na-ku
   NA 🆓 KU≠"" 🆓
 
+-- !gek !ek !joik_jek !gihek NA_clause free* KU_elidible free*
 %rule bare-na
-  $n:NA 🆓 [+KU] 🆓
+  $n:NA 🆓 [+KU=""] 🆓
 %conditions
   ¬$n.onward.parse((gek | joik-jek-ek | gihek) …),
   $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨
-    $.followed-by(gihek | term),
-  $ ≅ $BARE-NA
+    $.followed-by(gihek | term)
 
 %rule soi-term
   SOI 🆓 subsentence [+SEhU] 🆓
@@ -615,9 +614,13 @@ No step names these terms. Their contained predicates use the `fewest` and `late
 %rule tagged-term
   | tag $s:sumti :: $s.tags ∩ $EXTENSIBLE-END
   | tag termset-with-nuhi
-  | tag [+KU] 🆓
+  | tag KU≠"" 🆓
+  | bare-tag
+
+%rule bare-tag
+  tag [+KU=""] 🆓
 %conditions
-  $ ≇ $BARE-TAG ∨ $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨
+  $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨
     $.followed-by(gihek | na-ku)
 
 -- termset <- gek_termset / NUhI_clause free* gek terms NUhU_elidible free* gik terms NUhU_elidible free* / NUhI_clause free* terms NUhU_elidible free*
@@ -636,7 +639,7 @@ No step names these terms. Their contained predicates use the `fewest` and `late
   NUhI 🆓 (gek-termset-body ≻ terms) [+NUhU] 🆓
 ```
 
-<details><summary>Railroad diagrams of the 17 rules from <code>terms-1</code> to <code>termset-with-nuhi</code></summary>
+<details><summary>Railroad diagrams of the 18 rules from <code>terms-1</code> to <code>termset-with-nuhi</code></summary>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/terms-1.svg" alt="Railroad diagram of the rule terms-1"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/term.svg" alt="Railroad diagram of the rule term"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/term-bo-group.svg" alt="Railroad diagram of the rule term-bo-group"></p>
@@ -650,6 +653,7 @@ No step names these terms. Their contained predicates use the `fewest` and `late
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/sohoi-term.svg" alt="Railroad diagram of the rule sohoi-term"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/cahei-term.svg" alt="Railroad diagram of the rule cahei-term"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/tagged-term.svg" alt="Railroad diagram of the rule tagged-term"></p>
+<p><img src="../../../docs/diagrams/lojban/experimental/syntax/bare-tag.svg" alt="Railroad diagram of the rule bare-tag"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/termset.svg" alt="Railroad diagram of the rule termset"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/gek-termset-body.svg" alt="Railroad diagram of the rule gek-termset-body"></p>
 <p><img src="../../../docs/diagrams/lojban/experimental/syntax/termset-branch.svg" alt="Railroad diagram of the rule termset-branch"></p>
@@ -1212,7 +1216,7 @@ The layer writes `[+X] 🆓` where CLL writes `/X#/`. This permits free modifier
 
 The layer omits `%elision-only`, one interpretation of CLL's rule for omitted terminators.[^cll-s21-1] A caller can turn the check on with `--elision-only on`. The check fails when filtering excludes the restored chosen derivation, or when that derivation is not the only best admitted reading of the written-back text.
 
-A condition can treat a written-back terminator differently from a written one. `$BARE-NA` and `$BARE-TAG` test `KU=""`, while `$WRITTEN-VAU` tests `VAU≠""` and `na-ku` tests `KU≠""`. These conditions see a written-back terminator as omitted, but the reconstruction reads it as a token. So such a condition can admit a second reading of the written-back text.
+A test can treat a written-back terminator differently from a written one. The rules `bare-na` and `bare-tag` test `KU=""`, while `na-ku` and `tagged-term` test `KU≠""`. The constant `$WRITTEN-VAU` tests `VAU≠""`. These tests see a written-back terminator as omitted, but the reconstruction reads it as a token. So such a test can admit a second reading of the written-back text.
 
 Some ambiguities here concern constructs rather than terminators. camxes-exp settles those by alternative order. Here, the connective, term, linked-argument and subscript conditions settle them explicitly. The experimental terminators `ku'au` and `ku'oi` remain elidable, like CLL's terminators.
 
@@ -1274,7 +1278,9 @@ The two levels of term connection correspond to camxes-exp's `term_1` and `term_
 
 This layer's tagged and bare-`na` terms in a list correspond to `abs_tag_term`. Tagged and bare-`na` single terms, including those in bare forethought branches, correspond to `tag_term`. `tag_term` has no `!selbri` or `!gek_sentence` lookahead.
 
-camxes-exp reads a tag and a NUhI termset as two terms, because its tag takes only a sumti or KU. This layer reads one term, because CLL lets the tag govern the whole termset.[^cll-s10-25] In `la frank. sanli zu'a nu'i la'u lo mitre be li mu`, the distance then belongs to `zu'a`.[^cll-e10-190]
+camxes-exp reads a tag and a NUhI termset as two terms, because its tag takes only a sumti or KU. This layer reads one term, because CLL lets a tense or modal tag govern the whole termset.[^cll-s10-25] In `la frank. cu sanli zu'a nu'i la'u lo mitre be li mu`, the distance then belongs to `zu'a`. CLL's example has no `cu`,[^cll-e10-190] but this layer reads `la frank. sanli` as one name.
+
+For a word of FA, this layer departs from CLL too. CLL's grammar gives FA no termset,[^cll-s21-1] so it reads `fa nu'i mi do nu'u` as a bare `fa` and a separate termset. The `lojban/cll` pipeline does the same. But writers use `fa nu'i ge … gi …` to start each branch at the place that `fa` names. Only a `fa` that governs the termset gives that meaning.
 
 The KU rule keeps NA on the outer predicate in `le nu do klama na brode`. It also keeps PU there in `le nu do klama pu brode`. The abstraction and description close before those words.
 
@@ -1514,6 +1520,8 @@ The inspected Zantufa grammar has no SOhOI, CAhEI, or CIhAU construction. These 
 [^cll-e14-105]: [CLL 1.1, section 14.13, example 14.105](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-truth-and-connective-questions.html#c14e13d14).
 
 [^cll-s10-25]: [CLL 1.1, section 10.25](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-explicit-magnitudes.html).
+
+[^cll-s9-3]: [CLL 1.1, section 9.3](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-FA.html).
 
 [^cll-e10-190]: [CLL 1.1, section 10.25, example 10.190](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-explicit-magnitudes.html#c10e25d2).
 

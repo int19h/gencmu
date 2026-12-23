@@ -148,7 +148,7 @@ A tanru unit is a component of a selbri. In a tanru and in an operator, camxes-s
 camxes-std accepts two forms that CLL does not permit. This pipeline follows CLL and rejects both:
 
 - camxes-std accepts a forethought termset without `nu'i`, as in `ge fa mi gi fa do klama`. CLL requires `nu'i` there.[^cll-s14-11]
-- camxes-std accepts `ni'o` or `no'i` at the end of a text, as in `broda no'i`. CLL requires a paragraph after either word.[^cll-s21-1]
+- camxes-std accepts `ni'o` or `no'i` after the last paragraph of a text, as in `broda no'i`. After a paragraph, CLL requires another paragraph after either word.[^cll-s21-1]
 
 [^cll-s3-12]: [CLL 1.1, section 3.12](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-oddball-orthographies.html).
 
