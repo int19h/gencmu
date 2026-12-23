@@ -928,8 +928,8 @@ export declare class Bridge {
      */
     truth(node: any): any;
     /**
-     * The site of a diagnostic at a place: the document of a part that the
-     * bridge moved out of its own document, or else the document in hand.
+     * The site of a diagnostic at a place: the document that writes the
+     * place, or the document in hand for a place that the loader makes.
      * @param {any} [at]
      * @returns {{document: string, line?: number, column?: number}}
      */
@@ -938,14 +938,6 @@ export declare class Bridge {
         line?: number;
         column?: number;
     };
-    /**
-     * Keeps the document of each place in a part that the bridge moves into
-     * a part of another document: an argument, which the body of a call
-     * holds, or the entries of a constant bag.
-     * @param {any} node
-     * @param {string} document
-     */
-    keepPlaces(node: any, document: string): void;
     /**
      * Keeps a failure for the part of the grammar that raises it.
      * @param {GencmuError} error
@@ -1133,7 +1125,7 @@ export declare class Bridge {
      * answer keeps, for each key, its entries from the last one without a
      * guard or a gate, each once, in order. Null for any other version. The
      * answer of each version is kept, so a bag that splats one constant twice
-     * reads it once. The entries go into the bag of another document.
+     * reads it once.
      * @param {{value: any, site: {name: string, index: number}, document: string}} version
      * @returns {any[] | typeof SPLAT_LIMIT50 | null}
      */
@@ -1560,6 +1552,27 @@ export declare function payloadTag(key: any, value?: any): string;
  */
 export declare function presentTag(key: any): string;
 export type KeyValues = Map<string, any[] | null>;
+export type KnownValues = {
+    /**
+     * the values of each key that has a finite set of them
+     */
+    domains: Map<string, any[]>;
+    /**
+     * the keys whose values are not known
+     */
+    unknown: Set<string>;
+    /**
+     * the versions of each constant
+     */
+    constants: Map<string, {
+        record: any;
+        document: string;
+    }[]>;
+    /**
+     * the values of each version that a read reached
+     */
+    versions: Map<string, any[] | null>;
+};
 /**
  * The name of a classifier for the recognizer, which needs a lowercase name.
  * @param {any} name

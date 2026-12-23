@@ -66,14 +66,19 @@ export type TemplateOperations = {
      * whether a failure waits for a call that recognition enters
      */
     lazy?: boolean;
+    /**
+     * the document of each written place, where an expanded definition holds places of its call
+     */
+    places?: WeakMap<any, string>;
 };
 /**
  * An error at a node of an event, with the call that made the instance.
  * @param {TemplateEvent} event
  * @param {any} node
  * @param {string} message
+ * @param {WeakMap<any, string>} [places] the document of each written place
  */
-export declare function templateFailure(event: TemplateEvent, node: any, message: string): GencmuError;
+export declare function templateFailure(event: TemplateEvent, node: any, message: string, places?: WeakMap<any, string>): GencmuError;
 /**
  * The place of a written call, which each instance of its definition shares.
  * @param {string} path

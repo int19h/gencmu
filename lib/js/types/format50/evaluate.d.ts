@@ -69,7 +69,7 @@ export type StageData = {
      */
     nodeIdentity?: (occurrence: any, working: boolean) => any;
     /**
-     * the document of each place that a part holds from another document (bridge.js, keepPlaces)
+     * the document of each written place of the stage (expand.js, writtenPlaces50)
      */
     places?: WeakMap<any, string>;
     /**
@@ -87,7 +87,7 @@ export type StageData = {
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
  * @property {(occurrence: any, working: boolean) => any} [nodeIdentity] the structural identity of a selected occurrence
- * @property {WeakMap<any, string>} [places] the document of each place that a part holds from another document (bridge.js, keepPlaces)
+ * @property {WeakMap<any, string>} [places] the document of each written place of the stage (expand.js, writtenPlaces50)
  * @property {string} [stageName] the name of the stage, which a report of the oracle names
  */
 /**
@@ -135,6 +135,13 @@ export declare class Evaluator {
     deciding: boolean;
     /** @param {StageData} stage */
     constructor(stage: StageData);
+    /**
+     * The document of a place: the one that writes it, or that of the scope.
+     * @param {any} at
+     * @param {any} scope
+     * @returns {string | undefined}
+     */
+    documentOf(at: any, scope: any): string | undefined;
     /**
      * @param {any} description
      * @param {any} node

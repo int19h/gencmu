@@ -10784,6 +10784,7 @@
    * @property {(event: TemplateEvent, env: Map<string, any>, context: TemplateEvent, instance: TemplateInstance) => TemplateEvent} expand a definition of an instance
    * @property {boolean} [captures] whether the schedule rejects a capture in an argument
    * @property {boolean} [lazy] whether a failure waits for a call that recognition enters
+   * @property {WeakMap<any, string>} [places] the document of each written place, where an expanded definition holds places of its call
    */
 
   const KINDS = ["rules", "constants", "directives", "classifiers", "implications"];
@@ -10794,12 +10795,13 @@
    * @param {TemplateEvent} event
    * @param {any} node
    * @param {string} message
+   * @param {WeakMap<any, string>} [places] the document of each written place
    */
-  function templateFailure(event, node, message) {
-    const at = node?.at ?? event.rule.at;
+  function templateFailure(event, node, message, places) {
+    const at = node?.at ?? event.rule.at, document = places?.get(at) ?? event.path;
     const context = event.origin ? `, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}` : "";
-    return new GencmuError("grammar", `${event.path}:${at[0]}:${at[1]}: ${message}${context}`,
-      { document: event.path, line: at[0], column: at[1], ...(message.startsWith("unbounded-instantiation:") ? { code: "unbounded-instantiation" } : {}) });
+    return new GencmuError("grammar", `${document}:${at[0]}:${at[1]}: ${message}${context}`,
+      { document, line: at[0], column: at[1], ...(message.startsWith("unbounded-instantiation:") ? { code: "unbounded-instantiation" } : {}) });
   }
 
   /**
@@ -10817,7 +10819,7 @@
    * @param {TemplateOperations} operations
    */
   function scheduleTemplates(documents, operations) {
-    const { nodes, normalize, print, lazy } = operations;
+    const { nodes, normalize, print, lazy, places } = operations;
     /** @type {Map<string, ScheduledTemplate>} */
     const templates = new Map();
     const names = new Map();
@@ -10833,7 +10835,7 @@
     const sourceEvents = [];
     const extraIndexes = new Set();
     /** @type {(event: TemplateEvent, node: any, message: string) => never} */
-    const fail = (event, node, message) => { throw templateFailure(event, node, message); };
+    const fail = (event, node, message) => { throw templateFailure(event, node, message, places); };
     /** @type {Set<string>} the calls whose wrapping can grow around a written cycle */
     const growing = new Set();
     /** @type {Map<string, import("./methods.js").TemplateFlow50[]>} */
@@ -10936,6 +10938,8 @@
       const normalized = { call: call.call, args: call.args.map(normalize), at: call.at };
       return { call: normalized, key: operations.key(normalized) };
     };
+    /** @param {any} call @param {TemplateEvent} event */
+    const originOf = (call, event) => ({ document: places?.get(call.at) ?? event.path, at: call.at });
     /** @type {(call: any, event: TemplateEvent, discover?: boolean) => TemplateInstance} */
     const intern = (call, event, discover = false) => {
       const signature = templates.get(call.call);
@@ -10943,12 +10947,12 @@
       const { call: normalized, key } = identity(call);
       let instance = instances.get(key);
       if (!instance) {
-        instance = { key, call: normalized, canonical: print(normalized), name: null, origin: { document: event.path, at: call.at }, locals: [], definitions: [] };
+        instance = { key, call: normalized, canonical: print(normalized), name: null, origin: originOf(call, event), locals: [], definitions: [] };
         instances.set(key, instance);
       }
       if (discover && !instance.discovered) {
         instance.discovered = true;
-        instance.origin = { document: event.path, at: call.at };
+        instance.origin = originOf(call, event);
         instance.growthDepth = (event.growthDepth ?? 0) + Number(growing.has(callSite(event.path, call)));
         queue.push(instance);
       }
@@ -10959,7 +10963,7 @@
       if (nodes(call.args).some(x => x.param)) return;
       const site = callSite(event.path, call);
       if (growing.has(site) && ((event.growthDepth ?? 0) >= 2 || queue.length >= 4096)) {
-        if (!limited.has(site)) limited.set(site, refusal(templateFailure(event, call, "the format 50 recognizer cannot yet prepare this template call within its expansion limit")));
+        if (!limited.has(site)) limited.set(site, refusal(templateFailure(event, call, "the format 50 recognizer cannot yet prepare this template call within its expansion limit", places)));
       } else record(call, event, true);
     });
 
@@ -12832,6 +12836,12 @@
        * @type {Map<string, Map<string, any[]> | undefined> | undefined}
        */
       this.writtenTargets50 = /** @type {any} */ (options).writtenTargets50;
+      /**
+       * The document of each written place of a format 50 stage, where a rule
+       * can hold places of another document (format50/expand.js).
+       * @type {WeakMap<any, string> | undefined}
+       */
+      this.places50 = /** @type {any} */ (options).places50;
       // The failure of each format 50 constant whose value failed for the
       // invocation, which a closed read of the constant raises
       // (withConstantFailures).
@@ -13005,7 +13015,7 @@
           if (bridgeBuild() && target.rule && !this.rules.has(target.rule)) {
             const at = boundaryLocations.get(target)?.at ?? (alternative.at?.line !== undefined ? [alternative.at.line, alternative.at.column] : undefined);
             throw new GencmuError("grammar",`${target.rule} is not a rule of stage ${this.stageName}`,
-              {document:alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
+              {document:this.places50?.get(at) ?? alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
           }
           // In format 50 an unreachable target has no neighbor, so its test is
           // false, and the audit notes it (docs/engine.md, "4.2 Boundary obligations").
@@ -13263,8 +13273,8 @@
      * @returns {GencmuError}
      */
     documentError(path, position, message) {
-      const [line, column] = position;
-      return new GencmuError("grammar", `${path}:${line}:${column}: ${message}`, { document: path, line, column });
+      const [line, column] = position, document = this.places50?.get(position) ?? path;
+      return new GencmuError("grammar", `${document}:${line}:${column}: ${message}`, { document, line, column });
     }
 
     /**
@@ -15429,7 +15439,7 @@
         const holds = (t) => !t || (!t.inner || holds(t.inner)) && (t.op === "tags" ? [...t.positive ?? []].every(tag => tag === name) && !t.negative?.has(name) : (value === t.value) === (t.op === "="));
         if (!holds(test)) {
           const at = recipeLocations.get(defaultValue) ?? /** @type {any} */ (defaultValue).at;
-          const error = new GencmuError("grammar", "a default fails its head test", {...where.alternative.at, document:where.alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
+          const error = new GencmuError("grammar", "a default fails its head test", {...where.alternative.at, document:this.grammar.places50?.get(at) ?? where.alternative.document,...(at ? {line:at[0],column:at[1]} : {})});
           // In format 50 the default fails where an omission takes it, as a
           // fault of the empty production of the optional (earley.js, add).
           if (!this.grammar.format50) throw error;
@@ -33517,7 +33527,7 @@
    * @property {Map<string, any[]>} constants the versions of each constant
    * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
    * @property {(occurrence: any, working: boolean) => any} [nodeIdentity] the structural identity of a selected occurrence
-   * @property {WeakMap<any, string>} [places] the document of each place that a part holds from another document (bridge.js, keepPlaces)
+   * @property {WeakMap<any, string>} [places] the document of each written place of the stage (expand.js, writtenPlaces50)
    * @property {string} [stageName] the name of the stage, which a report of the oracle names
    */
 
@@ -33597,6 +33607,16 @@
     }
 
     /**
+     * The document of a place: the one that writes it, or that of the scope.
+     * @param {any} at
+     * @param {any} scope
+     * @returns {string | undefined}
+     */
+    documentOf(at, scope) {
+      return this.stage.places?.get(at) ?? scope?.document;
+    }
+
+    /**
      * @param {any} description
      * @param {any} node
      * @param {any} scope
@@ -33604,7 +33624,7 @@
      */
     fail(description, node, scope) {
       const at = node?.at ?? this.ownerAt;
-      throw evaluationError(description, at, this.stage.places?.get(at) ?? scope?.document);
+      throw evaluationError(description, at, this.documentOf(at, scope));
     }
 
     /**
@@ -33762,7 +33782,8 @@
         // (docs/engine.md, "Load and specialization").
         const at = node.at ?? this.ownerAt;
         if (error instanceof GencmuError && error.kind === "grammar" && error.where?.line === undefined && at) {
-          const placed = error.withLocation({ ...(scope?.document ? { document: scope.document } : {}), line: at[0], column: at[1] });
+          const document = this.documentOf(at, scope);
+          const placed = error.withLocation({ ...(document ? { document } : {}), line: at[0], column: at[1] });
           // The copy keeps the reason of a late refusal, which a reader of
           // refusals reads from the error itself (oracle.js).
           const reason = /** @type {any} */ (error).refusal;
@@ -33839,7 +33860,7 @@
       if (this.message && node.method === "verbatim-text") this.fail("a message cannot claim verbatim text", node, scope);
       // A query runs on the chosen derivation, through the recognizer.
       if (node.method !== undefined && QUERIES.has(node.method)) {
-        if (!this.stage.lateQuery) throw lateRefusal(`.${node.method} cannot run here`, node.at, scope?.document);
+        if (!this.stage.lateQuery) throw lateRefusal(`.${node.method} cannot run here`, node.at, this.documentOf(node.at, scope));
         // A query has the receiver of its kind: .error-free a forest, .parse
         // a span or a node, and a neighbor test a node (docs/engine.md, "Operators and truth").
         // A part or suffix query needs an ordinary span (docs/engine.md, "3.10 Query helpers").
@@ -33882,7 +33903,7 @@
         return this.common(list.flat(1), node, scope);
       }
       if (node.param !== undefined) this.fail(`the parameter @${node.param} has no argument`, node, scope);
-      throw lateRefusal("this expression cannot run after the choice of a parse", node?.at, scope?.document);
+      throw lateRefusal("this expression cannot run after the choice of a parse", node?.at, this.documentOf(node?.at, scope));
     }
 
     /**
@@ -33925,7 +33946,7 @@
       if (this.message && scope.privateNames?.has(name)) {
         const at = node?.at ?? this.ownerAt;
         throw new GencmuError("grammar", `a message cannot read $${name}, a private capture of a ranked option`,
-          { ...(scope.document ? { document: scope.document } : {}), ...(at ? { line: at[0], column: at[1] } : {}), code: "ranked-choice-export" });
+          { ...(scope.document ? { document: this.documentOf(at, scope) } : {}), ...(at ? { line: at[0], column: at[1] } : {}), code: "ranked-choice-export" });
       }
       if (scope.captures?.has(name)) return scope.captures.get(name);
       if (truthPosition && scope.declared?.has(name)) return false;
@@ -33993,7 +34014,7 @@
         const guard = gates && written ? () => gates() && written() : gates ?? written;
         // The written place of the entry, which a diagnostic names. A written
         // entry gives no evidence to an engine membership (docs/engine.md, "Engine-tag provenance").
-        const site = { document: scope?.document, at: entry.at, kind: entry.kind, value: entry.value, constant: scope?.constant ?? null };
+        const site = { document: this.documentOf(entry.at, scope), at: entry.at, kind: entry.kind, value: entry.value, constant: scope?.constant ?? null };
         switch (entry.kind) {
           case "bare":
             bag.write([entry.key], BARE, guard, site);
@@ -34032,8 +34053,8 @@
       const fault = storeFault(value);
       if (!fault) return value;
       // A function keeps the diagnostic of the written check (docs/engine.md, "Operators and truth").
-      const error = fault === "number" ? evaluationError(`the stored number ${key} can pass 255`, (writer ?? node)?.at ?? this.ownerAt, scope?.document)
-        : evaluationError(value instanceof Fn ? "a key cannot store a function" : "a key needs a stored value", node?.at ?? this.ownerAt, scope?.document);
+      const error = fault === "number" ? evaluationError(`the stored number ${key} can pass 255`, (writer ?? node)?.at ?? this.ownerAt, this.documentOf((writer ?? node)?.at ?? this.ownerAt, scope))
+        : evaluationError(value instanceof Fn ? "a key cannot store a function" : "a key needs a stored value", node?.at ?? this.ownerAt, this.documentOf(node?.at ?? this.ownerAt, scope));
       STORE_FAULTS.add(error);
       throw error;
     }
@@ -34135,15 +34156,15 @@
           if (left === right) this.fail("a structural comparison cannot compare a binding with itself", node, scope);
           // The two occurrences that this proof bound compare by their
           // structural identity, which needs no capture name.
-          if (!this.stage.nodeIdentity) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, scope?.document);
+          if (!this.stage.nodeIdentity) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, this.documentOf(node.at, scope));
           const identities = [this.stage.nodeIdentity(left, node.left.capture === ""), this.stage.nodeIdentity(right, node.right.capture === "")];
-          if (identities.includes(null)) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, scope?.document);
+          if (identities.includes(null)) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, this.documentOf(node.at, scope));
           return (identities[0] === identities[1]) === (node.op === "≅");
         }
         if (this.stage.lateQuery && node.left.capture !== undefined) {
           return this.stage.lateQuery("compare", node, { ...scope, compared: left });
         }
-        throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and a pattern after the choice of a parse`, node.at, scope?.document);
+        throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and a pattern after the choice of a parse`, node.at, this.documentOf(node.at, scope));
       }
       /** @type {any} */
       const left = this.evaluate(node.left, scope);
@@ -34165,7 +34186,7 @@
         case "⊆": return left.keys().every((/** @type {any} */ key) => right.has(key));
         case "⊈": return !left.keys().every((/** @type {any} */ key) => right.has(key));
         case "+": return addNaturals(left, right);
-        default: throw lateRefusal(`the comparison ${node.op} cannot run after the choice of a parse`, node.at, scope?.document);
+        default: throw lateRefusal(`the comparison ${node.op} cannot run after the choice of a parse`, node.at, this.documentOf(node.at, scope));
       }
     }
 
@@ -34387,7 +34408,7 @@
         }
         case "classify": {
           const spelling = this.string(node.args[0], scope);
-          return classify(bag, spelling, classifierLabel(node.receiver), scope?.document, node.receiver?.at ?? node.at);
+          return classify(bag, spelling, classifierLabel(node.receiver), this.documentOf(node.receiver?.at ?? node.at, scope), node.receiver?.at ?? node.at);
         }
         default: return this.fail("a method has the wrong receiver or arguments", node, scope);
       }
@@ -34425,7 +34446,7 @@
         case "source-text": return sourceText(stage, span);
         case "verbatim-text": return verbatimText(stage, span);
         case "decomposed-source-text": return sourceText(stage, span).normalize("NFD");
-        default: throw lateRefusal(`.${name} cannot run after the choice of a parse`, node.at, scope?.document,
+        default: throw lateRefusal(`.${name} cannot run after the choice of a parse`, node.at, this.documentOf(node.at, scope),
           name.startsWith("without-elision") ? "late-restoration" : "late-form");
       }
     }
@@ -35073,7 +35094,7 @@
       form: "`<`, `≤`, `>` and `≥` of a payload, and arithmetic on payloads",
       receivers: ["rule", "compound", "self"],
       check: "domain",
-      proof: "The writes of the stage enumerate every value of the key. The loader refuses the read where the stage input can carry the key with a payload, since the input values are not in that enumeration.",
+      proof: "The writes of the stage and the published values of the stage before it enumerate the values of the key. An input token with another value carries the fact of an unread payload, and recognition fails where it reads that key.",
     },
     {
       id: "key-set",
@@ -36577,8 +36598,10 @@
       this.untaggedPayloads = new Set();
       /** @type {Map<string, GencmuError>} */
       this.nativeReads = new Map();
-      // The reads that enumerate the values of a payload key. The loader
-      // refuses each where the stage input can carry the key with a payload.
+      // The reads that enumerate the values of a payload key: the writes of
+      // the stage and the published values of the stage before it. An input
+      // token with another value carries the fact of an unread payload
+      // (stage.js, unreadPayload).
       /** @type {{key: string, at: any}[]} */
       this.domainReads = [];
       // The reads of the value of a node that recognition makes, with the
@@ -37989,6 +38012,8 @@
     valueTest(node, value, guard) {
       const literal = literalValue(node);
       if (literal !== undefined) return naturalJSON(literal) === naturalJSON(value);
+      const version = node.const === undefined ? null : this.writtenVersion(node.const);
+      if (version) return this.inVersion(version, () => this.valueTest(version.value, value));
       if (node.property !== undefined && node.receiver?.capture !== undefined) {
         if (node.property === "value" || node.property === "image") {
           if (typeof value !== "string") return false;
@@ -38010,8 +38035,9 @@
       const cap = node.method === "at-most" ? naturalOf(node.args[0].integer) : null;
       if (sum || cap !== null) {
         const operands = sum ?? [node.receiver];
-        const domains = operands.map(operand => valuesOf(operand, this.hidden.domains));
-        if (domains.some(domain => domain === null || !domain.every(isNumber))) return this.fail("compute this number", node.at);
+        const known = { domains: this.hidden.domains, unknown: new Set(), constants: this.stage.constants, versions: new Map() };
+        const domains = operands.map(operand => valuesOf(operand, known, this.definingSite) ?? [null]);
+        if (domains.some(domain => !domain.every(isNumber))) return this.fail("compute this number", node.at);
         /** @type {any[]} */
         const options = [];
         /**
@@ -38674,7 +38700,6 @@
         const slot = this.argumentSlots50.get(part);
         if (slot) this.argumentSlots50.set(copy, slot);
       });
-      if (definition.document !== this.path) this.keepPlaces(arg, this.path);
       const key = JSON.stringify([definition.site, stripPlaces(arg)]);
       const site = this.siteAt(node.at);
       if (this.inlining.includes(key)) throw new GencmuError("grammar", `a cycle of constants reaches $${constantName50(node.apply)}`, site);
@@ -38807,26 +38832,13 @@
     }
 
     /**
-     * The site of a diagnostic at a place: the document of a part that the
-     * bridge moved out of its own document, or else the document in hand.
+     * The site of a diagnostic at a place: the document that writes the
+     * place, or the document in hand for a place that the loader makes.
      * @param {any} [at]
      * @returns {{document: string, line?: number, column?: number}}
      */
     siteAt(at) {
       return { document: this.stage.places.get(at) ?? this.path, ...(at ? { line: at[0], column: at[1] } : {}) };
-    }
-
-    /**
-     * Keeps the document of each place in a part that the bridge moves into
-     * a part of another document: an argument, which the body of a call
-     * holds, or the entries of a constant bag.
-     * @param {any} node
-     * @param {string} document
-     */
-    keepPlaces(node, document) {
-      if (!node || typeof node !== "object") return;
-      if (Array.isArray(node.at) && !this.stage.places.has(node.at)) this.stage.places.set(node.at, document);
-      for (const [key, child] of Object.entries(node)) if (key !== "at") this.keepPlaces(child, document);
     }
 
     /**
@@ -39454,7 +39466,7 @@
      * answer keeps, for each key, its entries from the last one without a
      * guard or a gate, each once, in order. Null for any other version. The
      * answer of each version is kept, so a bag that splats one constant twice
-     * reads it once. The entries go into the bag of another document.
+     * reads it once.
      * @param {{value: any, site: {name: string, index: number}, document: string}} version
      * @returns {any[] | typeof SPLAT_LIMIT50 | null}
      */
@@ -39468,7 +39480,6 @@
       this.flatBags.set(key, null);
       /** @type {Map<string, any[]> | null} */
       let byKey = new Map();
-      this.keepPlaces(version.value, version.document);
       /** @param {string} name @param {any} entry */
       const keep = (name, entry) => {
         const lists = /** @type {Map<string, any[]>} */ (byKey);
@@ -39738,9 +39749,9 @@
         return { all: [guard, node.op === "=" ? test : { not: test }] };
       }
       // An order or a comparison of two payloads enumerates the values of the
-      // keys, which the writes of the stage give. The loader refuses the read
-      // where the stage input can carry the key (observations.js,
-      // "payload-domain").
+      // keys: the writes of the stage and the published values of the stage
+      // before it. An input token with another value carries the fact of an
+      // unread payload (observations.js, "payload-domain").
       /**
        * @param {any} side
        * @returns {any[]}
@@ -40359,7 +40370,7 @@
     const collect = node => {
       if (!node || typeof node !== "object") return;
       if (Array.isArray(node)) return node.forEach(collect);
-      if (Array.isArray(node.bag)) writes.push(...node.bag);
+      if (Array.isArray(node.bag)) for (const entry of node.bag) writes.push(entry);
       for (const [key, value] of Object.entries(node)) if (key !== "at") collect(value);
     };
     for (const dom of doms) {
@@ -40393,12 +40404,12 @@
       if (values === null) unknown.add(key);
       else domains.set(key, [...values ?? []]);
     }
-    const writes = entries.filter(entry => entry.kind === "write");
+    const writes = entries.filter(entry => entry.kind === "write"), known = { domains, unknown, constants, versions: new Map() };
     for (let changed = true; changed;) {
       changed = false;
       for (const entry of writes) {
         for (const key of entry.keys.filter((/** @type {any} */ item) => domains.has(item))) {
-          let values = valuesOf(entry.value, domains, unknown);
+          let values = valuesOf(entry.value, known);
           const allowed = guardValues(entry.guard, entry.value, constants);
           if (allowed) values = values === null ? allowed : values.filter((/** @type {any} */ value) => allowed.includes(value));
           const domain = /** @type {any[]} */ (domains.get(key));
@@ -40718,33 +40729,62 @@
       : entry.kind === "write" ? entry.keys.includes(key) : entry.key === key);
   }
 
-  // The values that an expression can have, or null where they are not known.
   /**
-   * @param {any} node
-   * @param {any} domains
-   * @returns {any}
+   * @typedef {object} KnownValues what the values of an expression depend on
+   * @property {Map<string, any[]>} domains the values of each key that has a finite set of them
+   * @property {Set<string>} unknown the keys whose values are not known
+   * @property {Map<string, {record: any, document: string}[]>} constants the versions of each constant
+   * @property {Map<string, any[] | null>} versions the values of each version that a read reached
    */
-  function valuesOf(node, domains, unknown = new Set()) {
+
+  /**
+   * The values that an expression can have, or null where they are not known.
+   * A read outside a constant can select any version of its name, since a
+   * version of the same constant can hold it, so it gives the values of each.
+   * @param {any} node
+   * @param {KnownValues} known
+   * @param {import("./versions.js").VersionSite | null} [site] the version of a constant that holds the expression
+   * @returns {any[] | null}
+   */
+  function valuesOf(node, known, site = null) {
     const literal = literalValue(node);
     if (literal !== undefined) return [literal];
-    if (node.property !== undefined && node.receiver?.capture !== undefined && !unknown.has(node.property)) {
-      return domains.get(node.property) ?? null;
+    if (node.const !== undefined) {
+      const versions = site ? [boundConstant50(known.constants, node.const, site)]
+        : (known.constants.get(node.const) ?? []).map((version, index) => ({ ...version, site: { name: constantName50(node.const), index } }));
+      /** @type {any[]} */
+      const values = [];
+      for (const version of versions) {
+        if (!version) return null;
+        const key = `${version.site.name}#${version.site.index}`;
+        if (!known.versions.has(key)) {
+          // A version that its own value reaches is in a cycle, which gives
+          // no value.
+          known.versions.set(key, null);
+          known.versions.set(key, valuesOf(version.record.value, known, version.site));
+        }
+        const found = known.versions.get(key);
+        if (!found) return null;
+        for (const value of found) if (!values.includes(value)) values.push(value);
+        if (values.length > MAX_DOMAIN) return null;
+      }
+      return values.length ? values : null;
+    }
+    if (node.property !== undefined && node.receiver?.capture !== undefined && !known.unknown.has(node.property)) {
+      return known.domains.get(node.property) ?? null;
     }
     if (node.if !== undefined && node.else !== undefined) {
-      /** @type {any} */
-      const sides = [valuesOf(node.then, domains, unknown), valuesOf(node.else, domains, unknown)];
-      return sides.includes(null) ? null : [...new Set(sides.flat())];
+      const then = valuesOf(node.then, known, site), other = valuesOf(node.else, known, site);
+      return then && other && [...new Set([...then, ...other])];
     }
     if (node.op === "+") {
-      /** @type {any} */
-      const [left, right] = [valuesOf(node.left, domains, unknown), valuesOf(node.right, domains, unknown)];
+      const left = valuesOf(node.left, known, site), right = valuesOf(node.right, known, site);
       // A sum with an operand that is no number fails, so its values are not known.
       if (left === null || right === null || ![...left, ...right].every(isNumber)) return null;
       return [...new Set(left.flatMap((/** @type {any} */ a) => right.map((/** @type {any} */ b) => addNaturals(a, b))))];
     }
     if (node.method === "at-most") {
-      /** @type {any} */
-      const values = valuesOf(node.receiver, domains, unknown);
+      const values = valuesOf(node.receiver, known, site);
       return values === null || !values.every(isNumber) ? null : [...new Set(values.map((/** @type {any} */ value) => minNatural(value, naturalOf(node.args[0].integer))))];
     }
     return null;
@@ -43653,7 +43693,7 @@
       this.placeholders = new Map();
       /** @type {import("./bridge.js").QueryLinks50} the links of the queries that run after the choice of a parse */
       this.queryLinks = { bodies: new Map(), failures: new Map() };
-      /** @type {WeakMap<any, string>} the document of each place that a lowered part holds from another document (bridge.js, keepPlaces) */
+      /** @type {WeakMap<any, string>} the document of each written place of the stage (expand.js, writtenPlaces50) */
       this.places50 = new WeakMap();
       /** @type {any[] | undefined} the %features directives, with their documents */
       this.featureDeclarations = undefined;
@@ -43704,7 +43744,8 @@
      */
     folded(truth, literals = new Map()) {
       if (!this.closed.length && !literals.size) return this.runs;
-      // A shared subtree gets one copy, so the copy keeps the sharing.
+      // A shared subtree gets one copy, so the copy keeps the sharing. A place
+      // stays the same object, which names its document (places50).
       const copies = new WeakMap();
       /**
        * @param {any} node
@@ -43718,7 +43759,7 @@
         /** @type {any} */
         const copy = Array.isArray(node) ? node.map(replace)
           : node.closed50 !== undefined ? foldedPart(truth(node.closed50))
-          : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, replace(value)]));
+          : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, name === "at" ? value : replace(value)]));
         copyBoundaryLocation(node, copy);
         keepExpansionMarks50(node, copy);
         copies.set(node, copy);
@@ -44017,7 +44058,10 @@
           }
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
-          failure = error;
+          // The evaluator holds no pattern, so a pattern has the wrong form
+          // for a field that needs a string or a key set.
+          const wrong = constant.argument50 && form !== "pattern" && formOf(constant.value, this.constants, staged) === "pattern";
+          failure = wrong ? constant.argument50.error : error;
         }
         literals.set(id, literal ?? placeholder);
         // A read in recognition reads the final version of the name.
@@ -44228,7 +44272,7 @@
       if (kind === "compare") {
         const holder = scope.node;
         if (!holder?.derivation || !data.context) {
-          throw lateRefusal("the format 50 engine cannot yet compare this node after the choice of a parse", node.at, scope.document);
+          throw lateRefusal("the format 50 engine cannot yet compare this node after the choice of a parse", node.at, this.places50.get(node.at) ?? scope.document);
         }
         // A selected pattern reads the bound comparison of this instance.
         // The carrier saves its condition through template expansion.
@@ -44247,7 +44291,7 @@
           }
         }
         if (!condition) {
-          throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, scope.document);
+          throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, this.places50.get(node.at) ?? scope.document);
         }
         const selected = new LateScope(holder.derivation, data.context, holder.reading);
         /** @param {string} name */
@@ -44286,12 +44330,12 @@
       }
       let base = node;
       while (base.receiver) base = base.receiver;
-      if (base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, scope.document);
+      if (base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, this.places50.get(node.at) ?? scope.document);
       // The item of a predicate or a map is the innermost bound value.
       const target = base.item ? data.evaluator.item(base, scope) : base.capture === "" ? scope.node : data.evaluator.capture(base, scope, false);
       const occurrence = Array.isArray(target) ? (target.length === 1 ? target[0] : null) : target;
       if (!occurrence?.derivation || !data.context) {
-        throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
+        throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, this.places50.get(node.at) ?? scope.document);
       }
       /**
        * @param {any} item
@@ -44328,7 +44372,7 @@
       const failure = link !== undefined && this.queryLinks.failures.get(link);
       if (failure) throw failure;
       const target = lowered.queryLinks50.get(link);
-      if (!target) throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, scope.document);
+      if (!target) throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, this.places50.get(node.at) ?? scope.document);
       return target;
     }
 
@@ -45822,11 +45866,33 @@
   }
 
   /**
+   * The document of each place that the written records of a stage hold. A
+   * copy of a record keeps the place itself, so a part that the expander or
+   * the bridge moves into another document still has its own one.
+   * @param {{path: string, dom: any}[]} runs
+   * @returns {WeakMap<any, string>}
+   */
+  function writtenPlaces50(runs) {
+    /** @type {WeakMap<any, string>} */
+    const places = new WeakMap();
+    for (const { path, dom } of runs) {
+      const pending = [dom.rules, dom.directives, dom.constants];
+      while (pending.length) {
+        const node = pending.pop();
+        if (Array.isArray(node.at)) places.set(node.at, path);
+        for (const key in node) if (key !== "at" && node[key] && typeof node[key] === "object") pending.push(node[key]);
+      }
+    }
+    return places;
+  }
+
+  /**
    * Expands the templates of one stitched stage.
    * @param {{path: string, dom: any}[]} runs the written records of the stage
    * @param {any} unicode
+   * @param {WeakMap<any, string>} places the document of each place (writtenPlaces50)
    */
-  function expandStage50(runs, unicode) {
+  function expandStage50(runs, unicode, places) {
     if (!runs.some(run => hasUnresolved(run.dom))) return { documents: runs, grammar: undefined, constants: /** @type {{record: any, document: string}[]} */ ([]), instanceRules: /** @type {Map<any, InstanceRule50>} */ (new Map()) };
     /** @type {{record: ArgumentConstant50, document: string}[]} */
     const constants = [];
@@ -45891,7 +45957,7 @@
     };
 
     /** @type {(use: Use, node: any, message: string) => never} */
-    const fail = (use, node, message) => { throw templateFailure(use.event, node, message); };
+    const fail = (use, node, message) => { throw templateFailure(use.event, node, message, places); };
 
     /**
      * The actual of a formal, in the form that the slot of the formal takes
@@ -45937,8 +46003,8 @@
      */
     const computed = (actual, node, use, form, message) => {
       const name = `Argument--${constants.length}`;
-      constants.push({ document: use.instance.origin.document, record: { name, op: "define", value: copy(actual.expression, "expression", null), at: actual.at,
-        argument50: { form, error: templateFailure(use.event, node, message) } } });
+      constants.push({ document: places.get(actual.at) ?? use.instance.origin.document, record: { name, op: "define", value: copy(actual.expression, "expression", null), at: actual.at,
+        argument50: { form, error: templateFailure(use.event, node, message, places) } } });
       return name;
     };
 
@@ -46017,7 +46083,7 @@
      * @param {any} node
      */
     const failingField = (record, use, node) => (/** @type {string} */ message) => {
-      patternBindingFaults50.set(record, templateFailure(use.event, node, message));
+      patternBindingFaults50.set(record, templateFailure(use.event, node, message, places));
       return record;
     };
 
@@ -46082,8 +46148,7 @@
         // compound actual does not become a compound binding.
         const formal = (node.capture !== undefined ? node.expr : node.primary)?.param;
         if (formal !== undefined && !SYMBOL_KINDS.has(/** @type {string} */ (recordKind50(result.expr ?? result.primary, "body")))) {
-          const { document, at } = use.instance.origin;
-          const error = captureFault(use.instance.canonical, document, at, use.env.get(formal).at);
+          const error = captureFault(use.instance.canonical, use.instance.origin, use.env.get(formal).at, places);
           uncapturable.set(error, use.event.rule.params.indexOf(formal));
           throw error;
         }
@@ -46115,6 +46180,7 @@
         return { ...context, rule: copy({ ...body, name: effectiveName(instance) }, "rules", { env, event: context, instance }) };
       },
       lazy: true,
+      places,
     });
     const { templates, queue } = schedule;
 
@@ -46133,7 +46199,7 @@
     const noteChildren = (names, name, node, event) => {
       if (!node.children || node.children.length === 1 && node.children[0].siblings) return;
       const at = node.at ?? event.rule.at;
-      erasureChecks.push({ names, name, where: { document: event.path, line: at?.[0], column: at?.[1] } });
+      erasureChecks.push({ names, name, where: { document: places.get(at) ?? event.path, line: at?.[0], column: at?.[1] } });
     };
     /** @type {Map<string, GencmuError>} */
     const failedNames = new Map(queue.filter(instance => instance.failure).map(instance => [effectiveName(instance), /** @type {GencmuError} */ (instance.failure)]));
@@ -46151,11 +46217,11 @@
       const index = waiting && uncapturable.get(waiting);
       /** @type {any} */
       let node;
-      if (waiting && instance && index !== undefined) return { ref: pendingName(captureFault(instance.canonical, event.path, call.at, call.args[index].at)) };
+      if (waiting && instance && index !== undefined) return { ref: pendingName(captureFault(instance.canonical, { document: places.get(call.at) ?? event.path, at: call.at }, call.args[index].at, places)) };
       if (waiting) node = { ref: pendingName(waiting) };
       else {
         node = { ref: instance ? effectiveName(instance) : canonicalArgument(schedule.identity(call).call, unicode) };
-        RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: event.path,
+        RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: places.get(call.at) ?? event.path,
           args: call.args.map((/** @type {any} */ argument) => ({ at: argument.at, from: RANGE_ORIGINS50.get(argument) })) });
       }
       const flow = schedule.growing.size ? schedule.flows.get(site) : undefined;
@@ -46193,9 +46259,9 @@
       const direct = slot === "body" || slot === "spliceTarget" ? node.ref : slot === "target" || slot === "methodArgument" ? node.rule : undefined;
       if (templates.has(direct)) {
         const message = "a bare template reference must name one instance";
-        if (node.rule) throw templateFailure(event, node, message);
+        if (node.rule) throw templateFailure(event, node, message, places);
         const actual = familyArgument(direct, event);
-        const error = actual ? templateFailure({ ...event, path: event.origin.document }, actual, message) : templateFailure(event, node, message);
+        const error = actual ? templateFailure({ ...event, path: event.origin.document }, actual, message, places) : templateFailure(event, node, message, places);
         return { ref: pendingName(error) };
       }
       const result = keepNotes(node, { ...node });
@@ -46266,13 +46332,13 @@
   /**
    * The failure of a binder whose formal has a compound actual.
    * @param {string} instance
-   * @param {string} document
-   * @param {[number, number]} call
+   * @param {{document: string, at: [number, number]}} call the place of the call
    * @param {[number, number]} at the place of the actual
+   * @param {WeakMap<any, string>} places the document of each place
    */
-  function captureFault(instance, document, call, at) {
-    return new GencmuError("grammar", `rule ${instance}: a malformed capture, in ${instance} called at ${document}:${call[0]}:${call[1]}`,
-      { document, line: at[0], column: at[1] });
+  function captureFault(instance, call, at, places) {
+    return new GencmuError("grammar", `rule ${instance}: a malformed capture, in ${instance} called at ${call.document}:${call.at[0]}:${call.at[1]}`,
+      { document: places.get(at) ?? call.document, line: at[0], column: at[1] });
   }
 
   /**
@@ -46772,8 +46838,9 @@
         directTemplateTargets(source.rules, writtenStage.name);
         const bindings = new WeakMap();
         const bindRuleNames = bindWrittenNames50(source.declarations, source.rules, source.versions, writtenStage.name, bindings);
-        const expansion = expandStage50(writtenStage.documents, this.unicode);
-        const { stage, bridged, origins, constants: stageConstants, pending50, queryLinks, places, values } = lowerStage(writtenStage, expansion, bindings, inputs);
+        const places = writtenPlaces50(writtenStage.documents);
+        const expansion = expandStage50(writtenStage.documents, this.unicode, places);
+        const { stage, bridged, origins, constants: stageConstants, pending50, queryLinks, values } = lowerStage(writtenStage, expansion, bindings, inputs, places);
         inputs = values;
         const documents = [...bridged.values()];
         // Each rule that an early read of a value reaches gives its completed
@@ -46784,7 +46851,7 @@
         const writtenTargets50 = new Map([...bridged].map(([document, result]) => [document, result.writtenTargets50]));
         const templates50 = expansion.grammar && { ...expansion.grammar, order: expansion.grammar.order.filter(name => !pending50.has(name)), pending50 };
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50 }));
+        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places }));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         // The final rule names bind after the stage checks its resolution
         // directive and its start rule (docs/engine.md, "2. Grammars").
@@ -46875,8 +46942,9 @@
    * @param {ReturnType<typeof expandStage50>} expansion the same stage with an ordinary rule for each instance
    * @param {WeakMap<object, any[]>} bindings the written operands of each rule (written.js)
    * @param {import("./bridge.js").KeyValues} inputs the values that the input tokens of the stage can have (bridge.js, publishedValues)
+   * @param {WeakMap<any, string>} places the document of each written place (expand.js, writtenPlaces50)
    */
-  function lowerStage(stage, expansion, bindings, inputs) {
+  function lowerStage(stage, expansion, bindings, inputs, places) {
     const constants = new ConstantVersions50();
     /** @type {Map<any, import("./versions.js").VersionSite>} */
     const sites = new Map();
@@ -46896,7 +46964,7 @@
     /** @type {Map<string, GencmuError>} the failure of each reference that recognition cannot enter, by its name */
     const pending50 = new Map(expansion.grammar?.pending50);
     const context = { constants, bindings, siteOf: (/** @type {any} */ record) => sites.get(record) ?? null, defaults: defaultsForm(constants), defaultsKeys: defaultsKeys(constants),
-      instances: expansion.instanceRules, failures: pending50, queryLinks: { bodies: new Map(), failures: new Map() }, places: new WeakMap() };
+      instances: expansion.instanceRules, failures: pending50, queryLinks: { bodies: new Map(), failures: new Map() }, places };
     const origins = new Map();
     // Every document reads one table of the whole stage, since a constant of
     // another document can read or write a key where this one uses it.
@@ -46931,7 +46999,7 @@
       origins.set(id, { constant, staged: { name: "INPUTS", index: 0 }, form: "keys", inputs: true, document: documents[0].path });
       documents[0].dom.constants = [{ name: "INPUTS", op: "define", value: { tag: WRITTEN }, at: [1, 1], origin50: id }, ...documents[0].dom.constants];
     }
-    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, constants, pending50, queryLinks: context.queryLinks, places: context.places,
+    return { stage: { ...stage, documents: /** @type {any} */ (documents) }, bridged, origins, constants, pending50, queryLinks: context.queryLinks,
       values: publishedValues([...sources.values()], constants, inputs) };
   }
 

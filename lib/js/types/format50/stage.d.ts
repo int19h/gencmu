@@ -64,7 +64,7 @@ export declare class Stage50 {
     placeholders: Map<string, any>;
     /** @type {import("./bridge.js").QueryLinks50} the links of the queries that run after the choice of a parse */
     queryLinks: import("./bridge.js").QueryLinks50;
-    /** @type {WeakMap<any, string>} the document of each place that a lowered part holds from another document (bridge.js, keepPlaces) */
+    /** @type {WeakMap<any, string>} the document of each written place of the stage (expand.js, writtenPlaces50) */
     places50: WeakMap<any, string>;
     /** @type {any[] | undefined} the %features directives, with their documents */
     featureDeclarations: any[] | undefined;

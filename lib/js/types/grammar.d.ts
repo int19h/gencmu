@@ -76,6 +76,12 @@ export declare class Grammar {
      * @type {Map<string, Map<string, any[]> | undefined> | undefined}
      */
     writtenTargets50: Map<string, Map<string, any[]> | undefined> | undefined;
+    /**
+     * The document of each written place of a format 50 stage, where a rule
+     * can hold places of another document (format50/expand.js).
+     * @type {WeakMap<any, string> | undefined}
+     */
+    places50: WeakMap<any, string> | undefined;
     /** @type {Map<string, Error> | null} */
     constantFailures50: Map<string, Error> | null;
     /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
