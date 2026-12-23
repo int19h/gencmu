@@ -66,7 +66,7 @@ The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for othe
 
 These rules hold for both corpus folders. [Rules for the two folders](../README.md#rules-for-the-two-folders) says which folder a case belongs to. In each folder, the file for these cases is `real-texts.jsonl`.
 
-If the corpus has a twin of the work, do not quote a place that the twin has. The quotation shows which word each replacement stands for. Make a twin of the quotation, and put `.twin` at the end of the excerpt's `id`. Do the same if the quotation has the same phrases as the twin's original.
+If the corpus has a twin of the work, do not quote a place that the twin has. The quotation shows which word each replacement stands for. Make a twin of the quotation, and put `.twin` at the end of the excerpt's `id`. Write its `meant` with the words of the twin. Do the same if the quotation has the same phrases as the twin's original.
 
 Add one excerpt for each text to `excerpts.json`, and list all cases of the text there. The name of a case is `real.`, the `id` of the excerpt, and the last part of the pipeline name. An example is `real.irc.009.experimental`.
 

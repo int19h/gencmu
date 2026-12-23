@@ -12026,19 +12026,20 @@
    ]
   },
   {
-   "id": "web.251",
+   "id": "web.251.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
    "author": "Elin Pelin",
    "translator": "la gleki",
    "title": "Forest nymph",
-   "meant": "The author means `ne'a le crino korbi` as a term of `zutse` and not of the `nu` clause. The word `kei` is missing after `vau`.",
+   "meant": "The author of the original means `ne'a le blota volmo` as a term of `bedju` and not of the `nu` clause. The word `kei` is missing after `vau`.",
    "cases": [
-    "real.web.251.cll",
-    "real.web.251.bpfk",
-    "real.web.251.experimental"
-   ]
+    "real.web.251.twin.cll",
+    "real.web.251.twin.bpfk",
+    "real.web.251.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.252",

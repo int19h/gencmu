@@ -34,7 +34,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | camxes list: "Red Book examples" | 1628 | 329 | 1311 | 4.1% |
 | Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.1% |
 | camxes list: chat of the #lojban channel, 2000 | 920 | 142 | 790 | 2.3% |
-| camxes list: chat of the #lojban channel, 2002 | 9874 | 1630 | 8381 | 25.2% |
+| camxes list: chat of the #lojban channel, 2002 | 9874 | 1630 | 8381 | 25.1% |
 | camxes list: chat of the #lojban channel, 2003 | 8142 | 1374 | 6912 | 20.8% |
 | camxes list: chat of the #lojban channel, 2004 | 837 | 192 | 661 | 2.1% |
 | camxes list: sentences that camxes-py added | 4 | 1 | 3 | 0.0% |
@@ -42,12 +42,12 @@ The table counts the texts and the cases of each source. One text can have a cas
 | muplis phrases | 1865 | 500 | 1423 | 4.8% |
 | The Complete Lojban Language | 1667 | 1726 | 0 | 4.3% |
 | Literary texts from lojban.pw and suzypavlis.neocities.org | 26 | 52 | 0 | 0.1% |
-| Short real texts from chat, mail, wiki pages and web pages | 790 | 2091 | 0 | 5.3% |
+| Short real texts from chat, mail, wiki pages and web pages | 820 | 2185 | 0 | 5.5% |
 | Real sentences in the tests of this project | 152 | 154 | 0 | 0.4% |
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.9% |
 | Eberban tests of this project | 631 | 636 | 0 | 1.6% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.1% |
-| Lojban tests of this project | 6443 | 9411 | 0 | 23.7% |
+| Lojban tests of this project | 6443 | 9411 | 0 | 23.6% |
 
 ## The sources
 
@@ -184,6 +184,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [lo selsku be la. godot.](https://selpahi.de/godot.html) | not named | la selpa'i | `excerpts` |
 | [Lord's prayer](https://lojban.pw/en/texts/lords-prayer/) | not named | la gleki | `excerpts` |
 | [Mad World](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-03-19.txt#L48) | Roland Orzabal | syski'os | `i216.audit.read-01567.twin` (twin) |
+| [mi ckafi zvati](https://suzypavlis.neocities.org/lojban/karni/2026-07-29-ckafi-zvati.html) | suzypavlis |  | `excerpts` |
 | [mi gunka tatpi](https://suzypavlis.neocities.org/lojban/karni/2026-05-12-gunka-tatpi.html) | suzypavlis |  | `excerpts` |
 | [mi milxe viska le gugypaurkentyki sutyterjvi](https://suzypavlis.neocities.org/lojban/karni/2026-05-02-terjvi.html) | suzypavlis |  | `excerpts` |
 | [mu’i ma mi cmecuxna zo “jimpe”](https://suzypavlis.neocities.org/lojban/karni/2026-09-25-jimpe.html) | suzypavlis |  | `excerpts` |
