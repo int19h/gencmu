@@ -60,7 +60,7 @@ Most cases come from one list of test sentences. Their ids start with `corpus.ca
 3. [jbotci](https://github.com/int19h/jbotci) uses the list of camxes-py since May 2026.
 4. gencmu took the texts from jbotci in September 2026.
 
-Of the 22,569 texts, 26 are structural twins of their entries, and their ids end with `.twin`. Of the others, 22,533 are equal to the entries in camxes-py. Eight texts lose the editorial note `(mu'ei)`, and two differ in a backslash.
+Of the 22,569 texts, 28 are structural twins of their entries, and their ids end with `.twin`. Of the others, 22,531 are equal to the entries in camxes-py. Eight texts lose the editorial note `(mu'ei)`, and two differ in a backslash.
 
 The headings of Robin Lee Powell's file divide the list into these four parts:
 
@@ -177,7 +177,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [le mamta ku jukpa](https://suzypavlis.neocities.org/lojban/karni/2026-07-17-mamta-jukpa.html) | suzypavlis |  | `excerpts` |
 | [le pagbu ke cfixu’a pinka be la nobli bandu tsapi](https://suzypavlis.neocities.org/lojban/karni/2026-07-13-nobli-bandu-tsapi.html) | suzypavlis |  | `excerpts`, `borrowed` |
 | [letter song](https://www.youtube.com/watch?v=5r-JIZNGAMA) | doriko | tetsusquared | `borrowed` |
-| [Litany Against Fear, from Dune](https://mw.lojban.org/papri/litany_Against_Fear) | Frank Herbert | Jordan DeLong | `corpus.camxes.` 6142 to 6146, 6315 to 6319 (twin) |
+| [Litany Against Fear, from Dune](https://mw.lojban.org/papri/litany_Against_Fear) | Frank Herbert | Jordan DeLong | `corpus.camxes.` 6142 to 6146, 6231, 6271, 6315 to 6319 (twin) |
 | [Little Things](https://mw.lojban.org/papri/little_Things) | Raymond Carver | Jordan DeLong | `excerpts` |
 | [lo carvi ku joi lo tcati](https://suzypavlis.neocities.org/lojban/karni/2026-06-09-carvi-tcati.html) | suzypavlis |  | `excerpts` |
 | [lo jbobau cu mo](https://www.youtube.com/watch?v=N-Y9eBBTrxU) | la solpa'i |  | `excerpts` |

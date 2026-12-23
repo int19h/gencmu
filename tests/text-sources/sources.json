@@ -100,7 +100,9 @@
      "prefix": "corpus.camxes.",
      "numbers": [
       [3712, 6141],
-      [6147, 6314],
+      [6147, 6230],
+      [6232, 6270],
+      [6272, 6314],
       [6320, 8863],
       [8869, 11899],
       [11902, 11912],
@@ -185,11 +187,13 @@
      "prefix": "corpus.camxes.",
      "numbers": [
       [6142, 6146],
+      [6231, 6231],
+      [6271, 6271],
       [6315, 6319]
      ]
     }
    ],
-   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+   "note": "Entries 6142 to 6146 and 6315 to 6319 are two versions of the text. In the others, speakers repeat words of it in the chat. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "camxes-song",
