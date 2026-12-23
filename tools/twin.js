@@ -52,6 +52,8 @@ const cut = (chars, [start, end]) => chars.slice(start, end);
 const keyOf = (chars) => chars.map((char) => baseOf(char) || char);
 const isTransparent = (char) => char === "," || /^\p{M}$/u.test(char);
 const plainWord = (key) => key.filter((char) => !isTransparent(char) && char !== ".").join("");
+// A name ends in a consonant, and no other content word does.
+const isName = (key) => CONSONANTS.includes(plainWord(key).at(-1));
 // The indexes of the characters that count as neighbors of each other.
 const solidIndexes = (key) => key.flatMap((char, index) => isTransparent(char) ? [] : [index]);
 const isLetterOrDigit = (char) => /[\p{L}\p{N}]/u.test(char);
@@ -246,11 +248,12 @@ function merge(ranges) {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const tagsOf = (item) => [...item.tags ?? []].sort().join(" ");
 
-// The words of the twin that have another shape than their originals. Such a
-// word took the shape of another word, and only its outside is compared.
-export function reshapedWords({ uses }, twinChars) {
-  return uses.map(({ source }) => source).filter((source, index) => shapeOf(uses[index].key).signature !== shapeOf(keyOf(cut(twinChars, source))).signature);
-}
+// The uses of the words of the twin that have another shape than their
+// originals. Such a word took the shape of another word, and only its outside is
+// compared. A name never takes another shape, so it is compared in full.
+const reshapedUses = ({ uses }, twinChars) => uses.filter(({ source, key }) =>
+  !isName(key) && shapeOf(key).signature !== shapeOf(keyOf(cut(twinChars, source))).signature);
+export const reshapedWords = (analysis, twinChars) => reshapedUses(analysis, twinChars).map(({ source }) => source);
 
 // The first difference between the results of an original and of its twin, or
 // null. It names the level and the offsets in the text.
@@ -363,14 +366,16 @@ export function compareResults(original, twin, { raws, changed }, reshaped = [])
 }
 
 // Compares a twin with its original in each reading, a pipeline with its
-// features. The result is the first difference or null.
-export function checkTwin(text, twin, readings) {
+// features. The result is the first difference or null. `report` gets the number
+// of words with another shape.
+export function checkTwin(text, twin, readings, report = {}) {
   const originals = readings.map((reading) => parseWith(reading, text));
   const analysis = analyse(text, originals), chars = [...twin];
   const kept = analysis.chars.findIndex((char, index) => !analysis.changed[index] && char !== chars[index]);
   if (chars.length !== analysis.chars.length) return { level: "length" };
   if (kept >= 0) return { level: "kept", offsets: [kept, kept + 1] };
   const reshaped = reshapedWords(analysis, chars);
+  report.reshaped = new Set(reshapedUses(analysis, chars).map(({ key }) => key.join(""))).size;
   if (reshaped.some((source) => !standsAlone(analysis.chars, source))) return { level: "shape", offsets: reshaped.find((source) => !standsAlone(analysis.chars, source)) };
   for (const [index, reading] of readings.entries()) {
     const found = compareResults(originals[index], parseWith(reading, twin), analysis, reshaped);
@@ -394,7 +399,7 @@ const standsAlone = (chars, source) => {
 
 const divides = (key) => {
   const word = plainWord(key);
-  return CONSONANTS.includes(word.at(-1)) ? ["la", "doi"].flatMap((part) => [...word.matchAll(new RegExp(part, "g"))].map(({ index }) => [index, index + part.length])) : [];
+  return isName(key) ? ["la", "doi"].flatMap((part) => [...word.matchAll(new RegExp(part, "g"))].map(({ index }) => [index, index + part.length])) : [];
 };
 
 // Each different content word of a text, with its limits for a new word.
@@ -642,17 +647,25 @@ function make(wordFile, caseFile, reportFile) {
   return failed ? 1 : 0;
 }
 
+// The first member of a case that gives the twin another reading.
+function otherReading(original, twin) {
+  const values = (entry, member) => [entry[member] ?? []].flat().sort();
+  const member = ["pipeline", "features", "withoutFeatures"].find((name) => !same(values(original, name), values(twin, name)));
+  return member && { level: "case", id: original.id, member };
+}
+
 function check(originalFile, twinFile) {
   const originals = readCases(originalFile), corpus = ["corpus", "corpus-extra"].map((folder) => path.join(root, "tests", folder));
   const files = twinFile ? [twinFile] : corpus.flatMap((folder) => fs.readdirSync(folder).filter((name) => name.endsWith(".jsonl")).map((name) => path.join(folder, name)));
   const ids = new Set(originals.map(({ id }) => id)), twins = new Map();
-  for (const file of files) for (const entry of readCases(file)) if (ids.has(entry.id)) twins.set(entry.id, entry.text);
+  for (const file of files) for (const entry of readCases(file)) if (ids.has(entry.id)) twins.set(entry.id, entry);
   let failed = false;
   for (const [text, cases] of byText(originals)) {
-    const names = cases.map(({ id }) => id), texts = new Set(names.map((id) => twins.get(id)));
-    const found = texts.has(undefined) ? { level: "no twin" } : texts.size > 1 ? { level: "more than one twin" } : checkTwin(text, [...texts][0], cases);
+    const names = cases.map(({ id }) => id), texts = new Set(names.map((id) => twins.get(id)?.text)), report = {};
+    const found = texts.has(undefined) ? { level: "no twin" } : texts.size > 1 ? { level: "more than one twin" }
+      : cases.map((entry) => otherReading(entry, twins.get(entry.id))).find(Boolean) ?? checkTwin(text, [...texts][0], cases, report);
     if (found) failed = true;
-    console.log(JSON.stringify({ ids: names, result: found ? "different" : "equal", ...found }));
+    console.log(JSON.stringify({ ids: names, result: found ? "different" : "equal", ...report, ...found }));
   }
   return failed ? 1 : 0;
 }
