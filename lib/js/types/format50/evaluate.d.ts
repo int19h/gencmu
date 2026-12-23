@@ -527,6 +527,7 @@ export declare class Occurrence {
     /** @type {any} */ rule: any;
     /** @type {any} */ origin: any;
     /** @type {any} the production node of the chart that made a rule node */ derivation: any;
+    /** @type {any} the written template call that the rule node answers */ call: any;
     /** @type {any} the read or elision of the chart that made a leaf */ leafProof: any;
     /** @type {any} */ span: any;
     /** @type {any} */ source: any;

@@ -1079,6 +1079,15 @@
   /** @internal The template parameter of a substituted range endpoint, or the written arguments on a call. */
   const RANGE_ORIGINS50 = new WeakMap();
 
+  /**
+   * The instance whose definition a failure of a template names, and the same
+   * failure from another call of the instance. Equal calls share one instance,
+   * and the schedule knows only the first of them (template-schedule.js,
+   * templateFailure).
+   * @internal @type {WeakMap<Error, {instance: string, calledAt: (document: string, at: [number, number]) => import("./errors.js").GencmuError}>}
+   */
+  const TEMPLATE_CALLS50 = new WeakMap();
+
   /** @typedef {{from:string, to:string, document:string, at:[number, number], argument:string|null}} TemplateFlow50 */
   /** @type {WeakMap<object, TemplateFlow50[]>} */
   const TEMPLATE_FLOW50 = new WeakMap();
@@ -10813,6 +10822,7 @@
 
 
 
+
   /** @typedef {{path: string, rule: any, index: number, inspectionRun: number, kind?: number, origin?: any, instance?: string, growthDepth?: number, [key: string]: any}} TemplateEvent */
   /** @typedef {{key: string, call: any, canonical: string, name: string | null, binding?: any, origin: {document: string, at: any},
    *   locals: TemplateEvent[], definitions: TemplateEvent[], discovered?: boolean, growthDepth?: number, failure?: GencmuError}} TemplateInstance */
@@ -10844,9 +10854,24 @@
    */
   function templateFailure(event, node, message, places) {
     const at = node?.at ?? event.rule.at, document = places?.get(at) ?? event.path;
-    const context = event.origin ? `, in ${event.instance} called at ${event.origin.document}:${event.origin.at[0]}:${event.origin.at[1]}` : "";
-    return new GencmuError("grammar", `${document}:${at[0]}:${at[1]}: ${message}${context}`,
+    /** @param {string} context */
+    const failure = context => new GencmuError("grammar", `${document}:${at[0]}:${at[1]}: ${message}${context}`,
       { document, line: at[0], column: at[1], ...(message.startsWith("unbounded-instantiation:") ? { code: "unbounded-instantiation" } : {}) });
+    const { origin, instance } = event;
+    if (!origin || instance === undefined) return failure("");
+    /** @type {Map<string, GencmuError>} one error for each call, because recognition tells failures apart by their identity */
+    const failures = new Map();
+    /** @type {(document: string, at: [number, number]) => GencmuError} */
+    const calledAt = (path, place) => {
+      const call = `${path}:${place[0]}:${place[1]}`;
+      let error = failures.get(call);
+      if (!error) {
+        failures.set(call, error = failure(`, in ${instance} called at ${call}`));
+        TEMPLATE_CALLS50.set(error, { instance, calledAt });
+      }
+      return error;
+    };
+    return calledAt(origin.document, origin.at);
   }
 
   /**
@@ -15370,7 +15395,8 @@
         const flow50 = TEMPLATE_FLOW50.get(expr.splice);
         const pendingCall50 = this.grammar.pending50?.get(target);
         const fault = pendingCall50 && !flow50 ? this.pendingFault50(pendingCall50) : this.spliceFault50(target,expr,where);
-        return [[{symbol:{name,terminal:false,...(flow50 && {flow50, pendingCall50})},...(fault ? /** @type {any} */ ({spliceFault50:fault}) : {})}]];
+        const call = RANGE_ORIGINS50.get(expr.splice);
+        return [[{symbol:{name,terminal:false,...(call && {callSites50: call}),...(flow50 && {flow50, pendingCall50})},...(fault ? /** @type {any} */ ({spliceFault50:fault}) : {})}]];
       }
       // A pending reference of format 50 fails where the dot reaches it, and
       // it has no production (Grammar, pending50).
@@ -17568,7 +17594,8 @@
         try {
           held = symbolTestHolds(context, test, from, to, child);
         } catch (error) {
-          if (!(error instanceof GencmuError) || !deferFaults) throw error;
+          if (!(error instanceof GencmuError)) throw error;
+          if (!deferFaults) throw scanSites50(item, error, callers)[0].error;
           testFault = error;
         }
       }
@@ -17639,7 +17666,10 @@
             step.fault50 ??= error;
             return null;
           })
-          : failedCondition(context, production, item.dot, slots, item.origin, to, step);
+          : production.conditions.length === 0 ? null
+            : faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
+              throw scanSites50(item, error, callers)[0].error;
+            });
         if (failed === HALT) return pause((/** @type {Condition | null} */ found) => advanceFrom(item, to, slots, step, PART_TAGS, found));
         value = failed;
         part = PART_TAGS;
@@ -19382,14 +19412,16 @@
 
   /**
    * A failed range in a shared instance can have a different argument site
-   * for each caller. Keep the waiting edges together until the boundary
+   * for each caller. Another failure of a shared instance keeps its place in
+   * the definition, and names the call of each caller. Keep the waiting edges together until the boundary
    * machine selects a compatible caller. A nested call can forward an
    * argument from a more distant caller.
    * @param {Item} seed @param {GencmuError} error @param {(item: Item) => Item[]} callers
    * @returns {{error: GencmuError, edges?: Map<Item,Item>}[]}
    */
   function scanSites50(seed, error, callers) {
-    const origin = RANGE_ORIGINS50.get(error);
+    const shared = TEMPLATE_CALLS50.get(error);
+    const origin = RANGE_ORIGINS50.get(error) ?? shared;
     if (!origin) return [{error}];
     const pending = [{item: seed, origin, edges: new Map()}];
     const sites = [];
@@ -19398,11 +19430,19 @@
       const path = /** @type {typeof pending[number]} */ (pending.pop());
       if (path.edges.has(path.item)) continue;
       for (const waiter of callers(path.item)) {
-        if (++work > ENTRY_LIMIT50) throw entryRefusal50(error, "the argument search exceeds its work limit");
+        if (++work > ENTRY_LIMIT50) {
+          // Only a place in a message depends on the call of a shared failure.
+          if (shared) return [{error}];
+          throw entryRefusal50(error, "the argument search exceeds its work limit");
+        }
         const edges = new Map(path.edges).set(path.item, waiter);
         const call = /** @type {any} */ (waiter.production.rhs[waiter.dot]).callSites50;
         if (call?.instance !== path.origin.instance) {
           pending.push({item: waiter, origin: path.origin, edges});
+          continue;
+        }
+        if (shared) {
+          sites.push({error: shared.calledAt(call.document, call.at), edges});
           continue;
         }
         const arg = call.args[path.origin.index];
@@ -19614,11 +19654,15 @@
         if (errors) {
           const error = /** @type {GencmuError} */ (errors.values().next().value);
           if (hooks.work) this.live -= errors.size;
-          for (const site of scanSites50(item, error, this.callers)) {
+          const sites = scanSites50(item, error, this.callers);
+          // The calls of a shared failure decide only which call it names.
+          const shared = TEMPLATE_CALLS50.has(error);
+          for (const site of shared ? [{error}] : sites) {
             const result = this.prove(item, exhausted, site.edges);
             if (result === true) {
               if (pending && !errors.has(pending.error)) throw entryRefusal50(pending.error, pending.reason);
-              throw pending?.error ?? site.error;
+              if (pending) throw pending.error;
+              throw (shared ? sites.find(named => this.prove(item, exhausted, named.edges) === true) : undefined)?.error ?? site.error;
             }
             if (typeof result === "string") pending ??= { error: site.error, reason: result };
           }
@@ -34976,6 +35020,7 @@
       /** @type {any} */ this.rule = undefined;
       /** @type {any} */ this.origin = undefined;
       /** @type {any} the production node of the chart that made a rule node */ this.derivation = undefined;
+      /** @type {any} the written template call that the rule node answers */ this.call = undefined;
       /** @type {any} the read or elision of the chart that made a leaf */ this.leafProof = undefined;
       /** @type {any} */ this.span = undefined;
       /** @type {any} */ this.source = undefined;
@@ -44688,7 +44733,16 @@
           return leaves.get(index);
         },
       };
-      data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => this.lateQuery(data, kind, node, scope);
+      data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => {
+        try {
+          return this.lateQuery(data, kind, node, scope);
+        } catch (error) {
+          // A failure of a template names the call that made the node.
+          const shared = error instanceof GencmuError ? TEMPLATE_CALLS50.get(error) : undefined;
+          const call = scope.node?.call;
+          throw shared && call?.instance === shared.instance ? shared.calledAt(call.document, call.at) : error;
+        }
+      };
       // The structural identity of a selected occurrence, for node equality,
       // or null for a node that no proof of the chart made.
       // Bare `$` reads the working view of its own rule.
@@ -44800,6 +44854,7 @@
       const source = production.logicalSource ?? production.source;
       const origin = this.writtenOrigin(production, source, data);
       const children = parts.items.map((/** @type {any} */ item) => made.get(item));
+      parts.calls.forEach((/** @type {any} */ call, /** @type {number} */ index) => { if (call) children[index].call = call; });
       // A spliced call is an occurrence of its own, named by its rule.
       const occurrence = new Occurrence(production.spliceOf ? "splice" : "rule", {
         rule: production.spliceOf ?? production.lhs, span: [derivation.start, derivation.end],
@@ -45586,6 +45641,8 @@
    */
   function expandHelpers(derivation) {
     const items = [];
+    /** @type {any[]} the written template call of each child, if it has one */
+    const calls = [];
     /** @type {any[]} */
     const bindings = [];
     // The options that the recognizer took in the ranked groups of the
@@ -45639,9 +45696,10 @@
         continue;
       }
       items.push(child);
+      calls.push(frame.node.production.rhs[index].callSites50);
       for (const name of names) bindings.push({ name, start: items.length - 1, end: items.length });
     }
-    return { items, bindings, options };
+    return { items, calls, bindings, options };
   }
 
   /** @type {WeakMap<any[], {from: number[][], to: number[][]}>} */
@@ -46356,10 +46414,12 @@
       /** @type {any} */
       let node;
       if (waiting && instance && index !== undefined) return { ref: pendingName(captureFault(instance.canonical, { document: places.get(call.at) ?? event.path, at: call.at }, call.args[index].at, places)) };
-      if (waiting) node = { ref: pendingName(waiting) };
-      else {
+      if (waiting) {
+        const failed = TEMPLATE_CALLS50.get(waiting);
+        node = { ref: pendingName(failed && failed.instance === instance?.canonical ? failed.calledAt(places.get(call.at) ?? event.path, call.at) : waiting) };
+      } else {
         node = { ref: instance ? effectiveName(instance) : canonicalArgument(schedule.identity(call).call, unicode) };
-        RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: places.get(call.at) ?? event.path,
+        RANGE_ORIGINS50.set(node, { instance: instance?.canonical, document: places.get(call.at) ?? event.path, at: call.at,
           args: call.args.map((/** @type {any} */ argument) => ({ at: argument.at, from: RANGE_ORIGINS50.get(argument) })) });
       }
       const flow = schedule.growing.size ? schedule.flows.get(site) : undefined;
