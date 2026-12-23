@@ -56,7 +56,7 @@ The lines around a chat text decide much. Before a reader writes `intended`, or 
 `en` follows the brackets of the pipeline, also where the author meant other brackets. These faults are common, and each one needs `intended`:
 
 - An abstraction without `kei` and `cu` takes the next predicate into a tanru. So `le nu mi sipna cu xamgu` has a predicate, but `le nu mi sipna kei xamgu` is only a description.
-- The words `la` and `le` take all predicate words up to `cu`. So `la jbovlaste mo` is one name, and the text has no predicate.
+- The words `la`, `le`, `lo` and a number take all predicate words up to `cu`. So `la jbovlaste mo` is one name, and the text has no predicate. `en` is then a phrase, and `intended` has the sentence with `cu`.
 - A number before a predicate word makes a description. So `so'e cuxna` is "most of the ones that choose".
 
 ### Offsets
@@ -99,6 +99,10 @@ Some words are easy to misread. The table gives the rule for each one:
 | `no vy. broda` | The number and the letter word make one number, so this is a description and not a sentence. With `no boi vy. broda`, it is a sentence about V. |
 | `da broda .i da brode` | A bare `.i` ends the scope of `da`, so the second `da` is a new "something". With `.i je`, the scope goes on (CLL 16.14). |
 | `mo'u broda` | The event is at its natural end, so the sense is "finishes". It is not "completely". |
+| `co'u le nu broda` | A word of ZAhO before a sumti gives the phase of the event in the sumti at which the main clause happens (CLL 10.12, in the editions up to 1.1). The community edition 1.3 teaches the reverse, but most texts of the corpus are older. So `co'u` is "at the point where it stops", `ba'o` is "after it is over", and `pu'o` is "before it begins". If the author means "until", `intended` says so. |
+| `mi broda .ije ba bo do brode` | A tense on a connective is relative to the first part, also with `pu` and `ca`. Here the second event is after the first one, and nothing says that it is after now. |
+| `go'i` after a sentence with `na` | The word repeats the whole sentence, also its negation (CLL 15.9). |
+| `.iu nai` | The feeling is hate or dislike, and not only a lack of love. |
 | `traji fi ti fo ta` | The third place is the kind of the top, such as "the most" or "the least". The fourth place is the set, "among those". |
 
 - A letter word that stands for something is a capital letter. It is the letter of the Lojban word and not of an English one, so `jy` is "J" and `vy` is "V". Two letters stay together, so `cycy` is "CC". A word with `bu` has the first letter of the word, as in "K-bu" for `ka bu`. If the word before `bu` is a predicate word, the letter alone is enough. A letter without an assignment stays small.
@@ -158,7 +162,7 @@ The record lists these words:
 - a repeated `da`, `de` or `di`
 - `broda` to `brodu` after an assignment with `cei`
 
-The first `da` of its scope gets no entry. A letter that names itself gets none either. The same is true for a word that opens or closes a foreign quotation, and for a part of a longer word. A string of two or more letters, such as `by cy`, is one variable (CLL 17.11), so it has one entry for the whole string. If a missing `boi` puts a letter word and a number into one string, the entry of the letter word stays, because it serves `intended`.
+The first `da` of its scope gets no entry. A letter that names itself gets none either. The same is true for a word that opens or closes a foreign quotation, and for a part of a longer word. A string of two or more letters, such as `by cy`, is one variable (CLL 17.11), so it has one entry for the whole string. A string with an indicator or another free word inside has one entry too, from its first letter to its last one. If a missing `boi` puts a letter word and a number into one string, the entry of the letter word stays, because it serves `intended`.
 
 A later `da` after a bare `.i` is a new "something", so it gets no entry. If the sense clearly goes on, `intended` has the connected reading, and a note about `scope` names CLL 16.14. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the smallest sentence or clause that contains it, so `le nei` is the first place of that clause. If `le nei` is itself that first place, it points at itself, and a note says what a reader takes. If `nei` is the only predicate of its clause, as in `le nu ca nei`, it cannot name that clause. The target is then the clause around it, and a note says so. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
 
