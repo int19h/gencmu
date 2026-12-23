@@ -874,9 +874,9 @@ Parentheses follow binding strength. In bodies, sequence binds tighter than `&`,
 
 A marked argument prints `= ` and its canonical expression. A marked string literal prints as the string alone. Print the operators with spaces around them. Keep the order of bag entries and list items.
 
-A marked argument in a field of another argument prints in the place of the field. A sole requirement prints without parentheses, so `r<@P>` prints as `r<= {A, K}>` or `r<= {K}>`. A value test at the end of its argument prints one `=` for the test and none for the argument. So `r=@P` prints as `r= "a" ++ "b"`.
+A marked argument in a field of another argument prints in the place of the field. A sole positive requirement prints without parentheses, so `r<@P>` prints as `r<= {A, K}>` or `r<= {K}>`. A value test at the end of its argument prints its own operator once, and drops the `=` of the argument. So `r=@P` prints as `r= "a" ++ "b"`, and `r≠@P` prints as `r≠ "a" ++ "b"`.
 
-Each other field prints the marked argument in parentheses. These are a negated requirement, a requirement in a longer list, a field in a body or a pattern, a range endpoint and a default. For example, `(r=@P z)` prints as `(r=(= "a" ++ "b") z)`, and `= #@P` prints as `= #(= "a" ++ "b")`. A sole requirement keeps its short form in a body or a pattern.
+Each other field prints the marked argument in parentheses. These are a negated requirement, a requirement in a longer list, a field in a body or a pattern, a range endpoint and a default. For example, `(r=@P z)` prints as `(r=(= "a" ++ "b") z)`, and `= #@P` prints as `= #(= "a" ++ "b")`. A sole positive requirement keeps its short form in a body or a pattern.
 
 This display spelling serves names and messages only. The reader does not have to accept it.
 
