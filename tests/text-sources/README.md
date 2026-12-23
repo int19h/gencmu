@@ -73,7 +73,7 @@ Add one excerpt for each text to `excerpts.json`, and list all cases of the text
 A parser result alone is no expectation. Read each text before you add a case, also if the text comes with a set from a collection:
 
 - If the pipeline accepts the text, make sure that the brackets follow from the grammar and the written words. If the author left out a word and means another grouping, the case stays valid. State the difference in `meant`.
-- If the pipeline rejects the text, make sure that the dialect of the author causes the failure. Also make sure that the stage and the position of the failure are right. A rejected case has no brackets.
+- If the pipeline rejects the text, make sure that the dialect or a slip of the author causes the failure. Also make sure that the stage and the position of the failure are right. A rejected case has no brackets.
 
 Two limits hold for a text whose author means another grouping:
 
@@ -84,7 +84,7 @@ Two limits hold for a text whose author means another grouping:
 
 The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
 
-Give a text a case in each pipeline that accepts it. If a pipeline does not know the dialect of a text, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect, so the case is in the main corpus.
+Give a text a case in each pipeline that accepts it. If a pipeline rejects a text because of its dialect or a slip of the author, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect or the slip, so the case is in the main corpus.
 
 Record the name that the author uses in the source. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
 
@@ -101,4 +101,4 @@ Record the name that the author uses in the source. If the source does not state
 | `h-apostrophe` | The author writes `h` for the apostrophe. |
 | `dot-below` | The author writes a dot below the glide of a diphthong, as in `poị`. |
 | `jacu` | The author joins predicates with `je cu` in place of `gi'e`. |
-| `ajbo` | The author starts a question with `.a` in place of `.i pau`. `lojban/experimental` reads this `.a` as a leading connective. |
+| `ajbo` | The author starts a question with `.a` in place of `.i pau`. `lojban/experimental` reads this `.a` as a connective: a leading one at the start of a text, and a link between two predicates after a selbri. |
