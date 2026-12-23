@@ -484,7 +484,7 @@ JA, A, JOI, and VUhU alone do not close a term's place. These words can also con
 
 A bare NA term can also omit KU before any term in the same reading. These terms include sumti, tagged terms, termsets, SOI terms, and other bare NA terms. Thus `ro da na ka'e` and `na fa mi klama` parse.
 
-The words `na ku` can start neither a sumti nor a selbri, so a bare tag before them stands alone. Thus `mi pu na ku kakne` contains the terms `pu` and `na ku`. The tense comes first, so the negation is inside its scope. A `na` without KU gives no such permission, because it can start a selbri. Thus `ze'u na do tavla` still fails. It needs a written `ku` after `ze'u` or after `na`.
+The words `na ku` can start neither a sumti nor a selbri, so a bare tag before them stands alone. Thus `mi pu na ku klama` contains the terms `pu` and `na ku`. The tense comes first, so the negation is inside its scope. A `na` without KU gives no such permission, because it can start a selbri. Thus `ze'u na do tavla` still fails. It needs a written `ku` after `ze'u` or after `na`.
 
 A tag with its own sumti or its own NUhI termset needs no KU. The rule `tagged-term` reads both forms.
 
@@ -1334,7 +1334,7 @@ Bare NA records an omitted KU, as camxes-exp's `KU_elidible` requires. That mark
 
 This layer deliberately limits KU omission more than camxes-exp. A bare tag term can omit `ku` only in four positions. These are the input's end, a written closing word, a gihek, and a `na` term with its own written `ku`. A bare `na` term can omit `ku` in the first three positions too. A written IhAU reset also closes the place. The test skips the term's own free modifiers. A bare `na` term can also omit `ku` before any term in the same reading.
 
-Thus a reader never has to guess which construct an omitted `ku` ends. In `mi pu na ku kakne`, only the tag can end before `na ku`. CLL requires a written `ku` after a `na` term in every position.[^cll-s21-1]
+Thus a reader never has to guess which construct an omitted `ku` ends. In `mi pu na ku klama`, only the tag can end before `na ku`. CLL requires a written `ku` after a `na` term in every position.[^cll-s21-1]
 
 The [term rules](#terms) explain when NA or SE belongs to a closing gihek. An ordinary connective without `.i` does not close that place.
 

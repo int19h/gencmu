@@ -1,40 +1,50 @@
 # Text sources
 
-This directory records where the literary texts and the short real texts of the corpus come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts, and `../corpus/real-texts.jsonl` is their main file. This one manifest lists the `real.` cases of both corpus folders.
+This directory records where the literary texts and the short real texts of the corpus come from. `literary.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts, and `../corpus/real-texts.jsonl` is their main file. This one record lists the `real.` cases of both corpus folders.
+
+`borrowed.json` covers real sentences that other corpus files use to test single rules. `sources.json` maps every case of the corpus to its source. [Where the corpus comes from](../CORPUS.md) names all the sources and their terms.
+
+The files of excerpts have one form, which [the shared tests](../README.md#source-records-text-sourcesjson) describe. Each record gives the address of the source, and the repository holds no copy of the page.
 
 ## Literary texts
 
-The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes eight short works, eleven song bodies, one journal entry, one story chapter, and one repaired sentence. The longest accepted body is Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
+The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes one repaired sentence and the structural twins of the other texts. These are seven short works, one journal entry, one story chapter and twelve songs. The longest accepted body is the twin of Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
 
-`manifest.json` records each source URL, download date, HTML snapshot, extracted text, and transformation. SHA-256 hashes identify the exact downloaded bytes and text inputs. Each variant lists its corpus case identifiers. The grammar commit records the version that produced the current expectations. The audit grammar commit records the parser version from the original survey.
-
-The HTML files preserve the fetched pages without edits. The text files preserve the extracted source before typography cleanup or repairs.
+`literary.json` records the address, the author, the translator, the day of the visit, the place in the page and the changes of each text.
 
 ### Extraction and boundaries
 
-For lojban.pw, extraction selects one Lojban column and omits heading and metadata rows from short bodies. The Book uses the Jordan DeLong column. The Tlön sentence uses row 18 of the Lojban column. The manifest records the source rows for each extraction.
+For lojban.pw, extraction selects one Lojban column and omits heading and metadata rows from short bodies. The Book uses the Jordan DeLong column. The Tlön sentence uses row 18 of the Lojban column. The record names the source rows of each text.
 
-For suzypavlis, extraction selects the song body, the Lojban journal column, or one chapter of a story. It omits English translations, hover glosses, introductions, navigation, and footers. It retains small-font paragraph markers because the page displays them as text. The manifest records paragraph indices and the chapter heading where present.
+For suzypavlis, extraction selects the body of a song, the Lojban journal column, or one chapter of a story. It omits English translations, hover glosses, introductions, navigation, and footers. It retains small-font paragraph markers because the page displays them as text. The record names the source paragraphs.
 
 The Great Winged Snake case covers chapter one only. Whole books are not inputs in this collection. The earlier audit tested Alice by chapter and Tlön by section, with smaller topic divisions within its longest section. No complete narrative chunk from those works passed `lojban/cll` or `lojban/bpfk`. This collection includes the Tlön quotation repair as a sentence with an original rejection twin.
 
+### Twins
+
+`literary.jsonl` holds the words of the repaired sentence only. For the other works, it holds structural twins. Some excerpts in other files quote parts of these works. [Structural twins](../README.md#structural-twins) explains how a tool makes a twin.
+
+The record of a twin names the work, its author, its translator and the page. `place` and `changes` describe the text that the tool read.
+
+If a work has two variants, one twin gives the words for both. The two twins differ in the same places as the two variants.
+
 ### Typography and repairs
 
-Original variants preserve the extracted body exactly. Typography variants replace decorative punctuation with spaces and preserve periods, commas, and phonemic apostrophes. They preserve Lojban quotation particles. They preserve foreign quotation bodies. Marked acute vowels become uppercase stress, grave vowels lose their accent, and digits become Lojban number words.
+This section describes the texts that the tool read. Original variants preserve the extracted body exactly. Typography variants replace decorative punctuation with spaces and preserve periods, commas, and phonemic apostrophes. They preserve Lojban quotation particles. They preserve foreign quotation bodies. Marked acute vowels become uppercase stress, grave vowels lose their accent, and digits become Lojban number words.
 
 For suzypavlis, smart apostrophes between letters become straight apostrophes. Other smart single quotation marks become spaces.
 
-Three changes beyond typography have separate variants and original rejection twins:
+Three changes beyond typography have separate variants, and the original text has a rejected case:
 
 - Thlunrana replaces `bianfu` with `bi'anfu` for BPFK. This is a grammar adaptation, not a proven typo.
 - Chapter one of The Great Winged Snake removes `.i` after `ni'o` at ten paragraph boundaries.
 - The Tlön sentence restores three missing opening foreign quotation delimiters.
 
-The corpus also records both outcomes for songs that pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. The fixtures preserve the source wording apart from the listed transformations. No fixture silently replaces a dialect feature or a deliberate lyrical spelling.
+The corpus also records both outcomes for two songs whose twins pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. Before the tool makes a twin, the text keeps the source wording with only the listed transformations. No transformation silently replaces a dialect feature or a deliberate lyrical spelling.
 
 ### Maintenance
 
-If a source changes, retain these snapshots until the replacement receives a separate review. If a grammar change alters an expectation, update the case with that grammar change. Keep the words, brackets, rejection stage, and failure position consistent with the corpus format in `../README.md`. The source manifest stores provenance outside the corpus schema. The cases do not use `seeded` or `reason`, because no other parser supplied their initial verdicts.
+If a grammar change alters an expectation, update the case with that grammar change. Keep the words, brackets, rejection stage, and failure position consistent with the corpus format in `../README.md`. The source record stores provenance outside the corpus schema. The cases do not use `seeded`, because no other parser supplied their initial verdicts.
 
 ## Short real texts
 
@@ -55,6 +65,8 @@ The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for othe
 ### Rules for a new text
 
 These rules hold for both corpus folders. [Rules for the two folders](../README.md#rules-for-the-two-folders) says which folder a case belongs to. In each folder, the file for these cases is `real-texts.jsonl`.
+
+If the corpus has a twin of the work, do not quote a place that the twin has. The quotation shows which word each replacement stands for. Make a twin of the quotation, and put `.twin` at the end of the excerpt's `id`. Write its `meant` with the words of the twin. Do the same if the quotation has the same phrases as the twin's original.
 
 Add one excerpt for each text to `excerpts.json`, and list all cases of the text there. The name of a case is `real.`, the `id` of the excerpt, and the last part of the pipeline name. An example is `real.irc.009.experimental`.
 
