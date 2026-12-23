@@ -16963,24 +16963,6 @@
    ]
   },
   {
-   "id": "irc.652",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2023/2023-10-04.txt#L6",
-   "date": "2023-10-04",
-   "author": "la slari plise",
-   "title": "#ckule",
-   "changes": [
-    {
-     "kind": "markup",
-     "description": "The case leaves out the marks of the source's markup."
-    }
-   ],
-   "cases": [
-    "real.irc.652.cll",
-    "real.irc.652.bpfk",
-    "real.irc.652.experimental"
-   ]
-  },
-  {
    "id": "irc.653",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2023/2023-11-04.txt#L2",
    "date": "2023-11-04",
@@ -17567,24 +17549,6 @@
     "real.irc.697.cll",
     "real.irc.697.bpfk",
     "real.irc.697.experimental"
-   ]
-  },
-  {
-   "id": "irc.698",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2024/2024-08-23.txt#L7",
-   "date": "2024-08-23",
-   "author": "andrewchawk",
-   "title": "#jbosnu",
-   "changes": [
-    {
-     "kind": "markup",
-     "description": "The case leaves out the marks of the source's markup."
-    }
-   ],
-   "cases": [
-    "real.irc.698.cll",
-    "real.irc.698.bpfk",
-    "real.irc.698.experimental"
    ]
   },
   {
