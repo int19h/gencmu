@@ -2175,22 +2175,6 @@
    ]
   },
   {
-   "id": "irc.038",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2019/2019-04-09.txt#L10",
-   "date": "2019-04-09",
-   "author": "zirpu",
-   "title": "#ckule",
-   "changes": [
-    {
-     "kind": "punctuation",
-     "description": "Spaces replace the punctuation that is not Lojban."
-    }
-   ],
-   "cases": [
-    "real.irc.038.experimental"
-   ]
-  },
-  {
    "id": "irc.039",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2019/2019-06-12.txt#L16",
    "date": "2019-06-12",
@@ -3305,22 +3289,6 @@
    ]
   },
   {
-   "id": "irc.124",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-10-07.txt#L11",
-   "date": "2020-10-07",
-   "author": "uakci~",
-   "title": "#jbosnu",
-   "changes": [
-    {
-     "kind": "apostrophes",
-     "description": "Straight apostrophes replace the curly ones."
-    }
-   ],
-   "cases": [
-    "real.irc.124.experimental"
-   ]
-  },
-  {
    "id": "irc.125",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-10-10.txt#L6",
    "date": "2020-10-10",
@@ -3764,18 +3732,6 @@
    ]
   },
   {
-   "id": "irc.160",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-01-22.txt#L23",
-   "date": "2025-01-22",
-   "title": "#jbosnu",
-   "note": "A program copied this line from another chat, without the name of the writer.",
-   "cases": [
-    "real.irc.160.cll",
-    "real.irc.160.bpfk",
-    "real.irc.160.experimental"
-   ]
-  },
-  {
    "id": "irc.161",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-01-22.txt#L40",
    "date": "2025-01-22",
@@ -3797,69 +3753,6 @@
     "real.irc.162.cll",
     "real.irc.162.bpfk",
     "real.irc.162.experimental"
-   ]
-  },
-  {
-   "id": "irc.163",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L14",
-   "date": "2025-10-20",
-   "author": "Ntsékees",
-   "title": "#jbosnu",
-   "changes": [
-    {
-     "kind": "markup",
-     "description": "The case leaves out the marks of the source's markup."
-    }
-   ],
-   "cases": [
-    "real.irc.163.experimental"
-   ]
-  },
-  {
-   "id": "irc.164",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L29",
-   "date": "2025-10-20",
-   "author": "Ntsékees",
-   "title": "#jbosnu",
-   "cases": [
-    "real.irc.164.cll",
-    "real.irc.164.bpfk",
-    "real.irc.164.experimental"
-   ]
-  },
-  {
-   "id": "irc.165",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L34",
-   "date": "2025-10-20",
-   "author": "canre",
-   "title": "#jbosnu",
-   "cases": [
-    "real.irc.165.cll",
-    "real.irc.165.bpfk",
-    "real.irc.165.experimental"
-   ]
-  },
-  {
-   "id": "irc.166",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L42",
-   "date": "2025-10-20",
-   "author": "korvo",
-   "title": "#jbosnu",
-   "cases": [
-    "real.irc.166.cll",
-    "real.irc.166.bpfk",
-    "real.irc.166.experimental"
-   ]
-  },
-  {
-   "id": "irc.167",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L46",
-   "date": "2025-10-20",
-   "author": "Ntsékees",
-   "title": "#jbosnu",
-   "note": "This is the text before the author edited the message.",
-   "cases": [
-    "real.irc.167.experimental"
    ]
   },
   {
@@ -6050,24 +5943,6 @@
    ]
   },
   {
-   "id": "mail.104",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036358914.01d0b6f862a690b2.lojban%3A2%2CS",
-   "date": "2002-11-03",
-   "author": "Adam Raizen",
-   "title": "lo'e jboske ku fa'u le xuncku (was: putative tense scope effects)",
-   "list": "jboske",
-   "changes": [
-    {
-     "kind": "punctuation",
-     "description": "Spaces replace the punctuation that is not Lojban."
-    }
-   ],
-   "cases": [
-    "real.mail.104.bpfk",
-    "real.mail.104.experimental"
-   ]
-  },
-  {
    "id": "mail.105",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036595300.0fb9d220df6feee9.lojban%3A2%2CS",
    "date": "2002-11-06",
@@ -6082,24 +5957,6 @@
    ],
    "cases": [
     "real.mail.105.experimental"
-   ]
-  },
-  {
-   "id": "mail.106",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036714544.81fd31fb93c70695.lojban%3A2%2CS",
-   "date": "2002-11-08",
-   "author": "Adam Raizen",
-   "title": "Re: Re: Re: [jboske] The ugly head of ni",
-   "list": "jboske",
-   "changes": [
-    {
-     "kind": "punctuation",
-     "description": "Spaces replace the punctuation that is not Lojban."
-    }
-   ],
-   "cases": [
-    "real.mail.106.bpfk",
-    "real.mail.106.experimental"
    ]
   },
   {
@@ -11493,18 +11350,6 @@
    ],
    "cases": [
     "real.web.227.experimental"
-   ]
-  },
-  {
-   "id": "web.228",
-   "url": "https://selpahi.de/godot.html",
-   "fetched": "2026-10-11",
-   "translator": "la selpa'i",
-   "title": "lo selsku be la. godot.",
-   "cases": [
-    "real.web.228.cll",
-    "real.web.228.bpfk",
-    "real.web.228.experimental"
    ]
   },
   {
