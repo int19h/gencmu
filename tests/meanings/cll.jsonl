@@ -659,8 +659,8 @@
 {"cases": ["cll.9.53.c9e8d11"], "text": "li ny. du li ni'igi vei re su'i re ve'o gi vo", "en": "n = 2 + 2, and for this logical reason n = 4.", "refs": [{"word": "ny", "at": [3, 5], "none": "a variable of mathematics that the text does not explain"}], "basis": ["book"]}
 {"cases": ["cll.9.54.c9e9d1"], "text": "mi tavla bau la .lojban. bai tu'a la .frank.", "en": "I talk in Lojban, forced by something about Frank.", "basis": ["book"]}
 {"cases": ["cll.9.55.c9e9d2"], "text": "mi tavla bau la .lojban. bai ku", "en": "I talk in Lojban, forced by [something].", "basis": ["book"]}
-{"cases": ["cll.9.56.c9e9d3"], "text": "mi tavla bau ku bai tu'a la .frank.", "en": "I talk in [someone: some language], forced by something about Frank.", "basis": ["book", "context"]}
-{"cases": ["cll.9.57.c9e9d4"], "text": "bau ku bai ku mi tavla", "en": "I talk in [someone: some language], forced by [something].", "basis": ["book", "context"]}
+{"cases": ["cll.9.56.c9e9d3"], "text": "mi tavla bau ku bai tu'a la .frank.", "en": "I talk in [something: a language], forced by something about Frank.", "basis": ["book", "context"]}
+{"cases": ["cll.9.57.c9e9d4"], "text": "bau ku bai ku mi tavla", "en": "I talk in [something: a language], forced by [something].", "basis": ["book", "context"]}
 {"cases": ["cll.9.58.c9e9d5"], "text": "mi bai tavla bau la .lojban.", "en": "I talk in Lojban, forced by [something].", "basis": ["book"]}
 {"cases": ["cll.9.59.c9e9d6"], "text": "mi se bapli tavla bau la .lojban.", "en": "I am a forced kind of talker in Lojban.", "basis": ["book"]}
 {"cases": ["adhoc.syntax.elision-unforced.6.bpfk", "cll.9.60.c9e9d7", "corpus.camxes.1396"], "text": "mi fi'o kanla fe'u viska do", "en": "I see you with [something], an eye.", "basis": ["book"]}
