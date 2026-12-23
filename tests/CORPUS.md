@@ -187,7 +187,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [Navy Seal Copypasta](https://lojban.pw/en/texts/navy-seal-copypasta/) | not named | la gleki | `excerpts` |
 | [Nomic: the initial set of rules](https://mw.lojban.org/papri/nomicRules) | Peter Suber | LaNorpan | `corpus.camxes.` 14649 to 14650, 16036 to 16037 |
 | [Official Lojban](https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1862526252#gid=1862526252) | la uakci |  | `excerpts` |
-| [Once You Had Gold](https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html) | Enya and Roma Ryan | suzypavlis | `literary` (twin) |
+| [Once You Had Gold](https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html) | Enya, Roma Ryan and Nicky Ryan | suzypavlis | `literary` (twin) |
 | [pa kusru verba](https://suzypavlis.neocities.org/lojban/karni/2026-07-24-kusru-verba.html) | suzypavlis |  | `excerpts` |
 | [pe’a la cevni ku nenri le tcila](https://suzypavlis.neocities.org/lojban/karni/2026-06-03-cevni-tcila.html) | suzypavlis |  | `excerpts` |
 | [pe’a mi gasta je lindi](https://suzypavlis.neocities.org/lojban/karni/2026-05-19-gasta-lindi.html) | suzypavlis |  | `excerpts` |
@@ -210,7 +210,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [The North Wind and the Sun](https://lojban.pw/en/texts/the-north-wind-and-the-sun/) | Aesop | la gleki | `cll.chrestomathy.north-wind.twin` (twin), `literary` (twin) |
 | [The Restaurant of Many Orders](https://docs.google.com/document/d/10Rnm80SieLrpFnk9kn_9bCuon96CNSPTA8hqVaWQYbQ/edit?tab=t.0) | Kenji Miyazawa | la .tijlan. | `excerpts` |
 | [The Scientific Ape](https://mw.lojban.org/papri/le_saske_smani) | Robert Louis Stevenson | la .xorxes. | `excerpts` |
-| [The Song That Never Ends](https://mw.lojban.org/papri/the_Song_That_Never_Ends) | not named | zirbolc and others | `corpus.camxes.` 8864 to 8868 (twin) |
+| [The Song That Never Ends](https://mw.lojban.org/papri/the_Song_That_Never_Ends) | Norman Martin | zirbolc and others | `corpus.camxes.` 8864 to 8868 (twin) |
 | [The Windmills of Your Mind](https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html) | Michel Legrand, Alan Bergman and Marilyn Bergman | suzypavlis | `literary` (twin) |
 | [The Wonderful Wizard of Oz](https://selpahi.de/oz_plain.html) | L. Frank Baum | la selpa'i | `excerpts` |
 | [There Will Come Soft Rains](https://lojban.pw/en/texts/there-will-come-soft-rains/) | Sara Teasdale | la lalxu | `literary` (twin) |
