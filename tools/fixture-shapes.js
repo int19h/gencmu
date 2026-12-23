@@ -172,7 +172,7 @@ const reference = object({ word: string, at: pair }, { to: pair, target: string,
   (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
 ]);
 const meaning = object({ cases: caseList(string), text: string }, {
-  part: pair, sense: choice("placeholder", "form", "random", "foreign"), en: string,
+  part: pair, sense: choice("form", "random", "foreign"), en: string,
   intended: object({ en: string }, { change: string }), readings: caseList(string),
   pipelines: caseList(object({ pipelines: caseList(string), en: string })),
   refs: caseList(reference),

@@ -26,7 +26,7 @@ A semantic tool starts from the written meaning.
 | `cases` | The ids of all cases with this text. Always present. |
 | `text` | The text, or the passage of a long text. Always present. |
 | `part` | For a passage: its start and end in the text of the case. |
-| `sense` | Only for a text without ordinary sense. See below. |
+| `sense` | Only for a text without a meaning in Lojban. See below. |
 | `en` | The written meaning in English. |
 | `intended` | The intended meaning: `en`, and `change` with the wrong or missing word. |
 | `readings` | More readings that the grammar and the context leave open. |
@@ -58,6 +58,45 @@ The sentence is natural English that stays close to the words. These rules say w
 - If the common English form of a name is certain, the sentence uses it. Otherwise the name keeps its Lojban spelling.
 - A tanru gets an English phrase that is as open as the Lojban. If the phrase must choose, a note says so.
 
+- A letter word that stands for something is a capital letter, such as "G". A letter without an assignment stays small.
+
+### Words without a meaning
+
+In some texts, the content words have no meaning, but the structure has one. The words are `broda` to `brodu`, or made-up words such as `gotxi`. Such a text has `en` like each other text. Real words keep their usual English.
+
+A made-up word stays as it is, and the English uses it as a noun or a verb. Only an "s", or "-ing" after a hyphen, can follow it. The table shows each form:
+
+| Lojban | English |
+| --- | --- |
+| `mi broda do` | I broda you. |
+| `broda` | [Something] brodas. |
+| `mi pu broda` | I did broda. |
+| `mi ba broda` | I will broda. |
+| `mi ca'o broda` | I am broda-ing. |
+| `mi na broda` | I do not broda. |
+| `le broda` | the broda |
+| `mi broda do ti ta` | I broda you, third place this, fourth place that. |
+| `mi broda fi ti` | I broda, third place this. |
+| `mi se broda do` | I am in the second place of broda, first place you. |
+| `le te broda` | the one in the third place of broda |
+| `lo broda be do bei ti` | one that brodas you, third place this |
+| `broda brode` | a broda-brode, or: [something] broda-brodes |
+| `broda brode bo brodi` | a broda-{brode-brodi} |
+| `broda je brode brodi` | a {broda and brode}-brodi |
+| `broda co brode` | a brode-broda |
+| `broda co brode do` | [something] brodas, of the kind that brodes you |
+| `broda zei brode` | broda-zei-brode, which is one word |
+| `ti broda cei brode` | This brodas, from here on "brode". |
+
+These rules explain the table:
+
+- The first place is the subject of the verb, and the second place is its object. Each other place has its number, because no word such as "to" or "with" is certain.
+- A number always counts the places of the word without `se`, `te`, `ve` or `xe`.
+- The noun is what fills the first place.
+- Hyphens join a tanru, with the modifier first. A tanru groups from the left. Braces show each other grouping, and also a part with a connective.
+- A made-up name is a name with a capital letter. A quotation of random letters stays the same.
+- An assigned `broda` refers to its target, so it has an entry in `refs`. A `broda` without an assignment has none.
+
 ### `refs`
 
 An entry has `word`, its place `at`, and one of these:
@@ -73,6 +112,7 @@ The record lists these words:
 - `ke'a`, `no'a` and `nei`
 - letter words
 - a repeated `da`, `de` or `di`
+- `broda` to `brodu` after an assignment with `cei`
 
 The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause.
 
@@ -93,7 +133,6 @@ A `translation` note names a difference between the text and a known translation
 
 | Value | Meaning |
 | --- | --- |
-| `placeholder` | Words such as `broda` stand for any predicate. `en` gives the logical content with these words. |
 | `form` | The text shows the form of words. It has no `en`. |
 | `random` | The order of the words has no sense. It has no `en`. |
 | `foreign` | The text is in another language. It has no `en`. |
@@ -147,4 +186,4 @@ Each row of `queue.tsv` is one text, or one passage of a long text. The columns 
 
 The lines of a chat and the passages of a story stand in their original order, because each one is the context of the next. A passage of the first *Alice* version stands next to the same passage of the later versions.
 
-The queue leaves out the Eberban texts. It also leaves out translated works that other texts are going to replace.
+The queue leaves out the Eberban texts. It also leaves out translated works that texts with made-up words are going to replace. The new texts get their rows when they are in the corpus.
