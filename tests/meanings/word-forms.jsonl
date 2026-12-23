@@ -222,7 +222,7 @@
 {"cases": ["adhoc.words.cll11.gy"], "text": "gy.", "sense": "form"}
 {"cases": ["adhoc.words.cll11.i"], "text": ".i.", "sense": "form"}
 {"cases": ["adhoc.words.cll11.i-la-aleksandr-paliitc-kuznietsyf-rusko"], "text": ".i la .aleksandr. paliitc. kuzNIETsyf. rusko", "en": "Aleksandr Paliitc Kuznietsyf is Russian.", "basis": ["words"]}
-{"cases": ["adhoc.words.cll11.i-symyjy-tavla-abupyky-bau-la-lojban"], "text": ".i symyjy. tavla .abupyky. bau la lojban.", "en": "SMJ talks to APK in Lojban.", "basis": ["words"]}
+{"cases": ["adhoc.words.cll11.i-symyjy-tavla-abupyky-bau-la-lojban"], "text": ".i symyjy. tavla .abupyky. bau la lojban.", "en": "SMJ talks to APK in Lojban.", "refs": [{"word": "symyjy", "at": [3, 9], "none": "The text does not say whom the letters name."}, {"word": "abupyky", "at": [18, 25], "none": "The text does not say whom the letters name."}], "basis": ["words"]}
 {"cases": ["adhoc.words.cll11.ia"], "text": ".ia.", "sense": "form"}
 {"cases": ["adhoc.words.cll11.iabu"], "text": ".iabu", "sense": "form"}
 {"cases": ["adhoc.words.cll11.iankis-bu"], "text": ".iankis. bu", "sense": "form"}
