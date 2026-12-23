@@ -3593,37 +3593,894 @@
 {"cases": ["corpus.camxes.6400"], "text": "si rlp", "en": "(Instead of the last word:) rlp", "basis": ["words"]}
 {"cases": ["corpus.camxes.6401"], "text": "so semantic", "sense": "foreign"}
 {"cases": ["corpus.camxes.6402"], "text": ".ui mi nelci tu'a le bebna", "en": "(I am happy:) I like something about the foolish one.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6403"], "text": "co'o rodo .i mi klama le mi zdani bazi .i mi xruti ti bazu", "en": "Goodbye, all of you! After a short time, I go to my home. After a long time, I return to this.", "notes": [{"about": "place", "note": "The dictionary gives xruti an agent, who returns the second place to the third place. Here the first place itself goes back to the second place."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6404"], "text": "mi bilga lenu klama .i co'o rodo", "en": "I have the duty of the event of going. Goodbye, all of you!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6405"], "text": "mi mutce tatpi .oi", "en": "I am very tired (I complain).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6406"], "text": "must be", "sense": "foreign"}
+{"cases": ["corpus.camxes.6407"], "text": "xu le gismu poi dunli zo laldo cu zasti", "en": "Does the gismu that is equal to the word \"laldo\" exist?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6408"], "text": ".iku'i zo loldi cu zasti", "en": "(But) the word \"loldi\" exists.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6409"], "text": "na mapti", "en": "[Something] does not fit.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6410"], "text": "do jinvi tu'a mi sisku ma", "intended": {"en": "What do you think I am looking for?", "text": "do jinvi ledu'u mi sisku ma", "change": "The word tu'a cannot stand before a sentence."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6411"], "text": "zo laldo", "en": "the word \"laldo\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.6412"], "text": "pa prenu pu pilno le ti valsi ne'i le jbomriluliste", "en": "One person used this word inside \"jbomriluliste\".", "intended": {"en": "One person used this word inside the Lojban mail list.", "text": "pa prenu pu pilno le ti valsi ne'i le jbomrilu liste", "change": "The compound has a wrong form. The speaker writes the text again."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6413"], "text": "pa prenu pu pilno le ti valsi ne'i le jbomrilu liste", "en": "One person used this word inside the list, of the Lojbanic mail kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "jbomrilu", "parts": ["lojbo", "mrilu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6414"], "text": "la'e zo tolcnino cu smuni zo laldo", "en": "The thing for which the word \"tolcnino\" stands is the meaning of the word \"laldo\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "tolcnino", "parts": ["to'e", "cnino"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6415"], "text": "la ragnarok", "en": "Ragnarok", "basis": ["words"]}
+{"cases": ["corpus.camxes.6416"], "text": "pe'i dzena gismu", "en": "(I think:) [something] is a gismu, of the ancestor kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6417"], "text": ".ua tugni", "en": "(I discover it:) [someone] agrees.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6418"], "text": "ko tcidu le likcku .ijanai cinri", "en": "Read the liquid book! If you do that, [something] is interesting.", "notes": [{"about": "connective", "note": "The words .i ja nai mean \"the first is true or the second is false\". The result is: if it is interesting, then you read."}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "likcku", "parts": ["litki", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6419"], "text": ".i .e'u ko ciska fi lo bisli", "en": "And (I suggest:) write on ice!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6420"], "text": "ko'a na djacu", "en": "It is not water.", "refs": [{"word": "ko'a", "at": [0, 4], "outside": "the liquid book of the talk before"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6421"], "text": "ko'a na cukta", "en": "It is not a book.", "refs": [{"word": "ko'a", "at": [0, 4], "outside": "the liquid book of the talk before"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6422"], "text": "mi djica le tadni platu", "en": "I want the plan, of the student kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6423"], "text": "tadni ma", "en": "What does [someone] study?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6424"], "text": "tadni la lojban", "en": "[Someone] studies Lojban.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6425"], "text": "mi stidi le nu morji lo valsi", "en": "I suggest the event of remembering words.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6426"], "text": "coi stefn", "en": "Hello, stefn.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6427"], "text": "coi stefn.  .i ma se gasnu", "en": "Hello, stefn! What is done?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6428"], "text": "mi djica lenu mi sipna", "en": "I want the event that I sleep.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6429"], "text": "mi djica lenu mi mulno ciska ti samselpla", "en": "I want the program, of the kind \"I completely write this\".", "intended": {"en": "I want the event that I completely write this program.", "text": "mi djica lenu mi mulno ciska ti noi samselpla", "change": "The word samselpla after ti does not belong to ti."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6430"], "text": "xu do go'i", "en": "Do you do so?", "refs": [{"word": "go'i", "at": [6, 10], "in": "corpus.camxes.6429", "to": [0, 41], "target": "mi djica lenu mi mulno ciska ti samselpla"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6431"], "text": "ma", "en": "what?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6432"], "text": "si coi", "en": "(Instead of the last word:) hello!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6433"], "text": ".ua so'i mrilu cu se vasru la jbobau ke casnu liste", "en": "(I discover it:) Discussion List, of the Lojban language kind, contains many ones who mail.", "intended": {"en": "(I discover it:) Discussion List, of the Lojban language kind, contains many mails.", "text": ".ua so'i se mrilu cu se vasru la jbobau ke casnu liste", "change": "The part se is missing before mrilu, so mrilu is the one who mails."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6434"], "text": "zo'o.oi mi na se cinri lo plise ku joi lo narju", "en": "(This is a joke, I complain:) I am not interested in an apple together with an orange.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6435"], "text": "mi ca zvati le mi toldzipo marbi", "en": "I am now at my shelter, of the kind \"opposite of Antarctic\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "toldzipo", "parts": ["to'e", "dzipo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6436"], "text": "xu zo toldzipo se smuni la'o gy. Arctic gy.", "en": "Is the meaning of the word \"toldzipo\" the thing with the name \"Arctic\"?", "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "toldzipo", "parts": ["to'e", "dzipo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6437"], "text": "so'i mrilu jai casnu ma", "en": "About what do many ones who mail talk?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6438"], "text": "ri casnu lo grute .u'i", "en": "They talk about a fruit (I am amused).", "refs": [{"word": "ri", "at": [0, 2], "in": "corpus.camxes.6437", "to": [0, 10], "target": "so'i mrilu"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6439"], "text": "doi robin se smuni", "en": "robin, [something] has a meaning.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6440"], "text": "mi bilga lenu benji le troci mrilu bo notci", "en": "I have the duty of the event of sending the message, of the mail kind, of the trying kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6441"], "text": ".ui snada", "en": "(I am happy:) [someone] succeeds.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6442"], "text": ".ua mi zmadu jimpe zo ca", "en": "(I discover it:) I understand the word \"ca\", of the more kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6443"], "text": "la djafas", "en": "Djafas", "basis": ["words"]}
+{"cases": ["corpus.camxes.6444"], "text": "mi djica le lojbo skami valsi xusyvei", "en": "I want the document, of the kind \"word about computers, of the Lojbanic kind\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6445"], "text": "xu la'edi'u zasti", "en": "Does the thing that the last sentence stands for exist?", "refs": [{"word": "di'u", "at": [7, 11], "outside": "the last sentence of the talk"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6446"], "text": "zoi", "sense": "random"}
+{"cases": ["corpus.camxes.6447"], "text": "lo nanla cu nitcu le nalspofu selnirna .oi", "en": "A boy needs the one with a nerve, of the kind other than broken (I complain).", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalspofu", "parts": ["na'e", "spofu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6448"], "text": "And no.", "sense": "foreign"}
+{"cases": ["corpus.camxes.6449"], "text": "ma le romi", "en": "what, of all of me?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6450"], "text": "la ia'us simsa lei malkalci", "en": "Ia'us is similar to the bad excrement.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "malkalci", "parts": ["mabla", "kalci"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6451"], "text": "me le me lo mo", "en": "[Something] is one of the kind \"one of the kind \"what\"\".", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6452"], "text": "noda ca vajni", "en": "Nothing is now important.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6453"], "text": "oidai", "en": "(You complain!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6454"], "text": "noda nabmi", "en": "Nothing is a problem.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6455"], "text": "lo kambinxo cu xamgu", "en": "A property of becoming is good.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kambinxo", "parts": ["ka", "binxo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6456"], "text": "zmadu fi ma .i zgike .i skami gunka", "en": "[Something] is more in what? [Something] is music. [Someone] works, of the computer kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6457"], "text": "xu la lojban. vasru lo valsi poi ka'e pilno fi lenu sance skicu .i zoi gy. Pow .gy .a zoi gy. Bang .gy mupli bau la gliban.", "en": "Does Lojban contain words that [someone] is able to use for the event of describing a sound? The text \"Pow\" or the text \"Bang\", or both, is an example in Gliban.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6458"], "text": "ko tcidu la likcku", "en": "Read Liquid Book!", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "likcku", "parts": ["litki", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6459"], "text": "ri mo", "en": "What is it?", "refs": [{"word": "ri", "at": [0, 2], "in": "corpus.camxes.6458", "to": [9, 18], "target": "la likcku"}], "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6460"], "text": "la likcku cu mo", "en": "What is Liquid Book?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "likcku", "parts": ["litki", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6461"], "text": "xu la likcku du la uikis.", "en": "Same Thing, of the liquid book kind; Uikis (is it so?)", "intended": {"en": "Is Liquid Book the same as Uikis?", "text": "xu la likcku cu du la uikis.", "change": "The word cu is missing before the predicate."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "likcku", "parts": ["litki", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6462"], "text": "la xelsem na slabu mi", "en": "Xelsem is not familiar to me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6463"], "text": "xu lu la likcku li'u cunso", "en": "Is the text \"la likcku\" random?", "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "likcku", "parts": ["litki", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6464"], "text": ".oi ke'unai mi na jimpe", "en": "(I complain:) (I continue:) I do not understand.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6465"], "text": "tanru are", "sense": "foreign"}
+{"cases": ["corpus.camxes.6466"], "text": "to coi rlp toi", "en": "(Hello, rlp.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6467"], "text": "datni kakpa", "en": "[Someone] digs, of the data kind.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6468"], "text": "doi tal .ie", "en": "tal (I agree)!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6469"], "text": "or lo stodi leka binxo", "en": "\"Or\": a constant thing in the property of becoming", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6470"], "text": "la stodi ba leka binxo", "en": "Constant, in the future of the property of becoming", "basis": ["words"]}
+{"cases": ["corpus.camxes.6471"], "text": "la uikis.", "en": "Uikis", "basis": ["words"]}
+{"cases": ["corpus.camxes.6472"], "text": "mi nitcu lenu bazi citka .i lo cidjrpitsa se nelci", "en": "I need the event of eating after a short time. the liked thing, of the pizza kind", "intended": {"en": "I need the event of eating after a short time. A pizza is liked.", "text": "mi nitcu lenu bazi citka .i lo cidjrpitsa cu se nelci", "change": "The word cu is missing before the predicate."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6473"], "text": "y doi rlp do djica lenu dunda lo cidjrpitsa mi y", "en": "(Um.) rlp, you want the event of giving a pizza to me. (Um.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6474"], "text": ".oi.oi mi mutce xagji binxo", "en": "(I complain, I complain:) I become one, of the very hungry kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6475"], "text": "mi xruti .i ji'a coi rodo", "en": "I return. And also: hello, all of you!", "notes": [{"about": "place", "note": "The dictionary gives xruti an agent, who returns the second place to the third place. Here the first place itself goes back to the second place."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6476"], "text": "xu su'o do djica lenu tavla fi da poi cinri", "en": "Does at least one of you want the event of talking about something that is interesting?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6477"], "text": "mi djica le nu tavla .iku'i mi tatpi gi'e mutce gasnu", "en": "I want the event of talking. (But) I am tired and do [something], of the very kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6478"], "text": "xu ponse da poi cinri", "en": "Does [someone] own something that is interesting?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6479"], "text": "to mi na ca ponse ri toi", "en": "(I do not own it now.)", "refs": [{"word": "ri", "at": [18, 20], "in": "corpus.camxes.6478", "to": [9, 21], "target": "da poi cinri"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6480"], "text": "mi bilga lenu ca fanva da la lojban.", "en": "I have the duty of the event of now translating something into Lojban.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6481"], "text": "mi ji'a na ponse da poi cinri", "en": "I, too, do not own something that is interesting.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6482"], "text": "me le me lo me le mo", "en": "[Something] is one of the kind \"one of the kind \"one of the kind \"what\"\"\"\".", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6483"], "text": "xu xamgu nicte", "en": "Is [something] a night, of the good kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6484"], "text": "ganai so'u da nuzba do gi ma gasnu do", "en": "If few things are news about you, then who does you?", "intended": {"en": "If few things are news to you, then what do you do?", "text": "ganai so'u da nuzba fo do gi do gasnu ma", "change": "The words fo and se are missing. The places of nuzba and of gasnu are wrong."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6485"], "text": "le nicte mutce xamgu", "en": "the good one, of the very night kind", "intended": {"en": "The night is very good.", "text": "le nicte cu mutce xamgu", "change": "The word cu is missing before the predicate."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6486"], "text": "no le solri jelca zo'o", "en": "none of the burning ones, of the sun kind (this is a joke)", "intended": {"en": "None of the suns burns (this is a joke).", "text": "no le solri cu jelca zo'o", "change": "The word cu is missing before the predicate."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6487.bpfk", "corpus.camxes.6487"], "text": "xu codo djica le mi skamrxuebe .i ri -contains lo pixra be mi", "intended": {"en": "Do you want my web page? It contains a picture of me.", "text": "xu do djica le mi skamrxuebe .i ri vasru lo pixra be mi", "change": "The word codo is a slip for do. The word \"-contains\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6488.bpfk", "corpus.camxes.6488"], "text": "xu do djica lenu viska le mi skamrxuebe .i ri -contains lo pixra be mi", "intended": {"en": "Do you want the event of seeing my web page? It contains a picture of me.", "text": "xu do djica lenu viska le mi skamrxuebe .i ri vasru lo pixra be mi", "change": "The word \"-contains\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6489"], "text": "ma smuni zo skamrxuebe", "en": "What is the meaning of the word \"skamrxuebe\"?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6490"], "text": "doi rodo do li xo nanca", "en": "All of you, you are how many years old?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6491"], "text": "linvaldatni tcana", "en": "[Something] is a station, of the kind \"data of words in a chain\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "linvaldatni", "parts": ["linsi", "valsi", "datni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6492"], "text": "le pagbu be la ueb.", "en": "the part of the Web", "basis": ["words"]}
+{"cases": ["corpus.camxes.6493"], "text": "lol fracture", "sense": "foreign"}
+{"cases": ["corpus.camxes.6494"], "text": "mi nanca li pabi", "en": "I am 18 years old.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6495"], "text": "le judri be fi .ibu. py.", "en": "the address with IP as the system", "basis": ["words"]}
+{"cases": ["corpus.camxes.6496"], "text": "doi ky mi ji'a nanca li pabi", "en": "K, I, too, am 18 years old.", "refs": [{"word": "ky", "at": [4, 6], "outside": "k0nsept"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6497"], "text": "li pabi", "en": "the number 18", "basis": ["words"]}
+{"cases": ["corpus.camxes.6498"], "text": "mi bazi nanci li paso", "en": "After a short time, I \"nanci\" the number 19.", "intended": {"en": "After a short time, I am 19 years old.", "text": "mi bazi nanca li paso", "change": "The word nanci is a slip for nanca, \"year\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6499"], "text": "mi ba nanci li paso ca la vomast", "en": "I will \"nanci\" the number 19 in Vomast.", "intended": {"en": "I will be 19 years old in Vomast.", "text": "mi ba nanca li paso ca la vomast", "change": "The word nanci is a slip for nanca, \"year\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6500"], "text": "ca bavlammasti mi nanci li paso", "intended": {"en": "In the next month, I am 19 years old.", "text": "ca le bavlamymasti mi nanci li paso", "change": "The word le is missing after ca. The compound needs a y between the two letters m."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6501"], "text": "ma smuni zo vomast", "en": "What is the meaning of the word \"vomast\"?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6502"], "text": "sa ca bavlamymasti mi nanci li paso", "intended": {"en": "(Instead of the last part:) in the next month, I am 19 years old.", "text": "sa ca le bavlamymasti mi nanci li paso", "change": "The word le is missing after ca."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6503"], "text": "do bilga lenu na tolmorji zo pe'a", "en": "You have the duty of the event of not forgetting the word \"pe'a\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "tolmorji", "parts": ["to'e", "morji"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6504"], "text": "valsi jenmi", "en": "[Something] is an army, of the word kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6505"], "text": "not likely", "sense": "foreign"}
+{"cases": ["corpus.camxes.6506"], "text": "or a sumti", "sense": "foreign"}
+{"cases": ["corpus.camxes.6507"], "text": "so something like", "sense": "foreign"}
+{"cases": ["corpus.camxes.6508"], "text": "coi sutra", "en": "Hello, oh fast one!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6509"], "text": "takes coi sutra", "en": "\"Takes\": hello, oh fast one!", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6510"], "text": "so anyways, coi doi la . porpi .i xu do ba klama lo ckule ca balvynanca", "intended": {"en": "Hello, Porpi! Will you go to a school next year?", "text": "coi la porpi .i xu do ba klama lo ckule ca le balvynanca", "change": "The words \"so anyways\" are English. The words doi la cannot stand after coi with an empty name. The word le is missing before balvynanca."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "balvynanca", "parts": ["balvi", "nanca"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6511"], "text": "zo'o mi gunka", "en": "(This is a joke:) I work.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6512"], "text": "na djuno .iku'i na lakne", "en": "[Someone] does not know [something]. (But) [something] is not probable.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6513"], "text": ".i ku'i funca le ckule", "en": "And (but) [something] is luck for the school.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6514"], "text": "sa .i ku'i fancu le ckule", "en": "(Instead of the last part:) and (but) [something] is a function from the school.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6515"], "text": "ma do jibri", "en": "What is your job?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6516"], "text": "lo samselpla poi pilno ke'a le vinji datni puvlanli", "en": "a computer program that [someone] uses for the thing that analyzes, of the process kind, of the airplane data kind", "refs": [{"word": "ke'a", "at": [23, 27], "to": [0, 12], "target": "lo samselpla"}], "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "puvlanli", "parts": ["pu'u", "lanli"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6517"], "text": "lo samselpla poi pilno ke'a lo vinji datni puvlanli", "en": "a computer program that [someone] uses for a thing that analyzes, of the process kind, of the airplane data kind", "refs": [{"word": "ke'a", "at": [23, 27], "to": [0, 12], "target": "lo samselpla"}], "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "puvlanli", "parts": ["pu'u", "lanli"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6518"], "text": "lo samselpla poi pilno ke'a lepu'u lo vinji datni cu se lanli", "en": "a computer program that [someone] uses for the process in which airplane data is analyzed", "refs": [{"word": "ke'a", "at": [23, 27], "to": [0, 12], "target": "lo samselpla"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6519"], "text": "so by default", "sense": "foreign"}
+{"cases": ["corpus.camxes.6520"], "text": "do bilga lenu tavla lo terve'u prenu fo la lojban", "en": "You have the duty of the event of talking to a person, of the buyer kind, in Lojban.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6521"], "text": "coi knonsept", "en": "Hello, knonsept.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6522"], "text": "coi doi tsali", "en": "Hello, tsali!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6523"], "text": "le pavo do", "en": "the one of you, of the kind 14", "basis": ["words"]}
+{"cases": ["corpus.camxes.6524"], "text": "pareda sipna", "en": "Twelve things sleep.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6525"], "text": "me le me lo me le mo .i va'i coi rodo", "en": "[Something] is one of the kind \"one of the kind \"one of the kind \"what\"\"\"\". (In other words:) hello, all of you!", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6526"], "text": "coi .zir. ma nuzba", "en": "Hello, Zir! What is news?", "basis": ["words"]}
 {"cases": ["corpus.camxes.6527"], "text": "coi .xod.", "en": "Hello, xod.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6528"], "text": "doi xod. do troci ma poi pu cusku ke'a fo la mrilu liste .i mi punai jimpe", "en": "xod, what, which [someone] said in Mail List, do you try? I understand, not in the past.", "refs": [{"word": "ke'a", "at": [34, 38], "to": [18, 20], "target": "ma"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6529"], "text": "casnu ma", "en": "What does [someone] discuss?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6530"], "text": "mi djica lenu fanva da .i xu su'odo stidi ma", "en": "I want the event of translating something. Is it so that at least one of you suggests what?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6531"], "text": "pemci ja prosa xu", "en": "Is [something] a poem or prose, or both?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6532"], "text": "mi stidi le pemci", "en": "I suggest the poem.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6533"], "text": "cmalu pemci .u'i", "en": "[Something] is a poem, of the small kind (I am amused).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6534"], "text": "mi na djica lenu fanva lo pemci", "en": "I do not want the event of translating a poem.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6535"], "text": "cmalu prosa xu", "en": "Is [something] prose, of the small kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6536"], "text": "ma se citka", "en": "What does [someone] eat?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6537"], "text": ".a'o lo cidjrpitsa", "en": "(I hope:) a pizza", "basis": ["words"]}
 {"cases": ["corpus.camxes.6538"], "text": "not sure...", "sense": "foreign"}
+{"cases": ["corpus.camxes.6539"], "text": "saying mrilu mrilu -- NOT SURE (morphology, saying)", "intended": {"en": "[Someone] mails, of the mailer kind.", "text": "mrilu mrilu", "change": "The word \"saying\" is English. An English note stands at the end."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6540"], "text": ".oi le birka be mi se cortu", "en": "(I complain:) the place of pain, of the kind \"arm of me\"", "intended": {"en": "(I complain:) my arm has pain.", "text": ".oi le birka be mi cu cortu", "change": "The word cu is missing before the predicate, and the word se is wrong."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6541"], "text": "co'o mi baza xruti .i mi bilga lenu klama", "en": "Goodbye, me! After a middle time, [someone] returns. I have the duty of the event of going.", "intended": {"en": "Goodbye! After a middle time, I return. I have the duty of the event of going.", "text": "co'o do'u mi baza xruti .i mi bilga lenu klama", "change": "The word do'u is missing after co'o, so co'o takes mi."}, "notes": [{"about": "place", "note": "The dictionary gives xruti an agent, who returns the second place to the third place. Here the first place itself goes back to the second place."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6542"], "text": "doi la xod. xu gau do la jbosnu ba muvdu", "en": "xod (is it so?), by your action, Lojban Discussion will move.", "intended": {"en": "xod, will Lojban Discussion move by your action?", "text": "doi la xod. .i xu gau do la jbosnu ba muvdu", "change": "The word xu stands after the name, so the question is about the name."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6543"], "text": "mi ca zvati la cikagos", "en": "I am now at Cikagos.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6544"], "text": ".oipei", "en": "(Do you complain?)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6545"], "text": "mi nelci ra", "en": "I like that one.", "refs": [{"word": "ra", "at": [9, 11], "outside": "the thing of the talk before"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6546"], "text": ".u'i ko zgana le ka vlipa po le lojbo cmene", "en": "(I am amused:) observe the property of being powerful, of the name, of the Lojbanic kind!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6547"], "text": "xu nirna vlipa .i .ie", "en": "Is [something] powerful, of the nerve kind? (I agree.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6548"], "text": "na go'i .i cusku vlipa", "en": "That is not so. [Something] is powerful, of the saying kind.", "refs": [{"word": "go'i", "at": [3, 7], "in": "corpus.camxes.6547", "to": [3, 14], "target": "nirna vlipa"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6549"], "text": "le nu skicu le glico sidbo .i nai", "intended": {"en": "the event of describing the idea, of the English kind …", "change": "The word nai cannot stand after .i. The speaker does not finish the text."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6550"], "text": "coi djuel. .i ma se gasnu", "en": "Hello, djuel! What is done?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6551"], "text": "la xod pu plipa", "en": "xod \"plipa\".", "intended": {"en": "xod jumped.", "text": "la xod pu plipe", "change": "The word plipa is a slip for plipe, \"jump\", which the next speaker names."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6552"], "text": "mi co'u le nu gunka", "en": "I, at the end of the event of working", "basis": ["words"]}
+{"cases": ["corpus.camxes.6553"], "text": "xu do djicku zo plipe", "en": "Do you say that you want the word \"plipe\"?", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "djicku", "parts": ["djica", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6554"], "text": "zo plipe drani", "en": "The word \"plipe\" is correct.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6555"], "text": "xu lenu gunka gi'e rivbi tu'a le se gunka ku cu nandu", "en": "Is the event of working and avoiding something about the work difficult?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6556"], "text": "xu do certu", "en": "Are you an expert?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6557"], "text": "da de zo'u mi gasnu da poi se gunka gi'e rivbi de poi se gunka .iku'i da na dunli de", "en": "For something X and something Y: I do X, which is worked on and which avoids Y, which is worked on. (But) X is not equal to Y.", "intended": {"en": "For something X and something Y: I do X, which is work, and avoid Y, which is work. (But) X is not equal to Y.", "text": "da de zo'u mi gasnu da poi se gunka ku'o gi'e rivbi de poi se gunka .iku'i da na dunli de", "change": "The word ku'o is missing before gi'e, so gi'e joins inside the clause."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6558"], "text": "ma se gunka do", "en": "On what do you work?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6559"], "text": "tu'a le skami", "en": "something about the computer", "basis": ["words"]}
+{"cases": ["corpus.camxes.6560", "corpus.camxes.6560.experimental"], "text": "mi tavla bau re le bangu to glibau .e merbau toi", "en": "I talk in two of the languages (English and American English).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6561"], "text": "la glibau .e la merbau", "en": "English and American English", "basis": ["words"]}
+{"cases": ["corpus.camxes.6562"], "text": "mi tavla bau re le bangu to la gliban .e la merban toi", "en": "I talk in two of the languages (Gliban and Merban).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6563"], "text": "mi na tavla bau la lojban", "en": "I do not talk in Lojban.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6564"], "text": "i coi", "en": "Hello!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6565"], "text": "le cabdei cu narai cinri", "en": "Today is interesting, not to the greatest degree.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6566"], "text": "srasu citka perhaps...", "intended": {"en": "Maybe [something] eats grass.", "text": "la'a srasu citka", "change": "The word \"perhaps\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6567"], "text": "mi xebni le mabla linto pruce", "en": "I hate the process, of the bad and light kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6568"], "text": "like...", "sense": "foreign"}
+{"cases": ["corpus.camxes.6569"], "text": "mi xebni le mabla ke linto pruce", "en": "I hate the bad thing, of the kind \"process that is light\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6570"], "text": "mi nitcu lenu ca sipna", "en": "I need the event of sleeping now.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6571"], "text": "mutce mutce mutce tatpi", "en": "[Someone] is tired, of the very very very kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6572"], "text": "noda poi cinri", "en": "nothing that is interesting", "basis": ["words"]}
+{"cases": ["corpus.camxes.6573"], "text": "mi ciska samselpla bau la xaskel", "en": "I am a computer program, of the writer kind, in Xaskel.", "intended": {"en": "I write computer programs in Xaskel.", "text": "mi ciska lo samselpla bau la xaskel", "change": "The word lo is missing before samselpla."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6574", "corpus.camxes.6574.experimental"], "text": "ciska ji finti", "en": "[Someone] writes or invents [something] (which one?).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6575"], "text": "fi ma pilno", "en": "For what does [someone] use [something]?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6576"], "text": "mi na jimpe le se jalge", "en": "I do not understand the cause of the result.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6577", "muplis.18.923.canonical"], "text": "mi cilre", "en": "I learn [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.6578"], "text": "mi na jimpe le jufra poi do danfu ledu'u makau te pilno le do samselpla", "en": "I do not understand the sentence for which you are the answer to what the purpose of your computer program is.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6579"], "text": "mi na jimpe le jufra po'u le danfu be ledu'u makau te pilno le do samselpla", "en": "I do not understand the sentence that is the answer to what the purpose of your computer program is.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6580"], "text": "le mi samselpla cu te pilno le namcu binxo", "en": "My computer program is the purpose for which [someone] uses the thing that becomes, of the number kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6581"], "text": "doi fracture .i do zvati ma", "en": "fracture, where are you?", "notes": [{"about": "name", "note": "The word is the nickname of a person. It has the form of a compound."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6582"], "text": "sisi htonl .cy.", "intended": {"en": "(Instead of the last two words:) \"htonl\", C", "text": "sisi zoi gy. htonl .gy .cy.", "change": "The word \"htonl\" is foreign and needs quotation words."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6583"], "text": "mi djica lenu ti samselpla bau la xaskel tavla le drata samselpla bau la paitan", "en": "I want the talker, of the kind \"this is a computer program in Xaskel\", the other computer program, in Paitan.", "intended": {"en": "I want the event that this program in Xaskel talks to the other program in Paitan.", "text": "mi djica lenu ti noi samselpla bau la xaskel ku'o cu tavla le drata samselpla bau la paitan", "change": "The word cu is missing before tavla, and the word noi is missing after ti."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6584"], "text": "ma na djuno le ti gugde", "en": "What does not know the country of this?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6585"], "text": "cumki fa lenu do pilno la aski .enai la'o gy. iso floats .gy -- NOT SURE (morphology, 'aski')", "intended": {"en": "The event that you use ASCII, and not \"iso floats\", is possible.", "text": "cumki fa lenu do pilno la aski .enai la'o gy. iso floats .gy", "change": "An English note stands at the end."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6586"], "text": "xu na zdile", "en": "Is [something] not amusing?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6587"], "text": "le ve tavla cu nitcu zoi gy floats gy", "en": "The language of the talk needs the text \"floats\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6588"], "text": "mi zmadu jimpe bau la glico", "en": "I understand, of the more kind, in English.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6589"], "text": "mi cilre la lojban ri'a le mi djica le nu zvati le tavla samselpla", "en": "I learn Lojban, about the event of being at the computer program, of the talker kind, with the one who wants me as the cause.", "intended": {"en": "I learn Lojban, because I want the event of being at the computer program, of the talker kind.", "text": "mi cilre la lojban ri'a lenu mi djica le nu zvati le tavla samselpla", "change": "The word nu is missing after ri'a le."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6590"], "text": "doi fracture  .i xu do ponse le jibri", "en": "fracture, do you own the job?", "notes": [{"about": "name", "note": "The word is the nickname of a person. It has the form of a compound."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6591"], "text": ".iku'i mi na jinvi ledu'u fe zo ponse cu pilno fi lo jibri", "en": "(But) I do not have the opinion that [someone] uses the word \"ponse\" for a job.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6592"], "text": "doi jewel. xu da jibri do", "intended": {"en": "jewel, is something a job of you?", "text": "doi .djuel. xu da jibri do", "change": "The name has the letter w, which Lojban does not have."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6593"], "text": "le do jibri cu klesi ma", "en": "Of what is your job a class?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6594"], "text": "le do jibri be ma klesi", "en": "the class, of the kind \"job of whom\", of you", "basis": ["words"]}
+{"cases": ["corpus.camxes.6595"], "text": "mi finti le samselpla poi pilno ke'a lepu'u lanli lo vinji datni", "en": "I invent the computer program that [someone] uses for the process of analyzing airplane data.", "refs": [{"word": "ke'a", "at": [32, 36], "to": [9, 21], "target": "le samselpla"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6596"], "text": "ma klesi le vinji datni", "en": "What is a class of the airplane data?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6597"], "text": "le kamvofli datni .e le fasnu datni .e zo'e", "en": "the data, of the kind \"property of flying\", and the data, of the event kind, and something", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kamvofli", "parts": ["ka", "vofli"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6598"], "text": "le mi pendo cu finti le simsa samselpla", "en": "My friend invents the computer program, of the similar kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6599"], "text": "lo datni cu vreji gau la vofli datni vreji .u'i", "en": "A datum is recorded by the action of Record, of the flight data kind (I am amused).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6600"], "text": "le mi pendo cu finti le samselpla te pilno le ganse datni", "en": "My friend invents the purpose of use, of the computer program kind, for the data, of the kind \"one who senses\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6601"], "text": "le ganse datni cu mo", "en": "What is the data, of the kind \"one who senses\"?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6602"], "text": "le samselpla zvati zoi gy http://tripoint.org/lucern/ gy", "en": "the present one, of the computer program kind; the text \"http://tripoint.org/lucern/\"", "intended": {"en": "The computer program is at the address \"http://tripoint.org/lucern/\".", "text": "le samselpla cu zvati zoi gy http://tripoint.org/lucern/ gy", "change": "The word cu is missing before the predicate."}, "basis": ["words"]}
 {"cases": ["corpus.camxes.6603"], "text": "coi .tal.", "en": "Hello, tal.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6604"], "text": "some esperanto", "sense": "foreign"}
+{"cases": ["corpus.camxes.6605"], "text": "oi mi na'e gunka ca piro le crisa", "en": "(I complain:) I do something other than work during the whole summer.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6606"], "text": "xu do djica le nu gunka ca piro le crisa", "en": "Do you want the event of working during the whole summer?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6607"], "text": "sa mi na'e te jibri", "en": "(Instead of the last part:) I am other than the third place of a job.", "intended": {"en": "(Instead of the last part:) I am other than one with a job.", "text": "sa mi na'e se jibri", "change": "The word te is a slip for se, because jibri has only two places."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6608"], "text": "module lojban", "sense": "foreign"}
+{"cases": ["corpus.camxes.6609"], "text": "xu do djica lenu se pilno zoi gy latex gy", "en": "Do you want the event that the text \"latex\" uses [something]?", "intended": {"en": "Do you want the event of using \"latex\"?", "text": "xu do djica lenu pilno zoi gy latex gy", "change": "The word se is wrong here."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6610"], "text": "coi deltab .i do mo", "en": "Hello, deltab! What are you?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6611"], "text": "le jbonunsla ca ma", "en": "the Lojban festival; at what time?", "basis": ["words"]}
 {"cases": ["corpus.camxes.6612"], "text": "coi kon", "en": "Hello, kon.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6613"], "text": "i like bash", "sense": "foreign"}
+{"cases": ["corpus.camxes.6614"], "text": "sutra", "en": "[Something] is fast.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6615"], "text": "ruby", "sense": "foreign"}
+{"cases": ["corpus.camxes.6616"], "text": "it's like java", "sense": "foreign"}
+{"cases": ["corpus.camxes.6617"], "text": "I like vi.", "sense": "foreign"}
+{"cases": ["corpus.camxes.6618"], "text": "ma selvla zoi gy. webpage .gy.", "en": "What is the word meaning of the text \"webpage\"?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6619"], "text": "one line", "sense": "foreign"}
+{"cases": ["corpus.camxes.6620"], "text": "nite nite", "sense": "foreign"}
+{"cases": ["corpus.camxes.6621"], "text": "some proof", "sense": "foreign"}
+{"cases": ["corpus.camxes.6622"], "text": "no where close.", "sense": "foreign"}
+{"cases": ["corpus.camxes.6623"], "text": "like riding a bike", "sense": "foreign"}
 {"cases": ["corpus.camxes.6624"], "text": "kau", "en": "(The word that marks an indirect question.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6625"], "text": ".oi mi bazi sipna co'o", "en": "(I complain:) after a short time, I sleep. Goodbye!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6626"], "text": "mi zelda do", "en": "I \"zelda\" you.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6627"], "text": "mi zmadu do leka zelda", "en": "I am more than you in the property \"zelda\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6628"], "text": "ja'o do bilga lenu bazi cilre", "en": "(I conclude:) you have the duty of the event of learning after a short time.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6629"], "text": "xu le do mamta cu nelci", "en": "Does your mother like [something]?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6630"], "text": "zo xy", "en": "the word \"xy\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.6631"], "text": "ro drata bangu cu nandu zmadu vau .u'i", "en": "Each other language is more, of the difficult kind (I am amused).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6632"], "text": "lo re gerku", "en": "two dogs", "basis": ["words"]}
+{"cases": ["corpus.camxes.6633"], "text": "le re gerku", "en": "the two dogs", "basis": ["words"]}
+{"cases": ["corpus.camxes.6634"], "text": "re le gerku", "en": "two of the dogs", "basis": ["words"]}
+{"cases": ["corpus.camxes.6635", "corpus.camxes.6635.bpfk"], "text": "re gerku", "en": "two dogs", "basis": ["words"]}
+{"cases": ["corpus.camxes.6636"], "text": "mi'o ponse re le lumci kumfa", "en": "You and I own two of the rooms, of the washing kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6637"], "text": "probably me le re lumci kumfa", "intended": {"en": "Probably [something] is one of the two rooms, of the washing kind.", "text": "la'a me le re lumci kumfa", "change": "The word \"probably\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6638"], "text": "probably me re le lumci kumfa", "intended": {"en": "Probably [something] is one of two of the rooms, of the washing kind.", "text": "la'a me re le lumci kumfa", "change": "The word \"probably\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6639"], "text": "da poi lumci kumfa zo'u re da zasti", "en": "About some things that are rooms, of the washing kind: two of them exist.", "refs": [{"word": "da", "at": [27, 29], "to": [0, 18], "target": "da poi lumci kumfa"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6640"], "text": "or re da poi lumci kumfa cu zasti", "en": "\"Or\": two things that are rooms, of the washing kind, exist.", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6641"], "text": "skaprtciku", "en": "[Something] is \"skaprtciku\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6642"], "text": "i like kiljimca", "intended": {"en": "I like the word \"kiljimca\".", "text": "mi nelci zo kiljimca", "change": "The words \"i like\" are English."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "kiljimca", "parts": ["kinli", "jimca"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6643"], "text": "mi nelci zo kiljimca", "en": "I like the word \"kiljimca\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "kiljimca", "parts": ["kinli", "jimca"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6644"], "text": ".i mi bazi sipna", "en": "After a short time, I sleep.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6645"], "text": "same problem", "sense": "foreign"}
+{"cases": ["corpus.camxes.6646"], "text": "le gerku be ne'i loi mlatu", "en": "the dog, of the inside of the cats", "basis": ["words"]}
+{"cases": ["corpus.camxes.6647"], "text": "nitcu lenu sipna", "en": "[Someone] needs the event of sleeping.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6648"], "text": "mi na ca sipna", "en": "I do not now sleep.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6649"], "text": "coi rodo .i pei cerni", "en": "Hello, all of you! (What do you feel about it?) [Something] is a morning.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6650"], "text": "ge'e .i coi", "en": "(no special feeling) Hello!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6651"], "text": ".i pu xamgu sipna xu doi porpi", "en": "Was [someone] a sleeper, of the good kind (is it so?), Porpi?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6652"], "text": "go'i .i mi bazi xlama le mi jibri .uinai", "en": "That is so. After a short time, I \"xlama\" to my job (I am not happy).", "intended": {"en": "That is so. After a short time, I go to my job (I am not happy).", "text": "go'i .i mi bazi klama le mi jibri .uinai", "change": "The word xlama is a slip for klama, \"go\"."}, "refs": [{"word": "go'i", "at": [0, 4], "in": "corpus.camxes.6651", "to": [3, 17], "target": "pu xamgu sipna"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6653"], "text": "mi vreta ca cabdei", "intended": {"en": "I lie down today.", "text": "mi vreta ca le cabdei", "change": "The word le is missing before cabdei."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6654"], "text": "zabna funca .ui", "en": "[Something] is luck, of the favorable kind (I am happy).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6655"], "text": "na ca munlo", "en": "[Something] is not now \"munlo\".", "intended": {"en": "[Something] is not now complete.", "text": "na ca mulno", "change": "The word munlo is a slip for mulno, \"complete\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6656"], "text": ".i mi klama la ofismaks", "en": "I go to Ofismaks.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6657"], "text": "coi fractur", "en": "Hello, fractur.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6658"], "text": "va'i ma nuzba", "en": "(In other words:) what is news?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6659"], "text": "va ku lo karce cu jelca", "en": "At a middle distance, a car burns.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6660"], "text": "ui no remna cu se xrani", "en": "(I am happy:) no human is injured.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6661"], "text": "xu spoja", "en": "Does [something] explode?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6662"], "text": "mi gunka le xunjme", "en": "I work on the gem, of the red kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "xunjme", "parts": ["xunre", "jemna"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6663"], "text": "perhaps la xunjme -- NOT SURE (morphology, perhaps)", "intended": {"en": "perhaps Red Gem", "text": "la'a la xunjme", "change": "The word \"perhaps\" is English. An English note stands at the end."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "xunjme", "parts": ["xunre", "jemna"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6664"], "text": "ji is sumti", "sense": "foreign"}
+{"cases": ["corpus.camxes.6665"], "text": "la sis.plys.", "en": "Sis Plys", "basis": ["words"]}
+{"cases": ["corpus.camxes.6666"], "text": "co'o .i mi bilga lenu jukpa", "en": "Goodbye! I have the duty of the event of cooking.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6667"], "text": "la lojban zmadu la glibau", "en": "Lojban is more than English.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6668", "corpus.camxes.6668.bpfk"], "text": "doi rodo .i xu do pu pilno la xekri tanxe [blackbox]", "intended": {"en": "All of you! Did you use Box, of the black kind?", "text": "doi rodo .i xu do pu pilno la xekri tanxe", "change": "The square brackets with the English word are not Lojban."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6669"], "text": "xu nelci", "en": "Does [someone] like [something]?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6670"], "text": "xu ra cmalu", "en": "Is that one small?", "refs": [{"word": "ra", "at": [3, 5], "outside": "the program Black Box of the talk before"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6671"], "text": "xu ra cmalu zmadu la golem", "en": "Is that one more than Golem, of the small kind?", "refs": [{"word": "ra", "at": [3, 5], "outside": "the program Black Box of the talk before"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6672"], "text": "pu lenu mi finti la golem. kei mi pilno la uindos.meiker", "en": "Before the event that I invent Golem, I use Uindos Meiker.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6673"], "text": "na djuno go'e", "en": "[Something] is not the thing that does so, of the knowing kind.", "intended": {"en": "[Someone] does not know that.", "text": "na djuno la'e de'u", "change": "The word go'e is a predicate and joins with djuno."}, "refs": [{"word": "go'e", "at": [9, 13], "outside": "the sentence before the last sentence of the talk"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6674"], "text": "co'o mi citka", "en": "Goodbye, me! [Someone] eats.", "intended": {"en": "Goodbye! I eat.", "text": "co'o do'u mi citka", "change": "The word do'u is missing after co'o, so co'o takes mi."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6675"], "text": "ma poi zgike cu se tinju'i rodo", "en": "What, which is music, do all of you listen to?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6676"], "text": "caku", "en": "now", "basis": ["words"]}
+{"cases": ["corpus.camxes.6677"], "text": "tolxamgu", "en": "[Something] is the opposite of good.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "tolxamgu", "parts": ["to'e", "xamgu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6678"], "text": "broda brodu", "en": "[Something] is brodu, of the broda kind.", "refs": [{"word": "broda", "at": [0, 5], "none": "It stands for any predicate."}, {"word": "brodu", "at": [6, 11], "none": "It stands for any predicate."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6679"], "text": "le pamoi rafsi be zo gismu", "en": "the first short form of the word \"gismu\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.6680"], "text": "le remoi rafsi be zo gismu", "en": "the second short form of the word \"gismu\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.6681"], "text": "xu do vofli", "en": "Do you fly?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6682.experimental", "corpus.camxes.6682"], "text": "ma krinu lenu mi skami na facki la'o .gy www.lojban.org .gy", "intended": {"en": "What is the reason of the event that my computer does not find \"www.lojban.org\"?", "text": "ma krinu lenu le mi skami na facki la'o .gy www.lojban.org .gy", "change": "The word le is missing before mi skami."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6683"], "text": "ja'o nirna tolmorji", "en": "(I conclude:) [someone] forgets, of the nerve kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "tolmorji", "parts": ["to'e", "morji"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6684"], "text": "ma nirna", "en": "What is a nerve?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6685"], "text": "la cmene facki cu spofu", "en": "Finder, of the name kind, is broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6686"], "text": "to coi redo toi", "en": "(Hello, two of you!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6687"], "text": "doi xod_ .ie ma krinu", "intended": {"en": "xod (I agree:) what is the reason?", "text": "doi .xod. .ie ma krinu", "change": "The sign _ is not Lojban."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6688"], "text": "paunai ma krinu le za'i skami nalselpli .i .iecai", "en": "(This is not a question:) what is the reason of the state that [something] is unused, of the computer kind? (I extremely agree.)", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalselpli", "parts": ["na'e", "se", "pilno"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6689"], "text": "la cein pu tikpa ca ma", "en": "At what time did cein kick [something]?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6690"], "text": "xu tikpa lo skami", "en": "Does [someone] kick a computer?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6691"], "text": "zo seltikpa", "en": "the word \"seltikpa\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.6692"], "text": "ca le ma jetfu ku?", "intended": {"en": "In which week?", "text": "ca le ma jeftu ku", "change": "The word jetfu is a slip for jeftu. The question sign is not Lojban."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6693"], "text": "jeftu", "en": "[Something] is a number of weeks long.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6694"], "text": "zo mu'ei cizra", "en": "The word \"mu'ei\" is strange.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6695"], "text": "doi juel ko troci lu ca ma ki klama li'u", "en": "juel, try \"ca ma ki klama\"!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6696"], "text": ".oi gunka .i mi bilga lenu bazi klama le briju", "en": "(I complain:) [someone] works. I have the duty of the event of going to the office after a short time.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6697"], "text": "zo ki drani", "en": "The word \"ki\" is correct.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6698"], "text": "zo ki selsre ju drani zo'o", "en": "The word \"ki\" is an error, whether or not it is correct (this is a joke).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6699"], "text": "mi ca pilno la canko zbasu", "en": "I now use Maker, of the window kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6700"], "text": "nelci", "en": "[Someone] likes [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.6701"], "text": "na xlali pe'i", "en": "[Something] is not bad (I think).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6702"], "text": "ma nuzba doido", "en": "What is news, oh you?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6703"], "text": "no da poi cinri", "en": "nothing that is interesting", "basis": ["words"]}
+{"cases": ["corpus.camxes.6704"], "text": "je'e .i no da nuzba", "en": "Understood. Nothing is news.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6705"], "text": ".aucu'i .i nuzba fi ko", "en": "(I do not care.) [Something] is news with YOU as the source!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6706"], "text": "zo'o no da poi me la porpi cu nuzba", "en": "(This is a joke:) nothing that is one of the kind \"Porpi\" is news.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6707"], "text": "ki'a .i la porpi cu mo", "en": "(I am confused.) What is Porpi?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6708"], "text": "la porpi cu me mi", "en": "Porpi is one of the kind \"me\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6709"], "text": "la porpi cu me la fractur", "en": "Porpi is one of the kind \"Fractur\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6710"], "text": "kakne", "en": "[Someone] is able to do [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.6711"], "text": "mi'o bilga lenu tavla fi da poi na nuzba", "en": "You and I have the duty of the event of talking about something that is not news.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6712"], "text": "ko tavla fi da poi to'enuzba", "en": "Talk about something that is the opposite of news!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6713"], "text": ".iepei zo mu'ei", "en": "(Do you agree?) the word \"mu'ei\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.6714"], "text": "mi punai je canai jimpe zo mu'ei", "en": "I, not in the past and not now, understand the word \"mu'ei\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6715"], "text": "mi na tcidu le pagbu be le banli cukta bei poi srana le valsi", "en": "I do not read the part of the great book, which has a relation to the word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6716"], "text": "na sarcu .i zo da'i banzu", "en": "[Something] is not necessary. The word \"da'i\" is enough.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6717"], "text": "mi bilga lenu mulgau", "en": "I have the duty of the event of completing [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.6718"], "text": "coi ro da de di", "en": "Hello, all things, and something, and something!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6719"], "text": "sure is", "sense": "foreign"}
+{"cases": ["corpus.camxes.6720"], "text": "rinsa ko", "en": "Be greeted!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6721"], "text": "are many people?", "sense": "foreign"}
+{"cases": ["corpus.camxes.6722"], "text": ".i zo lojbab cu lojbo ke dirba cmene la'ogy.", "intended": {"en": "The word \"lojbab\" is a name, of the dear kind, of the Lojbanic kind, for …", "text": ".i zo lojbab cu lojbo ke dirba cmene zo'e", "change": "The speaker does not finish the quotation."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6723"], "text": "use sox", "sense": "foreign"}
+{"cases": ["corpus.camxes.6724"], "text": "kinda like Chinese", "sense": "foreign"}
+{"cases": ["corpus.camxes.6725"], "text": "i agree -- NOT SURE (morphology, agree)", "sense": "foreign"}
+{"cases": ["corpus.camxes.6726"], "text": "zmadu le ka xamgu", "en": "[Something] is more than the property of being good.", "intended": {"en": "[Something] is more in the property of being good.", "text": "zmadu fi le ka xamgu", "change": "The word fi is missing before the property."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6727"], "text": "mi = me", "intended": {"en": "The word \"mi\" means \"me\".", "text": "zo mi se smuni zoi gy. me .gy", "change": "The sign = is not Lojban."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6728"], "text": "mi ca'oba se lumci je vikmi", "en": "I, during [something], will be a thing that [someone] washes and one who excretes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6729"], "text": "mi joi noda ", "en": "I together with nothing", "basis": ["words"]}
+{"cases": ["corpus.camxes.6730"], "text": "gunka .i re'inai", "en": "[Someone] works. (I am not ready to receive.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6731"], "text": "xu da ka'e nirna cmene dunda ", "en": "Is something able to be a giver, of the nerve name kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6732"], "text": "lo skami cu xlali", "en": "A computer is bad.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6733"], "text": ".uo spofu", "en": "(It is complete:) [something] is broken.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6734"], "text": "si si", "en": "(The speaker erases the last word two times.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6735"], "text": "seki'uku .uo spofu", "en": "For that reason, (it is complete:) [something] is broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6736"], "text": "melbi nunspofu", "en": "[Something] is an event of being broken, of the beautiful kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nunspofu", "parts": ["nu", "spofu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6737"], "text": "doi cein. ko cikre le do skami xelbenji", "en": "cein, repair the medium of sending, of the computer kind, of you!", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "xelbenji", "parts": ["xe", "benji"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6738"], "text": "mi tatpi le nu mi litru", "en": "I am tired because of the event that I travel.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6739"], "text": "jbobau", "en": "[Something] is the Lojban language.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6740"], "text": "kojna bo gleki", "en": "[Someone] is happy, of the corner kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6741"], "text": "ko jnabo gleki -- NOT SURE (morphology, jnabo)", "intended": {"en": "Be happy!", "text": "ko gleki", "change": "The word jnabo is no Lojban word. An English note stands at the end."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6742"], "text": "to toi ?", "sense": "random"}
+{"cases": ["corpus.camxes.6743"], "text": "        va'o le lidvru .a le lindi .a le carvi", "en": "in the environment of the thunder or the lightning or the rain, or more of them", "basis": ["words"]}
+{"cases": ["corpus.camxes.6744"], "text": "could do ba ku", "en": "\"Could\": you; in the future", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6745"], "text": "        ca le lidvru .a le lindi .a le carvi", "en": "at the time of the thunder or the lightning or the rain, or more of them", "basis": ["words"]}
+{"cases": ["corpus.camxes.6746"], "text": "        ca le lidvru ji le lindi ji le carvi", "en": "at the time of the thunder or the lightning or the rain (which one?)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6747"], "text": ".oi mi ca tolsipna", "en": "(I complain:) I am now awake.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "tolsipna", "parts": ["to'e", "sipna"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6748"], "text": "ca le carvi ji le lindi ji le lidvru", "en": "at the time of the rain or the lightning or the thunder (which one?)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6749"], "text": "ca lenu le xalni cu mulno", "en": "at the time of the event that the one in a panic is complete", "basis": ["words"]}
+{"cases": ["corpus.camxes.6750"], "text": "ca lenu le damba cu vitno   ", "en": "at the time of the event that the fighter is permanent", "basis": ["words"]}
+{"cases": ["corpus.camxes.6751"], "text": "purci tu'a le nicte ctino", "en": "[Something] is before something about the shadow, of the night kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6752"], "text": "vi ma se zvati", "en": "At what place is [something] a place where [someone] is?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6753"], "text": "vi le tolfavytu'a", "en": "at the land, of the kind \"opposite of developing\"", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "tolfavytu'a", "parts": ["to'e", "farvi", "tumla"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6754"], "text": "mi klama doi greimalken.", "en": "I come, greimalken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6755"], "text": "la padok. klacpe", "en": "Padok calls [someone].", "basis": ["words"]}
+{"cases": ["corpus.camxes.6756"], "text": "da poi palci vimo'i selklama", "intended": {"en": "Something evil comes to this place.", "text": "da poi palci cu klama ti", "change": "The tag vi mo'i cannot stand before this predicate."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "selklama", "parts": ["se", "klama"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6757"], "text": "it broke", "sense": "foreign"}
+{"cases": ["corpus.camxes.6758"], "text": "da poi palci fi la zvati se klama", "en": "something that is evil, with Destination, of the kind \"one who is present\", in the third place", "basis": ["words"]}
+{"cases": ["corpus.camxes.6759"], "text": "le zvati", "en": "the one who is present", "basis": ["words"]}
+{"cases": ["corpus.camxes.6760"], "text": "also a cu", "sense": "foreign"}
+{"cases": ["corpus.camxes.6761"], "text": "lo palci cu klama jibni", "en": "An evil one is near, of the comer kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6762"], "text": "da poi palci", "en": "something that is evil", "basis": ["words"]}
+{"cases": ["corpus.camxes.6763"], "text": "da poi palci cu klama jibni", "en": "Something that is evil is near, of the comer kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6764"], "text": "se'o be le nu tunta le mi tamji", "en": "(I feel it inside me), of the event of poking my thumb", "basis": ["words"]}
+{"cases": ["corpus.camxes.6765"], "text": "se'o tunta le mi tamji .i da poi palci cu klama jibni", "en": "(I feel it inside me:) [something] pokes my thumb. Something that is evil is near, of the comer kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6766"], "text": "% viska ...ji", "sense": "random"}
+{"cases": ["corpus.camxes.6767"], "text": "regex are nice", "sense": "foreign"}
+{"cases": ["corpus.camxes.6768"], "text": "lamji sumji tamji vamji", "en": "[Something] is a value, of the thumb kind, of the sum kind, of the next kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6769"], "text": "xebni jibni gubni", "en": "[Something] is public, of the near kind, of the hater kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6770"], "text": "jadni tugni rutni ratni catni balni zbani jbini cipni xadni bakni fepni sicni", "en": "[Something] is a coin, of the cent kind, of the cow kind, of the body kind, of the bird kind, of the between kind, of the bay kind, of the balcony kind, of the authority kind, of the atom kind, of the artificial kind, of the agreeing kind, of the decoration kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6771"], "text": "kamni kagni drani mapni datni rigni pruni nejni flani sfani cevni turni gurni ", "en": "[Something] is grain, of the governor kind, of the god kind, of the fly kind, of the flute kind, of the energy kind, of the elastic kind, of the disgusting kind, of the data kind, of the cotton kind, of the correct kind, of the company kind, of the committee kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6772"], "text": "xebni gusni vajni cimni xrani ", "en": "[Something] injures, of the infinite kind, of the important kind, of the light kind, of the hater kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6773"], "text": "karni pajni cidni lazni clani nukni nakni speni smuni", "en": "[Something] is a meaning, of the spouse kind, of the male kind, of the magenta kind, of the long kind, of the lazy kind, of the elbow kind, of the judge kind, of the journal kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6774"], "text": "rimni lol", "intended": {"en": "[Something] rhymes.", "text": "rimni", "change": "The word \"lol\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6775"], "text": "le nu tunta le mi tamji cu smuni...", "en": "The event of poking my thumb is a meaning.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6776"], "text": "jestunta", "en": "[Something] pokes, of the needle kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "jestunta", "parts": ["jesni", "tunta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6777"], "text": "lenu tunta le mi tamji cu sumni\\\\ ledu'u da poi palci cu klama jibni", "intended": {"en": "The event of poking my thumb means that something evil is near, of the comer kind.", "text": "lenu tunta le mi tamji cu se smuni ledu'u da poi palci cu klama jibni", "change": "The word sumni with the two signs is a slip for se smuni."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6778"], "text": "fanva ma", "en": "What does [someone] translate?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6779"], "text": "lenu tunta le mi tamji cu sumni\\\\ ledu'u lo palci cu klama jibni", "intended": {"en": "The event of poking my thumb means that an evil one is near, of the comer kind.", "text": "lenu tunta le mi tamji cu se smuni ledu'u lo palci cu klama jibni", "change": "The word sumni with the two signs is a slip for se smuni."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6780"], "text": "cpina", "en": "[Something] is pungent.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6781"], "text": "carvi", "en": "[Something] is rain.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6782"], "text": "vi mi", "en": "at me", "basis": ["words"]}
+{"cases": ["corpus.camxes.6783"], "text": "zo cpinycpi cu cizra", "en": "The word \"cpinycpi\" is strange.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "cpinycpi", "parts": ["cpina", "cipni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6784"], "text": "arizona", "sense": "foreign"}
+{"cases": ["corpus.camxes.6785"], "text": "false", "sense": "foreign"}
+{"cases": ["corpus.camxes.6786"], "text": ".iidai", "en": "(You are afraid!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6787"], "text": "xu do xebro", "en": "Are you Hebrew?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6788"], "text": ".i xu la bancus. xebro", "en": "Is bancus Hebrew?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6789"], "text": "mi merko", "en": "I am American.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6790"], "text": "jegvo", "en": "[Someone] is of the culture of Jews, Christians and Moslems.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6791"], "text": "mi bancu le marde be le xriso", "en": "I am beyond the morals of the Christian.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6792"], "text": "ma marde", "en": "What are morals?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6793"], "text": "ma smuni zoi ma marde", "intended": {"en": "What is the meaning of the text \"ma marde\"?", "text": "ma smuni lu ma marde li'u", "change": "The word zoi needs a sign word before and after the text."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6794"], "text": "zo'o ma marde", "en": "(This is a joke:) what are morals?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6795"], "text": "mi bancus le marde be le jegva", "intended": {"en": "I am beyond the morals of the one of the culture of Jews, Christians and Moslems.", "text": "mi bancu le marde be le jegvo", "change": "The word bancus is a slip for bancu, \"beyond\". The word jegva is a slip for jegvo."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6796"], "text": "mi bancus le marde be le jegvo", "intended": {"en": "I am beyond the morals of the one of the culture of Jews, Christians and Moslems.", "text": "mi bancu le marde be le jegvo", "change": "The word bancus is a slip for bancu, \"beyond\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6797"], "text": ".u.a", "sense": "random"}
+{"cases": ["corpus.camxes.6798"], "text": "ge ro rigni cu pluka gi ro pluka cu rigni", "en": "Every disgusting thing is pleasant, and every pleasant thing is disgusting.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6799"], "text": ".i ko voikla fo le bumru .e le tsani poi xebni", "en": "Fly through the fog and the sky that hates!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6800"], "text": "neta", "en": "of that", "basis": ["words"]}
+{"cases": ["corpus.camxes.6801"], "text": "go to immediate", "sense": "foreign"}
+{"cases": ["corpus.camxes.6802"], "text": "no luck", "sense": "foreign"}
+{"cases": ["corpus.camxes.6803"], "text": "kakne kinda sucks", "sense": "foreign"}
+{"cases": ["corpus.camxes.6804"], "text": "vamji is like lo solji cu vamji", "intended": {"en": "The word \"vamji\" is as in \"gold is a value\".", "text": "zo vamji simsa lo du'u lo solji cu vamji", "change": "The words \"is like\" are English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6805"], "text": "si se vamji", "en": "(Instead of the last word:) [something] has a value.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6806"], "text": "so....", "sense": "foreign"}
+{"cases": ["corpus.camxes.6807"], "text": "malninmu or dingleninmu", "intended": {"en": "[Something] is a woman, of the bad kind, or a woman, of the money sex kind, or both.", "text": "malninmu ja dingleninmu", "change": "The word \"or\" is English."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "malninmu", "parts": ["mabla", "ninmu"]}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "dingleninmu", "parts": ["jdini", "gletu", "ninmu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6808"], "text": "        tai lo malninmu pe lo ca'irna'e", "en": "in the way of a woman, of the bad kind, of one who denies, of the authority kind", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "malninmu", "parts": ["mabla", "ninmu"]}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "ca'irna'e", "parts": ["catni", "natfe"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6809"], "text": "la funxlu ninmu", "en": "Woman, of the kind \"luck that lures\"", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "funxlu", "parts": ["funca", "xlura"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6810"], "text": "as a tense", "sense": "foreign"}
+{"cases": ["corpus.camxes.6811"], "text": "le jei ruble cu na banzu", "en": "The truth of being weak is not enough.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6812"], "text": "no da nuzba", "en": "Nothing is news.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6813"], "text": "gadri", "en": "[Something] is an article.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6814"], "text": "doi cein .i xu le do fonxa cu spofu", "en": "cein, is your telephone broken?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6815"], "text": "na go'i .i le kagni", "en": "That is not so. the company", "refs": [{"word": "go'i", "at": [3, 7], "in": "corpus.camxes.6814", "to": [15, 35], "target": "le do fonxa cu spofu"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6816"], "text": "xu la cein cu kagni", "en": "Is cein a company?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6817"], "text": "xu le kagni fonxa cu spofu", "en": "Is the telephone, of the company kind, broken?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6818"], "text": "na zukte", "en": "[Someone] does not act.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6819"], "text": "na smuni", "en": "[Something] is not a meaning.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6820"], "text": ".i mi na kagni", "en": "I am not a company.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6821"], "text": "mi djica lenu mi djuno le krinu lenu do vitci", "en": "I want the event that I know the reason, about the event that you are irregular.", "intended": {"en": "I want the event that I know the reason of the event that you are irregular.", "text": "mi djica lenu mi djuno le krinu be lenu do vitci", "change": "The word be is missing after krinu."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6822"], "text": "C steba stali najo pindi", "en": "C: [someone] is lasting or poor, and not both, of the frustrated kind.", "intended": {"en": "C is lasting or poor, and not both, of the frustrated kind.", "text": "cy steba stali najo pindi", "change": "A single letter is no Lojban word."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6823"], "text": "sa C xarnu stali najo pindi", "en": "(Instead of the last part:) C: [someone] is lasting or poor, and not both, of the stubborn kind.", "intended": {"en": "(Instead of the last part:) C is lasting or poor, and not both, of the stubborn kind.", "text": "sa cy xarnu stali najo pindi", "change": "A single letter is no Lojban word."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6824"], "text": "ma xlali", "en": "What is bad?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6825"], "text": "coi rodo ma nuzba zi'o", "en": "Hello, all of you! What is news (without a subject)?", "notes": [{"about": "place", "note": "The word zi'o removes the second place of nuzba, the subject of the news."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6826"], "text": "zo spero mo", "en": "What is the word \"spero\"?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6827"], "text": "zgana lo spero velsku", "en": "[Someone] observes a medium of expression, of the Esperanto kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6828"], "text": "tu'a ma poi jufra bau le spe'ato cu mukti le nu do pante", "en": "Something about what, which is a sentence in Esperanto, is the motive of the event that you complain?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6829"], "text": ".i simlu lenu mi na raktu calenu mi tavla fi la lojban po'o keikei mi", "en": "[Something] seems to me to be the event that I am no trouble during the event that I talk about only Lojban.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6830"], "text": "se cmene", "en": "[Something] has a name.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6831"], "text": ".i xu mi do raktu", "en": "Do I trouble you?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6832"], "text": ".i mi na pu jimpe le smuni be lemi se cusku", "en": "I did not understand the meaning of the thing that I say.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6833"], "text": "zoi .gy. ...", "sense": "random"}
+{"cases": ["corpus.camxes.6834"], "text": "lemi jufra cu drani", "en": "My sentence is correct.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6835"], "text": "na drani", "en": "[Something] is not correct.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6836"], "text": "mi catna le srasu", "en": "I \"catna\" the grass.", "intended": {"en": "I cut the grass.", "text": "mi katna le srasu", "change": "The word catna is a slip for katna, \"cut\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6837"], "text": "mi surla", "en": "I relax.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6838"], "text": "punani", "sense": "random"}
+{"cases": ["corpus.camxes.6839"], "text": "mi pu pinxe rau xalka", "en": "I drank enough alcohols.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6840"], "text": "le mi skami cu na kakne lenu viska la'o .gy http://www.lojban.org/ .gy", "en": "My computer is not able to do the event of seeing \"http://www.lojban.org/\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6841"], "text": "doi djul. .ie le linvaldatni seltcana be la lojban na nirna", "en": "djul (I agree), the network, of the kind \"data of words in a chain\", of Lojban is not a nerve.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "linvaldatni", "parts": ["linsi", "valsi", "datni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6842"], "text": "mi ciska le samselpla ", "en": "I write the computer program.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6843"], "text": "mi finti le samselpla", "en": "I invent the computer program.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6844"], "text": "do djica le nu mi cusku ma", "en": "You want the event that I say what?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6845"], "text": "do djica le nu mi cusku ma bau la lojban", "en": "You want the event that I say what in Lojban?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6846"], "text": "i'd use loi.", "sense": "foreign"}
+{"cases": ["corpus.camxes.6847"], "text": "di'inai nirna .uinai ", "en": "At irregular times, [something] is a nerve (I am not happy).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6848"], "text": "jimpe", "en": "[Someone] understands [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.6849"], "text": "condi jimpe", "en": "[Someone] understands, of the deep kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6850"], "text": "carmi je condi jimpe", "en": "[Someone] understands, of the intense and deep kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6851"], "text": "muljimpe", "en": "[Someone] understands, of the complete kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "muljimpe", "parts": ["mulno", "jimpe"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6852"], "text": "mi co'a mulno", "en": "I start to be complete.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6853"], "text": "do joi ro prenu cu mulno ", "en": "You together with all persons are complete.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6854"], "text": "coi tsali .i'i", "en": "Hello, tsali (I feel this together with you).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6855"], "text": "xu pluka crisa", "en": "Is [something] a summer, of the pleasant kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6856"], "text": ".ui brife", "en": "(I am happy:) [something] is a breeze.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6857"], "text": "ma tcima vi do", "en": "What is the weather at you?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6858"], "text": "si coi jemna", "en": "(Instead of the last word:) hello, oh gem!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6859"], "text": "mi ca vocac klama le jibri", "intended": {"en": "I now go to the job at 4 o'clock.", "text": "mi klama ca li vo fe le jibri", "change": "The form \"cac\" is no word."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6860"], "text": "mi baza klama le zdani", "en": "After a middle time, I go home.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6861"], "text": "doi knonsept ma tcika le jai vi do", "intended": {"en": "knonsept, what is the time of day at the place of you?", "text": "doi knonsept ma tcika vi do", "change": "The words jai vi need a predicate after them."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6862", "corpus.camxes.6862.bpfk"], "text": "xu le lojbo xuebseit cu spofu", "intended": {"en": "Is the web site, of the Lojbanic kind, broken?", "text": "xu le lojbo kibystu cu spofu", "change": "The word xuebseit is no Lojban predicate word."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6863"], "text": ".ua do xabju ma", "en": "(I discover it:) in what do you live?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6864"], "text": "doi rodo", "en": "all of you", "basis": ["words"]}
+{"cases": ["corpus.camxes.6865"], "text": "je'e mi bilga lenu cilva", "en": "Understood. I have the duty of the event of \"cilva\".", "intended": {"en": "Understood. I have the duty of the event of leaving.", "text": "je'e mi bilga lenu cliva", "change": "The word cilva is a slip for cliva, \"leave\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6866"], "text": "mi ji'a na cpacu le samrxuebe pagbu pe la lojban", "en": "I, too, do not get the part of Lojban, of the web kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6867"], "text": "xu do jimpe le datni pe la cy.vy.sy.", "intended": {"en": "Do you understand the data of CVS?", "text": "xu do jimpe le datni pe cy.vy.sy.", "change": "The word la cannot stand before a letter."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6868"], "text": "le ki'a datni", "en": "the (I am confused about it) data", "basis": ["words"]}
+{"cases": ["corpus.camxes.6869"], "text": "ma cmene zoi server", "intended": {"en": "What is a name of \"server\"?", "text": "ma cmene zoi gy. server .gy", "change": "The word zoi needs a sign word before and after the text."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6870"], "text": "ma cmene zoi modules", "intended": {"en": "What is a name of \"modules\"?", "text": "ma cmene zoi gy. modules .gy", "change": "The word zoi needs a sign word before and after the text."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6871"], "text": "u'u mi na morji le cmene", "en": "(I am sorry:) I do not remember the name.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6872"], "text": "        ca le carvi ji le lindi ji le lidvru}", "intended": {"en": "at the time of the rain or the lightning or the thunder (which one?)", "text": "        ca le carvi ji le lindi ji le lidvru", "change": "The curved bracket is not Lojban."}, "basis": ["words"]}
 {"cases": ["adhoc.camxes-exp.i-connective.bare-ek-is-fragment", "corpus.camxes.6873"], "text": "e", "en": "and", "basis": ["words"]}
+{"cases": ["corpus.camxes.6874"], "text": "   are said.", "sense": "foreign"}
+{"cases": ["corpus.camxes.6875"], "text": "leka tordu", "en": "the property of being short", "basis": ["words"]}
+{"cases": ["corpus.camxes.6876"], "text": "doi fracture xu do jundi", "en": "fracture, do you pay attention?", "notes": [{"about": "name", "note": "The word is the nickname of a person. It has the form of a compound."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6877"], "text": ".ie la djez. cu mutce sidju", "en": "(I agree:) Djez helps very much.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6878"], "text": "coi xunblabi i xu do xabju la zveries", "en": "Hello, oh pink one! Do you live in Zveries?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6879"], "text": " coi .i go'i", "en": "Hello! That is so.", "refs": [{"word": "go'i", "at": [8, 12], "in": "corpus.camxes.6878", "to": [18, 37], "target": "do xabju la zveries"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6880"], "text": "je'e i xamgu", "en": "Understood. [Something] is good.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6881"], "text": "xunblabi kunti", "en": "[Something] is empty, of the pink kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6882"], "text": "u'u mi pu cikre lo dikca cabra sepi'o lo kamglare snipa", "en": "(I am sorry:) I repaired an electric device with a sticky thing, of the heat kind, as the tool.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kamglare", "parts": ["ka", "glare"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6883"], "text": "e'o xu da pe do ka'e tcidu lo xrabo namcu", "en": "(Please, is it so?) Something of you is able to read an Arabic number.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6884"], "text": ".ui la avganiSTAN puzi co'a se lanci lo cnino", "en": "(I am happy:) Avganistan, a short time ago, started to have the new one as its flag.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6885"], "text": "io io io", "en": "(I respect you, I respect you, I respect you!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6886"], "text": "le ki'a me la py dy fy datni", "en": "the (I am confused about it) one of the kind \"PDF Data\"", "basis": ["words"]}
 {"cases": ["corpus.camxes.6887"], "text": "io io", "en": "(I respect you, I respect you!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6888"], "text": ".io .io .io le mi bruna mo", "en": "(I respect you, I respect you, I respect you:) the what, of the brother kind, of me", "intended": {"en": "(I respect you, I respect you, I respect you:) what is my brother?", "text": ".io .io .io le mi bruna cu mo", "change": "The word cu is missing before the predicate."}, "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6889"], "text": "and stable", "sense": "foreign"}
+{"cases": ["corpus.camxes.6890"], "text": "xu do cnino", "en": "Are you new?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6891"], "text": "mi cilre lojban", "intended": {"en": "I learn Lojban.", "text": "mi cilre la .lojban.", "change": "The word la is missing before the name."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6892"], "text": "viku mi gunka", "en": "At this place, I work.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6893"], "text": "vi mi gunka", "en": "At me, [someone] works.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6894"], "text": "xu do ponse la jbofi'e", "en": "Do you own Jbofihe?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6895"], "text": "ko cpacu", "en": "Get [something]!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6896"], "text": "coi zeduard. ma nuzba", "en": "Hello, zeduard! What is news?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6897"], "text": "fanva", "en": "[Someone] translates [something].", "basis": ["words"]}
 {"cases": ["corpus.camxes.6898"], "text": ".oicai", "en": "(I complain extremely!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6899"], "text": "da poi prenu zo'u le za'i da jimve cu nibli le za'i da se xlali", "en": "About something X that is a person: the state that X \"jimve\" has as a logical result the state that [something] is bad for X.", "intended": {"en": "About something X that is a person: the state that X is alive has as a logical result the state that [something] is bad for X.", "text": "da poi prenu zo'u le za'i da jmive cu nibli le za'i da se xlali", "change": "The word jimve is a slip for jmive, \"alive\"."}, "refs": [{"word": "da", "at": [26, 28], "to": [0, 12], "target": "da poi prenu"}, {"word": "da", "at": [52, 54], "to": [0, 12], "target": "da poi prenu"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6900"], "text": "coi transtone  -- NOT SURE (morphology, transtone)", "intended": {"en": "Hello, Transtone!", "text": "coi .transton.", "change": "The name ends in a vowel, which Lojban does not permit in a name. An English note stands at the end."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6901.bpfk", "corpus.camxes.6901"], "text": "doi Jonmann .i xu do skami cu xlali finpe", "intended": {"en": "Jonmann! Is your computer a bad fish?", "text": "doi .djonman. .i xu le do skami cu xlali finpe", "change": "The name has two equal letters together, which Lojban does not permit. The word le is missing before do skami."}, "basis": ["words"]}
 {"cases": ["corpus.camxes.6902"], "text": "coi deltab", "en": "Hello, deltab.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6903"], "text": "la munrad. zvati ma", "en": "At what is Munrad?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6904"], "text": "io io io ma nuzba doi bruna", "en": "(I respect you, I respect you, I respect you:) what is news, oh brother?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6905"], "text": "ca ruble carvi", "en": "[Something] is now a rain, of the weak kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6906"], "text": "pluka", "en": "[Something] is pleasant.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6907"], "text": ".iunai carvi", "en": "(I hate it:) [something] is a rain.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6908"], "text": ".iunai dilnu dukse", "en": "(I hate it:) [something] is too much, of the cloud kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6909"], "text": ".uu .i pe'i lo milxe carvi ju dilnu cu pluka", "en": "(A pity!) And (I think:) a rain, whether or not a cloud, of the mild kind, is pleasant.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6910"], "text": "viku ru'i carvi", "en": "At this place, [something] is continuously a rain.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6911"], "text": "do xabju ma", "en": "In what do you live?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6912"], "text": "la xairis gugde", "en": "Xairis is a country.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6913"], "text": "le merko rupnu cu ruble", "en": "The dollar, of the American kind, is weak.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6914"], "text": "ja'ebo ko jinru lo carvi ", "intended": {"en": "With that as the result, be immersed in a rain!", "text": ".ija'ebo ko jinru lo carvi ", "change": "The word .i is missing at the start."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6915"], "text": "na go'i .na pluka fi mi", "intended": {"en": "That is not so. [Something] is not pleasant to me.", "text": "na go'i .i na pluka fe mi", "change": "The word .i is missing between the two sentences. The word fi is a slip for fe."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6916"], "text": "mi xagji .i djica lo nanba", "en": "I am hungry. [Someone] wants bread.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6917"], "text": "dukse fi do .enai mi", "en": "[Something] is too much by the standard of you, and not of me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6918"], "text": "mi pu xabju la tusan. .i mutce vlipa carvi ca le crisa", "en": "I lived in Tusan. [Something] is a rain, of the very powerful kind, at the time of the summer.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6919"], "text": "lidvru", "en": "[Something] is a thunder.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6920"], "text": "melbi lindi", "en": "[Something] is a lightning, of the beautiful kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6921"], "text": "le ti nanba cu mutce kukte", "en": "The bread of this is very tasty.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6922"], "text": "le'e nanba cu rigni mi ", "en": "The stereotypical bread disgusts me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6923"], "text": "xu do citka lo slami festi", "en": "Do you eat waste, of the acid kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6924"], "text": ".au rectu joi titygrute", "en": "(I want it:) [something] is meat together with sweet fruit.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "titygrute", "parts": ["titla", "grute"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6925"], "text": ".iku'i lo cidjrpitsa cu pluka je kukta", "en": "(But) a pizza is pleasant and \"kukta\".", "intended": {"en": "(But) a pizza is pleasant and tasty.", "text": ".iku'i lo cidjrpitsa cu pluka je kukte", "change": "The word kukta is a slip for kukte, \"tasty\", which the speaker writes next."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6926"], "text": "si kukte", "en": "(Instead of the last word:) [something] is tasty.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6927"], "text": "doi xod .i do nelci le ma nanba", "en": "xod, you like the bread of whom?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6928"], "text": "zo'oli'a slami festi ju nanba", "en": "(This is a joke, clearly:) [something] is waste, whether or not bread, of the acid kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6929"], "text": "C pluka", "en": "C: [something] is pleasant.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6930"], "text": "ti slari nanba .i xamgu", "en": "This is bread, of the sour kind. [Something] is good.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6931"], "text": "sa lo'e cidja be sema'e lo gurni cu rigni mi", "en": "(Instead of the last part:) the typical food, of the kind of material \"a grain\", disgusts me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6932"], "text": ".ienai .i farvi mi", "en": "(I do not agree.) [Something] develops into me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6933"], "text": "ma farvi", "en": "What develops?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6934"], "text": ".i ji'a lo nanba cu sudga fonmo .i .aunaicai", "en": "And also: a bread is foam, of the dry kind. (I extremely do not want it!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6935"], "text": "lo'e remna cu farvi mi", "en": "The typical human develops into me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6936"], "text": "sudga .i do nitcu lenu pinxe", "en": "[Something] is dry. You need the event of drinking.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6937"], "text": "si zdile", "en": "(Instead of the last word:) [something] is amusing.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6938"], "text": "so'a nanba cu na slasi", "en": "It is not so that almost all breads are plastic.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6939"], "text": "ma mo ma", "en": "What is what to what?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6940"], "text": "ganai lo selrigni cu kukte do gi e'u ko citka lo slasi", "en": "If a disgusted one is tasty to you, then (I suggest:) eat a plastic!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6941"], "text": "si spofu", "en": "(Instead of the last word:) [something] is broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6942"], "text": "na go'i do spofu bai lo slasi", "intended": {"en": "That is not so. You are broken, with a plastic as the thing that forces.", "text": "na go'i .i do spofu bai lo slasi", "change": "The word .i is missing between the two sentences."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6943"], "text": "mi na djuno ledu'u mu'i makau do tavla fi lo slasi", "en": "I do not know for what motive you talk about a plastic.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6944"], "text": "cunso cunso", "en": "[Something] is random, of the random kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6945"], "text": "mi pilno je na'e citka lo slasi ", "en": "I use a plastic, and do something other than eat a plastic.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6946"], "text": "ko citka lo nanba mu'i lenu cikre do", "en": "Eat bread, with the event of repairing you as the motive!", "basis": ["words"]}
+{"cases": ["corpus.camxes.6947"], "text": "so'u remna cu citka lo slasi", "en": "Few humans eat a plastic.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6948"], "text": "lo slasi cu mutce nandu lenu citkq", "intended": {"en": "A plastic is very difficult for the event of eating.", "text": "lo slasi cu mutce nandu lenu citka", "change": "The word citkq is a slip for citka."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6949"], "text": "si citka", "en": "(Instead of the last word:) [someone] eats.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6950"], "text": "bazu tavla fi lo slasi zo'o", "en": "After a long time, [someone] talks about a plastic (this is a joke).", "basis": ["words"]}
+{"cases": ["corpus.camxes.6951"], "text": "mi na nelci le nu le skami cu mulno spofu", "en": "I do not like the event that the computer is broken, of the complete kind.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6952"], "text": ".i .ua", "en": "(I discover it!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.6953"], "text": "do djicku lu doi tsali li'u .enai lu do tsali li'u", "en": "You say that you want the text \"doi tsali\", and not the text \"do tsali\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "djicku", "parts": ["djica", "cukta"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6954"], "text": "lo skami ca'a na spofu", "en": "A computer actually is not broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6955"], "text": "li'a ro nolraitru cu prenu jenai sinxa", "en": "(Clearly:) every king is a person, and not a sign.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6956"], "text": "ku'i le kamnolraitru cu sinxa da", "en": "(But) the majesty is a sign of something.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6957"], "text": "da poi mo", "en": "something that is what?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6958"], "text": "ju'oru'e turni snada bai le kamvlile ", "en": "(I am weakly sure:) [someone] succeeds, of the governor kind, with the property of being violent as the thing that forces.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kamvlile", "parts": ["ka", "vlile"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6959"], "text": "mi troci tu'a le nu le skami cu mulno", "en": "I try something about the event that the computer is complete.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6960"], "text": "sisi minjmina", "en": "(Instead of the last two words:) [someone] adds, of the adding kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "minjmina", "parts": ["jmina", "jmina"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6961"], "text": "lujvo are messy", "sense": "foreign"}
+{"cases": ["corpus.camxes.6962"], "text": "le mi fonxa cu spofu", "en": "My telephone is broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6963"], "text": "sa'e le benji nenri pe le mi fonxa cu spofu", "en": "(Exactly:) the inside, of the sender kind, of my telephone is broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6964"], "text": "xu slasi fonxa", "en": "Is [something] a telephone, of the plastic kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6965"], "text": "mi na jimpe le si'o benji nenri", "en": "I do not understand the idea of the inside, of the sender kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6966"], "text": "doi xod. ja'o do mutce nelci ro da poi slasi", "en": "xod (I conclude it), you very much like everything that is plastic.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6967"], "text": "doi tasli du'o nenri ka benji", "en": "tasli, by [someone]'s knowledge [something] is inside, of the property of sending.", "intended": {"en": "tsali, by [someone]'s knowledge [something] is inside, of the property of sending.", "text": "doi tsali du'o nenri ka benji", "change": "The word tasli is a slip for tsali, the nickname of a person."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6968"], "text": "mi pensi ledu'u tai makau zmadu", "en": "I think about in what way [something] is more.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6969"], "text": "selfonxa", "en": "[Something] is a telephone network.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6970"], "text": "mi se smuni ledu'u le selfonxa cu spofu", "en": "I mean that the telephone network is broken.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6971"], "text": "le do fonxa de'a nirna", "en": "Your telephone is, for now, no longer a nerve.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6972"], "text": "na go'i .i ro le vi fonxa cu nanba", "en": "That is not so. Every one of the telephones at this place is bread.", "refs": [{"word": "go'i", "at": [3, 7], "outside": "the last sentence of the other speaker"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6973"], "text": "cizra je bizra", "en": "[Something] is strange and \"bizra\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.6974"], "text": "li'a mi nitcu lenu citka lei slari nanba", "en": "(Clearly:) I need the event of eating the bread, of the sour kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6975"], "text": "ru'i nanba citka", "en": "[Someone] continuously eats, of the bread kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6976"], "text": "mi djica lenu tavla fi da poi na nanba", "en": "I want the event of talking about something that is not bread.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6977"], "text": ".enai slasi ji'a", "intended": {"en": "And [something] is not plastic, too.", "text": ".ije na slasi ji'a", "change": "The word .enai cannot stand before a predicate."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6978"], "text": "doi xod. xu do djica lenu sidju fanva la betri pe la magbet.", "en": "xod (is it so?), you want the event of translating, of the helper kind, Tragedy of Magbet.", "intended": {"en": "xod, do you want the event of helping with the translation of Tragedy of Magbet?", "text": "doi xod. .i xu do djica lenu sidju fanva la betri pe la magbet.", "change": "The word xu stands after the name, so the question is about the name."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6979"], "text": "namba dansu namba dansu xamgu xamgu namba dansu", "en": "[Someone] dances, of the \"namba\" kind, of the good kind, of the good kind, of the dancer kind, of the \"namba\" kind, of the dancer kind, of the \"namba\" kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6980"], "text": "la namba dansu sanga", "en": "Singer, of the \"namba\" dancer kind", "basis": ["words"]}
+{"cases": ["corpus.camxes.6981"], "text": "mutce nandu lenu xamgu fanva ti", "en": "[Something] is very difficult for the event of translating this, of the good kind.", "intended": {"en": "The event of translating this, of the good kind, is very difficult.", "text": "mutce nandu fa lenu xamgu fanva ti", "change": "The word fa is missing before the event."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6982"], "text": "mi bazi benji le pagbu fanva la cyvysys.", "en": "After a short time, I send the one who translates, of the part kind, to CVS.", "intended": {"en": "After a short time, I send the translation, of the part kind, to CVS.", "text": "mi bazi benji le pagbu xe fanva la cyvysys.", "change": "The word xe is missing before fanva."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6983"], "text": "ma mo ma ma ma", "en": "What is what to what, what and what?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6984"], "text": "lo puvrimni cu nandu bau la lojban.", "en": "A rhyme, of the process kind, is difficult in Lojban.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "puvrimni", "parts": ["pu'u", "rimni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6985"], "text": "lo cmavu cu sadju", "en": "A \"cmavu\" is \"sadju\".", "intended": {"en": "A structure word helps.", "text": "lo cmavo cu sidju", "change": "The word cmavu is a slip for cmavo, \"structure word\". The word sadju is a slip for sidju, \"help\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6986"], "text": "sidju", "en": "[Someone] helps.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6987"], "text": "baziku", "en": "after a short time", "basis": ["words"]}
+{"cases": ["corpus.camxes.6988"], "text": "caziku", "en": "now, at a short distance in time", "basis": ["words"]}
+{"cases": ["corpus.camxes.6989"], "text": "mi di'a citka lo slari nanba", "en": "I eat again, after a pause, a bread, of the sour kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6990"], "text": ".iju skicu tu'a li pasoxaxa", "en": "And whether or not that is so, [someone] describes something about the number 1966.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6991"], "text": "zdile ki'u ma", "en": "[Something] is amusing, with what as the reason?", "basis": ["words"]}
+{"cases": ["corpus.camxes.6992"], "text": "looks fine to me", "sense": "foreign"}
+{"cases": ["corpus.camxes.6993"], "text": "lojbymau", "en": "[Something] is more, of the Lojbanic kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "lojbymau", "parts": ["lojbo", "zmadu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6994"], "text": "mlatu dansu", "en": "[Someone] dances, of the cat kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.6995"], "text": "in kamlojbo", "en": "\"In\": [something] is the property of being Lojbanic.", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6996"], "text": "ka mlojbo", "en": "the property of being Lojbanic, of the mill kind", "intended": {"en": "the property of being Lojbanic", "text": "ka lojbo", "change": "The text is a repair of kamlojbo with the space at the wrong place."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "mlojbo", "parts": ["molki", "lojbo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.6997"], "text": "like lojbo", "intended": {"en": "[Something] is Lojbanic.", "text": "lojbo", "change": "The word \"like\" is English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.6998"], "text": "a very simple text file", "sense": "foreign"}
+{"cases": ["corpus.camxes.6999"], "text": "sleep time", "sense": "foreign"}
+{"cases": ["corpus.camxes.7000"], "text": "coi rodo .i cerni tcika", "en": "Hello, all of you! [Something] is a time of day, of the morning kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7001"], "text": "la tces", "en": "Tces", "basis": ["words"]}
+{"cases": ["corpus.camxes.7002"], "text": "coi lalo", "intended": {"en": "Hello, Lalo!", "text": "coi .lalos.", "change": "The name ends in a vowel, which Lojban does not permit in a name."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7003"], "text": "or take more", "sense": "foreign"}
+{"cases": ["corpus.camxes.7004"], "text": "fo", "sense": "random"}
+{"cases": ["corpus.camxes.7005"], "text": "sicoi", "en": "(Instead of the last word:) hello!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7006"], "text": "co'o .i to gunka toi", "en": "Goodbye! ([Someone] works.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7007"], "text": "cinri kambadri", "en": "[Something] is the property of being sad, of the interesting kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kambadri", "parts": ["ka", "badri"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.7008"], "text": "coi frac.", "en": "Hello, frac.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7009"], "text": "ko cpacu le gerku", "en": "Get the dog!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7010"], "text": "do cpacu le gerku .i mo", "en": "You get the dog. [Something] is what?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7011"], "text": "ko klama le zdani", "en": "Go home!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7012"], "text": "do klama le zdani .i le mlatu cu zvati .i mo", "en": "You go home. The cat is present. [Something] is what?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7013"], "text": "ko cortu le mlatu sepi'o le gerku", "en": "Have pain in the cat with the dog as the tool!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7014"], "text": "ko cortu le mlatu", "en": "Have pain in the cat!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7015"], "text": "xu do pu cikre le do skami", "en": "Did you repair your computer?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7016"], "text": ".oi le lojbo liste mirna liste cu spofu ca le cabycerni .iku'i mi sutra cikre", "en": "(I complain:) the list, of the kind \"mirna of the Lojbanic list\", is broken this morning. (But) I repair [something], of the fast kind.", "intended": {"en": "(I complain:) the list, of the kind \"mirror of the Lojbanic list\", is broken this morning. (But) I repair [something], of the fast kind.", "text": ".oi le lojbo liste minra liste cu spofu ca le cabycerni .iku'i mi sutra cikre", "change": "The word mirna is a slip for minra, \"mirror\"."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "cabycerni", "parts": ["cabna", "cerni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7017"], "text": ".oiru'e la eksim. poi skami ve mrilu cu cafne pante tu'a le te curmi", "en": "(I weakly complain:) Eksim, which is a carrier of mail, of the computer kind, complains, of the frequent kind, about something about the condition of a permission.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7018"], "text": "ko'a goi le broda ku joi le brode", "en": "ko'a, from now on the broda one together with the brode one", "refs": [{"word": "ko'a", "at": [0, 4], "to": [9, 33], "target": "le broda ku joi le brode"}, {"word": "broda", "at": [12, 17], "none": "It stands for any predicate."}, {"word": "brode", "at": [28, 33], "none": "It stands for any predicate."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7019"], "text": "doi xod noda", "en": "xod, nothing", "basis": ["words"]}
+{"cases": ["corpus.camxes.7020"], "text": "doi zed xu do cinmo noda le dei selsnu", "en": "zed (is it so?), you feel nothing about the subject of this sentence.", "intended": {"en": "zed, do you feel nothing about the subject of this sentence?", "text": "doi zed .i xu do cinmo noda le dei selsnu", "change": "The word xu stands after the name, so the question is about the name."}, "refs": [{"word": "dei", "at": [28, 31], "to": [0, 38], "target": "doi zed xu do cinmo noda le dei selsnu"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7021"], "text": "le gerku goi ko'a cu jersi le mlatu goi ko'a .i ko'a cu tatpi binxo", "en": "The dog, with the short name ko'a from now on, chases the cat, with the short name ko'a from now on. The cat becomes tired.", "refs": [{"word": "ko'a", "at": [13, 17], "to": [0, 8], "target": "le gerku"}, {"word": "ko'a", "at": [40, 44], "to": [27, 35], "target": "le mlatu"}, {"word": "ko'a", "at": [48, 52], "to": [27, 35], "target": "le mlatu"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7022"], "text": "ko'a poi remei", "en": "ko'a, who are a group of two", "refs": [{"word": "ko'a", "at": [0, 4], "none": "It stands for any phrase."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7023"], "text": "xu vanju", "en": "Is [something] wine?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7024", "corpus.camxes.7024.bpfk"], "text": "dance dance revolution", "sense": "foreign"}
+{"cases": ["corpus.camxes.7025"], "text": "dansu dansu", "en": "[Someone] dances, of the dancer kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7026"], "text": "no valsi cu casnu banzu ", "en": "None of the words is enough, of the discussion kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7027"], "text": "ma smuni di'u", "en": "What is the meaning of the last sentence?", "refs": [{"word": "di'u", "at": [9, 13], "outside": "the last sentence of the talk"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7028"], "text": "xu banzu fe leka cansu ce'u", "en": "Is [something] enough for the property that [someone] \"cansu\" X?", "intended": {"en": "Is [something] enough for the property that [someone] discusses X?", "text": "xu banzu fe leka casnu ce'u", "change": "The word cansu is a slip for casnu, \"discuss\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7029"], "text": ".iji banzu fe leka ce'u casnu .iji me da", "intended": {"en": "Is [something] enough for the property that X discusses, or is [something] one of something (which one?)?", "text": ".i xu banzu fe leka ce'u casnu .i xu me da", "change": "The word ji cannot stand after .i."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7030"], "text": "lu tatpi binxo li'u banzu", "en": "The text \"tatpi binxo\" is enough.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7031"], "text": "mi na djuno ledu'u do tavla fi makau doi xod.", "en": "I do not know about what you talk, xod.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7032"], "text": ".uu .i le mi selsku na pluja", "en": "(A pity!) My utterance is not complex.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7033"], "text": "malprenu .oisai", "en": "[Someone] is a person, of the bad kind (I very much complain).", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "malprenu", "parts": ["mabla", "prenu"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.7034"], "text": ".ii sai", "en": "(I am very afraid!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7035"], "text": "mi klama le zdani be mi .i mi baza xruti co'o", "en": "I go to my home. After a middle time, I return. Goodbye!", "notes": [{"about": "place", "note": "The dictionary gives xruti an agent, who returns the second place to the third place. Here the first place itself goes back to the second place."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7036"], "text": "coi merko", "en": "Hello, oh American!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7037"], "text": "na broda", "en": "[Something] is not broda.", "refs": [{"word": "broda", "at": [3, 8], "none": "It stands for any predicate."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7038"], "text": "i love that", "sense": "foreign"}
+{"cases": ["corpus.camxes.7039"], "text": "er.. no..", "sense": "foreign"}
+{"cases": ["corpus.camxes.7040"], "text": "love to", "sense": "foreign"}
+{"cases": ["corpus.camxes.7041"], "text": "mi sipna co'o", "en": "I sleep. Goodbye!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7042"], "text": "bartu glare", "en": "[Something] is hot, of the outside kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7043"], "text": "jaurvacri", "en": "[Something] is humid air.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7044"], "text": "jaurpinxe", "en": "[Someone] drinks, of the water kind.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "jaurpinxe", "parts": ["djacu", "pinxe"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7045"], "text": "ma smuni zo jaurpinxe", "en": "What is the meaning of the word \"jaurpinxe\"?", "notes": [{"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "jaurpinxe", "parts": ["djacu", "pinxe"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7046"], "text": "dy", "en": "D", "basis": ["words"]}
+{"cases": ["corpus.camxes.7047"], "text": "pinxe lo djacu", "en": "[Someone] drinks water.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7048"], "text": "lo sodva lo djacu zmadu leka kukte", "en": "a soda; a greater one, of the water kind; the property of being tasty", "intended": {"en": "A soda is more than water in the property of being tasty.", "text": "lo sodva lo djacu cu zmadu fi leka kukte", "change": "The words cu and fi are missing."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7049"], "text": "mi fraxu", "en": "I forgive [someone].", "basis": ["words"]}
+{"cases": ["corpus.camxes.7050"], "text": "fraxu ma", "en": "Whom does [someone] forgive?", "basis": ["words"]}
+{"cases": ["adhoc.v0.morphology.diacritics.no-stress-do", "corpus.camxes.7051"], "text": "do", "en": "you", "basis": ["words"]}
+{"cases": ["corpus.camxes.7052"], "text": "fraxu fi ma", "en": "For what does [someone] forgive [someone]?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7053"], "text": "lenu vimcu zo cu", "en": "the event of removing the word \"cu\"", "basis": ["words"]}
 {"cases": ["corpus.camxes.7054"], "text": ".i", "en": "(The speaker starts a sentence.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7055"], "text": "mi tatpi tatpi .i", "en": "I am tired, of the tired kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7056"], "text": "xamgu fa lenu pilno la lojban. lenu casnu ki'unai lenu na traji leka te pilno", "en": "The event of using Lojban for the event of discussing is good, despite the event of being not extreme in the property of being a purpose of use.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7057"], "text": "traji cupra", "en": "[Someone] produces [something], of the extreme kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7058"], "text": "i like plixau", "intended": {"en": "I like the word \"plixau\".", "text": "mi nelci zo plixau", "change": "The words \"i like\" are English."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7059"], "text": "ce'u du ma", "en": "X is equal to what?", "refs": [{"word": "ce'u", "at": [0, 4], "none": "It stands for the open place of a property, but no property stands here."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7060"], "text": "zoi ky hmm ky mo", "en": "What is the text \"hmm\"?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7061"], "text": "cunso slilu", "en": "[Something] moves to and fro, of the random kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7062"], "text": "like in", "sense": "foreign"}
+{"cases": ["corpus.camxes.7063"], "text": "so no hurries", "sense": "foreign"}
 {"cases": ["corpus.camxes.7064"], "text": "i.e.", "en": "(I agree.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7065"], "text": "cmavo are cmavo and gismu are gismu", "sense": "foreign"}
+{"cases": ["corpus.camxes.7066"], "text": "mi masno ke cikna binxo", "en": "I become awake, of the slow kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7067"], "text": "it's a makefile", "sense": "foreign"}
+{"cases": ["corpus.camxes.7068"], "text": "a MUD", "sense": "foreign"}
+{"cases": ["corpus.camxes.7069"], "text": "lu mi gasnu noda .uinai li'u", "en": "\"I do nothing (I am not happy).\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.7070"], "text": "lu mi gasnu noda poi cinri .uinai li'u", "en": "\"I do nothing that is interesting (I am not happy).\"", "basis": ["words"]}
 {"cases": ["corpus.camxes.7071"], "text": "no...", "sense": "foreign"}
+{"cases": ["corpus.camxes.7072", "corpus.camxes.7072.bpfk"], "text": "18.11Special mekso selbri", "sense": "foreign"}
+{"cases": ["corpus.camxes.7073"], "text": "Remind me.", "sense": "foreign"}
 {"cases": ["corpus.camxes.7074"], "text": "cai", "en": "(Extremely.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7075"], "text": ".uenaidai skami gunka", "en": "(You are not surprised:) [someone] works, of the computer kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7076"], "text": "le snuti", "en": "the accident", "basis": ["words"]}
+{"cases": ["corpus.camxes.7077"], "text": "xo jai le ju'oske cu cinri do", "intended": {"en": "What part of the science of knowledge is interesting to you?", "text": "pi xo le ju'oske cu cinri do", "change": "The words xo jai cannot stand together."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "ju'oske", "parts": ["djuno", "saske"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7078"], "text": "piso", "en": "0.9", "basis": ["words"]}
+{"cases": ["corpus.camxes.7079"], "text": "le cukta pe'a djica le lojbo fanva", "en": "the one who wants, of the book kind (as a picture); the translator, of the Lojbanic kind", "intended": {"en": "The book (as a picture) wants the translator, of the Lojbanic kind.", "text": "le cukta pe'a cu djica le lojbo fanva", "change": "The word cu is missing before the predicate."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7080"], "text": "djica tai ma", "en": "[Someone] wants [something] in what way?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7081"], "text": "ra casnu le si'o bangu satci gi'e nabmi fi le banrglico ", "en": "That one discusses the idea of being exact, of the language kind, and being a problem with the English language.", "refs": [{"word": "ra", "at": [0, 2], "outside": "the book or the person of the talk before"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7082"], "text": "je'e .i .uenaidai mi tugni", "en": "Understood. (You are not surprised:) I agree.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7083"], "text": "sei se'o lo ckafi cu banli cevni", "en": "(I feel it inside me:) a coffee is a god, of the great kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7084"], "text": "zo'o mi na pikci la ckafi", "en": "(This is a joke:) I do not beg Coffee.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7085"], "text": "cevni pikci zo'o", "en": "[Someone] begs, of the god kind (this is a joke).", "basis": ["words"]}
+{"cases": ["corpus.camxes.7086"], "text": "mi pu jimpe", "en": "I understood.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7087"], "text": "le nunpikci cu sarcu ci'e le norjundi cevni", "en": "The event of begging is necessary in the system of the god, of the kind \"neither attentive nor inattentive\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nunpikci", "parts": ["nu", "pikci"]}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "norjundi", "parts": ["no'e", "jundi"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7088"], "text": "banli je cmalu cukta", "en": "[Something] is a book, of the great and small kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7089"], "text": "mi pu na tcidu .i mi milxe djica .i xu la amazon. ponse", "en": "I did not read [something]. I want [something], of the mild kind. Does Amazon own [something]?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7090"], "text": ".ai mi ba casnu gi'enai  fanva", "en": "I (intend to) discuss, and not translate.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7091"], "text": "xu do fanva puzi do casnu bau la lojban", "intended": {"en": "Do you translate before you discuss [something] in Lojban?", "text": "xu do fanva pu zi lenu do casnu bau la lojban", "change": "The words le nu are missing after pu zi."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7092"], "text": "xu cfipu ja nalseltugni do", "en": "Does [something] confuse you, or is [something] a thing with which nobody agrees, or both?", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalseltugni", "parts": ["na'e", "se", "tugni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7093"], "text": "cizra cinri", "en": "[Something] is interesting, of the strange kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7094"], "text": "cinri cai .i cinri dukse", "en": "[Something] is interesting (extremely). [Something] is too much, of the interesting kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7095"], "text": ".u'isai mi tugni", "en": "(I am very amused:) I agree.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7096"], "text": "xu citka nupre ", "en": "Does [someone] promise, of the eater kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7097"], "text": ".ue noda pu pante tu'a le nalca'ima'o po zo xoi", "en": "(I am surprised:) nobody complained about something about the word, of the unofficial structure word kind, of the word \"xoi\".", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalca'ima'o", "parts": ["na'e", "catni", "cmavo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7098"], "text": "mi pante", "en": "I complain.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7099"], "text": "mutce vlipa xamgu", "en": "[Something] is good, of the very powerful kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7100"], "text": "nini", "sense": "random"}
+{"cases": ["corpus.camxes.7101"], "text": "vlipa lidvru caku", "en": "[Something] is a thunder, of the powerful kind, now.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7102"], "text": "ko vlibi'o .ije mi ba dunda le ti dakfu", "en": "Become powerful, and I will give the knife of this!", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "vlibi'o", "parts": ["vlipa", "binxo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7103"], "text": "ko vlibi'o .ije mi ba dunda do le ti dakfu", "en": "Become powerful, and I will give you the knife of this!", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "vlibi'o", "parts": ["vlipa", "binxo"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7104"], "text": "nolraitru bersa", "en": "[Someone] is a son, of the king kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7105"], "text": "Or palci nobli", "en": "\"Or\": [someone] is noble, of the evil kind.", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7106"], "text": "note", "sense": "foreign"}
+{"cases": ["corpus.camxes.7107"], "text": "coi rodo .i ba'e cerni", "en": "Hello, all of you! [Something] is a MORNING.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7108"], "text": ".ie le ckana cu traji le ka lacpu", "en": "(I agree:) the bed is extreme in the property of pulling.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7109"], "text": "xu tu'a le cmavo be zo se cu xrani do", "en": "Does something about the structure word of the word \"se\" injure you?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7110"], "text": "pe'ipei ve farlu", "en": "(Do you think it?) [Something] is the frame in which [something] falls.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7111"], "text": "mi traji tatpi .i .ui mi baza binxo le ve mikce katna", "en": "I am tired, of the extreme kind. (I am happy:) after a middle time, I become the one who cuts, of the medical treatment kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7112"], "text": "si se katna", "en": "(Instead of the last word:) one that [someone] cuts", "basis": ["words"]}
+{"cases": ["corpus.camxes.7113"], "text": ".uu bilma fi ma", "en": "(A pity:) by what illness is [someone] ill?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7114", "corpus.camxes.7114.bpfk"], "text": "sa lo lo sipna nunynalva'u", "en": "(Instead of the last part:) an event of not breathing, of the sleeper kind", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nunynalva'u", "parts": ["nu", "na'e", "vasxu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7115"], "text": "xamgu ko", "en": "Let [something] be good for you!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7116"], "text": "ma xamgu mi", "en": "What is good for me?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7117"], "text": "le mikce dimna cu xamgu ko", "en": "Let the doom, of the doctor kind, be good for you!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7118"], "text": "to mi traji djica zo cai le nu skicu le mi nitcu toi", "en": "(I want the word \"cai\", of the extreme kind, for the event of describing my one who needs.)", "intended": {"en": "(I want the word \"cai\", of the extreme kind, for the event of describing the thing that I need.)", "text": "to mi traji djica zo cai le nu skicu le mi se nitcu toi", "change": "The part se is missing before nitcu."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7119"], "text": "ja'o do nalfadni", "en": "(I conclude:) you are unusual.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7120"], "text": "sucta je nalsucta naldrani .oi", "en": "[Something] is not correct, of the kind \"abstract and not abstract\" (I complain).", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalsucta", "parts": ["na'e", "sucta"]}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "naldrani", "parts": ["na'e", "drani"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7121"], "text": "to .oi toi si nu jmive", "en": "(I complain: (Instead of the last word:) the event of being alive)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7122"], "text": ".i mi tugni tu'a le na drani .iku'i mi se zdile.", "en": "I agree with something about the one that is not correct. (But) I am amused.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7123"], "text": "zdile mi ji'a .i banzu ", "en": "[Something] is amusing to me, too. [Something] is enough.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7124"], "text": "ma ma'a ca se casnu", "en": "What do all of us now discuss?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7125"], "text": "casnu la'e dei", "en": "[Someone] discusses the thing for which this sentence stands.", "refs": [{"word": "dei", "at": [11, 14], "to": [0, 14], "target": "casnu la'e dei"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7126"], "text": ".oisai na go'i", "en": "(I very much complain:) that is not so.", "refs": [{"word": "go'i", "at": [10, 14], "in": "corpus.camxes.7125", "to": [0, 14], "target": "casnu la'e dei"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7127"], "text": "to .ui .ue mi nelci di'u toi", "en": "(I am happy, I am surprised: I like the last sentence.)", "refs": [{"word": "di'u", "at": [20, 24], "outside": "the last sentence of the other speaker"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7128"], "text": "ganai lu casnu dei li'u gi do drani", "en": "If the text \"casnu dei\" is said, then you are correct.", "refs": [{"word": "dei", "at": [15, 18], "to": [9, 18], "target": "casnu dei"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7129"], "text": "le li'i do cortu le stedu", "en": "the experience that you have pain in the head", "basis": ["words"]}
+{"cases": ["corpus.camxes.7130"], "text": "mi jimpe ki'e", "en": "I understand. Thanks!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7131"], "text": ".oisai mi tatpi cortu", "en": "(I very much complain:) I have pain, of the tired kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7132"], "text": "ma rinku", "en": "What is \"rinku\"?", "intended": {"en": "What is the cause?", "text": "ma rinka", "change": "The word rinku is a slip for rinka, \"cause\", which the next speaker names."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7133"], "text": "xu do djisku zo rinka", "en": "Do you say that you want the word \"rinka\"?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7134"], "text": "mi puza ciksi .i mi krefu cusku", "en": "A middle time ago, I explained [something]. I say [something], of the repeating kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7135"], "text": "lo sipna nunynalva'u", "en": "an event of not breathing, of the sleeper kind", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nunynalva'u", "parts": ["nu", "na'e", "vasxu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7136"], "text": "le nu do sipna cu snada ru'e", "en": "The event that you sleep succeeds weakly.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7137"], "text": "mi ze'a cliva", "en": "For a middle time span, I leave.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7138"], "text": "mi xruti .i xu do ponse ji'a le preti po mi", "en": "I return. Do you own, too, the question of me?", "notes": [{"about": "place", "note": "The dictionary gives xruti an agent, who returns the second place to the third place. Here the first place itself goes back to the second place."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7139"], "text": "to coi toi", "en": "(Hello!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7140"], "text": ".io .io .io ma gapru", "en": "(I respect you, I respect you, I respect you:) what is above?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7141"], "text": "caku ri ponse le gy.ubu.ibu", "intended": {"en": "Now it owns the GUI.", "text": "caku ri ponse gy.ubu.ibu", "change": "The word le cannot stand before a letter."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7142"], "text": "si cnino", "en": "(Instead of the last word:) [something] is new.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7143"], "text": "i used to use opera", "sense": "foreign"}
 {"cases": ["corpus.camxes.7144"], "text": "doi xod. ma nuzba", "en": "xod, what is news?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7145"], "text": "la .ant. mo", "en": "What is Ant?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7146"], "text": "mi cazi sipna", "en": "Now, at a short distance in time, I sleep.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7147"], "text": "coi fig", "en": "Hello, fig.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7148"], "text": "casnu na'ebo dei", "en": "[Someone] discusses something other than this sentence.", "refs": [{"word": "dei", "at": [13, 16], "to": [0, 16], "target": "casnu na'ebo dei"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7149"], "text": "cukta ma", "en": "[Something] is a book about what?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7150"], "text": "ki'a doi zirbolci", "en": "(I am confused.) Oh purple ball!", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "zirbolci", "parts": ["zirpu", "bolci"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7151"], "text": "ta'o coi rodo", "en": "(By the way:) hello, all of you!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7152"], "text": "zelda", "en": "[Something] is \"zelda\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.7153"], "text": "ei mi cliva i co'o rodo", "en": "I (ought to) leave. Goodbye, all of you!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7154"], "text": "by nature", "sense": "foreign"}
+{"cases": ["corpus.camxes.7155"], "text": ".uepei", "en": "(Are you surprised?)", "basis": ["words"]}
 {"cases": ["corpus.camxes.7156"], "text": "nai", "en": "(Not so!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7157"], "text": "mu'i ma do te preti", "en": "With what as the motive do you ask?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7158"], "text": "er, vice versa", "sense": "foreign"}
+{"cases": ["corpus.camxes.7159"], "text": "le fetsi cu melbi", "en": "The female is beautiful.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7160"], "text": "to separate vowels", "sense": "foreign"}
+{"cases": ["corpus.camxes.7161"], "text": "le me check", "sense": "foreign"}
+{"cases": ["corpus.camxes.7162"], "text": ".iedai ko cilre la lojban.", "en": "(You agree:) learn Lojban!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7163"], "text": ".uedai ko cilre la lojban.", "en": "(You are surprised:) learn Lojban!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7164"], "text": "ja'o do gento", "en": "(I conclude:) you are Argentinian.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7165"], "text": "one line at a time", "sense": "foreign"}
+{"cases": ["corpus.camxes.7166"], "text": "mi cazi cavlu'i", "en": "Now, at a short distance in time, I wash in the shower.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7167"], "text": "lerfu porsi", "en": "[Something] is a sequence, of the letter kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7168"], "text": "ta'e nirna dicra", "en": "[Something] interrupts, as a habit, of the nerve kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7169"], "text": "co'a bilma skami", "en": "[Something] starts to be a computer, of the ill kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7170"], "text": "ma cfipu do", "en": "What confuses you?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7171"], "text": "le mi skami cu tcana la zoi gy. IRC .gy", "intended": {"en": "My computer is a station of the thing with the name \"IRC\".", "text": "le mi skami cu tcana la'o gy. IRC .gy", "change": "The words la zoi cannot stand together."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7172"], "text": "le ti tcana cu nirna le ta tcana", "en": "The station of this is a nerve of the station of that.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7173"], "text": "ko lojbo .ui", "en": "Be Lojbanic (I am happy)!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7174"], "text": "do sisku ma", "en": "For what do you look?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7175"], "text": ".i lo nirna cu jorne fi vo'a", "en": "A nerve is joined to [something] at itself.", "refs": [{"word": "vo'a", "at": [24, 28], "to": [3, 11], "target": "lo nirna"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7176"], "text": "ja'osai lo nirna cu tcana lo selnirna", "en": "(I very much conclude:) a nerve is a station of one with a nerve.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7177"], "text": "zvati", "en": "[Someone] is present.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7178"], "text": "coi cein do mo", "en": "Hello, cein! What are you?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7179"], "text": ".i do go'i", "en": "You do so.", "refs": [{"word": "go'i", "at": [6, 10], "outside": "the last sentence of the other speaker"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7180"], "text": "noi", "sense": "random"}
+{"cases": ["corpus.camxes.7181"], "text": "sixila fraktur.", "sense": "random"}
 {"cases": ["corpus.camxes.7182"], "text": "coi tomason.", "en": "Hello, tomason.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7183"], "text": "le kukte bo kukte ke kukte je kukte cidjrpisa pu se citka mi", "en": "The \"cidjrpisa\", of the kind \"tasty and tasty\", of the kind \"tasty, of the tasty kind\", is what I ate.", "intended": {"en": "I ate the pizza, of the kind \"tasty and tasty\", of the kind \"tasty, of the tasty kind\".", "text": "le kukte bo kukte ke kukte je kukte cidjrpitsa pu se citka mi", "change": "The word cidjrpisa is a slip for cidjrpitsa, \"pizza\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7184"], "text": "er pitsa", "en": "\"Er\": [something] is a pizza.", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7185"], "text": "na djuno ki'u le nu le mi nazbi cu culno le mapni", "en": "[Someone] does not know [something], with the event that my nose is full of the cotton as the reason.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7186"], "text": "mi pacna", "en": "I hope for [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.7187"], "text": "coi .i mi dunda le xamgu cerni ku rodo", "en": "Hello! I give the good morning to all of you.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7188"], "text": ".oisaizo'oru'e le solri cu dunda le cerni", "en": "(I very much complain, this is a weak joke:) the sun gives the morning.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7189"], "text": "ja'o zy. solri", "en": "(I conclude:) Z is the sun.", "refs": [{"word": "zy", "at": [5, 7], "outside": "Purple Ball, zirbolci"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7190"], "text": "paunai zy. tarci ma", "en": "(This is not a question:) Z is a star for what?", "refs": [{"word": "zy", "at": [7, 9], "outside": "Purple Ball, zirbolci"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7191"], "text": "mi di'inai jundi", "en": "At irregular times, I pay attention.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7192"], "text": ".ui a quorum", "sense": "foreign"}
+{"cases": ["corpus.camxes.7193"], "text": "coi cein. .i do mo", "en": "Hello, cein! What are you?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7194"], "text": ".imi tcidu", "en": "I read.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7195"], "text": "tcidu ma", "en": "What does [someone] read?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7196"], "text": "to la'o skami. ll skami se pilno mi le lojbo valsi facki toi", "en": "(I use the thing with the name \"ll\" as the one that finds, of the Lojbanic word kind.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7197"], "text": "go'i .i mi puza mikce se katna ca le puzi vondei", "en": "That is so. A middle time ago, a doctor cut me on the Thursday of a short time ago.", "refs": [{"word": "go'i", "at": [0, 4], "in": "corpus.camxes.7195", "to": [0, 8], "target": "tcidu ma"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7198"], "text": "to mi kucli le du'u xukau do jimpe toi", "en": "(I am curious whether you understand.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7199"], "text": "mi ca cikna", "en": "I am now awake.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7200"], "text": ".o'a mi binxo le kanro", "en": "(I am proud:) I become the healthy one.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7201"], "text": "xu do puzi bilma", "en": "Were you ill a short time ago?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7202"], "text": "go'i fi le sipna na cikre", "intended": {"en": "That is so, with the event of not breathing, of the sleeper kind, as the illness.", "change": "The words na cikre have no place here. The speaker writes the sentence again."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7203"], "text": ".i mi puza mikce se katna ca le puzi vondei", "en": "A middle time ago, a doctor cut me on the Thursday of a short time ago.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7204"], "text": "xu katna do .i xu cortu", "en": "Does [someone] cut you? Does [someone] have pain?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7205"], "text": "coi rodo .i.ui", "en": "Hello, all of you! (I am happy!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7206"], "text": "coi paloi", "intended": {"en": "Hello, Paloi!", "text": "coi .palois.", "change": "The name ends in a vowel, which Lojban does not permit in a name."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7207"], "text": "zo paloi cu smuni ma", "intended": {"en": "Of what is \"paloi\" the meaning?", "text": "la'o xy. paloi .xy cu smuni ma", "change": "The word paloi is no Lojban word, so zo takes only pa."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7208"], "text": "la'oxy. paloi .xy", "en": "the thing with the name \"paloi\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.7209"], "text": "curmi le nu mi sazri le karce", "en": "[Someone] permits the event that I operate the car.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7210"], "text": "le jecta", "en": "the state", "basis": ["words"]}
+{"cases": ["corpus.camxes.7211"], "text": "ko sisku", "en": "Look for [something]!", "basis": ["words"]}
+{"cases": ["corpus.camxes.7212"], "text": "mi traji tatpi ki'u le nu mi bilma lo sipna nunynalva'u", "en": "I am tired, of the extreme kind, with the event that I am ill with the sign \"an event of not breathing, of the sleeper kind\" as the reason.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nunynalva'u", "parts": ["nu", "na'e", "vasxu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7213"], "text": ".i ca le purlamcte mi sipna ze'i su'e vo le cacra", "en": "And last night, I sleep for the short time span of at most 4 of the hours.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "purlamcte", "parts": ["purci", "lamji", "nicte"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7214"], "text": "xu le pu nu mikce zukte na snada", "en": "Does the earlier event of acting, of the doctor kind, not succeed?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7215"], "text": ".i ca pidu'e le purlamcte mi senva .iicai le du'u mi na vasxu seri'a le nu mi morsi", "en": "And during too much of last night, I dream (I am extremely afraid) that I do not breathe, with the event that I am dead as the effect.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "purlamcte", "parts": ["purci", "lamji", "nicte"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7216"], "text": ".i .oi .u'iru'e le nu fengu cu mukti le nu mi certu cusku bau la lojban", "en": "And (I complain, I am weakly amused:) the event of being angry is the motive of the event that I say [something], of the expert kind, in Lojban.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7217"], "text": "mukti ri'a ma", "en": "[Something] is a motive, with what as the cause?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7218"], "text": "le nu le fengu cu cafne mukti le prenu", "en": "the event that the angry one is a motive, of the frequent kind, of the person", "basis": ["words"]}
+{"cases": ["corpus.camxes.7219"], "text": "le bifce vindu", "en": "the poison, of the bee kind", "basis": ["words"]}
+{"cases": ["corpus.camxes.7220"], "text": "le bifce na mukti mapti le lojbo", "en": "The bee does not fit the Lojbanic one, of the motive kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7221"], "text": "ku'i le rinka cu purci cai", "en": "(But) the cause is before (extremely) [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.7222"], "text": "ki'u ma le bifce cu mapti le za'i do lojbo troci", "en": "With what as the reason does the bee fit the state that you try, of the Lojbanic kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7223.bpfk", "corpus.camxes.7223"], "text": "je'e le traju purci cu drani", "en": "Understood. The past one, of the \"traju\" kind, is correct.", "intended": {"en": "Understood. The past one, of the extreme kind, is correct.", "text": "je'e le traji purci cu drani", "change": "The word traju is a slip for traji, \"extreme\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7224"], "text": "mi bazi zukte tu'a le selfengu .i mi ca cusku le mi fengu ki'u le nu la'e dei sidju mi tu'a le na fengu", "en": "After a short time, I do something about the thing that makes [someone] angry. I now say my angry one, with the event that the thing for which this sentence stands helps me with something about the one who is not angry as the reason.", "refs": [{"word": "dei", "at": [74, 77], "to": [0, 103], "target": "mi bazi zukte tu'a le selfengu .i mi ca cusku le mi fengu ki'u le nu la'e dei sidju mi tu'a le na fengu"}], "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "selfengu", "parts": ["se", "fengu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7225"], "text": ".u'iru'e le terbilma cu denpa ", "en": "(I am weakly amused:) the illness waits.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "terbilma", "parts": ["te", "bilma"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7226"], "text": "je'e na denpa", "en": "Understood. [Someone] does not wait.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7227"], "text": "le bifce cu mapti le nu mi cusku tu'a le mi fengu ku mu'i le nu mi terpa senva tu'a le bifce", "en": "The bee fits the event that I say something about my angry one, with the event that I dream, of the fear kind, something about the bee as the motive.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7228"], "text": "le jai do bilma cu slilu", "intended": {"en": "Your illness goes to and fro.", "text": "le do terbilma cu slilu", "change": "The words jai do cannot stand together."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7229"], "text": ".ua je'e satci", "en": "(I discover it:) understood: [something] is exact.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7230"], "text": "do * bilma", "intended": {"en": "You are ill.", "text": "do bilma", "change": "The sign * is not Lojban."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7231"], "text": "to .ui mutce lojbo cusku .i xu do jinvi le du'u gau mi'o vreji fo le lojbo liste toi", "en": "((I am happy:) [someone] says [something], of the very Lojbanic kind. Do you have the opinion that, by the action of you and me, [something] is a record in the list, of the Lojbanic kind?)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7232"], "text": "xu banzu", "en": "Is [something] enough?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7233"], "text": "banzu tu'a le mulno cusku", "en": "[Something] is enough for something about the one who says [something], of the complete kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7234"], "text": "to mi ponse munoki'o le linji", "en": "(I own fifty thousand of the lines. …", "basis": ["words"]}
+{"cases": ["corpus.camxes.7235"], "text": "xu do casnu le dei velsku .onai le mrilu ciste", "en": "Do you discuss the medium of expression of this sentence, or else the system, of the mail kind?", "refs": [{"word": "dei", "at": [15, 18], "to": [0, 46], "target": "xu do casnu le dei velsku .onai le mrilu ciste"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7236"], "text": "le mrilu ciste", "en": "the system, of the mail kind", "basis": ["words"]}
+{"cases": ["corpus.camxes.7237"], "text": ".i xu do na'eka'e vreji da poi zmadu li 5000 le linjylai", "intended": {"en": "Are you not able to be a record of something that is more than 5000 in the amount of lines?", "text": ".i xu do na'eka'e vreji da poi zmadu li mu ki'o fi le linjylai", "change": "The number must stand in words."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "linjylai", "parts": ["linji", "klani"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7238"], "text": "mi cfari", "en": "I start.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7239"], "text": "Seems kinda asinine.", "sense": "foreign"}
+{"cases": ["corpus.camxes.7240"], "text": "le fengu cu mukti .ije le badri cu na terpilno", "en": "The angry one is a motive, and the sad one is not a purpose of use.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "terpilno", "parts": ["te", "pilno"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7241"], "text": "le za'i fengu cu mukti .ije le za'i badri cu na terpilno", "en": "The state of being angry is a motive, and the state of being sad is not a purpose of use.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "terpilno", "parts": ["te", "pilno"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7242"], "text": ".ie  .i mi pu'o cilre ro le cmavo", "en": "(I agree.) I am about to learn all of the structure words.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7243"], "text": "co'o rodo .i mi xruti bazu", "en": "Goodbye, all of you! After a long time, I return.", "notes": [{"about": "place", "note": "The dictionary gives xruti an agent, who returns the second place to the third place. Here the first place itself goes back to the second place."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7244"], "text": "nicte", "en": "[Something] is a night.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7245"], "text": "coi rodo ma nuzba", "en": "Hello, all of you! What is news?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7246"], "text": "mi na pilno la .ry.my.ibu", "intended": {"en": "I do not use RMI.", "text": "mi na pilno .ry.my.ibu", "change": "The word la cannot stand before a letter."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7247"], "text": "doi iusris xu do ba jbosla", "en": "iusris (is it so?), you will celebrate the Lojban festival.", "intended": {"en": "iusris, will you celebrate the Lojban festival?", "text": "doi iusris .i xu do ba jbosla", "change": "The word xu stands after the name, so the question is about the name."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7248"], "text": "doi xod na", "en": "xod, not", "basis": ["words"]}
+{"cases": ["corpus.camxes.7249"], "text": "mi ba bilga le gunka", "en": "I will have the duty of the worker.", "intended": {"en": "I will have the duty of working.", "text": "mi ba bilga le nu gunka", "change": "The word nu is missing before gunka."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7250"], "text": "mi noroi selne'u fo le nalgundei", "en": "At no time does [someone] reward me with the holiday.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7251"], "text": "doi xod xu do", "en": "xod (is it so?), you", "basis": ["words"]}
+{"cases": ["corpus.camxes.7252"], "text": "mi ja'a jbosla", "en": "I (it is true) celebrate the Lojban festival.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7253"], "text": "cnemu jonai jerna", "en": "[Someone] rewards or else earns.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7254"], "text": "do cai selfu'a", "en": "You (extremely) depend on luck.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7255"], "text": "doi xod. ma tcini la se dicra fonxa", "en": "xod, what is the situation of Telephone, of the interrupted kind?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7256"], "text": ".ei la tsali cu fanva", "en": "(It ought to be so:) tsali translates.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7257"], "text": "no'i la nikolas na bazi jbosla .i si'a le jbogri bazinai jdice fi le kamvajni", "intended": {"en": "(The subject from before:) Nikolas will not celebrate the Lojban festival after a short time. And (similarly:) the Lojban group will not soon decide about the property of being important.", "text": "no'i la nikolas na bazi jbosla .i si'a le jbogri na ba zi jdice fi le kamvajni", "change": "The words ba zi nai cannot stand together."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kamvajni", "parts": ["ka", "vajni"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7258"], "text": "coico'o sei krefu", "en": "Hello, goodbye (this happens again).", "basis": ["words"]}
+{"cases": ["corpus.camxes.7259"], "text": "my. cnino lojbo", "en": "M is Lojbanic, of the new kind.", "refs": [{"word": "my", "at": [0, 2], "outside": "a person of the talk"}], "basis": ["words"]}
 {"cases": ["corpus.camxes.7260"], "text": "coi cleverdras", "en": "Hello, cleverdras.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7261"], "text": "xu do slabu mi soi", "intended": {"en": "Are you familiar to me, and I to you?", "text": "xu do slabu mi soi mi", "change": "The word soi needs a phrase after it."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7262"], "text": "coi cleverdra", "en": "Hello, cleverdra!", "notes": [{"about": "name", "note": "The word is the nickname of a person. It has the form of a compound."}, {"about": "word", "note": "The dictionary does not have this compound. Its parts give no clear sense here.", "word": "cleverdra", "parts": ["celdi", "verba", "drani"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7263"], "text": "mi cando", "en": "I am idle.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7264"], "text": "doi cleverdras .i gonai zo cleverdras gi zo kleverdras cu drani .i do xabju ma", "en": "cleverdras, either the word \"cleverdras\" or else the word \"kleverdras\" is correct. In what do you live?", "basis": ["words"]}
+{"cases": ["corpus.camxes.7265"], "text": "mi xabju merko", "en": "I am American, of the dweller kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7266"], "text": "ba'a do xabju le jecrsautkarolaina", "en": "(I expect it:) you live in the state of South Carolina.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7267"], "text": "zo kleverdras cu drani le bacru", "en": "The word \"kleverdras\" is correct, for the one who utters.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7268"], "text": "doi ky. do diklo le nu jbosla", "en": "K, you are local to the event of the Lojban festival.", "refs": [{"word": "ky", "at": [4, 6], "outside": "the person cleverdra"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7269"], "text": "ma gugde zo gugresuomi -- NOT SURE (morphology, gugresuomi)", "intended": {"en": "What is the country of the word \"gugresuomi\"?", "text": "ma gugde la'o gy. gugresuomi .gy", "change": "The word has the vowels u and o together, which Lojban does not permit there. An English note stands at the end."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7270"], "text": "doi xod .i do djica djuno ma le merku", "en": "xod, you know what about the \"merku\", of the kind \"one who wants\"?", "intended": {"en": "xod, what do you want to know about the American one?", "text": "doi xod .i do djica lenu djuno ma le merko", "change": "The word merku is a slip for merko, \"American\"."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7271"], "text": "doi ky. ko krefu cpedu", "en": "K, ask, of the repeating kind!", "refs": [{"word": "ky", "at": [4, 6], "outside": "the person cleverdra"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7272", "corpus.camxes.7272.experimental"], "text": "je'enai .i na mi cu smuni jimpe fi le pu preti", "en": "(I do not understand you.) I do not understand, of the meaning kind, about the question from before.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7273"], "text": "pu jufra", "en": "[Something] was a sentence.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7274"], "text": "gubni cupra", "en": "[Someone] produces [something], of the public kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7275"], "text": "dunda", "en": "[Someone] gives [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.7276"], "text": "zo dunda xamgu", "en": "The word \"dunda\" is good.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7277"], "text": ".ui mi nelci zo mutmi'i", "en": "(I am happy:) I like the word \"mutmi'i\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.7278"], "text": "dudy", "en": "[Something] is equal to D.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7279"], "text": "from gubni", "en": "\"From\": [something] is public.", "notes": [{"about": "name", "note": "The first word is English. The grammar reads it as a name."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7280"], "text": "friti", "en": "[Someone] offers [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.7281"], "text": "la ag,vorbis. selfriti ca le cabdei", "en": "Agvorbis is offered today.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7282"], "text": "bai gubni ?", "intended": {"en": "[Something] is public by force.", "text": "bai gubni", "change": "The question sign is not Lojban."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7283"], "text": "ke bai gubni mucti ke'e minji", "intended": {"en": "[Something] is a machine, of the kind \"immaterial, of the public kind, by force\".", "text": "bai ke gubni mucti ke'e minji", "change": "The word bai cannot stand after ke."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7284"], "text": "bapli", "en": "[Something] forces [something].", "basis": ["words"]}
+{"cases": ["corpus.camxes.7285"], "text": "bapligubni", "en": "[Something] will be public, of the user kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7286"], "text": "xu lo kambapli .onai lo kamzifre cu jundi vajni -- NOT SURE (morphology, kamzifre)", "intended": {"en": "Is a property of forcing, or else a property of being free, important, of the attention kind?", "text": "xu lo kambapli .onai lo kamyzifre cu jundi vajni", "change": "The compound needs a y between m and z. An English note stands at the end."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kambapli", "parts": ["ka", "bapli"]}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "kamzifre", "parts": ["ka", "zifre"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.7287"], "text": "la gypyly. na gubni gi'e vidru", "intended": {"en": "GPL is not public, and is a virus.", "text": "gypyly. na gubni gi'e vidru", "change": "The word la cannot stand before a letter."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.7288"], "text": ".i .u'unai pendo je prami vidru", "en": "And (I am not sorry:) [something] is a virus, of the friend and lover kind.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7289"], "text": "do vidru fi le nuncasnu zo'o", "en": "You are a virus from the event of discussing (this is a joke).", "basis": ["words"]}
+{"cases": ["corpus.camxes.7314"], "text": "mi ciska le samselpla", "en": "I write the computer program.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7317"], "text": ".io .io .io", "en": "(I respect you, I respect you, I respect you!)", "basis": ["words"]}
 {"cases": ["corpus.camxes.7321"], "text": ".uo", "en": "(At last!)", "basis": ["words"]}
 {"cases": ["corpus.camxes.7388"], "text": "well i do", "sense": "foreign"}
@@ -3634,6 +4491,7 @@
 {"cases": ["corpus.camxes.7460"], "text": "coi fractures", "en": "Hello, fractures.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7471"], "text": ".io", "en": "(I respect you!)", "basis": ["words"]}
 {"cases": ["corpus.camxes.7495"], "text": "coi futin", "en": "Hello, futin.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7496"], "text": "noda nuzba", "en": "Nothing is news.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7513"], "text": "coi slobin", "en": "Hello, slobin.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7519"], "text": "coi siril", "en": "Hello, siril.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7533"], "text": "doi bancus", "en": "bancus!", "basis": ["words"]}
@@ -3650,9 +4508,11 @@
 {"cases": ["corpus.camxes.7720"], "text": "coi biomas", "en": "Hello, biomas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7735"], "text": "doi Taliesin ", "en": "Taliesin!", "basis": ["words"]}
 {"cases": ["corpus.camxes.7736"], "text": ".iecai", "en": "(I strongly agree!)", "basis": ["words"]}
+{"cases": ["corpus.camxes.7739"], "text": "er. no.", "sense": "foreign"}
 {"cases": ["corpus.camxes.7745"], "text": "doi djez.", "en": "djez!", "basis": ["words"]}
 {"cases": ["corpus.camxes.7753"], "text": "coi tans", "en": "Hello, tans.", "basis": ["words"]}
 {"cases": ["corpus.camxes.7757"], "text": "coi biOM.", "en": "Hello, biOM.", "basis": ["words"]}
+{"cases": ["corpus.camxes.7759"], "text": "dy.", "en": "D", "basis": ["words"]}
 {"cases": ["corpus.camxes.7847"], "text": ".ie doi tal.", "en": "(I agree:) tal!", "basis": ["words"]}
 {"cases": ["corpus.camxes.7864"], "text": "mi na djuno ", "en": "I do not know [something].", "basis": ["words"]}
 {"cases": ["corpus.camxes.7876"], "text": "coi.tsali", "en": "Hello, tsali.", "basis": ["words"]}
@@ -3694,6 +4554,7 @@
 {"cases": ["corpus.camxes.8765"], "text": "coi zmitav", "en": "Hello, zmitav.", "basis": ["words"]}
 {"cases": ["corpus.camxes.8786"], "text": "coi klait", "en": "Hello, klait.", "basis": ["words"]}
 {"cases": ["corpus.camxes.8787"], "text": "coi talisin.  .ui", "en": "Hello, talisin (I am happy).", "basis": ["words"]}
+{"cases": ["corpus.camxes.8805"], "text": "je'e .i xamgu", "en": "Understood. [Something] is good.", "basis": ["words"]}
 {"cases": ["corpus.camxes.8838"], "text": "coi jlamar", "en": "Hello, jlamar.", "basis": ["words"]}
 {"cases": ["corpus.camxes.8939"], "text": ".ie doi rlp.", "en": "(I agree:) rlp!", "basis": ["words"]}
 {"cases": ["corpus.camxes.8983"], "text": "coi djordan", "en": "Hello, djordan.", "basis": ["words"]}
@@ -3972,6 +4833,7 @@
 {"cases": ["corpus.camxes.15171"], "text": ".uinai ", "en": "(I am not happy!)", "basis": ["words"]}
 {"cases": ["corpus.camxes.15187"], "text": "coi norapn.", "en": "Hello, norapn.", "basis": ["words"]}
 {"cases": ["corpus.camxes.15293"], "text": "coi protocol", "en": "Hello, protocol.", "basis": ["words"]}
+{"cases": ["corpus.camxes.15305"], "text": "er no", "sense": "foreign"}
 {"cases": ["corpus.camxes.15319"], "text": "coi coi coi coi", "en": "Hello, hello, hello, hello!", "basis": ["words"]}
 {"cases": ["adhoc.camxes-exp.i-connective.i-ek-alone-is-connective", "corpus.camxes.15327"], "text": "i.e", "en": "(I agree.)", "basis": ["words"]}
 {"cases": ["corpus.camxes.15391"], "text": "coi david", "en": "Hello, david.", "basis": ["words"]}
@@ -4189,6 +5051,7 @@
 {"cases": ["corpus.camxes.18887"], "text": "coi doi rab", "en": "Hello, rab.", "basis": ["words"]}
 {"cases": ["corpus.camxes.18888"], "text": "coi doi david.", "en": "Hello, david.", "basis": ["words"]}
 {"cases": ["corpus.camxes.18900"], "text": "coi taliesin ", "en": "Hello, taliesin.", "basis": ["words"]}
+{"cases": ["corpus.camxes.18923"], "text": "iidai", "en": "(You are afraid!)", "basis": ["words"]}
 {"cases": ["corpus.camxes.18932"], "text": "coi grais.", "en": "Hello, grais.", "basis": ["words"]}
 {"cases": ["corpus.camxes.18975"], "text": "pe'a", "en": "(As a picture.)", "basis": ["words"]}
 {"cases": ["corpus.camxes.18978"], "text": "ki'e taliesin", "en": "Thanks, taliesin.", "basis": ["words"]}
@@ -4199,6 +5062,7 @@
 {"cases": ["corpus.camxes.19044"], "text": "co'o doi kreig", "en": "Goodbye, kreig.", "basis": ["words"]}
 {"cases": ["corpus.camxes.19056"], "text": ".ui ki'e", "en": "(I am happy:) thanks!", "basis": ["words"]}
 {"cases": ["corpus.camxes.19059"], "text": "ie ki'e", "en": "(I agree:) thanks!", "basis": ["words"]}
+{"cases": ["corpus.camxes.19095"], "text": "coi cein. do mo", "en": "Hello, cein! What are you?", "notes": [{"about": "word", "note": "The question mo asks for any predicate: what you are, do or feel."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.19106"], "text": "si si si", "en": "(The speaker erases the last word three times.)", "basis": ["words"]}
 {"cases": ["corpus.camxes.19145"], "text": "coi stas", "en": "Hello, stas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.19190"], "text": "ju'i xod.", "en": "Attention, xod!", "basis": ["words"]}
@@ -4223,6 +5087,7 @@
 {"cases": ["corpus.camxes.19536"], "text": "coi zenton", "en": "Hello, zenton.", "basis": ["words"]}
 {"cases": ["corpus.camxes.19554"], "text": "coi jilks", "en": "Hello, jilks.", "basis": ["words"]}
 {"cases": ["corpus.camxes.19559"], "text": ".ua ki'e", "en": "(I discover it:) thanks!", "basis": ["words"]}
+{"cases": ["corpus.camxes.19569"], "text": ".ei mi cliva .i co'o rodo", "en": "I (ought to) leave. Goodbye, all of you!", "basis": ["words"]}
 {"cases": ["corpus.camxes.19573"], "text": "pe'i", "en": "(I think so.)", "basis": ["words"]}
 {"cases": ["corpus.camxes.19580"], "text": "coi doi .robin.", "en": "Hello, robin.", "basis": ["words"]}
 {"cases": ["corpus.camxes.19633"], "text": "li'a", "en": "(Clearly.)", "basis": ["words"]}
@@ -4347,6 +5212,7 @@
 {"cases": ["corpus.camxes.21793"], "text": "ju'i Taliesin", "en": "Attention, Taliesin!", "basis": ["words"]}
 {"cases": ["corpus.camxes.21794"], "text": "coi uogl", "en": "Hello, uogl.", "basis": ["words"]}
 {"cases": ["corpus.camxes.21811"], "text": ".u'u vi'o", "en": "(I am sorry:) I will do so.", "basis": ["words"]}
+{"cases": ["corpus.camxes.21818"], "text": " ma", "en": "what?", "basis": ["words"]}
 {"cases": ["corpus.camxes.21846"], "text": "re'i jaden", "en": "jaden, I am ready to receive.", "basis": ["words"]}
 {"cases": ["corpus.camxes.21847"], "text": "coi cat", "en": "Hello, cat.", "basis": ["words"]}
 {"cases": ["corpus.camxes.21910"], "text": "coi rylypyp.", "en": "Hello, rylypyp.", "basis": ["words"]}
