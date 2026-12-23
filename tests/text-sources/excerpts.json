@@ -2408,6 +2408,9 @@
    "date": "2021-01-10",
    "author": "ziren",
    "title": "#ckule",
+   "marks": [
+    "jacu"
+   ],
    "cases": [
     "real.irc.056.experimental"
    ]
@@ -2588,7 +2591,7 @@
    "date": "2022-01-19",
    "author": "xanri",
    "title": "#ckule",
-   "note": "This is the text before the author edited the message.",
+   "note": "This is the third of four versions of the message.",
    "changes": [
     {
      "kind": "markup",
@@ -3165,6 +3168,9 @@
    "date": "2018-12-03",
    "author": "niftg",
    "title": "#jbosnu",
+   "marks": [
+    "jacu"
+   ],
    "cases": [
     "real.irc.113.experimental"
    ]
@@ -4644,8 +4650,10 @@
    "id": "irc.241",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-06-29.txt#L4",
    "date": "2024-06-29",
+   "author": "L. Frank Baum",
+   "translator": "la selpa'i",
    "title": "#lojban",
-   "note": "A program copied this line from another chat, without the name of the writer.",
+   "note": "A program copied this line from another chat, without the name of the writer. The line quotes a translation of The Wonderful Wizard of Oz.",
    "cases": [
     "real.irc.241.cll",
     "real.irc.241.bpfk",
@@ -5036,6 +5044,7 @@
    "author": "Pierre Abbat",
    "title": "[bpfk] Alternatives to {bo} in {i ... bo}?",
    "list": "bpfk",
+   "note": "The author calls this text an abbreviated version of 1 Samuel 6:7-9.",
    "cases": [
     "real.mail.038.cll",
     "real.mail.038.bpfk",
@@ -5399,7 +5408,8 @@
    "id": "mail.067",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/982013870.f4d361b3c8b1b322.lojban%3A2%2CS",
    "date": "2001-02-12",
-   "author": "Bjoern Gohla",
+   "author": "The Economist",
+   "translator": "Bjoern Gohla",
    "title": "la ikonomist",
    "list": "jbosnu",
    "marks": [
@@ -5747,6 +5757,7 @@
    "date": "2001-09-11",
    "title": ".uecai",
    "list": "jbosnu",
+   "note": "The header of the message gives only an address, so this record names no author.",
    "cases": [
     "real.mail.092.cll",
     "real.mail.092.bpfk",
@@ -6075,6 +6086,10 @@
    "title": "RE: [jboske] gadri",
    "list": "jboske",
    "changes": [
+    {
+     "kind": "lines",
+     "description": "The case joins three lines of a list."
+    },
     {
      "kind": "punctuation",
      "description": "Spaces replace the punctuation that is not Lojban."
@@ -6472,7 +6487,7 @@
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
    "author": "L. Frank Baum",
-   "translator": "la solpa'i",
+   "translator": "la selpa'i",
    "title": "The Wonderful Wizard of Oz",
    "changes": [
     {
@@ -6696,7 +6711,7 @@
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
    "author": "L. Frank Baum",
-   "translator": "la solpa'i",
+   "translator": "la selpa'i",
    "title": "The Wonderful Wizard of Oz",
    "changes": [
     {
@@ -6810,7 +6825,7 @@
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
    "author": "L. Frank Baum",
-   "translator": "la solpa'i",
+   "translator": "la selpa'i",
    "title": "The Wonderful Wizard of Oz",
    "changes": [
     {
@@ -6869,7 +6884,7 @@
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
    "author": "L. Frank Baum",
-   "translator": "la solpa'i",
+   "translator": "la selpa'i",
    "title": "The Wonderful Wizard of Oz",
    "changes": [
     {
@@ -7167,7 +7182,7 @@
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
    "author": "L. Frank Baum",
-   "translator": "la solpa'i",
+   "translator": "la selpa'i",
    "title": "The Wonderful Wizard of Oz",
    "changes": [
     {
@@ -7344,7 +7359,10 @@
    "id": "wiki.026",
    "url": "https://mw.lojban.org/papri/BPFK_Section:_Subordinators",
    "fetched": "2026-10-11",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
    "title": "BPFK Section: Subordinators",
+   "note": "The wiki page quotes an early form of this translation of Alice in Wonderland.",
    "cases": [
     "real.wiki.026.cll",
     "real.wiki.026.bpfk",
@@ -8269,8 +8287,9 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
    "cases": [
     "real.web.050.cll",
     "real.web.050.bpfk",
@@ -8283,8 +8302,9 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
    "cases": [
     "real.web.051.experimental"
    ]
@@ -8295,8 +8315,9 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
    "cases": [
     "real.web.052.experimental"
    ]
@@ -8307,8 +8328,9 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
    "cases": [
     "real.web.053.experimental"
    ]
@@ -8319,8 +8341,9 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
    "cases": [
     "real.web.054.experimental"
    ]
@@ -8331,8 +8354,9 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
    "changes": [
     {
      "kind": "punctuation",
@@ -8351,7 +8375,7 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la gleki",
+   "translator": "la .xorxes.",
    "title": "Alice in Wonderland",
    "cases": [
     "real.web.056.cll",
@@ -8365,7 +8389,7 @@
    "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
    "fetched": "2026-10-10",
    "author": "Lewis Carroll",
-   "translator": "la .xorxes.",
+   "translator": "la gleki",
    "title": "Alice in Wonderland",
    "cases": [
     "real.web.057.cll",
@@ -9179,6 +9203,7 @@
    "fetched": "2026-10-10",
    "translator": "la gleki",
    "title": "Lord's prayer",
+   "note": "The page gives \"The Bible\" as the author.",
    "cases": [
     "real.web.116.experimental"
    ]
