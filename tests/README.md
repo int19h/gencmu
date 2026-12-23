@@ -40,6 +40,16 @@ Each source names its HTML snapshot and extracted text with one file name inside
 
 Each variant lists at least one existing corpus case identifier. All listed cases share one text. The SHA-256 digest of that text must equal `text_sha256`. A variant with no changes uses the extracted text digest.
 
+## Excerpt manifest: `text-sources/excerpts.json`
+
+Each excerpt is the source record of one short real text in `corpus/real-texts.jsonl`. It has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the manifest holds no mail address.
+
+`cases` lists every corpus case of the text. The cases share one text, and the name of each starts with `real.` and the excerpt's `id`. A corpus case whose name starts with `real.` needs an excerpt that lists it. The first part of `id` is one of the kinds that [Text sources](text-sources/README.md) lists.
+
+`author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`.
+
+`date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of its download in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
+
 ## Running the tests
 
 After a change to `grammars/` or `data/`, run `node tools/sync.js` from the repository root. Each library runs all of its tests and the corpus sample in `core.txt` by default. Use `GENCMU_CORPUS=full` to select the whole corpus.
@@ -656,7 +666,9 @@ Corpus identifiers stay stable when grammar rules change.
 
 Pipeline and grammar documents define pipeline behavior. Corpus cases pin their texts, verdicts, and images. Shared engine cases also test stage values, recipes, attachment ownership, and source gaps. Image equality alone does not establish equal structure or ownership. Structural comparisons use each stage's input coordinates and map positions when token counts differ between stages.
 
-`corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Literary text sources](text-sources/README.md) records their source snapshots, extraction boundaries, and transformations.
+`corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their source snapshots, extraction boundaries, and transformations.
+
+`corpus/real-texts.jsonl` contains short texts that speakers wrote in chat, mail, meetings, and web pages. The same document records their addresses, their dates, their authors, and the rules for a new text.
 
 - `pipeline` is the full name of a bundled pipeline. `features`, when present, lists the features that the case turns on. `withoutFeatures` lists those that it turns off.
 - `expect` is `accept` or `reject`. For an accepted text, `verdict` is the verdict of the last stage, and `brackets` is its tree, with elided terminators hidden. For a rejected one, `stage` names the failed stage. A `reported` case requires `verdict`, the failed stage's retained `unique` or `resolved` verdict.
