@@ -1,51 +1,87 @@
 {
  "excerpts": [
   {
-   "id": "i197.review4.experimental.04",
+   "id": "adhoc.camxes-exp.quantifier.gek-of-lerfu-or-quantifier",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "adhoc.camxes-exp.quantifier.gek-of-lerfu-or-quantifier"
+   ]
+  },
+  {
+   "id": "adhoc.zantufa.elision.tag-term.free-after-tag-in-sei",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "adhoc.zantufa.elision.tag-term.free-after-tag-in-sei"
+   ]
+  },
+  {
+   "id": "adhoc.zantufa.i9.gek-nai-lerfu",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "adhoc.zantufa.i9.gek-nai-lerfu"
+   ]
+  },
+  {
+   "id": "i197.review4.experimental.04.twin",
    "url": "https://lojban.pw/en/texts/emerald-tablet/",
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, row 7",
    "translator": "la gleki",
    "title": "Emerald Tablet",
-   "note": "The page names an unknown Arabic writer as the author. The case is a part of one sentence.",
+   "note": "The page names an unknown Arabic writer as the author. The case is a part of one sentence. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "i197.review4.experimental.04"
+    "i197.review4.experimental.04.twin"
    ]
   },
   {
-   "id": "i197.review4.experimental.05",
+   "id": "i197.review4.experimental.05.twin",
    "url": "https://lojban.pw/en/texts/emerald-tablet/",
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, row 17",
    "translator": "la gleki",
    "title": "Emerald Tablet",
-   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text.",
+   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "i197.review4.experimental.05"
+    "i197.review4.experimental.05.twin"
    ]
   },
   {
-   "id": "i197.review4.experimental.22",
+   "id": "i197.review4.experimental.22.twin",
    "url": "https://lojban.pw/en/texts/emerald-tablet/",
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, row 7",
    "translator": "la gleki",
    "title": "Emerald Tablet",
-   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text.",
+   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "i197.review4.experimental.22"
+    "i197.review4.experimental.22.twin"
    ]
   },
   {
-   "id": "i197.review4.experimental.23",
+   "id": "i197.review4.experimental.23.twin",
    "url": "https://lojban.pw/en/texts/emerald-tablet/",
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, row 17",
    "translator": "la gleki",
    "title": "Emerald Tablet",
-   "note": "The page names an unknown Arabic writer as the author. The case is one line of the text.",
+   "note": "The page names an unknown Arabic writer as the author. The case is one line of the text. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "i197.review4.experimental.23"
+    "i197.review4.experimental.23.twin"
    ]
   },
   {
@@ -798,6 +834,25 @@
    ]
   },
   {
+   "id": "i215.experimental.gacr-dis-00343",
+   "url": "https://www.youtube.com/watch?v=5r-JIZNGAMA",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-12-23",
+   "author": "doriko",
+   "translator": "tetsusquared",
+   "title": "letter song",
+   "note": "The nalvai dictionary quotes this line of the translated song.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gacr-dis-00343"
+   ]
+  },
+  {
    "id": "i215.experimental.gacr-dis-01696",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-23.txt#L5",
    "date": "2016-11-23",
@@ -815,6 +870,249 @@
    "title": "#jbosnu",
    "cases": [
     "i215.experimental.gacr-dis-02354"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00037.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 4",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00037.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00058",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 4",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00058"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00061.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 12",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00061.twin"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00405.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 13",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00405.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00412.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 9",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00412.twin"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00419",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter four, paragraph 8",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00419"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00739.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 2",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00739.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00754.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 4",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00754.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00764",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter four, paragraph 12",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00764"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-01066.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 10",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-01066.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-01070",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 8",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-01070"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-01077",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter four, paragraph 16",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-01077"
    ]
   },
   {
@@ -868,6 +1166,24 @@
    ]
   },
   {
+   "id": "i216.audit.read-00421.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 14",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-00421.twin"
+   ]
+  },
+  {
    "id": "i216.audit.read-00510",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-08-12.txt#L45",
    "date": "2022-08-12",
@@ -888,6 +1204,23 @@
    ]
   },
   {
+   "id": "i216.audit.read-00595",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-06-28-jelca-damba2.html",
+   "fetched": "2026-10-10",
+   "date": "2026-06-28",
+   "author": "suzypavlis",
+   "title": "la “jelca damba” ku (2/?)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-00595"
+   ]
+  },
+  {
    "id": "i216.audit.read-00948",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/996185014.f3c2c4729b22783c.lojban%3A2%2CS",
    "date": "2001-07-27",
@@ -896,6 +1229,26 @@
    "list": "jbosnu",
    "cases": [
     "i216.audit.read-00948"
+   ]
+  },
+  {
+   "id": "i216.audit.read-01260",
+   "url": "https://cezram.neocities.org/jbo/",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-12-23",
+   "date": "2026-01-26",
+   "author": "Daniel Naborowski",
+   "translator": "la .ezras.",
+   "title": "Krótkość żywota",
+   "note": "The nalvai dictionary quotes this line of the translated poem.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-01260"
    ]
   },
   {
@@ -943,6 +1296,23 @@
    ]
   },
   {
+   "id": "i216.audit.read-03235",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-07-13-nobli-bandu-tsapi.html",
+   "fetched": "2026-10-10",
+   "date": "2026-07-13",
+   "author": "suzypavlis",
+   "title": "le pagbu ke cfixu’a pinka be la nobli bandu tsapi",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-03235"
+   ]
+  },
+  {
    "id": "i216.audit.read-03373",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2024/2024-03-02.txt#L4",
    "date": "2024-03-02",
@@ -970,6 +1340,24 @@
    "title": "#jbosnu",
    "cases": [
     "i216.audit.read-03526"
+   ]
+  },
+  {
+   "id": "i216.audit.read-03996",
+   "url": "https://www.youtube.com/watch?v=g3BQ-pE7ypY",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-12-23",
+   "author": "Djemynai",
+   "title": "prami simbi'o",
+   "note": "The nalvai dictionary quotes this line of the song.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-03996"
    ]
   },
   {
@@ -1114,6 +1502,24 @@
    ]
   },
   {
+   "id": "i217.experimental.number-review-2",
+   "url": "https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1862526252#gid=1862526252",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la uakci",
+   "title": "Official Lojban",
+   "note": "The case is the date at the end of a sentence.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i217.experimental.number-review-2"
+   ]
+  },
+  {
    "id": "i218.experimental.gacr-dis-00935",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-03-22.txt#L3",
    "date": "2015-03-22",
@@ -1174,6 +1580,19 @@
    ]
   },
   {
+   "id": "ku-omission.naku.able.twin",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "author": "H. P. Lovecraft",
+   "translator": "la gleki",
+   "title": "The Book",
+   "cases": [
+    "ku-omission.naku.able.twin"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
    "id": "ku-omission.naku.eat",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-04-23.txt#L8",
    "date": "2023-04-23",
@@ -1181,6 +1600,19 @@
    "title": "#jbosnu",
    "cases": [
     "ku-omission.naku.eat"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.jaha",
+   "url": "https://lojban.pw/en/texts/the-mask/",
+   "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
+   "fetched": "2026-10-10",
+   "author": "Stanisław Lem",
+   "translator": "la gleki",
+   "title": "The Mask",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "ku-omission.naku.jaha"
    ]
   },
   {
@@ -1203,6 +1635,19 @@
    "list": "jboske",
    "cases": [
     "ku-omission.naku.like"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.sleep",
+   "url": "https://lojban.pw/en/texts/the-mask/",
+   "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
+   "fetched": "2026-10-10",
+   "author": "Stanisław Lem",
+   "translator": "la gleki",
+   "title": "The Mask",
+   "note": "The case is one sentence of the text.",
+   "cases": [
+    "ku-omission.naku.sleep"
    ]
   },
   {

@@ -171,7 +171,7 @@ export function workTable({ sources, readRecords, cases }) {
   };
   for (const source of sources) {
     if (source.kind === "work") for (const { prefix, numbers } of source.cases) {
-      add(source, `\`${prefix}\`${numbers ? ` ${numbers.map(([a, b]) => `${a} to ${b}`).join(", ")}` : ""}${twins(owned.get(source))}`);
+      add(source, `\`${prefix}\`${numbers ? ` ${numbers.map(([a, b]) => a === b ? a : `${a} to ${b}`).join(", ")}` : ""}${twins(owned.get(source))}`);
     }
     if (source.records) for (const excerpt of readRecords(source.records)) {
       if (excerpt.fetched && excerpt.title) add(excerpt, `\`${source.records.replace(".json", "")}\`${twins(excerpt.cases)}`);

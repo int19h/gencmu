@@ -558,7 +558,7 @@
    ]
   },
   {
-   "id": "web.004",
+   "id": "web.004.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -566,13 +566,14 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.004.cll",
-    "real.web.004.bpfk",
-    "real.web.004.experimental"
-   ]
+    "real.web.004.twin.cll",
+    "real.web.004.twin.bpfk",
+    "real.web.004.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.005",
+   "id": "web.005.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -580,13 +581,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.005.cll",
-    "real.web.005.bpfk",
-    "real.web.005.experimental"
-   ]
+    "real.web.005.twin.cll",
+    "real.web.005.twin.bpfk",
+    "real.web.005.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.006",
+   "id": "web.006.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -602,10 +604,11 @@
     }
    ],
    "cases": [
-    "real.web.006.cll",
-    "real.web.006.bpfk",
-    "real.web.006.experimental"
-   ]
+    "real.web.006.twin.cll",
+    "real.web.006.twin.bpfk",
+    "real.web.006.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.007",
@@ -1722,7 +1725,7 @@
    ]
   },
   {
-   "id": "web.024",
+   "id": "web.024.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
@@ -1730,13 +1733,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.024.cll",
-    "real.web.024.bpfk",
-    "real.web.024.experimental"
-   ]
+    "real.web.024.twin.cll",
+    "real.web.024.twin.bpfk",
+    "real.web.024.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.025",
+   "id": "web.025.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -1744,13 +1748,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.025.cll",
-    "real.web.025.bpfk",
-    "real.web.025.experimental"
-   ]
+    "real.web.025.twin.cll",
+    "real.web.025.twin.bpfk",
+    "real.web.025.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.026",
+   "id": "web.026.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -1758,10 +1763,11 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.026.cll",
-    "real.web.026.bpfk",
-    "real.web.026.experimental"
-   ]
+    "real.web.026.twin.cll",
+    "real.web.026.twin.bpfk",
+    "real.web.026.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.027",
@@ -1778,7 +1784,7 @@
    ]
   },
   {
-   "id": "web.028",
+   "id": "web.028.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -1786,10 +1792,11 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.028.cll",
-    "real.web.028.bpfk",
-    "real.web.028.experimental"
-   ]
+    "real.web.028.twin.cll",
+    "real.web.028.twin.bpfk",
+    "real.web.028.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.029",
@@ -1878,7 +1885,7 @@
    ]
   },
   {
-   "id": "web.040",
+   "id": "web.040.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -1890,13 +1897,14 @@
     }
    ],
    "cases": [
-    "real.web.040.cll",
-    "real.web.040.bpfk",
-    "real.web.040.experimental"
-   ]
+    "real.web.040.twin.cll",
+    "real.web.040.twin.bpfk",
+    "real.web.040.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.041",
+   "id": "web.041.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -1908,10 +1916,11 @@
     }
    ],
    "cases": [
-    "real.web.041.cll",
-    "real.web.041.bpfk",
-    "real.web.041.experimental"
-   ]
+    "real.web.041.twin.cll",
+    "real.web.041.twin.bpfk",
+    "real.web.041.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.042",
@@ -7267,7 +7276,7 @@
    ]
   },
   {
-   "id": "nalvai.054",
+   "id": "nalvai.054.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
@@ -7281,10 +7290,11 @@
     }
    ],
    "cases": [
-    "real.nalvai.054.cll",
-    "real.nalvai.054.bpfk",
-    "real.nalvai.054.experimental"
-   ]
+    "real.nalvai.054.twin.cll",
+    "real.nalvai.054.twin.bpfk",
+    "real.nalvai.054.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "nalvai.055",
@@ -8760,111 +8770,111 @@
    ]
   },
   {
-   "id": "web.084",
+   "id": "web.084.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.084.cll",
-    "real.web.084.bpfk",
-    "real.web.084.experimental"
+    "real.web.084.twin.cll",
+    "real.web.084.twin.bpfk",
+    "real.web.084.twin.experimental"
    ]
   },
   {
-   "id": "web.085",
+   "id": "web.085.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.085.cll",
-    "real.web.085.bpfk",
-    "real.web.085.experimental"
+    "real.web.085.twin.cll",
+    "real.web.085.twin.bpfk",
+    "real.web.085.twin.experimental"
    ]
   },
   {
-   "id": "web.086",
+   "id": "web.086.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.086.cll",
-    "real.web.086.bpfk",
-    "real.web.086.experimental"
+    "real.web.086.twin.cll",
+    "real.web.086.twin.bpfk",
+    "real.web.086.twin.experimental"
    ]
   },
   {
-   "id": "web.087",
+   "id": "web.087.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.087.bpfk",
-    "real.web.087.experimental"
+    "real.web.087.twin.bpfk",
+    "real.web.087.twin.experimental"
    ]
   },
   {
-   "id": "web.088",
+   "id": "web.088.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.088.cll",
-    "real.web.088.bpfk",
-    "real.web.088.experimental"
+    "real.web.088.twin.cll",
+    "real.web.088.twin.bpfk",
+    "real.web.088.twin.experimental"
    ]
   },
   {
-   "id": "web.089",
+   "id": "web.089.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.089.cll",
-    "real.web.089.bpfk",
-    "real.web.089.experimental"
+    "real.web.089.twin.cll",
+    "real.web.089.twin.bpfk",
+    "real.web.089.twin.experimental"
    ]
   },
   {
-   "id": "web.090",
+   "id": "web.090.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.090.cll",
-    "real.web.090.bpfk",
-    "real.web.090.experimental"
+    "real.web.090.twin.cll",
+    "real.web.090.twin.bpfk",
+    "real.web.090.twin.experimental"
    ]
   },
   {
-   "id": "web.091",
+   "id": "web.091.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
@@ -8872,13 +8882,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.091.cll",
-    "real.web.091.bpfk",
-    "real.web.091.experimental"
-   ]
+    "real.web.091.twin.cll",
+    "real.web.091.twin.bpfk",
+    "real.web.091.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.092",
+   "id": "web.092.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
@@ -8886,13 +8897,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.092.cll",
-    "real.web.092.bpfk",
-    "real.web.092.experimental"
-   ]
+    "real.web.092.twin.cll",
+    "real.web.092.twin.bpfk",
+    "real.web.092.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.093",
+   "id": "web.093.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
@@ -8900,13 +8912,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.093.cll",
-    "real.web.093.bpfk",
-    "real.web.093.experimental"
-   ]
+    "real.web.093.twin.cll",
+    "real.web.093.twin.bpfk",
+    "real.web.093.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.094",
+   "id": "web.094.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8914,13 +8927,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.094.cll",
-    "real.web.094.bpfk",
-    "real.web.094.experimental"
-   ]
+    "real.web.094.twin.cll",
+    "real.web.094.twin.bpfk",
+    "real.web.094.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.095",
+   "id": "web.095.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8928,13 +8942,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.095.cll",
-    "real.web.095.bpfk",
-    "real.web.095.experimental"
-   ]
+    "real.web.095.twin.cll",
+    "real.web.095.twin.bpfk",
+    "real.web.095.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.096",
+   "id": "web.096.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8942,13 +8957,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.096.cll",
-    "real.web.096.bpfk",
-    "real.web.096.experimental"
-   ]
+    "real.web.096.twin.cll",
+    "real.web.096.twin.bpfk",
+    "real.web.096.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.097",
+   "id": "web.097.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8956,13 +8972,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.097.cll",
-    "real.web.097.bpfk",
-    "real.web.097.experimental"
-   ]
+    "real.web.097.twin.cll",
+    "real.web.097.twin.bpfk",
+    "real.web.097.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.098",
+   "id": "web.098.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8970,13 +8987,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.098.cll",
-    "real.web.098.bpfk",
-    "real.web.098.experimental"
-   ]
+    "real.web.098.twin.cll",
+    "real.web.098.twin.bpfk",
+    "real.web.098.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.099",
+   "id": "web.099.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8984,11 +9002,12 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.099.experimental"
-   ]
+    "real.web.099.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.100",
+   "id": "web.100.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8996,11 +9015,12 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.100.experimental"
-   ]
+    "real.web.100.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.101",
+   "id": "web.101.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -9008,13 +9028,14 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.101.cll",
-    "real.web.101.bpfk",
-    "real.web.101.experimental"
-   ]
+    "real.web.101.twin.cll",
+    "real.web.101.twin.bpfk",
+    "real.web.101.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.102",
+   "id": "web.102.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -9022,10 +9043,11 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.102.cll",
-    "real.web.102.bpfk",
-    "real.web.102.experimental"
-   ]
+    "real.web.102.twin.cll",
+    "real.web.102.twin.bpfk",
+    "real.web.102.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.103",
@@ -9299,7 +9321,7 @@
    ]
   },
   {
-   "id": "web.123",
+   "id": "web.123.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -9311,13 +9333,14 @@
     }
    ],
    "cases": [
-    "real.web.123.cll",
-    "real.web.123.bpfk",
-    "real.web.123.experimental"
-   ]
+    "real.web.123.twin.cll",
+    "real.web.123.twin.bpfk",
+    "real.web.123.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.124",
+   "id": "web.124.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -9329,13 +9352,14 @@
     }
    ],
    "cases": [
-    "real.web.124.cll",
-    "real.web.124.bpfk",
-    "real.web.124.experimental"
-   ]
+    "real.web.124.twin.cll",
+    "real.web.124.twin.bpfk",
+    "real.web.124.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.125",
+   "id": "web.125.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -9347,10 +9371,11 @@
     }
    ],
    "cases": [
-    "real.web.125.cll",
-    "real.web.125.bpfk",
-    "real.web.125.experimental"
-   ]
+    "real.web.125.twin.cll",
+    "real.web.125.twin.bpfk",
+    "real.web.125.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.126",

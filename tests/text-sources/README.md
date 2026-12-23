@@ -22,7 +22,7 @@ The Great Winged Snake case covers chapter one only. Whole books are not inputs 
 
 ### Twins
 
-The corpus does not hold the words of these works, apart from the repaired sentence. It holds their structural twins. [Structural twins](../README.md#structural-twins) explains how a tool makes a twin.
+`literary.jsonl` holds the words of the repaired sentence only. For the other works, it holds structural twins. Some excerpts in other files quote parts of these works. [Structural twins](../README.md#structural-twins) explains how a tool makes a twin.
 
 The record of a twin names the work, its author, its translator and the page. `place` and `changes` describe the text that the tool read.
 
@@ -65,6 +65,8 @@ The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for othe
 ### Rules for a new text
 
 These rules hold for both corpus folders. [Rules for the two folders](../README.md#rules-for-the-two-folders) says which folder a case belongs to. In each folder, the file for these cases is `real-texts.jsonl`.
+
+If the corpus has a twin of the work, do not quote a place that the twin has. The quotation shows which word each replacement stands for. Make a twin of the quotation, and put `.twin` at the end of the excerpt's `id`. Do the same if the quotation has the same phrases as the twin's original.
 
 Add one excerpt for each text to `excerpts.json`, and list all cases of the text there. The name of a case is `real.`, the `id` of the excerpt, and the last part of the pipeline name. An example is `real.irc.009.experimental`.
 

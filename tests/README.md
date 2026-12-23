@@ -54,7 +54,7 @@ An excerpt is the source record of one text by another author. `excerpts.json` c
 
 `cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case starts with `real.` and the excerpt's `id`. In `literary.json`, it starts with `texts.` and the `id`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, the `id` is the name of the case.
 
-An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.twin`.
+An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. If the text is a structural twin, `.twin` follows, as in `web.024.twin`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.twin`.
 
 `author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. If the source names no author or no translator, the record leaves the member out. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `place` is the part of the page that has the text. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`, or with the words `before` and `after`.
 
@@ -776,7 +776,7 @@ node tools/twin.js make WORDS CASES --report REPORT
 
 `CASES` is a file of corpus cases with the original texts, and each case has its approved expectation. `WORDS` is a list of known words, which no new word can repeat. Each line has a word, a tab and its type, such as `gismu`, `lujvo` or `cmevla`. `twin-words.tsv` is a small list for the tests. For a corpus case, use a list with all words of the dictionary and the corpus.
 
-The command writes a case with the same id for each twin. It leaves out the `reason`, because a reason can quote the original. The report has one line for each text, with counts and offsets but no word of the original.
+The command writes a case with the same id for each twin. It leaves out the `reason`, because a reason can quote the original. A maintainer writes the `reason` again, from the twin. The report has one line for each text, with counts and offsets but no word of the original.
 
 The tool parses each twin and compares it with its original at every stage. The tokens, the trees, the verdicts, the warnings and the errors must be equal. Only the letters of the replaced words can differ. If a new word changes a result, the tool draws another word. If it finds no twin after 40 rounds, it reports the text as failed.
 
