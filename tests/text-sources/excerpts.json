@@ -5218,9 +5218,6 @@
    "author": "Gleki Arxokuna",
    "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
    "list": "bpfk",
-   "marks": [
-    "no-merger"
-   ],
    "cases": [
     "real.mail.051.cll",
     "real.mail.051.bpfk",
@@ -5412,9 +5409,6 @@
    "translator": "Bjoern Gohla",
    "title": "la ikonomist",
    "list": "jbosnu",
-   "marks": [
-    "no-merger"
-   ],
    "cases": [
     "real.mail.067.experimental"
    ]
@@ -8433,9 +8427,6 @@
    "author": "Jorge Luis Borges",
    "translator": "la gleki",
    "title": "Tlön, Uqbar, Orbis Tertius",
-   "marks": [
-    "no-merger"
-   ],
    "cases": [
     "real.web.060.cll",
     "real.web.060.experimental"
@@ -9342,9 +9333,6 @@
    "fetched": "2026-10-10",
    "author": "suzypavlis",
    "title": "le banli nalci bo since",
-   "marks": [
-    "no-merger"
-   ],
    "changes": [
     {
      "kind": "apostrophes",
@@ -9421,9 +9409,6 @@
    "date": "2026-09-25",
    "author": "suzypavlis",
    "title": "la “le ralcyda’a joi le po’o tunta” ku (4/4)",
-   "marks": [
-    "no-merger"
-   ],
    "changes": [
     {
      "kind": "apostrophes",
