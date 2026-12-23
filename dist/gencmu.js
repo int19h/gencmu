@@ -1030,8 +1030,8 @@
    */
   const BODY_MARKS50 = new WeakMap();
 
-  /** @type {WeakMap<object, WeakMap<object, any[]>>} */
-  const admitted = new WeakMap();
+  /** @type {WeakMap<object, WeakMap<object, any[]>>[]} the arrays of admittedConditions: every clause, and the whole ones */
+  const admitted = [new WeakMap(), new WeakMap()];
 
   /**
    * Whether a unit admits a shared clause of format 50 (docs/engine.md, "3.6
@@ -1052,18 +1052,23 @@
 
   /**
    * The shared clauses of format 50 that a unit of an alternative can admit,
-   * the same array for each production of the alternative.
+   * the same array for each production of the alternative. Clauses that share
+   * their array are prepared once, so a new array for each production costs
+   * a walk of every clause.
    * @param {any[]} conditions
    * @param {any} alternative
+   * @param {boolean} [whole] whether to leave out the clauses that only a
+   *   ranked option admits
    * @returns {any[]}
    */
-  function admittedConditions(conditions, alternative) {
+  function admittedConditions(conditions, alternative, whole = false) {
     const unit = BODY_MARKS50.get(alternative.expr)?.routes?.unit;
     if (!unit || !conditions.some(condition => BODY_MARKS50.get(condition)?.admits)) return conditions;
-    let byUnit = admitted.get(conditions);
-    if (!byUnit) admitted.set(conditions, byUnit = new WeakMap());
+    const kept = admitted[whole ? 1 : 0];
+    let byUnit = kept.get(conditions);
+    if (!byUnit) kept.set(conditions, byUnit = new WeakMap());
     let found = byUnit.get(unit);
-    if (!found) byUnit.set(unit, found = conditions.filter(condition => admitsClause50(condition, alternative)));
+    if (!found) byUnit.set(unit, found = conditions.filter(condition => admitsClause50(condition, alternative, whole ? [] : undefined)));
     return found;
   }
 
@@ -10150,7 +10155,7 @@
             // The options of two choices, neither inside the other, stand in
             // no common lexical frame, so no frame can decide the condition.
             const apart = [...deciding].some(other => other && !rankedInside(other,group) && !rankedInside(group,other));
-            if (apart && this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide a condition that names captures of two ranked choices")) continue;
+            if (apart && this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             const variables = [...rankedCaptureReads(effective)];
             // Missing captures remove ordinary conditions under §3.6.
             if (variables.some(name => !has(name))) continue;
@@ -15093,7 +15098,7 @@
       // A shared clause of format 50 runs on the units that admit it
       // (format50/bridge.js, clauseUnits). The options of this production
       // decide none of the clauses that are left here.
-      commonConditions = admittedConditions(commonConditions, alternative).filter(c => admitsClause50(c, alternative, []));
+      commonConditions = admittedConditions(commonConditions, alternative, true);
       // An item condition attaches to the helper of its braces (engine §3.6).
       if (this.itemNames.size) commonConditions = commonConditions.filter((c) => !capturesMentioned(c).some((name) => this.itemNames.has(name)));
       /** @type {any[]} */
