@@ -778,7 +778,7 @@ The command writes a case with the same id for each twin. It leaves out the `rea
 
 The tool parses each twin and compares it with its original at every stage. The tokens, the trees, the verdicts, the warnings and the errors must be equal. Only the letters of the replaced words can differ. If a new word changes a result, the tool draws another word. If it finds no twin after 40 rounds, it reports the text as failed.
 
-Some texts have no twin. For example, a `sa` inside a foreign quotation turns on a feature that the twin does not turn on. `lojban/cll` can divide a name at `la` or `doi`, and then the text gets a twin only for the other pipelines.
+Some texts get no twin. For example, a `sa` inside a foreign quotation turns on a feature, and the random letters of a twin rarely form a `sa`. `lojban/cll` can divide a name at `la` or `doi`, and then the text gets a twin only for the other pipelines.
 
 A random word can look like a rude word. Read each twin before you commit it, and make a new one if necessary.
 
