@@ -1167,9 +1167,9 @@ Every library runs the whole corpus. On a pull request, the core cases in `tests
 
 ## CI
 
-CI has two workflows. `ci.yml` runs for each pull request and each push to `main`. Each toolchain in this list gets its own test job:
+CI has two workflows. `ci.yml` runs for each pull request and each push to `main`. Each toolchain in this list gets its own test jobs:
 
-- JavaScript: Node 24. The job tests generated files, runs `node --test`, and examines the package with `npm pack --dry-run`.
+- JavaScript: Node 24. Four jobs run `node --test --test-shard=N/4`, so each test file runs in one of them. Another job tests generated files, and examines the package with `npm pack --dry-run`.
 - Python: 3.14. The job builds the wheel with `python -m build`, installs it, and runs `python -m pytest` once against it.
 - Go: 1.22 and stable. The job runs `go vet`, `go test`, and `go test -race` for concurrent parses. It also builds the module alone.
 - Rust: 1.75 and stable. The job runs `cargo fmt --check`, `cargo clippy`, optimized `cargo test`, and `cargo package`.
