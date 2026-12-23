@@ -694,7 +694,7 @@ Corpus identifiers stay stable when grammar rules change.
 
 Pipeline and grammar documents define pipeline behavior. Corpus cases pin their texts, verdicts, and images. Shared engine cases also test stage values, recipes, attachment ownership, and source gaps. Image equality alone does not establish equal structure or ownership. Structural comparisons use each stage's input coordinates and map positions when token counts differ between stages.
 
-`corpus/literary.jsonl` contains longer story bodies, short quotes from songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their sources and the changes of the texts.
+`corpus/literary.jsonl` contains longer story bodies, structural twins of songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their sources and the changes of the texts.
 
 `corpus/real-texts.jsonl` is the main file for short texts that speakers wrote in chat, mail, meetings, and web pages. The same document describes the records of their addresses, dates and authors. It also gives the rules for a new text in either folder.
 

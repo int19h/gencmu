@@ -8,7 +8,7 @@ The files of excerpts have one form, which [the shared tests](../README.md#sourc
 
 ## Literary texts
 
-The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes seven short works, one journal entry, one story chapter, one repaired sentence, and short quotes from nine songs. The longest accepted body is Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
+The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes seven short works, one journal entry, one story chapter, one repaired sentence, and the structural twins of twelve songs. The longest accepted body is Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
 
 `literary.json` records the address, the author, the translator, the day of the visit, the place in the page and the changes of each text.
 
@@ -16,15 +16,15 @@ The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavli
 
 For lojban.pw, extraction selects one Lojban column and omits heading and metadata rows from short bodies. The Book uses the Jordan DeLong column. The Tlön sentence uses row 18 of the Lojban column. The record names the source rows of each text.
 
-For suzypavlis, extraction selects a quote from a song, the Lojban journal column, or one chapter of a story. It omits English translations, hover glosses, introductions, navigation, and footers. It retains small-font paragraph markers because the page displays them as text. The record names the source paragraphs.
+For suzypavlis, extraction selects the body of a song, the Lojban journal column, or one chapter of a story. It omits English translations, hover glosses, introductions, navigation, and footers. It retains small-font paragraph markers because the page displays them as text. The record names the source paragraphs.
 
 The Great Winged Snake case covers chapter one only. Whole books are not inputs in this collection. The earlier audit tested Alice by chapter and Tlön by section, with smaller topic divisions within its longest section. No complete narrative chunk from those works passed `lojban/cll` or `lojban/bpfk`. This collection includes the Tlön quotation repair as a sentence with an original rejection twin.
 
 ### Songs
 
-A song has only a short quote here. A quote is one sentence, or two if the structure needs both. It has at most 25 words, and at most a fifth of the words of the song. It is not the title or the whole refrain. Each quote shows a structure or a word form that few other texts show, or a word that `lojban/cll` rejects.
+The corpus does not hold the words of a song. It holds structural twins of twelve song translations. [Structural twins](../README.md#structural-twins) explains how a tool makes a twin.
 
-If a structure of a song needs a longer quote, a sentence of this project shows it instead. The cases `adhoc.syntax.elided-run.*` are such sentences.
+The record of a twin names the song, its authors, its translator and the page. `place` and `changes` describe the text that the tool read.
 
 ### Typography and repairs
 
@@ -32,13 +32,13 @@ Original variants preserve the extracted body exactly. Typography variants repla
 
 For suzypavlis, smart apostrophes between letters become straight apostrophes. Other smart single quotation marks become spaces.
 
-Three changes beyond typography have separate variants and original rejection twins:
+Three changes beyond typography have separate variants, and the original text has a rejected case:
 
 - Thlunrana replaces `bianfu` with `bi'anfu` for BPFK. This is a grammar adaptation, not a proven typo.
 - Chapter one of The Great Winged Snake removes `.i` after `ni'o` at ten paragraph boundaries.
 - The Tlön sentence restores three missing opening foreign quotation delimiters.
 
-The corpus also records both outcomes for two quotes that pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. The fixtures preserve the source wording apart from the listed transformations. No fixture silently replaces a dialect feature or a deliberate lyrical spelling.
+The corpus also records both outcomes for two twins that pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. Apart from the twins, the fixtures preserve the source wording with only the listed transformations. No fixture silently replaces a dialect feature or a deliberate lyrical spelling.
 
 ### Maintenance
 

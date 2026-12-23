@@ -107,17 +107,17 @@
    ]
   },
   {
-   "id": "pw-the-girl-from-ipanema.quote",
+   "id": "pw-the-girl-from-ipanema.twin",
    "url": "https://lojban.pw/en/texts/the-girl-from-ipanema/",
    "fetched": "2026-10-10",
-   "place": "the column `lojbo`, rows 11 to 12",
+   "place": "the column `lojbo`, rows 5 to 27",
    "author": "Antônio Carlos Jobim and Vinicius de Moraes",
    "translator": "la gleki",
    "title": "The Girl from Ipanema",
-   "note": "The page names Vinicius de Moraes, who wrote the words. The case is a short quote from the song.",
+   "note": "The page names Vinicius de Moraes, who wrote the words. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "texts.pw-the-girl-from-ipanema.quote.cll",
-    "texts.pw-the-girl-from-ipanema.quote.bpfk"
+    "texts.pw-the-girl-from-ipanema.twin.cll",
+    "texts.pw-the-girl-from-ipanema.twin.bpfk"
    ]
   },
   {
@@ -148,10 +148,10 @@
    ]
   },
   {
-   "id": "suzy-zgike-valsi-tarzan.quote",
+   "id": "suzy-zgike-valsi-tarzan.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/tarzan.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 12",
+   "place": "paragraphs 9 to 20",
    "author": "Greg Camp",
    "translator": "suzypavlis",
    "title": "All Star",
@@ -162,16 +162,16 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-tarzan.quote.cll",
-    "texts.suzy-zgike-valsi-tarzan.quote.bpfk"
+    "texts.suzy-zgike-valsi-tarzan.twin.cll",
+    "texts.suzy-zgike-valsi-tarzan.twin.bpfk"
    ],
-   "note": "The page names the band Smash Mouth. The case is a short quote from the song."
+   "note": "The page names the band Smash Mouth. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-uenaisai.quote",
+   "id": "suzy-zgike-valsi-uenaisai.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 10",
+   "place": "paragraphs 5 to 11",
    "author": "Gilbert O'Sullivan",
    "translator": "suzypavlis",
    "title": "Alone Again (Naturally)",
@@ -182,16 +182,36 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-uenaisai.quote.cll",
-    "texts.suzy-zgike-valsi-uenaisai.quote.bpfk"
+    "texts.suzy-zgike-valsi-uenaisai.twin.cll",
+    "texts.suzy-zgike-valsi-uenaisai.twin.bpfk"
    ],
-   "note": "The case is a short quote from the song."
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-klinasexance.quote",
+   "id": "suzy-zgike-valsi-dranicohe.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/dranicohe.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 7",
+   "author": "Thomas Bangalter, Guy-Manuel de Homem-Christo and Noah Lennox",
+   "translator": "suzypavlis",
+   "title": "Doin' It Right",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-dranicohe.twin.cll",
+    "texts.suzy-zgike-valsi-dranicohe.twin.bpfk"
+   ],
+   "note": "The page names the duo, Daft Punk. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-klinasexance.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/klinasexance.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 7",
+   "place": "paragraphs 5 to 10",
    "author": "Tony Banks, Phil Collins and Mike Rutherford",
    "translator": "suzypavlis",
    "title": "Invisible Touch",
@@ -202,16 +222,16 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-klinasexance.quote.cll",
-    "texts.suzy-zgike-valsi-klinasexance.quote.bpfk"
+    "texts.suzy-zgike-valsi-klinasexance.twin.cll",
+    "texts.suzy-zgike-valsi-klinasexance.twin.bpfk"
    ],
-   "note": "The page names their band, Genesis. The case is a short quote from the song."
+   "note": "The page names their band, Genesis. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-catramilxe.quote",
+   "id": "suzy-zgike-valsi-catramilxe.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/catramilxe.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 9",
+   "place": "paragraphs 4 to 10",
    "author": "Charles Fox, Norman Gimbel and Lori Lieberman",
    "translator": "suzypavlis",
    "title": "Killing Me Softly With His Song",
@@ -222,16 +242,56 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-catramilxe.quote.cll",
-    "texts.suzy-zgike-valsi-catramilxe.quote.bpfk"
+    "texts.suzy-zgike-valsi-catramilxe.twin.cll",
+    "texts.suzy-zgike-valsi-catramilxe.twin.bpfk"
    ],
-   "note": "The page names Lori Lieberman and says that many people wrote the song. The case is a short quote from the song."
+   "note": "The page names Lori Lieberman and says that many people wrote the song. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-nupre.quote",
+   "id": "suzy-zgike-valsi-puzukusolji.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 6",
+   "author": "Enya and Roma Ryan",
+   "translator": "suzypavlis",
+   "title": "Once You Had Gold",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-puzukusolji.twin.cll",
+    "texts.suzy-zgike-valsi-puzukusolji.twin.bpfk"
+   ],
+   "note": "The page names Enya. Roma Ryan wrote the words. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-prenucuntu.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/prenucuntu.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 7",
+   "author": "Thom Bell and Linda Creed",
+   "translator": "suzypavlis",
+   "title": "People Make the World Go Round",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-prenucuntu.twin.cll",
+    "texts.suzy-zgike-valsi-prenucuntu.twin.bpfk"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-nupre.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 6",
+   "place": "paragraphs 6 to 8",
    "author": "Burt Bacharach and Hal David",
    "translator": "suzypavlis",
    "title": "Promises, Promises",
@@ -242,16 +302,16 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-nupre.quote.cll",
-    "texts.suzy-zgike-valsi-nupre.quote.bpfk"
+    "texts.suzy-zgike-valsi-nupre.twin.cll",
+    "texts.suzy-zgike-valsi-nupre.twin.bpfk"
    ],
-   "note": "The page names Burt Bacharach. Hal David wrote the words. The case is a short quote from the song."
+   "note": "The page names Burt Bacharach. Hal David wrote the words. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-lameris.quote",
+   "id": "suzy-zgike-valsi-lameris.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 10",
+   "place": "paragraphs 6 to 11",
    "author": "John Fogerty",
    "translator": "suzypavlis",
    "title": "Proud Mary",
@@ -262,16 +322,16 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-lameris.quote.cll",
-    "texts.suzy-zgike-valsi-lameris.quote.bpfk"
+    "texts.suzy-zgike-valsi-lameris.twin.cll",
+    "texts.suzy-zgike-valsi-lameris.twin.bpfk"
    ],
-   "note": "The page names his band, Creedence Clearwater Revival. The case is a short quote from the song."
+   "note": "The page names his band, Creedence Clearwater Revival. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-kolaurgau.quote",
+   "id": "suzy-zgike-valsi-kolaurgau.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 6",
+   "place": "paragraphs 5 to 6",
    "author": "Manuela Kamosi and Jo Bogaert",
    "translator": "suzypavlis",
    "title": "Pump Up the Jam",
@@ -282,20 +342,20 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-kolaurgau.quote.cll",
-    "texts.suzy-zgike-valsi-kolaurgau.quote.bpfk"
+    "texts.suzy-zgike-valsi-kolaurgau.twin.cll",
+    "texts.suzy-zgike-valsi-kolaurgau.twin.bpfk"
    ],
-   "note": "The page names their group, Technotronic. The case is a short quote from the song."
+   "note": "The page names their group, Technotronic. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "suzy-zgike-valsi-lebifmlo.quote",
+   "id": "suzy-zgike-valsi-lebifmlo.twin",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html",
    "fetched": "2026-10-10",
-   "place": "paragraph 4",
+   "place": "paragraphs 4 to 7",
    "author": "Michel Legrand, Alan Bergman and Marilyn Bergman",
    "translator": "suzypavlis",
    "title": "The Windmills of Your Mind",
-   "note": "Michel Legrand wrote the music. The Lojban follows the English words of Alan and Marilyn Bergman. The case is a short quote from the song.",
+   "note": "Michel Legrand wrote the music. The Lojban follows the English words of Alan and Marilyn Bergman. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "changes": [
     {
      "kind": "typography",
@@ -303,8 +363,8 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-lebifmlo.quote.cll",
-    "texts.suzy-zgike-valsi-lebifmlo.quote.bpfk"
+    "texts.suzy-zgike-valsi-lebifmlo.twin.cll",
+    "texts.suzy-zgike-valsi-lebifmlo.twin.bpfk"
    ]
   },
   {

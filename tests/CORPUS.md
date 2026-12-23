@@ -41,7 +41,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | Alice's Adventures in Wonderland | 14 | 19 | 9 | 0.1% |
 | muplis phrases | 1865 | 500 | 1423 | 5.1% |
 | The Complete Lojban Language | 1667 | 1726 | 0 | 4.5% |
-| Literary texts from lojban.pw and suzypavlis.neocities.org | 23 | 46 | 0 | 0.1% |
+| Literary texts from lojban.pw and suzypavlis.neocities.org | 26 | 52 | 0 | 0.1% |
 | Short real texts from chat, mail, wiki pages and web pages | 137 | 365 | 0 | 1.0% |
 | Real sentences in the tests of this project | 126 | 127 | 0 | 0.3% |
 | Real sentences without a recorded source | 18 | 18 | 0 | 0.0% |
@@ -99,7 +99,9 @@ The cases `texts.*` come from two sites:
 - [lojban.pw](https://lojban.pw/en/texts/) by Gleki Arxokuna, who is also la gleki, has translations of stories and poems.
 - [suzypavlis.neocities.org](https://suzypavlis.neocities.org/lojban/) has the Lojban journal, stories and song translations of suzypavlis.
 
-The corpus has only short quotes of the songs. For the other works, it has the text of the page or a part of it.
+The corpus has no song text. It has structural twins of twelve song translations. A twin keeps the structure, the particles and the letter words of its source. Random letters replace each predicate word, each name and each foreign quotation, so a twin has no meaning. The record of a twin names the song, its authors, its translator and the page.
+
+For the other works, the corpus has the text of the page or a part of it.
 
 [The license section of lojban.pw](https://lojban.pw/en/welcome/#license) says: "This work (Learn Lojban, by Gleki Arxokuna), identified by Gleki Arxokuna, is free of known copyright restrictions." This statement is about the textbook *Learn Lojban*. It does not name the stories on the site, which are works of other authors in translation. suzypavlis.neocities.org states no license.
 
@@ -119,7 +121,7 @@ The other cases are test sentences that jbotci and gencmu wrote for single rules
 
 ## Published works
 
-The table lists the works by other authors that the corpus quotes in part or in full. The last column gives the start of the case ids, with the numbers of the entries, or the name of the record file. If the translator is missing, the author wrote the text in Lojban, or the source names no translator.
+The table lists the works by other authors that the corpus quotes in part or in full. For a song, the corpus has only a structural twin. The last column gives the start of the case ids, with the numbers of the entries, or the name of the record file. If the translator is missing, the author wrote the text in Lojban, or the source names no translator.
 
 | Work | Author | Translator into Lojban | Cases |
 | --- | --- | --- | --- |
@@ -133,6 +135,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [Alone Again (Naturally)](https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html) | Gilbert O'Sullivan | suzypavlis | `literary` |
 | [Carefree Wandering](https://www.youtube.com/watch?v=FGY3awgABhU) | Zhuangzi | geezmolycos | `excerpts` |
 | [Colossal Cave Adventure](https://mw.lojban.org/papri/Colossal_Cave) | Will Crowther and Don Woods | Nick Nicholas, revised by Robin Lee Powell | `corpus.camxes.` 11900 to 11901, 11913 to 11976 |
+| [Doin' It Right](https://suzypavlis.neocities.org/lojban/zgike-valsi/dranicohe.html) | Thomas Bangalter, Guy-Manuel de Homem-Christo and Noah Lennox | suzypavlis | `literary` |
 | [Emerald Tablet](https://lojban.pw/en/texts/emerald-tablet/) | not named | la gleki | `literary` |
 | [Forest nymph](https://lojban.pw/en/texts/forest-nymph/) | Elin Pelin | la gleki | `cll.chrestomathy.forest-nymph`, `excerpts` |
 | [gadri: an unofficial commentary from a logical point of view](https://mw.lojban.org/papri/gadri:_an_unofficial_commentary_from_a_logical_point_of_view) | guskant |  | `excerpts` |
@@ -156,6 +159,8 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [narcinse nunci’a](https://suzypavlis.neocities.org/lojban/karni/2026-05-22-narcinse.html) | suzypavlis |  | `excerpts` |
 | [Navy Seal Copypasta](https://lojban.pw/en/texts/navy-seal-copypasta/) | not named | la pimlu | `excerpts` |
 | [Nomic: the initial set of rules](https://mw.lojban.org/papri/nomicRules) | Peter Suber | LaNorpan | `corpus.camxes.` 14649 to 14650, 16036 to 16037 |
+| [Once You Had Gold](https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html) | Enya and Roma Ryan | suzypavlis | `literary` |
+| [People Make the World Go Round](https://suzypavlis.neocities.org/lojban/zgike-valsi/prenucuntu.html) | Thom Bell and Linda Creed | suzypavlis | `literary` |
 | [Promises, Promises](https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html) | Burt Bacharach and Hal David | suzypavlis | `literary` |
 | [Proud Mary](https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html) | John Fogerty | suzypavlis | `literary` |
 | [Pump Up the Jam](https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html) | Manuela Kamosi and Jo Bogaert | suzypavlis | `literary` |

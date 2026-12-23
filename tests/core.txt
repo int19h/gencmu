@@ -3199,10 +3199,10 @@ texts.pw-terry-the-tiger-visits-the-big-city.original.cll
 texts.pw-terry-the-tiger-visits-the-big-city.original.bpfk
 texts.pw-terry-the-tiger-visits-the-big-city.typography.cll
 texts.pw-terry-the-tiger-visits-the-big-city.typography.bpfk
-texts.suzy-zgike-valsi-tarzan.quote.cll
-texts.suzy-zgike-valsi-tarzan.quote.bpfk
-texts.suzy-zgike-valsi-klinasexance.quote.cll
-texts.suzy-zgike-valsi-klinasexance.quote.bpfk
+texts.suzy-zgike-valsi-tarzan.twin.cll
+texts.suzy-zgike-valsi-tarzan.twin.bpfk
+texts.suzy-zgike-valsi-klinasexance.twin.cll
+texts.suzy-zgike-valsi-klinasexance.twin.bpfk
 texts.suzy-banli-chapter-1.typography.cll
 texts.suzy-banli-chapter-1.typography.bpfk
 texts.suzy-banli-chapter-1.paragraph-repair.cll
