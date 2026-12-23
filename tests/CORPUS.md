@@ -33,10 +33,10 @@ The table counts the texts and the cases of each source. One text can have a cas
 | camxes list: "By-Hand test cases" | 351 | 115 | 257 | 0.9% |
 | camxes list: "Red Book examples" | 1628 | 329 | 1311 | 3.9% |
 | Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.0% |
-| camxes list: chat of the #lojban channel, 2000 | 920 | 142 | 790 | 2.2% |
-| camxes list: chat of the #lojban channel, 2002 | 9874 | 1630 | 8381 | 23.5% |
-| camxes list: chat of the #lojban channel, 2003 | 8142 | 1374 | 6912 | 19.5% |
-| camxes list: chat of the #lojban channel, 2004 | 837 | 192 | 661 | 2.0% |
+| camxes list: chat of the #lojban channel, 2000 | 918 | 140 | 790 | 2.2% |
+| camxes list: chat of the #lojban channel, 2002 | 9835 | 1623 | 8347 | 23.5% |
+| camxes list: chat of the #lojban channel, 2003 | 8129 | 1372 | 6901 | 19.5% |
+| camxes list: chat of the #lojban channel, 2004 | 835 | 191 | 660 | 2.0% |
 | camxes list: sentences that camxes-py added | 4 | 1 | 3 | 0.0% |
 | Alice's Adventures in Wonderland | 14 | 19 | 9 | 0.1% |
 | muplis phrases | 1865 | 500 | 1423 | 4.5% |
@@ -47,7 +47,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.8% |
 | Eberban tests of this project | 631 | 636 | 0 | 1.5% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.1% |
-| Lojban tests of this project | 6443 | 9411 | 0 | 22.1% |
+| Lojban tests of this project | 6446 | 9417 | 0 | 22.2% |
 
 ## The sources
 
@@ -60,7 +60,7 @@ Most cases come from one list of test sentences. Their ids start with `corpus.ca
 3. [jbotci](https://github.com/int19h/jbotci) uses the list of camxes-py since May 2026.
 4. gencmu took the texts from jbotci in September 2026.
 
-Of the 22,569 texts, 28 are structural twins of their entries, and their ids end with `.twin`. Of the others, 22,531 are equal to the entries in camxes-py. Eight texts lose the editorial note `(mu'ei)`, and two differ in a backslash.
+Some chat texts of the list are left out, because they concern private people or are not suitable. Of the other 22,513 texts, 28 are structural twins of their entries, and their ids end with `.twin`. Of the rest, 22,475 are equal to the entries in camxes-py. Eight texts lose the editorial note `(mu'ei)`, and two differ in a backslash.
 
 The headings of Robin Lee Powell's file divide the list into these four parts:
 
