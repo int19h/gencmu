@@ -39,13 +39,25 @@ A semantic tool starts from the written meaning.
 | `source` | The translation or the original that the reader used. It is present only where the source record of the case does not name it. |
 | `unsure` | A question for another reader. The rest of the record then gives the preferred reading. |
 
-A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`. If a test shows only that a rule rejects the text, a note gives the reason, and that note is enough.
+A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`. If a test shows only that a rule rejects the text, a note gives the reason, and that note is enough. The reason comes from the grammar of the pipeline and from small variants of the text. For example, if the note says that `ku` is necessary, the same text with `ku` parses.
 
 ### `intended`
 
 `text` is the Lojban as the author meant it. It parses in the pipeline of the case. If several pipelines reject the text, one of them reads the repair. If a repair is not certain, there is no `text`, and `change` says why.
 
 The repair changes only what is wrong. A word that the dictionary does not have, and that is a slip for a near word, is such a change. `en` then keeps the word as it stands.
+
+The lines around a chat text decide much. Before a reader writes `intended`, or decides that a record needs none, they read three lines before the text and two lines after it. A later line of the same person often repeats the text with one change:
+
+- If the change repairs a slip, the record has `intended`, with `context` in `basis`. The same is true if a later line only names the correct word.
+- If the person only changes their mind or picks other words, the record has no `intended`.
+- If two correct words are near the wrong one, the lines around the text decide between them.
+
+`en` follows the brackets of the pipeline, also where the author meant other brackets. These faults are common, and each one needs `intended`:
+
+- An abstraction without `kei` and `cu` takes the next predicate into a tanru. So `le nu mi sipna cu xamgu` has a predicate, but `le nu mi sipna kei xamgu` is only a description.
+- The words `la` and `le` take all predicate words up to `cu`. So `la jbovlaste mo` is one name, and the text has no predicate.
+- A number before a predicate word makes a description. So `so'e cuxna` is "most of the ones that choose".
 
 ### Offsets
 
@@ -67,6 +79,22 @@ The sentence is natural English that stays close to the words. These rules say w
 - A person is "they", "that one" or a name, because the text gives no gender.
 - If the common English form of a name is certain, the sentence uses it. Otherwise the name keeps its Lojban spelling.
 - A tanru gets an English phrase that is as open as the Lojban. If the phrase must choose, a note says so.
+
+Some words are easy to misread. The table gives the rule for each one:
+
+| Lojban | Rule |
+| --- | --- |
+| `mi broda je do brode` | A sumti before connected predicates belongs to each of them (CLL 14.9). The terms before the later predicate fill its next places, also with `cu` after them. Here `mi` and `do` are the first two places of `brode`. If no sumti stands before the first predicate, the later terms start at the first place. |
+| `te broda be fi do` | A place tag after `se`, `te`, `ve` or `xe` counts the changed places. Here `do` fills the first place of `broda`. |
+| `broda co brode` | The word before `co` is the main word. The sumti after `brode` fill the places of `brode`. |
+| `broda na je nai brode` | The word `na` before a connective denies the first part. Here the sense is "neither". |
+| `na'e ca ka'e broda` | The word `na'e` before a tense covers the whole tense (CLL 10.18). |
+| `.ei nai` | The speaker feels no duty. It does not say that the thing is wrong to do. |
+| `mi citka so'oi cafne` | Only the clause after `so'oi` is a claim, and the rest is its subject. Here the sense is "it happens often that I eat". |
+| `broda semau ko'a` | The sense is "more than it-1". The sumti after `semau` is the smaller one. |
+| `lu broda li'u .ui` | An indicator after `li'u` belongs to the speaker and not to the quotation. |
+| `broda sei brode` | The sentence after `sei` is an aside with its own predicate. |
+| `zi`, `za`, `zu` | They are distances in time and not in space. |
 
 - A letter word that stands for something is a capital letter. It is the letter of the Lojban word and not of an English one, so `jy` is "J" and `vy` is "V". Two letters stay together, so `cycy` is "CC". A word with `bu` has the first letter of the word, as in "K-bu" for `ka bu`. If the word before `bu` is a predicate word, the letter alone is enough. A letter without an assignment stays small.
 - A word that `si`, `sa` or `su` erases does not stand in the English. A note about `erasure` says that words are erased.
@@ -125,7 +153,7 @@ The record lists these words:
 - a repeated `da`, `de` or `di`
 - `broda` to `brodu` after an assignment with `cei`
 
-The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the whole sentence or clause that contains it. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
+The first `da` of its scope gets no entry. A letter that names itself gets none either. The same is true for a word that opens or closes a foreign quotation, and for a part of a longer word. A string of two or more letters, such as `by cy`, is one variable (CLL 17.11), so it has one entry for the whole string. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the smallest sentence or clause that contains it, so `le nei` is the first place of that clause. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
 
 ### `notes`
 
