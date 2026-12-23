@@ -17,6 +17,8 @@ A semantic tool starts from the written meaning.
 
 `queue.tsv` lists each different Lojban text in the order of the work. "The queue" below explains its columns.
 
+`jbotci-differences.tsv` lists the words for which the tool jbotci (version 0.2.0) gives another target than the record. In the column `basis`, `rule` means that a rule of the reference grammar gives the target of the record. `sense` means that only the sense of the text decides.
+
 `node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right.
 
 ## Members of a record
@@ -121,7 +123,7 @@ The record lists these words:
 - a repeated `da`, `de` or `di`
 - `broda` to `brodu` after an assignment with `cei`
 
-The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. For `nei` the target is the whole sentence or clause that contains it.
+The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the whole sentence or clause that contains it.
 
 ### `notes`
 
@@ -134,7 +136,7 @@ The first `da` of its scope gets no entry. A letter that names itself, or that c
 
 A note is one or two sentences in simple English. A record has no note for what the English and the brackets already show.
 
-A note about a compound that the dictionary does not have also has two more members. `word` is the compound, and `parts` lists the source word of each rafsi. A program fills in `parts`. A note such as "The English follows its parts" says that nothing else gives the sense. If the reading is a guess, the note says so. If the guess decides the sense of the sentence, the record has `unsure`.
+A note about a compound that the dictionary does not have also has two more members. `word` is the compound, and `parts` lists the source word of each rafsi. A program fills in `parts`. The note "The English follows its parts" says that nothing else gives the sense. If the word stands in the English itself, the note says "It stands as a name here" or "Its parts give no clear sense here". If the reading is a guess, the note says so. If the guess decides the sense of the sentence, the record has `unsure`.
 
 A `translation` note names a difference between the text and a known translation. `en` follows the text.
 
