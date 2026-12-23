@@ -176,7 +176,7 @@
 {"cases": ["adhoc.words.cll11.ric-r-xaceru", "cll.4.47.c4e7d4.4"], "text": "ric,r,xaceru", "en": "[Something] is a maple tree.", "basis": ["book"]}
 {"cases": ["cll.4.48.c4e7d5"], "text": "bri", "sense": "form", "notes": [{"about": "name", "note": "This is the name of the French cheese \"Brie\". It is no Lojban word."}]}
 {"cases": ["adhoc.words.cll11.cirl-r-bri", "cll.4.48.c4e7d5.2"], "text": "cirl,r,bri", "en": "[Something] is Brie cheese.", "basis": ["book"]}
-{"cases": ["adhoc.words.cll11.kobra", "cll.4.49.c4e7d6"], "text": "kobra", "en": "[Something] is a cobra.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.kobra", "cll.4.49.c4e7d6"], "text": "kobra", "en": "[Something] is a cobra.", "notes": [{"about": "word", "note": "The dictionary does not have the word kobra. The book gives it as a borrowing for a cobra."}], "basis": ["book"]}
 {"cases": ["adhoc.words.cll11.sinc-r-kobra", "cll.4.49.c4e7d6.2"], "text": "sinc,r,kobra", "en": "[Something] is a cobra.", "basis": ["book"]}
 {"cases": ["cll.4.50.c4e7d7"], "text": "kuark", "sense": "form", "notes": [{"about": "name", "note": "This is the name \"quark\"."}]}
 {"cases": ["adhoc.words.cll-forms.consonant-glide-at-start-example-4-50", "adhoc.words.cll-forms.consonant-glide-at-start-example-4-50.bpfk", "cll.4.50.c4e7d7.2"], "text": "kuarka", "en": "[Something] is a quark.", "basis": ["book"]}
@@ -214,7 +214,7 @@
 {"cases": ["cll.5.2.c5e1d2", "corpus.camxes.596"], "text": "do patfu mi", "en": "You are my father.", "basis": ["book"]}
 {"cases": ["cll.5.3.c5e1d3", "corpus.camxes.1821"], "text": "ta bloti", "en": "That is a boat.", "basis": ["book"]}
 {"cases": ["cll.5.4.c5e1d4", "corpus.camxes.1823"], "text": "ta brablo", "en": "That is a ship.", "basis": ["book"]}
-{"cases": ["cll.5.5.c5e1d5", "corpus.camxes.1822"], "text": "ta blotrskunri", "en": "That is a schooner.", "basis": ["book"]}
+{"cases": ["cll.5.5.c5e1d5", "corpus.camxes.1822"], "text": "ta blotrskunri", "en": "That is a schooner.", "notes": [{"about": "word", "note": "The dictionary does not have the word blotrskunri. The book gives it as a borrowing for a schooner."}], "basis": ["book"]}
 {"cases": ["cll.5.6.c5e2d1", "corpus.camxes.1908"], "text": "tu pelnimre tricu", "en": "That is a lemon tree.", "basis": ["book"]}
 {"cases": ["cll.5.7.c5e2d2"], "text": "la .djan. barda nanla", "en": "John is a big boy.", "basis": ["book"]}
 {"cases": ["cll.5.8.c5e2d3", "corpus.camxes.1591"], "text": "mi sutra bajra", "en": "I run quickly.", "basis": ["book"]}

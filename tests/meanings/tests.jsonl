@@ -2707,7 +2707,7 @@
 {"cases": ["i183.zantufa.derived.0864"], "text": "to to mi klama do cadzu toi", "en": "(aside: (aside: I go to you) [someone] walks)", "basis": ["words"]}
 {"cases": ["i183.zantufa.derived.0865"], "text": "to to mi klama toi", "en": "(aside: (aside: I go))", "basis": ["words"]}
 {"cases": ["i183.zantufa.derived.0866"], "text": "to to mi klama toi do cadzu", "en": "(aside: (aside: I go) you walk)", "basis": ["words"]}
-{"cases": ["i183.zantufa.derived.0867"], "text": "to to to ri mo'u zasti ri'a lenu danmo binxo toi toi", "en": "(aside: (aside: (aside: that one no longer exists, because [something] becomes smoke)))", "refs": [{"word": "ri", "at": [9, 11], "none": "The text has no sumti before it."}], "basis": ["words"]}
+{"cases": ["i183.zantufa.derived.0867"], "text": "to to to ri mo'u zasti ri'a lenu danmo binxo toi toi", "en": "(aside: (aside: (aside: that one finished existing, because [something] becomes smoke)))", "refs": [{"word": "ri", "at": [9, 11], "none": "The text has no sumti before it."}], "basis": ["words"]}
 {"cases": ["i183.zantufa.derived.0868"], "text": "to ui .djan. mi klama", "en": "(aside: (I am happy:) [something] is Djan to me) [Someone] goes.", "notes": [{"about": "name", "note": "The name word djan is the predicate of the aside, and the aside ends before klama."}], "basis": ["words"]}
 {"cases": ["i183.zantufa.derived.0869"], "text": "to ui mi klama", "en": "(aside: (I am happy:) I go)", "basis": ["words"]}
 {"cases": ["i183.zantufa.derived.0870"], "text": "to ui nai mi klama", "en": "(aside: (I am UNhappy:) I go)", "basis": ["words"]}

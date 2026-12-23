@@ -45,7 +45,7 @@ A member that has nothing to say is absent. A rejected text has no `en`, because
 
 `text` is the Lojban as the author meant it. It parses in the pipeline of the case. If several pipelines reject the text, one of them reads the repair. If a repair is not certain, there is no `text`, and `change` says why.
 
-The repair changes only what is wrong. A word that the dictionary does not have, and that is a slip for a near word, is such a change. `en` then keeps the word as it stands.
+The repair changes only what is wrong. A word that the dictionary does not have, and that is a slip for a near word, is such a change. `en` then keeps the word as it stands, in quotation marks. If the slip is clear, `intended` has the repaired word.
 
 The lines around a chat text decide much. Before a reader writes `intended`, or decides that a record needs none, they read three lines before the text and two lines after it. A later line of the same person often repeats the text with one change:
 
@@ -76,7 +76,7 @@ The sentence is natural English that stays close to the words. These rules say w
 - The words `ju'a nai` have the fixed form "(I say without claiming:)". The speaker says the sentence and does not claim it. In muplis, such a sentence introduces the things that the next one speaks about.
 - Capital letters show the stress of `ba'e`.
 - Double quotation marks hold Lojban quotations. If the text speaks about the words themselves, they stay in Lojban.
-- A person is "they", "that one" or a name, because the text gives no gender.
+- A person is "they", "that one" or a name, because the text gives no gender. In a published story, a character can have the pronoun that the story gives. So Alice is "she".
 - If the common English form of a name is certain, the sentence uses it. Otherwise the name keeps its Lojban spelling.
 - A tanru gets an English phrase that is as open as the Lojban. If the phrase must choose, a note says so.
 
@@ -94,7 +94,12 @@ Some words are easy to misread. The table gives the rule for each one:
 | `broda semau ko'a` | The sense is "more than it-1". The sumti after `semau` is the smaller one. |
 | `lu broda li'u .ui` | An indicator after `li'u` belongs to the speaker and not to the quotation. |
 | `broda sei brode` | The sentence after `sei` is an aside with its own predicate. |
-| `zi`, `za`, `zu` | They are distances in time and not in space. |
+| `zi`, `za`, `zu` | They are distances in time and not in space. So `pu zi` is "a short time ago", and `ba zi` is "soon". |
+| `cy no cy pa` | A number and a letter word, or two letter words, make one string if no `boi` stands between them (CLL 17.9). Here the string is the one variable "c0c1". With `cy no boi cy pa`, there are two. |
+| `no vy. broda` | The number and the letter word make one number, so this is a description and not a sentence. With `no boi vy. broda`, it is a sentence about V. |
+| `da broda .i da brode` | A bare `.i` ends the scope of `da`, so the second `da` is a new "something". With `.i je`, the scope goes on (CLL 16.14). |
+| `mo'u broda` | The event is at its natural end, so the sense is "finishes". It is not "completely". |
+| `traji fi ti fo ta` | The third place is the kind of the top, such as "the most" or "the least". The fourth place is the set, "among those". |
 
 - A letter word that stands for something is a capital letter. It is the letter of the Lojban word and not of an English one, so `jy` is "J" and `vy` is "V". Two letters stay together, so `cycy` is "CC". A word with `bu` has the first letter of the word, as in "K-bu" for `ka bu`. If the word before `bu` is a predicate word, the letter alone is enough. A letter without an assignment stays small.
 - A word that `si`, `sa` or `su` erases does not stand in the English. A note about `erasure` says that words are erased.
@@ -142,18 +147,20 @@ An entry has `word`, its place `at`, and one of these:
 
 - `to` and `target`: the place and the words of the target. With `in`, the target is in the text of that other case.
 - `outside`: the target is not in the text, and the string describes it.
-- `none`: the word has no target, and the string gives the reason, such as a variable without an assignment.
+- `none`: the word has no target, and the string gives the reason, such as a variable without an assignment. A word such as `ko'a` or `fo'a` without an assignment has this entry too.
 
 The record lists these words:
 
 - `ri`, `ra` and `ru`
-- the series of `ko'a`, `vo'a`, `go'i` and `di'u`
+- the series of `ko'a`, `vo'a`, `go'i` and `di'u`, also with a number, such as `ko'axire`
 - `ke'a`, `no'a` and `nei`
 - letter words
 - a repeated `da`, `de` or `di`
 - `broda` to `brodu` after an assignment with `cei`
 
-The first `da` of its scope gets no entry. A letter that names itself gets none either. The same is true for a word that opens or closes a foreign quotation, and for a part of a longer word. A string of two or more letters, such as `by cy`, is one variable (CLL 17.11), so it has one entry for the whole string. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the smallest sentence or clause that contains it, so `le nei` is the first place of that clause. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
+The first `da` of its scope gets no entry. A letter that names itself gets none either. The same is true for a word that opens or closes a foreign quotation, and for a part of a longer word. A string of two or more letters, such as `by cy`, is one variable (CLL 17.11), so it has one entry for the whole string. If a missing `boi` puts a letter word and a number into one string, the entry of the letter word stays, because it serves `intended`.
+
+A later `da` after a bare `.i` is a new "something", so it gets no entry. If the sense clearly goes on, `intended` has the connected reading, and a note about `scope` names CLL 16.14. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the smallest sentence or clause that contains it, so `le nei` is the first place of that clause. If `le nei` is itself that first place, it points at itself, and a note says what a reader takes. If `nei` is the only predicate of its clause, as in `le nu ca nei`, it cannot name that clause. The target is then the clause around it, and a note says so. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
 
 ### `notes`
 
@@ -167,6 +174,8 @@ The first `da` of its scope gets no entry. A letter that names itself gets none 
 A note is one or two sentences in simple English. A record has no note for what the English and the brackets already show.
 
 A note about a compound that the dictionary does not have also has two more members. `word` is the compound, and `parts` lists the source word of each rafsi. A program fills in `parts`. The note "The English follows its parts" says that nothing else gives the sense. If the word stands in the English itself, the note says "It stands as a name here" or "Its parts give no clear sense here". If the reading is a guess, the note says so. If the guess decides the sense of the sentence, the record has `unsure`.
+
+Each other word that the dictionary does not have gets a note too, if the English translates it. For a borrowed word with a Lojban word in front, the note names both parts. For example, `mabrnmustela` has `mabru`, "mammal", and Mustela, the scientific name of the weasel. A word in quotation marks and the name of a person need no note.
 
 Some gismu have a common second use of their places. For example, the dictionary gives `xruti` an agent, but many texts use it as "the first place goes back to the second place". Such a word has one fixed note about `place`, which is the same in each record.
 
