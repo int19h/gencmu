@@ -60,7 +60,7 @@
 {"cases": ["cll.2.77.c2e15d14", "corpus.camxes.1041"], "text": "le tavla cu kanro", "en": "The talker is healthy.", "basis": ["book"]}
 {"cases": ["cll.2.78.c2e15d15", "corpus.camxes.1040"], "text": "le tavla cu go'i", "en": "The talker is so.", "refs": [{"word": "go'i", "at": [12, 16], "in": "cll.2.74.c2e15d11", "to": [3, 11], "target": "do kanro"}], "notes": [{"about": "reference", "note": "The word go'i repeats the question, and le tavla replaces its first place."}], "basis": ["book"]}
 {"cases": ["cll.2.79.c2e16d1"], "text": ".ie mi cu klama", "en": "(I agree:) I go.", "basis": ["book"]}
-{"cases": ["cll.2.80.c2e16d2"], "text": ".ei mi cu klama", "en": "I should go.", "basis": ["book"]}
+{"cases": ["cll.2.80.c2e16d2"], "text": ".ei mi cu klama", "en": "I ought to go.", "basis": ["book"]}
 {"cases": ["cll.2.81.c2e16d3"], "text": "mi cu klama le melbi .ui ku", "en": "I go to the beautiful one (I am happy about the beauty).", "notes": [{"about": "attitude", "note": "The word .ui follows melbi, so it belongs to this word only."}], "basis": ["book"]}
 {"cases": ["cll.2.82.c2e16d4"], "text": "mi cu klama .i do cu stali", "en": "I go. You stay.", "basis": ["book"]}
 {"cases": ["cll.2.83.c2e16d5"], "text": "mi cu klama .i ji'a do cu stali", "en": "I go. In addition, you stay.", "basis": ["book"]}
@@ -1202,7 +1202,7 @@
 {"cases": ["cll.14.143.c14e16d6"], "text": "mi ca sanli la .drezdn. ke'i bi'i ga'o la .frankfurt.", "en": "I now stand between Dresden (excluded) and Frankfurt (included).", "basis": ["book"]}
 {"cases": ["cll.14.144.c14e16d7"], "text": "mi ca sanli la .drezdn. ke'i bi'i ke'i la .frankfurt.", "en": "I now stand between Dresden and Frankfurt, both excluded.", "basis": ["book"]}
 {"cases": ["cll.14.145.c14e16d8"], "text": "le jbama pu daspo la .uacintyn. mi'i lo minli be li muno", "en": "The bomb destroyed Washington and the area up to 50 miles around it.", "basis": ["book"]}
-{"cases": ["cll.14.146.c14e16d9"], "text": "do dicra .e'a mi ca la .daucac. bi'onai la .gaicac.", "en": "You may disturb me at a time that is not between 10 and 12 o'clock.", "notes": [{"about": "connective", "note": "The word nai selects the time outside the interval."}], "basis": ["book"]}
+{"cases": ["cll.14.146.c14e16d9"], "text": "do dicra .e'a mi ca la .daucac. bi'onai la .gaicac.", "en": "You are permitted to disturb me at a time that is not between 10 and 12 o'clock.", "notes": [{"about": "connective", "note": "The word nai selects the time outside the interval."}], "basis": ["book"]}
 {"cases": ["cll.14.147.c14e16d10", "corpus.camxes.671"], "text": "joigi la djan. gi la .alis. bevri le pipno", "en": "John and Alice, as one group, carry the piano.", "basis": ["book"]}
 {"cases": ["cll.14.148.c14e16d11"], "text": "mi ca sanli ke'i bi'i ga'o gi la drezdn. gi la frankfurt.", "en": "I now stand between Dresden (excluded) and Frankfurt (included).", "basis": ["book"]}
 {"cases": ["cll.14.149.c14e17d1"], "text": "vei ci .a vo prenu cu klama le zarci", "en": "Three or four persons go to the market.", "basis": ["book"]}

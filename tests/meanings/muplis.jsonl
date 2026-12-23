@@ -19,7 +19,7 @@
 {"cases": ["muplis.18.1149.canonical"], "text": "ba'o ku zo'u do verba", "en": "It is over that you are a child.", "basis": ["collection"]}
 {"cases": ["muplis.18.1181.canonical"], "text": "ma goi ko'a ca ku ca'o ku zo'u do tavla ko'a", "en": "What (now called ko'a) is, now and still going on, such that you talk to it?", "refs": [{"word": "ko'a", "at": [7, 11], "to": [0, 11], "target": "ma goi ko'a"}, {"word": "ko'a", "at": [40, 44], "to": [0, 11], "target": "ma goi ko'a"}], "basis": ["collection"]}
 {"cases": ["muplis.18.1209.front"], "text": ".i do jai sarcu fai le ka cliva", "en": "About you, the property of leaving is necessary.", "notes": [{"about": "place", "note": "The word jai puts a person connected with the need in the first place. The needed thing stands after fai."}], "basis": ["collection"]}
-{"cases": ["muplis.18.1237.front"], "text": ".i .ei mi ca cliva co'o", "en": "I should leave now. (Goodbye.)", "basis": ["collection"]}
+{"cases": ["muplis.18.1237.front"], "text": ".i .ei mi ca cliva co'o", "en": "I ought to leave now. (Goodbye.)", "basis": ["collection"]}
 {"cases": ["muplis.18.1268.canonical"], "text": "do sisti", "en": "You stop.", "notes": [{"about": "translation", "note": "The collection has \"You have to stop\". The text has no word for a duty and no command."}], "basis": ["collection"]}
 {"cases": ["muplis.18.1297.front"], "text": ".i le za'u mei cu ju'o djuno", "en": "The more-than-one (certainly) know [it].", "notes": [{"about": "idiom", "note": "The phrase le za'u mei stands for the plural \"they\"."}], "basis": ["collection"]}
 {"cases": ["muplis.18.1327.canonical"], "text": "na ku ko catlu mi", "en": "Do not look at me.", "basis": ["collection"]}
