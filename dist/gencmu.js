@@ -5337,13 +5337,21 @@
   const patternLocations = new WeakMap();
   /** @internal @type {WeakMap<object, Error>} */
   const patternBindingFaults50 = new WeakMap();
+  /**
+   * The failure of a computed pattern under the decorations or the test of a
+   * formal of format 50, by the constant atom that stands for its value.
+   * @internal @type {WeakMap<object, Error>}
+   */
+  const patternDecorationFaults50 = new WeakMap();
 
   /** @param {any} source @param {any} target */
   function copyPatternLocation(source,target) {
     const position=patternLocations.get(source);
     if(position) patternLocations.set(target,position);
-    const fault=patternBindingFaults50.get(source);
-    if(fault) patternBindingFaults50.set(target,fault);
+    for(const faults of [patternBindingFaults50,patternDecorationFaults50]) {
+      const fault=faults.get(source);
+      if(fault) faults.set(target,fault);
+    }
   }
 
   // Layered pattern constructors (docs/output.md, "Pattern values").
@@ -5747,7 +5755,7 @@
    */
   function resolvePattern(root, constant, readValue, unicode) {
     /** @param {any} atom @param {string} message @returns {never} */
-    const fault=(atom,message)=>{throw new GencmuError('grammar',message,{line:atom.at?.[0],column:atom.at?.[1]});};
+    const fault=(atom,message)=>{throw patternDecorationFaults50.get(atom) ?? new GencmuError('grammar',message,{line:atom.at?.[0],column:atom.at?.[1]});};
     /** @param {any} field @param {any} atom */
     const value = (field, atom) => {
       const failure = patternBindingFaults50.get(field);
@@ -14428,8 +14436,10 @@
     copyRankedLocation(record,copy);
     copyRecipeLocation(record,copy);
     copyBoundaryLocation(record,copy);
-    const bindingFault = patternBindingFaults50.get(record);
-    if (bindingFault) patternBindingFaults50.set(copy,bindingFault);
+    for (const faults of [patternBindingFaults50, patternDecorationFaults50]) {
+      const fault = faults.get(record);
+      if (fault) faults.set(copy, fault);
+    }
     return copy;
   }
 
@@ -36437,7 +36447,7 @@
    * @returns {T}
    */
   function keepExpansionMarks50(written, lowered) {
-    for (const marks of [RANGE_ORIGINS50, TEMPLATE_FLOW50, patternBindingFaults50]) {
+    for (const marks of [RANGE_ORIGINS50, TEMPLATE_FLOW50, patternBindingFaults50, patternDecorationFaults50]) {
       const mark = marks.get(written);
       if (mark) marks.set(/** @type {any} */ (lowered), /** @type {any} */ (mark));
     }
@@ -45823,8 +45833,9 @@
 
   /**
    * What a field with a written actual needs from it. A field without a form
-   * can take no value of the actual, and has only the failure.
-   * @typedef {{form?: "string" | "keys" | "pattern", error: GencmuError, document: string, at: [number, number]}} HeldActual50
+   * can take no value of the actual, and has only the failure. A field with
+   * decorations or a test can take a string, and has the failure of a pattern.
+   * @typedef {{form?: "string" | "keys" | "pattern", error: GencmuError, decorated?: GencmuError, document: string, at: [number, number]}} HeldActual50
    */
 
   /**
@@ -45846,6 +45857,7 @@
   const NO_PATTERN_STRING = { ...NO_STRING, value: "a pattern test needs a string", literal: "a pattern literal needs a string" };
   const NO_RULE = "a pattern parameter requires a rule, terminal, string or pattern";
   const COMPOUND = "a compound pattern cannot carry node decorations";
+  const COMPUTED = "a computed pattern cannot carry node decorations";
 
   /** @param {any} name */
   const isTerminal = name => /^[A-Z_]/.test(name);
@@ -46215,6 +46227,7 @@
       const result = atomOf(actual, node, use, wrong);
       const held = HELD_ACTUALS50.get(result);
       if (held && !held.form || !node.exact && !node.children) return result;
+      if (held) held.decorated = templateFailure(use.event, node, COMPUTED, places);
       if (isCompoundPattern(result)) return wrong(COMPOUND);
       if (node.exact && result.exact) return wrong("an exact prefix conflicts with an argument prefix");
       if (node.children && (!("name" in result || "call" in result) || "children" in result)) return wrong("an attached list requires a rule test without children");
@@ -46282,6 +46295,8 @@
       if (!PATTERN_SLOTS.has(/** @type {string} */ (slot)) || node.test === undefined) return;
       const problem = node.expr.param === undefined ? null : testProblem(node.test, result.expr);
       if (problem) result.expr = heldActual(use.env.get(node.expr.param), node.expr, use, problem);
+      const held = HELD_ACTUALS50.get(result.expr);
+      if (held?.form && node.expr.param !== undefined) held.decorated = templateFailure(use.event, node.expr, COMPUTED, places);
       if (result.expr.exact === undefined) return;
       // An exact prefix of a tested atom belongs to the whole test.
       if (result.exact) {
@@ -46363,7 +46378,7 @@
      * @returns {any}
      */
     const effective = (node, held, slot, event) => {
-      const { form, error, document, at } = held, pattern = PATTERN_SLOTS.has(/** @type {string} */ (slot));
+      const { form, error, decorated, document, at } = held, pattern = PATTERN_SLOTS.has(/** @type {string} */ (slot));
       if (!form) {
         const failing = pattern ? { wildcard: true, at: node.at } : slot === "stringTerm" ? { string: "" } : { emptySet: true };
         patternBindingFaults50.set(failing, error);
@@ -46373,7 +46388,10 @@
       if (pattern && expression && isPatternSet(expression)) return resolve(patternSet(expression), slot, event);
       const name = `Argument--${constants.length}`;
       constants.push({ document, record: { name, op: "define", value: expression ?? { ...node }, at, argument50: { form, error } } });
-      return pattern ? { constant: name, ...(node.exact ? { exact: true } : {}), at: node.at } : { const: name, at };
+      if (!pattern) return { const: name, at };
+      const atom = { constant: name, ...(node.exact ? { exact: true } : {}), at: node.at };
+      if (decorated) patternDecorationFaults50.set(atom, decorated);
+      return atom;
     };
 
     /**

@@ -776,9 +776,9 @@ The use determines the conversion, before ordinary validation:
 
 A name becomes `ref` in a body, `name` in a pattern, or `rule` in a rule argument. A tag becomes a body `ref`, pattern `terminal`, or a requirement name. A string becomes a body or pattern `literal`, or retains its term form. It supplies no rule target, tag requirement or key set. A user constant becomes a pattern `constant` or the ordinary constructor for its other use. Other conversions keep their ordinary tests and type restrictions. No conversion changes runtime scope.
 
-A pattern argument in a child item consumes one child. It never splices its children into the enclosing list. A node decoration requires a compatible node test after conversion. Each decoration conflicts only with the same decoration already on that argument. Written tests retain their ordinary target and order restrictions. A compound predicate cannot receive node decorations.
+A pattern argument in a child item consumes one child. It never splices its children into the enclosing list. A node decoration requires a compatible node test after conversion. Each decoration conflicts only with the same decoration already on that argument. Written tests retain their ordinary target and order restrictions. A compound predicate cannot receive node decorations. A computed pattern cannot receive them either. Its value is a whole predicate, as the value of a pattern constant is.
 
-An exact prefix requires an argument without an exact prefix. An attached list requires an argument without an attached list. Thus `·@X` accepts `#a⁅ b ⁆`, and `@X⁅ b ⁆` accepts `#·a`. Both uses produce `#·a⁅ b ⁆`. Neither use discards an existing decoration.
+An exact prefix requires an argument without an exact prefix. An attached list requires an argument without an attached list. Thus `·@X` accepts `#a⁅ b ⁆`, and `@X⁅ b ⁆` accepts `#·a`. Both uses produce `#·a⁅ b ⁆`. Neither use discards an existing decoration. An exact prefix also accepts a bare child list. Thus `·@X` with the argument `= #⁅ ⋯ ⁆` produces `#·⁅ ⋯ ⁆`.
 
 An expanded use must satisfy the original position's syntax and type rules. For example, `$x:@P` requires one capturable symbol. A sequence or choice cannot acquire a hidden wrapper rule. A value-test operand still requires a string literal or string constant.
 

@@ -27,6 +27,7 @@ export type ArgumentConstant50 = {
 export type HeldActual50 = {
     form?: "string" | "keys" | "pattern";
     error: GencmuError;
+    decorated?: GencmuError;
     document: string;
     at: [number, number];
 };
