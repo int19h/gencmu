@@ -866,6 +866,10 @@
     {
      "kind": "markup",
      "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
     }
    ],
    "cases": [
@@ -3749,6 +3753,12 @@
    "date": "2024-04-18",
    "author": "QImar",
    "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.157.experimental"
    ]
@@ -3774,6 +3784,10 @@
     {
      "kind": "markup",
      "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
     }
    ],
    "cases": [
@@ -3949,6 +3963,12 @@
    "date": "2017-02-23",
    "author": "fenki",
    "title": "#lojban",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.179.cll",
     "real.irc.179.bpfk",
@@ -11727,6 +11747,12 @@
    "title": "#ckule",
    "note": "This is a later line of a message. The log names the writer only on the first line of the message.",
    "meant": "The author means two sets before `zo'u`, but the brackets put the second one into the first. The word `lu'u` is missing after the first `prami`.",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.263.cll",
     "real.irc.263.bpfk",
@@ -11806,6 +11832,12 @@
    "author": "jelca",
    "title": "#lojban",
    "meant": "The author means `ri` as the first sumti of `mutce` and not as the sumti of the tag before it. The words `bo` after `ki'u` and `ku` after `ba` are missing.",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.269.cll",
     "real.irc.269.bpfk",
@@ -12336,6 +12368,7 @@
    "date": "2016-03-13",
    "author": "Ilmen",
    "title": "#lojban",
+   "meant": "The author means `mi` and `do` as two quoted words. The word `zo` is missing before `do`, so `do` is the listener.",
    "cases": [
     "real.irc.284.cll",
     "real.irc.284.bpfk",
@@ -13167,6 +13200,7 @@
    "date": "2017-12-29",
    "author": "niek",
    "title": "#lojban",
+   "meant": "The author means `se` with `gleki`, so that the song makes the listener happy. The word `se` stands before `mutce`, so the song is the one that is happy.",
    "cases": [
     "real.irc.353.experimental"
    ]
@@ -13896,6 +13930,10 @@
     {
      "kind": "markup",
      "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
     }
    ],
    "cases": [
@@ -14363,12 +14401,6 @@
    "date": "2019-12-11",
    "author": "la mekmlatu",
    "title": "#jbosnu",
-   "changes": [
-    {
-     "kind": "markup",
-     "description": "The case leaves out the marks of the source's markup."
-    }
-   ],
    "cases": [
     "real.irc.451.experimental"
    ]
@@ -15120,6 +15152,7 @@
    "date": "2021-01-14",
    "author": "Ntsékees",
    "title": "#jbosnu",
+   "meant": "The author means the numbers 0.6 and 0.7. The word `pi` is missing before `ze`, so `pi` belongs to `xa` only and the second number is 7.",
    "cases": [
     "real.irc.511.experimental"
    ]
@@ -15292,6 +15325,12 @@
    "date": "2021-07-10",
    "author": "qq542vev",
    "title": "#lojban",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.525.experimental"
    ]
@@ -16587,6 +16626,10 @@
     {
      "kind": "markup",
      "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
     }
    ],
    "cases": [
@@ -16878,6 +16921,12 @@
    "date": "2023-08-18",
    "author": "la .varik. .VALefor.",
    "title": "#ckule",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.644.cll",
     "real.irc.644.bpfk",
@@ -17655,6 +17704,12 @@
    "date": "2024-09-30",
    "author": "andrewchawk",
    "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.705.cll",
     "real.irc.705.bpfk",
@@ -17775,6 +17830,12 @@
    "date": "2025-01-27",
    "author": "andrewchawk",
    "title": "#jbosnu",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.715.experimental"
    ]
@@ -17785,6 +17846,12 @@
    "date": "2025-02-03",
    "author": "Lo Mlatu44",
    "title": "#lojban",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.irc.716.cll"
    ]
@@ -22206,6 +22273,12 @@
    "date": "2026-10-04",
    "author": "tim640527",
    "meant": "The author means one word for \"interesting game\", with the parts `cinri` and `kelci`. The letter `r` of `ci'irkelci` is missing, so the pipelines read the number `ci'i` before `kelci`.",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.discord.037.cll",
     "real.discord.037.bpfk",
@@ -22804,6 +22877,12 @@
    "author": "la srasu",
    "title": "LLG 2020 Annual Meeting Transcript",
    "note": "A member wrote down a spoken introduction.",
+   "changes": [
+    {
+     "kind": "spaces",
+     "description": "Single spaces replace longer spaces."
+    }
+   ],
    "cases": [
     "real.minutes.032.bpfk",
     "real.minutes.032.experimental"
