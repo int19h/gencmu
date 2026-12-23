@@ -151,7 +151,7 @@ const sourceChange = object({}, { kind: string, description: string, before: str
 ]);
 // The source records of texts by other people. The repository holds no copy of a source page.
 const date = { pattern: /^\d{4}-\d\d-\d\d$/ }, address = { pattern: /^https:\/\/[^\s@]+$/ }, personName = { pattern: /^[^@]+$/ };
-const excerptManifest = (id) => object({ excerpts: caseList(object({ id: { pattern: id }, url: address, cases: list(string, 1) }, {
+const excerptManifest = (id) => object({ excerpts: caseList(object({ id, url: address, cases: list(string, 1) }, {
   archive: address, date, fetched: date, place: string, author: personName, translator: personName, title: string, list: string, note: string, meant: string,
   marks: list(choice("no-merger", "soi-pair", "ce-ki-tau", "jboponei", "h-apostrophe", "dot-below", "jacu", "ajbo"), 1),
   changes: list(sourceChange, 1),
@@ -213,9 +213,9 @@ export const fixtureShapes = {
   "playground-names-paths.json": { shape: caseList(string) },
   "cll-footnotes.json": { shape: object({ edition: string, index: object({ url: string, sha256: digest }), pages: map(page) }) },
   "unicode/property-digests.json": { shape: object({ unicode: string, algorithm: choice("fnv1a64"), scalars: positive, properties: map(hash) }) },
-  "text-sources/excerpts.json": { shape: excerptManifest(/^(irc|mail|minutes|discord|nalvai|wiki|web)\.\d{3}(\.twin)?$/), audit: excerptProblems("real.") },
-  "text-sources/literary.json": { shape: excerptManifest(/^(pw|suzy)(-[a-z0-9]+)+\.[a-z]+(-[a-z]+)*$/), audit: excerptProblems("texts.") },
-  "text-sources/borrowed.json": { shape: excerptManifest(/^(adhoc|i\d+|ku-omission)(\.[a-z0-9]+(-[a-z0-9]+)*)+$/), audit: excerptProblems("") },
+  "text-sources/excerpts.json": { shape: excerptManifest({ pattern: /^(irc|mail|minutes|discord|nalvai|wiki|web)\.\d{3}(\.twin)?$/ }), audit: excerptProblems("real.") },
+  "text-sources/literary.json": { shape: excerptManifest({ pattern: /^[a-z0-9-]+\.[a-z-]+$/ }), audit: excerptProblems("texts.") },
+  "text-sources/borrowed.json": { shape: excerptManifest(string), audit: excerptProblems("") },
   "text-sources/sources.json": { shape: sourceRecord, audit: (value, context) => sourceProblems(value.sources, context.corpus().keys(),
     (name) => JSON.parse(context.read(`text-sources/${name}`)).excerpts) },
   "core.txt": { format: "text", rows: coreRows,
@@ -296,16 +296,18 @@ function extraCaseProblems(value, context) {
 }
 
 // Each excerpt lists its cases, and each case with the prefix has one excerpt.
-// Without a prefix, the excerpts cover single cases of many families.
+// With a prefix, a case is the prefix, the excerpt id and the pipeline name.
+// Without one, the excerpt id is the name of its one case.
 function excerptProblems(prefix) {
   return (value, context) => {
+    const pipeline = prefix ? /^\.(?!twin$)[a-z]+$/ : /^$/;
     const problems = [], corpus = context.corpus(), ids = new Set(), listed = new Set();
     for (const { id, cases } of value.excerpts) {
       if (ids.has(id)) problems.push(`${id}: repeated excerpt id`);
       ids.add(id);
       const texts = new Set();
       for (const name of cases) {
-        if (name !== prefix + id && !name.startsWith(`${prefix}${id}.`)) problems.push(`${id}: the case ${name} belongs to another excerpt`);
+        if (!name.startsWith(prefix + id) || !pipeline.test(name.slice(prefix.length + id.length))) problems.push(`${id}: the case ${name} belongs to another excerpt`);
         if (!corpus.has(name)) problems.push(`${id}: unknown corpus case ${name}`);
         else for (const text of corpus.get(name)) texts.add(text);
         listed.add(name);

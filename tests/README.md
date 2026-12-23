@@ -52,7 +52,7 @@ If more than one source claims a case, the most specific claim wins. The cases o
 
 An excerpt is the source record of one text by another author. `excerpts.json` covers the short real texts, and `corpus/real-texts.jsonl` is their main file. `literary.json` covers the longer works in `corpus/literary.jsonl`. `borrowed.json` covers real sentences that other files use to test single rules. The three files have one form, and each file lists cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the records hold no mail address.
 
-`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case starts with `real.` and the excerpt's `id`. In `literary.json`, it starts with `texts.` and the `id`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, the `id` is the name of the case.
+`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case is `real.`, the excerpt's `id` and the name of the pipeline, as in `real.web.024.twin.cll`. In `literary.json`, `texts.` takes the place of `real.`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, each excerpt has one case, and the `id` is its name.
 
 An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. If the text is a structural twin, `.twin` follows, as in `web.024.twin`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.twin`.
 
@@ -766,7 +766,7 @@ A structural twin is a test text that parses in the same way as its original but
 
 A twin keeps the length, the cmavo, the letter words, the digits, the spaces and the punctuation. Random letters of the same shape replace each content word, which is a brivla, a name or a foreign word. Random letters also replace foreign quotations and the text after `fa'o`. One word of the original has one new word in the whole twin.
 
-If a letter word of the text names the first letter of a content word, that letter stays. So a pronoun such as `gy` keeps its reference. The predicate variables `broda` to `brodu` stay too.
+If a letter word of the text names the first letter of a content word, that letter stays. So a pronoun such as `gy` keeps its reference, and a name of that one letter stays. The predicate variables `broda` to `brodu` stay too.
 
 `tools/twin.js` makes the twins:
 
@@ -791,6 +791,8 @@ node tools/twin.js check ORIGINALS
 ```
 
 `ORIGINALS` has the original cases under the ids of their twins. The command finds the twins in the corpus, and it exits with 1 if a twin differs. The repository does not hold the originals, so ask a maintainer to run this check. If a twin differs, replace it with a new twin.
+
+A rare word can take another pattern of vowels and consonants, but a name cannot. In the reports of both commands, `reshaped` counts these words.
 
 ### Grammar changes that change cases
 
