@@ -2935,6 +2935,24 @@
    ]
   },
   {
+   "id": "irc.095",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2026/2026-07-29.txt#L8",
+   "date": "2026-07-29",
+   "author": "EEG_emperor",
+   "title": "#ckule",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.095.cll",
+    "real.irc.095.bpfk",
+    "real.irc.095.experimental"
+   ]
+  },
+  {
    "id": "irc.096",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2026/2026-08-12.txt#L4",
    "date": "2026-08-12",
@@ -4731,6 +4749,19 @@
     "real.irc.248.cll",
     "real.irc.248.bpfk",
     "real.irc.248.experimental"
+   ]
+  },
+  {
+   "id": "irc.249",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2025/2025-06-13.txt#L2",
+   "date": "2025-06-13",
+   "author": "la .varik. .VALefor.",
+   "title": "#lojban",
+   "marks": [
+    "jacu"
+   ],
+   "cases": [
+    "real.irc.249.experimental"
    ]
   },
   {
@@ -8487,6 +8518,20 @@
    ]
   },
   {
+   "id": "web.067",
+   "url": "https://lojban.pw/en/texts/the-mask/",
+   "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
+   "fetched": "2026-10-10",
+   "author": "Stanisław Lem",
+   "translator": "la gleki",
+   "title": "The Mask",
+   "cases": [
+    "real.web.067.cll",
+    "real.web.067.bpfk",
+    "real.web.067.experimental"
+   ]
+  },
+  {
    "id": "web.068",
    "url": "https://lojban.pw/en/texts/the-mask/",
    "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
@@ -9465,6 +9510,25 @@
    ]
   },
   {
+   "id": "web.134",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-24-ralcydaha3.html",
+   "fetched": "2026-10-10",
+   "date": "2026-09-24",
+   "author": "suzypavlis",
+   "title": "la “le ralcyda’a joi le po’o tunta” ku (3/4)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.134.cll",
+    "real.web.134.bpfk",
+    "real.web.134.experimental"
+   ]
+  },
+  {
    "id": "web.135",
    "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-24-ralcydaha3.html",
    "fetched": "2026-10-10",
@@ -9649,6 +9713,25 @@
    ]
   },
   {
+   "id": "web.145",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-10-ralcydaha1.html",
+   "fetched": "2026-10-10",
+   "date": "2026-09-10",
+   "author": "suzypavlis",
+   "title": "la “le ralcyda’a joi le po’o tunta” ku (1/4)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.145.cll",
+    "real.web.145.bpfk",
+    "real.web.145.experimental"
+   ]
+  },
+  {
    "id": "web.146",
    "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-10-ralcydaha1.html",
    "fetched": "2026-10-10",
@@ -9702,6 +9785,25 @@
     "real.web.148.cll",
     "real.web.148.bpfk",
     "real.web.148.experimental"
+   ]
+  },
+  {
+   "id": "web.149",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-09-10-ralcydaha1.html",
+   "fetched": "2026-10-10",
+   "date": "2026-09-10",
+   "author": "suzypavlis",
+   "title": "la “le ralcyda’a joi le po’o tunta” ku (1/4)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.149.cll",
+    "real.web.149.bpfk",
+    "real.web.149.experimental"
    ]
   },
   {
