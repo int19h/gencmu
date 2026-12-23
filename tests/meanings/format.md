@@ -28,7 +28,7 @@ A semantic tool starts from the written meaning.
 | `part` | For a passage: its start and end in the text of the case. |
 | `sense` | Only for a text without a meaning in Lojban. See below. |
 | `en` | The written meaning in English. |
-| `intended` | The intended meaning: `en`, and `change` with the wrong or missing word. |
+| `intended` | The intended meaning: `en`, `text` with the repaired Lojban, and `change` with the wrong or missing word. |
 | `readings` | More readings that the grammar and the context leave open. |
 | `pipelines` | The written meaning in pipelines that group the text differently: `pipelines` and `en`. |
 | `refs` | The words that refer to something else in the text or outside it. |
@@ -38,6 +38,12 @@ A semantic tool starts from the written meaning.
 | `unsure` | A question for another reader. The rest of the record then gives the preferred reading. |
 
 A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`.
+
+### `intended`
+
+`text` is the Lojban as the author meant it. It parses in the pipeline of the case. If several pipelines reject the text, one of them reads the repair. If a repair is not certain, there is no `text`, and `change` says why.
+
+The repair changes only what is wrong. A word that the dictionary does not have, and that is a slip for a near word, is such a change. `en` then keeps the word as it stands.
 
 ### Offsets
 
@@ -50,7 +56,7 @@ The sentence is natural English that stays close to the words. These rules say w
 - The simple present stands for a sentence without a tense. A past or a future form appears only where the text has one. So `pu`, `pu ku` and `pu zu ki` give a past form, and `ba` gives a future form.
 - An article with a singular or a plural noun claims no number. Numbers appear as words, such as "exactly two", "at least one" or "every". An outer number is exact, also without the word "exactly".
 - The word "the" translates `le`, and also `lo` where English needs it.
-- Square brackets hold what the text leaves out and English needs, such as `[someone]`. They never fill in a value from the context.
+- Square brackets hold what the text leaves out and English needs. They start with a generic word: `[someone]`, `[something]` or `[somewhere]`. If the context gives the value, it follows after a colon, as in `[someone: Snow White]` or `[someone: I]`. The verb agrees with the generic word. So a program gets the written meaning when it removes the part after the colon. A record with such a value has `context`, `original` or `translation` in `basis`.
 - Parentheses hold indicators and other asides, such as "(I am happy:)". A wish, a duty or a request with a plain English verb uses that verb.
 - The words `ju'a nai` have the fixed form "(I say without claiming:)". The speaker says the sentence and does not claim it. In muplis, such a sentence introduces the things that the next one speaks about.
 - Capital letters show the stress of `ba'e`.
@@ -115,7 +121,7 @@ The record lists these words:
 - a repeated `da`, `de` or `di`
 - `broda` to `brodu` after an assignment with `cei`
 
-The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause.
+The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. For `nei` the target is the whole sentence or clause that contains it.
 
 ### `notes`
 
@@ -127,6 +133,8 @@ The first `da` of its scope gets no entry. A letter that names itself, or that c
 - Sources: `context`, `translation`.
 
 A note is one or two sentences in simple English. A record has no note for what the English and the brackets already show.
+
+A note about a compound that the dictionary does not have also has two more members. `word` is the compound, and `parts` lists the source word of each rafsi. A program fills in `parts`. A note such as "The English follows its parts" says that nothing else gives the sense. If the reading is a guess, the note says so. If the guess decides the sense of the sentence, the record has `unsure`.
 
 A `translation` note names a difference between the text and a known translation. `en` follows the text.
 
@@ -163,7 +171,19 @@ A program can propose the target of a reference. A reader confirms or corrects e
 A slip of the author changes the written meaning:
 
 ```json
-{"cases": ["corpus.camxes.14793"], "text": "mi nelci lo snime .iki'u mi viska le snime ti'a le mi canko", "en": "I like snow. Because of me, [someone] sees the snow behind my window.", "intended": {"en": "I like snow, because I see the snow behind my window.", "change": "The word bo is missing after ki'u, so ki'u takes mi as its sumti."}, "basis": ["context"]}
+{"cases": ["corpus.camxes.14793"], "text": "mi nelci lo snime .iki'u mi viska le snime ti'a le mi canko", "en": "I like snow. Because of me, [someone] sees the snow behind my window.", "intended": {"en": "I like snow, because I see the snow behind my window.", "text": "mi nelci lo snime .iki'ubo mi viska le snime ti'a le mi canko", "change": "The word bo is missing after ki'u, so ki'u takes mi as its sumti."}, "basis": ["context"]}
+```
+
+A note gives the parts of a compound:
+
+```json
+{"about": "word", "note": "The word ralcku has the parts \"chief\" and \"book\".", "word": "ralcku", "parts": ["ralju", "cukta"]}
+```
+
+The context gives the value of an open place:
+
+```json
+{"en": "[Someone: I] flies the two thousand miles.", "basis": ["words", "context"]}
 ```
 
 A reference has a target in the text of another case:

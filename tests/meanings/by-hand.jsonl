@@ -3,7 +3,7 @@
 {"cases": ["corpus.camxes.2"], "text": "li pa su'i pa du sa re du li ci", "en": "1 + 2 equals 3.", "basis": ["words"]}
 {"cases": ["corpus.camxes.3"], "text": "la djeimyz. ce'e la meris.  pe'e je la djordj. ce'e la martas. prami de di sa pe'e ja la bob ce'e la djim pendo", "en": "James is a friend of Mary, or Bob is a friend of Jim, or both.", "basis": ["words"]}
 {"cases": ["corpus.camxes.4", "corpus.camxes.4.experimental"], "text": "ci gerku ce'e re nanmu cu sa co batci da de sa ce'e di", "sense": "form"}
-{"cases": ["corpus.camxes.5"], "text": "mi broda da de sa ka brodi do", "en": "[It] is the property of brodi-ing you.", "basis": ["words"]}
+{"cases": ["corpus.camxes.5"], "text": "mi broda da de sa ka brodi do", "en": "[Something] is the property of brodi-ing you.", "basis": ["words"]}
 {"cases": ["corpus.camxes.6"], "text": "mi co broda da de sa ka brodi do", "sense": "form"}
 {"cases": ["corpus.camxes.7"], "text": "mi broda da sa lo broda", "en": "a broda", "basis": ["words"]}
 {"cases": ["corpus.camxes.8"], "text": "mi co broda da sa lo broda", "en": "a broda", "basis": ["words"]}
@@ -17,10 +17,10 @@
 {"cases": ["corpus.camxes.16"], "text": "broda i je i ja broda", "en": "[Something] brodas. And … or [something] brodas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.17"], "text": "broda i  je broda i ja", "en": "[Something] brodas. And [something] brodas. Or …", "basis": ["words"]}
 {"cases": ["corpus.camxes.18"], "text": "mi co bu si do", "en": "me, you", "basis": ["words"]}
-{"cases": ["corpus.camxes.19"], "text": "mi co zei si do", "en": "me; [it] is a co-zei-si, second place you", "basis": ["words"]}
+{"cases": ["corpus.camxes.19"], "text": "mi co zei si do", "en": "me; [something] is a co-zei-si, second place you", "basis": ["words"]}
 {"cases": ["corpus.camxes.20"], "text": "mi co zei bu si do", "en": "me, you", "basis": ["words"]}
 {"cases": ["corpus.camxes.21"], "text": "mi co zei co bu si do", "en": "me, you", "basis": ["words"]}
-{"cases": ["corpus.camxes.22"], "text": "cusku", "en": "[Someone] says [it].", "basis": ["words"]}
+{"cases": ["corpus.camxes.22"], "text": "cusku", "en": "[Someone] says [something].", "basis": ["words"]}
 {"cases": ["corpus.camxes.23"], "text": "cuu cusku cu'u", "sense": "form"}
 {"cases": ["corpus.camxes.24"], "text": "pravda pavda", "sense": "form"}
 {"cases": ["corpus.camxes.25"], "text": "ba'e .ui", "en": "(I am HAPPY.)", "basis": ["words"]}
@@ -34,10 +34,10 @@
 {"cases": ["corpus.camxes.33"], "text": "le lisri cu ba'e pu zdile", "en": "The story WAS amusing.", "basis": ["words"]}
 {"cases": ["corpus.camxes.34"], "text": ".oisai mi bilga le nu ba'e ca cliva", "en": "(I complain strongly:) I have a duty to leave NOW.", "basis": ["words"]}
 {"cases": ["corpus.camxes.35"], "text": "mi cusku ba'e si la'e di'u", "en": "I say what the last utterance means.", "refs": [{"word": "di'u", "at": [22, 26], "outside": "the utterance before this one"}], "basis": ["words"]}
-{"cases": ["corpus.camxes.36"], "text": "ko pensi me'o depsna .e me'o ba'e bu", "intended": {"en": "Think about the letter \"depsna bu\" and the letter \"ba'e bu\"!", "change": "The word bu is missing after depsna."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.36"], "text": "ko pensi me'o depsna .e me'o ba'e bu", "intended": {"en": "Think about the letter \"depsna bu\" and the letter \"ba'e bu\"!", "text": "ko pensi me'o depsna bu .e me'o ba'e bu", "change": "The word bu is missing after depsna."}, "basis": ["words"]}
 {"cases": ["corpus.camxes.37"], "text": "ko pensi me'o depsna bu .e me'o ba'e bu", "en": "Think about the letter \"depsna bu\" and the letter \"ba'e bu\"!", "basis": ["words"]}
 {"cases": ["corpus.camxes.38"], "text": "lo nu ciksi lo ba'e zei se zei cinmo cu nandu", "en": "To explain the feeling of the word \"ba'e\" is hard.", "basis": ["words"]}
-{"cases": ["corpus.camxes.39"], "text": "doi grizis mi tcidu za'e la ralcku", "en": "Grizis, I read the one with the name (a new word) \"Chief Book\".", "notes": [{"about": "word", "note": "The word ralcku has the parts \"chief\" and \"book\"."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.39"], "text": "doi grizis mi tcidu za'e la ralcku", "en": "Grizis, I read the one with the name (a new word) \"Chief Book\".", "notes": [{"about": "word", "note": "The word ralcku has the parts \"chief\" and \"book\".", "word": "ralcku", "parts": ["ralju", "cukta"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.40"], "text": "mi nelci lo pixra be lo .y. pavyseljirna", "en": "I like the picture of the unicorn.", "basis": ["words"]}
 {"cases": ["corpus.camxes.41"], "text": "zo .y. pavyseljirna cu clani valsi", "en": "The word \"pavyseljirna\" is a long word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.42"], "text": "zo pavyseljirna cu vasru me'o .y. bu", "en": "The word \"pavyseljirna\" contains the letter \"y\".", "basis": ["words"]}
@@ -58,7 +58,7 @@
 {"cases": ["corpus.camxes.57"], "text": "lo'u se ra'a le'u cu xamgu se pilno", "en": "The words \"se ra'a\" are good to use.", "basis": ["words"]}
 {"cases": ["corpus.camxes.58"], "text": "mi cusku lo'u co co co le'u si lo'u bo bo bo le'u", "en": "I say the words \"bo bo bo\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.59"], "text": "mi cusku lo'u co co co le'u .i do cusku sa lo'u bo bo bo le'u", "en": "I say the words \"bo bo bo\".", "notes": [{"about": "erasure", "note": "The word sa goes back to the last lo'u, so the second sentence also goes away."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.60"], "text": "mu'i ma do djica lo nu casnu me'o lo'u co co co le'u bu", "en": "For what motive do you want that [people] discuss the letter word \"lo'u co co co le'u bu\"?", "basis": ["words"]}
+{"cases": ["corpus.camxes.60"], "text": "mu'i ma do djica lo nu casnu me'o lo'u co co co le'u bu", "en": "For what motive do you want that [someone] discusses the letter word \"lo'u co co co le'u bu\"?", "basis": ["words"]}
 {"cases": ["corpus.camxes.61"], "text": "zo lo'u krasi lo srera te sitna", "en": "The word \"lo'u\" starts a wrong quote.", "notes": [{"about": "place", "note": "The quote is se te sitna, the thing that a person cites."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.62"], "text": "lu lo'u co da le'u zei ritli li'u cu lujvo da poi no da djuno", "en": "The text \"lo'u co da le'u zei ritli\" is a joined word for something that nobody knows.", "refs": [{"word": "da", "at": [53, 55], "none": "It is nobody."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.63"], "text": "mi na nelci le ca selsnu su", "sense": "form"}
@@ -70,7 +70,7 @@
 {"cases": ["adhoc.v0.morphology.basic.sa-ignores-bu-constructed-words-for-matching", "corpus.camxes.69"], "text": "mi pu viska broda bu .e lo drata .y. sa by .e cy", "en": "I saw B and C.", "refs": [{"word": "by", "at": [40, 42], "none": "The text gives no target."}, {"word": "cy", "at": [46, 48], "none": "The text gives no target."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.70"], "text": "zoi zoi Kamatari Damacy zoi cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "\"Katamari Damacy\" is a strange game.", "basis": ["words"]}
 {"cases": ["corpus.camxes.71"], "text": "lo .ui zei cinmo cu cafne .y. sa gleki cinmo cu cafne se lifri", "sense": "form"}
-{"cases": ["corpus.camxes.72"], "text": "lo .ui zei cinmo cu cafne .y. sa sa gleki cinmo cu cafne se lifri", "en": "The happy feeling is often a thing that [people] experience.", "basis": ["words"]}
+{"cases": ["corpus.camxes.72"], "text": "lo .ui zei cinmo cu cafne .y. sa sa gleki cinmo cu cafne se lifri", "en": "The happy feeling is often a thing that [someone] experiences.", "basis": ["words"]}
 {"cases": ["corpus.camxes.73"], "text": "mi pu cusku di'u .y. si di'e", "en": "I said the next utterance.", "refs": [{"word": "di'e", "at": [24, 28], "outside": "the utterance after this one"}], "basis": ["words"]}
 {"cases": ["corpus.camxes.74"], "text": "mi pu cusku zo mi .y. si zo do", "en": "I said the word \"do\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.75"], "text": "mi pu cusku lu do cinki si fenki li'u", "en": "I said \"You are crazy\".", "basis": ["words"]}
@@ -117,7 +117,7 @@
 {"cases": ["corpus.camxes.116"], "text": "mi ba'e da bu", "sense": "form"}
 {"cases": ["corpus.camxes.117"], "text": "mi fa'o zei da co", "en": "me", "basis": ["words"]}
 {"cases": ["corpus.camxes.118"], "text": "xoi co co co sa xoi si", "sense": "form"}
-{"cases": ["corpus.camxes.119", "corpus.camxes.119.bpfk", "corpus.camxes.119.experimental"], "text": "mi brodi .i sa mi zei co mi", "en": "[It] is a mi-zei-co, second place me.", "basis": ["words"]}
+{"cases": ["corpus.camxes.119", "corpus.camxes.119.bpfk", "corpus.camxes.119.experimental"], "text": "mi brodi .i sa mi zei co mi", "en": "[Something] is a mi-zei-co, second place me.", "basis": ["words"]}
 {"cases": ["corpus.camxes.120"], "text": "da co zei lo .i sa broda de", "en": "Something brodas something else.", "basis": ["words"]}
 {"cases": ["corpus.camxes.121"], "text": "da mi bu .i sa by sa di", "sense": "form"}
 {"cases": ["corpus.camxes.122"], "text": "da mi bu .i sa by di", "sense": "form"}
@@ -154,13 +154,13 @@
 {"cases": ["corpus.camxes.153"], "text": "ba'e zo si mi cu broda", "en": "THE WORD \"SI\" brodas me.", "basis": ["words"]}
 {"cases": ["corpus.camxes.154"], "text": "zoi ba'e bu ba'e bu cu broda", "en": "The letter \"zoi ba'e bu ba'e bu\" brodas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.155"], "text": "bu zei bu", "sense": "form"}
-{"cases": ["corpus.camxes.156"], "text": ".e'a casnu fi'o selsnu ja fi'o bangu la lojban", "en": "(I permit it:) [people] discuss with the Lojban language as the topic, or as the language, or both.", "basis": ["words"]}
+{"cases": ["corpus.camxes.156"], "text": ".e'a casnu fi'o selsnu ja fi'o bangu la lojban", "en": "(I permit it:) [someone] discusses with the Lojban language as the topic, or as the language, or both.", "basis": ["words"]}
 {"cases": ["corpus.camxes.157", "corpus.camxes.157.experimental"], "text": "i fi'o ke broda brode bo mi klama", "en": "And, with that as the broda-brode, I go.", "notes": [{"about": "connective", "note": "The words fi'o ke broda brode bo join the sentence with an earlier one."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.158"], "text": "i fi'o broda bo brode mi klama", "en": "With me as the {broda-brode}, [someone] goes.", "basis": ["words"]}
 {"cases": ["corpus.camxes.159", "corpus.camxes.159.experimental"], "text": "i fi'o broda bo brode bo mi klama ", "en": "And, with that as the {broda-brode}, I go.", "notes": [{"about": "connective", "note": "The words fi'o broda bo brode bo join the sentence with an earlier one."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.160"], "text": "mi byfy mai broda", "en": "I, in the place \"B F\" of the list, broda.", "notes": [{"about": "reference", "note": "The letters by fy have no target."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.161"], "text": "zo y y y co nalselmorjyvalsi", "en": "The word \"co\" is a word that [people] do not remember.", "notes": [{"about": "word", "note": "The long word joins \"not\", \"remembered\" and \"word\". The word zo passes over the pauses y y y."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.162"], "text": "zo y y y si nalselmorjyvalsi", "en": "The word \"si\" is a word that [people] do not remember.", "notes": [{"about": "word", "note": "The long word joins \"not\", \"remembered\" and \"word\". The word zo passes over the pauses y y y."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.161"], "text": "zo y y y co nalselmorjyvalsi", "en": "The word \"co\" is a word that [someone] does not remember.", "notes": [{"about": "word", "note": "The long word joins \"not\", \"remembered\" and \"word\". The word zo passes over the pauses y y y."}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalselmorjyvalsi", "parts": ["na'e", "se", "morji", "valsi"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.162"], "text": "zo y y y si nalselmorjyvalsi", "en": "The word \"si\" is a word that [someone] does not remember.", "notes": [{"about": "word", "note": "The long word joins \"not\", \"remembered\" and \"word\". The word zo passes over the pauses y y y."}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalselmorjyvalsi", "parts": ["na'e", "se", "morji", "valsi"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.163"], "text": "zo y y y si co nalselmorjyvalsi", "sense": "form"}
 {"cases": ["corpus.camxes.164"], "text": "le le broda ku brode le broda sa sa sa le brodi", "en": "the brodi", "basis": ["words"]}
 {"cases": ["corpus.camxes.165"], "text": "le le broda ku brode le broda sa sa le brodi", "sense": "form"}
@@ -222,18 +222,18 @@
 {"cases": ["corpus.camxes.221"], "text": "broda co zoi gy da da da da gy sa zoi si si da", "sense": "form"}
 {"cases": ["corpus.camxes.222"], "text": "zoi gy da da da da gy si si de de gy sa zoi dy da dy", "sense": "form"}
 {"cases": ["corpus.camxes.223"], "text": "zoi gy da da da da gy si si de de gy sa zoi si zo da", "sense": "form"}
-{"cases": ["corpus.camxes.224"], "text": "le lojbo zo irk zei seljmaji vreji cu selstuzi", "en": "The record of the IRC gathering place, of the Lojban kind, has a place.", "basis": ["words"]}
-{"cases": ["corpus.camxes.225"], "text": "le lojbo zo zei zei seljmaji vreji cu selstuzi", "en": "The record of the \"zei\" gathering place, of the Lojban kind, has a place.", "basis": ["words"]}
-{"cases": ["corpus.camxes.226"], "text": "le lojbo zei zei seljmaji vreji cu selstuzi", "en": "The record of the gathering place, of the kind \"Lojban zei zei\", has a place.", "basis": ["words"]}
-{"cases": ["corpus.camxes.227"], "text": "mi zo'o do'anai zei nalpatfu prenu", "en": "I (as a joke, and generously) am a person of the kind nai-zei-nalpatfu.", "notes": [{"about": "word", "note": "The word nalpatfu joins \"not\" and \"father\"."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.228"], "text": "zo'o do'anai zei nalpatfu prenu", "en": "(As a joke, and generously:) [someone] is a person of the kind nai-zei-nalpatfu.", "notes": [{"about": "word", "note": "The word nalpatfu joins \"not\" and \"father\"."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.224"], "text": "le lojbo zo irk zei seljmaji vreji cu selstuzi", "en": "The record of the IRC gathering place, of the Lojban kind, has a place.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "selstuzi", "parts": ["se", "stuzi"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.225"], "text": "le lojbo zo zei zei seljmaji vreji cu selstuzi", "en": "The record of the \"zei\" gathering place, of the Lojban kind, has a place.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "selstuzi", "parts": ["se", "stuzi"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.226"], "text": "le lojbo zei zei seljmaji vreji cu selstuzi", "en": "The record of the gathering place, of the kind \"Lojban zei zei\", has a place.", "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "selstuzi", "parts": ["se", "stuzi"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.227"], "text": "mi zo'o do'anai zei nalpatfu prenu", "en": "I (as a joke, and generously) am a person of the kind nai-zei-nalpatfu.", "notes": [{"about": "word", "note": "The word nalpatfu joins \"not\" and \"father\".", "word": "nalpatfu", "parts": ["na'e", "patfu"]}], "basis": ["words"]}
+{"cases": ["corpus.camxes.228"], "text": "zo'o do'anai zei nalpatfu prenu", "en": "(As a joke, and generously:) [someone] is a person of the kind nai-zei-nalpatfu.", "notes": [{"about": "word", "note": "The word nalpatfu joins \"not\" and \"father\".", "word": "nalpatfu", "parts": ["na'e", "patfu"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.229"], "text": "le gerku pe naku cu klama ti", "en": "The dog that has to do with \"not\" goes to this.", "basis": ["words"]}
 {"cases": ["corpus.camxes.230"], "text": "le naku gerku cu klama ti", "sense": "form"}
 {"cases": ["corpus.camxes.231"], "text": "mi broda .i je no da zo'u broda ", "sense": "form"}
 {"cases": ["corpus.camxes.232"], "text": "mi broda .i je zo'u broda", "sense": "form"}
 {"cases": ["corpus.camxes.233"], "text": "mi broda .i je bo no da zo'u broda", "sense": "form"}
 {"cases": ["corpus.camxes.234"], "text": "mi broda .i je bo zo'u broda", "sense": "form"}
-{"cases": ["corpus.camxes.235"], "text": "le broda [ku] cu klama", "intended": {"en": "The broda goes.", "change": "The square brackets show a word that one can leave out."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.235"], "text": "le broda [ku] cu klama", "intended": {"en": "The broda goes.", "text": "le broda ku cu klama", "change": "The square brackets show a word that one can leave out."}, "basis": ["words"]}
 {"cases": ["corpus.camxes.236"], "text": "mi klama be le nu broda co brode sa su'u brodi sa be le brodo", "en": "I go to the brodo.", "basis": ["words"]}
 {"cases": ["corpus.camxes.237"], "text": "mi klama be le nu broda co brode sa su'u brodi sa bei le brodo", "en": "third place the brodo", "basis": ["words"]}
 {"cases": ["corpus.camxes.238"], "text": "mi klama be le nu broda co brode sa su'u brodi sa la brodo", "en": "the one with the name \"Brodo\"", "basis": ["words"]}
@@ -273,9 +273,9 @@
 {"cases": ["corpus.camxes.272"], "text": "  .y. bu .y. .e zo .y. cu .y. valsi", "en": "The letter \"y\" and the word \"cu\" are words.", "basis": ["words"]}
 {"cases": ["corpus.camxes.273"], "text": "  .y. bu .y. cu .y. valsi", "en": "The letter \"y\" is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.274"], "text": "  .y. bu cu valsi", "en": "The letter \"y\" is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.275", "corpus.camxes.275.experimental"], "text": "  co .y. si .y. cu .y. valsi", "en": "[It] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.276", "corpus.camxes.276.experimental"], "text": "  co si cu valsi", "en": "[It] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.277"], "text": "  co si valsi", "en": "[It] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.275", "corpus.camxes.275.experimental"], "text": "  co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.276", "corpus.camxes.276.experimental"], "text": "  co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.277"], "text": "  co si valsi", "en": "[Something] is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.278"], "text": "  mi .y. co .y. si .y. cu .y. klama", "en": "I go.", "basis": ["words"]}
 {"cases": ["corpus.camxes.279"], "text": "  mi .y. si do", "sense": "form"}
 {"cases": ["corpus.camxes.280"], "text": "  zo .y. valsi", "sense": "form"}
@@ -283,14 +283,14 @@
 {"cases": ["corpus.camxes.282"], "text": "  zo mi si si mi valsi", "en": "I am a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.283"], "text": "  zo mi si si co valsi", "sense": "form"}
 {"cases": ["corpus.camxes.284"], "text": "  zo si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "The word \"si\" is a word.", "notes": [{"about": "place", "note": "The word fi has no sumti after it, so the third place stays open."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.285"], "text": "  zo si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[It] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.286"], "text": "  zo si .y. si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[It] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.285"], "text": "  zo si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.286"], "text": "  zo si .y. si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.287"], "text": "mi .y. co .y. si .y. cu .y. valsi", "en": "I am a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.288", "corpus.camxes.288.experimental"], "text": ".y. co .y. si .y. cu .y. valsi", "en": "[It] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.289"], "text": "zo si si fi co si cu valsi", "en": "[It] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.288", "corpus.camxes.288.experimental"], "text": ".y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.289"], "text": "zo si si fi co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.290"], "text": "zo si si fi co cu valsi", "sense": "form"}
-{"cases": ["corpus.camxes.291"], "text": "zo si si si fi co si cu valsi", "en": "[It] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.292"], "text": "zo si si si si fi co si cu valsi", "en": "[It] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.291"], "text": "zo si si si fi co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.292"], "text": "zo si si si si fi co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.293"], "text": "le'u bu co bu", "sense": "form"}
 {"cases": ["corpus.camxes.294"], "text": ".a bu du li pa", "en": "a equals 1.", "basis": ["words"]}
 {"cases": ["corpus.camxes.295"], "text": ".a du li pa", "sense": "form"}
@@ -345,7 +345,7 @@
 {"cases": ["corpus.camxes.344"], "text": "zo zo mi klama", "en": "The word \"zo\" goes to me.", "basis": ["words"]}
 {"cases": ["adhoc.v0.morphology.basic.adjacent-zo-quotes-following", "corpus.camxes.345"], "text": "zomimi klama", "en": "The word \"mi\" goes to me.", "basis": ["words"]}
 {"cases": ["corpus.camxes.346"], "text": "li pa fe'i re bi'e pi'i .abu", "en": "the number 1 ÷ (2 × a)", "refs": [{"word": "abu", "at": [25, 28], "none": "It is a variable."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.347"], "text": "melbi je ke cmalu je nixli bo ckule [ke'e]", "intended": {"en": "[It] is beautiful and {small and a school for girls}.", "change": "The square brackets show a word that one can leave out."}, "basis": ["words"]}
+{"cases": ["corpus.camxes.347"], "text": "melbi je ke cmalu je nixli bo ckule [ke'e]", "intended": {"en": "[Something] is beautiful and {small and a school for girls}.", "text": "melbi je ke cmalu je nixli bo ckule ke'e", "change": "The square brackets show a word that one can leave out."}, "basis": ["words"]}
 {"cases": ["corpus.camxes.349"], "text": "mi nelci la djan. .e la martas. .abo la meris.", "en": "I like John, and Martha or Mary or both.", "basis": ["words"]}
 {"cases": ["corpus.camxes.350"], "text": "micoklama", "sense": "form"}
 {"cases": ["corpus.camxes.22565"], "text": "lo su'u brode pu brodo", "en": "a brodo, of the kind \"an abstraction of brode-ing in the past\"", "basis": ["words"]}
