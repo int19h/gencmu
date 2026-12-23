@@ -4516,18 +4516,6 @@
    ]
   },
   {
-   "id": "irc.229",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2022/2022-08-04.txt#L5",
-   "date": "2022-08-04",
-   "title": "#lojban",
-   "note": "A program copied this line from another chat, without the name of the writer.",
-   "cases": [
-    "real.irc.229.cll",
-    "real.irc.229.bpfk",
-    "real.irc.229.experimental"
-   ]
-  },
-  {
    "id": "irc.230",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2023/2023-02-09.txt#L26",
    "date": "2023-02-09",
@@ -5382,30 +5370,6 @@
    ]
   },
   {
-   "id": "mail.063",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/952382192.e642b27423d322bc.lojban%3A2%2CS",
-   "date": "2000-03-06",
-   "author": "Jorge Llambias",
-   "title": "Re: [jbosnu] pemci drata",
-   "list": "jbosnu",
-   "cases": [
-    "real.mail.063.cll",
-    "real.mail.063.bpfk",
-    "real.mail.063.experimental"
-   ]
-  },
-  {
-   "id": "mail.064",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/962646608.e1c9355db2ef45dd.lojban%3A2%2CS",
-   "date": "2000-07-03",
-   "author": "michael helsem",
-   "title": "zirpu pulce",
-   "list": "jbosnu",
-   "cases": [
-    "real.mail.064.experimental"
-   ]
-  },
-  {
    "id": "mail.065",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/972758432.ab2d97a565d574a1.lojban%3A2%2CS",
    "date": "2000-10-28",
@@ -5858,20 +5822,6 @@
    ]
   },
   {
-   "id": "mail.098",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1033063041.808cd00c789a5535.lojban%3A2%2CS",
-   "date": "2002-09-26",
-   "author": "Juan Ramon Jimenez",
-   "title": "tr. Juan Ramon Jimenez: \"Yo no soy yo\"",
-   "list": "jbosnu",
-   "translator": "michael helsem",
-   "cases": [
-    "real.mail.098.cll",
-    "real.mail.098.bpfk",
-    "real.mail.098.experimental"
-   ]
-  },
-  {
    "id": "mail.099",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1057954114.e4bc7dba6a254da0.lojban%3A2%2CS",
    "date": "2003-07-11",
@@ -6204,21 +6154,6 @@
    ]
   },
   {
-   "id": "mail.125",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/998764378.1a329710d4bb28f7.lojban%3A2%2CS",
-   "date": "2001-08-25",
-   "author": "Craig",
-   "title": "[lojban-story] la frandiulr.",
-   "list": "lojban_story",
-   "marks": [
-    "no-merger"
-   ],
-   "cases": [
-    "real.mail.125.cll",
-    "real.mail.125.experimental"
-   ]
-  },
-  {
    "id": "mail.126",
    "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/999275575.fabaaa67de24ac2e.lojban%3A2%2CS",
    "date": "2001-08-31",
@@ -6229,19 +6164,6 @@
     "real.mail.126.cll",
     "real.mail.126.bpfk",
     "real.mail.126.experimental"
-   ]
-  },
-  {
-   "id": "mail.127",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/999275575.fabaaa67de24ac2e.lojban%3A2%2CS",
-   "date": "2001-08-31",
-   "author": "Jay Kominek",
-   "title": "[lojban-story] 1.1.1 nenri la ve'e ze'e barja",
-   "list": "lojban_story",
-   "cases": [
-    "real.mail.127.cll",
-    "real.mail.127.bpfk",
-    "real.mail.127.experimental"
    ]
   },
   {
@@ -9237,25 +9159,13 @@
    ]
   },
   {
-   "id": "web.114",
-   "url": "https://lojban.pw/en/texts/jokes/",
-   "archive": "https://web.archive.org/web/20260815104821/https://lojban.pw/en/texts/jokes/",
-   "fetched": "2026-10-10",
-   "translator": "la gleki",
-   "title": "Jokes",
-   "cases": [
-    "real.web.114.cll",
-    "real.web.114.bpfk",
-    "real.web.114.experimental"
-   ]
-  },
-  {
    "id": "web.115",
    "url": "https://lojban.pw/en/texts/jokes/",
    "archive": "https://web.archive.org/web/20260815104821/https://lojban.pw/en/texts/jokes/",
    "fetched": "2026-10-10",
    "translator": "la gleki",
    "title": "Jokes",
+   "note": "The sentence has three more words, `tu'a la .olimpik.`.",
    "cases": [
     "real.web.115.cll",
     "real.web.115.bpfk",
