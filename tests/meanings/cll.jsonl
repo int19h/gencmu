@@ -209,7 +209,7 @@
 {"cases": ["cll.4.74.c4e12d4", "corpus.camxes.1966"], "text": "zbazbasysarji", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound only to count its score."}]}
 {"cases": ["adhoc.words.cll11.tcihile", "cll.4.75.c4e16d1"], "text": "tci'ile", "en": "[Something] is Chilean in culture.", "basis": ["dictionary"]}
 {"cases": ["adhoc.words.cll11.tcihile-ke-canre-tutra", "cll.4.76.c4e16d2"], "text": "tci'ile ke canre tutra", "en": "[Something] is a sandy territory of a Chilean kind.", "basis": ["words"]}
-{"cases": ["adhoc.words.cll11.tcihilykemcantutra", "cll.4.77.c4e16d3"], "text": "tci'ilykemcantutra", "intended": {"en": "[Something] is a sandy territory of a Chilean kind.", "change": "The joined form does not follow the rules for a compound with a borrowed word."}, "notes": [{"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "tci'ilykemcantutra", "parts": ["tci'il", "ke", "canre", "tutra"]}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.tcihilykemcantutra", "cll.4.77.c4e16d3"], "text": "tci'ilykemcantutra", "intended": {"en": "[Something] is a sandy territory of a Chilean kind.", "change": "The joined form does not follow the rules for a compound with a borrowed word."}, "basis": ["book"]}
 {"cases": ["cll.5.1.c5e1d1", "corpus.camxes.590"], "text": "do mamta mi", "en": "You are my mother.", "basis": ["book"]}
 {"cases": ["cll.5.2.c5e1d2", "corpus.camxes.596"], "text": "do patfu mi", "en": "You are my father.", "basis": ["book"]}
 {"cases": ["cll.5.3.c5e1d3", "corpus.camxes.1821"], "text": "ta bloti", "en": "That is a boat.", "basis": ["book"]}

@@ -1,25 +1,25 @@
-{"cases": ["corpus.camxes.0"], "text": "li fu'a biboi ciboi panoboi ge'a gei du li re sa fu'a bi boi ci boi gei du li vo", "en": "3 × 10⁸ equals 4.", "notes": [{"about": "math", "note": "The formula is in reverse Polish order, and the mantissa is the second number of gei."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.1"], "text": "li pa vu'u re du li sa pi'i ci du li ci", "en": "1 × 3 equals 3.", "basis": ["words"]}
-{"cases": ["corpus.camxes.2"], "text": "li pa su'i pa du sa re du li ci", "en": "1 + 2 equals 3.", "basis": ["words"]}
-{"cases": ["corpus.camxes.3"], "text": "la djeimyz. ce'e la meris.  pe'e je la djordj. ce'e la martas. prami de di sa pe'e ja la bob ce'e la djim pendo", "en": "James is a friend of Mary, or Bob is a friend of Jim, or both.", "basis": ["words"]}
+{"cases": ["corpus.camxes.0"], "text": "li fu'a biboi ciboi panoboi ge'a gei du li re sa fu'a bi boi ci boi gei du li vo", "en": "3 × 10⁸ equals 4.", "notes": [{"about": "math", "note": "The formula is in reverse Polish order, and the mantissa is the second number of gei."}, {"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.1"], "text": "li pa vu'u re du li sa pi'i ci du li ci", "en": "1 × 3 equals 3.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.2"], "text": "li pa su'i pa du sa re du li ci", "en": "1 + 2 equals 3.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.3"], "text": "la djeimyz. ce'e la meris.  pe'e je la djordj. ce'e la martas. prami de di sa pe'e ja la bob ce'e la djim pendo", "en": "James is a friend of Mary, or Bob is a friend of Jim, or both.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.4", "corpus.camxes.4.experimental"], "text": "ci gerku ce'e re nanmu cu sa co batci da de sa ce'e di", "sense": "form"}
-{"cases": ["corpus.camxes.5"], "text": "mi broda da de sa ka brodi do", "en": "[Something] is the property of brodi-ing you.", "basis": ["words"]}
+{"cases": ["corpus.camxes.5"], "text": "mi broda da de sa ka brodi do", "en": "[Something] is the property of brodi-ing you.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.6"], "text": "mi co broda da de sa ka brodi do", "sense": "form"}
-{"cases": ["corpus.camxes.7"], "text": "mi broda da sa lo broda", "en": "a broda", "basis": ["words"]}
-{"cases": ["corpus.camxes.8"], "text": "mi co broda da sa lo broda", "en": "a broda", "basis": ["words"]}
-{"cases": ["corpus.camxes.9"], "text": "mi poi broda cu brode da de sa noi brode", "en": "I, who brode", "basis": ["words"]}
-{"cases": ["corpus.camxes.10"], "text": "mi poi broda ku'o da de sa goi ko'a", "en": "which is also it-1", "basis": ["words"]}
-{"cases": ["corpus.camxes.11"], "text": "mi klama sa co co sa da", "en": "something", "basis": ["words"]}
+{"cases": ["corpus.camxes.7"], "text": "mi broda da sa lo broda", "en": "a broda", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.8"], "text": "mi co broda da sa lo broda", "en": "a broda", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.9"], "text": "mi poi broda cu brode da de sa noi brode", "en": "I, who brode", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.10"], "text": "mi poi broda ku'o da de sa goi ko'a", "en": "which is also it-1", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.11"], "text": "mi klama sa co co sa da", "en": "something", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.12"], "text": "mi broda gi'e klama da de di sa na gi'e prami", "sense": "form"}
-{"cases": ["corpus.camxes.13"], "text": "mi broda lo broda be le brode da de sa be di", "en": "I broda a broda, second place something.", "basis": ["words"]}
-{"cases": ["corpus.camxes.14"], "text": "mi broda lo broda be da bei le brode do de sa bei di", "en": "I broda a broda, second place something, third place something else.", "basis": ["words"]}
-{"cases": ["corpus.camxes.15"], "text": "mi .e do broda de di sa joi da", "en": "together with something", "basis": ["words"]}
+{"cases": ["corpus.camxes.13"], "text": "mi broda lo broda be le brode da de sa be di", "en": "I broda a broda, second place something.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.14"], "text": "mi broda lo broda be da bei le brode do de sa bei di", "en": "I broda a broda, second place something, third place something else.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.15"], "text": "mi .e do broda de di sa joi da", "en": "together with something", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.16"], "text": "broda i je i ja broda", "en": "[Something] brodas. And … or [something] brodas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.17"], "text": "broda i  je broda i ja", "en": "[Something] brodas. And [something] brodas. Or …", "basis": ["words"]}
-{"cases": ["corpus.camxes.18"], "text": "mi co bu si do", "en": "me, you", "basis": ["words"]}
+{"cases": ["corpus.camxes.18"], "text": "mi co bu si do", "en": "me, you", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.19"], "text": "mi co zei si do", "en": "me; [something] is a co-zei-si, second place you", "basis": ["words"]}
-{"cases": ["corpus.camxes.20"], "text": "mi co zei bu si do", "en": "me, you", "basis": ["words"]}
-{"cases": ["corpus.camxes.21"], "text": "mi co zei co bu si do", "en": "me, you", "basis": ["words"]}
+{"cases": ["corpus.camxes.20"], "text": "mi co zei bu si do", "en": "me, you", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.21"], "text": "mi co zei co bu si do", "en": "me, you", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.22"], "text": "cusku", "en": "[Someone] says [something].", "basis": ["words"]}
 {"cases": ["corpus.camxes.23"], "text": "cuu cusku cu'u", "sense": "form"}
 {"cases": ["corpus.camxes.24"], "text": "pravda pavda", "sense": "form"}
@@ -30,10 +30,10 @@
 {"cases": ["corpus.camxes.29"], "text": "mi lojban zei ciska", "en": "I write in Lojban.", "basis": ["words"]}
 {"cases": ["corpus.camxes.30"], "text": "lu da zei fa'o li'u cu mutce cizra lujvo", "en": "The text \"da zei fa'o\" is a very strange joined word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.31"], "text": "mi ciska me'o .ui zei nai bu", "en": "I write the letter word \"ui-zei-nai bu\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.32"], "text": "lu zo bu zei sa si zo bu zei su li'u cu mupli", "en": "The text \"zo bu zei su\" is an example.", "basis": ["words"]}
+{"cases": ["corpus.camxes.32"], "text": "lu zo bu zei sa si zo bu zei su li'u cu mupli", "en": "The text \"zo bu zei su\" is an example.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.33"], "text": "le lisri cu ba'e pu zdile", "en": "The story WAS amusing.", "basis": ["words"]}
 {"cases": ["corpus.camxes.34"], "text": ".oisai mi bilga le nu ba'e ca cliva", "en": "(I complain strongly:) I have a duty to leave NOW.", "basis": ["words"]}
-{"cases": ["corpus.camxes.35"], "text": "mi cusku ba'e si la'e di'u", "en": "I say what the last utterance means.", "refs": [{"word": "di'u", "at": [22, 26], "outside": "the utterance before this one"}], "basis": ["words"]}
+{"cases": ["corpus.camxes.35"], "text": "mi cusku ba'e si la'e di'u", "en": "I say what the last utterance means.", "refs": [{"word": "di'u", "at": [22, 26], "outside": "the utterance before this one"}], "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.36"], "text": "ko pensi me'o depsna .e me'o ba'e bu", "intended": {"en": "Think about the letter \"depsna bu\" and the letter \"ba'e bu\"!", "text": "ko pensi me'o depsna bu .e me'o ba'e bu", "change": "The word bu is missing after depsna."}, "basis": ["words"]}
 {"cases": ["corpus.camxes.37"], "text": "ko pensi me'o depsna bu .e me'o ba'e bu", "en": "Think about the letter \"depsna bu\" and the letter \"ba'e bu\"!", "basis": ["words"]}
 {"cases": ["corpus.camxes.38"], "text": "lo nu ciksi lo ba'e zei se zei cinmo cu nandu", "en": "To explain the feeling of the word \"ba'e\" is hard.", "basis": ["words"]}
@@ -43,43 +43,43 @@
 {"cases": ["corpus.camxes.42"], "text": "zo pavyseljirna cu vasru me'o .y. bu", "en": "The word \"pavyseljirna\" contains the letter \"y\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.43"], "text": "mi ba'o viska le skina be me'e zoi gy. Vanilla Sky gy. gi'e no'e nelci sy.", "en": "I finished seeing the film with the name \"Vanilla Sky\", and I neither like nor dislike S.", "refs": [{"word": "sy", "at": [71, 73], "to": [14, 22], "target": "le skina"}], "basis": ["words"]}
 {"cases": ["corpus.camxes.44"], "text": ".i zo porpi ka'e mapti zoi zoi fracture zoi", "en": "The word \"porpi\" can fit the word \"fracture\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.45"], "text": "zoi si some random words si si .y. zoi sa some other words sa cu mupli", "en": "The text \"some other words\" is an example.", "basis": ["words"]}
+{"cases": ["corpus.camxes.45"], "text": "zoi si some random words si si .y. zoi sa some other words sa cu mupli", "en": "The text \"some other words\" is an example.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.46"], "text": "mi so'a roi na morji le cmene be me'o zoi zoi That letter that you use between a user id and a host name in an e-mail address zoi bu", "en": "I almost always do not remember the name of the letter that is \"That letter that you use between a user id and a host name in an e-mail address\".", "notes": [{"about": "context", "note": "The letter is \"@\"."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.47"], "text": "xu do nelci le cnino jvinu be la'o gy. lojban.org gy.", "en": "Do you like the new look of lojban.org?", "basis": ["words"]}
 {"cases": ["corpus.camxes.48"], "text": "coi la'o zoi jadenbane zoi", "en": "Hello, jadenbane!", "basis": ["words"]}
 {"cases": ["corpus.camxes.49"], "text": "ua .i ki'u ma mi cusku zo cerni", "en": "(I discover it:) why do I say the word \"cerni\"?", "basis": ["words"]}
 {"cases": ["corpus.camxes.50"], "text": "mi djisku zo cikre .e ba'e nai zo ckire", "en": "I say, as a wish, the word \"cikre\" and NOT the word \"ckire\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.51"], "text": "mi djisku zo co .e nai .y. sa zo bo .e nai zo do", "en": "I say, as a wish, the word \"bo\" and not the word \"do\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.52"], "text": "zo zo .e zo zei .e zo zoi .e zo bu .e zo lo'u .e zo di si zo si cu vacri .y. sa zo si cu valsi", "en": "The words \"zo\", \"zei\", \"zoi\", \"bu\", \"lo'u\" and \"si\" are words.", "basis": ["words"]}
+{"cases": ["corpus.camxes.51"], "text": "mi djisku zo co .e nai .y. sa zo bo .e nai zo do", "en": "I say, as a wish, the word \"bo\" and not the word \"do\".", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.52"], "text": "zo zo .e zo zei .e zo zoi .e zo bu .e zo lo'u .e zo di si zo si cu vacri .y. sa zo si cu valsi", "en": "The words \"zo\", \"zei\", \"zoi\", \"bu\", \"lo'u\" and \"si\" are words.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.53"], "text": "lu klama zei zo cu li'u lujvo da poi no da djuno", "sense": "form"}
 {"cases": ["corpus.camxes.54"], "text": "lu klama zei zo li'u lujvo da poi no da djuno", "en": "The text \"klama zei zo\" is a joined word for something that nobody knows.", "refs": [{"word": "da", "at": [37, 39], "none": "It is nobody."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.55"], "text": "mi cusku lo'u li mi le'u", "en": "I say the words \"li mi\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.56"], "text": ".oi mi pu cusku lo'u spacu le'u", "en": "(I complain:) I said the word \"spacu\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.57"], "text": "lo'u se ra'a le'u cu xamgu se pilno", "en": "The words \"se ra'a\" are good to use.", "basis": ["words"]}
-{"cases": ["corpus.camxes.58"], "text": "mi cusku lo'u co co co le'u si lo'u bo bo bo le'u", "en": "I say the words \"bo bo bo\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.58"], "text": "mi cusku lo'u co co co le'u si lo'u bo bo bo le'u", "en": "I say the words \"bo bo bo\".", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.59"], "text": "mi cusku lo'u co co co le'u .i do cusku sa lo'u bo bo bo le'u", "en": "I say the words \"bo bo bo\".", "notes": [{"about": "erasure", "note": "The word sa goes back to the last lo'u, so the second sentence also goes away."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.60"], "text": "mu'i ma do djica lo nu casnu me'o lo'u co co co le'u bu", "en": "For what motive do you want that [someone] discusses the letter word \"lo'u co co co le'u bu\"?", "basis": ["words"]}
 {"cases": ["corpus.camxes.61"], "text": "zo lo'u krasi lo srera te sitna", "en": "The word \"lo'u\" starts a wrong quote.", "notes": [{"about": "place", "note": "The quote is se te sitna, the thing that a person cites."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.62"], "text": "lu lo'u co da le'u zei ritli li'u cu lujvo da poi no da djuno", "en": "The text \"lo'u co da le'u zei ritli\" is a joined word for something that nobody knows.", "refs": [{"word": "da", "at": [53, 55], "none": "It is nobody."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.63"], "text": "mi na nelci le ca selsnu su", "sense": "form"}
 {"cases": ["corpus.camxes.64"], "text": ".y. le ca nuncasnu cu na snadu su su", "sense": "form"}
-{"cases": ["corpus.camxes.65"], "text": "mi viska le blanu zdan. sa le xekri zdani", "en": "I see the black house.", "basis": ["words"]}
-{"cases": ["corpus.camxes.66"], "text": "mi pilno zo by .e lo clani valsi sa zo cy .e lo clani valsi", "en": "I use the word \"cy\" and the long word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.67"], "text": "mi pu cusku lo'u do cinki le'u .i ko'a cusku lu .y. sa lo'u do fenki le'u li'o", "en": "I said the words \"do fenki\" ….", "basis": ["words"]}
+{"cases": ["corpus.camxes.65"], "text": "mi viska le blanu zdan. sa le xekri zdani", "en": "I see the black house.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.66"], "text": "mi pilno zo by .e lo clani valsi sa zo cy .e lo clani valsi", "en": "I use the word \"cy\" and the long word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.67"], "text": "mi pu cusku lo'u do cinki le'u .i ko'a cusku lu .y. sa lo'u do fenki le'u li'o", "en": "I said the words \"do fenki\" ….", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.68"], "text": "mi pu cusku lo'u do cinki le'u .i ko'a cusku lu .y. sa le'u .i ko'e cusku li'o", "sense": "form"}
-{"cases": ["adhoc.v0.morphology.basic.sa-ignores-bu-constructed-words-for-matching", "corpus.camxes.69"], "text": "mi pu viska broda bu .e lo drata .y. sa by .e cy", "en": "I saw B and C.", "refs": [{"word": "by", "at": [40, 42], "none": "The text gives no target."}, {"word": "cy", "at": [46, 48], "none": "The text gives no target."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.70"], "text": "zoi zoi Kamatari Damacy zoi cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "\"Katamari Damacy\" is a strange game.", "basis": ["words"]}
+{"cases": ["adhoc.v0.morphology.basic.sa-ignores-bu-constructed-words-for-matching", "corpus.camxes.69"], "text": "mi pu viska broda bu .e lo drata .y. sa by .e cy", "en": "I saw B and C.", "refs": [{"word": "by", "at": [40, 42], "none": "The text gives no target."}, {"word": "cy", "at": [46, 48], "none": "The text gives no target."}], "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.70"], "text": "zoi zoi Kamatari Damacy zoi cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "\"Katamari Damacy\" is a strange game.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.71"], "text": "lo .ui zei cinmo cu cafne .y. sa gleki cinmo cu cafne se lifri", "sense": "form"}
-{"cases": ["corpus.camxes.72"], "text": "lo .ui zei cinmo cu cafne .y. sa sa gleki cinmo cu cafne se lifri", "en": "The happy feeling is often a thing that [someone] experiences.", "basis": ["words"]}
-{"cases": ["corpus.camxes.73"], "text": "mi pu cusku di'u .y. si di'e", "en": "I said the next utterance.", "refs": [{"word": "di'e", "at": [24, 28], "outside": "the utterance after this one"}], "basis": ["words"]}
-{"cases": ["corpus.camxes.74"], "text": "mi pu cusku zo mi .y. si zo do", "en": "I said the word \"do\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.75"], "text": "mi pu cusku lu do cinki si fenki li'u", "en": "I said \"You are crazy\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.72"], "text": "lo .ui zei cinmo cu cafne .y. sa sa gleki cinmo cu cafne se lifri", "en": "The happy feeling is often a thing that [someone] experiences.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.73"], "text": "mi pu cusku di'u .y. si di'e", "en": "I said the next utterance.", "refs": [{"word": "di'e", "at": [24, 28], "outside": "the utterance after this one"}], "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.74"], "text": "mi pu cusku zo mi .y. si zo do", "en": "I said the word \"do\".", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.75"], "text": "mi pu cusku lu do cinki si fenki li'u", "en": "I said \"You are crazy\".", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.76"], "text": "mi pu cusku lo'u do cinki si fenki le'u", "en": "I said the words \"do cinki si fenki\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.77"], "text": "mi pu cusku lo'u do cinki le'u si lo'u do fenki le'u", "en": "I said the words \"do fenki\".", "basis": ["words"]}
+{"cases": ["corpus.camxes.77"], "text": "mi pu cusku lo'u do cinki le'u si lo'u do fenki le'u", "en": "I said the words \"do fenki\".", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.78"], "text": "lu se'i zei dai si se'i zei sai li'u cu cmene le karni bi fi mi", "sense": "form"}
-{"cases": ["corpus.camxes.79"], "text": "lu se'i zei dai si se'i zei sai li'u cu cmene le karni be fi mi", "en": "The text \"se'i-zei-sai\" is the name of the magazine that I publish.", "basis": ["words"]}
-{"cases": ["corpus.camxes.80"], "text": "mi tatpi cisma bu si frumu bu", "en": "I am tired because of the letter \"frumu bu\".", "notes": [{"about": "word", "note": "The letter names stand for a smiling and a frowning face."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.81"], "text": "zoi zoi What a moron! zoi si zoi zoi What a maroon! zoi cu to'e makcu zdile", "en": "\"What a maroon!\" is funny in a childish way.", "basis": ["words"]}
+{"cases": ["corpus.camxes.79"], "text": "lu se'i zei dai si se'i zei sai li'u cu cmene le karni be fi mi", "en": "The text \"se'i-zei-sai\" is the name of the magazine that I publish.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.80"], "text": "mi tatpi cisma bu si frumu bu", "en": "I am tired because of the letter \"frumu bu\".", "notes": [{"about": "word", "note": "The letter names stand for a smiling and a frowning face."}, {"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.81"], "text": "zoi zoi What a moron! zoi si zoi zoi What a maroon! zoi cu to'e makcu zdile", "en": "\"What a maroon!\" is funny in a childish way.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["adhoc.words.magic-table.lohu-co-co-co-lehu-si", "adhoc.words.magic-table.lohu-co-co-co-lehu-si.bpfk", "corpus.camxes.82"], "text": "lo'u co co co le'u si", "sense": "form"}
 {"cases": ["adhoc.words.magic-table.lohu-co-co-lehu-sa-lohu-si", "adhoc.words.magic-table.lohu-co-co-lehu-sa-lohu-si.bpfk", "corpus.camxes.83"], "text": "lo'u co co le'u sa lo'u si", "sense": "form"}
 {"cases": ["adhoc.words.magic-table.lohu-co-co-co-lehu-bu", "adhoc.words.magic-table.lohu-co-co-co-lehu-bu.bpfk", "corpus.camxes.84"], "text": "lo'u co co co le'u bu", "sense": "form"}
@@ -117,8 +117,8 @@
 {"cases": ["corpus.camxes.116"], "text": "mi ba'e da bu", "sense": "form"}
 {"cases": ["corpus.camxes.117"], "text": "mi fa'o zei da co", "en": "me", "basis": ["words"]}
 {"cases": ["corpus.camxes.118"], "text": "xoi co co co sa xoi si", "sense": "form"}
-{"cases": ["corpus.camxes.119", "corpus.camxes.119.bpfk", "corpus.camxes.119.experimental"], "text": "mi brodi .i sa mi zei co mi", "en": "[Something] is a mi-zei-co, second place me.", "basis": ["words"]}
-{"cases": ["corpus.camxes.120"], "text": "da co zei lo .i sa broda de", "en": "Something brodas something else.", "basis": ["words"]}
+{"cases": ["corpus.camxes.119", "corpus.camxes.119.bpfk", "corpus.camxes.119.experimental"], "text": "mi brodi .i sa mi zei co mi", "en": "[Something] is a mi-zei-co, second place me.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.120"], "text": "da co zei lo .i sa broda de", "en": "Something brodas something else.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.121"], "text": "da mi bu .i sa by sa di", "sense": "form"}
 {"cases": ["corpus.camxes.122"], "text": "da mi bu .i sa by di", "sense": "form"}
 {"cases": ["corpus.camxes.123"], "text": "da by .i sa mi bu di", "sense": "form"}
@@ -129,28 +129,28 @@
 {"cases": ["corpus.camxes.128"], "text": "da bu zei da bu zei de bu zei di cu broda", "sense": "form"}
 {"cases": ["corpus.camxes.129"], "text": "lo da bu zei da bu zei de bu zei di cu broda", "en": "The da-bu-zei-da-bu-zei-de-bu-zei-di brodas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.130"], "text": "lo da bu zei da bu zei de bu zei di bu cu broda", "sense": "form"}
-{"cases": ["corpus.camxes.131"], "text": "da bu zei da bu zei de bu zei di bu si do cu broda", "en": "You broda.", "basis": ["words"]}
+{"cases": ["corpus.camxes.131"], "text": "da bu zei da bu zei de bu zei di bu si do cu broda", "en": "You broda.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.132"], "text": "lo da bu zei da bu zei de bu zei di bu si do cu broda", "sense": "form"}
-{"cases": ["corpus.camxes.133"], "text": "lo lo'u co co co le'u si broda cu broda", "en": "A broda brodas.", "basis": ["words"]}
+{"cases": ["corpus.camxes.133"], "text": "lo lo'u co co co le'u si broda cu broda", "en": "A broda brodas.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.134"], "text": "zo zei bu cu broda", "en": "The letter \"zo zei bu\" brodas.", "basis": ["words"]}
-{"cases": ["corpus.camxes.135"], "text": "lo lo'u co co co le'u zei broda si broda cu broda", "en": "A broda brodas.", "basis": ["words"]}
-{"cases": ["corpus.camxes.136"], "text": "lo lo'u co co co le'u bu zei da si broda cu broda", "en": "A broda brodas.", "basis": ["words"]}
-{"cases": ["corpus.camxes.137"], "text": "la broda be le brode sa brodi sa brodo", "en": "the one with the name \"Broda of the Brodo\"", "basis": ["words"]}
-{"cases": ["corpus.camxes.138"], "text": "la cem sa com sa cim", "en": "Cim", "basis": ["words"]}
+{"cases": ["corpus.camxes.135"], "text": "lo lo'u co co co le'u zei broda si broda cu broda", "en": "A broda brodas.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.136"], "text": "lo lo'u co co co le'u bu zei da si broda cu broda", "en": "A broda brodas.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.137"], "text": "la broda be le brode sa brodi sa brodo", "en": "the one with the name \"Broda of the Brodo\"", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.138"], "text": "la cem sa com sa cim", "en": "Cim", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.139"], "text": "lo mi zei do mi do sa zei di cu broda", "sense": "form"}
-{"cases": ["adhoc.v0.morphology.basic.sa-treats-zei-lujvo-as-brivla", "corpus.camxes.140"], "text": "lo mi zei do mi do sa brodi cu broda", "en": "A brodi brodas.", "basis": ["words"]}
+{"cases": ["adhoc.v0.morphology.basic.sa-treats-zei-lujvo-as-brivla", "corpus.camxes.140"], "text": "lo mi zei do mi do sa brodi cu broda", "en": "A brodi brodas.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.141"], "text": "da bu lo broda sa bu cu broda", "sense": "form"}
-{"cases": ["corpus.camxes.142"], "text": "da bu lo broda co co co sa by cu broda", "en": "B brodas.", "refs": [{"word": "by", "at": [27, 29], "none": "The text gives no target."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.143"], "text": "mi ba'e do cu broda co co da de di sa za'e brodi", "en": "I brodi (a new word).", "basis": ["words"]}
+{"cases": ["corpus.camxes.142"], "text": "da bu lo broda co co co sa by cu broda", "en": "B brodas.", "refs": [{"word": "by", "at": [27, 29], "none": "The text gives no target."}], "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.143"], "text": "mi ba'e do cu broda co co da de di sa za'e brodi", "en": "I brodi (a new word).", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.144"], "text": "mi klama zoi zo broda zo do da sa zo mi", "sense": "form"}
-{"cases": ["corpus.camxes.145"], "text": "zoi doi moooo doi .e zoi zoi Kamatari Damacy zoi cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "The text \"moooo\" and the text \"Katamari Damacy\" are strange games.", "basis": ["words"]}
+{"cases": ["corpus.camxes.145"], "text": "zoi doi moooo doi .e zoi zoi Kamatari Damacy zoi cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "The text \"moooo\" and the text \"Katamari Damacy\" are strange games.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.146"], "text": "zoi doi moooo doi co .e zoi zoi Kamatari Damacy zoi cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "sense": "form"}
-{"cases": ["corpus.camxes.147"], "text": "zoi doi moooo doi .e zoi zoi Kamatari Damacy zoi co cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "The text \"moooo\" and the text \"Katamari Damacy\" are strange games.", "basis": ["words"]}
+{"cases": ["corpus.camxes.147"], "text": "zoi doi moooo doi .e zoi zoi Kamatari Damacy zoi co cu cizra sa zoi zoi Katamari Damacy zoi cu cizra se kelci", "en": "The text \"moooo\" and the text \"Katamari Damacy\" are strange games.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.148"], "text": "mi zo zo .e zo zo do mi da cu broda co co sa zo brodi", "sense": "form"}
 {"cases": ["corpus.camxes.149"], "text": "mi zo zo co .e zo zo do mi da cu broda co co sa zo brodi", "sense": "form"}
 {"cases": ["corpus.camxes.150"], "text": "mi zo zo .e zo zo co do mi da cu broda co co sa zo brodi", "sense": "form"}
-{"cases": ["corpus.camxes.151"], "text": "zo ba'e si ba'e bu si mi cu broda", "en": "I broda.", "basis": ["words"]}
-{"cases": ["corpus.camxes.152"], "text": "zoi ba'e si ba'e bu si mi cu broda", "en": "I broda.", "basis": ["words"]}
+{"cases": ["corpus.camxes.151"], "text": "zo ba'e si ba'e bu si mi cu broda", "en": "I broda.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.152"], "text": "zoi ba'e si ba'e bu si mi cu broda", "en": "I broda.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.153"], "text": "ba'e zo si mi cu broda", "en": "THE WORD \"SI\" brodas me.", "basis": ["words"]}
 {"cases": ["corpus.camxes.154"], "text": "zoi ba'e bu ba'e bu cu broda", "en": "The letter \"zoi ba'e bu ba'e bu\" brodas.", "basis": ["words"]}
 {"cases": ["corpus.camxes.155"], "text": "bu zei bu", "sense": "form"}
@@ -162,14 +162,14 @@
 {"cases": ["corpus.camxes.161"], "text": "zo y y y co nalselmorjyvalsi", "en": "The word \"co\" is a word that [someone] does not remember.", "notes": [{"about": "word", "note": "The long word joins \"not\", \"remembered\" and \"word\". The word zo passes over the pauses y y y."}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalselmorjyvalsi", "parts": ["na'e", "se", "morji", "valsi"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.162"], "text": "zo y y y si nalselmorjyvalsi", "en": "The word \"si\" is a word that [someone] does not remember.", "notes": [{"about": "word", "note": "The long word joins \"not\", \"remembered\" and \"word\". The word zo passes over the pauses y y y."}, {"about": "word", "note": "The dictionary does not have this compound. The English follows its parts.", "word": "nalselmorjyvalsi", "parts": ["na'e", "se", "morji", "valsi"]}], "basis": ["words"]}
 {"cases": ["corpus.camxes.163"], "text": "zo y y y si co nalselmorjyvalsi", "sense": "form"}
-{"cases": ["corpus.camxes.164"], "text": "le le broda ku brode le broda sa sa sa le brodi", "en": "the brodi", "basis": ["words"]}
+{"cases": ["corpus.camxes.164"], "text": "le le broda ku brode le broda sa sa sa le brodi", "en": "the brodi", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.165"], "text": "le le broda ku brode le broda sa sa le brodi", "sense": "form"}
-{"cases": ["corpus.camxes.166"], "text": "le le broda ku brode le broda sa sa le brodi ku brodo", "en": "the brodo of the brodi", "basis": ["words"]}
-{"cases": ["corpus.camxes.167"], "text": "le broda ku brode le broda sa sa le brodi", "en": "the brodi", "basis": ["words"]}
-{"cases": ["corpus.camxes.168"], "text": "le le broda ku brode le broda sa le brodi", "en": "the brode of the broda, the brodi", "basis": ["words"]}
-{"cases": ["corpus.camxes.169"], "text": "le broda ku brode co le broda sa sa le brodi", "en": "the brodi", "basis": ["words"]}
+{"cases": ["corpus.camxes.166"], "text": "le le broda ku brode le broda sa sa le brodi ku brodo", "en": "the brodo of the brodi", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.167"], "text": "le broda ku brode le broda sa sa le brodi", "en": "the brodi", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.168"], "text": "le le broda ku brode le broda sa le brodi", "en": "the brode of the broda, the brodi", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.169"], "text": "le broda ku brode co le broda sa sa le brodi", "en": "the brodi", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.170"], "text": "le broda ku brode co le broda sa le brodi", "sense": "form"}
-{"cases": ["corpus.camxes.171"], "text": "le nu le nu broda sa sa nu broda", "en": "the event that [something] brodas", "basis": ["words"]}
+{"cases": ["corpus.camxes.171"], "text": "le nu le nu broda sa sa nu broda", "en": "the event that [something] brodas", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.172"], "text": "do zo y y y si broda", "en": "You broda the word \"si\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.173"], "text": "do zo y y y co broda", "en": "You broda the word \"co\".", "basis": ["words"]}
 {"cases": ["corpus.camxes.174"], "text": "zoi fy booz fy co sa zoi bar baz bar", "sense": "form"}
@@ -177,8 +177,8 @@
 {"cases": ["corpus.camxes.176"], "text": "zoi fy booz fy co si si WEEB! fy", "sense": "form"}
 {"cases": ["corpus.camxes.177"], "text": "zoi fy booz fy co dy sa zoi bar baz bar ", "sense": "form"}
 {"cases": ["corpus.camxes.178"], "text": "zoi fy booz fy co si si WEEB! fy dy sa zoi bar baz bar", "sense": "form"}
-{"cases": ["corpus.camxes.179"], "text": "mi nelci le broda brode sa y y y y lo brodi", "en": "I like a brodi.", "basis": ["words"]}
-{"cases": ["adhoc.zantufa.bare.zoi-si", "corpus.camxes.180"], "text": "zoi si broda", "en": "[Something] brodas.", "basis": ["words"]}
+{"cases": ["corpus.camxes.179"], "text": "mi nelci le broda brode sa y y y y lo brodi", "en": "I like a brodi.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["adhoc.zantufa.bare.zoi-si", "corpus.camxes.180"], "text": "zoi si broda", "en": "[Something] brodas.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.181"], "text": "co zoi si broda", "sense": "form"}
 {"cases": ["corpus.camxes.182"], "text": "co zoi si si broda", "sense": "form"}
 {"cases": ["corpus.camxes.183"], "text": "zo da", "sense": "form"}
@@ -208,12 +208,12 @@
 {"cases": ["corpus.camxes.207"], "text": "zoi gy da da da gy si si si de gy", "sense": "form"}
 {"cases": ["corpus.camxes.208"], "text": "zoi gy da da da gy si si si gy de gy", "sense": "form"}
 {"cases": ["corpus.camxes.209"], "text": "zoi gy da da da gy si si si dy de dy", "sense": "form"}
-{"cases": ["corpus.camxes.210"], "text": "zoi gy da da da gy si si si si broda", "en": "[Something] brodas.", "basis": ["words"]}
+{"cases": ["corpus.camxes.210"], "text": "zoi gy da da da gy si si si si broda", "en": "[Something] brodas.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.211"], "text": "mi zoi gy da da da da gy si si si si", "sense": "form"}
 {"cases": ["corpus.camxes.212"], "text": "mi co zoi gy da da da da gy si si si si", "sense": "form"}
 {"cases": ["corpus.camxes.213"], "text": "mi co zoi gy da da da da gy si si si si si", "sense": "form"}
-{"cases": ["corpus.camxes.214", "corpus.camxes.214.bpfk", "corpus.camxes.214.experimental"], "text": "mi le brodi sa le si la brodo", "en": "me, the one with the name \"Brodo\"", "basis": ["words"]}
-{"cases": ["corpus.camxes.215"], "text": "mi le brodi sa le si si la brodo", "en": "the one with the name \"Brodo\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.214", "corpus.camxes.214.bpfk", "corpus.camxes.214.experimental"], "text": "mi le brodi sa le si la brodo", "en": "me, the one with the name \"Brodo\"", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.215"], "text": "mi le brodi sa le si si la brodo", "en": "the one with the name \"Brodo\"", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.216"], "text": "zoi gy da da da da gy sa zoi si zo da", "sense": "form"}
 {"cases": ["corpus.camxes.217"], "text": "zoi gy da da da da gy sa zoi si co da", "sense": "form"}
 {"cases": ["corpus.camxes.218"], "text": "zoi zo da da da da zo zo co", "sense": "form"}
@@ -234,28 +234,28 @@
 {"cases": ["corpus.camxes.233"], "text": "mi broda .i je bo no da zo'u broda", "sense": "form"}
 {"cases": ["corpus.camxes.234"], "text": "mi broda .i je bo zo'u broda", "sense": "form"}
 {"cases": ["corpus.camxes.235"], "text": "le broda [ku] cu klama", "intended": {"en": "The broda goes.", "text": "le broda ku cu klama", "change": "The square brackets show a word that one can leave out."}, "basis": ["words"]}
-{"cases": ["corpus.camxes.236"], "text": "mi klama be le nu broda co brode sa su'u brodi sa be le brodo", "en": "I go to the brodo.", "basis": ["words"]}
-{"cases": ["corpus.camxes.237"], "text": "mi klama be le nu broda co brode sa su'u brodi sa bei le brodo", "en": "third place the brodo", "basis": ["words"]}
-{"cases": ["corpus.camxes.238"], "text": "mi klama be le nu broda co brode sa su'u brodi sa la brodo", "en": "the one with the name \"Brodo\"", "basis": ["words"]}
+{"cases": ["corpus.camxes.236"], "text": "mi klama be le nu broda co brode sa su'u brodi sa be le brodo", "en": "I go to the brodo.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.237"], "text": "mi klama be le nu broda co brode sa su'u brodi sa bei le brodo", "en": "third place the brodo", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.238"], "text": "mi klama be le nu broda co brode sa su'u brodi sa la brodo", "en": "the one with the name \"Brodo\"", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.239"], "text": "mi klama be le nu broda co brode sa su'u brodi sa co la brodo", "sense": "form"}
-{"cases": ["corpus.camxes.240"], "text": "mi klama le broda be le nu co sa be le nu klama", "en": "I go to the one that brodas the event of going.", "basis": ["words"]}
-{"cases": ["corpus.camxes.241"], "text": "mi klama le broda be le nu co sa bei le nu klama", "en": "third place the event of going", "basis": ["words"]}
+{"cases": ["corpus.camxes.240"], "text": "mi klama le broda be le nu co sa be le nu klama", "en": "I go to the one that brodas the event of going.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.241"], "text": "mi klama le broda be le nu co sa bei le nu klama", "en": "third place the event of going", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.242"], "text": "to broda co klama", "en": "([Something] brodas, of the kind that goes.)", "basis": ["words"]}
 {"cases": ["corpus.camxes.243", "corpus.camxes.243.bpfk"], "text": "to broda su co klama", "sense": "form"}
 {"cases": ["corpus.camxes.244", "corpus.camxes.244.bpfk"], "text": "to broda su co klama toi", "sense": "form"}
 {"cases": ["adhoc.words.magic-rules.to-su-then-si", "adhoc.words.magic-rules.to-su-then-si.bpfk", "corpus.camxes.245", "corpus.camxes.245.bpfk"], "text": "to broda su si co klama", "sense": "form"}
 {"cases": ["corpus.camxes.246", "corpus.camxes.246.bpfk"], "text": "to broda su si co klama toi", "sense": "form"}
-{"cases": ["corpus.camxes.247", "corpus.camxes.247.bpfk"], "text": "to broda su co si klama", "en": "([Someone] goes.)", "basis": ["words"]}
-{"cases": ["corpus.camxes.248", "corpus.camxes.248.bpfk"], "text": "to broda su co si klama toi", "en": "([Someone] goes.)", "basis": ["words"]}
+{"cases": ["corpus.camxes.247", "corpus.camxes.247.bpfk"], "text": "to broda su co si klama", "en": "([Someone] goes.)", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.248", "corpus.camxes.248.bpfk"], "text": "to broda su co si klama toi", "en": "([Someone] goes.)", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.249"], "text": "broda su si co klama", "sense": "form"}
 {"cases": ["corpus.camxes.250"], "text": "broda su co klama", "sense": "form"}
-{"cases": ["corpus.camxes.251"], "text": "co co co su co co su co su klama", "en": "[Someone] goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.251"], "text": "co co co su co co su co su klama", "en": "[Someone] goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.252", "corpus.camxes.252.bpfk"], "text": "co ni'o co co su co co su co su klama", "sense": "form"}
-{"cases": ["corpus.camxes.253", "corpus.camxes.253.bpfk"], "text": "mi ni'o co co su co co su co su klama", "en": "me. (New subject:) [someone] goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.253", "corpus.camxes.253.bpfk"], "text": "mi ni'o co co su co co su co su klama", "en": "me. (New subject:) [someone] goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.254"], "text": " ba'e bu cu klama", "en": "The letter \"ba'e bu\" goes.", "basis": ["words"]}
 {"cases": ["corpus.camxes.255", "corpus.camxes.255.experimental"], "text": " ba'e cu klama", "en": "[Someone] goes.", "notes": [{"about": "attitude", "note": "The word ba'e stresses cu, which has no English word."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.256"], "text": "mi ba'e si va'e cu klama", "sense": "form"}
-{"cases": ["corpus.camxes.257"], "text": "mi ba'e si za'e cu klama", "en": "I go.", "notes": [{"about": "word", "note": "The word za'e marks cu as a new word, which has no English form."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.257"], "text": "mi ba'e si za'e cu klama", "en": "I go.", "notes": [{"about": "word", "note": "The word za'e marks cu as a new word, which has no English form."}, {"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.258", "corpus.camxes.258.bpfk"], "text": "mi ba'e ba'e klama", "en": "I GO.", "basis": ["words"]}
 {"cases": ["corpus.camxes.259"], "text": "mi ba'e klama", "en": "I GO.", "basis": ["words"]}
 {"cases": ["corpus.camxes.260"], "text": "mi ba'e cu klama", "en": "I go.", "notes": [{"about": "attitude", "note": "The word ba'e stresses cu, which has no English word."}], "basis": ["words"]}
@@ -264,7 +264,7 @@
 {"cases": ["corpus.camxes.263"], "text": ".yyyyy. bu fu'e uinaisairo'i du li pa", "en": "The letter \"y\" (from here on: I am very unhappy in my feelings) equals 1.", "basis": ["words"]}
 {"cases": ["corpus.camxes.264"], "text": "  zo .y. si co valsi", "sense": "form"}
 {"cases": ["corpus.camxes.265"], "text": "  zo si co valsi", "sense": "form"}
-{"cases": ["corpus.camxes.266"], "text": "  zo .y. si si mi valsi", "en": "I am a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.266"], "text": "  zo .y. si si mi valsi", "en": "I am a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.267"], "text": "  zo .y. si si co valsi", "sense": "form"}
 {"cases": ["corpus.camxes.268"], "text": " .y. bu cu .y. valsi", "en": "The letter \"y\" is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.269"], "text": " zo .y. broda co  valsi", "sense": "form"}
@@ -273,24 +273,24 @@
 {"cases": ["corpus.camxes.272"], "text": "  .y. bu .y. .e zo .y. cu .y. valsi", "en": "The letter \"y\" and the word \"cu\" are words.", "basis": ["words"]}
 {"cases": ["corpus.camxes.273"], "text": "  .y. bu .y. cu .y. valsi", "en": "The letter \"y\" is a word.", "basis": ["words"]}
 {"cases": ["corpus.camxes.274"], "text": "  .y. bu cu valsi", "en": "The letter \"y\" is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.275", "corpus.camxes.275.experimental"], "text": "  co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.276", "corpus.camxes.276.experimental"], "text": "  co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.277"], "text": "  co si valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.278"], "text": "  mi .y. co .y. si .y. cu .y. klama", "en": "I go.", "basis": ["words"]}
+{"cases": ["corpus.camxes.275", "corpus.camxes.275.experimental"], "text": "  co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.276", "corpus.camxes.276.experimental"], "text": "  co si cu valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.277"], "text": "  co si valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.278"], "text": "  mi .y. co .y. si .y. cu .y. klama", "en": "I go.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.279"], "text": "  mi .y. si do", "sense": "form"}
 {"cases": ["corpus.camxes.280"], "text": "  zo .y. valsi", "sense": "form"}
 {"cases": ["corpus.camxes.281"], "text": "  zo mi si co valsi", "sense": "form"}
-{"cases": ["corpus.camxes.282"], "text": "  zo mi si si mi valsi", "en": "I am a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.282"], "text": "  zo mi si si mi valsi", "en": "I am a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.283"], "text": "  zo mi si si co valsi", "sense": "form"}
-{"cases": ["corpus.camxes.284"], "text": "  zo si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "The word \"si\" is a word.", "notes": [{"about": "place", "note": "The word fi has no sumti after it, so the third place stays open."}], "basis": ["words"]}
-{"cases": ["corpus.camxes.285"], "text": "  zo si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.286"], "text": "  zo si .y. si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.287"], "text": "mi .y. co .y. si .y. cu .y. valsi", "en": "I am a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.288", "corpus.camxes.288.experimental"], "text": ".y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.289"], "text": "zo si si fi co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.284"], "text": "  zo si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "The word \"si\" is a word.", "notes": [{"about": "place", "note": "The word fi has no sumti after it, so the third place stays open."}, {"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.285"], "text": "  zo si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.286"], "text": "  zo si .y. si .y. si .y. si .y. fi .y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.287"], "text": "mi .y. co .y. si .y. cu .y. valsi", "en": "I am a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.288", "corpus.camxes.288.experimental"], "text": ".y. co .y. si .y. cu .y. valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.289"], "text": "zo si si fi co si cu valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.290"], "text": "zo si si fi co cu valsi", "sense": "form"}
-{"cases": ["corpus.camxes.291"], "text": "zo si si si fi co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
-{"cases": ["corpus.camxes.292"], "text": "zo si si si si fi co si cu valsi", "en": "[Something] is a word.", "basis": ["words"]}
+{"cases": ["corpus.camxes.291"], "text": "zo si si si fi co si cu valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.292"], "text": "zo si si si si fi co si cu valsi", "en": "[Something] is a word.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.293"], "text": "le'u bu co bu", "sense": "form"}
 {"cases": ["corpus.camxes.294"], "text": ".a bu du li pa", "en": "a equals 1.", "basis": ["words"]}
 {"cases": ["corpus.camxes.295"], "text": ".a du li pa", "sense": "form"}
@@ -301,32 +301,32 @@
 {"cases": ["corpus.camxes.300"], "text": "bu bu du li pa", "sense": "form"}
 {"cases": ["corpus.camxes.301"], "text": "do klama co gunka", "en": "You go, and are of the kind that works.", "basis": ["words"]}
 {"cases": ["corpus.camxes.302"], "text": "mi lo'u mi le'u le'u si si si le'u klama", "sense": "form"}
-{"cases": ["corpus.camxes.303"], "text": "mi lo'u mi le'u le'u si si si klama", "en": "[Someone] goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.303"], "text": "mi lo'u mi le'u le'u si si si klama", "en": "[Someone] goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.304"], "text": "mi bilga", "en": "I have a duty.", "basis": ["words"]}
 {"cases": ["corpus.camxes.305"], "text": "lo'u mi le'u co si si le'u klama", "sense": "form"}
 {"cases": ["corpus.camxes.306"], "text": "lo'u mi le'u co si le'u klama", "sense": "form"}
 {"cases": ["corpus.camxes.307"], "text": "lo'u mi le'u si si si mi", "sense": "form"}
-{"cases": ["corpus.camxes.308"], "text": "mi mi lo'u mi le'u si si si si do klama", "en": "You go.", "basis": ["words"]}
-{"cases": ["corpus.camxes.309"], "text": "mi mi lo'u mi le'u si si si do klama", "en": "You go.", "basis": ["words"]}
-{"cases": ["corpus.camxes.310"], "text": "mi co lo'u mi le'u si si si si do klama", "en": "You go.", "basis": ["words"]}
-{"cases": ["corpus.camxes.311"], "text": "mi co lo'u mi le'u si si si do klama", "en": "You go.", "basis": ["words"]}
+{"cases": ["corpus.camxes.308"], "text": "mi mi lo'u mi le'u si si si si do klama", "en": "You go.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.309"], "text": "mi mi lo'u mi le'u si si si do klama", "en": "You go.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.310"], "text": "mi co lo'u mi le'u si si si si do klama", "en": "You go.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.311"], "text": "mi co lo'u mi le'u si si si do klama", "en": "You go.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.312"], "text": "fe'i re bi'epi'i .abu ", "sense": "form"}
-{"cases": ["corpus.camxes.313"], "text": "mi lo'u mi le'u co si si si si klama", "en": "[Someone] goes.", "basis": ["words"]}
-{"cases": ["corpus.camxes.314"], "text": "mi lo'u mi le'u co si si si klama", "en": "[Someone] goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.313"], "text": "mi lo'u mi le'u co si si si si klama", "en": "[Someone] goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
+{"cases": ["corpus.camxes.314"], "text": "mi lo'u mi le'u co si si si klama", "en": "[Someone] goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.315"], "text": "lo'u mi le'u si le'u", "sense": "form"}
 {"cases": ["corpus.camxes.316"], "text": "lo'u mi le'u si lo'u mi le'u", "sense": "form"}
-{"cases": ["corpus.camxes.317"], "text": "mi mi si si klama", "en": "[Someone] goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.317"], "text": "mi mi si si klama", "en": "[Someone] goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.318"], "text": "lo'u bu le'u", "sense": "form"}
 {"cases": ["corpus.camxes.319", "corpus.camxes.319.experimental"], "text": "lo'u le'u si lo'u le'u", "sense": "form"}
 {"cases": ["adhoc.v0.morphology.basic.lohu-quotes-words", "corpus.camxes.320"], "text": "lo'u mi le'u", "sense": "form"}
 {"cases": ["corpus.camxes.321"], "text": "lo'u mi le'u co le'u klama", "sense": "form"}
-{"cases": ["corpus.camxes.322"], "text": "lo'u mi le'u co le'u si si klama", "en": "The word \"mi\" goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.322"], "text": "lo'u mi le'u co le'u si si klama", "en": "The word \"mi\" goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.323"], "text": "lo'u mi le'u co le'u si klama", "sense": "form"}
-{"cases": ["corpus.camxes.324"], "text": "lo'u mi le'u co si klama", "en": "The word \"mi\" goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.324"], "text": "lo'u mi le'u co si klama", "en": "The word \"mi\" goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["adhoc.v0.morphology.basic.lohu-protects-si", "corpus.camxes.325"], "text": "lo'u mi si le'u", "sense": "form"}
 {"cases": ["corpus.camxes.326"], "text": "lo'u si mi le'u", "sense": "form"}
 {"cases": ["adhoc.syntax.vau-written.restored-bare", "adhoc.syntax.vau-written.restored-bare.bpfk", "cgv-warning.predicate.plain-control", "cgv-warning.name.plain-control", "corpus.camxes.327"], "text": "mi broda", "en": "I broda.", "basis": ["words"]}
-{"cases": ["corpus.camxes.328"], "text": "mi klama co gunka lo'u mi le'u si si si do", "en": "I go to you.", "basis": ["words"]}
+{"cases": ["corpus.camxes.328"], "text": "mi klama co gunka lo'u mi le'u si si si do", "en": "I go to you.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.329"], "text": "mi klama co gunka lo'u mi le'u si si si si do", "sense": "form"}
 {"cases": ["corpus.camxes.330"], "text": "mi klama co si gunka lo'u mi le'u si si si do", "sense": "form"}
 {"cases": ["corpus.camxes.331"], "text": "mi klama co si gunka lo'u mi le'u si si si si do", "sense": "form"}
@@ -338,7 +338,7 @@
 {"cases": ["corpus.camxes.337"], "text": "mi mi klama", "en": "I go to me.", "basis": ["words"]}
 {"cases": ["corpus.camxes.338"], "text": "mi zo si", "sense": "form"}
 {"cases": ["corpus.camxes.339"], "text": "zo mi zo si klama", "en": "The word \"mi\" goes to the word \"si\".", "basis": ["words"]}
-{"cases": ["corpus.camxes.340"], "text": "zo mi zo si si klama", "en": "The word \"mi\" goes.", "basis": ["words"]}
+{"cases": ["corpus.camxes.340"], "text": "zo mi zo si si klama", "en": "The word \"mi\" goes.", "notes": [{"about": "erasure", "note": "The words si, sa and su erase words before them. The English leaves the erased words out."}], "basis": ["words"]}
 {"cases": ["corpus.camxes.341"], "text": "mimi klama", "en": "I go to me.", "basis": ["words"]}
 {"cases": ["corpus.camxes.342"], "text": "mimiklama", "en": "I go to me.", "basis": ["words"]}
 {"cases": ["adhoc.v0.morphology.basic.zo-quotes-following", "adhoc.v0.morphology.basic.zo-quotes-following.bpfk", "corpus.camxes.343"], "text": "zo si", "sense": "form"}

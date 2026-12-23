@@ -60,6 +60,7 @@ The sentence is natural English that stays close to the words. These rules say w
 - The word "the" translates `le`, and also `lo` where English needs it.
 - Square brackets hold what the text leaves out and English needs. They start with a generic word: `[someone]`, `[something]` or `[somewhere]`. If the context gives the value, it follows after a colon, as in `[someone: Snow White]` or `[someone: I]`. The verb agrees with the generic word. So a program gets the written meaning when it removes the part after the colon. A record with such a value has `context`, `original` or `translation` in `basis`.
 - Parentheses hold indicators and other asides, such as "(I am happy:)". A wish, a duty or a request with a plain English verb uses that verb.
+- The word `dai` gives a feeling to another person, and the context says who. In a chat this is mostly "you". In a story it is a person of the story, in square brackets, as in "([Someone: Alice] complains:)".
 - The words `ju'a nai` have the fixed form "(I say without claiming:)". The speaker says the sentence and does not claim it. In muplis, such a sentence introduces the things that the next one speaks about.
 - Capital letters show the stress of `ba'e`.
 - Double quotation marks hold Lojban quotations. If the text speaks about the words themselves, they stay in Lojban.
@@ -67,7 +68,8 @@ The sentence is natural English that stays close to the words. These rules say w
 - If the common English form of a name is certain, the sentence uses it. Otherwise the name keeps its Lojban spelling.
 - A tanru gets an English phrase that is as open as the Lojban. If the phrase must choose, a note says so.
 
-- A letter word that stands for something is a capital letter, such as "G". A letter without an assignment stays small.
+- A letter word that stands for something is a capital letter. It is the letter of the Lojban word and not of an English one, so `jy` is "J" and `vy` is "V". Two letters stay together, so `cycy` is "CC". A word with `bu` has the first letter of the word, as in "K-bu" for `ka bu`. If the word before `bu` is a predicate word, the letter alone is enough. A letter without an assignment stays small.
+- A word that `si`, `sa` or `su` erases does not stand in the English. A note about `erasure` says that words are erased.
 
 ### Words without a meaning
 
@@ -123,7 +125,7 @@ The record lists these words:
 - a repeated `da`, `de` or `di`
 - `broda` to `brodu` after an assignment with `cei`
 
-The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the whole sentence or clause that contains it.
+The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the whole sentence or clause that contains it. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
 
 ### `notes`
 
@@ -137,6 +139,8 @@ The first `da` of its scope gets no entry. A letter that names itself, or that c
 A note is one or two sentences in simple English. A record has no note for what the English and the brackets already show.
 
 A note about a compound that the dictionary does not have also has two more members. `word` is the compound, and `parts` lists the source word of each rafsi. A program fills in `parts`. The note "The English follows its parts" says that nothing else gives the sense. If the word stands in the English itself, the note says "It stands as a name here" or "Its parts give no clear sense here". If the reading is a guess, the note says so. If the guess decides the sense of the sentence, the record has `unsure`.
+
+Some gismu have a common second use of their places. For example, the dictionary gives `xruti` an agent, but many texts use it as "the first place goes back to the second place". Such a word has one fixed note about `place`, which is the same in each record.
 
 A `translation` note names a difference between the text and a known translation. `en` follows the text.
 
