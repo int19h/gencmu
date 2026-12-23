@@ -1182,6 +1182,8 @@ A document can hold one kind of HTML block: the generated railroad diagrams afte
 
 The check of quoted texts relies on this rule, since it gives each text the line of its code span (`tools/quoted-texts.js`).
 
+The command also reports an inline link to a missing heading in the same document or at a relative path ending in `.md` (`tools/links.js`).
+
 ## Railroad diagrams
 
 A railroad diagram draws a grammar rule as a track. A reader follows the track from left to right, and each path along it is one way to read the rule. "Railroad diagrams" in [the notation document](notation.md#railroad-diagrams) explains how to read them, and what they leave out.
