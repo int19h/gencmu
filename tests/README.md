@@ -54,9 +54,11 @@ An excerpt is the source record of one text by another author. `excerpts.json` c
 
 `cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case starts with `real.` and the excerpt's `id`. In `literary.json`, it starts with `texts.` and the `id`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, the `id` is the name of the case.
 
-An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.original`.
+An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.twin`.
 
 `author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. If the source names no author or no translator, the record leaves the member out. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `place` is the part of the page that has the text. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`, or with the words `before` and `after`.
+
+`meant` is present if the author means another grouping than the expected brackets show. One or two short sentences state the grouping that the author means, and name the missing word if there is one. If the difference holds for some of the pipelines only, the sentences name these pipelines.
 
 `date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of the visit in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
 
@@ -750,9 +752,9 @@ Sometimes a contributor takes many cases from a collection, and no person choose
 - A grammar document quotes the text of the case.
 - The case has a `reason`.
 
-Before the move, a reader makes sure that the brackets or the rejection of the case is right. An unusual structure often comes from a slip of the author of the text.
+Before the move, a reader makes sure that the brackets or the rejection of the case follows from the grammar and the written words. An unusual structure often comes from a slip of the author of the text.
 
-A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection is right. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text.
+A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection follows from the grammar and the written words. If the author means another grouping, the case stays valid, and `meant` in its excerpt states the difference. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text and two limits.
 
 A structural twin has no meaning, so no reader can judge its brackets. It takes its expectation from its original, after a reader approved that expectation. "Structural twins" below describes the tool that makes sure of the equality. If no reader approved the original, the twin only pins what the parser does.
 

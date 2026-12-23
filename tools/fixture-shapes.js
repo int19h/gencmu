@@ -152,7 +152,7 @@ const sourceChange = object({}, { kind: string, description: string, before: str
 // The source records of texts by other people. The repository holds no copy of a source page.
 const date = { pattern: /^\d{4}-\d\d-\d\d$/ }, address = { pattern: /^https:\/\/[^\s@]+$/ }, personName = { pattern: /^[^@]+$/ };
 const excerptManifest = (id) => object({ excerpts: caseList(object({ id: { pattern: id }, url: address, cases: list(string, 1) }, {
-  archive: address, date, fetched: date, place: string, author: personName, translator: personName, title: string, list: string, note: string,
+  archive: address, date, fetched: date, place: string, author: personName, translator: personName, title: string, list: string, note: string, meant: string,
   marks: list(choice("no-merger", "soi-pair", "ce-ki-tau", "jboponei", "h-apostrophe", "dot-below", "jacu", "ajbo"), 1),
   changes: list(sourceChange, 1),
 }, [(v) => has(v, "date") || has(v, "fetched") ? [] : ["an excerpt needs its date or the day of its download"]])) });

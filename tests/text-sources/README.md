@@ -48,7 +48,7 @@ If a grammar change alters an expectation, update the case with that grammar cha
 
 ## Short real texts
 
-The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for other speakers. Most of the texts add a structure that no other case has. The others show a convention of their author or a kind of source.
+The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for other speakers. Most of the texts hold a structure that few other cases have. The others show a convention of their author or a kind of source.
 
 `excerpts.json` records each text's address, author, and date. The first part of an identifier names the kind of source:
 
@@ -70,12 +70,19 @@ Add one excerpt for each text to `excerpts.json`, and list all cases of the text
 
 A parser result alone is no expectation. Read each text before you add a case, also if the text comes with a set from a collection:
 
-- If the pipeline accepts the text, make sure that the brackets group the words as a fluent reader does. If the author left out a word and the grammar must group the text differently, do not add the text.
+- If the pipeline accepts the text, make sure that the brackets follow from the grammar and the written words. If the author left out a word and means another grouping, the case stays valid. State the difference in `meant`.
 - If the pipeline rejects the text, make sure that the dialect of the author causes the failure. Also make sure that the stage and the position of the failure are right. A rejected case has no brackets.
+
+Two limits hold for a text whose author means another grouping:
+
+- If your own cut or your own change of characters causes the difference, do not add the text. It is not the text of the author.
+- If the brackets show a possible fault of the grammar, do not add the text yet. It waits for a decision about the grammar.
+
+`meant` has one or two short sentences. They state the grouping that the author means, and name the missing word if there is one. If the difference holds for some of the pipelines only, they name these pipelines. An example is the excerpt `irc.095`.
 
 The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
 
-Give a text a case in each pipeline that reads it as the author means. If a pipeline does not know the dialect of a text, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect, so the case is in the main corpus.
+Give a text a case in each pipeline that accepts it. If a pipeline does not know the dialect of a text, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect, so the case is in the main corpus.
 
 Record the name that the author uses in the source. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
 
