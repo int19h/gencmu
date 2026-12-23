@@ -82,7 +82,12 @@ export declare class Grammar {
      * @type {WeakMap<any, string> | undefined}
      */
     places50: WeakMap<any, string> | undefined;
-    /** @type {Map<string, Error> | null} */
+    /**
+     * The failure of each format 50 constant whose final version failed for
+     * the invocation, which a closed read of the constant raises
+     * (bindConstants).
+     * @type {Map<string, Error> | null}
+     */
     constantFailures50: Map<string, Error> | null;
     /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
     buildFailures50: Map<string, GencmuError>;
@@ -449,16 +454,6 @@ export declare function termVariables(term: Term | Condition): string[];
  * @returns {string[]}
  */
 export declare function conditionVariables(condition: Condition): string[];
-/**
- * Builds a grammar of the format 50 bridge with the failure of each
- * constant whose value failed for the invocation: a build that reads such
- * a constant raises the failure there.
- * @template T
- * @param {Map<string, Error>} failures
- * @param {() => T} build
- * @returns {T}
- */
-export declare function withConstantFailures<T>(failures: Map<string, Error>, build: () => T): T;
 /**
  * Builds the grammar that a format 50 stage stitches at load, whose
  * configured ranking patterns specialization checks on their actual values

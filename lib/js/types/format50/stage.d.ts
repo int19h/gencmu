@@ -101,9 +101,10 @@ export declare class Stage50 {
      * constant version that waits replaced by its exact value.
      * @param {any} truth
      * @param {Map<string, any>} [literals] the recognizer literal of each version that waits, by its origin
+     * @param {Map<string, GencmuError>} [failures] the failure of each version whose value failed, by its origin
      * @returns {any}
      */
-    folded(truth: any, literals?: Map<string, any>): any;
+    folded(truth: any, literals?: Map<string, any>, failures?: Map<string, GencmuError>): any;
     /**
      * The failure of a payload of an input token that the recognizer cannot
      * read, by its name, or null: a payload that is not a string or a number,
@@ -192,19 +193,17 @@ export declare class Stage50 {
     /**
      * The pattern that a closed conditional of a pattern constant selects
      * for this invocation, from the patterns of its branches.
-     * @param {any} choice a lowered pattern, or a test with the choices of its branches
+     * @param {any} saved the record of the constant version. Its choice is a lowered pattern, or a test with the choices of its branches
      * @param {any} data
-     * @param {string} document
-     * @param {any} owner the place of the constant declaration
      * @returns {any}
      */
-    chosenPattern(choice: any, data: any, document: string, owner: any): any;
+    chosenPattern(saved: any, data: any): any;
     /**
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this
      * invocation. A value that fails, or that has no literal of its form,
-     * keeps the placeholder, and the failure of the final version of its name
-     * waits for a read of the constant (earley.js, the term of a constant).
+     * keeps the placeholder, and its failure waits for a read of that
+     * version (grammar.js, bindConstants).
      * @param {any} data
      * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
      */

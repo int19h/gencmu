@@ -12921,15 +12921,13 @@
        * @type {WeakMap<any, string> | undefined}
        */
       this.places50 = /** @type {any} */ (options).places50;
-      // The failure of each format 50 constant whose value failed for the
-      // invocation, which a closed read of the constant raises
-      // (withConstantFailures).
-      // A version that reads such a constant fails the same way, and the
-      // build adds it here.
-      /** @type {Map<string, Error> | null} */
-      // A format 50 build keeps the failures of constants, which reads raise
-      // where they run (bindConstants).
-      this.constantFailures50 = constantFailures ? new Map(constantFailures) : bridgeBuild() ? new Map() : null;
+      /**
+       * The failure of each format 50 constant whose final version failed for
+       * the invocation, which a closed read of the constant raises
+       * (bindConstants).
+       * @type {Map<string, Error> | null}
+       */
+      this.constantFailures50 = bridgeBuild() ? new Map() : null;
       /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
       this.buildFailures50 = new Map();
       /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
@@ -13462,15 +13460,20 @@
         version.type = type;
         const lookup = (/** @type {string} */ name) => name === version.name && version.op === "redefine"
           ? version.previous : this.finalConstants.get(name);
-        // A read of a format 50 constant whose value failed reads its final
-        // version (stage.js, constantLiterals).
         const failures = this.constantFailures50;
         const read = (/** @type {string} */ name) => {
           const found = lookup(name);
           if (found.failure) throw found.failure;
-          if (failures?.has(name) && found === this.finalConstants.get(name)) throw failures.get(name);
           return found.result;
         };
+        // The stage computed the value of this format 50 version, and it
+        // failed (stage.js, constantLiterals). Its placeholder stands here.
+        if (version.failed50) {
+          version.failure = version.failed50;
+          if (this.finalConstants.get(version.name) === version) failures?.set(version.name, version.failure);
+          version.result = this.evaluateClosed(version.path, version.value, version.at, () => ({ set: tagSet() }), type);
+          continue;
+        }
         try {
           if (version.failure) throw version.failure;
           version.result = this.evaluateClosed(version.path, version.value, version.at, read, type);
@@ -13622,7 +13625,7 @@
      */
     evaluateClosed(path, term, item, lookup = (name) => this.constantValue50(name), expected = undefined) {
       // A constant of format 50 whose value failed for the invocation raises
-      // that failure where the build reads it (withConstantFailures).
+      // that failure where the build reads it (bindConstants).
       if ("const" in term && this.constantFailures50?.has(term.const)) throw this.constantFailures50.get(term.const);
       const checkDepth = () => {
         const problem = patternDepthProblem(term,lookup);
@@ -15796,28 +15799,6 @@
       for (const value of Object.values(node)) if (value && typeof value === "object") stack.push(value);
     }
     return found;
-  }
-
-  /** @type {Map<string, Error> | null} the failures of the format 50 constants of the grammar being built */
-  let constantFailures = null;
-
-  /**
-   * Builds a grammar of the format 50 bridge with the failure of each
-   * constant whose value failed for the invocation: a build that reads such
-   * a constant raises the failure there.
-   * @template T
-   * @param {Map<string, Error>} failures
-   * @param {() => T} build
-   * @returns {T}
-   */
-  function withConstantFailures(failures, build) {
-    const outer = constantFailures;
-    constantFailures = failures.size ? failures : null;
-    try {
-      return build();
-    } finally {
-      constantFailures = outer;
-    }
   }
 
   /** Whether the grammar being built leaves the patterns of ranking to specialization. */
@@ -36761,11 +36742,13 @@
     }
 
     // Each bridged record names its format 50 record, so that the stage can
-    // find it after stitching copies the record.
+    // find it after stitching copies the record. An expression in the record
+    // keeps the version of the constant whose value holds it, because its
+    // names select from that version (docs/notation.md, "Constants").
     /** @param {any} record */
     origin(record) {
       const id = `${this.home}#${this.origins.size}`;
-      this.origins.set(id, { ...record, document: this.path });
+      this.origins.set(id, { site: this.definingSite, ...record, document: this.path });
       return id;
     }
 
@@ -36833,7 +36816,7 @@
           const value = this.reading(constant, () => this.patternConstant(constant));
           // A closed conditional selects its pattern at specialization.
           if (value.test !== undefined) {
-            const origin50 = this.origin({ constant, staged: site, form, choice: value });
+            const origin50 = this.origin({ constant, site, staged: site, form, choice: value });
             constants.push({ name: constant.name, op: constant.op, value: { pattern: { wildcard: true } }, at: constant.at, origin50 });
             continue;
           }
@@ -37016,6 +36999,13 @@
       // A constant with no definition keeps its reference, which the binding
       // rule reports at load (loader.js, undefinedConstants).
       if (node.const !== "INPUTS" && !this.stage.constants.get(node.const)?.length) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+      // The recognizer holds the final version of each name. A pattern constant
+      // reads its own earlier version, which the grammar finds by itself.
+      const versions = this.stage.constants.get(constantName50(node.const)) ?? [];
+      const selected = this.stage.constants.get(node.const) ?? [];
+      if (this.defining !== node.const && selected[versionIndex(node.const, this.definingSite, selected.length)] !== versions.at(-1)) {
+        this.fail(`read an earlier version of the constant $${constantName50(node.const)} in this place`, node.at);
+      }
       this.noteConstantRead(node.const, node.at);
       const found = node.const === "INPUTS" ? "keys" : this.constantForm(node.const);
       // A name whose versions refer to each other in a cycle has no value.
@@ -43889,9 +43879,10 @@
      * constant version that waits replaced by its exact value.
      * @param {any} truth
      * @param {Map<string, any>} [literals] the recognizer literal of each version that waits, by its origin
+     * @param {Map<string, GencmuError>} [failures] the failure of each version whose value failed, by its origin
      * @returns {any}
      */
-    folded(truth, literals = new Map()) {
+    folded(truth, literals = new Map(), failures = new Map()) {
       if (!this.closed.length && !literals.size) return this.runs;
       // A shared subtree gets one copy, so the copy keeps the sharing. A place
       // stays the same object, which names its document (places50).
@@ -43986,7 +43977,7 @@
           .map((/** @type {any} */ condition) => condition === DOM_FALSE ? NEVER : condition)
         : replace(conditions);
       return this.runs.map((/** @type {any} */ run) => ({ ...run, dom: { ...run.dom,
-        constants: run.dom.constants.map((/** @type {any} */ constant) => literals.has(constant.origin50) ? { ...constant, value: literals.get(constant.origin50) } : constant),
+        constants: run.dom.constants.map((/** @type {any} */ constant) => literals.has(constant.origin50) ? { ...constant, value: literals.get(constant.origin50), failed50: failures.get(constant.origin50) } : constant),
         rules: run.dom.rules.map((/** @type {any} */ rule) => ({ ...rule, conditions: conditionsOf(rule.conditions),
           ...(rule.emit && { emit: replace(rule.emit) }),
           ...(rule.alternatives ? { alternatives: rule.alternatives.map((/** @type {any} */ alternative) => alternative.tags ? { ...alternative, tags: foldTerm(replace(alternative.tags)) } : alternative) } : {}) })),
@@ -44127,9 +44118,9 @@
       /** @type {Map<string, GencmuError>} the failure of each closed part, and of each part of a clause that the bridge did not lower, which the recognizer raises where it reaches the part */
       const failures = new Map(this.failures50);
       for (const id of this.closed) {
-        const { closed, lowered, document, owner } = this.origins.get(id);
+        const { closed, lowered, owner, ...saved } = this.origins.get(id);
         try {
-          values.set(id, data.evaluator.owned(owner, () => data.evaluator.truth(closed, { items: [], names: new Map(), document })));
+          values.set(id, data.evaluator.owned(owner, () => data.evaluator.truth(closed, savedScope(saved))));
         } catch (error) {
           // A part that fails here can stand where a short circuit skips it.
           // The recognizer raises the failure where it reaches the part. A
@@ -44141,12 +44132,12 @@
           values.set(id, fallback ?? { method: NATIVE_FAILS, receiver: { string: "" }, args: [{ string: id }] });
         }
       }
-      const failed = [...constantFailures].map(([name, error]) => `${name}:${error.message}`).join("\n");
+      const failed = [...constantFailures].map(([id, error]) => `${id}:${error.message}`).join("\n");
       const key = [...values.entries()].map(([id, value]) => value === true ? "1" : value === false ? "0" : `e${id}`).join("") + literalKey + (failed ? `\n${failed}` : "");
       if (!this.grammars.has(key)) {
-        // A build of the grammar that reads a constant whose value failed
-        // raises that failure (grammar.js, withConstantFailures).
-        const grammar = withConstantFailures(constantFailures, () => withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals))));
+        // A build of the grammar that reads a constant version whose value
+        // failed raises that failure (grammar.js, bindConstants).
+        const grammar = withRankingDeferred(() => this.makeGrammar(this.folded((/** @type {any} */ id) => values.get(id), literals, constantFailures)));
         // A read of a constant whose value failed, or of one whose value
         // reads it, raises the failure by its name where recognition reaches
         // the read (grammar.js, failingTest50).
@@ -44161,16 +44152,15 @@
     /**
      * The pattern that a closed conditional of a pattern constant selects
      * for this invocation, from the patterns of its branches.
-     * @param {any} choice a lowered pattern, or a test with the choices of its branches
+     * @param {any} saved the record of the constant version. Its choice is a lowered pattern, or a test with the choices of its branches
      * @param {any} data
-     * @param {string} document
-     * @param {any} owner the place of the constant declaration
      * @returns {any}
      */
-    chosenPattern(choice, data, document, owner) {
+    chosenPattern(saved, data) {
+      let { choice } = saved;
       while (choice.test !== undefined) {
         const test = choice.test;
-        choice = data.evaluator.owned(owner, () => data.evaluator.truth(test, { items: [], names: new Map(), document })) ? choice.then : choice.else;
+        choice = data.evaluator.owned(saved.constant.at, () => data.evaluator.truth(test, savedScope(saved))) ? choice.then : choice.else;
       }
       return choice;
     }
@@ -44179,14 +44169,14 @@
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this
      * invocation. A value that fails, or that has no literal of its form,
-     * keeps the placeholder, and the failure of the final version of its name
-     * waits for a read of the constant (earley.js, the term of a constant).
+     * keeps the placeholder, and its failure waits for a read of that
+     * version (grammar.js, bindConstants).
      * @param {any} data
      * @returns {{literals: Map<string, any>, failures: Map<string, GencmuError>, key: string}}
      */
     constantLiterals(data) {
       const literals = new Map();
-      /** @type {Map<string, GencmuError>} */
+      /** @type {Map<string, GencmuError>} the failure of each version, by its origin */
       const failures = new Map();
       for (const id of this.staged) {
         const { constant, document, staged, form, inputs } = this.origins.get(id);
@@ -44196,7 +44186,7 @@
         /** @type {GencmuError | null} */
         let failure = null;
         try {
-          if (form === "pattern") literal = this.chosenPattern(this.origins.get(id).choice, data, document, this.origins.get(id).constant?.at);
+          if (form === "pattern") literal = this.chosenPattern(this.origins.get(id), data);
           else {
             const value = inputs ? keySet([...data.inputKeys].filter(isVisibleKey)) : data.evaluator.constant(constant.name, staged.index, constant, { document });
             literal = literalOf(value, form, placeholder);
@@ -44213,9 +44203,7 @@
           failure = wrong ? constant.argument50.error : error;
         }
         literals.set(id, literal ?? placeholder);
-        // A read in recognition reads the final version of the name.
-        if (failure) failures.set(constant.name, failure);
-        else failures.delete(constant.name);
+        if (failure) failures.set(id, failure);
       }
       return { literals, failures, key: literals.size ? JSON.stringify([...literals]) : "" };
     }
@@ -45504,6 +45492,16 @@
       }
       return classes;
     }
+  }
+
+  /**
+   * The scope of an expression that the bridge saved for the stage. Its names
+   * select from the version of the constant whose value holds it
+   * (docs/notation.md, "Constants"), or from the final versions in a rule.
+   * @param {{site: import("./versions.js").VersionSite | null, document: string}} saved
+   */
+  function savedScope({ site, document }) {
+    return { constant: site, items: [], names: new Map(), document };
   }
 
   /**
