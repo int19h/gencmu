@@ -52,6 +52,7 @@ The sentence is natural English that stays close to the words. These rules say w
 - The word "the" translates `le`, and also `lo` where English needs it.
 - Square brackets hold what the text leaves out and English needs, such as `[someone]`. They never fill in a value from the context.
 - Parentheses hold indicators and other asides, such as "(I am happy:)". A wish, a duty or a request with a plain English verb uses that verb.
+- The words `ju'a nai` have the fixed form "(I say without claiming:)". The speaker says the sentence and does not claim it. In muplis, such a sentence introduces the things that the next one speaks about.
 - Capital letters show the stress of `ba'e`.
 - Double quotation marks hold Lojban quotations. If the text speaks about the words themselves, they stay in Lojban.
 - A person is "they", "that one" or a name, because the text gives no gender.

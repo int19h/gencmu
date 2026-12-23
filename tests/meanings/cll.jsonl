@@ -1,18 +1,428 @@
+{"cases": ["cll.2.10.c2e5d4"], "text": "x1 cu tavla x2 x3 x4", "intended": {"en": "x1 talks to x2 about x3 in the language x4.", "change": "The marks x1 to x4 are no Lojban words. The book uses them for the four places."}, "basis": ["book"]}
+{"cases": ["cll.2.11.c2e5d5", "corpus.camxes.1602"], "text": "mi tavla do zo'e zo'e", "en": "I talk to you about something in some language.", "basis": ["book"]}
+{"cases": ["cll.2.12.c2e5d6", "corpus.camxes.605"], "text": "do tavla mi ta zo'e", "en": "You talk to me about that in some language.", "basis": ["book"]}
+{"cases": ["cll.2.13.c2e5d7", "corpus.camxes.1605"], "text": "mi tavla zo'e tu ti", "en": "I talk to someone about that over there in this [language].", "basis": ["book"]}
+{"cases": ["adhoc.v0.morphology.basic.multiple-words", "cll.2.14.c2e5d8", "corpus.camxes.1599", "muplis.18.942.canonical"], "text": "mi tavla do", "en": "I talk to you.", "basis": ["book"]}
+{"cases": ["cll.2.15.c2e5d9", "corpus.camxes.604"], "text": "do tavla mi ta", "en": "You talk to me about that.", "basis": ["book"]}
+{"cases": ["cll.2.16.c2e6d1"], "text": "mi cu vecnu ti ta zo'e", "en": "I sell this to that one for something.", "basis": ["book"]}
+{"cases": ["cll.2.17.c2e6d2"], "text": "mi ti cu vecnu ta", "en": "I sell this to that one.", "basis": ["book"]}
+{"cases": ["cll.2.18.c2e6d3"], "text": "mi ti ta cu vecnu", "en": "I sell this to that one.", "notes": [{"about": "place", "note": "All three sumti stand before the predicate, in the usual order of the places."}], "basis": ["book"]}
+{"cases": ["cll.2.19.c2e6d4"], "text": "ta cu melbi", "en": "That is beautiful.", "basis": ["book"]}
+{"cases": ["cll.2.20.c2e6d5", "corpus.camxes.1222"], "text": "melbi", "en": "[Something] is beautiful.", "notes": [{"about": "idiom", "note": "A sentence without a first place is often a remark about something that the speaker sees just now."}], "basis": ["book"]}
+{"cases": ["cll.2.21.c2e7d1", "cll.2.23.c2e7d3", "corpus.camxes.1601"], "text": "mi tavla do ti", "en": "I talk to you about this.", "basis": ["book"]}
+{"cases": ["cll.2.22.c2e7d2", "corpus.camxes.602"], "text": "do se tavla mi ti", "en": "You are talked to by me about this.", "basis": ["book"]}
+{"cases": ["cll.2.24.c2e7d4", "corpus.camxes.1899"], "text": "ti te tavla do mi", "en": "This is talked about to you by me.", "basis": ["book"]}
 {"cases": ["cll.2.25.c2e9d1", "cll.2.30.c2e9d6", "corpus.camxes.1811"], "text": "sutra tavla", "en": "[Someone] is a fast talker.", "notes": [{"about": "tanru", "note": "The words leave open how the speed belongs to the talking."}], "basis": ["words"]}
+{"cases": ["cll.2.27.c2e9d3", "corpus.camxes.1812"], "text": "sutra tavla cutci", "en": "[Something] is a shoe of the fast-talker kind.", "notes": [{"about": "tanru", "note": "The first two words form a group, and it modifies cutci."}], "basis": ["book"]}
+{"cases": ["cll.2.29.c2e9d5", "corpus.camxes.480"], "text": "bajra cutci", "en": "[Something] is a shoe of the runner kind.", "notes": [{"about": "tanru", "note": "It is most probably a shoe for runners. The words also permit a shoe that runs."}], "basis": ["book"]}
+{"cases": ["cll.2.31.c2e9d7", "corpus.camxes.667"], "text": "jikca toldi", "en": "[Something] is a butterfly of the social kind.", "notes": [{"about": "idiom", "note": "The tanru always means a real butterfly or moth. It is not the English idiom \"social butterfly\"."}], "basis": ["book"]}
+{"cases": ["cll.2.32.c2e9d8"], "text": "mi cu sutra klama la meris.", "en": "I quickly go to Mary.", "basis": ["book"]}
+{"cases": ["cll.2.33.c2e9d9"], "text": "mi cu sutra se klama la meris.", "en": "I am quickly gone to by Mary.", "notes": [{"about": "place", "note": "Mary is the one who goes."}], "basis": ["book"]}
+{"cases": ["cll.2.34.c2e9d10"], "text": "la tam. cu melbi tavla la meris.", "en": "Tom beautifully talks to Mary.", "notes": [{"about": "tanru", "note": "The words leave open if Tom is beautiful or if his talking is."}], "basis": ["book"]}
+{"cases": ["cll.2.35.c2e9d11"], "text": "la meris. cu melbi se tavla la tam.", "en": "Mary is beautifully talked to by Tom.", "notes": [{"about": "tanru", "note": "The beauty belongs to the role of Mary here."}], "basis": ["book"]}
+{"cases": ["cll.2.36.c2e9d12"], "text": "la tam. cu tavla melbi la meris.", "en": "Tom is beautiful to Mary in the way of a talker.", "notes": [{"about": "place", "note": "The second place of melbi is the one who sees the beauty."}], "basis": ["book"]}
+{"cases": ["cll.2.37.c2e9d13"], "text": "la tam. cu se tavla melbi la meris.", "en": "Tom is beautiful to Mary in the way of one who is talked to.", "notes": [{"about": "place", "note": "The second place of melbi is the one who sees the beauty."}], "basis": ["book"]}
+{"cases": ["cll.2.38.c2e10d1", "corpus.camxes.1600"], "text": "mi tavla do le tavla ku", "en": "I talk to you about the talker.", "basis": ["book"]}
+{"cases": ["cll.2.40.c2e10d3"], "text": "mi tavla do le tavla", "en": "I talk to you about the talker.", "basis": ["book"]}
+{"cases": ["cll.2.41.c2e10d4", "corpus.camxes.1039", "corpus.camxes.1039.bpfk"], "text": "le sutra tavla", "en": "the fast talker", "basis": ["book"]}
+{"cases": ["cll.2.42.c2e10d5", "corpus.camxes.1037", "corpus.camxes.1037.bpfk"], "text": "le sutra cu tavla", "en": "The fast one talks.", "basis": ["book"]}
+{"cases": ["cll.2.43.c2e10d6", "corpus.camxes.1038"], "text": "le sutra se tavla", "en": "the one who is quickly talked to", "basis": ["book"]}
+{"cases": ["cll.2.44.c2e10d7", "corpus.camxes.1036"], "text": "le sutra cu se tavla", "en": "The fast one is talked to.", "basis": ["book"]}
+{"cases": ["cll.2.45.c2e10d8"], "text": "mi cu tavla le vecnu ku le blari'o ku", "en": "I talk to the seller about the blue-green one.", "basis": ["book"]}
+{"cases": ["cll.2.46.c2e11d1"], "text": "mi cu klama ti zo'e zo'e ta", "en": "I go here from somewhere by some route, and I use that as the means.", "basis": ["book"]}
+{"cases": ["cll.2.47.c2e11d2"], "text": "ta cu blari'o", "en": "That is blue-green.", "basis": ["book"]}
+{"cases": ["cll.2.48.c2e11d3"], "text": "ti cu djarspageti", "en": "This is spaghetti.", "basis": ["book"]}
+{"cases": ["cll.2.49.c2e11d4"], "text": "ta cu go'i", "en": "That is so too.", "refs": [{"word": "go'i", "at": [6, 10], "in": "cll.2.48.c2e11d3", "to": [0, 17], "target": "ti cu djarspageti"}], "basis": ["book"]}
+{"cases": ["cll.2.50.c2e12d1"], "text": "le gerku ku cu melbi", "en": "The dog is beautiful.", "basis": ["book"]}
+{"cases": ["cll.2.51.c2e12d2"], "text": "ti cu pluka mi", "en": "This pleases me.", "notes": [{"about": "reference", "note": "The word ti points at a thing that is near, here the dog. It does not refer to a sentence."}], "basis": ["book"]}
+{"cases": ["cll.2.52.c2e12d3"], "text": "di'u cu pluka mi", "en": "That utterance pleases me.", "refs": [{"word": "di'u", "at": [0, 4], "in": "cll.2.50.c2e12d1", "to": [0, 20], "target": "le gerku ku cu melbi"}], "notes": [{"about": "reference", "note": "The word di'u refers to the words of the last sentence and not to its content."}], "basis": ["book"]}
+{"cases": ["cll.2.53.c2e12d4"], "text": "la'e di'u cu pluka mi", "en": "What that utterance means pleases me.", "refs": [{"word": "di'u", "at": [5, 9], "in": "cll.2.50.c2e12d1", "to": [0, 20], "target": "le gerku ku cu melbi"}], "notes": [{"about": "reference", "note": "The phrase la'e di'u refers to the content of the last sentence, here that the dog is beautiful."}], "basis": ["book"]}
+{"cases": ["cll.2.54.c2e13d1", "corpus.camxes.943"], "text": "le mi gerku cu sutra", "en": "My dog is fast.", "basis": ["book"]}
+{"cases": ["cll.2.55.c2e14d1", "corpus.camxes.608"], "text": "doi djan.", "en": "John!", "basis": ["book"]}
 {"cases": ["cll.2.56.c2e14d2", "corpus.camxes.536"], "text": "coi. djan.", "en": "Hello, John.", "basis": ["words"]}
+{"cases": ["cll.2.57.c2e14d3", "corpus.camxes.528"], "text": "co'o. djan.", "en": "Goodbye, John.", "basis": ["book"]}
+{"cases": ["cll.2.58.c2e14d4", "corpus.camxes.603"], "text": "do tavla", "en": "You talk.", "basis": ["book"]}
+{"cases": ["cll.2.59.c2e14d5", "corpus.camxes.702"], "text": "ko tavla", "en": "Talk!", "basis": ["book"]}
+{"cases": ["cll.2.60.c2e14d6", "corpus.camxes.701"], "text": "ko sutra", "en": "Be fast!", "basis": ["book"]}
+{"cases": ["cll.2.61.c2e14d7", "corpus.camxes.1604"], "text": "mi tavla ko", "en": "Make it true that I talk to you.", "notes": [{"about": "place", "note": "The command stands in the second place, so the listener lets the speaker talk to them."}], "basis": ["book"]}
+{"cases": ["cll.2.62.c2e14d8", "corpus.camxes.699"], "text": "ko kurji ko", "en": "Take care of yourself.", "basis": ["book"]}
+{"cases": ["cll.2.63.c2e14d9", "corpus.camxes.698"], "text": "ko ko kurji", "en": "Take care of yourself.", "basis": ["book"]}
+{"cases": ["cll.2.64.c2e15d1", "corpus.camxes.1206"], "text": "ma tavla do mi", "en": "Who talks to you about me?", "basis": ["book"]}
+{"cases": ["cll.2.65.c2e15d2", "corpus.camxes.751"], "text": "la djan.", "en": "John", "notes": [{"about": "context", "note": "This is a possible answer to the question ma tavla do mi."}], "basis": ["book"]}
+{"cases": ["cll.2.66.c2e15d3"], "text": "do cu tavla ma", "en": "Who do you talk to?", "basis": ["book"]}
+{"cases": ["cll.2.67.c2e15d4"], "text": "ma cu tavla ma", "en": "Who talks to whom?", "basis": ["book"]}
+{"cases": ["cll.2.68.c2e15d5"], "text": "do cu mo", "en": "What are you, or what do you do?", "notes": [{"about": "word", "note": "The word mo asks for any predicate."}], "basis": ["book"]}
+{"cases": ["cll.2.69.c2e15d6"], "text": "mi cu melbi", "en": "I am beautiful.", "basis": ["book"]}
+{"cases": ["cll.2.70.c2e15d7"], "text": "mi cu tavla", "en": "I talk.", "basis": ["book"]}
+{"cases": ["cll.2.73.c2e15d10", "corpus.camxes.1938"], "text": "xu do tavla mi", "en": "Do you talk to me?", "basis": ["book"]}
+{"cases": ["cll.2.74.c2e15d11", "corpus.camxes.1935"], "text": "xu do kanro", "en": "Are you healthy?", "basis": ["book"]}
+{"cases": ["cll.2.75.c2e15d12", "corpus.camxes.1414"], "text": "mi kanro", "en": "I am healthy.", "basis": ["book"]}
+{"cases": ["cll.2.77.c2e15d14", "corpus.camxes.1041"], "text": "le tavla cu kanro", "en": "The talker is healthy.", "basis": ["book"]}
+{"cases": ["cll.2.78.c2e15d15", "corpus.camxes.1040"], "text": "le tavla cu go'i", "en": "The talker is so.", "refs": [{"word": "go'i", "at": [12, 16], "in": "cll.2.74.c2e15d11", "to": [3, 11], "target": "do kanro"}], "notes": [{"about": "reference", "note": "The word go'i repeats the question, and le tavla replaces its first place."}], "basis": ["book"]}
+{"cases": ["cll.2.79.c2e16d1"], "text": ".ie mi cu klama", "en": "(I agree:) I go.", "basis": ["book"]}
+{"cases": ["cll.2.80.c2e16d2"], "text": ".ei mi cu klama", "en": "I should go.", "basis": ["book"]}
+{"cases": ["cll.2.81.c2e16d3"], "text": "mi cu klama le melbi .ui ku", "en": "I go to the beautiful one (I am happy about the beauty).", "notes": [{"about": "attitude", "note": "The word .ui follows melbi, so it belongs to this word only."}], "basis": ["book"]}
+{"cases": ["cll.2.82.c2e16d4"], "text": "mi cu klama .i do cu stali", "en": "I go. You stay.", "basis": ["book"]}
+{"cases": ["cll.2.83.c2e16d5"], "text": "mi cu klama .i ji'a do cu stali", "en": "I go. In addition, you stay.", "basis": ["book"]}
+{"cases": ["cll.2.84.c2e16d6"], "text": "mi cu klama .i ku'i do cu stali", "en": "I go. But you stay.", "basis": ["book"]}
+{"cases": ["cll.2.85.c2e16d7"], "text": "pe'i do cu melbi", "en": "(I think that) you are beautiful.", "basis": ["book"]}
+{"cases": ["cll.2.86.c2e16d8"], "text": "za'a do cu melbi", "en": "(I see that) you are beautiful.", "basis": ["book"]}
 {"cases": ["cll.2.89.c2e17d3"], "text": "la djan. cu klama le zarci", "en": "John goes to the market.", "basis": ["words", "book"]}
+{"cases": ["cll.2.90.c2e17d4", "corpus.camxes.805"], "text": "la djan. pu klama le zarci", "en": "John went to the market.", "basis": ["book"]}
+{"cases": ["cll.2.91.c2e17d5", "corpus.camxes.764"], "text": "la djan. ca klama le zarci", "en": "John goes to the market now.", "basis": ["book"]}
+{"cases": ["cll.2.92.c2e17d6"], "text": "do vu vecnu zo'e", "en": "You sell something, far away.", "basis": ["book"]}
+{"cases": ["cll.2.93.c2e17d7"], "text": "le pu bajra ku cu tavla", "en": "The one who ran talks.", "notes": [{"about": "tense", "note": "The word pu belongs to the running only. The time of the talking stays open."}], "basis": ["book"]}
+{"cases": ["cll.2.94.c2e17d8"], "text": "le vi bajra ku cu tavla", "en": "The one who runs here talks.", "basis": ["book"]}
+{"cases": ["cll.2.95.c2e17d9"], "text": "le vi tavla ku cu ba klama", "en": "The one who talks here will go.", "notes": [{"about": "translation", "note": "The book has \"will talk far away\". The text has ba klama, \"will go\"."}], "basis": ["book"]}
+{"cases": ["cll.3.1.c3e3d1", "corpus.camxes.422"], "text": ".i.ai.i.ai.o", "sense": "form", "notes": [{"about": "word", "note": "The book spells the vowels of the song \"Old MacDonald\" with these words."}]}
+{"cases": ["cll.3.2.c3e3d2", "corpus.camxes.420"], "text": ".i,ai,i,ai,on.", "sense": "form"}
+{"cases": ["cll.3.3.c3e3d3", "corpus.camxes.421"], "text": ".i,iai,ii,iai,ion.", "sense": "form"}
+{"cases": ["cll.3.4.c3e3d4", "corpus.camxes.418"], "text": ".i'ai'i'ai'on.", "sense": "form", "notes": [{"about": "word", "note": "The book spells the vowels of the song \"Old MacDonald\" as one name."}]}
+{"cases": ["cll.3.5.c3e4d1", "corpus.camxes.501"], "text": "brlgan.", "sense": "form", "notes": [{"about": "name", "note": "This is an invented name with more than one pronunciation."}]}
+{"cases": ["cll.3.6.c3e5d1", "corpus.camxes.1221"], "text": "meiin.", "sense": "form", "notes": [{"about": "name", "note": "This is an invented name that shows how vowels split into syllables."}]}
+{"cases": ["adhoc.words.cll11.mei-in", "cll.3.6.c3e5d1.2"], "text": "mei,in.", "sense": "form", "notes": [{"about": "name", "note": "This is an invented name that shows how vowels split into syllables."}]}
+{"cases": ["cll.3.7.c3e5d2", "corpus.camxes.1220"], "text": "me,iin.", "sense": "form", "notes": [{"about": "name", "note": "This is an invented name that shows how vowels split into syllables."}]}
+{"cases": ["cll.3.8.c3e6d1", "corpus.camxes.568"], "text": "djeimyz.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"James\"."}]}
+{"cases": ["cll.3.9.c3e8d1", "corpus.camxes.1931"], "text": "vrusi", "en": "[Something] is a taste.", "basis": ["dictionary"]}
+{"cases": ["cll.3.10.c3e8d2", "corpus.camxes.351"], "text": ".AMsterdam.", "sense": "form", "notes": [{"about": "name", "note": "This is the name of the city."}]}
+{"cases": ["adhoc.v0.morphology.basic.simple-brivla", "adhoc.v0.morphology.diacritics.stress-klama", "cll.3.11.c3e8d3", "corpus.camxes.685"], "text": "klama", "en": "[Someone] goes.", "basis": ["dictionary"]}
+{"cases": ["cll.3.12.c3e8d4", "corpus.camxes.1934"], "text": "xapcke", "sense": "form"}
+{"cases": ["cll.3.13.c3e8d5", "corpus.camxes.1721"], "text": "ponyni'u", "sense": "form"}
+{"cases": ["cll.3.14.c3e8d6", "corpus.camxes.498"], "text": "bongynanba", "en": "[Something] is bread of a bone kind.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll-forms.flexible-medial-cluster-example-3-15", "adhoc.words.cll-forms.flexible-medial-cluster-example-3-15.bpfk", "cll.3.15.c3e8d7", "corpus.camxes.497"], "text": "bongnanba", "sense": "form", "notes": [{"about": "word", "note": "The book gives this as the shape of a possible borrowing, without a meaning."}]}
+{"cases": ["adhoc.words.cll11.pujenaicajeba", "cll.3.18.c3e9d1"], "text": "pujenaicajeba", "en": "in the past and not now, and in the future", "notes": [{"about": "connective", "note": "The word nai denies only ca."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.pu-je-nai-ca-je-ba", "cll.3.18.c3e9d1.2"], "text": "pu,je,nai,ca,je,ba", "en": "in the past and not now, and in the future", "notes": [{"about": "connective", "note": "The word nai denies only ca."}], "basis": ["book"]}
+{"cases": ["cll.3.19.c3e9d2", "cll.4.18.c4e4d8", "corpus.camxes.1682"], "text": "ninmu", "en": "[Someone] is a woman.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.nin-mu", "cll.3.19.c3e9d2.2"], "text": "nin,mu", "en": "[Someone] is a woman.", "basis": ["dictionary"]}
 {"cases": ["cll.3.20.c3e9d3", "corpus.camxes.629"], "text": "fitpri", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound to show where a word is split into syllables."}]}
+{"cases": ["adhoc.words.cll11.fit-pri", "cll.3.20.c3e9d3.2"], "text": "fit,pri", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound to show where a word is split into syllables."}]}
+{"cases": ["cll.3.21.c3e9d4", "corpus.camxes.1785"], "text": "sairgoi", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound to show where a word is split into syllables."}]}
+{"cases": ["adhoc.words.cll11.sair-goi", "cll.3.21.c3e9d4.2"], "text": "sair,goi", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound to show where a word is split into syllables."}]}
+{"cases": ["adhoc.words.cll11.sai-r-goi", "cll.3.21.c3e9d4.3"], "text": "sai,r,goi", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound to show where a word is split into syllables."}]}
+{"cases": ["cll.3.22.c3e9d5", "cll.4.33.c4e6d7", "corpus.camxes.692"], "text": "klezba", "en": "[Someone] makes something of the category kind.", "notes": [{"about": "word", "note": "The compound has the parts klesi, \"category\", and zbasu, \"make\"."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.klez-ba", "cll.3.22.c3e9d5.2"], "text": "klez,ba", "en": "[Someone] makes something of the category kind.", "notes": [{"about": "word", "note": "The compound has the parts klesi, \"category\", and zbasu, \"make\"."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.kle-zba", "cll.3.22.c3e9d5.3"], "text": "kle,zba", "en": "[Someone] makes something of the category kind.", "notes": [{"about": "word", "note": "The compound has the parts klesi, \"category\", and zbasu, \"make\"."}], "basis": ["book"]}
+{"cases": ["cll.3.23.c3e9d6", "corpus.camxes.566"], "text": "dikyjvo", "en": "[Something] is a compound word that follows the rule for its places.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.di-ky-jvo", "cll.3.23.c3e9d6.2"], "text": "DI,ky,jvo", "en": "[Something] is a compound word that follows the rule for its places.", "basis": ["dictionary"]}
+{"cases": ["cll.3.24.c3e9d7", "corpus.camxes.365"], "text": ".armstrong.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Armstrong\"."}]}
+{"cases": ["adhoc.words.cll11.arm-strong", "cll.3.24.c3e9d7.2"], "text": ".ARM,strong.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Armstrong\"."}]}
+{"cases": ["cll.3.27.c3e9d10", "corpus.camxes.352"], "text": ".ARMstron.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Armstrong\"."}]}
+{"cases": ["cll.3.28.c3e9d11", "corpus.camxes.492"], "text": "bisydja", "sense": "form", "notes": [{"about": "word", "note": "The compound has the parts bisli, \"ice\", and cidja, \"food\". The book uses it for its stress."}]}
+{"cases": ["adhoc.words.cll11.bi-sy-dja", "cll.3.28.c3e9d11.2"], "text": "BI,sy,dja", "sense": "form", "notes": [{"about": "word", "note": "The compound has the parts bisli, \"ice\", and cidja, \"food\". The book uses it for its stress."}]}
+{"cases": ["adhoc.words.cll11.bi-syd-ja", "cll.3.28.c3e9d11.3"], "text": "BI,syd,ja", "sense": "form", "notes": [{"about": "word", "note": "The compound has the parts bisli, \"ice\", and cidja, \"food\". The book uses it for its stress."}]}
+{"cases": ["cll.3.29.c3e9d12", "corpus.camxes.556"], "text": "da'udja", "en": "[Something] is food for animals.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.dahud-ja", "cll.3.29.c3e9d12.2"], "text": "da'UD,ja", "en": "[Something] is food for animals.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.dahu-dja", "cll.3.29.c3e9d12.3"], "text": "da'U,dja", "en": "[Something] is food for animals.", "basis": ["dictionary"]}
+{"cases": ["cll.3.30.c3e9d13", "corpus.camxes.617"], "text": "e'u bridi", "en": "(I suggest it:) [something] is a predicate relation.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.ehu-bri-di", "cll.3.30.c3e9d13.2"], "text": "e'u BRI,di", "en": "(I suggest it:) [something] is a predicate relation.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.ehu-bri-di-2", "cll.3.30.c3e9d13.3"], "text": "E'u BRI,di", "en": "(I suggest it:) [something] is a predicate relation.", "basis": ["dictionary"]}
+{"cases": ["adhoc.words.cll11.ehu-bri-di-3", "cll.3.30.c3e9d13.4"], "text": "e'U.BRI,di", "en": "(I suggest it:) [something] is a predicate relation.", "basis": ["dictionary"]}
+{"cases": ["cll.3.31.c3e9d14", "corpus.camxes.1013"], "text": "le re nobli prenu", "en": "the two noble people", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.le-re-nobli-prenu", "cll.3.31.c3e9d14.2"], "text": "le re NObli PREnu", "en": "the two noble people", "basis": ["book"]}
+{"cases": ["cll.3.32.c3e9d15", "corpus.camxes.1012"], "text": "le re no bliprenu", "en": "the twenty bliprenus", "notes": [{"about": "word", "note": "The word bliprenu is invented. The book shows that the stress keeps this text apart from le re nobli prenu."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.le-re-no-bliprenu", "cll.3.32.c3e9d15.2"], "text": "le re no bliPREnu", "en": "the twenty bliprenus", "notes": [{"about": "word", "note": "The word bliprenu is invented. The book shows that the stress keeps this text apart from le re nobli prenu."}], "basis": ["book"]}
+{"cases": ["cll.4.1.c4e2d1", "corpus.camxes.432"], "text": ".iseci'i", "sense": "form", "notes": [{"about": "word", "note": "The book writes three cmavo as one word here. It does not use them as a sentence."}]}
+{"cases": ["cll.4.1.c4e2d1.2"], "text": ".i se ci'i", "sense": "form", "notes": [{"about": "word", "note": "The book writes three cmavo as one word here. It does not use them as a sentence."}]}
 {"cases": ["adhoc.words.cll11.punaijecanai", "cll.4.2.c4e2d2"], "text": "punaijecanai", "en": "not in the past and not at present", "notes": [{"about": "negation", "note": "Each nai denies only the tense word before it."}], "basis": ["words"]}
+{"cases": ["cll.4.2.c4e2d2.2"], "text": "pu nai je ca nai", "en": "not in the past and not now", "basis": ["book"]}
+{"cases": ["cll.4.3.c4e2d3", "corpus.camxes.683"], "text": "ki'e.u'e", "en": "Thank you! (Wonder!)", "basis": ["book"]}
+{"cases": ["cll.4.3.c4e2d3.2"], "text": "ki'e .u'e", "en": "Thank you! (Wonder!)", "basis": ["book"]}
+{"cases": ["cll.4.4.c4e2d4", "corpus.camxes.680"], "text": "ki'e'u'e", "sense": "form", "notes": [{"about": "word", "note": "The book gives this as one experimental cmavo without a meaning."}]}
+{"cases": ["cll.4.5.c4e2d5", "corpus.camxes.542"], "text": "cy.ibu.abu", "en": "c, i, a", "notes": [{"about": "word", "note": "The three letter words name letters here."}], "basis": ["book"]}
+{"cases": ["cll.4.5.c4e2d5.2"], "text": "cy. .ibu .abu", "en": "c, i, a", "notes": [{"about": "word", "note": "The three letter words name letters here."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.eho-ko-ko-kurji", "cll.4.6.c4e2d6.2"], "text": ".E'o ko ko KURji", "en": "Please take care of yourself.", "basis": ["book"]}
+{"cases": ["cll.4.7.c4e2d7", "corpus.camxes.1011"], "text": "le re nanmu", "en": "the two men", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.le-re-nanmu", "cll.4.8.c4e2d8"], "text": "le RE. NANmu", "en": "the two men", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.le-re-nanmu-2", "cll.4.9.c4e2d9"], "text": "LE re NANmu", "en": "the two men", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.le-re-nanmu-3", "cll.4.10.c4e2d10"], "text": "le re NANmu", "en": "the two men", "basis": ["book"]}
+{"cases": ["cll.4.11.c4e4d1", "corpus.camxes.539"], "text": "creka", "en": "[Something] is a shirt.", "basis": ["book"]}
+{"cases": ["cll.4.12.c4e4d2", "corpus.camxes.1156"], "text": "lijda", "en": "[Something] is a religion.", "basis": ["book"]}
+{"cases": ["cll.4.13.c4e4d3", "corpus.camxes.494"], "text": "blanu", "en": "[Something] is blue.", "basis": ["book"]}
+{"cases": ["cll.4.14.c4e4d4", "corpus.camxes.1209"], "text": "mamta", "en": "[Someone] is a mother.", "basis": ["book"]}
+{"cases": ["cll.4.15.c4e4d5", "corpus.camxes.540"], "text": "cukta", "en": "[Something] is a book.", "basis": ["book"]}
+{"cases": ["cll.4.16.c4e4d6", "corpus.camxes.1710"], "text": "patfu", "en": "[Someone] is a father.", "basis": ["book"]}
+{"cases": ["cll.4.17.c4e4d7", "corpus.camxes.1680"], "text": "nanmu", "en": "[Someone] is a man.", "basis": ["book"]}
+{"cases": ["cll.4.19.c4e5d1", "corpus.camxes.1789"], "text": "skami pilno", "en": "[Someone] is a computer user.", "basis": ["book"]}
+{"cases": ["cll.4.20.c4e5d2", "corpus.camxes.482"], "text": "barda bloti", "en": "[Something] is a big boat.", "notes": [{"about": "tanru", "note": "The book uses it for \"ship\". The words say only that the size belongs to the boat in some way."}], "basis": ["book"]}
+{"cases": ["cll.4.21.c4e5d3", "corpus.camxes.1711"], "text": "patfu mamta", "en": "[Someone] is a mother of a father kind.", "notes": [{"about": "tanru", "note": "The book gives \"paternal grandmother\" as one sense."}], "basis": ["book"]}
+{"cases": ["cll.4.22.c4e5d4", "corpus.camxes.1210"], "text": "mamta patfu", "en": "[Someone] is a father of a mother kind.", "notes": [{"about": "tanru", "note": "The book gives \"maternal grandfather\" as one sense."}], "basis": ["book"]}
+{"cases": ["cll.4.23.c4e5d5", "corpus.camxes.1787"], "text": "sampli", "en": "[Someone] is a computer user.", "basis": ["book"]}
+{"cases": ["cll.4.24.c4e5d6", "corpus.camxes.499"], "text": "bralo'i", "en": "[Something] is a ship.", "basis": ["book"]}
+{"cases": ["cll.4.25.c4e5d7", "cll.4.36.c4e6d10", "corpus.camxes.1208"], "text": "mampa'u", "en": "[Someone] is a maternal grandfather.", "basis": ["book"]}
+{"cases": ["cll.4.26.c4e5d8", "corpus.camxes.1791"], "text": "soirsai", "en": "[Something] is a field ration.", "basis": ["book"]}
+{"cases": ["cll.4.27.c4e6d1", "corpus.camxes.1211"], "text": "mamtypatfu", "en": "[Someone] is a maternal grandfather.", "notes": [{"about": "word", "note": "This is the long form of mampa'u."}], "basis": ["book"]}
+{"cases": ["cll.4.28.c4e6d2", "corpus.camxes.1086"], "text": "lerfyliste", "en": "[Something] is a list of letters.", "basis": ["book"]}
 {"cases": ["cll.4.29.c4e6d3", "corpus.camxes.1679"], "text": "nancyprali", "en": "[Something] is a yearly profit.", "basis": ["words"]}
+{"cases": ["cll.4.30.c4e6d4", "corpus.camxes.1722"], "text": "prunyplipe", "en": "[Someone] leaps in an elastic way.", "basis": ["book"]}
+{"cases": ["cll.4.31.c4e6d5", "corpus.camxes.1919"], "text": "vancysanmi", "en": "[Something] is an evening meal.", "basis": ["book"]}
+{"cases": ["cll.4.32.c4e6d6", "corpus.camxes.541"], "text": "cumfri", "en": "[Someone] has an experience of a possible kind.", "notes": [{"about": "word", "note": "The compound has the parts cumki, \"possible\", and lifri, \"experience\"."}], "basis": ["book"]}
+{"cases": ["cll.4.34.c4e6d8", "corpus.camxes.684"], "text": "kixta'a", "en": "[Someone] talks in a crying-out way.", "notes": [{"about": "word", "note": "The compound has the parts krixa, \"cry out\", and tavla, \"talk\"."}], "basis": ["book"]}
+{"cases": ["cll.4.35.c4e6d9", "corpus.camxes.1790"], "text": "sniju'o", "en": "[Someone] knows something of the sign kind.", "notes": [{"about": "word", "note": "The compound has the parts sinxa, \"sign\", and djuno, \"know\"."}], "basis": ["book"]}
+{"cases": ["cll.4.37.c4e6d11", "corpus.camxes.1087"], "text": "lerste", "en": "[Something] is a list of letters.", "basis": ["book"]}
+{"cases": ["cll.4.38.c4e6d12", "corpus.camxes.500"], "text": "bridi zei valsi", "en": "[Something] is a predicate word.", "notes": [{"about": "word", "note": "The word zei joins bridi and valsi into one word, with the sense of brivla."}], "basis": ["book"]}
+{"cases": ["cll.4.39.c4e6d13", "corpus.camxes.1953"], "text": "xy. zei kantu", "en": "[Something] is an X-ray.", "basis": ["book"]}
+{"cases": ["cll.4.40.c4e6d14", "corpus.camxes.709"], "text": "kulnr,farsi zei lolgai", "en": "[Something] is a Persian rug.", "basis": ["book"]}
+{"cases": ["cll.4.41.c4e6d15", "corpus.camxes.1658"], "text": "na'e zei .a zei na'e zei by. livgyterbilma", "en": "[Something] is hepatitis that is neither A nor B.", "notes": [{"about": "tanru", "note": "The zei compound \"non-A or non-B\" is the first part of a tanru. The name of the disease comes from the book and not from the logic of the words."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.cerman-zei-jamkarce", "cll.4.42.c4e6d16"], "text": ".cerman. zei jamkarce", "en": "[Something] is a Sherman tank.", "basis": ["book"]}
+{"cases": ["cll.4.43.c4e6d17", "corpus.camxes.1659"], "text": "na'e zei .a zei na'e zei by. zei livgyterbilma", "en": "[Something] is hepatitis that is neither A nor B.", "notes": [{"about": "word", "note": "All words together form one compound here."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.me-laho-ly-spaghetti-ly", "cll.4.44.c4e7d1"], "text": "me la'o ly. spaghetti .ly.", "en": "[Something] is spaghetti.", "notes": [{"about": "word", "note": "The word la'o quotes the foreign name, and me makes a predicate of it."}], "basis": ["book"]}
+{"cases": ["cll.4.45.c4e7d2", "corpus.camxes.1212"], "text": "me la spagetis.", "en": "[Something] is spaghetti.", "notes": [{"about": "word", "note": "The word me makes a predicate of the name spagetis."}], "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.spageti", "cll.4.46.c4e7d3"], "text": "spageti", "en": "[Something] is spaghetti.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.cidj-r-spageti", "cll.4.46.c4e7d3.2"], "text": "cidj,r,spageti", "en": "[Something] is spaghetti.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.dja-r-spageti", "cll.4.46.c4e7d3.3"], "text": "dja,r,spageti", "en": "[Something] is spaghetti.", "basis": ["book"]}
+{"cases": ["cll.4.47.c4e7d4"], "text": "acer", "sense": "form", "notes": [{"about": "name", "note": "This is the scientific name of the maple trees."}]}
+{"cases": ["adhoc.words.cll11.xaceru", "cll.4.47.c4e7d4.2"], "text": "xaceru", "sense": "form", "notes": [{"about": "word", "note": "The book gives this as a borrowing for \"maple tree\"."}]}
+{"cases": ["adhoc.words.cll11.tric-r-xaceru", "cll.4.47.c4e7d4.3"], "text": "tric,r,xaceru", "en": "[Something] is a maple tree.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.ric-r-xaceru", "cll.4.47.c4e7d4.4"], "text": "ric,r,xaceru", "en": "[Something] is a maple tree.", "basis": ["book"]}
+{"cases": ["cll.4.48.c4e7d5"], "text": "bri", "sense": "form", "notes": [{"about": "name", "note": "This is the name of the French cheese \"Brie\". It is no Lojban word."}]}
+{"cases": ["adhoc.words.cll11.cirl-r-bri", "cll.4.48.c4e7d5.2"], "text": "cirl,r,bri", "en": "[Something] is Brie cheese.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.kobra", "cll.4.49.c4e7d6"], "text": "kobra", "en": "[Something] is a cobra.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.sinc-r-kobra", "cll.4.49.c4e7d6.2"], "text": "sinc,r,kobra", "en": "[Something] is a cobra.", "basis": ["book"]}
+{"cases": ["cll.4.50.c4e7d7"], "text": "kuark", "sense": "form", "notes": [{"about": "name", "note": "This is the name \"quark\"."}]}
+{"cases": ["adhoc.words.cll-forms.consonant-glide-at-start-example-4-50", "adhoc.words.cll-forms.consonant-glide-at-start-example-4-50.bpfk", "cll.4.50.c4e7d7.2"], "text": "kuarka", "en": "[Something] is a quark.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.sask-r-kuarka", "cll.4.50.c4e7d7.3"], "text": "sask,r,kuarka", "en": "[Something] is a quark.", "basis": ["book"]}
 {"cases": ["cll.4.51.c4e7d8"], "text": "djamo", "sense": "form", "notes": [{"about": "word", "note": "The book uses this word, from Korean, as a stem for borrowings. It means a letter of the Korean alphabet."}]}
+{"cases": ["adhoc.words.cll11.lerf-r-djamo", "cll.4.51.c4e7d8.2"], "text": "lerf,r,djamo", "en": "[Something] is a letter of the Korean alphabet.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.ler-l-djamo", "cll.4.51.c4e7d8.3"], "text": "ler,l,djamo", "en": "[Something] is a letter of the Korean alphabet.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll-forms.flexible-medial-cluster-example-4-52", "adhoc.words.cll-forms.flexible-medial-cluster-example-4-52.bpfk", "cll.4.52.c4e7d9"], "text": "bang,r,blgaria", "en": "[Something] is the Bulgarian language.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.kuln-r-blgaria", "cll.4.53.c4e7d10"], "text": "kuln,r,blgaria", "en": "[Something] is Bulgarian in culture.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.gugd-r-blgaria", "cll.4.54.c4e7d11"], "text": "gugd,r,blgaria", "en": "[Something] is Bulgaria.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.bang-r-kore-a", "cll.4.55.c4e7d12"], "text": "bang,r,kore,a", "en": "[Something] is the Korean language.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.kuln-r-kore-a", "cll.4.56.c4e7d13"], "text": "kuln,r,kore,a", "en": "[Something] is Korean in culture.", "basis": ["book"]}
+{"cases": ["adhoc.words.cll11.djim", "cll.4.57.c4e8d1"], "text": "djim.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Jim\"."}]}
+{"cases": ["adhoc.words.cll11.djein", "cll.4.58.c4e8d2"], "text": "djein.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Jane\"."}]}
+{"cases": ["adhoc.words.cll11.arnold", "cll.4.59.c4e8d3"], "text": ".arnold.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Arnold\"."}]}
+{"cases": ["adhoc.words.cll11.pit", "cll.4.60.c4e8d4"], "text": "pit.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Pete\"."}]}
+{"cases": ["adhoc.words.cll11.katrinas", "cll.4.61.c4e8d5"], "text": "katrinas.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Katrina\"."}]}
+{"cases": ["adhoc.words.cll11.kat-r-in", "cll.4.62.c4e8d6"], "text": "kat,r,in.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Catherine\"."}]}
+{"cases": ["adhoc.words.cll11.katis", "cll.4.63.c4e8d7"], "text": "katis.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Cathy\"."}]}
+{"cases": ["adhoc.words.cll11.keit", "cll.4.64.c4e8d8"], "text": "keit.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"Kate\"."}]}
+{"cases": ["adhoc.words.cll11.djan-braun", "cll.4.65.c4e8d9"], "text": "djan. braun.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"John Brown\" as two names."}]}
+{"cases": ["adhoc.words.cll11.djanbraun", "cll.4.66.c4e8d10"], "text": "djanbraun.", "sense": "form", "notes": [{"about": "name", "note": "This is the English name \"John Brown\" as one name."}]}
+{"cases": ["cll.4.67.c4e8d11", "corpus.camxes.1712"], "text": "pav.", "sense": "form", "notes": [{"about": "name", "note": "The name \"the One\" comes from pa, \"one\"."}]}
+{"cases": ["cll.4.68.c4e8d12", "corpus.camxes.1792"], "text": "sol.", "sense": "form", "notes": [{"about": "name", "note": "The name \"the Sun\" comes from solri, \"sun\"."}]}
+{"cases": ["cll.4.69.c4e8d13", "corpus.camxes.1730"], "text": "ralj.", "sense": "form", "notes": [{"about": "name", "note": "The title \"Chief\" comes from ralju, \"principal\"."}]}
+{"cases": ["cll.4.70.c4e8d14", "corpus.camxes.1687"], "text": "nol.", "sense": "form", "notes": [{"about": "name", "note": "The title \"Lord\" or \"Lady\" comes from nobli, \"noble\"."}]}
+{"cases": ["cll.4.71.c4e12d1", "corpus.camxes.1965"], "text": "zbasai", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound only to count its score."}]}
+{"cases": ["cll.4.72.c4e12d2", "corpus.camxes.1693"], "text": "nunynau", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound only to count its score."}]}
+{"cases": ["cll.4.73.c4e12d3", "corpus.camxes.1786"], "text": "sairzbata'u", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound only to count its score."}]}
+{"cases": ["cll.4.74.c4e12d4", "corpus.camxes.1966"], "text": "zbazbasysarji", "sense": "form", "notes": [{"about": "word", "note": "The book uses this compound only to count its score."}]}
+{"cases": ["adhoc.words.cll11.tcihile", "cll.4.75.c4e16d1"], "text": "tci'ile", "en": "[Something] is Chilean in culture.", "basis": ["dictionary"]}
 {"cases": ["adhoc.words.cll11.tcihile-ke-canre-tutra", "cll.4.76.c4e16d2"], "text": "tci'ile ke canre tutra", "en": "[Something] is a sandy territory of a Chilean kind.", "basis": ["words"]}
+{"cases": ["adhoc.words.cll11.tcihilykemcantutra", "cll.4.77.c4e16d3"], "text": "tci'ilykemcantutra", "intended": {"en": "[Something] is a sandy territory of a Chilean kind.", "change": "The joined form does not follow the rules for a compound with a borrowed word."}, "basis": ["book"]}
+{"cases": ["cll.5.1.c5e1d1", "corpus.camxes.590"], "text": "do mamta mi", "en": "You are my mother.", "basis": ["book"]}
+{"cases": ["cll.5.2.c5e1d2", "corpus.camxes.596"], "text": "do patfu mi", "en": "You are my father.", "basis": ["book"]}
+{"cases": ["cll.5.3.c5e1d3", "corpus.camxes.1821"], "text": "ta bloti", "en": "That is a boat.", "basis": ["book"]}
+{"cases": ["cll.5.4.c5e1d4", "corpus.camxes.1823"], "text": "ta brablo", "en": "That is a ship.", "basis": ["book"]}
+{"cases": ["cll.5.5.c5e1d5", "corpus.camxes.1822"], "text": "ta blotrskunri", "en": "That is a schooner.", "basis": ["book"]}
+{"cases": ["cll.5.6.c5e2d1", "corpus.camxes.1908"], "text": "tu pelnimre tricu", "en": "That is a lemon tree.", "basis": ["book"]}
+{"cases": ["cll.5.7.c5e2d2"], "text": "la .djan. barda nanla", "en": "John is a big boy.", "basis": ["book"]}
+{"cases": ["cll.5.8.c5e2d3", "corpus.camxes.1591"], "text": "mi sutra bajra", "en": "I run quickly.", "basis": ["book"]}
+{"cases": ["cll.5.9.c5e2d4", "corpus.camxes.1590"], "text": "mi sutra", "en": "I am fast.", "basis": ["book"]}
+{"cases": ["cll.5.13.c5e2d8", "corpus.camxes.1838"], "text": "ta klama jubme", "en": "That is a table of the goer kind.", "notes": [{"about": "tanru", "note": "The book lists several senses: a table that goes, a table that a goer owns, or a table that goers use."}], "basis": ["book"]}
+{"cases": ["cll.5.14.c5e2d9", "corpus.camxes.574", "muplis.18.1155.front"], "text": "do barda prenu", "en": "You are a big person.", "basis": ["book"]}
+{"cases": ["cll.5.15.c5e2d10", "corpus.camxes.578", "muplis.18.1177.front"], "text": "do cmalu prenu", "en": "You are a small person.", "basis": ["book"]}
+{"cases": ["cll.5.19.c5e3d4", "corpus.camxes.1828"], "text": "ta cmalu nixli bo ckule", "en": "That is a small school for girls.", "notes": [{"about": "grouping", "note": "The word bo groups nixli with ckule, so the school is small and not the girls."}], "basis": ["book"]}
+{"cases": ["cll.5.20.c5e3d5", "corpus.camxes.1826"], "text": "ta cmalu bo nixli ckule", "en": "That is a school for small girls.", "notes": [{"about": "grouping", "note": "The word bo groups cmalu with nixli, so the girls are small."}], "basis": ["book"]}
+{"cases": ["cll.5.21.c5e3d6", "corpus.camxes.1829"], "text": "ta cmalu nixli ckule", "en": "That is a school for small girls.", "notes": [{"about": "grouping", "note": "A tanru groups from the left, so the girls are small."}], "basis": ["book"]}
+{"cases": ["cll.5.22.c5e3d7"], "text": "ta cmalu (nixli bo ckule)", "intended": {"en": "That is a small school for girls.", "change": "The parentheses are no Lojban. The book uses them to show the grouping."}, "basis": ["book"]}
+{"cases": ["cll.5.23.c5e3d8"], "text": "ta (cmalu bo nixli) ckule", "intended": {"en": "That is a school for small girls.", "change": "The parentheses are no Lojban. The book uses them to show the grouping."}, "basis": ["book"]}
+{"cases": ["cll.5.24.c5e3d9", "corpus.camxes.1837"], "text": "ta klama bo jubme", "en": "That is a table of the goer kind.", "notes": [{"about": "tanru", "note": "The book lists several senses: a table that goes, a table that a goer owns, or a table that goers use."}], "basis": ["book"]}
+{"cases": ["cll.5.25.c5e4d1", "corpus.camxes.593"], "text": "do mutce bo barda gerku bo kavbu", "en": "You are a very big dog catcher.", "notes": [{"about": "tanru", "note": "The first pair modifies the second pair. It does not say that the dogs are big."}], "basis": ["book"]}
+{"cases": ["cll.5.26.c5e4d2", "corpus.camxes.1847"], "text": "ta melbi cmalu nixli ckule", "en": "That is a school for girls who are beautifully small.", "notes": [{"about": "grouping", "note": "The tanru groups from the left: ((beautiful small) girl) school."}], "basis": ["book"]}
+{"cases": ["cll.5.27.c5e4d3", "corpus.camxes.1846"], "text": "ta melbi cmalu nixli bo ckule", "en": "That is a girls' school that is beautifully small.", "notes": [{"about": "grouping", "note": "Two pairs stand here, (beautiful small) and (girl school)."}], "basis": ["book"]}
+{"cases": ["cll.5.28.c5e4d4", "corpus.camxes.1844"], "text": "ta melbi cmalu bo nixli ckule", "en": "That is a school for beautiful small girls.", "notes": [{"about": "grouping", "note": "The groups are (beautiful (small girl)) school."}], "basis": ["book"]}
+{"cases": ["cll.5.29.c5e4d5", "corpus.camxes.1843"], "text": "ta melbi cmalu bo nixli bo ckule", "en": "That is a beautiful school, small as a girls' school.", "notes": [{"about": "grouping", "note": "Repeated bo groups from the right: beautiful (small (girl school))."}], "basis": ["book"]}
+{"cases": ["cll.5.30.c5e4d6", "corpus.camxes.1825"], "text": "ta cmalu bo nixli bo ckule", "en": "That is a small school for girls.", "notes": [{"about": "grouping", "note": "Repeated bo groups from the right, so the school is small and not the girls."}], "basis": ["book"]}
+{"cases": ["cll.5.31.c5e5d1", "corpus.camxes.1836"], "text": "ta ke melbi cmalu ke'e nixli ckule", "en": "That is a school for girls who are beautifully small.", "notes": [{"about": "grouping", "note": "The tanru groups from the left: ((beautiful small) girl) school."}], "basis": ["book"]}
+{"cases": ["cll.5.32.c5e5d2", "corpus.camxes.1834"], "text": "ta ke ke melbi cmalu ke'e nixli ke'e ckule", "en": "That is a school for girls who are beautifully small.", "notes": [{"about": "grouping", "note": "The tanru groups from the left: ((beautiful small) girl) school."}], "basis": ["book"]}
+{"cases": ["cll.5.33.c5e5d3", "corpus.camxes.1833"], "text": "ta ke ke ke melbi cmalu ke'e nixli ke'e ckule ke'e", "en": "That is a school for girls who are beautifully small.", "notes": [{"about": "grouping", "note": "The tanru groups from the left: ((beautiful small) girl) school."}], "basis": ["book"]}
+{"cases": ["cll.5.34.c5e5d4", "corpus.camxes.1852"], "text": "ta melbi ke cmalu nixli ke'e ckule", "en": "That is a school for beautiful small girls.", "notes": [{"about": "grouping", "note": "The groups are (beautiful (small girl)) school."}], "basis": ["book"]}
+{"cases": ["cll.5.35.c5e5d5"], "text": "ta melbi cmalu ke nixli ckule ke'e", "en": "That is a girls' school that is beautifully small.", "notes": [{"about": "grouping", "note": "Two pairs stand here, (beautiful small) and (girl school)."}], "basis": ["book"]}
 {"cases": ["cll.5.36.c5e5d6"], "text": "ta melbi ke cmalu nixli ckule ke'e", "en": "That is a school that is beautiful in the way of a school for small girls.", "notes": [{"about": "tanru", "note": "The word melbi modifies the whole group \"small-girl school\". The girls are small, and the beauty does not belong to the girls."}], "basis": ["words", "book"]}
+{"cases": ["cll.5.37.c5e5d7"], "text": "ta melbi ke cmalu ke nixli ckule ke'e ke'e", "en": "That is a beautiful school, small as a girls' school.", "notes": [{"about": "grouping", "note": "The groups are beautiful (small (girl school))."}], "basis": ["book"]}
+{"cases": ["cll.5.38.c5e5d8"], "text": "ta melbi ke cmalu nixli bo ckule ke'e", "en": "That is a beautiful school, small as a girls' school.", "notes": [{"about": "grouping", "note": "The groups are beautiful (small (girl school))."}], "basis": ["book"]}
+{"cases": ["cll.5.39.c5e6d1", "corpus.camxes.488"], "text": "barda xunre gerku", "en": "[Something] is a dog of a big-red kind.", "notes": [{"about": "grouping", "note": "The word barda modifies xunre and not gerku, so the text does not say that the dog is big."}], "basis": ["book"]}
+{"cases": ["cll.5.40.c5e6d2", "corpus.camxes.487"], "text": "barda xunre bo gerku", "en": "[Something] is a red dog that is big for a red dog.", "notes": [{"about": "grouping", "note": "The word barda modifies the pair xunre bo gerku."}], "basis": ["book"]}
+{"cases": ["cll.5.41.c5e6d3", "corpus.camxes.486"], "text": "barda je xunre gerku", "en": "[Something] is a big and red dog.", "basis": ["book"]}
+{"cases": ["cll.5.42.c5e6d4", "corpus.camxes.1948"], "text": "xunre je barda gerku", "en": "[Something] is a red and big dog.", "basis": ["book"]}
+{"cases": ["cll.5.43.c5e6d5", "corpus.camxes.484"], "text": "barda je pelxu bo xunre gerku", "en": "[Something] is a dog that is big and yellowish red.", "basis": ["book"]}
+{"cases": ["cll.5.44.c5e6d6", "corpus.camxes.485"], "text": "barda je pelxu xunre gerku", "en": "[Something] is a dog that is red in a big and yellow way.", "notes": [{"about": "grouping", "note": "Both barda and pelxu modify xunre."}], "basis": ["book"]}
+{"cases": ["cll.5.45.c5e6d7", "corpus.camxes.1817"], "text": "ta blanu je zdani", "en": "That is blue and is a house.", "notes": [{"about": "connective", "note": "With je, both parts are true of the thing. A tanru without je leaves the relation open."}], "basis": ["book"]}
+{"cases": ["cll.5.46.c5e6d8", "corpus.camxes.1848"], "text": "ta melbi je nixli ckule", "en": "That is a school connected with what is beautiful and a girl.", "notes": [{"about": "tanru", "note": "The book gives two senses. Either the school is beautiful and for girls, or it is for beautiful girls."}], "basis": ["book"]}
+{"cases": ["cll.5.49.c5e6d11"], "text": "ta ke melbi ckule ke'e je ke nixli ckule ke'e", "en": "That is a beautiful school and is a girls' school.", "basis": ["book"]}
+{"cases": ["cll.5.51.c5e6d13", "corpus.camxes.890"], "text": "le bajra cu jinga ja te jinga", "en": "The runner is a winner or a loser.", "notes": [{"about": "connective", "note": "The word ja also permits that both are true."}], "basis": ["book"]}
+{"cases": ["cll.5.52.c5e6d14", "corpus.camxes.495"], "text": "blanu naja lenku skapi", "en": "[Something] is skin that is blue only if it is cold.", "basis": ["book"]}
+{"cases": ["cll.5.53.c5e6d15"], "text": "xamgu jo tordu nuntavla", "en": "[Something] is a speech that is good if and only if it is short.", "basis": ["book"]}
+{"cases": ["cll.5.54.c5e6d16", "corpus.camxes.1918"], "text": "vajni ju pluka nuntavla", "en": "[Something] is a speech that is important, whether or not it is pleasing.", "basis": ["book"]}
+{"cases": ["cll.5.55.c5e6d17", "corpus.camxes.1754"], "text": "ricfu je blanu jabo crino", "en": "[Something] is rich, and it is blue or green.", "notes": [{"about": "grouping", "note": "The words ja bo group more closely than je."}], "basis": ["book"]}
+{"cases": ["cll.5.56.c5e6d18", "corpus.camxes.1755"], "text": "ricfu je blanu jabo crino bo blanu", "en": "[Something] is rich, and it is blue or greenish blue.", "basis": ["book"]}
+{"cases": ["cll.5.57.c5e6d19"], "text": "ricfu je ke blanu ja crino ke'e", "en": "[Something] is rich, and it is blue or green.", "notes": [{"about": "grouping", "note": "The words ke ... ke'e keep the second pair together."}], "basis": ["book"]}
+{"cases": ["cll.5.59.c5e6d21", "corpus.camxes.1878"], "text": "ti blanu xunre bolci", "en": "This is a ball of a bluish-red color.", "basis": ["book"]}
+{"cases": ["cll.5.60.c5e6d22", "corpus.camxes.1875"], "text": "ti blanu je xunre bolci", "en": "This is a ball that is both blue and red.", "basis": ["book"]}
+{"cases": ["cll.5.61.c5e6d23", "corpus.camxes.660"], "text": "gu'e barda gi xunre gerku", "en": "[Something] is a big and red dog.", "basis": ["book"]}
+{"cases": ["cll.5.62.c5e6d24", "corpus.camxes.661"], "text": "gu'e barda je xunre gi gerku ja mlatu", "en": "[Something] is big, red and a dog, or it is a cat.", "notes": [{"about": "grouping", "note": "The words gu'e ... gi group more closely than ja, so mlatu stands outside."}], "basis": ["book"]}
+{"cases": ["cll.5.63.c5e7d1", "corpus.camxes.1904"], "text": "ti xamgu zdani", "en": "This is a good house.", "basis": ["book"]}
+{"cases": ["cll.5.64.c5e7d2"], "text": "ti xamgu be do bei mi be'o zdani", "en": "This is a house that is good for you by my standard.", "basis": ["book"]}
+{"cases": ["cll.5.65.c5e7d3"], "text": "ti cmalu be le ka se canlu bei lo'e ckule be'o nixli be le nanca be li mu be'o bei lo merko be'o bo ckule la .bryklyn. loi pemci le mela .nu,IORK. prenu le jecta", "en": "This is a girls' school in Brooklyn, small in volume compared to the typical school, for girls five years old by American standards. It teaches poetry to the New York people, and the state operates it.", "notes": [{"about": "place", "note": "The sumti after the second be'o fill the places of ckule: the location, the subject, the audience and the operator."}], "basis": ["book"]}
+{"cases": ["cll.5.66.c5e7d4"], "text": "mi klama be le zarci bei le zdani be'o", "en": "I go to the market from the house.", "basis": ["book"]}
 {"cases": ["cll.5.67.c5e7d5", "corpus.camxes.1444"], "text": "mi klama le zarci le zdani", "en": "I go to the market from the house.", "basis": ["words"]}
+{"cases": ["cll.5.69.c5e7d7"], "text": "ti xamgu be fi mi bei fe do be'o zdani", "en": "This is a house that is good for you by my standard.", "notes": [{"about": "place", "note": "The words fi and fe exchange the usual order of the linked sumti."}], "basis": ["book"]}
+{"cases": ["cll.5.70.c5e7d8"], "text": "ti xamgu be fi mi be'o zdani", "en": "This is a house that is good by my standard.", "basis": ["book"]}
+{"cases": ["cll.5.71.c5e7d9"], "text": "ta blanu be ga'a mi be'o zdani", "en": "That is a house that is blue as I see it.", "notes": [{"about": "grouping", "note": "The observer belongs only to blanu."}], "basis": ["book"]}
+{"cases": ["cll.5.72.c5e7d10", "corpus.camxes.1819"], "text": "ta blanu zdani ga'a mi", "en": "As I see it, that is a blue house.", "notes": [{"about": "grouping", "note": "The observer belongs to the whole sentence."}], "basis": ["book"]}
+{"cases": ["cll.5.73.c5e7d11", "corpus.camxes.1066"], "text": "le xamgu be do noi barda cu zdani", "en": "The one that is good for you, who are big, is a house.", "notes": [{"about": "grouping", "note": "The relative clause describes do, because be'o does not stand before it."}], "basis": ["book"]}
+{"cases": ["cll.5.74.c5e7d12", "corpus.camxes.1065"], "text": "le xamgu be do be'o noi barda cu zdani", "en": "The one that is good for you, which is big, is a house.", "notes": [{"about": "grouping", "note": "The word be'o ends the linked sumti, so the relative clause describes the good thing."}], "basis": ["book"]}
+{"cases": ["cll.5.75.c5e7d13"], "text": "le xamgu be le ctuca ku be'o zdani", "en": "the house that is good for the teacher", "basis": ["book"]}
+{"cases": ["cll.5.76.c5e8d1", "corpus.camxes.1818"], "text": "ta blanu zdani", "en": "That is a blue house.", "basis": ["book"]}
+{"cases": ["cll.5.77.c5e8d2", "corpus.camxes.1862"], "text": "ta zdani co blanu", "en": "That is a blue house.", "notes": [{"about": "tanru", "note": "The word co puts the modifier second."}], "basis": ["book"]}
+{"cases": ["cll.5.78.c5e8d3", "corpus.camxes.1419"], "text": "mi klama be le zarci bei le zdani be'o troci", "en": "I try to go to the market from the house.", "basis": ["book"]}
+{"cases": ["cll.5.79.c5e8d4", "corpus.camxes.1608"], "text": "mi troci co klama le zarci le zdani", "en": "I try to go to the market from the house.", "notes": [{"about": "place", "note": "After co, the sumti fill the places of klama and not of troci."}], "basis": ["book"]}
+{"cases": ["cll.5.80.c5e8d5"], "text": "ta nixli bo ckule co cmalu", "en": "That is a small school for girls.", "basis": ["book"]}
+{"cases": ["cll.5.81.c5e8d6"], "text": "ta cmalu ke nixli ckule ke'e co melbi", "en": "That is a beautiful school, small as a girls' school.", "notes": [{"about": "grouping", "note": "The part after co modifies all that stands before it."}], "basis": ["book"]}
+{"cases": ["cll.5.82.c5e8d7", "corpus.camxes.521"], "text": "ckule co melbi nixli", "en": "[Something] is a school for beautiful girls.", "basis": ["book"]}
+{"cases": ["cll.5.83.c5e8d8", "corpus.camxes.679"], "text": "ke melbi nixli ke'e ckule", "en": "[Something] is a school for beautiful girls.", "basis": ["book"]}
+{"cases": ["cll.5.84.c5e8d9", "corpus.camxes.522"], "text": "ckule co nixli co cmalu", "en": "[Something] is a school for small girls.", "notes": [{"about": "grouping", "note": "Repeated co groups from the right."}], "basis": ["book"]}
+{"cases": ["cll.5.85.c5e8d10", "corpus.camxes.674"], "text": "ke ke cmalu ke'e nixli ke'e ckule", "en": "[Something] is a school for small girls.", "basis": ["book"]}
+{"cases": ["cll.5.86.c5e8d11", "corpus.camxes.523"], "text": "cmalu nixli ckule", "en": "[Something] is a school for small girls.", "basis": ["book"]}
+{"cases": ["cll.5.87.c5e8d12", "corpus.camxes.1422"], "text": "mi klama co sutra", "en": "I go quickly.", "basis": ["book"]}
+{"cases": ["cll.5.88.c5e8d13"], "text": "mi klama be le zarci be'o co sutra", "en": "I go to the market quickly.", "basis": ["book"]}
+{"cases": ["cll.5.89.c5e9d1"], "text": "la .djan. klama le zarci", "en": "John goes to the market.", "basis": ["book"]}
+{"cases": ["cll.5.90.c5e9d2"], "text": "la .djan. go'i troci", "en": "John tries to do so.", "refs": [{"word": "go'i", "at": [10, 14], "in": "cll.5.89.c5e9d1", "to": [0, 24], "target": "la .djan. klama le zarci"}], "notes": [{"about": "reference", "note": "The word go'i stands for klama le zarci here, and John is the one who tries."}], "basis": ["book"]}
+{"cases": ["cll.5.91.c5e9d3"], "text": "la .djan. klama be le zarci be'o troci", "en": "John tries to go to the market.", "basis": ["book"]}
+{"cases": ["cll.5.92.c5e9d4", "corpus.camxes.1150"], "text": "li vo nu'a su'i li re li re", "en": "4 is the sum of 2 and 2.", "basis": ["book"]}
+{"cases": ["cll.5.93.c5e9d5"], "text": "mi jimpe tu'a loi nu'a su'i nabmi", "en": "I understand something about problems of the addition kind.", "basis": ["book"]}
+{"cases": ["cll.5.94.c5e9d6"], "text": "la .prim. .palvr. pamoi cusku", "en": "Preem Palver is the first speaker.", "basis": ["book"]}
 {"cases": ["cll.5.95.c5e9d7"], "text": "la .anis. joi la .asun. bruna remei", "en": "Anis and Asun together are a pair of the brother kind.", "notes": [{"about": "translation", "note": "The book says \"two brothers\". The text says that they form a pair, and bruna only modifies the pair."}], "basis": ["book"]}
+{"cases": ["cll.5.96.c5e9d8", "corpus.camxes.1891"], "text": "ti nu zdile kei kumfa", "en": "This is a room for the event of amusement.", "basis": ["book"]}
+{"cases": ["cll.5.97.c5e9d9", "corpus.camxes.1906"], "text": "ti zdile kumfa", "en": "This is a room of the amusing kind.", "notes": [{"about": "tanru", "note": "The words suggest that the room itself amuses someone."}], "basis": ["book"]}
+{"cases": ["cll.5.98.c5e10d1", "corpus.camxes.900"], "text": "le ci nolraitru", "en": "the three kings", "basis": ["book"]}
+{"cases": ["cll.5.99.c5e10d2"], "text": "la .BALtazar. cu me le ci nolraitru", "en": "Balthazar is one of the three kings.", "basis": ["book"]}
+{"cases": ["cll.5.100.c5e10d3"], "text": "la .kaspar. cu me le ci nolraitru", "en": "Caspar is one of the three kings.", "basis": ["book"]}
+{"cases": ["cll.5.101.c5e10d4"], "text": "la .melxiior. cu me le ci nolraitru", "en": "Melchior is one of the three kings.", "basis": ["book"]}
+{"cases": ["cll.5.102.c5e10d5"], "text": "do du la .djan.", "en": "You are John.", "basis": ["book"]}
+{"cases": ["cll.5.103.c5e10d6"], "text": "do me la .djan.", "en": "You are John.", "basis": ["book"]}
+{"cases": ["cll.5.104.c5e10d7"], "text": "ta me lai .kraislr. karce", "en": "That is a Chrysler car.", "basis": ["book"]}
+{"cases": ["cll.5.105.c5e10d8"], "text": "re me le ci nolraitru .e la .djan. cu blabi", "en": "Exactly two of the group of the three kings and John are white.", "notes": [{"about": "grouping", "note": "The word me takes the three kings and John together, so one of the two can be John."}], "basis": ["book"]}
+{"cases": ["cll.5.106.c5e10d9"], "text": "re me le ci nolraitru me'u .e la .djan. cu blabi", "en": "Exactly two of the three kings are white, and John is white.", "notes": [{"about": "grouping", "note": "The word me'u ends the group before .e, so John stands outside."}], "basis": ["book"]}
+{"cases": ["cll.5.107.c5e10d10", "corpus.camxes.1839"], "text": "ta me la'e le se cusku be do me'u cukta", "en": "That is a book of the kind that your words refer to.", "notes": [{"about": "translation", "note": "The book has \"the kind of book you were talking about\". The text has no tense."}], "basis": ["book"]}
+{"cases": ["cll.5.108.c5e10d11"], "text": "le me le ci nolraitru me'u nunsalci", "en": "the celebration of the three kings", "basis": ["book"]}
+{"cases": ["cll.5.109.c5e11d1", "cll.6.78.c6e13d1", "corpus.camxes.1541"], "text": "mi prami do", "en": "I love you.", "basis": ["book"]}
+{"cases": ["cll.5.110.c5e11d2", "corpus.camxes.601"], "text": "do se prami mi", "en": "You are loved by me.", "basis": ["book"]}
+{"cases": ["cll.5.111.c5e11d3", "corpus.camxes.715"], "text": "la .alis. cu cadzu klama le zarci", "en": "Alice walks to the market.", "basis": ["book"]}
+{"cases": ["cll.5.112.c5e11d4"], "text": "le zarci cu se ke cadzu klama ke'e la .alis.", "en": "The market is walked to by Alice.", "notes": [{"about": "grouping", "note": "The words ke ... ke'e let se convert the whole tanru."}], "basis": ["book"]}
+{"cases": ["cll.5.113.c5e11d5"], "text": "le zarci cu se cadzu klama la .alis.", "en": "The market goes to Alice in the way of something that is walked on.", "notes": [{"about": "place", "note": "The word se converts only cadzu. So the market is the one who goes, and Alice is the destination."}], "basis": ["book"]}
+{"cases": ["cll.5.114.c5e11d6", "corpus.camxes.1074"], "text": "le zarci cu cadzu se klama la .alis.", "en": "The market is gone to by Alice, in a walking way.", "notes": [{"about": "tanru", "note": "The word cadzu modifies \"is gone to\". This suggests that the market walks."}], "basis": ["book"]}
+{"cases": ["cll.5.115.c5e11d7"], "text": "la .djan. cu cadzu se klama la .alis", "en": "John is gone to by Alice, in a walking way.", "notes": [{"about": "tanru", "note": "The word cadzu modifies \"is gone to\". This suggests that John walks while Alice goes to John."}], "basis": ["book"]}
+{"cases": ["cll.5.116.c5e12d1"], "text": "la .alis. cu na'e ke cadzu klama ke'e le zarci", "en": "Alice does something other than walk to the market.", "notes": [{"about": "negation", "note": "The word na'e covers the whole group in ke ... ke'e, so the text does not say that Alice goes there."}], "basis": ["book"]}
+{"cases": ["cll.5.117.c5e12d2", "corpus.camxes.716"], "text": "la .alis. cu na'e cadzu klama le zarci", "en": "Alice goes to the market in a way other than walking.", "notes": [{"about": "negation", "note": "The word na'e covers only cadzu, so Alice goes there."}], "basis": ["book"]}
+{"cases": ["cll.5.118.c5e12d3"], "text": "la .djonz. cu na'e pamoi cusku", "en": "Jones is a speaker other than the first one.", "notes": [{"about": "negation", "note": "The word na'e covers only pa moi, so Jones is some speaker."}], "basis": ["book"]}
+{"cases": ["cll.5.119.c5e12d4"], "text": "mi na'e sutra bo cadzu be fi le birka be'o klama le zarci", "en": "I go to the market, and I walk on the arms at a speed other than fast.", "notes": [{"about": "negation", "note": "The word na'e covers only sutra."}], "basis": ["book"]}
+{"cases": ["cll.5.120.c5e12d5"], "text": "mi na'e ke sutra cadzu be fi le birka ke'e klama le zarci", "en": "I go to the market in a way other than a fast walk on the arms.", "notes": [{"about": "negation", "note": "The word na'e covers the whole group in ke ... ke'e."}], "basis": ["book"]}
+{"cases": ["adhoc.syntax.errata-controls.4.bpfk", "cll.5.121.c5e12d6"], "text": "mi sutra bo cadzu be fi le birka be'o je masno klama le zarci", "en": "I go to the market in a way that is both a fast walk on the arms and slow.", "basis": ["book"]}
+{"cases": ["cll.5.122.c5e12d7"], "text": "mi ke sutra cadzu be fi le birka ke'e je masno klama le zarci", "en": "I go to the market in a way that is both a fast walk on the arms and slow.", "basis": ["book"]}
 {"cases": ["adhoc.syntax.errata-controls.8.bpfk", "cll.5.123.c5e12d8"], "text": "mi na'e sutra bo cadzu be fi le birka be'o je masno klama le zarci", "en": "I go to the market in a way that is both slow and a walk on the arms at a speed other than fast.", "notes": [{"about": "negation", "note": "The word na'e covers only sutra."}, {"about": "place", "note": "The arms are the limbs that do the walking."}], "basis": ["words", "book"]}
+{"cases": ["cll.5.124.c5e12d9"], "text": "mi na'e ke sutra cadzu be fi le birka ke'e je masno klama le zarci", "en": "I go to the market in a way that is both slow and other than a fast walk on the arms.", "notes": [{"about": "negation", "note": "The word na'e covers the whole group in ke ... ke'e and not masno."}], "basis": ["book"]}
+{"cases": ["cll.5.125.c5e12d10"], "text": "mi na'e ke sutra bo cadzu be fi le birka be'o je masno klama le zarci", "en": "I do something to the market other than go there in a way that is both a fast walk on the arms and slow.", "notes": [{"about": "negation", "note": "The group after ke runs to the end of the selbri, so na'e covers klama too."}], "basis": ["book"]}
+{"cases": ["cll.5.126.c5e12d11"], "text": "mi na'e ke sutra bo cadzu be fi le birka je masno klama le zarci", "en": "I do something other than walk fast on the market with the arm-kind and slow goer as limbs.", "notes": [{"about": "grouping", "note": "Without be'o, the whole phrase birka je masno klama belongs to le. So le zarci fills the second place of cadzu, the surface."}], "basis": ["book"]}
+{"cases": ["cll.5.128.c5e13d2"], "text": "la .djonz. na pamoi cusku", "en": "It is not true that Jones is the first speaker.", "notes": [{"about": "negation", "note": "Jones is possibly no speaker at all."}], "basis": ["book"]}
+{"cases": ["cll.5.130.c5e13d4", "corpus.camxes.1480"], "text": "mi na na klama le zarci", "en": "It is not true that it is not true that I go to the market.", "notes": [{"about": "negation", "note": "The two na cancel each other."}], "basis": ["book"]}
+{"cases": ["cll.5.131.c5e13d5", "corpus.camxes.1482"], "text": "mi na pu na ca klama le zarci", "en": "It is not true that in the past it was not true that I was going to the market then.", "notes": [{"about": "tense", "note": "The word ca counts from the time that pu gives."}], "basis": ["book"]}
+{"cases": ["cll.5.132.c5e16d1", "corpus.camxes.1235"], "text": "melbi cmalu nixli ckule", "en": "[Something] is a school for girls who are beautifully small.", "basis": ["book"]}
+{"cases": ["cll.5.133.c5e16d2", "corpus.camxes.1246"], "text": "melbi je cmalu nixli ckule", "en": "[Something] is a school for girls who are beautiful and small.", "basis": ["book"]}
+{"cases": ["cll.5.134.c5e16d3", "corpus.camxes.1224"], "text": "melbi bo cmalu je nixli ckule", "en": "[Something] is a school connected with what is beautifully small and a girl.", "basis": ["book"]}
+{"cases": ["cll.5.135.c5e16d4", "corpus.camxes.677"], "text": "ke melbi cmalu nixli ke'e je ckule", "en": "[Something] is a beautifully small girl and is a school.", "basis": ["book"]}
+{"cases": ["cll.5.136.c5e16d5", "corpus.camxes.1240"], "text": "melbi je cmalu je nixli ckule", "en": "[Something] is a school connected with what is beautiful, small and a girl.", "basis": ["book"]}
+{"cases": ["cll.5.137.c5e16d6", "corpus.camxes.1225"], "text": "melbi bo cmalu je nixli je ckule", "en": "[Something] is beautifully small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.138.c5e16d7", "corpus.camxes.678"], "text": "ke melbi je cmalu nixli ke'e je ckule", "en": "[Something] is a girl who is beautiful and small, and it is a school.", "basis": ["book"]}
+{"cases": ["cll.5.139.c5e16d8", "corpus.camxes.1241"], "text": "melbi je cmalu je nixli je ckule", "en": "[Something] is beautiful, small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.140.c5e16d9", "corpus.camxes.1234"], "text": "melbi cmalu nixli bo ckule", "en": "[Something] is a girls' school that is beautifully small.", "basis": ["book"]}
+{"cases": ["cll.5.141.c5e16d10", "cll.5.68.c5e7d6", "corpus.camxes.1245"], "text": "melbi je cmalu nixli bo ckule", "en": "[Something] is a girls' school that is beautiful and small.", "basis": ["book"]}
+{"cases": ["cll.5.142.c5e16d11", "corpus.camxes.1236"], "text": "melbi cmalu nixli je ckule", "en": "[Something] is both a girl and a school, and it is beautifully small as such.", "basis": ["book"]}
+{"cases": ["cll.5.143.c5e16d12", "corpus.camxes.1223"], "text": "melbi bo cmalu je nixli bo ckule", "en": "[Something] is beautifully small and is a girls' school.", "basis": ["book"]}
+{"cases": ["cll.5.144.c5e16d13", "corpus.camxes.1247"], "text": "melbi je cmalu nixli je ckule", "en": "[Something] is both a girl and a school, and it is beautiful and small as such.", "basis": ["book"]}
+{"cases": ["cll.5.145.c5e16d14", "corpus.camxes.1226"], "text": "melbi bo cmalu je nixli jebo ckule", "en": "[Something] is beautifully small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.146.c5e16d15", "corpus.camxes.1255"], "text": "melbi jebo cmalu je nixli bo ckule", "en": "[Something] is beautiful, small and a girls' school.", "basis": ["book"]}
+{"cases": ["cll.5.147.c5e16d16", "corpus.camxes.1256"], "text": "melbi jebo cmalu je nixli jebo ckule", "en": "[Something] is beautiful, small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.148.c5e16d17", "corpus.camxes.1228"], "text": "melbi cmalu bo nixli ckule", "en": "[Something] is a school for beautiful small girls.", "notes": [{"about": "grouping", "note": "The word bo groups cmalu with nixli, and melbi modifies this pair."}], "basis": ["book"]}
+{"cases": ["cll.5.149.c5e16d18", "corpus.camxes.1231"], "text": "melbi cmalu je nixli ckule", "en": "[Something] is a school connected with what is beautiful as something small and a girl.", "basis": ["book"]}
+{"cases": ["cll.5.150.c5e16d19", "corpus.camxes.1238"], "text": "melbi je cmalu bo nixli ckule", "en": "[Something] is a school connected with what is beautiful and a small girl.", "basis": ["book"]}
+{"cases": ["cll.5.151.c5e16d20"], "text": "ke melbi cmalu bo nixli ke'e je ckule", "en": "[Something] is a beautiful small girl and is a school.", "basis": ["book"]}
 {"cases": ["cll.5.152.c5e16d21", "corpus.camxes.1243"], "text": "melbi je cmalu jebo nixli ckule", "en": "[Something] is a school connected with what is beautiful, small and a girl.", "notes": [{"about": "tanru", "note": "All three words together modify ckule. The words do not say that the school is beautiful."}], "basis": ["book"]}
+{"cases": ["cll.5.153.c5e16d22", "corpus.camxes.1239"], "text": "melbi je cmalu bo nixli je ckule", "en": "[Something] is beautiful, a small girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.154.c5e16d23", "corpus.camxes.676"], "text": "ke melbi cmalu je nixli ke'e je ckule", "en": "[Something] is beautiful as something small and a girl, and it is a school.", "basis": ["book"]}
+{"cases": ["cll.5.155.c5e16d24", "corpus.camxes.1244"], "text": "melbi je cmalu jebo nixli je ckule", "en": "[Something] is beautiful, small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.156.c5e16d25"], "text": "melbi cmalu bo nixli bo ckule", "en": "[Something] is a beautiful school, small as a girls' school.", "notes": [{"about": "grouping", "note": "The groups are beautiful (small (girl school))."}], "basis": ["book"]}
+{"cases": ["cll.5.157.c5e16d26"], "text": "melbi ke cmalu nixli je ckule", "en": "[Something] is beautiful as a small thing that is both a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.158.c5e16d27", "corpus.camxes.1230"], "text": "melbi cmalu je nixli bo ckule", "en": "[Something] is beautiful as something small and a girls' school.", "basis": ["book"]}
+{"cases": ["cll.5.159.c5e16d28", "corpus.camxes.1237"], "text": "melbi je cmalu bo nixli bo ckule", "en": "[Something] is beautiful, and it is a girls' school that is small.", "basis": ["book"]}
+{"cases": ["cll.5.160.c5e16d29", "corpus.camxes.1233"], "text": "melbi cmalu je nixli jebo ckule", "en": "[Something] is beautiful as something small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.161.c5e16d30", "corpus.camxes.1242"], "text": "melbi je cmalu jebo nixli bo ckule", "en": "[Something] is beautiful, small and a girls' school.", "basis": ["book"]}
+{"cases": ["cll.5.162.c5e16d31"], "text": "melbi je ke cmalu nixli je ckule", "en": "[Something] is beautiful, and it is small as both a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.163.c5e16d32", "corpus.camxes.1257"], "text": "melbi jebo cmalu jebo nixli jebo ckule", "en": "[Something] is beautiful, small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.164.c5e16d33"], "text": "melbi ke cmalu nixli ckule", "en": "[Something] is a beautiful school for small girls.", "notes": [{"about": "grouping", "note": "The word melbi modifies the whole rest, so the school is beautiful."}], "basis": ["book"]}
+{"cases": ["cll.5.165.c5e16d34"], "text": "melbi ke cmalu je nixli ckule", "en": "[Something] is a beautiful school connected with what is small and a girl.", "basis": ["book"]}
+{"cases": ["cll.5.166.c5e16d35"], "text": "melbi ke cmalu bo nixli je ckule", "en": "[Something] is beautiful as both a small girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.167.c5e16d36"], "text": "melbi je ke cmalu nixli ckule", "en": "[Something] is beautiful, and it is a school for small girls.", "basis": ["book"]}
+{"cases": ["cll.5.168.c5e16d37", "corpus.camxes.1232"], "text": "melbi cmalu je nixli je ckule", "en": "[Something] is beautiful as something small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.169.c5e16d38"], "text": "melbi je ke cmalu bo nixli je ckule", "en": "[Something] is beautiful, a small girl and a school.", "basis": ["book"]}
+{"cases": ["cll.5.170.c5e16d39"], "text": "melbi je ke cmalu je nixli ckule", "en": "[Something] is beautiful, and it is a school connected with what is small and a girl.", "basis": ["book"]}
+{"cases": ["cll.5.171.c5e16d40"], "text": "melbi je ke cmalu je nixli je ckule", "en": "[Something] is beautiful, small, a girl and a school.", "basis": ["book"]}
+{"cases": ["cll.6.2.c6e1d2"], "text": "e'osai ko sarji la .lojban.", "en": "Please, please support Lojban!", "basis": ["book"]}
+{"cases": ["cll.6.3.c6e1d3", "corpus.camxes.1356"], "text": "mi cusku lu e'osai li'u le tcidu", "en": "I express \"Please, please!\" to the reader.", "basis": ["book"]}
+{"cases": ["cll.6.4.c6e1d4", "corpus.camxes.1887"], "text": "ti mitre li ci", "en": "This is three meters long.", "basis": ["book"]}
+{"cases": ["cll.6.6.c6e2d2", "corpus.camxes.1073"], "text": "le zarci cu barda", "en": "The market is big.", "basis": ["book"]}
+{"cases": ["cll.6.7.c6e2d3", "cll.8.45.c8e5d3"], "text": "le mlatu cu gerku", "en": "The cat is a dog.", "notes": [{"about": "reference", "note": "The word le only describes what the speaker has in mind. So the sentence can be true of a dog that the speaker calls a cat."}], "basis": ["book"]}
+{"cases": ["cll.6.8.c6e2d4", "corpus.camxes.1171"], "text": "lo zarci", "en": "a market", "basis": ["book"]}
+{"cases": ["cll.6.9.c6e2d5"], "text": "lo mlatu cu gerku", "en": "A cat is a dog.", "notes": [{"about": "reference", "note": "The word lo takes only things that are really cats, so the sentence is false."}], "basis": ["book"]}
 {"cases": ["cll.6.10.c6e2d6", "corpus.camxes.746"], "text": "la cribe pu finti le lisri", "en": "Bear wrote the story.", "notes": [{"about": "name", "note": "The phrase la cribe is a name. It does not say that the writer is a bear."}], "basis": ["book"]}
+{"cases": ["cll.6.11.c6e2d7", "corpus.camxes.865"], "text": "la stace pu citka lo cirla", "en": "Honest ate cheese.", "notes": [{"about": "name", "note": "The name la stace has the sense of the English name \"Frank\", and the book uses it for a person of this name."}], "basis": ["book"]}
+{"cases": ["cll.6.12.c6e2d8", "corpus.camxes.904"], "text": "le cribe pu finti le lisri", "en": "The bear wrote the story.", "notes": [{"about": "reference", "note": "The word le describes what the speaker has in mind. It can be a thing that is only like a bear."}], "basis": ["book"]}
+{"cases": ["cll.6.13.c6e2d9", "corpus.camxes.1161"], "text": "lo cribe pu finti le lisri", "en": "A bear wrote the story.", "basis": ["book"]}
+{"cases": ["cll.6.14.c6e2d10", "corpus.camxes.1014"], "text": "le remna pu finti le lisri", "en": "The human being wrote the story.", "basis": ["book"]}
+{"cases": ["cll.6.15.c6e2d11", "corpus.camxes.1168"], "text": "lo remna pu finti le lisri", "en": "A human being wrote the story.", "basis": ["book"]}
+{"cases": ["cll.6.16.c6e3d1", "corpus.camxes.999"], "text": "le prenu cu bevri le pipno", "en": "The people carry the piano.", "notes": [{"about": "translation", "note": "The book has \"three people\". The text has no number."}], "basis": ["book"]}
+{"cases": ["cll.6.17.c6e3d2", "corpus.camxes.1082"], "text": "lei prenu cu bevri le pipno", "en": "The people, as one group, carry the piano.", "basis": ["book"]}
+{"cases": ["cll.6.18.c6e3d3", "corpus.camxes.1181"], "text": "loi cinfo cu xabju le fi'ortu'a", "en": "Lions, as a mass, live in Africa.", "basis": ["book"]}
+{"cases": ["cll.6.19.c6e3d4"], "text": "loi glipre cu xabju le fi'ortu'a", "en": "English people, as a mass, live in Africa.", "notes": [{"about": "quantifier", "note": "A statement about a mass is true if it holds for a part of it. Not each English person lives there."}], "basis": ["book"]}
+{"cases": ["cll.6.20.c6e3d5", "corpus.camxes.1186"], "text": "loi matne cu ranti", "en": "Butter is soft.", "basis": ["book"]}
+{"cases": ["cll.6.21.c6e3d6", "corpus.camxes.888"], "text": "lai cribe pu finti le vi cukta", "en": "The Bears, as one group, wrote this book.", "notes": [{"about": "name", "note": "The word lai gives a group whose members have the name."}], "basis": ["book"]}
+{"cases": ["cll.6.22.c6e4d1", "corpus.camxes.1166"], "text": "lo ratcu cu bunre", "en": "Rats are brown.", "notes": [{"about": "quantifier", "note": "The text does not say that all rats are brown."}], "basis": ["book"]}
+{"cases": ["cll.6.23.c6e4d2", "corpus.camxes.1188"], "text": "loi ratcu cu cmalu", "en": "Rats, as a mass, are small.", "basis": ["book"]}
+{"cases": ["cll.6.24.c6e4d3", "corpus.camxes.1174"], "text": "lo'i ratcu cu barda", "en": "The set of rats is large.", "notes": [{"about": "quantifier", "note": "The size belongs to the set and not to the rats."}], "basis": ["book"]}
+{"cases": ["cll.6.24.c6e4d4"], "text": "mi fadni zo'e lo'i lobypli", "en": "I am typical in something among the set of Lojban users.", "basis": ["book"]}
+{"cases": ["cll.6.25.c6e5d1", "corpus.camxes.1172"], "text": "lo'e cinfo cu xabju le fi'ortu'a", "en": "The typical lion lives in Africa.", "basis": ["book"]}
+{"cases": ["cll.6.26.c6e5d2"], "text": "lo'e glipre cu xabju le fi'ortu'a na.e le gligugde", "en": "The typical English person lives not in Africa but in England.", "basis": ["book"]}
+{"cases": ["cll.6.27.c6e5d3", "corpus.camxes.1079"], "text": "le'e xelso merko cu gusta ponse", "en": "The stereotypical Greek American is a restaurant owner.", "notes": [{"about": "quantifier", "note": "The word le'e gives the type that the speaker has in mind. It makes no claim about real numbers."}], "basis": ["book"]}
+{"cases": ["cll.6.28.c6e5d4"], "text": "le'e skina cu se--finti ne'i la .xali,uyd.", "intended": {"en": "The stereotypical film is made in Hollywood.", "change": "The mark \"--\" stands inside se finti."}, "basis": ["book"]}
+{"cases": ["cll.6.29.c6e6d1", "corpus.camxes.576"], "text": "do cadzu le bisli", "en": "You walk on the ice.", "basis": ["book"]}
+{"cases": ["cll.6.30.c6e6d2", "corpus.camxes.1736"], "text": "re do cadzu le bisli", "en": "Exactly two of you walk on the ice.", "basis": ["book"]}
+{"cases": ["cll.6.31.c6e6d3", "corpus.camxes.1539"], "text": "mi ponse su'o ci cutci", "en": "I own at least three shoes.", "basis": ["book"]}
+{"cases": ["cll.6.32.c6e6d4", "corpus.camxes.1774"], "text": "ro do cadzu le bisli", "en": "Each of you walks on the ice.", "basis": ["book"]}
+{"cases": ["cll.6.33.c6e6d5", "corpus.camxes.1355"], "text": "mi cusku lu do cadzu le bisli li'u", "en": "I say, \"You walk on the ice.\"", "basis": ["book"]}
+{"cases": ["cll.6.34.c6e6d6", "corpus.camxes.1359"], "text": "mi cusku ro lu do cadzu le bisli li'u", "en": "I say each instance of \"You walk on the ice.\"", "notes": [{"about": "quantifier", "note": "The number before a quotation counts the copies of the words."}], "basis": ["book"]}
+{"cases": ["cll.6.35.c6e6d7", "corpus.camxes.1360"], "text": "mi cusku su'o lu do cadzu le bisli li'u", "en": "I say at least one instance of \"You walk on the ice.\"", "basis": ["book"]}
+{"cases": ["cll.6.36.c6e6d8", "corpus.camxes.1358"], "text": "mi cusku re lu do cadzu le bisli li'u", "en": "I say exactly two instances of \"You walk on the ice.\"", "basis": ["book"]}
+{"cases": ["cll.6.37.c6e7d1", "corpus.camxes.1741"], "text": "re le gerku cu blabi", "en": "Exactly two of the dogs are white.", "basis": ["book"]}
 {"cases": ["cll.6.38.c6e7d2", "corpus.camxes.1740"], "text": "re le ci gerku cu blabi", "en": "Exactly two of the three dogs are white.", "notes": [{"about": "quantifier", "note": "The outer number is exact, so the third dog is not white."}], "basis": ["book"]}
+{"cases": ["cll.6.39.c6e7d3", "corpus.camxes.899"], "text": "le ci gerku cu blabi", "en": "The three dogs are white.", "basis": ["book"]}
+{"cases": ["cll.6.40.c6e7d4"], "text": "ro le ci gerku cu blabi", "en": "Each of the three dogs is white.", "basis": ["book"]}
+{"cases": ["cll.6.41.c6e7d5"], "text": "ci lo gerku cu blabi", "en": "Exactly three of the dogs are white.", "notes": [{"about": "quantifier", "note": "The number counts only the dogs that lo gerku refers to here, and not all dogs."}], "basis": ["book"]}
+{"cases": ["cll.6.42.c6e7d6"], "text": "so'o lo ci gerku cu blabi", "en": "Several of the three dogs are white.", "basis": ["book"]}
+{"cases": ["cll.6.43.c6e8d1"], "text": "ci gerku cu blabi", "en": "Exactly three dogs are white.", "notes": [{"about": "quantifier", "note": "The number counts all dogs that the talk is about."}], "basis": ["book"]}
+{"cases": ["cll.6.44.c6e8d2", "corpus.camxes.1540"], "text": "mi ponse su'o ci lo cutci", "en": "I own at least three shoes.", "basis": ["book"]}
+{"cases": ["cll.6.45.c6e9d1", "corpus.camxes.1737"], "text": "re do cu nanmu", "en": "Exactly two of you are men.", "basis": ["book"]}
+{"cases": ["cll.6.46.c6e9d2", "corpus.camxes.1009"], "text": "le re do cu nanmu", "en": "The two of you are men.", "notes": [{"about": "reference", "note": "The words le re do take two listeners that the speaker has in mind. They do not count all listeners who are men."}], "basis": ["book"]}
+{"cases": ["cll.6.47.c6e9d3", "corpus.camxes.1739"], "text": "re le ci cribe cu bunre", "en": "Exactly two of the three bears are brown.", "basis": ["book"]}
+{"cases": ["cll.6.48.c6e9d4", "corpus.camxes.1010"], "text": "le re le ci cribe cu bunre", "en": "The two of the three bears are brown.", "notes": [{"about": "reference", "note": "The speaker has two certain bears in mind, out of the three."}], "basis": ["book"]}
+{"cases": ["cll.6.49.c6e9d5", "corpus.camxes.1698"], "text": "pa le re le ci cribe cu bunre", "en": "Exactly one of the two of the three bears is brown.", "basis": ["book"]}
+{"cases": ["cll.6.50.c6e10d1", "corpus.camxes.1635"], "text": "mi viska lu le xunre cmaxirma li'u", "en": "I see the text \"the red pony\".", "notes": [{"about": "quote", "note": "The quotation means the words themselves and not the book with this title."}], "basis": ["book"]}
+{"cases": ["cll.6.51.c6e10d2", "corpus.camxes.1634"], "text": "mi viska le selsinxa be lu le xunre cmaxirma li'u", "en": "I see what the text \"the red pony\" stands for.", "basis": ["book"]}
+{"cases": ["cll.6.52.c6e10d3"], "text": "mi viska la'e lu le xunre cmaxirma li'u", "en": "I see what the text \"the red pony\" stands for.", "basis": ["book"]}
+{"cases": ["cll.6.53.c6e10d4", "corpus.camxes.1553"], "text": "mi pu cusku lu'e le vi cukta", "en": "I said the symbol for this book.", "notes": [{"about": "translation", "note": "The book has \"the title of this book\". The word lu'e gives any symbol that stands for the thing."}], "basis": ["book"]}
+{"cases": ["cll.6.54.c6e10d5", "corpus.camxes.1551"], "text": "mi pu cusku le sinxa be le vi cukta", "en": "I said the symbol for this book.", "basis": ["book"]}
+{"cases": ["cll.6.56.c6e10d7", "corpus.camxes.1175"], "text": "lo'i ratcu cu barda .iku'i lu'a ri cmalu", "en": "The set of rats is large. But its members are small.", "refs": [{"word": "ri", "at": [32, 34], "to": [0, 10], "target": "lo'i ratcu"}], "basis": ["book"]}
+{"cases": ["cll.6.57.c6e10d8", "corpus.camxes.1167"], "text": "lo ratcu cu cmalu .iku'i lu'i ri barda", "en": "Rats are small. But the set of them is large.", "refs": [{"word": "ri", "at": [30, 32], "to": [0, 8], "target": "lo ratcu"}], "basis": ["book"]}
 {"cases": ["cll.6.65.c6e11d6", "corpus.camxes.535"], "text": "coi xunre pastu nixli", "en": "Hello, girl with the red dress.", "notes": [{"about": "tanru", "note": "The words say only \"red-dress girl\"."}], "basis": ["book"]}
 {"cases": ["cll.6.96.c6e15d5.inherited", "cll.6.96.c6e15d5", "corpus.camxes.1215"], "text": "me'o re su'i re", "en": "the expression \"2 + 2\"", "notes": [{"about": "quote", "note": "The word me'o names the expression and not its value 4."}], "basis": ["book"]}
 {"cases": ["cll.7.34.c7e6d5"], "text": "lo smuci .i lo forca .i la .rik. pilno rixire .i la .alis. pilno riximu", "en": "A spoon. A fork. Rick uses the fork. Alice uses the spoon.", "notes": [{"about": "reference", "note": "The number after xi counts back through the sumti. The word ri counts itself as a sumti here."}], "basis": ["book"]}
