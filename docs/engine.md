@@ -534,23 +534,23 @@ String escapes resolve during document reading. Their decoded scalars belong to 
 
 A data constant is a closed expression. A function constant binds one explicit argument and can refer to constants. Infer its result for the actual argument's shape, including the rule, route and child shapes for defaults.
 
-The loader builds a directed graph of dependencies between versions. It rejects unknown names and cycles across all versions, including replaced definitions. A cycle error gives source positions and its dependency path. Acyclic versions evaluate in dependency order. Every version of one name must have the same type.
+The loader builds a directed graph of dependencies between versions. It rejects unknown names and cycles across all versions, including replaced definitions. A cycle error gives source positions and its dependency path. Acyclic versions evaluate in dependency order. The versions of one name can have different types.
 
 The printed dependency path starts at the repeated version and ends by naming it again. It excludes any acyclic entry path. If any cycle name has multiple declarations, every path element includes its declaration location as `$NAME [DOCUMENT:LINE:COLUMN]`.
 
 The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Each operation checks the actual value that it reads.
 
-After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no types. A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
+After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no type of a computed value. A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
 
 A predecessor remains an expression. Its other references use final definitions. For example, if the preceding `$A` refers to `$B`, `$B` still uses its final expression.
 
-The loader inspects written forms and required names in [written declaration order](#written-declaration-order). This inspection includes template arguments that no parameter uses, and definitions that a later `%redefine-rule` replaces. A range endpoint that is a written string must be one scalar, and the loader reports it there.
+The loader inspects written forms and required names in [written declaration order](#written-declaration-order). This inspection includes template arguments that no parameter uses, and definitions that a later `%redefine-rule` replaces. A range endpoint that is a written string must be one scalar, and the loader reports it.
 
 A computed endpoint or pattern operand is an error only where a consumer demands its value. For example, the unused argument `= #$K.."z"` is valid with a `$K` of `"ab"`. A value test that a parse reaches requires a string (§9).
 
 A constant belongs to its stage, as a rule does. A document in several stages or pipelines takes the values of each. The DOM of a document holds its definitions and its references to constants, never their values (§8).
 
-The loader reports duplicate definitions and missing predecessor versions at their declaration. A closed error belongs to loading. An error that depends on features or input types belongs to the affected stage.
+The loader reports duplicate definitions and missing predecessor versions at their declaration. An error of a written form belongs to loading. An error of a value belongs to the read that a parse reaches. An error that depends on features or input types belongs to the affected stage.
 
 ### Classification
 
@@ -1116,7 +1116,7 @@ A compound capture preserves the order and correlation of each visit's child adv
 
 ### 3.6 Clauses
 
-A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a truth position or its `.present`. Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
+A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a truth position or its `.present`. A binding test of a node capture that the unit declares is true. Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
 
 One guaranteed binding yields one node. Optional and repeated bindings yield ordered lists. A condition can reduce the list when its required observations are ready. A direct universal test can prune at the first failing item. A direct existential test can settle at the first successful item.
 

@@ -73,7 +73,7 @@ export type Route = {
     bindings: Map<string, any[]>;
     tests: any[];
     options: any[];
-    taken: Set<string>;
+    taken: Map<string, boolean>;
 };
 /**
  * Sets the function that gives the capture slots of a body. The stage

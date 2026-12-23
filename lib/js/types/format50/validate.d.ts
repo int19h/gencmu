@@ -53,6 +53,10 @@ export declare const elidableForm50 = "an elidable optional starts with an ungro
 export declare function validateSubsetSize50(size: any, node: any, fail: any): void;
 /** @param {any} body */
 export declare function captureSlots50(body: any): any;
+export type UnitSlots50 = {
+    shared: Map<string, boolean>;
+    options: Map<any, Map<string, boolean>[]>;
+};
 export type BodyContext50 = {
     blocked: boolean;
     chain: boolean;
@@ -105,11 +109,6 @@ export declare function validateDefinitionBoundaries50(rule: any, fail: any): vo
  * @returns {Set<string>}
  */
 export declare function captureNames50(node: any, found?: Set<string>): Set<string>;
-/**
- * @param {any} condition
- * @param {any} slots
- */
-export declare function conditionApplies50(condition: any, slots: any): boolean;
 /**
  * @param {any} rule
  * @param {any} slots

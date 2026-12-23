@@ -101,6 +101,23 @@ export declare class RankedGroups {
 }
 /** @param {any} value @returns {Set<string>} */
 export declare function rankedCaptureReads(value: any): Set<string>;
+/**
+ * The captures that decide where a condition of a ranked rule runs: those
+ * that its record reads and, in format 50, the option names of the written
+ * clause.
+ * @param {any} condition
+ * @returns {Set<string>}
+ */
+export declare function rankedClauseNames(condition: any): Set<string>;
+/**
+ * The slots that an option of a ranked choice of format 50 declares, or
+ * undefined in format 49 and for a choice in a repetition, whose slots
+ * every unit declares.
+ * @param {RankedGroup} group
+ * @param {number} option
+ * @returns {Map<string, boolean>|undefined}
+ */
+export declare function rankedOptionSlots50(group: RankedGroup, option: number): Map<string, boolean> | undefined;
 /** The selection binds absent descendants unless an active nested group does.
  * @param {RankedGroup} group @param {Iterable<RankedGroup>} nested */
 export declare function rankedBoundCaptures(group: RankedGroup, nested: Iterable<RankedGroup>): Set<string>;

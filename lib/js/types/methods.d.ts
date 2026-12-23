@@ -22,21 +22,32 @@ export declare const NATIVE_FAILS = "native50:fails";
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
 /**
- * The shared clauses of format 50 that an alternative admits, the same
- * array for each production of the alternative. A clause with no mark of
- * units runs on every alternative.
+ * Whether a unit admits a shared clause of format 50 (docs/engine.md, "3.6
+ * Clauses"). A unit is an alternative with the ranked options on its path,
+ * each given by the slots that it declares. Without a path, the answer
+ * holds for each unit of the alternative, and a clause that the options
+ * decide gives true. A clause with no mark runs on every unit.
+ * @param {any} condition
+ * @param {any} alternative
+ * @param {Map<string, boolean>[]} [path]
+ * @returns {boolean}
+ */
+export declare function admitsClause50(condition: any, alternative: any, path?: Map<string, boolean>[]): boolean;
+/**
+ * The shared clauses of format 50 that a unit of an alternative can admit,
+ * the same array for each production of the alternative.
  * @param {any[]} conditions
  * @param {any} alternative
  * @returns {any[]}
  */
 export declare function admittedConditions(conditions: any[], alternative: any): any[];
 /**
- * The captures that a route needs to admit a shared clause of format 50,
- * from the mark of its lowered record.
+ * The names of a shared clause of format 50 that a ranked option declares,
+ * from the written clause. Its lowered record can lose a name.
  * @param {any} condition
  * @returns {string[]}
  */
-export declare function requiredReads50(condition: any): string[];
+export declare function optionNames50(condition: any): string[];
 /**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
