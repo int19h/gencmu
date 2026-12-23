@@ -42,9 +42,9 @@ Each variant lists at least one existing corpus case identifier. All listed case
 
 ## Excerpt manifest: `text-sources/excerpts.json`
 
-Each excerpt is the source record of one short real text, and `corpus/real-texts.jsonl` holds the cases of these texts. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the manifest holds no mail address.
+Each excerpt is the source record of one short real text. The main file for these texts is `corpus/real-texts.jsonl`. This one manifest lists the `real.` cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the manifest holds no mail address.
 
-`cases` lists every corpus case of the text. The cases share one text, and the name of each starts with `real.` and the excerpt's `id`. A corpus case whose name starts with `real.` needs an excerpt that lists it, in either corpus folder. The first part of `id` is one of the kinds that [Text sources](text-sources/README.md) lists.
+`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. The name of each starts with `real.` and the excerpt's `id`. In either folder, a case whose name starts with `real.` needs an excerpt that lists it. An `id` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds.
 
 `author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`.
 
@@ -684,7 +684,7 @@ Pipeline and grammar documents define pipeline behavior. Corpus cases pin their 
 
 `corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their source snapshots, extraction boundaries, and transformations.
 
-`corpus/real-texts.jsonl` contains short texts that speakers wrote in chat, mail, meetings, and web pages. The same document records their addresses, their dates, their authors, and the rules for a new text.
+`corpus/real-texts.jsonl` is the main file for short texts that speakers wrote in chat, mail, meetings, and web pages. The same document describes the records of their addresses, dates and authors. It also gives the rules for a new text in either folder.
 
 - `pipeline` is the full name of a bundled pipeline. `features`, when present, lists the features that the case turns on. `withoutFeatures` lists those that it turns off.
 - `expect` is `accept` or `reject`. For an accepted text, `verdict` is the verdict of the last stage, and `brackets` is its tree, with elided terminators hidden. For a rejected one, `stage` names the failed stage. A `reported` case requires `verdict`, the failed stage's retained `unique` or `resolved` verdict.
@@ -736,6 +736,7 @@ Sometimes a contributor takes many cases from a collection, and no person choose
 
 - The case shows a structure, a word form or a refusal that the contributor can name, and no main case shows it. The commit message names it.
 - A grammar document quotes the text of the case.
+- The case has a `reason`.
 
 Before the move, a reader makes sure that the brackets or the rejection of the case is right. An unusual structure often comes from a slip of the author of the text.
 
