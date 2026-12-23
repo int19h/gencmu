@@ -13355,7 +13355,7 @@
    "date": "2018-05-28",
    "author": "lacitka",
    "title": "#jbosnu",
-   "meant": "The word je joins only the two words of the tanru, so the goer stands inside the description. The word gi'e joins the two predicates.",
+   "meant": "The author means two predicates of `mi`: `cliva` and `klama`. The word `je` joins `klama` to `mergu'e` in one tanru, and `gi'e` joins two predicates.",
    "cases": [
     "real.irc.373.cll",
     "real.irc.373.bpfk",
@@ -14327,7 +14327,7 @@
    "date": "2019-12-13",
    "author": "junpenplixlal",
    "title": "#jbosnu",
-   "meant": "The word ke stands in place of le, so the activity is a part of the tanru and not the second place of zukte.",
+   "meant": "The author means `zu'o go'i` as the act, the second place of `zukte`. The word `ke` stands in place of `le`, so the act becomes a part of the tanru.",
    "cases": [
     "real.irc.453.cll",
     "real.irc.453.bpfk",
@@ -14556,7 +14556,7 @@
    "date": "2020-04-20",
    "author": "do zanvi'e mi la .pan",
    "title": "#ckule",
-   "meant": "The word mi stands inside the second property, where tavla has no fifth place. The author moves kei before it in the next message.",
+   "meant": "The author means `mi` as a place of `filmau`. It stands inside the second `ka` clause, because `kei` comes after it. The author moves `kei` in the next message.",
    "cases": [
     "real.irc.473.cll",
     "real.irc.473.bpfk",
@@ -15203,7 +15203,7 @@
    "author": "gleki",
    "title": "#lojban",
    "note": "This is the text before the author edited the message.",
-   "meant": "The author means pa mai, \"first\", and corrects it in the next message. The word panzi, \"child\", joins sarcu as a tanru.",
+   "meant": "The author means `pa mai`, \"first\", and corrects it in the next message. The word `panzi`, \"child\", makes a tanru with `sarcu`.",
    "cases": [
     "real.irc.524.cll",
     "real.irc.524.bpfk",
@@ -15349,7 +15349,7 @@
    "author": "AstroMacGuffin",
    "title": "#ckule",
    "note": "This is the text before the author edited the message.",
-   "meant": "The article lo makes one sumti of the quoted word and cnino. The author adds a cu in a later version.",
+   "meant": "The author means the quoted word as the first place of `cnino`. With `lo`, the quoted word and `cnino` are one sumti. A later version has `cu` before `cnino`.",
    "changes": [
     {
      "kind": "markup",
@@ -15614,7 +15614,7 @@
    "date": "2022-01-06",
    "author": "la vudypai noi smadi snada",
    "title": "#lojban",
-   "meant": "Without two words kei, the reason belongs to the use of Windows and not to the main sentence.",
+   "meant": "The author means `ki'u lo nu` as a reason of `na morji`. It stands in the clause of `pilno`, because two words `kei` are missing before it.",
    "cases": [
     "real.irc.556.cll",
     "real.irc.556.bpfk",
@@ -16572,7 +16572,7 @@
    "author": "9lnunsne",
    "title": "#lojban",
    "note": "This is the text before the author edited the message.",
-   "meant": "The author corrects co'i to co'e, \"does so\", in the next message. The predicate co'e ends the inner sentence before cu.",
+   "meant": "The author means `mapti` as the predicate of the sentence, and corrects `co'i` to `co'e` in the next message. With `co'i`, `mapti` is the predicate of the `nu` clause.",
    "cases": [
     "real.irc.629.cll",
     "real.irc.629.bpfk",
@@ -17013,7 +17013,7 @@
    "date": "2024-01-18",
    "title": "#jbosnu",
    "note": "A program copied this line from another chat, without the name of the writer.",
-   "meant": "The user is the first place of pilno. The word be is missing, which joins the event to tadji.",
+   "meant": "The author means the `nu` clause as a place of `tadji`. The word `be` is missing before it, so the clause is a place of `nelci`.",
    "changes": [
     {
      "kind": "markup",
@@ -17253,7 +17253,7 @@
    "date": "2024-04-17",
    "author": "qujiatian",
    "title": "#lojban",
-   "meant": "The word lo is missing after fi, so drata becomes the last part of a tanru. Another member asks about fi lo drata be la lojban, and the author says yes.",
+   "meant": "The author means `lo drata` as the third place of `tavla`. The word `lo` is missing, so `drata` becomes the last part of a tanru.",
    "cases": [
     "real.irc.682.cll",
     "real.irc.682.bpfk"
@@ -20675,7 +20675,7 @@
    "author": "Nick Nicholas",
    "title": "Re: big rethink on Unique and other gadri",
    "list": "jboske",
-   "meant": "The author means da. The word du is a predicate and makes a tanru with cpacu.",
+   "meant": "The author means `da` as the second place of `cpacu`. The word `du` is a predicate, so it makes a tanru with `cpacu`.",
    "changes": [
     {
      "kind": "punctuation",
@@ -20940,7 +20940,7 @@
    "author": "Mike S.",
    "title": "[bpfk] Month Names (WAS: official cmavo form)",
    "list": "bpfk",
-   "meant": "The word kei is missing before mi. The names of the months follow as the idea.",
+   "meant": "The author means `mi` as the first place of `se stidi`. It stands in the `si'o` clause, because `kei` is missing before it.",
    "cases": [
     "real.mail.316.cll",
     "real.mail.316.bpfk",
