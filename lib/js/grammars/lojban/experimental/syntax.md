@@ -510,7 +510,9 @@ Each term level has its own link rules and sumti conditions. A BO group takes it
 
 A tag can govern a NUhI termset, as in the `lojban/cll` pipeline.[^cll-s10-25] Thus `pu nu'i la'u lo cacra be li so'o` is one term, and `la'u` gives the size of the step into the past. A written KU after the tag makes the tag and the termset separate terms.
 
-The words of FA are tags here, so `fa nu'i mi do nu'u` is one term too. The word of FA names the place of the first term. Later terms take the next places, as they do after one sumti with FA.[^cll-s9-3] With forethought branches, each branch starts at the named place. Thus `klama fa nu'i ge mi le zarci gi do le zdani` puts `mi` and `do` in the first place. A separate bare `fa` stands outside the connection, so it cannot name the place for both branches.
+The words of FA are tags here, so `fa nu'i mi do nu'u` is one term too. With `fa` through `fu`, the first sumti of the termset, or of each branch, takes the named place. Each later sumti takes the next empty place.[^cll-s9-3] This holds for sumti without tags of their own. The word `fi'a` asks for the place instead.
+
+Thus `klama fa nu'i ge mi le zarci gi do le zdani` puts `mi` and `do` in the first place. A separate bare `fa` stands outside the connection, so it cannot name the place for both branches.
 
 A termset without NUhI takes no tag. In `pu ge mi gi do klama`, the tag takes the connected sumti `ge mi gi do`.
 
