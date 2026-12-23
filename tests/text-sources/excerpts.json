@@ -11959,7 +11959,7 @@
    "author": "Michael Helsem",
    "title": "la poi pelxu vau trajynobli",
    "note": "The wiki page `lojban_literary_forms` names the author.",
-   "meant": "The author means `le flalu befi ko'i` as the first sumti of `ba flalu`, but the brackets keep `vo'a .e my.` in that place. The connective `.ijo` joins two such sentences.",
+   "meant": "The author means `le flalu befi ko'i` as the first sumti of `ba flalu`, but the brackets keep `vo'a .e my.` in that place. In `lojban/experimental`, `jo .i` joins the two sentences inside `le du'u`.",
    "cases": [
     "real.wiki.100.experimental"
    ]
