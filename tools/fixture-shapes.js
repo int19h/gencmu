@@ -170,8 +170,7 @@ export const fixtureShapes = {
   "engine/*.json": { shape: engine },
   "notation/*.json": { shape: notation },
   "corpus/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true },
-  // Until the folder exists, no fixture of this kind is required.
-  "corpus-extra/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true, optional: true, audit: extraCaseProblems },
+  "corpus-extra/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true, audit: extraCaseProblems },
   "parameters.json": { shape: caseList({ ...engine, required: { name: string } }) },
   "parameter-structure.json": { shape: caseList(parameterStructure) },
   "bootstrap-errors.json": { shape: object({ kind: string, document: string, cases: caseList(bootstrapCase) }) },

@@ -1238,7 +1238,7 @@ Corpus comparison ignores JSON object member order and preserves array order. A 
 
 Update a case's expectations in the same commit as the grammar change that affects them. Explain the expectation in the commit message. Changes to `words` or `brackets` need no additional field.
 
-Every library runs the whole corpus. On a pull request, the core cases in `tests/core.txt` run in every language. They form a sample, together with the cases that pin the texts that the grammar documents quote. Rust and JavaScript also run the whole corpus there. All four languages run the whole corpus nightly and before a release, sharded if Python needs it. No language is permanently exempt.
+Every library runs the whole corpus, which is the main corpus and the extra corpus. On a pull request, the core cases in `tests/core.txt` run in every language. They form a sample, together with the cases that pin the texts that the grammar documents quote. Rust also runs the whole corpus there, and JavaScript runs the main corpus. So a fault of another library on an extra case first shows at night. All four languages run the whole corpus nightly and before a release. No language is permanently exempt.
 
 ## CI
 
@@ -1251,7 +1251,7 @@ CI has two workflows. `ci.yml` runs for each pull request and each push to `main
 
 Both Rust jobs also build a consumer from the packaged archive beside unrelated engine and notation fixtures. The published crate excludes integration tests. Its build script discovers external fixtures only when the corresponding integration test exists inside the crate.
 
-The workflow also tests the playground in Chromium and Firefox. It runs the whole corpus in JavaScript and in the stable Rust job. A separate job makes sure that the JavaScript types and generated declarations agree. `nightly.yml` runs the whole corpus in all four languages each night and on demand. Nightly Python uses an installed wheel on 3.14 with four pytest workers.
+The workflow also tests the playground in Chromium and Firefox. It runs the main corpus in JavaScript and in the stable Rust job. A separate job runs the extra corpus in stable Rust, so a failure in one folder does not hide a failure in the other. Another job makes sure that the JavaScript types and generated declarations agree. `nightly.yml` runs the whole corpus in all four languages each night and on demand. Nightly Python uses an installed wheel on 3.14 with four pytest workers. Python has one job for the main corpus and one for the extra corpus, because it is the slowest library.
 
 `node tools/ci.js` runs the steps of `ci.yml` on a contributor's machine. It reads the workflow, so the workflow is the only list of the steps. `tests/README.md` describes the command.
 

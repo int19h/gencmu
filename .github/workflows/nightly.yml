@@ -1,8 +1,8 @@
 name: Nightly
 
-# The whole Lojban corpus in every language, every night and on demand
-# (design, "Tests"): pull requests run the core sample everywhere and the
-# whole corpus in JavaScript and Rust only.
+# The whole corpus in every language, every night and on demand (design,
+# "Tests"). Pull requests run the core sample in every language, the main
+# corpus in JavaScript and Rust, and the extra corpus in Rust only.
 
 on:
   schedule:
@@ -35,10 +35,15 @@ jobs:
           GENCMU_CORPUS_WORKERS: "3"
         run: node --test test/corpus.test.js
 
+  # Python is the slowest library, so each corpus folder has its own job.
   python:
-    name: The whole corpus in Python
+    name: The ${{ matrix.corpus }} corpus in Python
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: [main, extra]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -52,10 +57,10 @@ jobs:
           "$RUNNER_TEMP/build/bin/python" -m build --outdir "$RUNNER_TEMP/dist"
           python -m venv "$RUNNER_TEMP/installed"
           "$RUNNER_TEMP/installed/bin/python" -m pip install "$RUNNER_TEMP"/dist/*.whl --group test
-      - name: Every corpus case
+      - name: The ${{ matrix.corpus }} corpus
         working-directory: lib/python
         env:
-          GENCMU_CORPUS: full
+          GENCMU_CORPUS: ${{ matrix.corpus }}
           GENCMU_INSTALLED: "1"
         run: '"$RUNNER_TEMP/installed/bin/python" -m pytest -n 4 -v tests/test_corpus.py'
 

@@ -38,7 +38,7 @@ const USAGE = `Usage: node tools/ci.js [options]
 `;
 
 // The jobs that take longest start first, so that none of them runs alone at the end.
-const LONGEST_FIRST = ["javascript", "python", "corpus", "rust", "go"];
+const LONGEST_FIRST = ["javascript", "python", "corpus", "rust", "go", "extra"];
 
 // The programs that a step takes from the hosted runner, not from a setup action.
 export const STEP_PROGRAMS = {

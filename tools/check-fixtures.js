@@ -166,7 +166,7 @@ export function fixtureShapeProblems(root) {
     if (kind) kinds.add(kind);
     for (const message of fixtureProblems(relative, fs.readFileSync(path.join(root, "tests", relative)), context)) problems.push(message);
   }
-  for (const [kind, { optional }] of Object.entries(fixtureShapes)) if (!kinds.has(kind) && !optional) problems.push(`tests/${kind}: required fixture is missing`);
+  for (const kind of Object.keys(fixtureShapes)) if (!kinds.has(kind)) problems.push(`tests/${kind}: required fixture is missing`);
   return problems;
 }
 
