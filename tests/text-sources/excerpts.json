@@ -3316,14 +3316,17 @@
   },
   {
    "id": "irc.127",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-05-26.txt#L7",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-05-26.txt#L3-L4",
    "date": "2021-05-26",
    "author": "nabyspi",
    "title": "#jbosnu",
+   "marks": [
+    "jacu"
+   ],
    "changes": [
     {
-     "kind": "markup",
-     "description": "The case leaves out the marks of the source's markup."
+     "kind": "lines",
+     "description": "The case joins two messages that the author sent one after the other."
     },
     {
      "kind": "punctuation",
@@ -3331,8 +3334,6 @@
     }
    ],
    "cases": [
-    "real.irc.127.cll",
-    "real.irc.127.bpfk",
     "real.irc.127.experimental"
    ]
   },
