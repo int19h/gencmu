@@ -564,6 +564,8 @@ A boundary-target choice splices into one complete target entry, in written orde
 
 Here the letter's boundary test names `h | b | unvoiced`. The filter on `a` requires `<¬Accent ¬Ogonek ¬Caron>`. A list under `¬@Excluded` is an error. A requirement list is distinct from a key set, and `<>` is an empty list. A boundary-target choice must remain nonempty.
 
+A target choice that is itself an argument has the same entries. So `g(a | @X)` with `b | c` for `@X` is the call `g(a | b | c)`.
+
 These are the only list substitutions. A parenthesized body choice does not splice into boundary targets. Other terms retain their usual grouping and type rules. Substitution flattens string concatenations in operand order before validation. It preserves empty operands and their source locations. [Engine §2.3](engine.md#23-templates-and-instances) defines argument reading and conversion.
 
 ### Names and layering

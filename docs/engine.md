@@ -802,6 +802,8 @@ Only two positions splice an argument's children into the surrounding list:
 
 A requirement list is distinct from a key set. An empty `<>` splices no requirements. A list under `¬@X` is an error. A tag or key-set constant under `¬@X` retains ordinary requirement negation. A requirement list in any other position is an error.
 
+A target in an argument that is a target choice is also a complete entry. For example, take a template that calls `g(a | @X)`. With the argument `b | c` for `@X`, the call becomes `g(a | b | c)`. The conversion for the use in `g` comes after this splice.
+
 A target choice can also supply one grouped body choice where a body operand accepts it. It cannot become a key set or a pattern. Parenthesized body choices never splice into boundary targets. A target list must remain nonempty after substitution.
 
 Elsewhere, substitution keeps the argument as one node. Ranked groups keep their own seals and priority. Ordinary union flattening still applies after substitution.

@@ -17,6 +17,7 @@
     "engine/seal-loader-replaced-definition.json": "The replacement for text discards the comparison with the erased rule and its child list.",
     "engine/seal-loader-unused-constant.json": "The start rule never reads the erased-rule pattern in $BAD.",
     "engine/seal-loader-unused-template.json": "The start rule never calls unused, which owns the erased-rule comparison.",
+    "engine/substituted-target-choice.json": "The choice b | c splices into the target choice a | @X. The body of g is the choice a | b | c.",
     "engine/template-unknown-pattern-known-type-uncalled.json": "The start rule never calls use, which owns the pattern requirement on $Bad.",
     "engine/tree-pattern-pattern-test-constant-type.json": "The empty rule never resolves the pattern value test A=$S in $P.",
     "engine/uncalled-pattern-call-attached-range.json": "The start rule never calls unused. The range inside its attached child pattern stays dormant.",
