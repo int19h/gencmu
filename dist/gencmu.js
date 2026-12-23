@@ -46445,7 +46445,7 @@
   /**
    * Why a test cannot stand on the pattern of an actual, or null. A test takes
    * one atom, and a value test can also follow the tag test of the atom
-   * (docs/notation.md, "Patterns").
+   * (docs/notation.md, "Pattern forms and binding").
    * @param {string} test
    * @param {any} pattern
    */
