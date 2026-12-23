@@ -108,17 +108,17 @@
    ]
   },
   {
-   "id": "pw-the-girl-from-ipanema.original",
+   "id": "pw-the-girl-from-ipanema.quote",
    "url": "https://lojban.pw/en/texts/the-girl-from-ipanema/",
    "fetched": "2026-10-10",
-   "place": "the column `lojbo`, rows 5 to 27",
-   "author": "Vinicius de Moraes",
+   "place": "the column `lojbo`, rows 11 to 12",
+   "author": "Antônio Carlos Jobim and Vinicius de Moraes",
    "translator": "Gleki Arxokuna",
    "title": "The Girl from Ipanema",
-   "note": "The page names the translator la gleki. It does not name the composer, Antônio Carlos Jobim.",
+   "note": "The page names Vinicius de Moraes, who wrote the words, and the translator la gleki. The case is a short quote from the song.",
    "cases": [
-    "texts.pw-the-girl-from-ipanema.original.cll",
-    "texts.pw-the-girl-from-ipanema.original.bpfk"
+    "texts.pw-the-girl-from-ipanema.quote.cll",
+    "texts.pw-the-girl-from-ipanema.quote.bpfk"
    ]
   },
   {
@@ -149,11 +149,11 @@
    ]
   },
   {
-   "id": "suzy-zgike-valsi-tarzan.typography",
+   "id": "suzy-zgike-valsi-tarzan.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/tarzan.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 9 to 20",
-   "author": "Smash Mouth",
+   "place": "paragraph 12",
+   "author": "Greg Camp",
    "translator": "suzypavlis",
    "title": "All Star",
    "changes": [
@@ -163,15 +163,16 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-tarzan.typography.cll",
-    "texts.suzy-zgike-valsi-tarzan.typography.bpfk"
-   ]
+    "texts.suzy-zgike-valsi-tarzan.quote.cll",
+    "texts.suzy-zgike-valsi-tarzan.quote.bpfk"
+   ],
+   "note": "The page names the band Smash Mouth. The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-uenaisai.typography",
+   "id": "suzy-zgike-valsi-uenaisai.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 5 to 11",
+   "place": "paragraph 10",
    "author": "Gilbert O'Sullivan",
    "translator": "suzypavlis",
    "title": "Alone Again (Naturally)",
@@ -182,35 +183,17 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-uenaisai.typography.cll",
-    "texts.suzy-zgike-valsi-uenaisai.typography.bpfk"
-   ]
-  },
-  {
-   "id": "suzy-zgike-valsi-dranicohe.typography",
-   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/dranicohe.html",
-   "fetched": "2026-10-10",
-   "place": "paragraphs 5 to 7",
-   "author": "Daft Punk",
-   "translator": "suzypavlis",
-   "title": "Doin' It Right",
-   "changes": [
-    {
-     "kind": "typography",
-     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
-    }
+    "texts.suzy-zgike-valsi-uenaisai.quote.cll",
+    "texts.suzy-zgike-valsi-uenaisai.quote.bpfk"
    ],
-   "cases": [
-    "texts.suzy-zgike-valsi-dranicohe.typography.cll",
-    "texts.suzy-zgike-valsi-dranicohe.typography.bpfk"
-   ]
+   "note": "The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-klinasexance.typography",
+   "id": "suzy-zgike-valsi-klinasexance.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/klinasexance.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 5 to 10",
-   "author": "Genesis",
+   "place": "paragraph 7",
+   "author": "Tony Banks, Phil Collins and Mike Rutherford",
    "translator": "suzypavlis",
    "title": "Invisible Touch",
    "changes": [
@@ -220,16 +203,17 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-klinasexance.typography.cll",
-    "texts.suzy-zgike-valsi-klinasexance.typography.bpfk"
-   ]
+    "texts.suzy-zgike-valsi-klinasexance.quote.cll",
+    "texts.suzy-zgike-valsi-klinasexance.quote.bpfk"
+   ],
+   "note": "The page names their band, Genesis. The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-catramilxe.typography",
+   "id": "suzy-zgike-valsi-catramilxe.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/catramilxe.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 4 to 10",
-   "author": "Lori Lieberman and others",
+   "place": "paragraph 9",
+   "author": "Charles Fox, Norman Gimbel and Lori Lieberman",
    "translator": "suzypavlis",
    "title": "Killing Me Softly With His Song",
    "changes": [
@@ -239,54 +223,17 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-catramilxe.typography.cll",
-    "texts.suzy-zgike-valsi-catramilxe.typography.bpfk"
-   ]
-  },
-  {
-   "id": "suzy-zgike-valsi-puzukusolji.typography",
-   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html",
-   "fetched": "2026-10-10",
-   "place": "paragraphs 4 to 6",
-   "author": "Enya",
-   "translator": "suzypavlis",
-   "title": "Once You Had Gold",
-   "changes": [
-    {
-     "kind": "typography",
-     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
-    }
+    "texts.suzy-zgike-valsi-catramilxe.quote.cll",
+    "texts.suzy-zgike-valsi-catramilxe.quote.bpfk"
    ],
-   "cases": [
-    "texts.suzy-zgike-valsi-puzukusolji.typography.cll",
-    "texts.suzy-zgike-valsi-puzukusolji.typography.bpfk"
-   ]
+   "note": "The page names Lori Lieberman and says that many people wrote the song. The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-prenucuntu.typography",
-   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/prenucuntu.html",
-   "fetched": "2026-10-10",
-   "place": "paragraphs 4 to 7",
-   "author": "Thom Bell and Linda Creed",
-   "translator": "suzypavlis",
-   "title": "People Make the World Go Round",
-   "changes": [
-    {
-     "kind": "typography",
-     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
-    }
-   ],
-   "cases": [
-    "texts.suzy-zgike-valsi-prenucuntu.typography.cll",
-    "texts.suzy-zgike-valsi-prenucuntu.typography.bpfk"
-   ]
-  },
-  {
-   "id": "suzy-zgike-valsi-nupre.typography",
+   "id": "suzy-zgike-valsi-nupre.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 6 to 8",
-   "author": "Burt Bacharach",
+   "place": "paragraph 6",
+   "author": "Burt Bacharach and Hal David",
    "translator": "suzypavlis",
    "title": "Promises, Promises",
    "changes": [
@@ -296,16 +243,17 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-nupre.typography.cll",
-    "texts.suzy-zgike-valsi-nupre.typography.bpfk"
-   ]
+    "texts.suzy-zgike-valsi-nupre.quote.cll",
+    "texts.suzy-zgike-valsi-nupre.quote.bpfk"
+   ],
+   "note": "The page names Burt Bacharach. Hal David wrote the words. The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-lameris.typography",
+   "id": "suzy-zgike-valsi-lameris.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 6 to 11",
-   "author": "Creedence Clearwater Revival",
+   "place": "paragraph 10",
+   "author": "John Fogerty",
    "translator": "suzypavlis",
    "title": "Proud Mary",
    "changes": [
@@ -315,16 +263,17 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-lameris.typography.cll",
-    "texts.suzy-zgike-valsi-lameris.typography.bpfk"
-   ]
+    "texts.suzy-zgike-valsi-lameris.quote.cll",
+    "texts.suzy-zgike-valsi-lameris.quote.bpfk"
+   ],
+   "note": "The page names his band, Creedence Clearwater Revival. The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-kolaurgau.typography",
+   "id": "suzy-zgike-valsi-kolaurgau.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 5 to 6",
-   "author": "Technotronic",
+   "place": "paragraph 6",
+   "author": "Manuela Kamosi and Jo Bogaert",
    "translator": "suzypavlis",
    "title": "Pump Up the Jam",
    "changes": [
@@ -334,19 +283,20 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-kolaurgau.typography.cll",
-    "texts.suzy-zgike-valsi-kolaurgau.typography.bpfk"
-   ]
+    "texts.suzy-zgike-valsi-kolaurgau.quote.cll",
+    "texts.suzy-zgike-valsi-kolaurgau.quote.bpfk"
+   ],
+   "note": "The page names their group, Technotronic. The case is a short quote from the song."
   },
   {
-   "id": "suzy-zgike-valsi-lebifmlo.typography",
+   "id": "suzy-zgike-valsi-lebifmlo.quote",
    "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html",
    "fetched": "2026-10-10",
-   "place": "paragraphs 4 to 7",
-   "author": "Michel Legrand",
+   "place": "paragraph 4",
+   "author": "Michel Legrand, Alan Bergman and Marilyn Bergman",
    "translator": "suzypavlis",
    "title": "The Windmills of Your Mind",
-   "note": "The Lojban follows the English words of Alan and Marilyn Bergman.",
+   "note": "Michel Legrand wrote the music. The Lojban follows the English words of Alan and Marilyn Bergman. The case is a short quote from the song.",
    "changes": [
     {
      "kind": "typography",
@@ -354,8 +304,8 @@
     }
    ],
    "cases": [
-    "texts.suzy-zgike-valsi-lebifmlo.typography.cll",
-    "texts.suzy-zgike-valsi-lebifmlo.typography.bpfk"
+    "texts.suzy-zgike-valsi-lebifmlo.quote.cll",
+    "texts.suzy-zgike-valsi-lebifmlo.quote.bpfk"
    ]
   },
   {
