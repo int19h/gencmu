@@ -183,7 +183,7 @@ A note gives the parts of a compound:
 The context gives the value of an open place:
 
 ```json
-{"en": "[Someone: I] flies the two thousand miles.", "basis": ["words", "context"]}
+{"en": "[Someone: I] has flown the two thousand miles.", "basis": ["words", "context"]}
 ```
 
 A reference has a target in the text of another case:

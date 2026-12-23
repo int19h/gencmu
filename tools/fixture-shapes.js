@@ -171,17 +171,37 @@ const reference = object({ word: string, at: pair }, { to: pair, target: string,
   exactly("to", "outside", "none"), together("to", "target"),
   (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
 ]);
+const compoundWord = { pattern: /^[a-z']{6,}$/ };
+// Square brackets hold a generic word. A value from outside the words follows
+// a colon, and the basis names where it comes from.
+function bracketProblems(value) {
+  const texts = [value.en, value.intended?.en, ...value.readings ?? [], ...(value.pipelines ?? []).map((item) => item.en)];
+  const problems = [];
+  let filled = false;
+  for (const text of texts) {
+    const rest = String(text ?? "").replace(/\[some(?:one|thing|where)(: [^[\]]+)?\]/gi, (_, filler) => { filled ||= Boolean(filler); return ""; });
+    if (/[[\]]/.test(rest)) problems.push("square brackets start with someone, something or somewhere");
+  }
+  if (filled && !(value.basis ?? []).some((basis) => ["context", "original", "translation"].includes(basis))) problems.push("a value in square brackets needs context, original or translation in basis");
+  return problems;
+}
 const meaning = object({ cases: caseList(string), text: string }, {
   part: pair, sense: choice("form", "random", "foreign"), en: string,
-  intended: object({ en: string }, { change: string }), readings: caseList(string),
+  intended: object({ en: string }, { text: { pattern: /\S/ }, change: string }, [
+    (v) => has(v, "text") || has(v, "change") ? [] : ["intended needs its text, or the reason why it has none in change"],
+  ]), readings: caseList(string),
   pipelines: caseList(object({ pipelines: caseList(string), en: string })),
   refs: caseList(reference),
-  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: string })),
+  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: string }, { word: compoundWord, parts: list(string, 2) }, [
+    together("word", "parts"), (v) => has(v, "word") && v.about !== "word" ? ["word and parts belong in a note about word"] : [],
+  ])),
   basis: caseList(choice("words", "context", "book", "collection", "translation", "original", "dictionary")),
   source: string, unsure: string,
 }, [
   (v) => ["sense", "en", "intended", "notes", "unsure"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note or a question"],
   (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
+  (v) => (v.notes ?? []).filter((note) => note.word && !v.text.toLowerCase().includes(note.word)).map((note) => `the text has no ${note.word}`),
+  bracketProblems,
 ]);
 
 export const fixtureShapes = {
