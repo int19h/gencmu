@@ -25,7 +25,7 @@ export declare function keepExpansionMarks50<T>(written: any, lowered: T): T;
  * @param {string} path the document
  * @returns {any} a DOM 49 with the extra members `format50` and `origins`
  * @param {any} origins
- * @param {HiddenKeys} [hidden] the hidden keys of the stages of the document,
+ * @param {HiddenKeys} [hidden] the hidden keys of the stage of the document,
  * where they are not those of the document alone
  * @param {StageContext} [stage] the stitched stage that the document is lowered in
  */
@@ -41,9 +41,10 @@ export type StageContext = {
         form: string;
     }[];
     defaultsKeys?: string | null;
-    instances?: Map<any, string>;
+    instances?: Map<any, import("./expand.js").InstanceRule50>;
     failures?: Map<string, GencmuError>;
     queryLinks?: QueryLinks50;
+    places: WeakMap<any, string>;
 };
 export type QueryLinks50 = {
     bodies: Map<any, number>;
@@ -57,7 +58,10 @@ export type HiddenKeys = {
 };
 export declare class Bridge {
     dom: any;
+    /** The document of the written part in hand, which each diagnostic names (inVersion). */
     path: any;
+    /** The document that the bridge lowers. The names that it gives begin with it, so no other bridge of the stage gives them. */
+    home: any;
     origins: any;
     stageHidden: HiddenKeys | undefined;
     /** @type {StageContext} */
@@ -197,6 +201,7 @@ export declare class Bridge {
     captureSymbols: Map<string, string>;
     loweringClosed: boolean | undefined;
     currentRule: any;
+    shownRule: any;
     atMostOne: Set<any> | undefined;
     structural: Set<any> | undefined;
     bindings: any;
@@ -429,7 +434,7 @@ export declare class Bridge {
      * The version of a constant that a read selects, with each alias followed
      * to its value, and the site of that version. Null for a cycle.
      * @param {string} name
-     * @returns {{value: any, site: {name: string, index: number}} | null}
+     * @returns {{value: any, site: {name: string, index: number}, document: string} | null}
      */
     writtenVersion(name: string): {
         value: any;
@@ -437,6 +442,7 @@ export declare class Bridge {
             name: string;
             index: number;
         };
+        document: string;
     } | null;
     /**
      * The error of a read of a name whose versions refer to each other in a
@@ -556,9 +562,9 @@ export declare class Bridge {
      * @param {any} node
      */
     bodySite(node: any): {
-        document: any;
-        line?: any;
-        column?: any;
+        document: string;
+        line?: number;
+        column?: number;
     };
     /**
      * @param {any} alternative
@@ -603,7 +609,7 @@ export declare class Bridge {
      * which fails where a reader reads the splat, as the evaluator reports
      * it. The work of these lowerings has a limit, past which the splat
      * refuses at its reader (docs/engine.md, "Load and specialization").
-     * @param {{value: any, site: {name: string, index: number}}} version
+     * @param {{value: any, site: {name: string, index: number}, document: string}} version
      * @param {any} at the place of the read
      * @param {(error: GencmuError) => any} failed the part that raises an error
      * @param {() => any} lower
@@ -615,6 +621,7 @@ export declare class Bridge {
             name: string;
             index: number;
         };
+        document: string;
     }, at: any, failed: (error: GencmuError) => any, lower: () => any): any;
     /** @param {any} at */
     splatLimit(at: any): GencmuError;
@@ -878,6 +885,19 @@ export declare class Bridge {
     /** @param {any} node */
     inline(node: any): any;
     /**
+     * Lowers a part of the value of a constant version. A read inside it
+     * selects from that version, and a diagnostic names the document and the
+     * place of the version (docs/notation.md, "Constants").
+     * @template T
+     * @param {{site: import("./versions.js").VersionSite, document: string}} version
+     * @param {() => T} run
+     * @returns {T}
+     */
+    inVersion<T>(version: {
+        site: import("./versions.js").VersionSite;
+        document: string;
+    }, run: () => T): T;
+    /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
      * @param {{site: import("./versions.js").VersionSite, document:string, key:string, arg:any, body:any}} call
@@ -907,6 +927,31 @@ export declare class Bridge {
      * @returns {any}
      */
     truth(node: any): any;
+    /**
+     * The site of a diagnostic at a place: the document of a part that the
+     * bridge moved out of its own document, or else the document in hand.
+     * @param {any} [at]
+     * @returns {{document: string, line?: number, column?: number}}
+     */
+    siteAt(at?: any): {
+        document: string;
+        line?: number;
+        column?: number;
+    };
+    /**
+     * Keeps the document of each place in a part that the bridge moves into
+     * a part of another document: an argument, which the body of a call
+     * holds, or the entries of a constant bag.
+     * @param {any} node
+     * @param {string} document
+     */
+    keepPlaces(node: any, document: string): void;
+    /**
+     * Keeps a failure for the part of the grammar that raises it.
+     * @param {GencmuError} error
+     * @returns {string} its name in the stage
+     */
+    keepFailure(error: GencmuError): string;
     /**
      * The private fact of a node whose keys have no tag form here: a reader
      * of its tags raises the error (methods.js, refuseFact).
@@ -1088,8 +1133,8 @@ export declare class Bridge {
      * answer keeps, for each key, its entries from the last one without a
      * guard or a gate, each once, in order. Null for any other version. The
      * answer of each version is kept, so a bag that splats one constant twice
-     * reads it once.
-     * @param {{value: any, site: {name: string, index: number}}} version
+     * reads it once. The entries go into the bag of another document.
+     * @param {{value: any, site: {name: string, index: number}, document: string}} version
      * @returns {any[] | typeof SPLAT_LIMIT50 | null}
      */
     flatEntries(version: {
@@ -1098,6 +1143,7 @@ export declare class Bridge {
             name: string;
             index: number;
         };
+        document: string;
     }): any[] | typeof SPLAT_LIMIT50 | null;
     /**
      * The kind of a receiver of a read (observations.js).
@@ -1513,6 +1559,7 @@ export declare function payloadTag(key: any, value?: any): string;
  * @param {any} key
  */
 export declare function presentTag(key: any): string;
+export type KeyValues = Map<string, any[] | null>;
 /**
  * The name of a classifier for the recognizer, which needs a lowercase name.
  * @param {any} name

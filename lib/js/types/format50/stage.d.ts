@@ -64,6 +64,8 @@ export declare class Stage50 {
     placeholders: Map<string, any>;
     /** @type {import("./bridge.js").QueryLinks50} the links of the queries that run after the choice of a parse */
     queryLinks: import("./bridge.js").QueryLinks50;
+    /** @type {WeakMap<any, string>} the document of each place that a lowered part holds from another document (bridge.js, keepPlaces) */
+    places50: WeakMap<any, string>;
     /** @type {any[] | undefined} the %features directives, with their documents */
     featureDeclarations: any[] | undefined;
     /** @type {Map<string, {failure: GencmuError | null, mask: Set<string> | null, constants?: any}>} the specialization of each input interface and gate vector */

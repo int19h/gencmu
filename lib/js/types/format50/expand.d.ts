@@ -1,6 +1,10 @@
 import { GencmuError } from "../errors.js";
 export type TemplateEvent = import("../template-schedule.js").TemplateEvent;
 export type TemplateInstance = import("../template-schedule.js").TemplateInstance;
+export type InstanceRule50 = {
+    template: string;
+    call: string;
+};
 export type ArgumentConstant50 = {
     /**
      * a name that no author can write
@@ -38,7 +42,7 @@ export declare function expandStage50(runs: {
         record: any;
         document: string;
     }[];
-    instanceRules: Map<any, string>;
+    instanceRules: Map<any, InstanceRule50>;
 } | {
     documents: {
         path: string;
@@ -55,5 +59,5 @@ export declare function expandStage50(runs: {
         record: ArgumentConstant50;
         document: string;
     }[];
-    instanceRules: Map<any, string>;
+    instanceRules: Map<any, InstanceRule50>;
 };

@@ -69,6 +69,10 @@ export type StageData = {
      */
     nodeIdentity?: (occurrence: any, working: boolean) => any;
     /**
+     * the document of each place that a part holds from another document (bridge.js, keepPlaces)
+     */
+    places?: WeakMap<any, string>;
+    /**
      * the name of the stage, which a report of the oracle names
      */
     stageName?: string;
@@ -83,6 +87,7 @@ export type StageData = {
  * @property {Map<string, any[]>} constants the versions of each constant
  * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
  * @property {(occurrence: any, working: boolean) => any} [nodeIdentity] the structural identity of a selected occurrence
+ * @property {WeakMap<any, string>} [places] the document of each place that a part holds from another document (bridge.js, keepPlaces)
  * @property {string} [stageName] the name of the stage, which a report of the oracle names
  */
 /**
@@ -167,10 +172,11 @@ export declare class Evaluator {
      * Applies a function value to one argument.
      * @param {any} fn
      * @param {any} argument
-     * @param {any} node
+     * @param {any} node the call
+     * @param {any} scope the scope of the call
      * @returns {any}
      */
-    applyFunction(fn: any, argument: any, node: any, origin?: null): any;
+    applyFunction(fn: any, argument: any, node: any, scope: any, origin?: null): any;
     /**
      * @param {any} node
      * @param {any} scope

@@ -49,6 +49,7 @@
     "engine/pattern-range-error-order-difference.json": "The start rule never uses the ranges in $P, and the empty input lacks the literal a.",
     "engine/pattern-range-error-order-mixed.json": "The start rule never uses the ranges in $P, and the empty input lacks the literal a.",
     "engine/pattern-tag-type.json": "The raw input lacks tag A. No binding of x requests the pattern filter <$S>.",
+    "engine/query-instance-empty-argument.json": "The parse calls t with an empty key set. A condition reads it as false, so each input rejects.",
     "engine/ranked-boundary-diagnostic-location.json": "Empty input lacks W. The ranked capture and its backward neighbor test never run.",
     "engine/ranked-load-nullable-whole.json": "Empty input lacks Q. The condition never reads the ranked capture or the onward query.",
     "engine/ranked-load-suffix-presence.json": "Empty input lacks Q. The condition never compares the suffix span with a private ranked observation.",
