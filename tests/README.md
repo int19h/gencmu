@@ -48,6 +48,8 @@ Each excerpt is the source record of one short real text. The main file for thes
 
 `author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`.
 
+`meant` is present if the author means another grouping than the expected brackets show. One or two short sentences state the grouping that the author means, and name the missing word if there is one. If the difference holds for some of the pipelines only, the sentences name these pipelines.
+
 `date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of its download in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
 
 ## Running the tests
@@ -738,9 +740,9 @@ Sometimes a contributor takes many cases from a collection, and no person choose
 - A grammar document quotes the text of the case.
 - The case has a `reason`.
 
-Before the move, a reader makes sure that the brackets or the rejection of the case is right. An unusual structure often comes from a slip of the author of the text.
+Before the move, a reader makes sure that the brackets or the rejection of the case follows from the grammar and the written words. An unusual structure often comes from a slip of the author of the text.
 
-A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection is right. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text.
+A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection follows from the grammar and the written words. If the author means another grouping, the case stays valid, and `meant` in its excerpt states the difference. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text and two limits.
 
 A move between the folders changes no field of a case. The line of the case goes to the end of the file with the same name. For example, it goes from `corpus-extra/corpus.jsonl` to `corpus/corpus.jsonl`. An extra case that gets a `reason` moves to the main corpus in the same commit. No rule moves a main case to the extra corpus.
 

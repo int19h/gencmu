@@ -2940,6 +2940,7 @@
    "date": "2026-07-29",
    "author": "EEG_emperor",
    "title": "#ckule",
+   "meant": "The author means `fo lo'i da'i ro mi poi kakne` as a place of `traji` and not of `sutra`. The word `kei` is missing after `sutra`.",
    "changes": [
     {
      "kind": "markup",
@@ -4757,6 +4758,7 @@
    "date": "2025-06-13",
    "author": "la .varik. .VALefor.",
    "title": "#lojban",
+   "meant": "The author joins two statements about the drawing with `je cu`, and not two parts of the `ka` clause. The word `kei` is missing after `tolci'o`.",
    "marks": [
     "jacu"
    ],
@@ -8525,6 +8527,7 @@
    "author": "Stanisław Lem",
    "translator": "la gleki",
    "title": "The Mask",
+   "meant": "The author means `pu la'e di'u` as the time of the question and not of the `voi` clause. The word `ku'o` is missing after `toi`.",
    "cases": [
     "real.web.067.cll",
     "real.web.067.bpfk",
@@ -9516,6 +9519,7 @@
    "date": "2026-09-24",
    "author": "suzypavlis",
    "title": "la “le ralcyda’a joi le po’o tunta” ku (3/4)",
+   "meant": "The author means `lo re'o pe'a ka fengu` as the sumti of `fi'o ka raktu` and not of `raktu`. The word `kei` is missing after `raktu`.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -9719,6 +9723,7 @@
    "date": "2026-09-10",
    "author": "suzypavlis",
    "title": "la “le ralcyda’a joi le po’o tunta” ku (1/4)",
+   "meant": "The author means `lo ka ze'e zei sutra bo ku'i drani` as the sumti of `fi'o ka marde` and not of `marde`. The word `kei` is missing after `marde`.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -9794,6 +9799,7 @@
    "date": "2026-09-10",
    "author": "suzypavlis",
    "title": "la “le ralcyda’a joi le po’o tunta” ku (1/4)",
+   "meant": "The author means `le se denpa` as the sumti of `fi'o nu gunta` and not of `gunta`. The word `kei` is missing after `gunta`.",
    "changes": [
     {
      "kind": "apostrophes",
