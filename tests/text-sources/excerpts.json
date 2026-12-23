@@ -6630,6 +6630,926 @@
     "real.minutes.012.bpfk",
     "real.minutes.012.experimental"
    ]
+  },
+  {
+   "id": "nalvai.009",
+   "url": "https://nalvai.neocities.org/translations/the-egg/",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Andy Weir",
+   "translator": "la nalvai",
+   "title": "The Egg",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.009.cll",
+    "real.nalvai.009.bpfk",
+    "real.nalvai.009.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.010",
+   "url": "https://discord.com/channels/771781383361921024/901453524926332989/1122605492313788516",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-06-26",
+   "author": "Lucilla",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.010.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.011",
+   "url": "https://mw.lojban.org/papri/le_cmalu_noltru",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Antoine de Saint-Exupéry",
+   "translator": "la .xorxes.",
+   "title": "le cmalu noltru",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.011.cll",
+    "real.nalvai.011.bpfk",
+    "real.nalvai.011.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.012",
+   "url": "https://selpahi.de/oz_plain.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "L. Frank Baum",
+   "translator": "la solpa'i",
+   "title": "The Wonderful Wizard of Oz",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.012.cll",
+    "real.nalvai.012.bpfk",
+    "real.nalvai.012.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.013",
+   "url": "https://mw.lojban.org/papri/le_junla_zbasu",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Clockmaker",
+   "marks": [
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.013.cll",
+    "real.nalvai.013.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.014",
+   "url": "https://mw.lojban.org/images/f/fc/lonubinxo.pdf",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Franz Kafka",
+   "translator": "la .xorxes.",
+   "title": "The Metamorphosis",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.014.cll",
+    "real.nalvai.014.bpfk",
+    "real.nalvai.014.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.015",
+   "url": "https://mw.lojban.org/papri/little_Things",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Raymond Carver",
+   "translator": "Jordan DeLong",
+   "title": "Little Things",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.015.cll",
+    "real.nalvai.015.bpfk",
+    "real.nalvai.015.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.016",
+   "url": "https://mw.lojban.org/papri/le_cmalu_noltru",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Antoine de Saint-Exupéry",
+   "translator": "la .xorxes.",
+   "title": "le cmalu noltru",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.016.cll",
+    "real.nalvai.016.bpfk",
+    "real.nalvai.016.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.017",
+   "url": "https://discord.com/channels/771781383361921024/771782630814515200/1109185640597303437",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-20",
+   "author": "la melmi",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.017.cll",
+    "real.nalvai.017.bpfk",
+    "real.nalvai.017.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.018",
+   "url": "https://mw.lojban.org/images/f/fc/lonubinxo.pdf",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Franz Kafka",
+   "translator": "la .xorxes.",
+   "title": "The Metamorphosis",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.018.cll",
+    "real.nalvai.018.bpfk",
+    "real.nalvai.018.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.019",
+   "url": "https://discord.com/channels/771781383361921024/771782826558357505/912364030981734410",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-11-22",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.019.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.020",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/1057297572244496455",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-12-27",
+   "author": "la nalvai",
+   "cases": [
+    "real.nalvai.020.bpfk",
+    "real.nalvai.020.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.021",
+   "url": "https://guskant.github.io/yabu/html5/jbopoho.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Ryūnosuke Akutagawa",
+   "translator": "la .guskant.",
+   "title": "In a Grove",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.021.cll",
+    "real.nalvai.021.bpfk",
+    "real.nalvai.021.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.022",
+   "url": "https://discord.com/channels/771781383361921024/771790672818470952/1358616114107646122",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-07",
+   "author": "la lunbe",
+   "marks": [
+    "jacu"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.022.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.023",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1107468973089501234",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-15",
+   "author": "la varik",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.023.cll",
+    "real.nalvai.023.bpfk",
+    "real.nalvai.023.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.024",
+   "url": "https://selpahi.de/oz_plain.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "L. Frank Baum",
+   "translator": "la solpa'i",
+   "title": "The Wonderful Wizard of Oz",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.024.cll",
+    "real.nalvai.024.bpfk",
+    "real.nalvai.024.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.025",
+   "url": "https://discord.com/channels/771781383361921024/859885029873156102/1447891894225862828",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-12-09",
+   "author": "la .tirprij.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.025.cll",
+    "real.nalvai.025.bpfk",
+    "real.nalvai.025.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.026",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1307685194328707143",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-11-17",
+   "author": "la lunbe",
+   "marks": [
+    "jacu"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.026.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.027",
+   "url": "https://www.youtube.com/watch?v=N-Y9eBBTrxU",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la solpa'i",
+   "title": "lo jbobau cu mo",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.027.cll",
+    "real.nalvai.027.bpfk",
+    "real.nalvai.027.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.028",
+   "url": "https://mw.lojban.org/papri/le_junla_zbasu",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Clockmaker",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.028.cll",
+    "real.nalvai.028.bpfk",
+    "real.nalvai.028.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.029",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/639608848230907924",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2019-11-01",
+   "author": "misotanni",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.029.cll",
+    "real.nalvai.029.bpfk",
+    "real.nalvai.029.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.030",
+   "url": "https://selpahi.de/oz_plain.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "L. Frank Baum",
+   "translator": "la solpa'i",
+   "title": "The Wonderful Wizard of Oz",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.030.cll",
+    "real.nalvai.030.bpfk",
+    "real.nalvai.030.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.031",
+   "url": "https://mw.lojban.org/papri/le_cmalu_noltru",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Antoine de Saint-Exupéry",
+   "translator": "la .xorxes.",
+   "title": "le cmalu noltru",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.031.cll",
+    "real.nalvai.031.bpfk",
+    "real.nalvai.031.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.032",
+   "url": "https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1296186733#gid=1296186733",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la fagri",
+   "title": "clani kerlo",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.032.cll",
+    "real.nalvai.032.bpfk",
+    "real.nalvai.032.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.033",
+   "url": "https://selpahi.de/oz_plain.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "L. Frank Baum",
+   "translator": "la solpa'i",
+   "title": "The Wonderful Wizard of Oz",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.033.cll",
+    "real.nalvai.033.bpfk",
+    "real.nalvai.033.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.034",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/838830325173846016",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-05-04",
+   "author": "la ziren",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.034.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.035",
+   "url": "https://discord.com/channels/771781383361921024/771823364519755786/1291434064145940570",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-10-04",
+   "author": "Avaxar",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.035.cll",
+    "real.nalvai.035.bpfk",
+    "real.nalvai.035.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.036",
+   "url": "https://mw.lojban.org/papri/le_saske_smani",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Scientific Ape",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.036.cll",
+    "real.nalvai.036.bpfk",
+    "real.nalvai.036.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.037",
+   "url": "https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1296186733#gid=1296186733",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la fagri",
+   "title": "clani kerlo",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "stress",
+     "description": "A capital letter replaces the accent of a stressed vowel."
+    }
+   ],
+   "cases": [
+    "real.nalvai.037.cll",
+    "real.nalvai.037.bpfk",
+    "real.nalvai.037.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.038",
+   "url": "https://docs.google.com/document/d/10Rnm80SieLrpFnk9kn_9bCuon96CNSPTA8hqVaWQYbQ/edit?tab=t.0",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Kenji Miyazawa",
+   "translator": "la .tijlan.",
+   "title": "The Restaurant of Many Orders",
+   "note": "This is the first sentence of the paragraph.",
+   "cases": [
+    "real.nalvai.038.cll",
+    "real.nalvai.038.bpfk",
+    "real.nalvai.038.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.039",
+   "url": "https://discord.com/channels/771781383361921024/771790685544120390/1142811034336378910",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-08-20",
+   "author": "la tirprij",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.039.cll",
+    "real.nalvai.039.bpfk",
+    "real.nalvai.039.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.040",
+   "url": "https://discord.com/channels/771781383361921024/799765456566878258/857014362756612096",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-06-23",
+   "author": "Lucilla",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.040.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.041",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/331853433755795456",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2017-07-05",
+   "author": "la gleki",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.041.cll",
+    "real.nalvai.041.bpfk",
+    "real.nalvai.041.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.042",
+   "url": "https://mw.lojban.org/papri/little_Things",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Raymond Carver",
+   "translator": "Jordan DeLong",
+   "title": "Little Things",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.042.cll",
+    "real.nalvai.042.bpfk",
+    "real.nalvai.042.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.043",
+   "url": "https://mw.lojban.org/papri/le_saske_smani",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Scientific Ape",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.043.cll",
+    "real.nalvai.043.bpfk",
+    "real.nalvai.043.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.044",
+   "url": "https://discord.com/channels/771781383361921024/1304486371183951884/1339457100128063488",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-02-13",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.044.cll",
+    "real.nalvai.044.bpfk",
+    "real.nalvai.044.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.045",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1180988477177860117",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-12-04",
+   "author": "bancip",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.045.cll",
+    "real.nalvai.045.bpfk",
+    "real.nalvai.045.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.046",
+   "url": "https://mw.lojban.org/papri/le_junla_zbasu",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Clockmaker",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.046.cll",
+    "real.nalvai.046.bpfk",
+    "real.nalvai.046.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.047",
+   "url": "https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1296186733#gid=1296186733",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la fagri",
+   "title": "clani kerlo",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.047.cll",
+    "real.nalvai.047.bpfk",
+    "real.nalvai.047.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.048",
+   "url": "https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1862526252#gid=1862526252",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la uakci",
+   "title": "Official Lojban",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.048.cll",
+    "real.nalvai.048.bpfk",
+    "real.nalvai.048.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.049",
+   "url": "https://selpahi.de/oz_plain.html",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "L. Frank Baum",
+   "translator": "la solpa'i",
+   "title": "The Wonderful Wizard of Oz",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.049.cll",
+    "real.nalvai.049.bpfk",
+    "real.nalvai.049.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.050",
+   "url": "https://mw.lojban.org/papri/le_cmalu_noltru",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Antoine de Saint-Exupéry",
+   "translator": "la .xorxes.",
+   "title": "le cmalu noltru",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.050.cll",
+    "real.nalvai.050.bpfk",
+    "real.nalvai.050.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.051",
+   "url": "https://nalvai.neocities.org/translations/egids-scale/",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "M. Paul Lewis and Gary F. Simons",
+   "translator": "la nalvai",
+   "title": "Assessment of EGIDS Levels",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.051.cll",
+    "real.nalvai.051.bpfk",
+    "real.nalvai.051.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.052",
+   "url": "https://mw.lojban.org/papri/la_ckuzda_pe_la_babel",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Jorge Luis Borges",
+   "translator": "la .xorxes.",
+   "title": "The Library of Babel",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.052.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.053",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/1255722104498946102",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-06-27",
+   "author": "la srasu",
+   "cases": [
+    "real.nalvai.053.cll",
+    "real.nalvai.053.bpfk",
+    "real.nalvai.053.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.054",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "H. P. Lovecraft",
+   "translator": "la gleki",
+   "title": "The Book",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.054.cll",
+    "real.nalvai.054.bpfk",
+    "real.nalvai.054.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.055",
+   "url": "https://mw.lojban.org/papri/le_junla_zbasu",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Clockmaker",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.055.cll",
+    "real.nalvai.055.bpfk",
+    "real.nalvai.055.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.056",
+   "url": "https://mw.lojban.org/papri/le_cmalu_noltru",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Antoine de Saint-Exupéry",
+   "translator": "la .xorxes.",
+   "title": "le cmalu noltru",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.056.cll",
+    "real.nalvai.056.bpfk",
+    "real.nalvai.056.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.057",
+   "url": "https://mw.lojban.org/papri/le_saske_smani",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "Robert Louis Stevenson",
+   "translator": "la .xorxes.",
+   "title": "The Scientific Ape",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.057.bpfk",
+    "real.nalvai.057.experimental"
+   ]
   }
  ]
 }
