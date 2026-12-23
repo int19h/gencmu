@@ -1328,10 +1328,12 @@ The test reads the actual neighbor, which a lookahead cannot do. A Lojban exampl
   $n:NA 🆓 [+KU] 🆓
 %conditions
   ¬$n.onward.parse((gek | joik-jek-ek | gihek) …),
-  $ ≇ $BARE-NA ∨ $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨ $.followed-by(gihek | term)
+  $.ends-input ∨ ($PLACE-CLOSE ∩ $.following-tokens.first-token.tags) ⊈ ∅ ∨
+    $.followed-by(gihek | term),
+  $ ≅ $BARE-NA
 ```
 
-`$BARE-NA` matches the bare form with an omitted KU. Other forms bypass the closing-place test.
+`$BARE-NA` matches the bare form with an omitted KU. The last condition requires that form. Another rule, `na-ku`, reads `na` with a written KU.
 
 `$PLACE-CLOSE` holds the single words that close the place, such as `cu`, `.i` and the written terminators. A gihek and a term can start with many words, so the test names them as nodes of the parse. The receiver `$` ends after the term's own free modifiers, so they never count.
 
