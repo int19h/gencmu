@@ -754,7 +754,41 @@ Before the move, a reader makes sure that the brackets or the rejection of the c
 
 A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection is right. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text.
 
+A structural twin has no meaning, so no reader can judge its brackets. It takes its expectation from its original, after a reader approved that expectation. "Structural twins" below describes the tool that makes sure of the equality. If no reader approved the original, the twin only pins what the parser does.
+
 A move between the folders changes no field of a case. The line of the case goes to the end of the file with the same name. For example, it goes from `corpus-extra/corpus.jsonl` to `corpus/corpus.jsonl`. An extra case that gets a `reason` moves to the main corpus in the same commit. No rule moves a main case to the extra corpus.
+
+### Structural twins
+
+A structural twin is a test text that parses in the same way as its original but does not hold its words. The corpus has a twin if the repository does not hold the original text.
+
+A twin keeps the length, the cmavo, the letter words, the digits, the spaces and the punctuation. Random letters of the same shape replace each content word, which is a brivla, a name or a foreign word. Random letters also replace foreign quotations and the text after `fa'o`. One word of the original has one new word in the whole twin.
+
+If a letter word of the text names the first letter of a content word, that letter stays. So a pronoun such as `gy` keeps its reference. The predicate variables `broda` to `brodu` stay too.
+
+`tools/twin.js` makes the twins:
+
+```
+node tools/twin.js make WORDS CASES --report REPORT
+```
+
+`CASES` is a file of corpus cases with the original texts, and each case has its approved expectation. `WORDS` is a list of known words, which no new word can repeat. Each line has a word, a tab and its type, such as `gismu`, `lujvo` or `cmevla`. `twin-words.tsv` is a small list for the tests. For a corpus case, use a list with all words of the dictionary and the corpus.
+
+The command writes a case with the same id for each twin. It leaves out the `reason`, because a reason can quote the original. The report has one line for each text, with counts and offsets but no word of the original.
+
+The tool parses each twin and compares it with its original at every stage. The tokens, the trees, the verdicts, the warnings and the errors must be equal. Only the letters of the replaced words can differ. If a new word changes a result, the tool draws another word. If it finds no twin after 40 rounds, it reports the text as failed.
+
+Some texts have no twin. For example, a `sa` inside a foreign quotation turns on a feature that the twin does not turn on. `lojban/cll` can divide a name at `la` or `doi`, and then the text gets a twin only for the other pipelines.
+
+A random word can look like a rude word. Read each twin before you commit it, and make a new one if necessary.
+
+If a grammar change moves the expectation of a twin, compare the twin with its original again:
+
+```
+node tools/twin.js check ORIGINALS
+```
+
+`ORIGINALS` has the original cases under the ids of their twins. The command finds the twins in the corpus, and it exits with 1 if a twin differs. The repository does not hold the originals, so ask a maintainer to run this check. If a twin differs, replace it with a new twin.
 
 ### Grammar changes that change cases
 

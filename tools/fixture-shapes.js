@@ -223,6 +223,7 @@ export const fixtureShapes = {
       .filter((id) => !context.main().has(id))
       .map((id) => context.extra().has(id) ? `the case ${id} is in the extra corpus, and this file names main cases only` : `unknown corpus case ${id}`) },
   "quoted-allow.txt": { format: "text", rows: allowRows },
+  "twin-words.tsv": { format: "text", rows: wordRows },
   "unicode/NormalizationTest.txt": { format: "text", rows: normalizationRows },
 };
 
@@ -232,6 +233,17 @@ function coreRows(text) {
     if (!line) continue;
     if (!/^[^\s]+\.[^\s]+$/.test(line)) problems.push(`line ${index + 1}: expected a corpus case id`);
     if (seen.has(line)) problems.push(`line ${index + 1}: repeated corpus case id`);
+    seen.add(line);
+  }
+  return problems;
+}
+// The word list of the twin tests: a word, a tab and its type in each line.
+function wordRows(text) {
+  const seen = new Set(), problems = [];
+  for (const [index, line] of text.split(/\r\n|\r|\n/).entries()) {
+    if (!line) continue;
+    if (!/^[a-z']+\tgismu$/.test(line)) problems.push(`line ${index + 1}: expected a word, a tab and the type gismu`);
+    if (seen.has(line)) problems.push(`line ${index + 1}: repeated word`);
     seen.add(line);
   }
   return problems;
