@@ -159,8 +159,8 @@ func shown(v any) string {
 // Blank JSONL lines contain only JSON whitespace (tests/README.md).
 func blankJSONLine(line []byte) bool { return len(bytes.Trim(line, " \t\r\n")) == 0 }
 
-// TestJSONTreeAgrees decodes every shared JSON file and corpus line, and
-// some text that is not JSON, as json.Unmarshal does.
+// TestJSONTreeAgrees decodes every shared JSON file and main corpus
+// line, and some text that is not JSON, as json.Unmarshal does.
 func TestJSONTreeAgrees(t *testing.T) {
 	var docs [][]byte
 	for _, pattern := range []string{"../../tests/*.json", "../../tests/*/*.json", "../../tests/corpus/*.jsonl"} {

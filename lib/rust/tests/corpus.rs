@@ -1,7 +1,7 @@
 //! The shared Lojban corpus (tests/README.md, "Corpus cases"): the core
-//! sample of `tests/core.txt` by default, and every case with
-//! `GENCMU_CORPUS=full`. Cases run on a pool of threads sharing one loaded
-//! pipeline each; `GENCMU_CORPUS_WORKERS` sets how many threads.
+//! sample of `tests/core.txt` by default, or the cases that `GENCMU_CORPUS`
+//! selects. Cases run on a pool of threads sharing one loaded pipeline each;
+//! `GENCMU_CORPUS_WORKERS` sets how many threads.
 
 mod common;
 
@@ -15,10 +15,21 @@ fn read_cases(text: &str) -> Result<Vec<Value>, String> {
     text.lines().filter(|line| !line.bytes().all(|byte| matches!(byte, b' ' | b'\t' | b'\r'))).map(parse_json).collect()
 }
 
-fn all_cases() -> Vec<Value> {
-    let directory = repository().join("tests/corpus");
-    let mut files: Vec<_> = std::fs::read_dir(directory)
-        .expect("tests/corpus")
+/// The folders of `tests/` that a value of `GENCMU_CORPUS` reads.
+fn corpus_folders(value: &str) -> Result<&'static [&'static str], String> {
+    match value {
+        "core" | "main" => Ok(&["corpus"]),
+        "extra" => Ok(&["corpus-extra"]),
+        "full" => Ok(&["corpus", "corpus-extra"]),
+        _ => Err(format!("GENCMU_CORPUS is {value:?}, not core, main, extra or full")),
+    }
+}
+
+/// Every case of a corpus folder of `tests/`, in file order.
+fn folder_cases(folder: &str) -> Vec<Value> {
+    let mut files: Vec<_> = std::fs::read_dir(repository().join("tests").join(folder))
+        .into_iter()
+        .flatten()
         .map(|entry| entry.expect("an entry").path())
         .filter(|path| path.extension().is_some_and(|extension| extension == "jsonl"))
         .collect();
@@ -28,7 +39,21 @@ fn all_cases() -> Vec<Value> {
         let text = std::fs::read_to_string(&file).expect("a corpus file");
         cases.extend(read_cases(&text).unwrap_or_else(|error| panic!("{}: {error}", file.display())));
     }
+    assert!(!cases.is_empty(), "tests/{folder}/ is missing or holds no case");
     cases
+}
+
+#[test]
+fn an_unknown_corpus_selection_is_refused() {
+    for value in ["all", "Full", ""] {
+        assert_eq!(corpus_folders(value), Err(format!("GENCMU_CORPUS is \"{value}\", not core, main, extra or full")));
+    }
+}
+
+#[test]
+#[should_panic(expected = "tests/no-corpus/ is missing or holds no case")]
+fn a_corpus_folder_with_no_case_is_refused() {
+    folder_cases("no-corpus");
 }
 
 #[test]
@@ -255,9 +280,15 @@ fn compare(case: &Value, got: &BTreeMap<&'static str, Value>) -> Option<String> 
 
 #[test]
 fn the_corpus() {
-    let full = std::env::var("GENCMU_CORPUS").is_ok_and(|value| value == "full");
-    let mut cases = all_cases();
-    if !full {
+    let selection =
+        std::env::var_os("GENCMU_CORPUS").map_or("core".into(), |value| value.to_string_lossy().into_owned());
+    let folders = corpus_folders(&selection).unwrap_or_else(|problem| panic!("{problem}"));
+    let mut cases: Vec<Value> = folders.iter().flat_map(|folder| folder_cases(folder)).collect();
+    let mut ids = HashSet::new();
+    let repeated: Vec<&str> =
+        cases.iter().filter_map(|case| case.get("id").and_then(Value::str)).filter(|id| !ids.insert(*id)).collect();
+    assert!(repeated.is_empty(), "ids that more than one corpus case has: {repeated:?}");
+    if selection == "core" {
         let core: HashSet<String> = std::fs::read_to_string(repository().join("tests/core.txt"))
             .expect("tests/core.txt")
             .lines()
@@ -265,10 +296,10 @@ fn the_corpus() {
             .map(str::to_string)
             .collect();
         cases.retain(|case| case.get("id").and_then(Value::str).is_some_and(|id| core.contains(id)));
-        assert_eq!(cases.len(), core.len(), "every id of core.txt names a case");
+        assert_eq!(cases.len(), core.len(), "every id of core.txt names a case of tests/corpus/");
     }
-    // With no case selected, as for an empty tests/corpus/, the test would
-    // pass without running one.
+    // With no case selected, as for an empty core.txt, the test would pass
+    // without running one.
     assert!(!cases.is_empty(), "the corpus selects no case");
     // The longest texts first, so that the pool is not left waiting on one.
     cases.sort_by_key(|case| std::cmp::Reverse(case.get("text").and_then(Value::str).map_or(0, str::len)));

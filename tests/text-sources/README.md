@@ -1,6 +1,6 @@
 # Text sources
 
-This directory records where the texts of two corpus files come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts in `../corpus/real-texts.jsonl`.
+This directory records where the literary texts and the short real texts of the corpus come from. `manifest.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts, and `../corpus/real-texts.jsonl` is their main file. This one manifest lists the `real.` cases of both corpus folders.
 
 ## Literary texts
 
@@ -54,11 +54,18 @@ The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for othe
 
 ### Rules for a new text
 
-A parser result alone is no expectation. Before you add a case, make sure that its brackets group the words as a fluent reader does. If the author left out a word and the grammar must group the text differently, do not add the text.
+These rules hold for both corpus folders. [Rules for the two folders](../README.md#rules-for-the-two-folders) says which folder a case belongs to. In each folder, the file for these cases is `real-texts.jsonl`.
+
+Add one excerpt for each text to `excerpts.json`, and list all cases of the text there. The name of a case is `real.`, the `id` of the excerpt, and the last part of the pipeline name. An example is `real.irc.009.experimental`.
+
+A parser result alone is no expectation. Read each text before you add a case, also if the text comes with a set from a collection:
+
+- If the pipeline accepts the text, make sure that the brackets group the words as a fluent reader does. If the author left out a word and the grammar must group the text differently, do not add the text.
+- If the pipeline rejects the text, make sure that the dialect of the author causes the failure. Also make sure that the stage and the position of the failure are right. A rejected case has no brackets.
 
 The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
 
-Give a text a case in each pipeline that reads it as the author means. A text with a dialect that a pipeline does not know can also have a rejected case. Its `reason` names the dialect.
+Give a text a case in each pipeline that reads it as the author means. If a pipeline does not know the dialect of a text, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect, so the case is in the main corpus.
 
 Record the name that the author uses in the source. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
 

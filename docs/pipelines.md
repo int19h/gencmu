@@ -762,6 +762,6 @@ Read [Splices](notation.md#splices) for transparent calls.
 
 Read [Ambiguity](notation.md#ambiguity) for ties and the rules that rank parses.
 
-Read [Corpus cases](../tests/README.md#corpus-cases-corpusjsonl-and-coretxt) for expected results and shared tests.
+Read [Corpus cases](../tests/README.md#corpus-cases-corpusjsonl-corpus-extrajsonl-and-coretxt) for expected results and shared tests.
 
 The [zbalermorna names resource](../grammars/lojban/common/zbalermorna.md#two-encodings) is an example of extra names for a script.

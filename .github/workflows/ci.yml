@@ -128,7 +128,7 @@ jobs:
         run: '"$RUNNER_TEMP/installed/bin/python" -m pytest'
 
   corpus:
-    name: The whole corpus in JavaScript
+    name: The main corpus in JavaScript
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -140,10 +140,11 @@ jobs:
       - name: Install the development dependencies
         working-directory: lib/js
         run: npm ci
-      - name: Every corpus case
+      # On a pull request, only Rust runs the extra corpus (design, "Tests").
+      - name: The main corpus
         working-directory: lib/js
         env:
-          GENCMU_CORPUS: full
+          GENCMU_CORPUS: main
           # Three workers: a book chapter takes about 1.5 GB, and the runner
           # has 16.
           GENCMU_CORPUS_WORKERS: "3"
@@ -199,12 +200,27 @@ jobs:
           rm -f "${CARGO_TARGET_DIR:-target}"/package/gencmu-*.crate
           cargo package
           sh ../../tools/check-rust-package.sh "${CARGO_TARGET_DIR:-target}"/package/gencmu-*.crate
-      # The whole Lojban corpus, on each pull request (design, "Tests"):
-      # about a minute on a hosted runner's cores, under 2 GB.
-      - name: The whole corpus
+      # The job `extra` runs the other corpus folder (design, "Tests").
+      - name: The main corpus
         if: matrix.rust == 'stable'
         env:
-          GENCMU_CORPUS: full
+          GENCMU_CORPUS: main
+        run: cargo test --release --test corpus -- --nocapture
+
+  # A job of its own, so that a failure of a main case and a failure of an
+  # extra case show as two results.
+  extra:
+    name: The extra corpus in Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # v1
+        with:
+          toolchain: stable
+      - name: The extra corpus
+        working-directory: lib/rust
+        env:
+          GENCMU_CORPUS: extra
         run: cargo test --release --test corpus -- --nocapture
 
   go:

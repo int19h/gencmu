@@ -259,6 +259,8 @@ write(enginePath, engineText.replace(/(Recognition productions:\n\n```text\n)[\s
 // - Every %include of a document follows, in the same list item, a link to
 //   the same path, so that the prose and the blocks name the same documents
 //   (docs/design.md, "Pipelines"; tools/links.js).
+// - An inline link to a heading, in the same document or at a relative path
+//   ending in `.md`, names a heading that exists (tools/links.js).
 // - Every paragraph, heading and table row of every Markdown document
 //   stands on one line, with its code spans, and no document has an
 //   indented code block or an HTML block (docs/design.md, "Documents";
@@ -291,15 +293,15 @@ if (parserMissing && check) {
     }
     return anchors.get(relative);
   };
-  const missingAnchors = grammarFiles().filter(file => file.endsWith(".md")).flatMap((file) =>
-    localAnchorProblems(fs.readFileSync(path.join(grammars, file), "utf8"), `grammars/${file}`, readAnchors));
+  // The packages' copies of grammars/ are checked as grammars/, which
+  // this run copies to them.
+  const documents = markdownFiles(root).filter((file) => !copies.some((copy) => file.startsWith(`${copy}/`)));
+  const missingAnchors = documents.flatMap((file) => localAnchorProblems(fs.readFileSync(path.join(root, file), "utf8"), file, readAnchors));
   if (missingAnchors.length) {
     console.error(missingAnchors.join("\n"));
     process.exit(1);
   }
-  // The packages' copies of grammars/ are checked as grammars/, which
-  // this run copies to them.
-  const broken = markdownFiles(root).filter((file) => !copies.some((copy) => file.startsWith(`${copy}/`))).flatMap((file) => proseLineProblems(fs.readFileSync(path.join(root, file), "utf8"), file));
+  const broken = documents.flatMap((file) => proseLineProblems(fs.readFileSync(path.join(root, file), "utf8"), file));
   if (broken.length) {
     console.error(broken.join("\n"));
     process.exit(1);
