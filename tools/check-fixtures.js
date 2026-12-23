@@ -128,13 +128,18 @@ export function fixtureFiles(root) {
 
 // A context resolves references within one fixture tree. Corpus records are
 // indexed once, on demand, and malformed records remain the shape check's job.
+// `corpus` gives the texts of each id of both corpus folders. `main` and
+// `extra` give the file of each id of one folder.
 export function fixtureContext(root, files = fixtureFiles(root)) {
   const read = (relative) => fs.readFileSync(path.join(root, "tests", relative));
-  let corpus;
-  return { files: new Set(files), read, corpus: () => {
-    if (corpus) return corpus;
-    corpus = new Map();
-    for (const relative of files) if (fixtureKind(relative) === "corpus/*.jsonl") {
+  let index;
+  const indexed = () => {
+    if (index) return index;
+    index = { corpus: new Map(), main: new Map(), extra: new Map() };
+    const folders = { "corpus/*.jsonl": index.main, "corpus-extra/*.jsonl": index.extra };
+    for (const relative of files) {
+      const folder = folders[fixtureKind(relative)];
+      if (!folder) continue;
       let text;
       try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(read(relative)); }
       catch { continue; }
@@ -144,12 +149,14 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
         catch { continue; }
         if (numberProblems(line).length) continue;
         if (!isRecord(record) || typeof record.id !== "string" || typeof record.text !== "string") continue;
-        if (!corpus.has(record.id)) corpus.set(record.id, new Set());
-        corpus.get(record.id).add(record.text);
+        if (!index.corpus.has(record.id)) index.corpus.set(record.id, new Set());
+        index.corpus.get(record.id).add(record.text);
+        folder.set(record.id, relative);
       }
     }
-    return corpus;
-  } };
+    return index;
+  };
+  return { files: new Set(files), read, corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra };
 }
 
 export function fixtureShapeProblems(root) {
@@ -159,7 +166,7 @@ export function fixtureShapeProblems(root) {
     if (kind) kinds.add(kind);
     for (const message of fixtureProblems(relative, fs.readFileSync(path.join(root, "tests", relative)), context)) problems.push(message);
   }
-  for (const kind of Object.keys(fixtureShapes)) if (!kinds.has(kind)) problems.push(`tests/${kind}: required fixture is missing`);
+  for (const [kind, { optional }] of Object.entries(fixtureShapes)) if (!kinds.has(kind) && !optional) problems.push(`tests/${kind}: required fixture is missing`);
   return problems;
 }
 

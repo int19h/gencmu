@@ -170,6 +170,8 @@ export const fixtureShapes = {
   "engine/*.json": { shape: engine },
   "notation/*.json": { shape: notation },
   "corpus/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true },
+  // Until the folder exists, no fixture of this kind is required.
+  "corpus-extra/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true, optional: true, audit: extraCaseProblems },
   "parameters.json": { shape: caseList({ ...engine, required: { name: string } }) },
   "parameter-structure.json": { shape: caseList(parameterStructure) },
   "bootstrap-errors.json": { shape: object({ kind: string, document: string, cases: caseList(bootstrapCase) }) },
@@ -218,7 +220,8 @@ export const fixtureShapes = {
   "text-sources/excerpts.json": { shape: excerptManifest, audit: excerptProblems },
   "core.txt": { format: "text", rows: coreRows,
     audit: (text, context) => text.split(/\r\n|\r|\n/).filter(Boolean)
-      .filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
+      .filter((id) => !context.main().has(id))
+      .map((id) => context.extra().has(id) ? `the case ${id} is in the extra corpus, and this file names main cases only` : `unknown corpus case ${id}`) },
   "quoted-allow.txt": { format: "text", rows: allowRows },
   "unicode/NormalizationTest.txt": { format: "text", rows: normalizationRows },
   "text-sources/*.html": { format: "text" },
@@ -270,6 +273,15 @@ function tokenMembers(value) {
       token[side].forEach((child, index) => pending.push([child, `${at}.${side}[${index}]`]));
     }
   }
+  return problems;
+}
+
+// A case is in one corpus folder only. A case with a reason is a main case,
+// and so is a case with `seeded`, which requires a reason.
+function extraCaseProblems(value, context) {
+  const problems = has(value, "reason") ? ["a case with a reason belongs in tests/corpus/"] : [];
+  const main = context.main().get(value.id);
+  if (main) problems.push(`the case ${value.id} is also in tests/${main}`);
   return problems;
 }
 
