@@ -49,7 +49,7 @@ The repair changes only what is wrong. A word that the dictionary does not have,
 
 ### Offsets
 
-An offset counts code points from 0, as `at` does in a corpus case. A pair `[start, end]` excludes the end. The offsets of `refs` always count in `text` of the record, and `part` does not change them. Byte offsets, which jbotci shows, are equal to these in a text of plain ASCII.
+An offset counts code points from 0, as `at` does in a corpus case. A pair `[start, end]` excludes the end. The offsets of `refs` always count in `text` of the record, and `part` does not change them. The spans in the tree of jbotci 0.2.0 count code points too.
 
 ### `en`
 
