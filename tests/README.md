@@ -730,7 +730,7 @@ The folder of a case states which corpus it belongs to, and no field repeats it.
 - A case with a `reason` is a main case, and so is a case with `seeded`.
 - `core.txt` names main cases only.
 
-A new case goes into the main corpus. A person wrote it or chose it for a purpose, and its id or its `reason` states that purpose.
+A new case goes into the main corpus. A person wrote it or chose it for a purpose, and its id or its `reason` states that purpose. The id of a real text names its source instead.
 
 Sometimes a contributor takes many cases from a collection, and no person chooses each case. Such a set goes into the extra corpus. If one of these statements is true, the contributor then moves a case to the main corpus:
 
