@@ -264,6 +264,7 @@ export const fixtureShapes = {
   "meanings/*.jsonl": { shape: meaning, format: "jsonl", scalarStrings: true, audit: meaningProblems },
   "meanings/format.md": { format: "text" },
   "meanings/queue.tsv": { format: "text" },
+  "meanings/jbotci-differences.tsv": { format: "text" },
   "text-sources/*.html": { format: "text" },
   "text-sources/*.txt": { format: "text" },
 };
