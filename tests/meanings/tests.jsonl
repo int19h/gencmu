@@ -2916,7 +2916,7 @@
 {"cases": ["i197.experimental.ku-repair.single-bare-na-after-goi"], "text": "mi pe na ku klama", "en": "I, to whom \"not so\" belongs, go.", "basis": ["words"], "unsure": "What does pe na ku say about mi?"}
 {"cases": ["i197.experimental.ku-repair.tag-before-na"], "text": "ze'u ku na ku do tavla", "en": "For a medium time, it is not so that you talk.", "basis": ["words"]}
 {"cases": ["i197.experimental.na-before-bei"], "text": "broda be na bei mi be'o", "en": "[something] brodas, not so and me", "notes": [{"about": "word", "note": "The word na stands in the place of a sumti."}], "basis": ["words"]}
-{"cases": ["i197.experimental.na-before-quantified-sumti"], "text": "na ro tcaka cu solji", "en": "It is not so that every clock is golden.", "basis": ["words"]}
+{"cases": ["i197.experimental.na-before-quantified-sumti"], "text": "na ro tcaka cu solji", "en": "It is not so that everything that glitters is golden.", "basis": ["words"]}
 {"cases": ["i197.experimental.tag-before-bei"], "text": "broda be pu bei mi be'o", "en": "[something] brodas, before and me", "notes": [{"about": "word", "note": "The word pu stands in the place of a sumti."}], "basis": ["words"]}
 {"cases": ["i197.experimental.tag-before-gihek"], "text": "mi klama pu gi'e tavla", "en": "I went and talk.", "notes": [{"about": "grouping", "note": "The term pu belongs to the first predicate only."}], "basis": ["words"]}
 {"cases": ["i197.experimental.vocative-connected-head"], "text": "doi djan klama je do cadzu", "en": "Djan, [someone] goes and you walk.", "notes": [{"about": "connective", "note": "The connective je joins the predicate klama with a predicate that has its own first sumti."}], "basis": ["words"]}
