@@ -10806,10 +10806,12 @@
 
   /**
    * The place of a written call, which each instance of its definition shares.
-   * @param {string} path
+   * A call in an argument keeps the document of its own place.
+   * @param {string} path the document of the definition
    * @param {any} node
+   * @param {WeakMap<any, string>} [places] the document of each written place
    */
-  const callSite = (path, node) => `${path}:${node.at?.[0]}:${node.at?.[1]}:${node.call}`;
+  const callSite = (path, node, places) => `${places?.get(node.at) ?? path}:${node.at?.[0]}:${node.at?.[1]}:${node.call}`;
 
   /** @param {TemplateInstance} instance */
   const effectiveName = instance => instance.name ?? instance.canonical;
@@ -10953,7 +10955,7 @@
       if (discover && !instance.discovered) {
         instance.discovered = true;
         instance.origin = originOf(call, event);
-        instance.growthDepth = (event.growthDepth ?? 0) + Number(growing.has(callSite(event.path, call)));
+        instance.growthDepth = (event.growthDepth ?? 0) + Number(growing.has(callSite(event.path, call, places)));
         queue.push(instance);
       }
       return instance;
@@ -10961,7 +10963,7 @@
     /** @type {(root: any, event: TemplateEvent, record?: (call: any, event: TemplateEvent, discover: boolean) => any) => void} */
     const discover = (root, event, record = intern) => operations.references(root, call => {
       if (nodes(call.args).some(x => x.param)) return;
-      const site = callSite(event.path, call);
+      const site = callSite(event.path, call, places);
       if (growing.has(site) && ((event.growthDepth ?? 0) >= 2 || queue.length >= 4096)) {
         if (!limited.has(site)) limited.set(site, refusal(templateFailure(event, call, "the format 50 recognizer cannot yet prepare this template call within its expansion limit", places)));
       } else record(call, event, true);
@@ -46222,7 +46224,7 @@
      */
     const callReference = (call, event) => {
       const instance = schedule.instanceOf(call);
-      const site = callSite(event.path, call);
+      const site = callSite(event.path, call, places);
       const waiting = instance?.failure ?? (!instance?.discovered ? schedule.limited.get(site) : undefined);
       const index = waiting && uncapturable.get(waiting);
       /** @type {any} */

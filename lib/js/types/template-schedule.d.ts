@@ -81,10 +81,12 @@ export type TemplateOperations = {
 export declare function templateFailure(event: TemplateEvent, node: any, message: string, places?: WeakMap<any, string>): GencmuError;
 /**
  * The place of a written call, which each instance of its definition shares.
- * @param {string} path
+ * A call in an argument keeps the document of its own place.
+ * @param {string} path the document of the definition
  * @param {any} node
+ * @param {WeakMap<any, string>} [places] the document of each written place
  */
-export declare const callSite: (path: string, node: any) => string;
+export declare const callSite: (path: string, node: any, places?: WeakMap<any, string>) => string;
 /** @param {TemplateInstance} instance */
 export declare const effectiveName: (instance: TemplateInstance) => string;
 /**
