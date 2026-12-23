@@ -1,0 +1,1725 @@
+{
+ "excerpts": [
+  {
+   "id": "adhoc.camxes-exp.quantifier.gek-of-lerfu-or-quantifier",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "adhoc.camxes-exp.quantifier.gek-of-lerfu-or-quantifier"
+   ]
+  },
+  {
+   "id": "adhoc.zantufa.elision.tag-term.free-after-tag-in-sei",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "adhoc.zantufa.elision.tag-term.free-after-tag-in-sei"
+   ]
+  },
+  {
+   "id": "adhoc.zantufa.i9.gek-nai-lerfu",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "adhoc.zantufa.i9.gek-nai-lerfu"
+   ]
+  },
+  {
+   "id": "i197.review4.experimental.04.twin",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 7",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is a part of one sentence. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "i197.review4.experimental.04.twin"
+   ]
+  },
+  {
+   "id": "i197.review4.experimental.05.twin",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 17",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "i197.review4.experimental.05.twin"
+   ]
+  },
+  {
+   "id": "i197.review4.experimental.22.twin",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 7",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "i197.review4.experimental.22.twin"
+   ]
+  },
+  {
+   "id": "i197.review4.experimental.23.twin",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 17",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is one line of the text. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "i197.review4.experimental.23.twin"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-00147",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-15.txt#L7",
+   "date": "2018-06-15",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-00147"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-00185",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-06-27.txt#L4",
+   "date": "2024-06-27",
+   "author": "solnunsne",
+   "title": "#lojban",
+   "cases": [
+    "i212.audit.dis-00185"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-00689",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban-list/cur/1461861844.ee83edf2e18384fd.lojban%3A2%2CS",
+   "date": "2016-04-28",
+   "author": "guskant",
+   "title": "[lojban] la skaborfe'a",
+   "list": "lojban-list",
+   "cases": [
+    "i212.audit.dis-00689"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-00812",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2020/2020-05-10.txt#L6",
+   "date": "2020-05-10",
+   "author": "uakci",
+   "title": "#ckule",
+   "cases": [
+    "i212.audit.dis-00812"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-00836",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-07-08.txt#L23",
+   "date": "2017-07-08",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-00836"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-01185",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2016/2016-01-09.txt#L111",
+   "date": "2016-01-09",
+   "author": "mungojelly",
+   "title": "#lojban",
+   "cases": [
+    "i212.audit.dis-01185"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03444",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-19.txt#L27",
+   "date": "2016-10-19",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03444"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03454",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-11-29.txt#L3",
+   "date": "2023-11-29",
+   "author": "QImar",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03454"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03478",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-01-17.txt#L35",
+   "date": "2018-01-17",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03478"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03520",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-04-12.txt#L7",
+   "date": "2015-04-12",
+   "author": "akmnlrse",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03520"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03523",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-04-09.txt#L16",
+   "date": "2022-04-09",
+   "author": "korvo",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03523"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03553",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-12-18.txt#L54",
+   "date": "2019-12-18",
+   "author": "saskiho",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03553"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03558",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-01-17.txt#L15",
+   "date": "2019-01-17",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03558"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03603",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-02-20.txt#L35",
+   "date": "2015-02-20",
+   "author": "selckiku",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03603"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03640",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-11.txt#L15",
+   "date": "2016-10-11",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03640"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03666",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-03-09.txt#L7",
+   "date": "2016-03-09",
+   "author": "uuu",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03666"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03690",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-17.txt#L64",
+   "date": "2018-06-17",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03690"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-03923",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-02-20.txt#L34",
+   "date": "2015-02-20",
+   "author": "selckiku",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-03923"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04019",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-21.txt#L42",
+   "date": "2018-05-21",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04019"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04068",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-07-24.txt#L22",
+   "date": "2019-07-24",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04068"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04111",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-08.txt#L135",
+   "date": "2018-06-08",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04111"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04153",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2025/2025-03-03.txt#L10",
+   "date": "2025-03-03",
+   "author": "zungi",
+   "title": "#lojban",
+   "cases": [
+    "i212.audit.dis-04153"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04182",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-11.txt#L30",
+   "date": "2018-06-11",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04182"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04191",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-02-23.txt#L56",
+   "date": "2015-02-23",
+   "author": "durka42",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04191"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04261",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-01-20.txt#L30",
+   "date": "2021-01-20",
+   "author": "Ntsékees",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04261"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04267",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2014/2014-05-21.txt#L122",
+   "date": "2014-05-21",
+   "author": "danr",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04267"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04302",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-01-27.txt#L15",
+   "date": "2019-01-27",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04302"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04343",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-01-29.txt#L25",
+   "date": "2018-01-29",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04343"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04376",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-14.txt#L52",
+   "date": "2016-10-14",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04376"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04382",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-02-20.txt#L37",
+   "date": "2015-02-20",
+   "author": "selckiku",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04382"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04423",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-09-06.txt#L113",
+   "date": "2020-09-06",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04423"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04483",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-03-11.txt#L62",
+   "date": "2022-03-11",
+   "author": "Ntsékees",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04483"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04515",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-21.txt#L38",
+   "date": "2018-05-21",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04515"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04536",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-01-14.txt#L33",
+   "date": "2015-01-14",
+   "author": "cirko",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04536"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04581",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-06-16.txt#L11",
+   "date": "2017-06-16",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04581"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04627",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2012/2012-01-13.txt#L131",
+   "date": "2012-01-13",
+   "author": "latros",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04627"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04633",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-01-18.txt#L216",
+   "date": "2015-01-18",
+   "author": "cirko",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04633"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04635",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-15.txt#L7",
+   "date": "2018-06-15",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04635"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04636",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-02-01.txt#L22",
+   "date": "2016-02-01",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04636"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04663",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-02-17.txt#L38",
+   "date": "2015-02-17",
+   "author": "selckiku",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04663"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04680",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-01-17.txt#L63",
+   "date": "2018-01-17",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04680"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04725",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-02-16.txt#L116",
+   "date": "2015-02-16",
+   "author": "danr",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04725"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04739",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-03-03.txt#L149",
+   "date": "2023-03-03",
+   "author": "9lnunsne",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04739"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04753",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-12-24.txt#L30",
+   "date": "2020-12-24",
+   "author": "xunsku",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04753"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04763",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-01-06.txt#L9",
+   "date": "2021-01-06",
+   "author": "xxxx_",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04763"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04778",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-06-16.txt#L59",
+   "date": "2017-06-16",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04778"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04817",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-12-04.txt#L6",
+   "date": "2018-12-04",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04817"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04873",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-07-01.txt#L8",
+   "date": "2019-07-01",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04873"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04902",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-25.txt#L22",
+   "date": "2018-05-25",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04902"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04938",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-10-10.txt#L3",
+   "date": "2020-10-10",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04938"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-04950",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-11.txt#L26",
+   "date": "2018-06-11",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-04950"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05011",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-05-19.txt#L8",
+   "date": "2023-05-19",
+   "author": "VarikValefor[m]",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05011"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05020",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-02-23.txt#L10",
+   "date": "2020-02-23",
+   "author": "niftg",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05020"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05072",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-21.txt#L20",
+   "date": "2018-06-21",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05072"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05074",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-01-18.txt#L16",
+   "date": "2015-01-18",
+   "author": "fonynenmaj",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05074"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05083",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-06-14.txt#L7",
+   "date": "2015-06-14",
+   "author": "zipcpi",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05083"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05115",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-11-26.txt#L34",
+   "date": "2018-11-26",
+   "author": "kahai",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05115"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05121",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-10-20.txt#L16",
+   "date": "2025-10-20",
+   "author": "canre",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05121"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05126",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-06.txt#L5",
+   "date": "2016-11-06",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05126"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05234",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-16.txt#L5",
+   "date": "2016-10-16",
+   "author": "niftg",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05234"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05242",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-10.txt#L17",
+   "date": "2018-06-10",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05242"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05260",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-08-29.txt#L26",
+   "date": "2020-08-29",
+   "author": "mungojelly",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05260"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05297",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-05-25.txt#L234",
+   "date": "2015-05-25",
+   "author": "nejni-marji_",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05297"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05311",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-12.txt#L23",
+   "date": "2018-06-12",
+   "author": "xxxx2",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05311"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05318",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-12.txt#L7",
+   "date": "2016-11-12",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05318"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05359",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2014/2014-05-21.txt#L110",
+   "date": "2014-05-21",
+   "author": "danr",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05359"
+   ]
+  },
+  {
+   "id": "i212.audit.dis-05419",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-01-31.txt#L149",
+   "date": "2015-01-31",
+   "author": "cirko",
+   "title": "#jbosnu",
+   "cases": [
+    "i212.audit.dis-05419"
+   ]
+  },
+  {
+   "id": "i212.proposal.new-soi-3",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2014/2014-06-03.txt#L199",
+   "date": "2014-06-03",
+   "author": "selpahi",
+   "title": "#lojban",
+   "cases": [
+    "i212.proposal.new-soi-3"
+   ]
+  },
+  {
+   "id": "i212.proposal.new-soi-5",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2015/2015-07-03.txt#L886",
+   "date": "2015-07-03",
+   "author": "zipcpi",
+   "title": "#lojban",
+   "cases": [
+    "i212.proposal.new-soi-5"
+   ]
+  },
+  {
+   "id": "i212.proposal.new-soi-6",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2015/2015-07-03.txt#L901",
+   "date": "2015-07-03",
+   "author": "zipcpi",
+   "title": "#lojban",
+   "cases": [
+    "i212.proposal.new-soi-6"
+   ]
+  },
+  {
+   "id": "i212.proposal.new-soi-9",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2013/2013-08-19.txt#L208",
+   "date": "2013-08-19",
+   "author": "selpa`i",
+   "title": "#lojban",
+   "cases": [
+    "i212.proposal.new-soi-9"
+   ]
+  },
+  {
+   "id": "i212.proposal.sohoi-9",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2013/2013-08-19.txt#L208",
+   "date": "2013-08-19",
+   "author": "selpa`i",
+   "title": "#lojban",
+   "changes": [
+    {
+     "before": "soi",
+     "after": "so'oi",
+     "kind": "The test needs the other word."
+    }
+   ],
+   "cases": [
+    "i212.proposal.sohoi-9"
+   ]
+  },
+  {
+   "id": "i212.r8.luhei.dictionary-804",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2025/2025-10-14.txt#L3",
+   "date": "2025-10-14",
+   "author": "mensi",
+   "title": "#lojban",
+   "note": "The bot mensi quoted a dictionary entry.",
+   "cases": [
+    "i212.r8.luhei.dictionary-804"
+   ]
+  },
+  {
+   "id": "i215.experimental.gacr-dis-00252",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-12-11.txt#L33",
+   "date": "2021-12-11",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i215.experimental.gacr-dis-00252"
+   ]
+  },
+  {
+   "id": "i215.experimental.gacr-dis-00343",
+   "url": "https://www.youtube.com/watch?v=5r-JIZNGAMA",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-12-23",
+   "author": "doriko",
+   "translator": "tetsusquared",
+   "title": "letter song",
+   "note": "The nalvai dictionary quotes this line of the translated song.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gacr-dis-00343"
+   ]
+  },
+  {
+   "id": "i215.experimental.gacr-dis-01696",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-11-23.txt#L5",
+   "date": "2016-11-23",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i215.experimental.gacr-dis-01696"
+   ]
+  },
+  {
+   "id": "i215.experimental.gacr-dis-02354",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2021/2021-12-11.txt#L33",
+   "date": "2021-12-11",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i215.experimental.gacr-dis-02354"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00037.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 4",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00037.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00058",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 4",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00058"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00061.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 12",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00061.twin"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00405.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 13",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00405.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00412.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 9",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00412.twin"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00419",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter four, paragraph 8",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00419"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00739.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 2",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00739.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00754.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 4",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00754.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-00764",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter four, paragraph 12",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-00764"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-01066.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 10",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-01066.twin"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-01070",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter two, paragraph 8",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-01070"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-c-dis-01077",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter four, paragraph 16",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "i215.experimental.gccr-c-dis-01077"
+   ]
+  },
+  {
+   "id": "i215.experimental.gccr-p-dis-00417",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-03-19.txt#L7",
+   "date": "2022-03-19",
+   "author": "korvo",
+   "title": "#jbosnu",
+   "cases": [
+    "i215.experimental.gccr-p-dis-00417"
+   ]
+  },
+  {
+   "id": "i216.audit.dis-00501",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-08-12.txt#L45",
+   "date": "2022-08-12",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.dis-00501"
+   ]
+  },
+  {
+   "id": "i216.audit.dis-01427",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2012/2012-01-28.txt#L124",
+   "date": "2012-01-28",
+   "author": "latros",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.dis-01427"
+   ]
+  },
+  {
+   "id": "i216.audit.dis-01788",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-08-12.txt#L45",
+   "date": "2022-08-12",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.dis-01788"
+   ]
+  },
+  {
+   "id": "i216.audit.dis-02464",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-08-12.txt#L45",
+   "date": "2022-08-12",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.dis-02464"
+   ]
+  },
+  {
+   "id": "i216.audit.read-00421.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/prux/ziholafti",
+   "fetched": "2026-10-10",
+   "place": "chapter five, paragraph 14",
+   "author": "Joi Massat",
+   "title": "zi’o lafti",
+   "note": "The page states the license CC BY-NC 4.0. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-00421.twin"
+   ]
+  },
+  {
+   "id": "i216.audit.read-00510",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-08-12.txt#L45",
+   "date": "2022-08-12",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-00510"
+   ]
+  },
+  {
+   "id": "i216.audit.read-00566",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-11-12.txt#L32",
+   "date": "2022-11-12",
+   "author": "VarikValefor[m]",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-00566"
+   ]
+  },
+  {
+   "id": "i216.audit.read-00595",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-06-28-jelca-damba2.html",
+   "fetched": "2026-10-10",
+   "date": "2026-06-28",
+   "author": "suzypavlis",
+   "title": "la “jelca damba” ku (2/?)",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-00595"
+   ]
+  },
+  {
+   "id": "i216.audit.read-00948",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/996185014.f3c2c4729b22783c.lojban%3A2%2CS",
+   "date": "2001-07-27",
+   "author": "Adam Raizen",
+   "title": "Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "i216.audit.read-00948"
+   ]
+  },
+  {
+   "id": "i216.audit.read-01260",
+   "url": "https://cezram.neocities.org/jbo/",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-12-23",
+   "date": "2026-01-26",
+   "author": "Daniel Naborowski",
+   "translator": "la .ezras.",
+   "title": "Krótkość żywota",
+   "note": "The nalvai dictionary quotes this line of the translated poem.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-01260"
+   ]
+  },
+  {
+   "id": "i216.audit.read-02319",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/1000576826.2212f7071b4cae40.lojban%3A2%2CS",
+   "date": "2001-09-15",
+   "author": "Robin Lee Powell",
+   "title": "[lojban-story] Voting Time",
+   "list": "lojban_story",
+   "cases": [
+    "i216.audit.read-02319"
+   ]
+  },
+  {
+   "id": "i216.audit.read-02749",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "cases": [
+    "i216.audit.read-02749"
+   ]
+  },
+  {
+   "id": "i216.audit.read-02750",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "cases": [
+    "i216.audit.read-02750"
+   ]
+  },
+  {
+   "id": "i216.audit.read-02769",
+   "url": "https://alis.lojban.org/",
+   "fetched": "2026-12-22",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice's Adventures in Wonderland",
+   "cases": [
+    "i216.audit.read-02769"
+   ]
+  },
+  {
+   "id": "i216.audit.read-03235",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-07-13-nobli-bandu-tsapi.html",
+   "fetched": "2026-10-10",
+   "date": "2026-07-13",
+   "author": "suzypavlis",
+   "title": "le pagbu ke cfixu’a pinka be la nobli bandu tsapi",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-03235"
+   ]
+  },
+  {
+   "id": "i216.audit.read-03373",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2024/2024-03-02.txt#L4",
+   "date": "2024-03-02",
+   "author": "xx_xx",
+   "title": "#ckule",
+   "cases": [
+    "i216.audit.read-03373"
+   ]
+  },
+  {
+   "id": "i216.audit.read-03439",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-08-02.txt#L39",
+   "date": "2022-08-02",
+   "author": "vrudysai",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-03439"
+   ]
+  },
+  {
+   "id": "i216.audit.read-03526",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-01-28.txt#L25",
+   "date": "2016-01-28",
+   "author": "xx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-03526"
+   ]
+  },
+  {
+   "id": "i216.audit.read-03996",
+   "url": "https://www.youtube.com/watch?v=g3BQ-pE7ypY",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-12-23",
+   "author": "Djemynai",
+   "title": "prami simbi'o",
+   "note": "The nalvai dictionary quotes this line of the song.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i216.audit.read-03996"
+   ]
+  },
+  {
+   "id": "i216.audit.read-06724",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2020/2020-06-08.txt#L31",
+   "date": "2020-06-08",
+   "author": "dutchie",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-06724"
+   ]
+  },
+  {
+   "id": "i216.audit.read-06920",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-01-10.txt#L6",
+   "date": "2023-01-10",
+   "author": "latkerlo",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-06920"
+   ]
+  },
+  {
+   "id": "i216.audit.read-07971",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-02-15.txt#L5",
+   "date": "2022-02-15",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-07971"
+   ]
+  },
+  {
+   "id": "i216.audit.read-10766",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-03-19.txt#L27",
+   "date": "2019-03-19",
+   "author": "syski'os",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-10766"
+   ]
+  },
+  {
+   "id": "i216.audit.read-11465",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-01-21.txt#L15",
+   "date": "2022-01-21",
+   "author": "xxxx",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-11465"
+   ]
+  },
+  {
+   "id": "i216.audit.read-11842",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-05-12.txt#L78",
+   "date": "2018-05-12",
+   "author": "PoroCYon",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-11842"
+   ]
+  },
+  {
+   "id": "i216.audit.read-13420",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-10-07.txt#L235",
+   "date": "2016-10-07",
+   "author": "solpahi",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-13420"
+   ]
+  },
+  {
+   "id": "i216.audit.read-13752",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-06-03.txt#L138",
+   "date": "2015-06-03",
+   "author": "niftg",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-13752"
+   ]
+  },
+  {
+   "id": "i216.audit.read-14487",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2012/2012-01-27.txt#L119",
+   "date": "2012-01-27",
+   "author": "tsani",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-14487"
+   ]
+  },
+  {
+   "id": "i216.audit.read-14851",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2016/2016-08-23.txt#L53",
+   "date": "2016-08-23",
+   "author": "Ilmen",
+   "title": "#jbosnu",
+   "cases": [
+    "i216.audit.read-14851"
+   ]
+  },
+  {
+   "id": "i217.experimental.gccr-c-dis-00028",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2022/2022-10-18.txt#L16",
+   "date": "2022-10-18",
+   "author": "xx_xx",
+   "title": "#lojban",
+   "note": "The sentence is from the Lord's Prayer, in the translation of la gleki.",
+   "cases": [
+    "i217.experimental.gccr-c-dis-00028"
+   ]
+  },
+  {
+   "id": "i217.experimental.gccr-c-dis-03659",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-04-23.txt#L3",
+   "date": "2018-04-23",
+   "author": "^^^^",
+   "title": "#jbosnu",
+   "cases": [
+    "i217.experimental.gccr-c-dis-03659"
+   ]
+  },
+  {
+   "id": "i217.experimental.gccr-c-dis-04186",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-11-30.txt#L4",
+   "date": "2023-11-30",
+   "author": "solnunsne",
+   "title": "#jbosnu",
+   "cases": [
+    "i217.experimental.gccr-c-dis-04186"
+   ]
+  },
+  {
+   "id": "i217.experimental.gccr-c-dis-05088",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-09-19.txt#L37",
+   "date": "2022-09-19",
+   "author": "9lnunsne",
+   "title": "#jbosnu",
+   "cases": [
+    "i217.experimental.gccr-c-dis-05088"
+   ]
+  },
+  {
+   "id": "i217.experimental.number-review-2",
+   "url": "https://docs.google.com/spreadsheets/d/1_vkiwqOIOIJPqZTiomzd4ApUSEQXhEY6CeyZD_6c-PA/edit?gid=1862526252#gid=1862526252",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "fetched": "2026-10-11",
+   "author": "la uakci",
+   "title": "Official Lojban",
+   "note": "The case is the date at the end of a sentence.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "i217.experimental.number-review-2"
+   ]
+  },
+  {
+   "id": "i218.experimental.gacr-dis-00935",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2015/2015-03-22.txt#L3",
+   "date": "2015-03-22",
+   "author": "selckiku",
+   "title": "#jbosnu",
+   "cases": [
+    "i218.experimental.gacr-dis-00935"
+   ]
+  },
+  {
+   "id": "i218.experimental.gacr-dis-01356",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2012/2012-06-21.txt#L164",
+   "date": "2012-06-21",
+   "author": "zgana",
+   "title": "#jbosnu",
+   "cases": [
+    "i218.experimental.gacr-dis-01356"
+   ]
+  },
+  {
+   "id": "i218.experimental.gacr-dis-01419",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2012/2012-06-21.txt#L184",
+   "date": "2012-06-21",
+   "author": "ByronJohnson",
+   "title": "#jbosnu",
+   "cases": [
+    "i218.experimental.gacr-dis-01419"
+   ]
+  },
+  {
+   "id": "i218.experimental.gacr-dis-01586",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2012/2012-06-10.txt#L315",
+   "date": "2012-06-10",
+   "author": "nikis",
+   "title": "#lojban",
+   "cases": [
+    "i218.experimental.gacr-dis-01586"
+   ]
+  },
+  {
+   "id": "i218.experimental.gacr-dis-01598",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2012/2012-01-10.txt#L17",
+   "date": "2012-01-10",
+   "author": "rlpowell",
+   "title": "#jbosnu",
+   "cases": [
+    "i218.experimental.gacr-dis-01598"
+   ]
+  },
+  {
+   "id": "i218.experimental.gacr-dis-02215",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2010/2010-10-13.txt#L116",
+   "date": "2010-10-13",
+   "author": "selckiku",
+   "title": "#lojban",
+   "cases": [
+    "i218.experimental.gacr-dis-02215"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.able.twin",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "author": "H. P. Lovecraft",
+   "translator": "la gleki",
+   "title": "The Book",
+   "cases": [
+    "ku-omission.naku.able.twin"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "ku-omission.naku.eat",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2023/2023-04-23.txt#L8",
+   "date": "2023-04-23",
+   "author": "EEG_emperor",
+   "title": "#jbosnu",
+   "cases": [
+    "ku-omission.naku.eat"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.jaha",
+   "url": "https://lojban.pw/en/texts/the-mask/",
+   "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
+   "fetched": "2026-10-10",
+   "author": "Stanisław Lem",
+   "translator": "la gleki",
+   "title": "The Mask",
+   "note": "The case is a part of one sentence.",
+   "cases": [
+    "ku-omission.naku.jaha"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.ki",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "fetched": "2026-12-22",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "cases": [
+    "ku-omission.naku.ki"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.like",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1035465887.38322e87d2ff009a.lojban%3A2%2CS",
+   "date": "2002-10-24",
+   "author": "Jorge Llambias",
+   "title": "Re: [jboske] lo'e",
+   "list": "jboske",
+   "cases": [
+    "ku-omission.naku.like"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.sleep",
+   "url": "https://lojban.pw/en/texts/the-mask/",
+   "archive": "https://web.archive.org/web/20260815101733/https://lojban.pw/en/texts/the-mask/",
+   "fetched": "2026-10-10",
+   "author": "Stanisław Lem",
+   "translator": "la gleki",
+   "title": "The Mask",
+   "note": "The case is one sentence of the text.",
+   "cases": [
+    "ku-omission.naku.sleep"
+   ]
+  },
+  {
+   "id": "ku-omission.naku.talk",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2007/2007-12-30.txt#L5",
+   "date": "2007-12-30",
+   "author": "dbrock",
+   "title": "#lojban",
+   "cases": [
+    "ku-omission.naku.talk"
+   ]
+  },
+  {
+   "id": "ku-omission.selbri.goi",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/953410090.99102efff71ca147.lojban%3A2%2CS",
+   "date": "2000-03-18",
+   "author": "michael helsem",
+   "title": "Re: [jbosnu] prosa gutci li repa",
+   "list": "jbosnu",
+   "cases": [
+    "ku-omission.selbri.goi"
+   ]
+  },
+  {
+   "id": "ku-omission.termset.days",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2021/2021-10-30.txt#L5",
+   "date": "2021-10-30",
+   "author": "gleki",
+   "title": "#lojban",
+   "cases": [
+    "ku-omission.termset.days"
+   ]
+  },
+  {
+   "id": "ku-omission.termset.fa-branches",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2012/2012-06-14.txt#L96",
+   "date": "2012-06-14",
+   "author": "selpa`i",
+   "title": "#lojban",
+   "cases": [
+    "ku-omission.termset.fa-branches"
+   ]
+  },
+  {
+   "id": "ku-omission.termset.fragment",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-03-11.txt#L26",
+   "date": "2022-03-11",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "ku-omission.termset.fragment"
+   ]
+  },
+  {
+   "id": "ku-omission.termset.hours",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-03-11.txt#L22",
+   "date": "2022-03-11",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "ku-omission.termset.hours"
+   ]
+  },
+  {
+   "id": "ku-omission.termset.hours-be",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2022/2022-03-11.txt#L26",
+   "date": "2022-03-11",
+   "author": "xx_xx",
+   "title": "#jbosnu",
+   "cases": [
+    "ku-omission.termset.hours-be"
+   ]
+  }
+ ]
+}

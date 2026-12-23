@@ -1,0 +1,603 @@
+{
+ "sources": [
+  {
+   "id": "camxes",
+   "kind": "collection",
+   "title": "Test sentences of the camxes parser",
+   "collector": "Robin Lee Powell",
+   "url": "https://github.com/lojban/camxes-py/blob/master/test/sentences.json",
+   "archive": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/grammars/camxes/support/test_sentences.txt",
+   "date": "2005",
+   "terms": "The file of Robin Lee Powell states no license. camxes-py by Riley Martinez-Lynch has the MIT license, and its copyright line says \"except where otherwise noted\".",
+   "changes": [
+    "camxes-py numbers the sentences from zero and removes repeated ones.",
+    "Eight texts lose the note `(mu'ei)`, and two differ in a backslash."
+   ],
+   "note": "The number of a case is the number of its entry in `test/sentences.json`."
+  },
+  {
+   "id": "camxes-by-hand",
+   "kind": "collection",
+   "title": "camxes list: \"By-Hand test cases\"",
+   "part_of": "camxes",
+   "author": "Robin Lee Powell and others",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/grammars/camxes/support/test_sentences.txt",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [0, 350]
+     ]
+    }
+   ],
+   "note": "About a third of these sentences are also on pages of the Lojban wiki, most of them pages of the BPFK."
+  },
+  {
+   "id": "camxes-cll",
+   "kind": "collection",
+   "title": "camxes list: \"Red Book examples\"",
+   "part_of": "camxes",
+   "author": "John Woldemar Cowan",
+   "url": "https://lojban.org/publications/cll/",
+   "date": "1997",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [351, 1978]
+     ]
+    }
+   ],
+   "terms": "The terms of The Complete Lojban Language apply.",
+   "note": "The sentences are the examples of The Complete Lojban Language."
+  },
+  {
+   "id": "camxes-alice",
+   "kind": "work",
+   "title": "Alice's Adventures in Wonderland",
+   "part_of": "camxes",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/grammars/camxes/support/test_sentences.txt",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [1979, 2791]
+     ]
+    }
+   ],
+   "note": "This is an earlier state of the translation than the one on alis.lojban.org."
+  },
+  {
+   "id": "camxes-irc-2000",
+   "kind": "collection",
+   "title": "camxes list: chat of the #lojban channel, 2000",
+   "part_of": "camxes",
+   "author": "the speakers of the channel",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2000/2000-05-26--2000-10-28.txt",
+   "date": "2000",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [2792, 3711]
+     ]
+    }
+   ],
+   "note": "The heading of this part is \"IRC STUFF\". The entries follow the order of the chat log, and the log names each speaker."
+  },
+  {
+   "id": "camxes-irc-2002",
+   "kind": "collection",
+   "title": "camxes list: chat of the #lojban channel, 2002",
+   "part_of": "camxes",
+   "author": "the speakers of the channel",
+   "url": "https://github.com/int19h/jbocirvei/tree/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002",
+   "date": "2002",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [3712, 6141],
+      [6147, 6230],
+      [6232, 6270],
+      [6272, 6314],
+      [6320, 8863],
+      [8869, 11899],
+      [11902, 11912],
+      [11977, 13585]
+     ]
+    }
+   ],
+   "note": "The heading of this part is \"IRC STUFF\". The entries follow the order of the chat log, and the log names each speaker."
+  },
+  {
+   "id": "camxes-irc-2003",
+   "kind": "collection",
+   "title": "camxes list: chat of the #lojban channel, 2003",
+   "part_of": "camxes",
+   "author": "the speakers of the channel",
+   "url": "https://github.com/int19h/jbocirvei/tree/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003",
+   "date": "2003",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [13586, 14648],
+      [14651, 16035],
+      [16038, 16929],
+      [16932, 19005],
+      [19014, 19014],
+      [19016, 21727]
+     ]
+    }
+   ],
+   "note": "The heading of this part is \"IRC STUFF\". The entries follow the order of the chat log, and the log names each speaker."
+  },
+  {
+   "id": "camxes-irc-2004",
+   "kind": "collection",
+   "title": "camxes list: chat of the #lojban channel, 2004",
+   "part_of": "camxes",
+   "author": "the speakers of the channel",
+   "url": "https://github.com/int19h/jbocirvei/tree/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2004",
+   "date": "2004",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [21728, 22564]
+     ]
+    }
+   ],
+   "note": "The heading of this part is \"IRC STUFF\". The entries follow the order of the chat log, and the log names each speaker."
+  },
+  {
+   "id": "camxes-cave",
+   "kind": "work",
+   "title": "Colossal Cave Adventure",
+   "part_of": "camxes-irc-2002",
+   "author": "Will Crowther and Don Woods",
+   "translator": "Nick Nicholas, revised by Robin Lee Powell",
+   "url": "https://mw.lojban.org/papri/Colossal_Cave",
+   "date": "1991",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [11900, 11901],
+      [11913, 11976]
+     ]
+    }
+   ],
+   "note": "Quotes of the game and other chat alternate in these entries."
+  },
+  {
+   "id": "camxes-fear",
+   "kind": "work",
+   "title": "Litany Against Fear, from Dune",
+   "part_of": "camxes-irc-2002",
+   "author": "Frank Herbert",
+   "translator": "Jordan DeLong",
+   "url": "https://mw.lojban.org/papri/litany_Against_Fear",
+   "date": "2002-06-12",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [6142, 6146],
+      [6231, 6231],
+      [6271, 6271],
+      [6315, 6319]
+     ]
+    }
+   ],
+   "note": "Entries 6142 to 6146 and 6315 to 6319 are two versions of the text. In the others, speakers repeat words of it in the chat. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "camxes-song",
+   "kind": "work",
+   "title": "The Song That Never Ends",
+   "part_of": "camxes-irc-2002",
+   "author": "Norman Martin",
+   "translator": "zirbolc and others",
+   "url": "https://mw.lojban.org/papri/the_Song_That_Never_Ends",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [8864, 8868]
+     ]
+    }
+   ],
+   "note": "The entries were single lines from several versions. The wiki page names nobody as the author of the song. Norman Martin wrote the song \"The Song That Doesn't End\". Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "camxes-haiku",
+   "kind": "work",
+   "title": "A haiku in the chat",
+   "part_of": "camxes-irc-2003",
+   "author": "bancus",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-06-02.txt#L108",
+   "date": "2003-06-02",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [16930, 16931]
+     ]
+    }
+   ],
+   "note": "The second entry repeats most of the poem in one line. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "camxes-charm",
+   "kind": "work",
+   "title": "A Charm invests a face",
+   "part_of": "camxes-irc-2003",
+   "author": "Emily Dickinson",
+   "translator": "sanxiyn",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-07-08.txt#L11",
+   "date": "2003-07-08",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [19006, 19013],
+      [19015, 19015]
+     ]
+    }
+   ],
+   "note": "Entries 19006 to 19009 are the poem. In the others, sanxiyn and araizen repeat words of it in the chat. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "camxes-nomic",
+   "kind": "work",
+   "title": "Nomic: the initial set of rules",
+   "part_of": "camxes-irc-2003",
+   "author": "Peter Suber",
+   "translator": "LaNorpan",
+   "url": "https://mw.lojban.org/papri/nomicRules",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [14649, 14650],
+      [16036, 16037]
+     ]
+    }
+   ],
+   "terms": "The wiki page quotes the consent of Peter Suber to a Lojban translation.",
+   "note": "The entries are the first two sentences of rule 101."
+  },
+  {
+   "id": "camxes-py",
+   "kind": "collection",
+   "title": "camxes list: sentences that camxes-py added",
+   "part_of": "camxes",
+   "collector": "the camxes-py project",
+   "url": "https://github.com/lojban/camxes-py/commits/master/test/sentences.json",
+   "date": "2014",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [22565, 22568]
+     ]
+    }
+   ],
+   "note": "The history of camxes-py says that Ilmen suggested the first sentence. The chat shows two of the sentences before camxes-py has them. gleki wrote entry 22566 on 2014-10-24, and durka42 wrote entry 22568 on 2015-03-03."
+  },
+  {
+   "id": "alice",
+   "kind": "work",
+   "title": "Alice's Adventures in Wonderland",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "url": "https://alis.lojban.org/",
+   "cases": [
+    { "prefix": "corpus.alis." }
+   ],
+   "terms": "The page states no license.",
+   "changes": [
+    "The text is divided into fourteen parts.",
+    "About fifty places have small repairs, most of them by jbotci. They restore a missing quotation mark, cmavo or space, or remove a `bo` or a stray word."
+   ]
+  },
+  {
+   "id": "muplis",
+   "kind": "collection",
+   "title": "muplis phrases",
+   "collector": "la gleki",
+   "author": "the contributors of Tatoeba",
+   "url": "https://lensisku.lojban.org/en/collections/18",
+   "cases": [
+    { "prefix": "muplis.18." }
+   ],
+   "terms": "Tatoeba shares its sentences under CC BY 2.0 FR by default, and it asks for the name of each sentence's author. The collection names no author of a single sentence, and it states no license.",
+   "note": "The number of a case is the number of the item in the collection. The ending `front` marks the text of the item, and `canonical` marks its canonical form."
+  },
+  {
+   "id": "cll",
+   "kind": "collection",
+   "title": "The Complete Lojban Language",
+   "author": "John Woldemar Cowan",
+   "url": "https://lojban.org/publications/cll/",
+   "date": "1997",
+   "cases": [
+    { "prefix": "cll." }
+   ],
+   "terms": "Copyright 1997 by The Logical Language Group, Inc. The book permits copies and modified versions on the conditions in its section \"Boring legalities\".",
+   "changes": [
+    "Some cases correct an error of the printed example. Their `reason` says so."
+   ],
+   "note": "The name of a case gives the number of the example in CLL 1.1 and its anchor in the source of the book."
+  },
+  {
+   "id": "cll-alice",
+   "kind": "work",
+   "title": "Alice's Adventures in Wonderland, chapter 1",
+   "part_of": "cll",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes. and others",
+   "url": "https://github.com/int19h/cll/blob/main/chapters/a01.xml",
+   "cases": [
+    { "prefix": "cll.chrestomathy.alice01" }
+   ],
+   "terms": "The chrestomathy says that the contributors placed this translation in the public domain."
+  },
+  {
+   "id": "cll-nymph",
+   "kind": "work",
+   "title": "Forest nymph",
+   "part_of": "cll",
+   "author": "Elin Pelin",
+   "translator": "la gleki",
+   "url": "https://lojban.pw/en/texts/forest-nymph/",
+   "cases": [
+    { "prefix": "cll.chrestomathy.forest-nymph.twin" }
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "cll-xanadu",
+   "kind": "work",
+   "title": "Kubla Khan",
+   "part_of": "cll",
+   "author": "Samuel Taylor Coleridge",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/cll/editions/1.3.2/A1-chrestomathy.txt",
+   "cases": [
+    { "prefix": "cll.chrestomathy.in-xanadu" }
+   ],
+   "note": "The chrestomathy prints an extract, and it names no translator."
+  },
+  {
+   "id": "cll-wind",
+   "kind": "work",
+   "title": "The North Wind and the Sun",
+   "part_of": "cll",
+   "author": "Aesop",
+   "translator": "an anonymous translator, revised by la gleki",
+   "url": "https://lojban.pw/en/texts/the-north-wind-and-the-sun/",
+   "cases": [
+    { "prefix": "cll.chrestomathy.north-wind.twin" }
+   ],
+   "note": "The text is a revision of an older translation without a named translator. The page of the older translation is http://mw.lojban.org/extensions/ilmentufa/o/. It says: \"The translation below is in public domain.\" lojban.pw names la gleki as the translator. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "cll-terry",
+   "kind": "work",
+   "title": "Terry the Tiger Visits the Big City",
+   "part_of": "cll",
+   "author": "Michael Turniansky",
+   "url": "https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/",
+   "cases": [
+    { "prefix": "cll.chrestomathy.terry.twin" }
+   ],
+   "terms": "A later edition of the chrestomathy states CC BY-NC for this story.",
+   "note": "The author wrote the story in Lojban. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "literary",
+   "kind": "collection",
+   "title": "Literary texts from lojban.pw and suzypavlis.neocities.org",
+   "records": "literary.json",
+   "url": "https://lojban.pw/en/texts/",
+   "terms": "Neither site states a license for these texts."
+  },
+  {
+   "id": "real",
+   "kind": "collection",
+   "title": "Short real texts from chat, mail, wiki pages and web pages",
+   "records": "excerpts.json",
+   "terms": "The archive of the Discord messages has the license CC BY 4.0. The records of the other texts name their pages.",
+   "url": "https://github.com/int19h/jbocirvei"
+  },
+  {
+   "id": "borrowed",
+   "kind": "collection",
+   "title": "Real sentences in the tests of this project",
+   "records": "borrowed.json",
+   "url": "https://github.com/int19h/jbocirvei",
+   "note": "A survey of real texts found these sentences, and the tests of single rules use them."
+  },
+  {
+   "id": "borrowed-mad-world",
+   "kind": "work",
+   "title": "Mad World",
+   "part_of": "borrowed",
+   "author": "Roland Orzabal",
+   "translator": "syski'os",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2019/2019-03-19.txt#L48",
+   "date": "2019-03-19",
+   "cases": [
+    { "prefix": "i216.audit.read-01567.twin" }
+   ],
+   "note": "The chat log names syski'os as the speaker, and nobody else as the translator. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "borrowed-child",
+   "kind": "work",
+   "title": "To Kill a Child",
+   "part_of": "borrowed",
+   "author": "Stig Dagerman",
+   "translator": "danmo rozgu, revised by la gleki",
+   "url": "https://lojban.pw/en/texts/to-kill-a-child/",
+   "date": "2012",
+   "cases": [
+    { "prefix": "i216.audit.read-01606.twin" },
+    { "prefix": "i216.audit.read-02933.twin" },
+    { "prefix": "i216.audit.read-04286.twin" }
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "eberban",
+   "kind": "collection",
+   "title": "Test corpus of the Eberban parser",
+   "author": "mia and the other contributors of Eberban",
+   "url": "https://github.com/eberban/eberban/tree/master/web/src/grammar/corpus",
+   "cases": [
+    { "prefix": "eberban.annotations." },
+    { "prefix": "eberban.binds." },
+    { "prefix": "eberban.borrowings." },
+    { "prefix": "eberban.chaining." },
+    { "prefix": "eberban.compounds." },
+    { "prefix": "eberban.examples." },
+    { "prefix": "eberban.morphology." },
+    { "prefix": "eberban.numbers." },
+    { "prefix": "eberban.pa." },
+    { "prefix": "eberban.pe." },
+    { "prefix": "eberban.quotes." },
+    { "prefix": "eberban.sentences." },
+    { "prefix": "eberban.si." },
+    { "prefix": "eberban.zi-bi." }
+   ],
+   "terms": "MIT license, copyright 2021 mia, johnjq, lagleki, ilmen, and other contributors.",
+   "note": "The second part of a case name is the name of the file. Many sentences are also in the Eberban reference grammar."
+  },
+  {
+   "id": "eberban-tests",
+   "kind": "tests",
+   "title": "Eberban tests of this project",
+   "author": "the gencmu project",
+   "url": "https://github.com/int19h/gencmu",
+   "cases": [
+    { "prefix": "eberban.adhoc." },
+    { "prefix": "eberban.diagnostics." },
+    { "prefix": "eberban.recovery." },
+    { "prefix": "eberban.recovery2." },
+    { "prefix": "eberban.recovery3." },
+    { "prefix": "eberban.recovery4." },
+    { "prefix": "eberban.step3." },
+    { "prefix": "eberban.step3-fix1." },
+    { "prefix": "eberban.step3-fix2." }
+   ],
+   "terms": "MIT license."
+  },
+  {
+   "id": "jbotci-tests",
+   "kind": "tests",
+   "title": "Tests of the jbotci project",
+   "author": "the jbotci project",
+   "url": "https://github.com/int19h/jbotci",
+   "cases": [
+    { "prefix": "adhoc.issues." },
+    { "prefix": "adhoc.jvozba." },
+    { "prefix": "adhoc.morphology." },
+    { "prefix": "adhoc.output." },
+    { "prefix": "adhoc.recovery." },
+    { "prefix": "adhoc.smoke." },
+    { "prefix": "adhoc.v0." },
+    { "prefix": "adhoc.warnings." }
+   ],
+   "terms": "MIT license.",
+   "note": "This project added a few cases to these families."
+  },
+  {
+   "id": "gencmu-tests",
+   "kind": "tests",
+   "title": "Lojban tests of this project",
+   "author": "the gencmu project",
+   "url": "https://github.com/int19h/gencmu",
+   "cases": [
+    { "prefix": "adhoc.camxes-exp." },
+    { "prefix": "adhoc.connective." },
+    { "prefix": "adhoc.decision-b." },
+    { "prefix": "adhoc.experimental." },
+    { "prefix": "adhoc.forms." },
+    { "prefix": "adhoc.indicators." },
+    { "prefix": "adhoc.kihei." },
+    { "prefix": "adhoc.nested." },
+    { "prefix": "adhoc.prose." },
+    { "prefix": "adhoc.su." },
+    { "prefix": "adhoc.syntax." },
+    { "prefix": "adhoc.values." },
+    { "prefix": "adhoc.w2." },
+    { "prefix": "adhoc.words." },
+    { "prefix": "adhoc.zantufa." },
+    { "prefix": "cgv-slot." },
+    { "prefix": "cgv-warning." },
+    { "prefix": "default." },
+    { "prefix": "experimental." },
+    { "prefix": "followups." },
+    { "prefix": "fr4." },
+    { "prefix": "free-span." },
+    { "prefix": "howto." },
+    { "prefix": "i119." },
+    { "prefix": "i120." },
+    { "prefix": "i121." },
+    { "prefix": "i122." },
+    { "prefix": "i123." },
+    { "prefix": "i124." },
+    { "prefix": "i126." },
+    { "prefix": "i127." },
+    { "prefix": "i130." },
+    { "prefix": "i131." },
+    { "prefix": "i138." },
+    { "prefix": "i183." },
+    { "prefix": "i185." },
+    { "prefix": "i197." },
+    { "prefix": "i200." },
+    { "prefix": "i201." },
+    { "prefix": "i205." },
+    { "prefix": "i210." },
+    { "prefix": "i211." },
+    { "prefix": "i212." },
+    { "prefix": "i214." },
+    { "prefix": "i215." },
+    { "prefix": "i216." },
+    { "prefix": "i217." },
+    { "prefix": "i218." },
+    { "prefix": "i220." },
+    { "prefix": "ipanel2." },
+    { "prefix": "isol2." },
+    { "prefix": "ku-omission." },
+    { "prefix": "merge222." },
+    { "prefix": "merge223." },
+    { "prefix": "notation-p2." },
+    { "prefix": "review-r2." },
+    { "prefix": "review-r3." },
+    { "prefix": "review-r4." },
+    { "prefix": "review-r5." },
+    { "prefix": "zo-material." }
+   ],
+   "terms": "MIT license.",
+   "note": "Some texts repeat or change a sentence of another source. `node tools/case-source.js ID` lists the equal texts."
+  },
+  {
+   "id": "gencmu-alone",
+   "kind": "work",
+   "title": "Alone Again (Naturally)",
+   "part_of": "gencmu-tests",
+   "author": "Gilbert O'Sullivan",
+   "translator": "suzypavlis",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html",
+   "cases": [
+    { "prefix": "adhoc.syntax.elided-run.five-nested-abstractions.twin" }
+   ],
+   "note": "The test changed one sentence of the translated song. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  }
+ ]
+}

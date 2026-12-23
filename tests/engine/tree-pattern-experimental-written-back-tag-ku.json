@@ -4,7 +4,7 @@
   "documents": {
     "pipeline.md": "```jbogenbau\n%include \"../grammars/lojban/experimental/pipeline.md\"\n```"
   },
-  "input": "mi pu na ku kakne",
+  "input": "mi pu na ku klama",
   "options": {
     "elisionOnly": true
   },
@@ -12,6 +12,6 @@
     "result": {
       "ok": true
     },
-    "brackets": "([mi pu {na ku}] kakne)"
+    "brackets": "([mi pu {na ku}] klama)"
   }
 }
