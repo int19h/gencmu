@@ -5022,6 +5022,1385 @@
    ]
   },
   {
+   "id": "mail.029",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1286838117.e3934af5554bbff6.lojban%3A2%2CS",
+   "date": "2010-10-11",
+   "author": "Jorge Llambías",
+   "title": "Re: [bpfk] BPFK work",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.029.cll",
+    "real.mail.029.bpfk",
+    "real.mail.029.experimental"
+   ]
+  },
+  {
+   "id": "mail.030",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1409647950.7224cdfa38c1969c.lojban%3A2%2CS",
+   "date": "2014-09-02",
+   "author": "Gleki Arxokuna",
+   "title": "[bpfk] doi cmima be bypyfyky zoi ly..tai,UAN..ly. cu ei gendra gi'i gendra",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.030.cll",
+    "real.mail.030.bpfk",
+    "real.mail.030.experimental"
+   ]
+  },
+  {
+   "id": "mail.031",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1412674040.304141704c2cb7a3.lojban%3A2%2CS",
+   "date": "2014-10-07",
+   "author": "selpa'i",
+   "title": "Re: [bpfk] lo vlavelcki be zo bridi",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.031.cll",
+    "real.mail.031.bpfk",
+    "real.mail.031.experimental"
+   ]
+  },
+  {
+   "id": "mail.032",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1424528265.c37f131f496f939f.lojban%3A2%2CS",
+   "date": "2015-02-21",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] au lo fu'ivla cu simxu lo ka se bacru frica",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.032.cll",
+    "real.mail.032.bpfk",
+    "real.mail.032.experimental"
+   ]
+  },
+  {
+   "id": "mail.033",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1428188611.f5f26655f33a5668.lojban%3A2%2CS",
+   "date": "2015-04-04",
+   "author": "Stela Selckiku",
+   "title": "Re: [bpfk] Postpositions",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.033.cll",
+    "real.mail.033.bpfk",
+    "real.mail.033.experimental"
+   ]
+  },
+  {
+   "id": "mail.034",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1428506831.9e10475052455115.lojban%3A2%2CS",
+   "date": "2015-04-08",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] te sumti detection using PEG",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.034.cll",
+    "real.mail.034.bpfk",
+    "real.mail.034.experimental"
+   ]
+  },
+  {
+   "id": "mail.035",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1433743733.b3118c0cf9eae43c.lojban%3A2%2CS",
+   "date": "2015-06-08",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] {broda lo se broda} problem",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.035.experimental"
+   ]
+  },
+  {
+   "id": "mail.036",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1434531919.e4ce728aabefea40.lojban%3A2%2CS",
+   "date": "2015-06-17",
+   "author": "guskant",
+   "title": "Re: [bpfk] to'e and causation sumtcita compounds",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.036.cll",
+    "real.mail.036.bpfk",
+    "real.mail.036.experimental"
+   ]
+  },
+  {
+   "id": "mail.037",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1436027355.0a70fcdcfc851ee7.lojban%3A2%2CS",
+   "date": "2015-07-04",
+   "author": "Jorge Llambías",
+   "title": "Re: [bpfk] lo so'u cfila be lo gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.037.cll",
+    "real.mail.037.bpfk",
+    "real.mail.037.experimental"
+   ]
+  },
+  {
+   "id": "mail.038",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1436243858.08ae0e481d8aba91.lojban%3A2%2CS",
+   "date": "2015-07-07",
+   "author": "Pierre Abbat",
+   "title": "[bpfk] Alternatives to {bo} in {i ... bo}?",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.038.cll",
+    "real.mail.038.bpfk",
+    "real.mail.038.experimental"
+   ]
+  },
+  {
+   "id": "mail.039",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1438095487.e9efeee9b5568371.lojban%3A2%2CS",
+   "date": "2015-07-28",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] doi lo cmima be la kamni",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.039.experimental"
+   ]
+  },
+  {
+   "id": "mail.040",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1438110387.772d745563c37247.lojban%3A2%2CS",
+   "date": "2015-07-28",
+   "author": "selpa'i",
+   "title": "Re: [bpfk] doi lo cmima be la kamni",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.040.cll",
+    "real.mail.040.bpfk",
+    "real.mail.040.experimental"
+   ]
+  },
+  {
+   "id": "mail.041",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1438114465.d8b3202dd8a06573.lojban%3A2%2CS",
+   "date": "2015-07-28",
+   "author": "Ilmen",
+   "title": "Re: [bpfk] doi lo cmima be la kamni",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.041.experimental"
+   ]
+  },
+  {
+   "id": "mail.042",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1438325132.3c099c67c8d552df.lojban%3A2%2CS",
+   "date": "2015-07-31",
+   "author": "Gleki Arxokuna",
+   "title": "[bpfk] sera'a lo cnima'o poi pagbu lo se gadri be zo li",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.042.cll",
+    "real.mail.042.bpfk",
+    "real.mail.042.experimental"
+   ]
+  },
+  {
+   "id": "mail.043",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1439360176.11e819574c775f4a.lojban%3A2%2CS",
+   "date": "2015-08-12",
+   "author": "mezohe",
+   "title": "Re: [bpfk] lerfu mumei javni",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.043.experimental"
+   ]
+  },
+  {
+   "id": "mail.044",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1439464272.aa71166496480369.lojban%3A2%2CS",
+   "date": "2015-08-13",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lerfu mumei javni",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.044.bpfk",
+    "real.mail.044.experimental"
+   ]
+  },
+  {
+   "id": "mail.045",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1439759861.5c0e91a7a981480e.lojban%3A2%2CS",
+   "date": "2015-08-16",
+   "author": "Ilmen",
+   "title": "[bpfk] jbobau vlaste smuvelski staile se stidi",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.045.bpfk",
+    "real.mail.045.experimental"
+   ]
+  },
+  {
+   "id": "mail.046",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1447802224.35d1d4ebfb5f9ac0.lojban%3A2%2CS",
+   "date": "2015-11-17",
+   "author": "guskant",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.046.cll",
+    "real.mail.046.bpfk",
+    "real.mail.046.experimental"
+   ]
+  },
+  {
+   "id": "mail.047",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1450368078.b8c68c66d14f4d22.lojban%3A2%2CS",
+   "date": "2015-12-17",
+   "author": "Gleki Arxokuna",
+   "title": "[bpfk] zoi gy. culturally neutral.gy.",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.047.cll",
+    "real.mail.047.bpfk",
+    "real.mail.047.experimental"
+   ]
+  },
+  {
+   "id": "mail.048",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1453223999.5e34c2c5050f3028.lojban%3A2%2CS",
+   "date": "2016-01-19",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] ma ka'e bridi",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.048.cll",
+    "real.mail.048.bpfk",
+    "real.mail.048.experimental"
+   ]
+  },
+  {
+   "id": "mail.049",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1453382386.024cd4438ab6845d.lojban%3A2%2CS",
+   "date": "2016-01-21",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] Re: ma ka'e bridi",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.049.cll",
+    "real.mail.049.bpfk",
+    "real.mail.049.experimental"
+   ]
+  },
+  {
+   "id": "mail.050",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1454675016.2db6b4296edf9ac4.lojban%3A2%2CS",
+   "date": "2016-02-05",
+   "author": "guskant",
+   "title": "Re: [bpfk] zo ji'i",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.050.cll",
+    "real.mail.050.bpfk",
+    "real.mail.050.experimental"
+   ]
+  },
+  {
+   "id": "mail.051",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1454766101.ed74a067234df97d.lojban%3A2%2CS",
+   "date": "2016-02-06",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.051.cll",
+    "real.mail.051.bpfk",
+    "real.mail.051.experimental"
+   ]
+  },
+  {
+   "id": "mail.052",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1455092349.fa09ceed0117b8c6.lojban%3A2%2CS",
+   "date": "2016-02-10",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.052.cll",
+    "real.mail.052.bpfk",
+    "real.mail.052.experimental"
+   ]
+  },
+  {
+   "id": "mail.053",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1455872388.ed6338560391da75.lojban%3A2%2CS",
+   "date": "2016-02-19",
+   "author": "guskant",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.053.cll",
+    "real.mail.053.bpfk",
+    "real.mail.053.experimental"
+   ]
+  },
+  {
+   "id": "mail.054",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1456568190.5a85ec0f89db7de9.lojban%3A2%2CS",
+   "date": "2016-02-27",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.054.cll",
+    "real.mail.054.bpfk",
+    "real.mail.054.experimental"
+   ]
+  },
+  {
+   "id": "mail.055",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1458577408.22342f880eb5569e.lojban%3A2%2CS",
+   "date": "2016-03-21",
+   "author": "Gleki Arxokuna",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.055.cll",
+    "real.mail.055.bpfk",
+    "real.mail.055.experimental"
+   ]
+  },
+  {
+   "id": "mail.056",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1458614413.1053fa1c2208cea2.lojban%3A2%2CS",
+   "date": "2016-03-22",
+   "author": "Pierre Abbat",
+   "title": "Re: [bpfk] broda be ba brode",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.056.cll",
+    "real.mail.056.bpfk"
+   ]
+  },
+  {
+   "id": "mail.057",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1459533177.a6cb0d76464bf7a3.lojban%3A2%2CS",
+   "date": "2016-04-01",
+   "author": "Ilmen",
+   "title": "Re: [bpfk] catni prosa co cmavo smuvelski zo pi'u",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.057.cll",
+    "real.mail.057.bpfk",
+    "real.mail.057.experimental"
+   ]
+  },
+  {
+   "id": "mail.058",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1459983871.ba0ea81664662882.lojban%3A2%2CS",
+   "date": "2016-04-06",
+   "author": "guskant",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.058.cll",
+    "real.mail.058.bpfk",
+    "real.mail.058.experimental"
+   ]
+  },
+  {
+   "id": "mail.059",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1463680166.9b9e3ff51b589a9d.lojban%3A2%2CS",
+   "date": "2016-05-19",
+   "author": "selpahi",
+   "title": "Re: [bpfk] lo nu la .peg. zei gerna cu basti la .iak. zei gerna",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.059.cll",
+    "real.mail.059.bpfk",
+    "real.mail.059.experimental"
+   ]
+  },
+  {
+   "id": "mail.060",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1511601914.03f466bf3c111697.lojban%3A2%2CS",
+   "date": "2017-11-25",
+   "author": "guskant",
+   "title": "[bpfk] byfy ei pei canci lo ro balvi",
+   "list": "bpfk",
+   "cases": [
+    "real.mail.060.experimental"
+   ]
+  },
+  {
+   "id": "mail.061",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1512589436.eb6fa24b248ef1c2.lojban%3A2%2CS",
+   "date": "2017-12-06",
+   "author": "Ilmen",
+   "title": "Re: [bpfk] broda be ba brode",
+   "list": "bpfk",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.061.bpfk",
+    "real.mail.061.experimental"
+   ]
+  },
+  {
+   "id": "mail.062",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/949430307.63d935324b728dd4.lojban%3A2%2CS",
+   "date": "2000-02-01",
+   "author": "Jorge J. Llambias",
+   "title": "RE: [jbosnu] to'e clira",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.062.cll",
+    "real.mail.062.bpfk",
+    "real.mail.062.experimental"
+   ]
+  },
+  {
+   "id": "mail.063",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/952382192.e642b27423d322bc.lojban%3A2%2CS",
+   "date": "2000-03-06",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] pemci drata",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.063.cll",
+    "real.mail.063.bpfk",
+    "real.mail.063.experimental"
+   ]
+  },
+  {
+   "id": "mail.064",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/962646608.e1c9355db2ef45dd.lojban%3A2%2CS",
+   "date": "2000-07-03",
+   "author": "michael helsem",
+   "title": "zirpu pulce",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.064.experimental"
+   ]
+  },
+  {
+   "id": "mail.065",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/972758432.ab2d97a565d574a1.lojban%3A2%2CS",
+   "date": "2000-10-28",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] dimna",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.065.cll",
+    "real.mail.065.bpfk",
+    "real.mail.065.experimental"
+   ]
+  },
+  {
+   "id": "mail.066",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/982013870.f4d361b3c8b1b322.lojban%3A2%2CS",
+   "date": "2001-02-12",
+   "author": "Bjoern Gohla",
+   "title": "la ikonomist",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.066.cll",
+    "real.mail.066.bpfk",
+    "real.mail.066.experimental"
+   ]
+  },
+  {
+   "id": "mail.067",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/982013870.f4d361b3c8b1b322.lojban%3A2%2CS",
+   "date": "2001-02-12",
+   "author": "Bjoern Gohla",
+   "title": "la ikonomist",
+   "list": "jbosnu",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.067.experimental"
+   ]
+  },
+  {
+   "id": "mail.068",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/982166007.3ca0ea23cd6dd445.lojban%3A2%2CS",
+   "date": "2001-02-14",
+   "author": "michael helsem",
+   "title": "su'u cuxna",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.068.cll",
+    "real.mail.068.bpfk",
+    "real.mail.068.experimental"
+   ]
+  },
+  {
+   "id": "mail.069",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban-list/cur/984543200.a35aaaa15696fc03.lojban%3A2%2CS",
+   "date": "2001-03-14",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] .i ko jbosnu!",
+   "list": "lojban-list",
+   "cases": [
+    "real.mail.069.cll",
+    "real.mail.069.bpfk",
+    "real.mail.069.experimental"
+   ]
+  },
+  {
+   "id": "mail.070",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/984716952.db7606bd688af70a.lojban%3A2%2CS",
+   "date": "2001-03-16",
+   "author": "SwiftRain",
+   "title": "Re: [jbosnu] re: prosa gutci",
+   "list": "jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.070.cll",
+    "real.mail.070.bpfk",
+    "real.mail.070.experimental"
+   ]
+  },
+  {
+   "id": "mail.071",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/989792384.d88b9ce2b40b65f0.lojban%3A2%2CS",
+   "date": "2001-05-13",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] kau",
+   "list": "jbosnu",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.071.cll",
+    "real.mail.071.experimental"
+   ]
+  },
+  {
+   "id": "mail.072",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/989800553.38bd1ce9ff132039.lojban%3A2%2CS",
+   "date": "2001-05-14",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] kau",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.072.cll",
+    "real.mail.072.bpfk",
+    "real.mail.072.experimental"
+   ]
+  },
+  {
+   "id": "mail.073",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/989950286.689599bd26044f8a.lojban%3A2%2CS",
+   "date": "2001-05-15",
+   "author": "Robin Lee Powell",
+   "title": "Re: [jbosnu] kau",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.073.cll",
+    "real.mail.073.bpfk",
+    "real.mail.073.experimental"
+   ]
+  },
+  {
+   "id": "mail.074",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/989970264.932b5f8e1b9ee106.lojban%3A2%2CS",
+   "date": "2001-05-15",
+   "author": "Jorge Llambias",
+   "title": "ckaji",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.074.cll",
+    "real.mail.074.bpfk",
+    "real.mail.074.experimental"
+   ]
+  },
+  {
+   "id": "mail.075",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/994639894.cd1a2687cf05e8f8.lojban%3A2%2CS",
+   "date": "2001-07-09",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.075.cll",
+    "real.mail.075.bpfk",
+    "real.mail.075.experimental"
+   ]
+  },
+  {
+   "id": "mail.076",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/994696471.c952da8f3c26d254.lojban%3A2%2CS",
+   "date": "2001-07-09",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] sera'a loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.076.cll",
+    "real.mail.076.bpfk",
+    "real.mail.076.experimental"
+   ]
+  },
+  {
+   "id": "mail.077",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995229885.a11a2f55cf56f77f.lojban%3A2%2CS",
+   "date": "2001-07-15",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.077.cll",
+    "real.mail.077.bpfk",
+    "real.mail.077.experimental"
+   ]
+  },
+  {
+   "id": "mail.078",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995299419.f9e9bb57e4e5efbf.lojban%3A2%2CS",
+   "date": "2001-07-16",
+   "author": "Jay Kominek",
+   "title": "le se senva be mi",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.078.cll",
+    "real.mail.078.bpfk",
+    "real.mail.078.experimental"
+   ]
+  },
+  {
+   "id": "mail.079",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995766758.41fd8b85e95a9b84.lojban%3A2%2CS",
+   "date": "2001-07-22",
+   "author": "Adam Raizen",
+   "title": "Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.079.cll",
+    "real.mail.079.bpfk",
+    "real.mail.079.experimental"
+   ]
+  },
+  {
+   "id": "mail.080",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995777075.f96213be56b6611a.lojban%3A2%2CS",
+   "date": "2001-07-22",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.080.cll",
+    "real.mail.080.bpfk",
+    "real.mail.080.experimental"
+   ]
+  },
+  {
+   "id": "mail.081",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/996015723.9e407983a5fe5e85.lojban%3A2%2CS",
+   "date": "2001-07-24",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] lo mintu te cinse te speni",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.081.cll",
+    "real.mail.081.bpfk",
+    "real.mail.081.experimental"
+   ]
+  },
+  {
+   "id": "mail.082",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/996277474.99688ae5d83a15a0.lojban%3A2%2CS",
+   "date": "2001-07-27",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] Re: loi cecla",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.082.cll",
+    "real.mail.082.bpfk",
+    "real.mail.082.experimental"
+   ]
+  },
+  {
+   "id": "mail.083",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban-list/cur/996884214.0c98bab2f2dc4f04.lojban%3A2%2CS",
+   "date": "2001-08-04",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] cevni",
+   "list": "lojban-list",
+   "cases": [
+    "real.mail.083.cll",
+    "real.mail.083.bpfk",
+    "real.mail.083.experimental"
+   ]
+  },
+  {
+   "id": "mail.084",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/998624220.6b5a17d82be9c147.lojban%3A2%2CS",
+   "date": "2001-08-24",
+   "author": "Invent Yourself",
+   "title": "citno lifri seltarti",
+   "list": "jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.084.cll",
+    "real.mail.084.bpfk",
+    "real.mail.084.experimental"
+   ]
+  },
+  {
+   "id": "mail.085",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/998780920.a75f1a273de366d1.lojban%3A2%2CS",
+   "date": "2001-08-25",
+   "author": "Nick Nicholas",
+   "title": "larcu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.085.cll",
+    "real.mail.085.bpfk",
+    "real.mail.085.experimental"
+   ]
+  },
+  {
+   "id": "mail.086",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/998842286.d2073ad1ea137ecf.lojban%3A2%2CS",
+   "date": "2001-08-26",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] larcu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.086.cll",
+    "real.mail.086.bpfk",
+    "real.mail.086.experimental"
+   ]
+  },
+  {
+   "id": "mail.087",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/998842286.d2073ad1ea137ecf.lojban%3A2%2CS",
+   "date": "2001-08-26",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] larcu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.087.cll",
+    "real.mail.087.bpfk",
+    "real.mail.087.experimental"
+   ]
+  },
+  {
+   "id": "mail.088",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/999187016.e1623e6eb6c4abd4.lojban%3A2%2CS",
+   "date": "2001-08-30",
+   "author": "michael helsem",
+   "title": "Re: [jbosnu] larcu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.088.cll",
+    "real.mail.088.bpfk",
+    "real.mail.088.experimental"
+   ]
+  },
+  {
+   "id": "mail.089",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/999224077.e251f8838d1d754f.lojban%3A2%2CS",
+   "date": "2001-08-31",
+   "author": "Invent Yourself",
+   "title": "Re: [jbosnu] larcu",
+   "list": "jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.089.cll",
+    "real.mail.089.bpfk",
+    "real.mail.089.experimental"
+   ]
+  },
+  {
+   "id": "mail.090",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/999224077.e251f8838d1d754f.lojban%3A2%2CS",
+   "date": "2001-08-31",
+   "author": "Invent Yourself",
+   "title": "Re: [jbosnu] larcu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.090.cll",
+    "real.mail.090.bpfk",
+    "real.mail.090.experimental"
+   ]
+  },
+  {
+   "id": "mail.091",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/999810741.95d7a6f61e551fd3.lojban%3A2%2CS",
+   "date": "2001-09-06",
+   "author": "michael helsem",
+   "title": "Re: [jbosnu] le nu jelca lo lanci",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.091.cll",
+    "real.mail.091.bpfk",
+    "real.mail.091.experimental"
+   ]
+  },
+  {
+   "id": "mail.092",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1000222638.c54b59c8a81f7480.lojban%3A2%2CS",
+   "date": "2001-09-11",
+   "title": ".uecai",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.092.cll",
+    "real.mail.092.bpfk",
+    "real.mail.092.experimental"
+   ]
+  },
+  {
+   "id": "mail.093",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1018305916.990d2c8d3e4a1b5e.lojban%3A2%2CS",
+   "date": "2002-04-08",
+   "author": "Invent Yourself",
+   "title": "ju'i xorxes ne lo djica",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.093.cll",
+    "real.mail.093.bpfk",
+    "real.mail.093.experimental"
+   ]
+  },
+  {
+   "id": "mail.094",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1018548634.fd64c1cef63a7400.lojban%3A2%2CS",
+   "date": "2002-04-11",
+   "author": "Jorge Llambias",
+   "title": "Re: [jbosnu] ju'i xorxes ne lo djica",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.094.cll",
+    "real.mail.094.bpfk",
+    "real.mail.094.experimental"
+   ]
+  },
+  {
+   "id": "mail.095",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1024614334.98f606fc1ef36c77.lojban%3A2%2CS",
+   "date": "2002-06-20",
+   "author": "Jordan DeLong",
+   "title": "Re: [jbosnu] Re: New poll for jbosnu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.095.cll",
+    "real.mail.095.bpfk",
+    "real.mail.095.experimental"
+   ]
+  },
+  {
+   "id": "mail.096",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1024627259.5e363b649042642d.lojban%3A2%2CS",
+   "date": "2002-06-21",
+   "author": "Jordan DeLong",
+   "title": "Re: [jbosnu] Re: New poll for jbosnu",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.096.cll",
+    "real.mail.096.bpfk",
+    "real.mail.096.experimental"
+   ]
+  },
+  {
+   "id": "mail.097",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1031462501.4c60c3070a7eb2aa.lojban%3A2%2CS",
+   "date": "2002-09-08",
+   "author": "Jordan DeLong",
+   "title": "xu muvdu fi la .ia'us.",
+   "list": "jbosnu",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.097.cll",
+    "real.mail.097.bpfk",
+    "real.mail.097.experimental"
+   ]
+  },
+  {
+   "id": "mail.098",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1033063041.808cd00c789a5535.lojban%3A2%2CS",
+   "date": "2002-09-26",
+   "author": "Juan Ramon Jimenez",
+   "title": "tr. Juan Ramon Jimenez: \"Yo no soy yo\"",
+   "list": "jbosnu",
+   "translator": "michael helsem",
+   "cases": [
+    "real.mail.098.cll",
+    "real.mail.098.bpfk",
+    "real.mail.098.experimental"
+   ]
+  },
+  {
+   "id": "mail.099",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1057954114.e4bc7dba6a254da0.lojban%3A2%2CS",
+   "date": "2003-07-11",
+   "author": "Jorge Llambías",
+   "title": "lei la kreig javni be fi'e la xorxes",
+   "list": "jbosnu",
+   "cases": [
+    "real.mail.099.cll",
+    "real.mail.099.bpfk",
+    "real.mail.099.experimental"
+   ]
+  },
+  {
+   "id": "mail.100",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1062977459.ceb598c5b5fd6940.lojban%3A2%2CS",
+   "date": "2003-09-07",
+   "author": "Pierre Abbat",
+   "title": "patlu vindu",
+   "list": "jbosnu",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.100.cll",
+    "real.mail.100.bpfk",
+    "real.mail.100.experimental"
+   ]
+  },
+  {
+   "id": "mail.101",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1013983006.301bd62341967981.lojban%3A2%2CS",
+   "date": "2002-02-17",
+   "author": "Jorge Llambias",
+   "title": "Re: [lojban] Re: [jboske] RE: Anything but tautologies",
+   "list": "jboske",
+   "cases": [
+    "real.mail.101.cll",
+    "real.mail.101.bpfk",
+    "real.mail.101.experimental"
+   ]
+  },
+  {
+   "id": "mail.102",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1034797752.9ab969b19bc519a3.lojban%3A2%2CS",
+   "date": "2002-10-16",
+   "author": "And Rosta",
+   "title": "RE: [jboske] la, lai, me",
+   "list": "jboske",
+   "cases": [
+    "real.mail.102.cll",
+    "real.mail.102.bpfk",
+    "real.mail.102.experimental"
+   ]
+  },
+  {
+   "id": "mail.103",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1035434121.fd0a089701bf568f.lojban%3A2%2CS",
+   "date": "2002-10-24",
+   "author": "Invent Yourself",
+   "title": "Re: [jboske] lo'e, le'e",
+   "list": "jboske",
+   "cases": [
+    "real.mail.103.cll",
+    "real.mail.103.bpfk",
+    "real.mail.103.experimental"
+   ]
+  },
+  {
+   "id": "mail.104",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036358914.01d0b6f862a690b2.lojban%3A2%2CS",
+   "date": "2002-11-03",
+   "author": "Adam Raizen",
+   "title": "lo'e jboske ku fa'u le xuncku (was: putative tense scope effects)",
+   "list": "jboske",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.104.bpfk",
+    "real.mail.104.experimental"
+   ]
+  },
+  {
+   "id": "mail.105",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036595300.0fb9d220df6feee9.lojban%3A2%2CS",
+   "date": "2002-11-06",
+   "author": "And Rosta",
+   "title": "RE: [jboske] The ugly head of ni",
+   "list": "jboske",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.105.experimental"
+   ]
+  },
+  {
+   "id": "mail.106",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036714544.81fd31fb93c70695.lojban%3A2%2CS",
+   "date": "2002-11-08",
+   "author": "Adam Raizen",
+   "title": "Re: Re: Re: [jboske] The ugly head of ni",
+   "list": "jboske",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.106.bpfk",
+    "real.mail.106.experimental"
+   ]
+  },
+  {
+   "id": "mail.107",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1036761359.eed977b40e82d192.lojban%3A2%2CS",
+   "date": "2002-11-08",
+   "author": "Adam Raizen",
+   "title": "Re: [jboske] The contradiction",
+   "list": "jboske",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.107.bpfk",
+    "real.mail.107.experimental"
+   ]
+  },
+  {
+   "id": "mail.108",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039409403.3d677a0ea9397d5f.lojban%3A2%2CS",
+   "date": "2002-12-09",
+   "author": "Jordan DeLong",
+   "title": "le munje sidbo pe zo mu'ei",
+   "list": "jboske",
+   "cases": [
+    "real.mail.108.cll",
+    "real.mail.108.bpfk",
+    "real.mail.108.experimental"
+   ]
+  },
+  {
+   "id": "mail.109",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban-list/cur/1039651648.9fb8d8152bc2b40f.lojban%3A2%2CS",
+   "date": "2002-12-12",
+   "author": "Jordan DeLong",
+   "title": "[lojban] Re: Le petit prince - X",
+   "list": "lojban-list",
+   "cases": [
+    "real.mail.109.experimental"
+   ]
+  },
+  {
+   "id": "mail.110",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039756316.ac53ff92dbe87df3.lojban%3A2%2CS",
+   "date": "2002-12-13",
+   "author": "Jordan DeLong",
+   "title": "Re: [jboske] kau",
+   "list": "jboske",
+   "cases": [
+    "real.mail.110.experimental"
+   ]
+  },
+  {
+   "id": "mail.111",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039793487.8ccd9c113cddf0b3.lojban%3A2%2CS",
+   "date": "2002-12-13",
+   "author": "Invent Yourself",
+   "title": "Re: [jboske] kau",
+   "list": "jboske",
+   "cases": [
+    "real.mail.111.experimental"
+   ]
+  },
+  {
+   "id": "mail.112",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039933284.e52cc845a8187017.lojban%3A2%2CS",
+   "date": "2002-12-15",
+   "author": "Nick Nicholas",
+   "title": "kau: instantiation",
+   "list": "jboske",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.mail.112.bpfk",
+    "real.mail.112.experimental"
+   ]
+  },
+  {
+   "id": "mail.113",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039999389.5f3bcf462ffc3624.lojban%3A2%2CS",
+   "date": "2002-12-16",
+   "author": "Invent Yourself",
+   "title": "Re: [jboske] identity abstraction (was: poi'i, se/te/ve ka)",
+   "list": "jboske",
+   "cases": [
+    "real.mail.113.bpfk",
+    "real.mail.113.experimental"
+   ]
+  },
+  {
+   "id": "mail.114",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1040179575.4c92112a47ef51b5.lojban%3A2%2CS",
+   "date": "2002-12-18",
+   "author": "And Rosta",
+   "title": "RE: [jboske] Re: poi'i, se/te/ve ka",
+   "list": "jboske",
+   "cases": [
+    "real.mail.114.cll",
+    "real.mail.114.bpfk",
+    "real.mail.114.experimental"
+   ]
+  },
+  {
+   "id": "mail.115",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1040235503.2cc46508479f7a94.lojban%3A2%2CS",
+   "date": "2002-12-18",
+   "author": "Invent Yourself",
+   "title": "Re: [jboske] factivity of djuno (was: RE: Gaps and Ungaps",
+   "list": "jboske",
+   "cases": [
+    "real.mail.115.cll",
+    "real.mail.115.bpfk",
+    "real.mail.115.experimental"
+   ]
+  },
+  {
+   "id": "mail.116",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1040236673.3801ce0c740c1b90.lojban%3A2%2CS",
+   "date": "2002-12-18",
+   "author": "Jordan DeLong",
+   "title": "Re: [jboske] factivity of djuno (was: RE: Gaps and Ungaps",
+   "list": "jboske",
+   "cases": [
+    "real.mail.116.cll",
+    "real.mail.116.bpfk",
+    "real.mail.116.experimental"
+   ]
+  },
+  {
+   "id": "mail.117",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1040237540.b17ac730bbcfc591.lojban%3A2%2CS",
+   "date": "2002-12-18",
+   "author": "Invent Yourself",
+   "title": "Re: [jboske] factivity of djuno (was: RE: Gaps and Ungaps",
+   "list": "jboske",
+   "cases": [
+    "real.mail.117.cll",
+    "real.mail.117.bpfk",
+    "real.mail.117.experimental"
+   ]
+  },
+  {
+   "id": "mail.118",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1040743277.1412584edb76e882.lojban%3A2%2CS",
+   "date": "2002-12-24",
+   "author": "Jorge Llambias",
+   "title": "Re: [jboske] One more try",
+   "list": "jboske",
+   "cases": [
+    "real.mail.118.bpfk",
+    "real.mail.118.experimental"
+   ]
+  },
+  {
+   "id": "mail.119",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1041015199.e3d0fe9fb4a6e869.lojban%3A2%2CS",
+   "date": "2002-12-27",
+   "author": "And Rosta",
+   "title": "RE: [jboske] gadri",
+   "list": "jboske",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.119.cll",
+    "real.mail.119.bpfk",
+    "real.mail.119.experimental"
+   ]
+  },
+  {
+   "id": "mail.120",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1042304225.4d935e499cb0e3c9.lojban%3A2%2CS",
+   "date": "2003-01-11",
+   "author": "Nick Nicholas",
+   "title": "Kludgesome Solution #1",
+   "list": "jboske",
+   "cases": [
+    "real.mail.120.cll",
+    "real.mail.120.bpfk",
+    "real.mail.120.experimental"
+   ]
+  },
+  {
+   "id": "mail.121",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1042304225.4d935e499cb0e3c9.lojban%3A2%2CS",
+   "date": "2003-01-11",
+   "author": "Nick Nicholas",
+   "title": "Kludgesome Solution #1",
+   "list": "jboske",
+   "cases": [
+    "real.mail.121.cll",
+    "real.mail.121.bpfk",
+    "real.mail.121.experimental"
+   ]
+  },
+  {
+   "id": "mail.122",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1042356674.f7d0211eeb935031.lojban%3A2%2CS",
+   "date": "2003-01-12",
+   "author": "Nick Nicholas",
+   "title": "Emergence solved",
+   "list": "jboske",
+   "cases": [
+    "real.mail.122.cll",
+    "real.mail.122.bpfk",
+    "real.mail.122.experimental"
+   ]
+  },
+  {
+   "id": "mail.123",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/998687315.c8ec4b96da04bd22.lojban%3A2%2CS",
+   "date": "2001-08-24",
+   "author": "Robin Lee Powell",
+   "title": "[lojban-story] 1.1 se zasti le barja",
+   "list": "lojban_story",
+   "cases": [
+    "real.mail.123.cll",
+    "real.mail.123.bpfk",
+    "real.mail.123.experimental"
+   ]
+  },
+  {
+   "id": "mail.124",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/998764378.1a329710d4bb28f7.lojban%3A2%2CS",
+   "date": "2001-08-25",
+   "author": "Craig",
+   "title": "[lojban-story] la frandiulr.",
+   "list": "lojban_story",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.124.cll",
+    "real.mail.124.experimental"
+   ]
+  },
+  {
+   "id": "mail.125",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/998764378.1a329710d4bb28f7.lojban%3A2%2CS",
+   "date": "2001-08-25",
+   "author": "Craig",
+   "title": "[lojban-story] la frandiulr.",
+   "list": "lojban_story",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.mail.125.cll",
+    "real.mail.125.experimental"
+   ]
+  },
+  {
+   "id": "mail.126",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/999275575.fabaaa67de24ac2e.lojban%3A2%2CS",
+   "date": "2001-08-31",
+   "author": "Jay Kominek",
+   "title": "[lojban-story] 1.1.1 nenri la ve'e ze'e barja",
+   "list": "lojban_story",
+   "cases": [
+    "real.mail.126.cll",
+    "real.mail.126.bpfk",
+    "real.mail.126.experimental"
+   ]
+  },
+  {
+   "id": "mail.127",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/999275575.fabaaa67de24ac2e.lojban%3A2%2CS",
+   "date": "2001-08-31",
+   "author": "Jay Kominek",
+   "title": "[lojban-story] 1.1.1 nenri la ve'e ze'e barja",
+   "list": "lojban_story",
+   "cases": [
+    "real.mail.127.cll",
+    "real.mail.127.bpfk",
+    "real.mail.127.experimental"
+   ]
+  },
+  {
+   "id": "mail.128",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/lojban_story/cur/999367220.798f4f384b21ed8d.lojban%3A2%2CS",
+   "date": "2001-09-01",
+   "author": "Craig",
+   "title": "[lojban-story] Re: 1.1.1 nenri la ve'e ze'e barja",
+   "list": "lojban_story",
+   "cases": [
+    "real.mail.128.cll",
+    "real.mail.128.bpfk",
+    "real.mail.128.experimental"
+   ]
+  },
+  {
    "id": "discord.005",
    "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617215015948340",
    "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L6",
@@ -5121,6 +6500,135 @@
     "real.discord.011.cll",
     "real.discord.011.bpfk",
     "real.discord.011.experimental"
+   ]
+  },
+  {
+   "id": "minutes.003",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L251",
+   "date": "2021-11-03",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.003.cll",
+    "real.minutes.003.bpfk",
+    "real.minutes.003.experimental"
+   ]
+  },
+  {
+   "id": "minutes.004",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2019_Annual_Meeting_Transcript.wiki?plain=1#L3953",
+   "date": "2020-02-10",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2019 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.004.cll",
+    "real.minutes.004.bpfk",
+    "real.minutes.004.experimental"
+   ]
+  },
+  {
+   "id": "minutes.005",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L605",
+   "date": "2018-11-18",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.005.cll",
+    "real.minutes.005.bpfk",
+    "real.minutes.005.experimental"
+   ]
+  },
+  {
+   "id": "minutes.006",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L2402",
+   "date": "2019-02-27",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.minutes.006.bpfk",
+    "real.minutes.006.experimental"
+   ]
+  },
+  {
+   "id": "minutes.007",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L4829",
+   "date": "2019-03-30",
+   "author": "fagri",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.007.cll",
+    "real.minutes.007.bpfk",
+    "real.minutes.007.experimental"
+   ]
+  },
+  {
+   "id": "minutes.008",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7039",
+   "date": "2019-06-30",
+   "author": "junpen",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.008.cll",
+    "real.minutes.008.bpfk",
+    "real.minutes.008.experimental"
+   ]
+  },
+  {
+   "id": "minutes.009",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7074",
+   "date": "2019-07-01",
+   "author": "junpen",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.009.cll",
+    "real.minutes.009.bpfk",
+    "real.minutes.009.experimental"
+   ]
+  },
+  {
+   "id": "minutes.010",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7074",
+   "date": "2019-07-01",
+   "author": "junpen",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.010.cll",
+    "real.minutes.010.bpfk",
+    "real.minutes.010.experimental"
+   ]
+  },
+  {
+   "id": "minutes.011",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7332",
+   "date": "2019-07-11",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.011.cll",
+    "real.minutes.011.bpfk",
+    "real.minutes.011.experimental"
+   ]
+  },
+  {
+   "id": "minutes.012",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7359",
+   "date": "2019-07-29",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.012.cll",
+    "real.minutes.012.bpfk",
+    "real.minutes.012.experimental"
    ]
   }
  ]
