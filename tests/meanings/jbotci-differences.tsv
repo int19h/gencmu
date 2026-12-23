@@ -1,4 +1,6 @@
 case	word	basis	record	jbotci	text	reason
+adhoc.v0.syntax.reference-input.daho-cancels-by-reference	gy@30	rule	! a variable without an assignment	le gerku	le gerku .i gy. klama da'o .i gy. klama	The word da'o cancels all assignments before it, so the word has no target after it. jbotci keeps the old target.
+adhoc.v0.syntax.reference-input.daho-cancels-goi-assignment	ko'a@26	rule	! a variable without an assignment	mi	ko'a goi mi klama da'o .i ko'a klama	The word da'o cancels all assignments before it, so the word has no target after it. jbotci keeps the old target.
 corpus.alis.full-alice.11@12133	da@88	rule	da	de	.i lo du'u da de natfe cu se smuni lo du'u da .o nai de ka'e jetnu l	A repeated variable points at its own first use. jbotci takes another variable or a longer phrase.
 real.irc.601.cll	da@25	rule	da	de	ca'e ro da ro de zo'u da ce'o de du le mulselcm	A repeated variable points at its own first use. jbotci takes another variable or a longer phrase.
 real.irc.601.cll	da@80	rule	da	de	ca'e ro da ro de zo'u da ce'o de du le mulselcmi be da ku ce le mulselcmi be da jo'u de .i ji'a ca'e r	A repeated variable points at its own first use. jbotci takes another variable or a longer phrase.

@@ -39,7 +39,7 @@ A semantic tool starts from the written meaning.
 | `source` | The translation or the original that the reader used. It is present only where the source record of the case does not name it. |
 | `unsure` | A question for another reader. The rest of the record then gives the preferred reading. |
 
-A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`.
+A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`. If a test shows only that a rule rejects the text, a note gives the reason, and that note is enough.
 
 ### `intended`
 
