@@ -773,6 +773,10 @@ Unnumbered illustrations have numeric fixture labels. Their reasons state that t
 
 Numeric suffixes in `adhoc.syntax.errata.*`, `adhoc.syntax.errata-controls.*`, `adhoc.syntax.elision-unforced.*`, and `adhoc.syntax.negation-scope.*` name their candidate positions. A missing position corresponds to a shared corpus record or duplicate erratum text. The shared records explain their cases, and `core.txt` includes their identifiers. Other identifiers describe their content.
 
+## Meanings: `meanings/*.jsonl`
+
+The folder `meanings/` records what the texts of the corpus mean, for tools that go further than a parse. No runner reads it. [The format](meanings/format.md) explains the records and the list of texts that still need one.
+
 ## CLL footnotes: `cll-footnotes.json`
 
 A footnote is a reference whose definition follows the document. `tools/cll-footnotes.js` compares each CLL footnote with the published headings and example anchors in `cll-footnotes.json`. The file pins CLL 1.1 and the later versioned sources that the documents cite.

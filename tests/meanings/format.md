@@ -1,0 +1,150 @@
+# Meanings of the corpus
+
+This folder records what the Lojban texts of the corpus mean. A person or a program can compare the output of a semantic tool with a record. No parser test reads the records.
+
+## Two meanings
+
+A text can have two meanings, and a record keeps them apart:
+
+- The written meaning is what the words say under the grammar, with the brackets of the corpus case. It includes odd results of a missing or wrong word.
+- The intended meaning is what the author wanted to say, where that differs.
+
+A semantic tool starts from the written meaning.
+
+## Files
+
+`KIND.jsonl` holds one JSON object on each line. The kinds are the kinds of `queue.tsv`. One record serves all cases that share a text. The corpus files do not name the records.
+
+`queue.tsv` lists each different Lojban text in the order of the work. "The queue" below explains its columns.
+
+`node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right.
+
+## Members of a record
+
+| Member | Meaning |
+| --- | --- |
+| `cases` | The ids of all cases with this text. Always present. |
+| `text` | The text, or the passage of a long text. Always present. |
+| `part` | For a passage: its start and end in the text of the case. |
+| `sense` | Only for a text without ordinary sense. See below. |
+| `en` | The written meaning in English. |
+| `intended` | The intended meaning: `en`, and `change` with the wrong or missing word. |
+| `readings` | More readings that the grammar and the context leave open. |
+| `pipelines` | The written meaning in pipelines that group the text differently: `pipelines` and `en`. |
+| `refs` | The words that refer to something else in the text or outside it. |
+| `notes` | Points where a careful reader can go wrong: `about` and `note`. |
+| `basis` | Where the meaning comes from. |
+| `source` | The translation or the original that the reader used. It is present only where the source record of the case does not name it. |
+| `unsure` | A question for another reader. The rest of the record then gives the preferred reading. |
+
+A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`.
+
+### Offsets
+
+An offset counts code points from 0, as `at` does in a corpus case. A pair `[start, end]` excludes the end. The offsets of `refs` always count in `text` of the record, and `part` does not change them. Byte offsets, which jbotci shows, are equal to these in a text of plain ASCII.
+
+### `en`
+
+The sentence is natural English that stays close to the words. These rules say what the English form does and does not claim:
+
+- The simple present stands for a sentence without a tense. A past or a future form appears only where the text has one. So `pu`, `pu ku` and `pu zu ki` give a past form, and `ba` gives a future form.
+- An article with a singular or a plural noun claims no number. Numbers appear as words, such as "exactly two", "at least one" or "every". An outer number is exact, also without the word "exactly".
+- The word "the" translates `le`, and also `lo` where English needs it.
+- Square brackets hold what the text leaves out and English needs, such as `[someone]`. They never fill in a value from the context.
+- Parentheses hold indicators and other asides, such as "(I am happy:)". A wish, a duty or a request with a plain English verb uses that verb.
+- Capital letters show the stress of `ba'e`.
+- Double quotation marks hold Lojban quotations. If the text speaks about the words themselves, they stay in Lojban.
+- A person is "they", "that one" or a name, because the text gives no gender.
+- If the common English form of a name is certain, the sentence uses it. Otherwise the name keeps its Lojban spelling.
+- A tanru gets an English phrase that is as open as the Lojban. If the phrase must choose, a note says so.
+
+### `refs`
+
+An entry has `word`, its place `at`, and one of these:
+
+- `to` and `target`: the place and the words of the target. With `in`, the target is in the text of that other case.
+- `outside`: the target is not in the text, and the string describes it.
+- `none`: the word has no target, and the string gives the reason, such as a variable without an assignment.
+
+The record lists these words:
+
+- `ri`, `ra` and `ru`
+- the series of `ko'a`, `vo'a`, `go'i` and `di'u`
+- `ke'a`, `no'a` and `nei`
+- letter words
+- a repeated `da`, `de` or `di`
+
+The first `da` of its scope gets no entry. A letter that names itself, or that closes a foreign quotation, gets none either. For `ke'a` the target is the described sumti up to its relative clause.
+
+### `notes`
+
+`about` names the topic, so that a program can select, for example, all texts with a point of scope. These are the topics:
+
+- Grammar: `abstraction`, `connective`, `erasure`, `grouping`, `place`, `quote`, `spelling`.
+- Logic: `math`, `negation`, `quantifier`, `reference`, `scope`, `tense`.
+- Words: `attitude`, `idiom`, `name`, `tanru`, `word`.
+- Sources: `context`, `translation`.
+
+A note is one or two sentences in simple English. A record has no note for what the English and the brackets already show.
+
+A `translation` note names a difference between the text and a known translation. `en` follows the text.
+
+### `sense`
+
+| Value | Meaning |
+| --- | --- |
+| `placeholder` | Words such as `broda` stand for any predicate. `en` gives the logical content with these words. |
+| `form` | The text shows the form of words. It has no `en`. |
+| `random` | The order of the words has no sense. It has no `en`. |
+| `foreign` | The text is in another language. It has no `en`. |
+
+### `basis`
+
+A record lists each basis that decided something:
+
+| Value | Meaning |
+| --- | --- |
+| `words` | The words alone |
+| `context` | The text around it in the chat, the message or the story |
+| `book` | The translation or the explanation in *The Complete Lojban Language* |
+| `collection` | The English of the muplis collection |
+| `translation` | A translation by the author or by another person |
+| `original` | The original of a translated work |
+| `dictionary` | A definition in the dictionary for a rare word |
+
+## What a record leaves out
+
+A record has no place structure. A program such as jbotci can compute one at any time, and a list by hand only copies its output. If a place has a filler that a reader does not expect, a note about `place` says so. The same is true for the tree and for a formal term.
+
+A program can propose the target of a reference. A reader confirms or corrects each proposal, because no parser is the authority for a meaning.
+
+## Examples
+
+A slip of the author changes the written meaning:
+
+```json
+{"cases": ["corpus.camxes.14793"], "text": "mi nelci lo snime .iki'u mi viska le snime ti'a le mi canko", "en": "I like snow. Because of me, [someone] sees the snow behind my window.", "intended": {"en": "I like snow, because I see the snow behind my window.", "change": "The word bo is missing after ki'u, so ki'u takes mi as its sumti."}, "basis": ["context"]}
+```
+
+A reference has a target in the text of another case:
+
+```json
+{"word": "go'e", "at": [3, 7], "in": "corpus.camxes.14847", "to": [3, 35], "target": "mi tatpi le xlali ke tivni nuzba"}
+```
+
+## The queue
+
+Each row of `queue.tsv` is one text, or one passage of a long text. The columns are:
+
+- `number`: the place in the order. New texts in the corpus change it, so a record does not use it.
+- `priority`: 1 for examples of the book and real texts, 2 and 3 for the rest of the collections, 4 for the tests of this project.
+- `kind`: the kind of the text, which is also the name of the record file.
+- `group`: the start of the case ids.
+- `words`: the number of words.
+- `part`: the start and the end of a passage.
+- `context`: the line of the chat log in [jbocirvei](https://github.com/int19h/jbocirvei).
+- `cases`: the folder and the id of each case, with `|` between them.
+
+The lines of a chat and the passages of a story stand in their original order, because each one is the context of the next. A passage of the first *Alice* version stands next to the same passage of the later versions.
+
+The queue leaves out the Eberban texts. It also leaves out translated works that other texts are going to replace.

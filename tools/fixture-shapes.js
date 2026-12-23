@@ -166,6 +166,24 @@ const excerptManifest = object({ excerpts: caseList(object({ id: { pattern: /^(i
 
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
+// A record of what one text means (tests/meanings/format.md).
+const reference = object({ word: string, at: pair }, { to: pair, target: string, in: string, outside: string, none: string }, [
+  exactly("to", "outside", "none"), together("to", "target"),
+  (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
+]);
+const meaning = object({ cases: caseList(string), text: string }, {
+  part: pair, sense: choice("placeholder", "form", "random", "foreign"), en: string,
+  intended: object({ en: string }, { change: string }), readings: caseList(string),
+  pipelines: caseList(object({ pipelines: caseList(string), en: string })),
+  refs: caseList(reference),
+  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: string })),
+  basis: caseList(choice("words", "context", "book", "collection", "translation", "original", "dictionary")),
+  source: string, unsure: string,
+}, [
+  (v) => ["sense", "en", "intended", "notes", "unsure"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note or a question"],
+  (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
+]);
+
 export const fixtureShapes = {
   "engine/*.json": { shape: engine },
   "notation/*.json": { shape: notation },
@@ -223,6 +241,9 @@ export const fixtureShapes = {
       .map((id) => context.extra().has(id) ? `the case ${id} is in the extra corpus, and this file names main cases only` : `unknown corpus case ${id}`) },
   "quoted-allow.txt": { format: "text", rows: allowRows },
   "unicode/NormalizationTest.txt": { format: "text", rows: normalizationRows },
+  "meanings/*.jsonl": { shape: meaning, format: "jsonl", scalarStrings: true, audit: meaningProblems },
+  "meanings/format.md": { format: "text" },
+  "meanings/queue.tsv": { format: "text" },
   "text-sources/*.html": { format: "text" },
   "text-sources/*.txt": { format: "text" },
 };
@@ -281,6 +302,24 @@ function extraCaseProblems(value, context) {
   const problems = has(value, "reason") ? ["a case with a reason belongs in tests/corpus/"] : [];
   const main = context.main().get(value.id);
   if (main) problems.push(`the case ${value.id} is also in tests/${main}`);
+  return problems;
+}
+
+// Offsets count code points, so the slices work on arrays of characters.
+function meaningProblems(value, context) {
+  const problems = [], corpus = context.corpus();
+  const slice = (text, [start, end]) => Array.from(text).slice(start, end).join("");
+  for (const id of value.cases) {
+    const texts = corpus.get(id);
+    if (!texts) problems.push(`unknown corpus case ${id}`);
+    else if (![...texts].some((text) => (value.part ? slice(text, value.part) : text) === value.text)) problems.push(`the text differs from the case ${id}`);
+  }
+  for (const reference of value.refs ?? []) {
+    if (slice(value.text, reference.at) !== reference.word) problems.push(`no word ${reference.word} at ${reference.at.join("-")}`);
+    if (!reference.to) continue;
+    const texts = reference.in ? [...corpus.get(reference.in) ?? []] : [value.text];
+    if (!texts.some((text) => slice(text, reference.to) === reference.target)) problems.push(`no target ${reference.target} at ${reference.to.join("-")}`);
+  }
   return problems;
 }
 
