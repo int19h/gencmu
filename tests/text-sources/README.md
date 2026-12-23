@@ -72,9 +72,11 @@ Two limits hold for a text whose author means another grouping:
 
 The case text keeps the author's words and spelling. Single spaces replace line breaks, and `changes` lists every other change. Do not correct an error of the author.
 
+If the author corrects a text, take the last version that the source has in full. This can be an edit of the message or a new message with the whole text. If no pipeline accepts the last version, keep the version before it and say so in `note`. If the author corrects only one word in a later message, keep the text.
+
 Give a text a case in each pipeline that accepts it. If a pipeline rejects a text because of its dialect or a slip of the author, the text can have a rejected case in that pipeline. This can be the only case of the text. Its `reason` names the dialect or the slip, so the case is in the main corpus.
 
-Record the name that the author uses in the source. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
+Record the name that the author uses in the source. A log of a chat can name the writer only on the first line of a message. Record that name for the later lines too. If the source does not state an author, a translator or a title, do not record one. Do not record a mail address.
 
 ### Marks
 
