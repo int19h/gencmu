@@ -43,12 +43,12 @@ The table counts the texts and the cases of each source. One text can have a cas
 | The Complete Lojban Language | 1667 | 1726 | 0 | 4.5% |
 | Literary texts from lojban.pw and suzypavlis.neocities.org | 26 | 52 | 0 | 0.1% |
 | Short real texts from chat, mail, wiki pages and web pages | 137 | 365 | 0 | 1.0% |
-| Real sentences in the tests of this project | 126 | 127 | 0 | 0.3% |
+| Real sentences in the tests of this project | 128 | 129 | 0 | 0.3% |
 | Real sentences without a recorded source | 18 | 18 | 0 | 0.0% |
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.9% |
 | Eberban tests of this project | 631 | 636 | 0 | 1.7% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.2% |
-| Lojban tests of this project | 6451 | 9420 | 0 | 24.8% |
+| Lojban tests of this project | 6449 | 9418 | 0 | 24.8% |
 
 ## The sources
 
@@ -136,7 +136,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [Carefree Wandering](https://www.youtube.com/watch?v=FGY3awgABhU) | Zhuangzi | geezmolycos | `excerpts` |
 | [Colossal Cave Adventure](https://mw.lojban.org/papri/Colossal_Cave) | Will Crowther and Don Woods | Nick Nicholas, revised by Robin Lee Powell | `corpus.camxes.` 11900 to 11901, 11913 to 11976 |
 | [Doin' It Right](https://suzypavlis.neocities.org/lojban/zgike-valsi/dranicohe.html) | Thomas Bangalter, Guy-Manuel de Homem-Christo and Noah Lennox | suzypavlis | `literary` (twin) |
-| [Emerald Tablet](https://lojban.pw/en/texts/emerald-tablet/) | not named | la gleki | `literary` (twin) |
+| [Emerald Tablet](https://lojban.pw/en/texts/emerald-tablet/) | not named | la gleki | `literary` (twin), `borrowed` |
 | [Forest nymph](https://lojban.pw/en/texts/forest-nymph/) | Elin Pelin | la gleki | `cll.chrestomathy.forest-nymph.twin` (twin), `excerpts` |
 | [gadri: an unofficial commentary from a logical point of view](https://mw.lojban.org/papri/gadri:_an_unofficial_commentary_from_a_logical_point_of_view) | guskant |  | `excerpts` |
 | [How the enemy came to Thlunrana](https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/) | Lord Dunsany | la gleki | `literary` (twin) |

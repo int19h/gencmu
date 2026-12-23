@@ -2,22 +2,50 @@
  "excerpts": [
   {
    "id": "i197.review4.experimental.04",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-07-20.txt#L4",
-   "date": "2024-07-20",
-   "author": "xx_xx",
-   "title": "#lojban",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 7",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is a part of one sentence.",
    "cases": [
     "i197.review4.experimental.04"
    ]
   },
   {
+   "id": "i197.review4.experimental.05",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 17",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text.",
+   "cases": [
+    "i197.review4.experimental.05"
+   ]
+  },
+  {
    "id": "i197.review4.experimental.22",
-   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2024/2024-07-20.txt#L4",
-   "date": "2024-07-20",
-   "author": "xx_xx",
-   "title": "#lojban",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 7",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is one sentence of the text.",
    "cases": [
     "i197.review4.experimental.22"
+   ]
+  },
+  {
+   "id": "i197.review4.experimental.23",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 17",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. The case is one line of the text.",
+   "cases": [
+    "i197.review4.experimental.23"
    ]
   },
   {
