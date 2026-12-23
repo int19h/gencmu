@@ -1,4 +1,15 @@
 import { GencmuError } from "../errors.js";
+export declare const NEVER: Readonly<{
+    not: {
+        op: string;
+        left: {
+            string: string;
+        };
+        right: {
+            string: string;
+        };
+    };
+}>;
 /**
  * The capture name that marks a primary without a written label. The
  * bridge adds underscores until no capture of the rule has the name.
@@ -92,6 +103,8 @@ export declare class Bridge {
     bodies: Map<any, any> | undefined;
     /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
     slots: WeakMap<object, Map<string, boolean>>;
+    /** @type {WeakMap<object, boolean>} whether the body of each alternative holds a ranked choice */
+    ranked: WeakMap<object, boolean>;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
     /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
@@ -976,6 +989,8 @@ export declare class Bridge {
      * clause where it declares every capture that the written clause reads,
      * after a binding test of a missing capture gives false. The decision
      * reads no constant. A clause that no alternative admits runs nowhere.
+     * An option of a ranked choice admits the clause in the same way, so the
+     * mark also names the captures that a route needs.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} rule the written rule
      * @param {any} node the written clause

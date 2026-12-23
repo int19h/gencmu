@@ -22,6 +22,22 @@ export declare const NATIVE_FAILS = "native50:fails";
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
 /**
+ * The shared clauses of format 50 that an alternative admits, the same
+ * array for each production of the alternative. A clause with no mark of
+ * units runs on every alternative.
+ * @param {any[]} conditions
+ * @param {any} alternative
+ * @returns {any[]}
+ */
+export declare function admittedConditions(conditions: any[], alternative: any): any[];
+/**
+ * The captures that a route needs to admit a shared clause of format 50,
+ * from the mark of its lowered record.
+ * @param {any} condition
+ * @returns {string[]}
+ */
+export declare function requiredReads50(condition: any): string[];
+/**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
  * actual literal (bridge.js, stagedPlaceholder).

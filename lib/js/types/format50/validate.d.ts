@@ -98,6 +98,14 @@ export declare function validateDefinitionExpansion50(rule: any, alternative: an
  */
 export declare function validateDefinitionBoundaries50(rule: any, fail: any): void;
 /**
+ * The names of the captures that an expression reads or tests. A name too
+ * many costs only time.
+ * @param {any} node
+ * @param {Set<string>} [found]
+ * @returns {Set<string>}
+ */
+export declare function captureNames50(node: any, found?: Set<string>): Set<string>;
+/**
  * @param {any} condition
  * @param {any} slots
  */

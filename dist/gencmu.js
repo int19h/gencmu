@@ -1020,13 +1020,46 @@
    * completes it (docs/engine.md, "3.5 Captures" and "3.7 Ordered bags and
    * demand").
    * A lowered shared clause holds the units of the alternatives that admit
-   * it, where some alternative does not.
+   * it, where some alternative does not. In a rule with a ranked choice it
+   * also holds the captures that a route needs to admit it, since a clause
+   * that lowers to false shows no read.
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, units?: Set<object>, reads?: string[], guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
+
+  /** @type {WeakMap<object, WeakMap<object, any[]>>} */
+  const admitted = new WeakMap();
+
+  /**
+   * The shared clauses of format 50 that an alternative admits, the same
+   * array for each production of the alternative. A clause with no mark of
+   * units runs on every alternative.
+   * @param {any[]} conditions
+   * @param {any} alternative
+   * @returns {any[]}
+   */
+  function admittedConditions(conditions, alternative) {
+    const unit = BODY_MARKS50.get(alternative.expr)?.routes?.unit;
+    if (!unit || !conditions.some(condition => BODY_MARKS50.get(condition)?.units)) return conditions;
+    let byUnit = admitted.get(conditions);
+    if (!byUnit) admitted.set(conditions, byUnit = new WeakMap());
+    let found = byUnit.get(unit);
+    if (!found) byUnit.set(unit, found = conditions.filter(condition => BODY_MARKS50.get(condition)?.units?.has(unit) ?? true));
+    return found;
+  }
+
+  /**
+   * The captures that a route needs to admit a shared clause of format 50,
+   * from the mark of its lowered record.
+   * @param {any} condition
+   * @returns {string[]}
+   */
+  function requiredReads50(condition) {
+    return BODY_MARKS50.get(condition)?.reads ?? [];
+  }
 
   /**
    * The string of a constant version of format 50 that waits for the
@@ -11582,7 +11615,7 @@
       if (!p.helper || p.spliceOf) {
         // Private conditions run at their lexical boundary, including guards
         // on a capture absent from the selected option.
-        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedCaptureReads(c)].some(n => names.has(n)));
+        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedCaptureReads(c),...requiredReads50(c)].some(n => names.has(n)));
         // Presence simplification can erase every read, so rebuild these clauses.
         const common = clauses.filter((/** @type {any} */ c) => !p.rankedDeferred.includes(c));
         const present = new Set(['', ...boundNames(p)]);
@@ -11675,9 +11708,11 @@
   function sourceConditions(production) {
     const source = production.source;
     if (!source) return [];
+    // A shared clause of format 50 runs on the alternatives that admit it.
+    const admitted = admittedConditions(source.clauses.conditions, source);
     // A refused condition of format 50 runs in no option (ranked.js,
     // refuseCondition50), so a helper never decides it.
-    const conditions = production.helper ? source.clauses.conditions.filter((/** @type {any} */ c) => !rankedRefusals50.has(c)) : source.clauses.conditions;
+    const conditions = production.helper ? admitted.filter((/** @type {any} */ c) => !rankedRefusals50.has(c)) : admitted;
     if (!holdsCompound(source.expr)) return conditions;
     const items = new Set(itemCaptures(source.expr).keys());
     if (!items.size) return conditions;
@@ -11734,8 +11769,11 @@
         const receiver = atom.receiver.capture;
         if (receiver !== "" && prefix.has(receiver)) continue;
       }
-      if (production.lexicalFrame && [...rankedCaptureReads(raw)].some(n => production.sourcePrivate.has(n)
+      if (production.lexicalFrame && [...rankedCaptureReads(raw),...requiredReads50(raw)].some(n => production.sourcePrivate.has(n)
         && !production.rankedPrivate.has(n) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
+      // An option that lacks a capture that the written clause reads does not
+      // admit it, also where the clause lowers to false.
+      if (!requiredReads50(raw).every(n => present.has(n))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), n => present.has(n), present)) {
         const condition = simplified === DOM_FALSE ? {any:[]} : simplified;
         const reads = rankedConditionVariables(condition);
@@ -14934,7 +14972,7 @@
         const key = JSON.stringify([...privateNames].sort());
         let common = cached.get(key);
         if (!common) {
-          common = clauses.conditions.filter(c => ![...rankedCaptureReads(c)].some(n => privateNames.has(n)));
+          common = clauses.conditions.filter(c => ![...rankedCaptureReads(c), ...requiredReads50(c)].some(n => privateNames.has(n)));
           cached.set(key, common);
         }
         commonConditions = common;
@@ -15481,27 +15519,6 @@
       if (marks && resolved[index] && typeof resolved[index] === "object") BODY_MARKS50.set(resolved[index], marks);
     });
     return resolved;
-  }
-
-  /** @type {WeakMap<object, WeakMap<object, any[]>>} */
-  const admitted = new WeakMap();
-
-  /**
-   * The shared clauses of format 50 that an alternative admits, the same
-   * array for each production of the alternative. A clause with no mark of
-   * units runs on every alternative.
-   * @param {any[]} conditions
-   * @param {any} alternative
-   * @returns {any[]}
-   */
-  function admittedConditions(conditions, alternative) {
-    const unit = BODY_MARKS50.get(alternative.expr)?.routes?.unit;
-    if (!unit || !conditions.some(condition => BODY_MARKS50.get(condition)?.units)) return conditions;
-    let byUnit = admitted.get(conditions);
-    if (!byUnit) admitted.set(conditions, byUnit = new WeakMap());
-    let found = byUnit.get(unit);
-    if (!found) byUnit.set(unit, found = conditions.filter(condition => BODY_MARKS50.get(condition)?.units?.has(unit) ?? true));
-    return found;
   }
 
   /**
@@ -23184,15 +23201,18 @@
    * @param {any} presence
    * @param {any} check
    * @param {any} slot
+   * @param {boolean} [truth] whether the part stands as a truth
+   * @param {boolean} [literals] whether a closed literal decides a truth, as
+   * a binding test does
    * @returns {Generator<any, any, any>}
    */
-  function* expansionScope(root, slots, report, bindings, presence, check, slot, truth = false) {
+  function* expansionScope(root, slots, report, bindings, presence, check, slot, truth = false, literals = true) {
     if (!root || typeof root !== "object") return;
     const kind = recordKind50(root, slot);
     const forwarding = slot === "output";
     /** @param {any} part */
     const walk = (part, asTruth = false, childSlot = "expression") => asTruth ?
-      expansionScope(part, slots, report, bindings, presence, check, childSlot, true) : check(part, bindings, presence, childSlot);
+      expansionScope(part, slots, report, bindings, presence, check, childSlot, true, literals) : check(part, bindings, presence, childSlot);
     if (root.method === "present" && root.receiver?.capture !== undefined) {
       return yield walk(root.receiver, true);
     }
@@ -23250,7 +23270,7 @@
     for (const [key, child, childSlot] of operandFields50(root, slot)) {
       if (key !== "guard") yield walk(child, false, childSlot);
     }
-    if (!truth) return;
+    if (!truth || !literals) return;
     const literal = yield closedTruth50(root);
     if (typeof literal === "boolean") return literal;
     const pending = [[root, slot]];
@@ -23471,8 +23491,29 @@
     }
   }
 
+  /**
+   * The names of the captures that an expression reads or tests. A name too
+   * many costs only time.
+   * @param {any} node
+   * @param {Set<string>} [found]
+   * @returns {Set<string>}
+   */
+  function captureNames50(node, found = new Set()) {
+    if (!node || typeof node !== "object") return found;
+    if (Array.isArray(node)) {
+      for (const item of node) captureNames50(item, found);
+      return found;
+    }
+    if (typeof node.capture === "string" && node.capture) found.add(node.capture);
+    if (typeof node.captured === "string") found.add(node.captured);
+    for (const value of Object.values(node)) if (value && typeof value === "object") captureNames50(value, found);
+    return found;
+  }
+
   // Test the declared slots of one alternative. An optional slot still
   // exists, but its truth is unresolved until its bindings are available.
+  // Only binding tests decide (docs/engine.md, "3.6 Clauses"), so a comparison
+  // of literals decides nothing here, like the same one with a constant.
   /**
    * @param {any} condition
    * @param {any} slots
@@ -23489,11 +23530,11 @@
      */
     function* check(part, bindings, presence, slot) {
       if (slot === "argument[]" || part?.gates?.length) return;
-      return yield expansionScope(part, slots, report, bindings, presence, check, slot);
+      return yield expansionScope(part, slots, report, bindings, presence, check, slot, false, false);
     }
     const present = new Map([...slots].filter(([, list]) => !list).map(([name]) => [name, true]));
     try {
-      run(expansionScope(condition, slots, report, new Set([""]), present, check, "expression", true));
+      run(expansionScope(condition, slots, report, new Set([""]), present, check, "expression", true, false));
       return true;
     } catch (error) {
       if (error === absent) return false;
@@ -24803,25 +24844,6 @@
   }
 
   /**
-   * The names of the captures that an expression reads or tests. A name too
-   * many only keeps two options apart.
-   * @param {any} node
-   * @param {Set<string>} [found]
-   * @returns {Set<string>}
-   */
-  function captureNames(node, found = new Set()) {
-    if (!node || typeof node !== "object") return found;
-    if (Array.isArray(node)) {
-      for (const item of node) captureNames(item, found);
-      return found;
-    }
-    if (typeof node.capture === "string" && node.capture) found.add(node.capture);
-    if (typeof node.captured === "string") found.add(node.captured);
-    for (const value of Object.values(node)) if (value && typeof value === "object") captureNames(value, found);
-    return found;
-  }
-
-  /**
    * The slots of a set of captures, as a text that compares them.
    * @param {Map<string, boolean>} slots
    * @param {Set<string>} names
@@ -24844,7 +24866,7 @@
     for (const [rule, document] of rules) {
       if (!rule.conditions?.length || !rule.alternatives?.length) continue;
       for (const condition of rule.conditions) {
-        const captures = captureNames(condition);
+        const captures = captureNames50(condition);
         const units = rule.alternatives.map((/** @type {any} */ alternative) => unitsOf(alternative.expr, captures));
         // Where the units pass the limit, the audit gives no note.
         if (units.includes(null)) continue;
@@ -36423,6 +36445,34 @@
   }
 
   /**
+   * Whether a body holds a ranked choice.
+   * @param {any} body
+   * @returns {boolean}
+   */
+  function holdsRanked(body) {
+    if (!body || typeof body !== "object") return false;
+    return Array.isArray(body.ranked) || Object.values(body).some(holdsRanked);
+  }
+
+  /**
+   * The captures without which a body does not admit a shared clause
+   * (docs/engine.md, "3.6 Clauses"). A list is no such capture, because a
+   * route declares its slot also where it binds no item.
+   * @param {any} node the written clause
+   * @param {Map<string, any>} slots the slots of the body
+   * @returns {string[]}
+   */
+  function requiredReads(node, slots) {
+    if (!conditionApplies50(node, slots)) return [];
+    return [...captureNames50(node)].filter(name => {
+      if (slots.get(name) !== false) return false;
+      const others = new Map(slots);
+      others.delete(name);
+      return !conditionApplies50(node, others);
+    });
+  }
+
+  /**
    * The format 49 records of one DOM 50 document, for recognition.
    * @param {any} dom a valid DOM 50
    * @param {string} path the document
@@ -36553,6 +36603,8 @@
       this.bodies = undefined;
       /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
       this.slots = new WeakMap();
+      /** @type {WeakMap<object, boolean>} whether the body of each alternative holds a ranked choice */
+      this.ranked = new WeakMap();
       /** @type {Set<string>} the compound labels of the rule being lowered */
       this.compounds = new Set();
       /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
@@ -38948,6 +39000,8 @@
      * clause where it declares every capture that the written clause reads,
      * after a binding test of a missing capture gives false. The decision
      * reads no constant. A clause that no alternative admits runs nowhere.
+     * An option of a ranked choice admits the clause in the same way, so the
+     * mark also names the captures that a route needs.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} rule the written rule
      * @param {any} node the written clause
@@ -38955,17 +39009,28 @@
      * @returns {any[]}
      */
     clauseUnits(copy, rule, node, parts) {
-      if (rule.alternatives.length < 2) return parts;
+      /** @param {any} alternative */
+      const ranked = alternative => {
+        const known = this.ranked.get(alternative);
+        const holds = known ?? holdsRanked(alternative.expr);
+        if (known === undefined) this.ranked.set(alternative, holds);
+        return holds;
+      };
+      const reads = [...new Set(rule.alternatives.filter(ranked).flatMap((/** @type {any} */ alternative) => requiredReads(node, this.slotsOf(alternative))))];
+      if (rule.alternatives.length < 2 && !reads.length) return parts;
       const admits = rule.alternatives.map((/** @type {any} */ alternative) => conditionApplies50(node, this.slotsOf(alternative)));
-      if (admits.every(Boolean)) return parts;
-      if (!admits.some(Boolean)) return [];
+      if (admits.every(Boolean) && !reads.length) return parts;
+      if (!admits.some(Boolean) && rule.alternatives.length > 1) return [];
       const units = new Set(copy.alternatives.flatMap((/** @type {any} */ alternative, /** @type {number} */ index) =>
         admits[index] ? [BODY_MARKS50.get(alternative.expr)?.routes?.unit] : []).filter(Boolean));
-      for (const part of parts) {
-        if (part === DOM_TRUE || part === DOM_FALSE || !part || typeof part !== "object") continue;
-        BODY_MARKS50.set(part, { ...BODY_MARKS50.get(part), units });
-      }
-      return parts;
+      return parts.map(part => {
+        if (part === DOM_TRUE || !part || typeof part !== "object") return part;
+        // Every rule shares the constant, so a clause that holds nowhere gets
+        // an own record. Its mark keeps it off the other alternatives.
+        const marked = part === DOM_FALSE ? { ...NEVER } : part;
+        BODY_MARKS50.set(marked, { ...BODY_MARKS50.get(marked), ...(admits.every(Boolean) ? {} : { units }), ...(reads.length ? { reads } : {}) });
+        return marked;
+      });
     }
 
     /**
@@ -43529,9 +43594,6 @@
 
 
 
-  // The written form of a condition that holds nowhere, as the bridge writes it.
-  const HOLDS_NOWHERE = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
-
 
 
 
@@ -43862,11 +43924,11 @@
           const folded = fold(condition);
           const marks = conditions[index] && typeof conditions[index] === "object" ? BODY_MARKS50.get(conditions[index]) : undefined;
           if (!marks || folded === DOM_TRUE) return folded;
-          const kept = folded === DOM_FALSE ? { ...HOLDS_NOWHERE } : folded;
+          const kept = folded === DOM_FALSE ? { ...NEVER } : folded;
           BODY_MARKS50.set(kept, marks);
           return kept;
         }).filter((/** @type {any} */ condition) => condition !== DOM_TRUE)
-          .map((/** @type {any} */ condition) => condition === DOM_FALSE ? HOLDS_NOWHERE : condition)
+          .map((/** @type {any} */ condition) => condition === DOM_FALSE ? NEVER : condition)
         : replace(conditions);
       return this.runs.map((/** @type {any} */ run) => ({ ...run, dom: { ...run.dom,
         constants: run.dom.constants.map((/** @type {any} */ constant) => literals.has(constant.origin50) ? { ...constant, value: literals.get(constant.origin50) } : constant),
