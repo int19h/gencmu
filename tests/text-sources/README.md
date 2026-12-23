@@ -38,7 +38,7 @@ If a source changes, retain these snapshots until the replacement receives a sep
 
 ## Short real texts
 
-The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for other speakers. Most of the texts add a structure that no other case has. The others show a convention of their author or a kind of source.
+The cases in `../corpus/real-texts.jsonl` are lines that speakers wrote for other speakers. Most of the texts hold a structure that few other cases have. The others show a convention of their author or a kind of source.
 
 `excerpts.json` records each text's address, author, and date. The first part of an identifier names the kind of source:
 
