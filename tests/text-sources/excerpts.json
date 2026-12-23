@@ -11902,6 +11902,28 @@
    ]
   },
   {
+   "id": "nalvai.058",
+   "url": "https://discord.com/channels/771781383361921024/771782826558357505/1108510152971276489",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-18",
+   "author": "la melmi",
+   "meant": "The author means `.a` as the start of a new question, but the brackets make it a connective inside the `ka` clause. The usual words for this start are `.i pau`.",
+   "marks": [
+    "ajbo"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.058.cll",
+    "real.nalvai.058.bpfk",
+    "real.nalvai.058.experimental"
+   ]
+  },
+  {
    "id": "wiki.098",
    "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
    "fetched": "2026-10-11",
@@ -12060,6 +12082,26 @@
     "real.web.255.cll",
     "real.web.255.bpfk",
     "real.web.255.experimental"
+   ]
+  },
+  {
+   "id": "web.256",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-16-nensis.html",
+   "fetched": "2026-10-10",
+   "date": "2026-05-16",
+   "author": "suzypavlis",
+   "title": "le lisxra po’u la nensis.",
+   "meant": "The author means `lo barda temci` as the second sumti of `nitcu`, but the brackets make it the first term of a second predicate. The author writes `cu` in place of `ku` after it.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.256.cll",
+    "real.web.256.bpfk",
+    "real.web.256.experimental"
    ]
   }
  ]
