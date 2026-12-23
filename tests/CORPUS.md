@@ -31,23 +31,23 @@ The table counts the texts and the cases of each source. One text can have a cas
 | Source | Texts | Main cases | Extra cases | Share of all cases |
 | --- | ---: | ---: | ---: | ---: |
 | camxes list: "By-Hand test cases" | 351 | 115 | 257 | 0.9% |
-| camxes list: "Red Book examples" | 1628 | 329 | 1311 | 4.1% |
-| Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.1% |
-| camxes list: chat of the #lojban channel, 2000 | 920 | 142 | 790 | 2.3% |
-| camxes list: chat of the #lojban channel, 2002 | 9874 | 1630 | 8381 | 25.1% |
-| camxes list: chat of the #lojban channel, 2003 | 8142 | 1374 | 6912 | 20.8% |
-| camxes list: chat of the #lojban channel, 2004 | 837 | 192 | 661 | 2.1% |
+| camxes list: "Red Book examples" | 1628 | 329 | 1311 | 3.9% |
+| Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.0% |
+| camxes list: chat of the #lojban channel, 2000 | 920 | 142 | 790 | 2.2% |
+| camxes list: chat of the #lojban channel, 2002 | 9874 | 1630 | 8381 | 23.5% |
+| camxes list: chat of the #lojban channel, 2003 | 8142 | 1374 | 6912 | 19.5% |
+| camxes list: chat of the #lojban channel, 2004 | 837 | 192 | 661 | 2.0% |
 | camxes list: sentences that camxes-py added | 4 | 1 | 3 | 0.0% |
 | Alice's Adventures in Wonderland | 14 | 19 | 9 | 0.1% |
-| muplis phrases | 1865 | 500 | 1423 | 4.8% |
-| The Complete Lojban Language | 1667 | 1726 | 0 | 4.3% |
+| muplis phrases | 1865 | 500 | 1423 | 4.5% |
+| The Complete Lojban Language | 1667 | 1726 | 0 | 4.1% |
 | Literary texts from lojban.pw and suzypavlis.neocities.org | 26 | 52 | 0 | 0.1% |
-| Short real texts from chat, mail, wiki pages and web pages | 820 | 2185 | 0 | 5.5% |
+| Short real texts from chat, mail, wiki pages and web pages | 1799 | 2184 | 2708 | 11.5% |
 | Real sentences in the tests of this project | 152 | 154 | 0 | 0.4% |
-| Test corpus of the Eberban parser | 352 | 353 | 0 | 0.9% |
-| Eberban tests of this project | 631 | 636 | 0 | 1.6% |
+| Test corpus of the Eberban parser | 352 | 353 | 0 | 0.8% |
+| Eberban tests of this project | 631 | 636 | 0 | 1.5% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.1% |
-| Lojban tests of this project | 6443 | 9411 | 0 | 23.6% |
+| Lojban tests of this project | 6443 | 9411 | 0 | 22.1% |
 
 ## The sources
 
