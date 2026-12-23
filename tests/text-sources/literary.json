@@ -19,9 +19,9 @@
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, rows 5 to 24",
    "author": "Lord Dunsany",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "How the enemy came to Thlunrana",
-   "note": "The page names the translator la gleki, and it gives 51 Tales of 1915 as the source.",
+   "note": "The page gives 51 Tales of 1915 as the source.",
    "cases": [
     "texts.pw-how-the-enemy-came-to-thlunrana.original.cll",
     "texts.pw-how-the-enemy-came-to-thlunrana.original.bpfk"
@@ -33,9 +33,9 @@
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, rows 5 to 24",
    "author": "Lord Dunsany",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "How the enemy came to Thlunrana",
-   "note": "The page names the translator la gleki, and it gives 51 Tales of 1915 as the source.",
+   "note": "The page gives 51 Tales of 1915 as the source.",
    "changes": [
     {
      "before": "bianfu",
@@ -85,9 +85,9 @@
    "url": "https://lojban.pw/en/texts/emerald-tablet/",
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, rows 5 to 19",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "Emerald Tablet",
-   "note": "The page names an unknown Arabic writer as the author, and la gleki as the translator.",
+   "note": "The page names an unknown Arabic writer as the author.",
    "cases": [
     "texts.pw-emerald-tablet.original.cll",
     "texts.pw-emerald-tablet.original.bpfk"
@@ -99,9 +99,8 @@
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, rows 5 to 9",
    "author": "Aesop",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "The North Wind and the Sun",
-   "note": "The page names the translator la gleki.",
    "cases": [
     "texts.pw-the-north-wind-and-the-sun.original.cll",
     "texts.pw-the-north-wind-and-the-sun.original.bpfk"
@@ -113,9 +112,9 @@
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, rows 11 to 12",
    "author": "Antônio Carlos Jobim and Vinicius de Moraes",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "The Girl from Ipanema",
-   "note": "The page names Vinicius de Moraes, who wrote the words, and the translator la gleki. The case is a short quote from the song.",
+   "note": "The page names Vinicius de Moraes, who wrote the words. The case is a short quote from the song.",
    "cases": [
     "texts.pw-the-girl-from-ipanema.quote.cll",
     "texts.pw-the-girl-from-ipanema.quote.bpfk"
@@ -140,7 +139,7 @@
    "url": "https://lojban.pw/en/texts/various-texts/",
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, rows 5 to 20",
-   "author": "Joanna Kurki",
+   "author": "Joanna Kurki (The Red Moon)",
    "title": "The black-n-blue night, and The Red Moon",
    "note": "Joanna Kurki wrote The Red Moon in Lojban. The first poem is also an original in Lojban, and the page names nobody as its author.",
    "cases": [
@@ -376,9 +375,9 @@
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, row 18",
    "author": "Jorge Luis Borges",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "Tlön, Uqbar, Orbis Tertius",
-   "note": "The case is one sentence of the story. The page names the translator la gleki.",
+   "note": "The case is one sentence of the story.",
    "cases": [
     "texts.pw-tlon-row-18.original.cll",
     "texts.pw-tlon-row-18.original.bpfk"
@@ -390,9 +389,9 @@
    "fetched": "2026-10-10",
    "place": "the column `lojbo`, row 18",
    "author": "Jorge Luis Borges",
-   "translator": "Gleki Arxokuna",
+   "translator": "la gleki",
    "title": "Tlön, Uqbar, Orbis Tertius",
-   "note": "The case is one sentence of the story. The page names the translator la gleki.",
+   "note": "The case is one sentence of the story.",
    "changes": [
     {
      "kind": "quotation repair",

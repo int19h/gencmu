@@ -1,0 +1,181 @@
+# Where the corpus comes from
+
+The corpus of gencmu holds texts by many people. Some are examples from books, some are chat and mail, and some are stories and poems. This document names the sources and thanks the authors.
+
+The two folders of the corpus are [`corpus/`](corpus/) and [`corpus-extra/`](corpus-extra/). [The shared tests](README.md) explain them. Most of the texts are Lojban. The Eberban cases come from the Eberban project and from this project.
+
+## Licenses
+
+The MIT license of gencmu covers the code, the test expectations and the test sentences of this project. It does not cover the texts of other people. Their authors and translators keep their rights, and the terms of each source apply.
+
+This document repeats the terms that a source states. If it gives no terms for a source, we found none. That does not mean that the text is free to use.
+
+If a credit is wrong or missing, open an issue in [the gencmu repository](https://github.com/int19h/gencmu/issues).
+
+## How to find the source of a case
+
+Run this command from the repository root:
+
+```
+node tools/case-source.js corpus.camxes.2100
+```
+
+It prints the source, the author, the link, the terms and the changes. It also lists other cases with the same text.
+
+The records are in [`text-sources/`](text-sources/README.md). `sources.json` maps each case to one source by the start of its id and by ranges of numbers. `excerpts.json`, `literary.json` and `borrowed.json` record single texts.
+
+## Counts
+
+The table counts the texts and the cases of each source. One text can have a case for each pipeline. A short work inside a collection counts with the collection. `node tools/case-source.js --write` writes this table and the table of published works.
+
+| Source | Texts | Main cases | Extra cases | Share of all cases |
+| --- | ---: | ---: | ---: | ---: |
+| camxes list: "By-Hand test cases" | 351 | 115 | 257 | 1.0% |
+| camxes list: "Red Book examples" | 1628 | 329 | 1311 | 4.3% |
+| Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.2% |
+| camxes list: chat of the #lojban channel, 2000 | 920 | 142 | 790 | 2.5% |
+| camxes list: chat of the #lojban channel, 2002 | 9874 | 1630 | 8381 | 26.3% |
+| camxes list: chat of the #lojban channel, 2003 | 8142 | 1374 | 6912 | 21.8% |
+| camxes list: chat of the #lojban channel, 2004 | 837 | 192 | 661 | 2.2% |
+| camxes list: sentences that camxes-py added | 4 | 1 | 3 | 0.0% |
+| Alice's Adventures in Wonderland | 14 | 19 | 9 | 0.1% |
+| muplis phrases | 1865 | 500 | 1423 | 5.1% |
+| The Complete Lojban Language | 1667 | 1726 | 0 | 4.5% |
+| Literary texts from lojban.pw and suzypavlis.neocities.org | 23 | 46 | 0 | 0.1% |
+| Short real texts from chat, mail, wiki pages and web pages | 137 | 365 | 0 | 1.0% |
+| Real sentences in the tests of this project | 126 | 127 | 0 | 0.3% |
+| Real sentences without a recorded source | 18 | 18 | 0 | 0.0% |
+| Test corpus of the Eberban parser | 352 | 353 | 0 | 0.9% |
+| Eberban tests of this project | 631 | 636 | 0 | 1.7% |
+| Tests of the jbotci project | 362 | 454 | 0 | 1.2% |
+| Lojban tests of this project | 6451 | 9420 | 0 | 24.8% |
+
+## The sources
+
+### The camxes list
+
+Most cases come from one list of test sentences. Their ids start with `corpus.camxes.`, and the number is the number of the entry in the list, from zero.
+
+1. [Robin Lee Powell](http://teddyb.org/~rlpowell/hobbies/lojban/grammar/) wrote camxes, the first PEG parser for Lojban, and collected the sentences in the file `test_sentences.txt`. The copy that we compared is from 2005. It states no license.
+2. [camxes-py](https://github.com/lojban/camxes-py) by Riley Martinez-Lynch has the list since 2014. It numbered the sentences, removed repeated ones and added four. camxes-py has the MIT license, "except where otherwise noted".
+3. [jbotci](https://github.com/int19h/jbotci) uses the list of camxes-py since May 2026.
+4. gencmu took the texts from jbotci in September 2026.
+
+Of the 22,569 texts, 22,559 are equal to the entries in camxes-py. Eight texts lose the editorial note `(mu'ei)`, and two differ in a backslash.
+
+The headings of Robin Lee Powell's file divide the list into these four parts:
+
+- "By-Hand test cases" are sentences for single rules of the grammar.
+- "Red Book examples" are the examples of *The Complete Lojban Language*.
+- "Alice" is an earlier state of the translation of *Alice's Adventures in Wonderland* by la .xorxes.
+- "IRC STUFF" is chat from the #lojban channel, from May 2000 to March 2004. [jbocirvei](https://github.com/int19h/jbocirvei) has the logs, and they name each speaker. A comparison by program found more than 99% of these entries in the logs. Most of the others are lines about an action of a speaker.
+
+People also translated games, songs and stories in the chat. The table of published works lists the ones that we found.
+
+### Alice's Adventures in Wonderland
+
+The cases `corpus.alis.*` hold the whole book by Lewis Carroll in the Lojban of la .xorxes. The source is [alis.lojban.org](https://alis.lojban.org/), and the page states no license. The text came to gencmu through jbotci.
+
+The text is divided into fourteen parts. It has small repairs in about fifty places, and jbotci made most of them. They restore a missing quotation mark, cmavo or space, or remove a `bo` or a stray word.
+
+### The muplis phrases
+
+The cases `muplis.18.*` come from [the collection "muplis phrases"](https://lensisku.lojban.org/en/collections/18), which la gleki selected from [Tatoeba](https://tatoeba.org/). The number is the number of the item in the collection.
+
+Tatoeba uses "the default Creative Commons Attribution 2.0 France license (CC-BY 2.0 FR)" for its sentences. [Its terms of use](https://tatoeba.org/en/terms_of_use) ask for the name of the author of each sentence. The collection does not give these names, so we credit the contributors of Tatoeba together.
+
+### The Complete Lojban Language
+
+The cases `cll.*` come from [*The Complete Lojban Language*](https://lojban.org/publications/cll/) by John Woldemar Cowan, published by The Logical Language Group in 1997. The id gives the number of the example. Many of these texts came to gencmu through jbotci. Some cases correct an error of the printed example, and their `reason` says so.
+
+The section "Boring legalities" of the book says: "Permission is granted to make and distribute verbatim copies of this book, either in electronic or in printed form, provided the copyright notice and this permission notice are preserved on all copies." It also permits modified versions, if "the modifications are clearly marked as such" and the same terms apply to the result. Its notice is "Copyright © 1997 by The Logical Language Group, Inc. All Rights Reserved."
+
+The cases `cll.chrestomathy.*` are five longer texts from the chrestomathy, an appendix of later editions. The authors and translators are in the table of published works.
+
+### Literary texts
+
+The cases `texts.*` come from two sites:
+
+- [lojban.pw](https://lojban.pw/en/texts/) by Gleki Arxokuna, who is also la gleki, has translations of stories and poems.
+- [suzypavlis.neocities.org](https://suzypavlis.neocities.org/lojban/) has the Lojban journal, stories and song translations of suzypavlis.
+
+The corpus has only short quotes of the songs. For the other works, it has the text of the page or a part of it.
+
+[The license section of lojban.pw](https://lojban.pw/en/welcome/#license) says: "This work (Learn Lojban, by Gleki Arxokuna), identified by Gleki Arxokuna, is free of known copyright restrictions." This statement is about the textbook *Learn Lojban*. It does not name the stories on the site, which are works of other authors in translation. suzypavlis.neocities.org states no license.
+
+### Short real texts
+
+The cases `real.*` are short excerpts from chat, mail, meeting minutes, wiki pages and web pages. Each one has a record with its author, date and link. Many links go to [jbocirvei](https://github.com/int19h/jbocirvei), the public archive of Lojban texts. The Discord messages come from [the public archive of the roljbogu'e server](https://github.com/lojbo/roljboguhe-discord), which has the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Some tests of single rules also use real sentences. `borrowed.json` records these. For chat, it links to the oldest log that we found with the sentence, and the author is the name in the log. For a few sentences we did not find the source, and `sources.json` lists them.
+
+### The Eberban corpus
+
+Eberban is a language by mia. The cases `eberban.*` with the names of upstream files, such as `eberban.binds.*`, come from [the test corpus of the Eberban parser](https://github.com/eberban/eberban/tree/master/web/src/grammar/corpus). Many of the sentences are also in the Eberban reference grammar. Eberban has the MIT license, "Copyright (c) 2021 mia, johnjq, lagleki, ilmen, and other contributors."
+
+### Tests of jbotci and gencmu
+
+The other cases are test sentences that jbotci and gencmu wrote for single rules. Both projects have the MIT license. Some of these sentences repeat or change an example of another source.
+
+## Published works
+
+The table lists the works by other authors that the corpus quotes in part or in full. The last column gives the start of the case ids, with the numbers of the entries, or the name of the record file. If the translator is missing, the author wrote the text in Lojban, or the source names no translator.
+
+| Work | Author | Translator into Lojban | Cases |
+| --- | --- | --- | --- |
+| [2026/8/31: coi coi](https://suzypavlis.neocities.org/lojban/karni/2026-08-31-coi-coi.html) | suzypavlis |  | `literary` |
+| [Alice in Wonderland](https://lojban.pw/en/texts/alice-in-wonderland/) | Lewis Carroll | la .xorxes. | `excerpts` |
+| [Alice in Wonderland](https://lojban.pw/en/texts/alice-in-wonderland/) | Lewis Carroll | la gleki | `excerpts` |
+| [Alice's Adventures in Wonderland](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/grammars/camxes/support/test_sentences.txt) | Lewis Carroll | la .xorxes. | `corpus.camxes.` 1979 to 2791 |
+| [Alice's Adventures in Wonderland](https://alis.lojban.org/) | Lewis Carroll | la .xorxes. | `corpus.alis.`, `borrowed` |
+| [Alice's Adventures in Wonderland, chapter 1](https://github.com/int19h/cll/blob/main/chapters/a01.xml) | Lewis Carroll | la .xorxes. and others | `cll.chrestomathy.alice01` |
+| [All Star](https://suzypavlis.neocities.org/lojban/zgike-valsi/tarzan.html) | Greg Camp | suzypavlis | `literary` |
+| [Alone Again (Naturally)](https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html) | Gilbert O'Sullivan | suzypavlis | `literary` |
+| [Carefree Wandering](https://www.youtube.com/watch?v=FGY3awgABhU) | Zhuangzi | geezmolycos | `excerpts` |
+| [Colossal Cave Adventure](https://mw.lojban.org/papri/Colossal_Cave) | Will Crowther and Don Woods | Nick Nicholas, revised by Robin Lee Powell | `corpus.camxes.` 11900 to 11901, 11913 to 11976 |
+| [Emerald Tablet](https://lojban.pw/en/texts/emerald-tablet/) | not named | la gleki | `literary` |
+| [Forest nymph](https://lojban.pw/en/texts/forest-nymph/) | Elin Pelin | la gleki | `cll.chrestomathy.forest-nymph`, `excerpts` |
+| [gadri: an unofficial commentary from a logical point of view](https://mw.lojban.org/papri/gadri:_an_unofficial_commentary_from_a_logical_point_of_view) | guskant |  | `excerpts` |
+| [How the enemy came to Thlunrana](https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/) | Lord Dunsany | la gleki | `literary` |
+| [Invisible Touch](https://suzypavlis.neocities.org/lojban/zgike-valsi/klinasexance.html) | Tony Banks, Phil Collins and Mike Rutherford | suzypavlis | `literary` |
+| [jetnu vrici](https://suzypavlis.neocities.org/lojban/karni/2026-06-22-jetnu-vrici.html) | suzypavlis |  | `excerpts` |
+| [Killing Me Softly With His Song](https://suzypavlis.neocities.org/lojban/zgike-valsi/catramilxe.html) | Charles Fox, Norman Gimbel and Lori Lieberman | suzypavlis | `literary` |
+| [Kubla Khan](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/cll/editions/1.3.2/A1-chrestomathy.txt) | Samuel Taylor Coleridge |  | `cll.chrestomathy.in-xanadu` |
+| [la “jelca damba” ku (2/?)](https://suzypavlis.neocities.org/lojban/karni/2026-06-28-jelca-damba2.html) | suzypavlis |  | `excerpts` |
+| [la “le ralcyda’a joi le po’o tunta” ku (2/4)](https://suzypavlis.neocities.org/lojban/karni/2026-09-20-ralcydaha2.html) | suzypavlis |  | `excerpts` |
+| [la “le talsa balre” ku (1/2)](https://suzypavlis.neocities.org/lojban/karni/2026-05-10-balre1.html) | suzypavlis |  | `excerpts` |
+| [la “le talsa balre” ku (2/2)](https://suzypavlis.neocities.org/lojban/karni/2026-05-11-balre2.html) | suzypavlis |  | `excerpts` |
+| [la “vimli’u” ku](https://suzypavlis.neocities.org/lojban/karni/2026-05-29-vimlihu.html) | suzypavlis |  | `excerpts` |
+| [la poi pelxu vau trajynobli](https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli) | Michael Helsem |  | `excerpts`, `borrowed` |
+| [la snime blabi](https://selpahi.de/snimeblabi.html) | Brothers Grimm | la selpa'i | `excerpts` |
+| [le banli nalci bo since](https://suzypavlis.neocities.org/lojban/lisri/banli) | suzypavlis |  | `literary`, `excerpts` |
+| [le cmalu noltru](https://mw.lojban.org/papri/le_cmalu_noltru) | Antoine de Saint-Exupéry | la .xorxes. | `excerpts` |
+| [Litany Against Fear, from Dune](https://mw.lojban.org/papri/litany_Against_Fear) | Frank Herbert | Jordan DeLong | `corpus.camxes.` 6142 to 6146, 6315 to 6319 |
+| [lo carvi ku joi lo tcati](https://suzypavlis.neocities.org/lojban/karni/2026-06-09-carvi-tcati.html) | suzypavlis |  | `excerpts` |
+| [lo selsku be la. godot.](https://selpahi.de/godot.html) | not named | la selpa'i | `excerpts` |
+| [narcinse nunci’a](https://suzypavlis.neocities.org/lojban/karni/2026-05-22-narcinse.html) | suzypavlis |  | `excerpts` |
+| [Navy Seal Copypasta](https://lojban.pw/en/texts/navy-seal-copypasta/) | not named | la pimlu | `excerpts` |
+| [Nomic: the initial set of rules](https://mw.lojban.org/papri/nomicRules) | Peter Suber | LaNorpan | `corpus.camxes.` 14649 to 14650, 16036 to 16037 |
+| [Promises, Promises](https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html) | Burt Bacharach and Hal David | suzypavlis | `literary` |
+| [Proud Mary](https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html) | John Fogerty | suzypavlis | `literary` |
+| [Pump Up the Jam](https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html) | Manuela Kamosi and Jo Bogaert | suzypavlis | `literary` |
+| [ralci nu zalvi](https://suzypavlis.neocities.org/lojban/karni/2026-09-03-zalvi.html) | suzypavlis |  | `excerpts` |
+| [Terry the Tiger Visits the Big City](https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/) | Michael Turniansky |  | `cll.chrestomathy.terry`, `literary` |
+| [The black-n-blue night, and The Red Moon](https://lojban.pw/en/texts/various-texts/) | Joanna Kurki (The Red Moon) |  | `literary` |
+| [The Book](https://lojban.pw/en/texts/the-book/) | H. P. Lovecraft | Jordan DeLong | `literary` |
+| [The Book](https://lojban.pw/en/texts/the-book/) | H. P. Lovecraft | Michael Helsem | `excerpts` |
+| [The Book](https://lojban.pw/en/texts/the-book/) | H. P. Lovecraft | la gleki | `excerpts` |
+| [The Girl from Ipanema](https://lojban.pw/en/texts/the-girl-from-ipanema/) | Antônio Carlos Jobim and Vinicius de Moraes | la gleki | `literary` |
+| [The Mask](https://lojban.pw/en/texts/the-mask/) | Stanisław Lem | la gleki | `excerpts` |
+| [The Metamorphosis](https://mw.lojban.org/images/f/fc/lonubinxo.pdf) | Franz Kafka | la .xorxes. | `excerpts` |
+| [The North Wind and the Sun](https://lojban.pw/en/texts/the-north-wind-and-the-sun/) | Aesop | la gleki | `cll.chrestomathy.north-wind`, `literary` |
+| [The Restaurant of Many Orders](https://docs.google.com/document/d/10Rnm80SieLrpFnk9kn_9bCuon96CNSPTA8hqVaWQYbQ/edit?tab=t.0) | Kenji Miyazawa | la .tijlan. | `excerpts` |
+| [The Song That Never Ends](https://mw.lojban.org/papri/the_Song_That_Never_Ends) | not named | zirbolc and others | `corpus.camxes.` 8864 to 8868 |
+| [The Windmills of Your Mind](https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html) | Michel Legrand, Alan Bergman and Marilyn Bergman | suzypavlis | `literary` |
+| [There Will Come Soft Rains](https://lojban.pw/en/texts/there-will-come-soft-rains/) | Sara Teasdale | la lalxu | `literary` |
+| [Tlön, Uqbar, Orbis Tertius](https://lojban.pw/en/texts/tlon-uqbar/) | Jorge Luis Borges | la gleki | `literary`, `excerpts` |
+| [To Kill a Child](https://lojban.pw/en/texts/to-kill-a-child/) | Stig Dagerman | danmo rozgu, revised by la gleki | `i216.audit.read-01606`, `i216.audit.read-02933`, `i216.audit.read-04286` |
+
+## Thanks
+
+We thank everyone who wrote, translated and collected these texts. The speakers of the #lojban channel, the members of the Lojban mailing lists and the contributors of Tatoeba wrote most of the sentences. Robin Lee Powell, Riley Martinez-Lynch and la gleki collected them. The corpus shows how people use Lojban because they shared their texts.

@@ -112,14 +112,14 @@ export function fixtureProblems(relative, bytes, context) {
 }
 
 // No data file can bypass the registry because of its name or extension.
-// README files describe fixtures and are the only non-fixture files here.
+// README files and CORPUS.md describe fixtures. They are the only other files.
 export function fixtureFiles(root) {
   const files = [];
   function walk(directory, prefix) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const relative = prefix + entry.name, full = path.join(directory, entry.name);
       if (entry.isDirectory()) walk(full, relative + "/");
-      else if (entry.name !== "README.md") files.push(relative);
+      else if (entry.name !== "README.md" && relative !== "CORPUS.md") files.push(relative);
     }
   }
   walk(path.join(root, "tests"), "");
@@ -156,7 +156,7 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
     }
     return index;
   };
-  return { files: new Set(files), corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra };
+  return { files: new Set(files), read, corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra };
 }
 
 export function fixtureShapeProblems(root) {

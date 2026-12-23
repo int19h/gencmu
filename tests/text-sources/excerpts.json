@@ -552,6 +552,7 @@
    "marks": [
     "dot-below"
    ],
+   "note": "The page names the translator la selpa'i, and it names no author.",
    "cases": [
     "real.web.003.experimental"
    ]
@@ -669,6 +670,7 @@
    "archive": "https://web.archive.org/web/20260809200807/https://lojban.pw/en/texts/navy-seal-copypasta/",
    "translator": "la pimlu",
    "title": "Navy Seal Copypasta",
+   "note": "The page names no author of the original.",
    "cases": [
     "real.web.010.experimental"
    ]
@@ -1154,6 +1156,7 @@
    "date": "2001-10-08",
    "title": "Re: pau ro'u",
    "list": "jbosnu",
+   "note": "The message gives no name of its author.",
    "cases": [
     "real.mail.024.cll",
     "real.mail.024.bpfk",

@@ -1,6 +1,7 @@
 // Shared fixture contracts. An object lists its required and optional members.
 // All other members are errors. Rules describe combinations of members.
 // Opaque payloads deliberately reach the library without a shape restriction.
+import { sourceProblems } from "./case-source.js";
 
 const string = "string", boolean = "boolean", any = "any", record = "record";
 const positive = "positive", natural = "natural";
@@ -156,6 +157,13 @@ const excerptManifest = (id) => object({ excerpts: caseList(object({ id: { patte
   changes: list(sourceChange, 1),
 }, [(v) => has(v, "date") || has(v, "fetched") ? [] : ["an excerpt needs its date or the day of its download"]])) });
 
+// The complete record: which source each corpus case has.
+const caseSelector = object({ prefix: { pattern: /^[a-z0-9]+([.-][A-Za-z0-9-]+)*\.?$/ } }, { numbers: list(pair, 1) });
+const sourceRecord = object({ sources: caseList(object({ id: { pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/ }, kind: choice("collection", "work", "tests"), title: string }, {
+  part_of: string, author: personName, translator: personName, collector: personName, url: address, archive: address, date: { pattern: /^\d{4}(-\d\d-\d\d)?$/ },
+  cases: list(caseSelector, 1), records: { pattern: /^[a-z]+\.json$/ }, terms: string, changes: list(string, 1), note: string,
+}, [(v) => has(v, "cases") && has(v, "records") ? ["supply cases or records, not both"] : []])) });
+
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
 export const fixtureShapes = {
@@ -207,6 +215,9 @@ export const fixtureShapes = {
   "unicode/property-digests.json": { shape: object({ unicode: string, algorithm: choice("fnv1a64"), scalars: positive, properties: map(hash) }) },
   "text-sources/excerpts.json": { shape: excerptManifest(/^(irc|mail|minutes|discord|nalvai|wiki|web)\.\d{3}$/), audit: excerptProblems("real.") },
   "text-sources/literary.json": { shape: excerptManifest(/^(pw|suzy)(-[a-z0-9]+)+\.[a-z]+(-[a-z]+)*$/), audit: excerptProblems("texts.") },
+  "text-sources/borrowed.json": { shape: excerptManifest(/^(i\d+|ku-omission)(\.[a-z0-9]+(-[a-z0-9]+)*)+$/), audit: excerptProblems("") },
+  "text-sources/sources.json": { shape: sourceRecord, audit: (value, context) => sourceProblems(value.sources, context.corpus().keys(),
+    (name) => JSON.parse(context.read(`text-sources/${name}`)).excerpts) },
   "core.txt": { format: "text", rows: coreRows,
     audit: (text, context) => text.split(/\r\n|\r|\n/).filter(Boolean)
       .filter((id) => !context.main().has(id))
@@ -273,6 +284,7 @@ function extraCaseProblems(value, context) {
 }
 
 // Each excerpt lists its cases, and each case with the prefix has one excerpt.
+// Without a prefix, the excerpts cover single cases of many families.
 function excerptProblems(prefix) {
   return (value, context) => {
     const problems = [], corpus = context.corpus(), ids = new Set(), listed = new Set();
@@ -281,14 +293,14 @@ function excerptProblems(prefix) {
       ids.add(id);
       const texts = new Set();
       for (const name of cases) {
-        if (!name.startsWith(`${prefix}${id}.`)) problems.push(`${id}: the case ${name} belongs to another excerpt`);
+        if (name !== prefix + id && !name.startsWith(`${prefix}${id}.`)) problems.push(`${id}: the case ${name} belongs to another excerpt`);
         if (!corpus.has(name)) problems.push(`${id}: unknown corpus case ${name}`);
         else for (const text of corpus.get(name)) texts.add(text);
         listed.add(name);
       }
       if (texts.size > 1) problems.push(`${id}: the corpus cases must share one text`);
     }
-    for (const name of corpus.keys()) if (name.startsWith(prefix) && !listed.has(name)) problems.push(`no excerpt lists the corpus case ${name}`);
+    if (prefix) for (const name of corpus.keys()) if (name.startsWith(prefix) && !listed.has(name)) problems.push(`no excerpt lists the corpus case ${name}`);
     return problems;
   };
 }

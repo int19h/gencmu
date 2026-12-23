@@ -2,7 +2,9 @@
 
 This directory records where the literary texts and the short real texts of the corpus come from. `literary.json` covers the longer works in `../corpus/literary.jsonl`. `excerpts.json` covers the short texts, and `../corpus/real-texts.jsonl` is their main file. This one record lists the `real.` cases of both corpus folders.
 
-The two files have one form, which [the shared tests](../README.md#source-records-text-sourcesexcerptsjson-and-text-sourcesliteraryjson) describe. Each record gives the address of the source, and the repository holds no copy of the page.
+`borrowed.json` covers real sentences that other corpus files use to test single rules. `sources.json` maps every case of the corpus to its source. [Where the corpus comes from](../CORPUS.md) names all the sources and their terms.
+
+The files of excerpts have one form, which [the shared tests](../README.md#source-records-text-sourcesjson) describe. Each record gives the address of the source, and the repository holds no copy of the page.
 
 ## Literary texts
 

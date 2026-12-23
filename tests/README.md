@@ -34,11 +34,25 @@ Every file of cases contains at least one case. Each memo run has nonempty input
 
 A test that selects fixtures by their names or contents must assert that its selection is not empty.
 
-## Source records: `text-sources/excerpts.json` and `text-sources/literary.json`
+## Source records: `text-sources/*.json`
 
-An excerpt is the source record of one text by another author. `excerpts.json` covers the short real texts, and `corpus/real-texts.jsonl` is their main file. `literary.json` covers the longer works in `corpus/literary.jsonl`. Both files have one form, and each file lists cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the records hold no mail address.
+[Where the corpus comes from](CORPUS.md) names the sources of the corpus, their authors and their terms. The JSON files in `text-sources/` are the records behind it.
 
-`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case starts with `real.` and the excerpt's `id`. In `literary.json`, it starts with `texts.` and the `id`. A case with one of these prefixes needs an excerpt that lists it.
+`sources.json` is the complete record, and each case of both corpus folders has exactly one source in it. A source is a `collection`, a `work` by one author, or the `tests` of a project. Its other members are optional:
+
+- `cases` lists prefixes of case ids. A prefix ends at a point or a hyphen of the id, or it is a complete id. `numbers` gives ranges of the number that follows the prefix. Each range names existing cases.
+- `records` names a file of excerpts. The source has the cases that the file lists.
+- `part_of` names the collection around the source.
+- `author`, `translator`, `collector`, `url`, `archive` and `date` give the credit. `terms` repeats the license or the terms that the source states.
+- `changes` lists the changes of the texts, and `note` tells a reader one more fact.
+
+If more than one source claims a case, the most specific claim wins. The cases of an excerpt come first, and then the longest prefix. A new family of cases needs a prefix in `sources.json`.
+
+`node tools/case-source.js ID` prints the source of a case, so you can find the origin of a text that fails. After a change to the corpus or to a record, run `node tools/case-source.js --write`. It writes the two tables of [CORPUS.md](CORPUS.md), and a test compares them.
+
+An excerpt is the source record of one text by another author. `excerpts.json` covers the short real texts, and `corpus/real-texts.jsonl` is their main file. `literary.json` covers the longer works in `corpus/literary.jsonl`. `borrowed.json` covers real sentences that other files use to test single rules. The three files have one form, and each file lists cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the records hold no mail address.
+
+`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case starts with `real.` and the excerpt's `id`. In `literary.json`, it starts with `texts.` and the `id`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, the `id` is the name of the case.
 
 An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.original`.
 
