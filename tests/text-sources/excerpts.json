@@ -552,12 +552,13 @@
    "marks": [
     "dot-below"
    ],
+   "note": "The page names the translator la selpa'i, and it names no author.",
    "cases": [
     "real.web.003.experimental"
    ]
   },
   {
-   "id": "web.004",
+   "id": "web.004.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -565,13 +566,14 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.004.cll",
-    "real.web.004.bpfk",
-    "real.web.004.experimental"
-   ]
+    "real.web.004.twin.cll",
+    "real.web.004.twin.bpfk",
+    "real.web.004.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.005",
+   "id": "web.005.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -579,13 +581,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.005.cll",
-    "real.web.005.bpfk",
-    "real.web.005.experimental"
-   ]
+    "real.web.005.twin.cll",
+    "real.web.005.twin.bpfk",
+    "real.web.005.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.006",
+   "id": "web.006.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -601,10 +604,11 @@
     }
    ],
    "cases": [
-    "real.web.006.cll",
-    "real.web.006.bpfk",
-    "real.web.006.experimental"
-   ]
+    "real.web.006.twin.cll",
+    "real.web.006.twin.bpfk",
+    "real.web.006.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.007",
@@ -669,6 +673,7 @@
    "archive": "https://web.archive.org/web/20260809200807/https://lojban.pw/en/texts/navy-seal-copypasta/",
    "translator": "la pimlu",
    "title": "Navy Seal Copypasta",
+   "note": "The page names no author of the original.",
    "cases": [
     "real.web.010.experimental"
    ]
@@ -1154,6 +1159,7 @@
    "date": "2001-10-08",
    "title": "Re: pau ro'u",
    "list": "jbosnu",
+   "note": "The message gives no name of its author.",
    "cases": [
     "real.mail.024.cll",
     "real.mail.024.bpfk",
@@ -1615,7 +1621,10 @@
    "author": "Brothers Grimm",
    "translator": "la selpa'i",
    "title": "la snime blabi",
+   "meant": "The author means `ba na'e zu ku` as one term. `lojban/cll` and `lojban/bpfk` read the two terms `ba` and `na'e zu ku`.",
    "cases": [
+    "real.web.017.cll",
+    "real.web.017.bpfk",
     "real.web.017.experimental"
    ]
   },
@@ -1719,7 +1728,7 @@
    ]
   },
   {
-   "id": "web.024",
+   "id": "web.024.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
@@ -1727,13 +1736,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.024.cll",
-    "real.web.024.bpfk",
-    "real.web.024.experimental"
-   ]
+    "real.web.024.twin.cll",
+    "real.web.024.twin.bpfk",
+    "real.web.024.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.025",
+   "id": "web.025.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -1741,13 +1751,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.025.cll",
-    "real.web.025.bpfk",
-    "real.web.025.experimental"
-   ]
+    "real.web.025.twin.cll",
+    "real.web.025.twin.bpfk",
+    "real.web.025.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.026",
+   "id": "web.026.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -1755,10 +1766,11 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.026.cll",
-    "real.web.026.bpfk",
-    "real.web.026.experimental"
-   ]
+    "real.web.026.twin.cll",
+    "real.web.026.twin.bpfk",
+    "real.web.026.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.027",
@@ -1775,7 +1787,7 @@
    ]
   },
   {
-   "id": "web.028",
+   "id": "web.028.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
@@ -1783,10 +1795,11 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.028.cll",
-    "real.web.028.bpfk",
-    "real.web.028.experimental"
-   ]
+    "real.web.028.twin.cll",
+    "real.web.028.twin.bpfk",
+    "real.web.028.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.029",
@@ -1875,7 +1888,7 @@
    ]
   },
   {
-   "id": "web.040",
+   "id": "web.040.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -1887,13 +1900,14 @@
     }
    ],
    "cases": [
-    "real.web.040.cll",
-    "real.web.040.bpfk",
-    "real.web.040.experimental"
-   ]
+    "real.web.040.twin.cll",
+    "real.web.040.twin.bpfk",
+    "real.web.040.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.041",
+   "id": "web.041.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -1905,10 +1919,11 @@
     }
    ],
    "cases": [
-    "real.web.041.cll",
-    "real.web.041.bpfk",
-    "real.web.041.experimental"
-   ]
+    "real.web.041.twin.cll",
+    "real.web.041.twin.bpfk",
+    "real.web.041.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.042",
@@ -3301,7 +3316,10 @@
    "date": "2020-10-10",
    "author": "xunsku",
    "title": "#jbosnu",
+   "meant": "The author means `ca` as the tense of `pagzu'e`. `lojban/cll` and `lojban/bpfk` put it into the `ka` clause, because `cu` is missing before it.",
    "cases": [
+    "real.irc.125.cll",
+    "real.irc.125.bpfk",
     "real.irc.125.experimental"
    ]
   },
@@ -3893,7 +3911,10 @@
    "date": "2017-02-22",
    "author": "ilmen",
    "title": "#lojban",
+   "meant": "The author means `pu` as the tense of `mansa`. `lojban/cll` and `lojban/bpfk` put it into the `si'o` clause, because `cu` is missing before it.",
    "cases": [
+    "real.irc.178.cll",
+    "real.irc.178.bpfk",
     "real.irc.178.experimental"
    ]
   },
@@ -5061,7 +5082,10 @@
    "author": "Gleki Arxokuna",
    "title": "Re: [bpfk] doi lo cmima be la kamni",
    "list": "bpfk",
+   "meant": "The author means `ka'e co'a` as the tense of the last `cmima`. `lojban/cll` and `lojban/bpfk` do not read it as one tense, so they put it into the `poi` clause as two terms.",
    "cases": [
+    "real.mail.039.cll",
+    "real.mail.039.bpfk",
     "real.mail.039.experimental"
    ]
   },
@@ -5412,7 +5436,10 @@
    "translator": "Bjoern Gohla",
    "title": "la ikonomist",
    "list": "jbosnu",
+   "meant": "The author means `ba` as the tense of `binxo`. `lojban/cll` and `lojban/bpfk` put it into the `noi` clause, because `cu` is missing before it.",
    "cases": [
+    "real.mail.067.cll",
+    "real.mail.067.bpfk",
     "real.mail.067.experimental"
    ]
   },
@@ -7264,7 +7291,7 @@
    ]
   },
   {
-   "id": "nalvai.054",
+   "id": "nalvai.054.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
    "fetched": "2026-10-11",
@@ -7278,10 +7305,11 @@
     }
    ],
    "cases": [
-    "real.nalvai.054.cll",
-    "real.nalvai.054.bpfk",
-    "real.nalvai.054.experimental"
-   ]
+    "real.nalvai.054.twin.cll",
+    "real.nalvai.054.twin.bpfk",
+    "real.nalvai.054.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "nalvai.055",
@@ -8183,7 +8211,10 @@
    "author": "Michael Helsem",
    "title": "la poi pelxu vau trajynobli",
    "note": "The wiki page `lojban_literary_forms` names the author.",
+   "meant": "The author means `ca'o` as the tense of `casnu`. `lojban/cll` and `lojban/bpfk` put it into the `noi` clause, because `cu` is missing before it.",
    "cases": [
+    "real.wiki.090.cll",
+    "real.wiki.090.bpfk",
     "real.wiki.090.experimental"
    ]
   },
@@ -8757,111 +8788,111 @@
    ]
   },
   {
-   "id": "web.084",
+   "id": "web.084.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.084.cll",
-    "real.web.084.bpfk",
-    "real.web.084.experimental"
+    "real.web.084.twin.cll",
+    "real.web.084.twin.bpfk",
+    "real.web.084.twin.experimental"
    ]
   },
   {
-   "id": "web.085",
+   "id": "web.085.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.085.cll",
-    "real.web.085.bpfk",
-    "real.web.085.experimental"
+    "real.web.085.twin.cll",
+    "real.web.085.twin.bpfk",
+    "real.web.085.twin.experimental"
    ]
   },
   {
-   "id": "web.086",
+   "id": "web.086.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.086.cll",
-    "real.web.086.bpfk",
-    "real.web.086.experimental"
+    "real.web.086.twin.cll",
+    "real.web.086.twin.bpfk",
+    "real.web.086.twin.experimental"
    ]
   },
   {
-   "id": "web.087",
+   "id": "web.087.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.087.bpfk",
-    "real.web.087.experimental"
+    "real.web.087.twin.bpfk",
+    "real.web.087.twin.experimental"
    ]
   },
   {
-   "id": "web.088",
+   "id": "web.088.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.088.cll",
-    "real.web.088.bpfk",
-    "real.web.088.experimental"
+    "real.web.088.twin.cll",
+    "real.web.088.twin.bpfk",
+    "real.web.088.twin.experimental"
    ]
   },
   {
-   "id": "web.089",
+   "id": "web.089.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.089.cll",
-    "real.web.089.bpfk",
-    "real.web.089.experimental"
+    "real.web.089.twin.cll",
+    "real.web.089.twin.bpfk",
+    "real.web.089.twin.experimental"
    ]
   },
   {
-   "id": "web.090",
+   "id": "web.090.twin",
    "url": "https://lojban.pw/en/texts/to-kill-a-child/",
    "archive": "https://web.archive.org/web/20261010203942/https://lojban.pw/en/texts/to-kill-a-child/",
    "fetched": "2026-10-10",
    "author": "Stig Dagerman",
    "translator": "la danmo rozgu",
    "title": "To Kill a Child",
-   "note": "la gleki edited the translation.",
+   "note": "la gleki edited the translation. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
    "cases": [
-    "real.web.090.cll",
-    "real.web.090.bpfk",
-    "real.web.090.experimental"
+    "real.web.090.twin.cll",
+    "real.web.090.twin.bpfk",
+    "real.web.090.twin.experimental"
    ]
   },
   {
-   "id": "web.091",
+   "id": "web.091.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
@@ -8869,13 +8900,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.091.cll",
-    "real.web.091.bpfk",
-    "real.web.091.experimental"
-   ]
+    "real.web.091.twin.cll",
+    "real.web.091.twin.bpfk",
+    "real.web.091.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.092",
+   "id": "web.092.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
@@ -8883,13 +8915,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.092.cll",
-    "real.web.092.bpfk",
-    "real.web.092.experimental"
-   ]
+    "real.web.092.twin.cll",
+    "real.web.092.twin.bpfk",
+    "real.web.092.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.093",
+   "id": "web.093.twin",
    "url": "https://lojban.pw/en/texts/forest-nymph/",
    "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
    "fetched": "2026-10-10",
@@ -8897,13 +8930,14 @@
    "translator": "la gleki",
    "title": "Forest nymph",
    "cases": [
-    "real.web.093.cll",
-    "real.web.093.bpfk",
-    "real.web.093.experimental"
-   ]
+    "real.web.093.twin.cll",
+    "real.web.093.twin.bpfk",
+    "real.web.093.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.094",
+   "id": "web.094.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8911,13 +8945,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.094.cll",
-    "real.web.094.bpfk",
-    "real.web.094.experimental"
-   ]
+    "real.web.094.twin.cll",
+    "real.web.094.twin.bpfk",
+    "real.web.094.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.095",
+   "id": "web.095.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8925,13 +8960,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.095.cll",
-    "real.web.095.bpfk",
-    "real.web.095.experimental"
-   ]
+    "real.web.095.twin.cll",
+    "real.web.095.twin.bpfk",
+    "real.web.095.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.096",
+   "id": "web.096.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8939,13 +8975,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.096.cll",
-    "real.web.096.bpfk",
-    "real.web.096.experimental"
-   ]
+    "real.web.096.twin.cll",
+    "real.web.096.twin.bpfk",
+    "real.web.096.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.097",
+   "id": "web.097.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8953,13 +8990,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.097.cll",
-    "real.web.097.bpfk",
-    "real.web.097.experimental"
-   ]
+    "real.web.097.twin.cll",
+    "real.web.097.twin.bpfk",
+    "real.web.097.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.098",
+   "id": "web.098.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8967,13 +9005,14 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.098.cll",
-    "real.web.098.bpfk",
-    "real.web.098.experimental"
-   ]
+    "real.web.098.twin.cll",
+    "real.web.098.twin.bpfk",
+    "real.web.098.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.099",
+   "id": "web.099.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8981,11 +9020,12 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.099.experimental"
-   ]
+    "real.web.099.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.100",
+   "id": "web.100.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -8993,11 +9033,12 @@
    "translator": "la gleki",
    "title": "The Book",
    "cases": [
-    "real.web.100.experimental"
-   ]
+    "real.web.100.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.101",
+   "id": "web.101.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -9005,13 +9046,14 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.101.cll",
-    "real.web.101.bpfk",
-    "real.web.101.experimental"
-   ]
+    "real.web.101.twin.cll",
+    "real.web.101.twin.bpfk",
+    "real.web.101.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.102",
+   "id": "web.102.twin",
    "url": "https://lojban.pw/en/texts/the-book/",
    "archive": "https://web.archive.org/web/20260712213140/https://lojban.pw/en/texts/the-book/",
    "fetched": "2026-10-10",
@@ -9019,10 +9061,11 @@
    "translator": "Michael Helsem",
    "title": "The Book",
    "cases": [
-    "real.web.102.cll",
-    "real.web.102.bpfk",
-    "real.web.102.experimental"
-   ]
+    "real.web.102.twin.cll",
+    "real.web.102.twin.bpfk",
+    "real.web.102.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.103",
@@ -9296,7 +9339,7 @@
    ]
   },
   {
-   "id": "web.123",
+   "id": "web.123.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -9308,13 +9351,14 @@
     }
    ],
    "cases": [
-    "real.web.123.cll",
-    "real.web.123.bpfk",
-    "real.web.123.experimental"
-   ]
+    "real.web.123.twin.cll",
+    "real.web.123.twin.bpfk",
+    "real.web.123.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.124",
+   "id": "web.124.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -9326,13 +9370,14 @@
     }
    ],
    "cases": [
-    "real.web.124.cll",
-    "real.web.124.bpfk",
-    "real.web.124.experimental"
-   ]
+    "real.web.124.twin.cll",
+    "real.web.124.twin.bpfk",
+    "real.web.124.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
-   "id": "web.125",
+   "id": "web.125.twin",
    "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
    "fetched": "2026-10-10",
    "author": "suzypavlis",
@@ -9344,10 +9389,11 @@
     }
    ],
    "cases": [
-    "real.web.125.cll",
-    "real.web.125.bpfk",
-    "real.web.125.experimental"
-   ]
+    "real.web.125.twin.cll",
+    "real.web.125.twin.bpfk",
+    "real.web.125.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
   },
   {
    "id": "web.126",
@@ -10627,6 +10673,7 @@
    "date": "2026-06-03",
    "author": "suzypavlis",
    "title": "pe’a la cevni ku nenri le tcila",
+   "meant": "The author means `pacraircrida` as one word. `lojban/cll` reads the two words `pa craircrida`.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -10638,6 +10685,7 @@
     }
    ],
    "cases": [
+    "real.web.193.cll",
     "real.web.193.bpfk",
     "real.web.193.experimental"
    ]
@@ -11000,6 +11048,7 @@
    "date": "2026-05-11",
    "author": "suzypavlis",
    "title": "la “le talsa balre” ku (2/2)",
+   "meant": "The author means `bazi` as the tense of `fanmo`. `lojban/cll` and `lojban/bpfk` put it into the `nu` clause, because `cu` is missing before it.",
    "changes": [
     {
      "kind": "apostrophes",
@@ -11011,6 +11060,8 @@
     }
    ],
    "cases": [
+    "real.web.212.cll",
+    "real.web.212.bpfk",
     "real.web.212.experimental"
    ]
   },
@@ -11622,6 +11673,466 @@
     "real.web.249.cll",
     "real.web.249.bpfk",
     "real.web.249.experimental"
+   ]
+  },
+  {
+   "id": "irc.262",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2020/2020-09-21.txt#L220",
+   "date": "2020-09-21",
+   "author": "la fezdi",
+   "title": "#ckule",
+   "note": "This is the text before the author edited the message.",
+   "meant": "The author means `na'e frili` as the main selbri and not as a part of a description. The word `cu` is missing before it.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.262.bpfk",
+    "real.irc.262.experimental"
+   ]
+  },
+  {
+   "id": "irc.263",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2024/2024-02-10.txt#L9",
+   "date": "2024-02-10",
+   "title": "#ckule",
+   "note": "A program copied this line from another chat, without the name of the writer.",
+   "meant": "The author means two sets before `zo'u`, but the brackets put the second one into the first. The word `lu'u` is missing after the first `prami`.",
+   "cases": [
+    "real.irc.263.cll",
+    "real.irc.263.bpfk",
+    "real.irc.263.experimental"
+   ]
+  },
+  {
+   "id": "irc.264",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/ckule/2025/2025-11-09.txt#L2",
+   "date": "2025-11-09",
+   "author": "la.fufuf. noi bebna .eikse ractu",
+   "title": "#ckule",
+   "meant": "The author means `le du'e mlatu civla` as the first sumti of `se zdani` and not as the sumti of `du'eroi`. The word `ku` is missing after `du'eroi`.",
+   "cases": [
+    "real.irc.264.experimental"
+   ]
+  },
+  {
+   "id": "irc.265",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2017/2017-06-16.txt#L18",
+   "date": "2017-06-16",
+   "author": "ilmen",
+   "title": "#jbosnu",
+   "meant": "The author means `ni mi zvada'o lo xamsi pinta` as the selbri and not as a part of the description. The word `cu` is missing before `ni`.",
+   "cases": [
+    "real.irc.265.cll",
+    "real.irc.265.bpfk",
+    "real.irc.265.experimental"
+   ]
+  },
+  {
+   "id": "irc.266",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2018/2018-06-10.txt#L7",
+   "date": "2018-06-10",
+   "author": "sasuga_za_ningen",
+   "title": "#jbosnu",
+   "meant": "The author means `go'i` as a sumti for the sentence before and `mutce sidju` as the selbri. The words for such a sumti are `la'e di'u`.",
+   "cases": [
+    "real.irc.266.bpfk",
+    "real.irc.266.experimental"
+   ]
+  },
+  {
+   "id": "irc.267",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2024/2024-01-18.txt#L9",
+   "date": "2024-01-18",
+   "author": "samfernfer",
+   "title": "#jbosnu",
+   "meant": "The author means the `nu` clause as a place of `tadji` and not of `nelci`. The word `be` is missing after `tadji`.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.irc.267.cll",
+    "real.irc.267.bpfk",
+    "real.irc.267.experimental"
+   ]
+  },
+  {
+   "id": "irc.268",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/jbosnu/2025/2025-07-15.txt#L6",
+   "date": "2025-07-15",
+   "author": "EEG_emperor",
+   "title": "#jbosnu",
+   "meant": "The author joins `simsa` and `jibni`, but the brackets put `jibni` into the `ni` clause. The word `kei` is missing after `mabla`.",
+   "cases": [
+    "real.irc.268.experimental"
+   ]
+  },
+  {
+   "id": "irc.269",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2017/2017-04-30.txt#L67",
+   "date": "2017-04-30",
+   "author": "jelca",
+   "title": "#lojban",
+   "meant": "The author means `ri` as the first sumti of `mutce` and not as the sumti of the tag before it. The words `bo` after `ki'u` and `ku` after `ba` are missing.",
+   "cases": [
+    "real.irc.269.cll",
+    "real.irc.269.bpfk",
+    "real.irc.269.experimental"
+   ]
+  },
+  {
+   "id": "mail.129",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1433743325.de73397a809a8629.lojban%3A2%2CS",
+   "date": "2015-06-08",
+   "author": "Alex Burka",
+   "title": "Re: [bpfk] {broda lo se broda} problem",
+   "list": "bpfk",
+   "meant": "The author means `mu'i ma` as a part of the `nu` clause, but the brackets take the second `basti` as the selbri of the description. This `basti` is a stray word, or a connective is missing before it.",
+   "cases": [
+    "real.mail.129.cll",
+    "real.mail.129.bpfk",
+    "real.mail.129.experimental"
+   ]
+  },
+  {
+   "id": "mail.130",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1447768000.6b542cde052c95ee.lojban%3A2%2CS",
+   "date": "2015-11-17",
+   "author": "mezohe",
+   "title": "[bpfk] nu co'a cmima",
+   "list": "bpfk",
+   "meant": "The author joins `.aidji` and `cpedu`, but the brackets put `cpedu` into the `ka` clause. A second `kei` is missing after `casnu kei`.",
+   "cases": [
+    "real.mail.130.cll",
+    "real.mail.130.bpfk",
+    "real.mail.130.experimental"
+   ]
+  },
+  {
+   "id": "mail.131",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/bpfk/cur/1453713876.bb8c660a8f96c1a3.lojban%3A2%2CS",
+   "date": "2016-01-25",
+   "author": "Gleki Arxokuna",
+   "title": "[bpfk] mi se nabmi tu'a zo zenba",
+   "list": "bpfk",
+   "meant": "The author means the two numbers `li mo'e da` and `li re pi'i mo'e da`, but the brackets put the second one into the first. The word `te'u` is missing after the first `mo'e da`.",
+   "cases": [
+    "real.mail.131.cll",
+    "real.mail.131.bpfk",
+    "real.mail.131.experimental"
+   ]
+  },
+  {
+   "id": "mail.132",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/995208457.a8a461707d8bcda4.lojban%3A2%2CS",
+   "date": "2001-07-15",
+   "author": "Adam Raizen",
+   "title": "Re: le turni catra",
+   "list": "jbosnu",
+   "meant": "The author means `se birti jibni` as the main selbri and not as a part of the description. The word `ku` is missing after `kei`.",
+   "cases": [
+    "real.mail.132.cll",
+    "real.mail.132.bpfk",
+    "real.mail.132.experimental"
+   ]
+  },
+  {
+   "id": "mail.133",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/996185014.f3c2c4729b22783c.lojban%3A2%2CS",
+   "date": "2001-07-26",
+   "author": "Adam Raizen",
+   "title": "Re: loi cecla",
+   "list": "jbosnu",
+   "meant": "The author means `so'o py` as the first sumti of `bevri`, but the brackets take it as the number of a description. The word `boi` is missing after `so'o`.",
+   "cases": [
+    "real.mail.133.cll",
+    "real.mail.133.bpfk",
+    "real.mail.133.experimental"
+   ]
+  },
+  {
+   "id": "mail.134",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/997296712.6f7eb58e6015aeda.lojban%3A2%2CS",
+   "date": "2001-08-08",
+   "title": "le merko ba fanta tu'a lo mintu remna",
+   "list": "jbosnu",
+   "note": "The header of the message gives only an address, so this record names no author.",
+   "meant": "The author means `jinzi` and the first `fanta` after `le merko` as selbri, but the brackets put them into descriptions. The word `cu` is missing before each of them.",
+   "cases": [
+    "real.mail.134.cll",
+    "real.mail.134.bpfk",
+    "real.mail.134.experimental"
+   ]
+  },
+  {
+   "id": "mail.135",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jbosnu/cur/1001837349.2fb3452a3187359d.lojban%3A2%2CS",
+   "date": "2001-09-30",
+   "title": "le se cusku pe bau la lojban zi'e di'o la jbosnu",
+   "list": "jbosnu",
+   "note": "The header of the message gives only an address, so this record names no author.",
+   "meant": "The author means `iaxu` as a name and the `nu` clause as a place of `pilno`. The name needs a consonant at its end.",
+   "cases": [
+    "real.mail.135.cll",
+    "real.mail.135.bpfk",
+    "real.mail.135.experimental"
+   ]
+  },
+  {
+   "id": "mail.136",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1039710648.a0d5210d012a7a51.lojban%3A2%2CS",
+   "date": "2002-12-12",
+   "author": "Jordan DeLong",
+   "title": "Re: [jboske] RE: Re: lo'edu'u",
+   "list": "jboske",
+   "meant": "The author joins the `du'u` clause to `lesi'o`, but the brackets put it into the `si'o` clause. The word `kei` is missing after `keikei`.",
+   "cases": [
+    "real.mail.136.cll",
+    "real.mail.136.bpfk",
+    "real.mail.136.experimental"
+   ]
+  },
+  {
+   "id": "mail.137",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/mail/jboske/cur/1040131370.3531b37f3c3df5f7.lojban%3A2%2CS",
+   "date": "2002-12-17",
+   "author": "Nick Nicholas",
+   "title": "Subject:  Re: [jboske] killing kau",
+   "list": "jboske",
+   "meant": "The author means `ro di` as the third variable before `zo'u`, but the brackets put it into the first `poi` clause. The word `ku'o` is missing after `lu'i ro da`.",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.mail.137.bpfk",
+    "real.mail.137.experimental"
+   ]
+  },
+  {
+   "id": "minutes.013",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2020_Annual_Meeting_Transcript.wiki?plain=1#L569",
+   "date": "2020-12-29",
+   "author": "la srasu",
+   "title": "LLG 2020 Annual Meeting Transcript",
+   "note": "A member wrote down a spoken introduction.",
+   "meant": "The author means `se pi'o lo mi voksa` as a term of `vokta'a` and not of the `poi` clause. The word `ku'o` is missing after `jgopre`.",
+   "cases": [
+    "real.minutes.013.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.058",
+   "url": "https://discord.com/channels/771781383361921024/771782826558357505/1108510152971276489",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-18",
+   "author": "la melmi",
+   "note": "The message has one more sentence before this text.",
+   "meant": "The author means `.a` as the start of a new question, but the brackets make it a connective inside the `ka` clause. The usual words for this start are `.i pau`.",
+   "marks": [
+    "ajbo"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.058.cll",
+    "real.nalvai.058.bpfk",
+    "real.nalvai.058.experimental"
+   ]
+  },
+  {
+   "id": "wiki.098",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "fetched": "2026-10-11",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "meant": "The author means `fasnu` as the selbri and not as a part of the description. The word `cu` is missing before `fasnu`.",
+   "cases": [
+    "real.wiki.098.cll",
+    "real.wiki.098.bpfk",
+    "real.wiki.098.experimental"
+   ]
+  },
+  {
+   "id": "wiki.099",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "fetched": "2026-10-11",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "meant": "In `ki mi curmi`, the author means `mi` as the first sumti of `curmi` and not as the sumti of `ki`. The word `ku` is missing after `ki`.",
+   "cases": [
+    "real.wiki.099.cll",
+    "real.wiki.099.bpfk",
+    "real.wiki.099.experimental"
+   ]
+  },
+  {
+   "id": "wiki.100",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "fetched": "2026-10-11",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "meant": "The author means `le flalu befi ko'i` as the first sumti of `ba flalu`, but the brackets keep `vo'a .e my.` in that place. In `lojban/experimental`, `jo .i` joins the two sentences inside `le du'u`.",
+   "cases": [
+    "real.wiki.100.experimental"
+   ]
+  },
+  {
+   "id": "wiki.101",
+   "url": "https://mw.lojban.org/papri/la_poi_pelxu_vau_trajynobli",
+   "fetched": "2026-10-11",
+   "author": "Michael Helsem",
+   "title": "la poi pelxu vau trajynobli",
+   "note": "The wiki page `lojban_literary_forms` names the author.",
+   "meant": "The author means `le sudytutra` as the first sumti of `ganra` and not as the sumti of `ki`. The word `ku` is missing after `ki`.",
+   "cases": [
+    "real.wiki.101.cll",
+    "real.wiki.101.bpfk",
+    "real.wiki.101.experimental"
+   ]
+  },
+  {
+   "id": "web.250",
+   "url": "https://lojban.pw/en/texts/alice-in-wonderland/",
+   "archive": "https://web.archive.org/web/20260712212222/https://lojban.pw/en/texts/alice-in-wonderland/",
+   "fetched": "2026-10-10",
+   "author": "Lewis Carroll",
+   "translator": "la .xorxes.",
+   "title": "Alice in Wonderland",
+   "note": "The wiki copy of this translation has other words in this sentence.",
+   "meant": "The author joins `no va'e`, `zi sanli` and `catlu`, but the brackets put the last two into the `ka` clause. The word `kei` is missing after `vau`.",
+   "marks": [
+    "no-merger"
+   ],
+   "cases": [
+    "real.web.250.cll",
+    "real.web.250.bpfk",
+    "real.web.250.experimental"
+   ]
+  },
+  {
+   "id": "web.251.twin",
+   "url": "https://lojban.pw/en/texts/forest-nymph/",
+   "archive": "https://web.archive.org/web/20260712214901/https://lojban.pw/en/texts/forest-nymph/",
+   "fetched": "2026-10-10",
+   "author": "Elin Pelin",
+   "translator": "la gleki",
+   "title": "Forest nymph",
+   "meant": "The author of the original means `ne'a le blota volmo` as a term of `bedju` and not of the `nu` clause. The word `kei` is missing after `vau`.",
+   "cases": [
+    "real.web.251.twin.cll",
+    "real.web.251.twin.bpfk",
+    "real.web.251.twin.experimental"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "web.252",
+   "url": "https://lojban.pw/en/texts/in-a-bitter-hour/",
+   "archive": "https://web.archive.org/web/20260422025102/https://lojban.pw/en/texts/in-a-bitter-hour/",
+   "fetched": "2026-10-10",
+   "author": "Kalman Kalocsay",
+   "translator": "la gleki and la nitcion",
+   "title": "In A Bitter Hour",
+   "meant": "The author means `na'e bo` for `lo do ciblu` only and not for the whole list. The word `lu'u` is missing after `ciblu`.",
+   "cases": [
+    "real.web.252.cll",
+    "real.web.252.bpfk",
+    "real.web.252.experimental"
+   ]
+  },
+  {
+   "id": "web.253",
+   "url": "https://lojban.pw/en/texts/in-a-bitter-hour/",
+   "archive": "https://web.archive.org/web/20260422025102/https://lojban.pw/en/texts/in-a-bitter-hour/",
+   "fetched": "2026-10-10",
+   "author": "Kalman Kalocsay",
+   "translator": "la gleki and la nitcion",
+   "title": "In A Bitter Hour",
+   "meant": "The author means `lo pemci` as a place of `finti`. The word `be` is missing before it.",
+   "cases": [
+    "real.web.253.cll",
+    "real.web.253.bpfk",
+    "real.web.253.experimental"
+   ]
+  },
+  {
+   "id": "web.254",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-07-29-ckafi-zvati.html",
+   "fetched": "2026-10-10",
+   "date": "2026-07-29",
+   "author": "suzypavlis",
+   "title": "mi ckafi zvati",
+   "meant": "The author means the `ja'e` term as a term of `benji` and not of the first `noi` clause, and `lo camdu'e gusni co gunta` as one sumti. The words `ku'o` after `mi` and `du` after the second `noi` are missing.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.254.cll",
+    "real.web.254.bpfk",
+    "real.web.254.experimental"
+   ]
+  },
+  {
+   "id": "web.255",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-11-balre2.html",
+   "fetched": "2026-10-10",
+   "date": "2026-05-11",
+   "author": "suzypavlis",
+   "title": "la “le talsa balre” ku (2/2)",
+   "meant": "The author means `la tcetsan.` as the first sumti of `farlu` and not as the sumti of the tag. The word `ku` is missing after `pe'a`.",
+   "marks": [
+    "no-merger"
+   ],
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.255.cll",
+    "real.web.255.bpfk",
+    "real.web.255.experimental"
+   ]
+  },
+  {
+   "id": "web.256",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-05-16-nensis.html",
+   "fetched": "2026-10-10",
+   "date": "2026-05-16",
+   "author": "suzypavlis",
+   "title": "le lisxra po’u la nensis.",
+   "note": "The author writes `cu` in place of a closing word in other places too.",
+   "meant": "The author means `lo barda temci` as the second sumti of `nitcu`, but the brackets make it the first term of a second predicate. The author writes `cu` in place of `ku` after it.",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.web.256.cll",
+    "real.web.256.bpfk",
+    "real.web.256.experimental"
    ]
   }
  ]

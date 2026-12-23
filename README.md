@@ -71,7 +71,8 @@ console.log(toBrackets(loadPipeline("lojban/cll").parse("mi klama")));
 - [`docs/output.md`](docs/output.md): the output formats
 - [`docs/design.md`](docs/design.md): why gencmu is the way it is
 - [`tests/README.md`](tests/README.md): the shared tests, the Lojban corpus among them
+- [`tests/CORPUS.md`](tests/CORPUS.md): the sources and authors of the texts in the corpus
 
 ## License
 
-gencmu uses the MIT License. See [`LICENSE`](LICENSE). Each package carries a copy.
+gencmu uses the MIT License. See [`LICENSE`](LICENSE). Each package carries a copy. The corpus in `tests/` also holds texts of other authors, which this license does not cover. [`tests/CORPUS.md`](tests/CORPUS.md) names them and their terms.

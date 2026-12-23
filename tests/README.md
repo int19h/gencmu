@@ -28,29 +28,41 @@ Blank JSONL lines contain only spaces, tabs, or carriage returns. A byte order m
 
 JSON numbers use integer spellings without decimal points or exponents. They must fit in a signed 64-bit integer. This rule also applies inside payload objects. Strings preserve their embedded text, including malformed JSON and noninteger number spellings.
 
-Deliberately malformed grammar, DOM, notation, token, and result payloads remain library inputs. Their fixture wrappers still follow the declared shape. Text fixtures use their documented line or column formats. Source snapshots are opaque UTF-8 text. A new fixture file needs a shape description before a library reads it.
+Deliberately malformed grammar, DOM, notation, token, and result payloads remain library inputs. Their fixture wrappers still follow the declared shape. Text fixtures use their documented line or column formats. A new fixture file needs a shape description before a library reads it.
 
 Every file of cases contains at least one case. Each memo run has nonempty input and configuration lists.
 
 A test that selects fixtures by their names or contents must assert that its selection is not empty.
 
-## Source manifest: `text-sources/manifest.json`
+## Source records: `text-sources/*.json`
 
-Each source names its HTML snapshot and extracted text with one file name inside `text-sources/`. Absolute paths and directory segments are invalid. Each file must exist. Its SHA-256 digest must equal `html_sha256` or `extracted_sha256`, respectively.
+[Where the corpus comes from](CORPUS.md) names the sources of the corpus, their authors and their terms. The JSON files in `text-sources/` are the records behind it.
 
-Each variant lists at least one existing corpus case identifier. All listed cases share one text. The SHA-256 digest of that text must equal `text_sha256`. A variant with no changes uses the extracted text digest.
+`sources.json` is the complete record, and each case of both corpus folders has exactly one source in it. A source is a `collection`, a `work` by one author, or the `tests` of a project. Its other members are optional:
 
-## Excerpt manifest: `text-sources/excerpts.json`
+- `cases` lists prefixes of case ids. A prefix ends at a point or a hyphen of the id, or it is a complete id. `numbers` gives ranges of the number that follows the prefix. Each range names existing cases.
+- `records` names a file of excerpts. The source has the cases that the file lists.
+- `part_of` names the collection around the source.
+- `author`, `translator`, `collector`, `url`, `archive` and `date` give the credit. `terms` repeats the license or the terms that the source states.
+- `changes` lists the changes of the texts, and `note` tells a reader one more fact.
 
-Each excerpt is the source record of one short real text. The main file for these texts is `corpus/real-texts.jsonl`. This one manifest lists the `real.` cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the manifest holds no mail address.
+If more than one source claims a case, the most specific claim wins. The cases of an excerpt come first, and then the longest prefix. A new family of cases needs a prefix in `sources.json`.
 
-`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. The name of each starts with `real.` and the excerpt's `id`. In either folder, a case whose name starts with `real.` needs an excerpt that lists it. An `id` has a kind and three digits, as in `irc.009`. [Text sources](text-sources/README.md) lists the kinds.
+`node tools/case-source.js ID` prints the source of a case, so you can find the origin of a text that fails. After a change to the corpus or to a record, run `node tools/case-source.js --write`. It writes the two tables of [CORPUS.md](CORPUS.md), and a test compares them.
 
-`author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`.
+An excerpt is the source record of one text by another author. `excerpts.json` covers the short real texts, and `corpus/real-texts.jsonl` is their main file. `literary.json` covers the longer works in `corpus/literary.jsonl`. `borrowed.json` covers real sentences that other files use to test single rules. The three files have one form, and each file lists cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the records hold no mail address.
+
+`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case is `real.`, the excerpt's `id` and the name of the pipeline, as in `real.web.024.twin.cll`. In `literary.json`, `texts.` takes the place of `real.`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, each excerpt has one case, and the `id` is its name.
+
+An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. If the text is a structural twin, `.twin` follows, as in `web.024.twin`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.twin`.
+
+`author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. If the source names no author or no translator, the record leaves the member out. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `place` is the part of the page that has the text. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`, or with the words `before` and `after`.
 
 `meant` is present if the author means another grouping than the expected brackets show. One or two short sentences state the grouping that the author means, and name the missing word if there is one. If the difference holds for some of the pipelines only, the sentences name these pipelines.
 
-`date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of its download in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
+`date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of the visit in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
+
+The repository holds no copy of a source page.
 
 ## Running the tests
 
@@ -684,7 +696,7 @@ Corpus identifiers stay stable when grammar rules change.
 
 Pipeline and grammar documents define pipeline behavior. Corpus cases pin their texts, verdicts, and images. Shared engine cases also test stage values, recipes, attachment ownership, and source gaps. Image equality alone does not establish equal structure or ownership. Structural comparisons use each stage's input coordinates and map positions when token counts differ between stages.
 
-`corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their source snapshots, extraction boundaries, and transformations.
+`corpus/literary.jsonl` contains structural twins of stories, poems and songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their sources and the changes of the texts.
 
 `corpus/real-texts.jsonl` is the main file for short texts that speakers wrote in chat, mail, meetings, and web pages. The same document describes the records of their addresses, dates and authors. It also gives the rules for a new text in either folder.
 
@@ -744,7 +756,43 @@ Before the move, a reader makes sure that the brackets or the rejection of the c
 
 A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection follows from the grammar and the written words. If the author means another grouping, the case stays valid, and `meant` in its excerpt states the difference. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text and two limits.
 
+A structural twin has no meaning, so no reader can judge its brackets. It takes its expectation from its original, after a reader approved that expectation. "Structural twins" below describes the tool that makes sure of the equality. If no reader approved the original, the twin only pins what the parser does.
+
 A move between the folders changes no field of a case. The line of the case goes to the end of the file with the same name. For example, it goes from `corpus-extra/corpus.jsonl` to `corpus/corpus.jsonl`. An extra case that gets a `reason` moves to the main corpus in the same commit. No rule moves a main case to the extra corpus.
+
+### Structural twins
+
+A structural twin is a test text that parses in the same way as its original but does not hold its words. The corpus has a twin if the repository does not hold the original text.
+
+A twin keeps the length, the cmavo, the letter words, the digits, the spaces and the punctuation. Random letters of the same shape replace each content word, which is a brivla, a name or a foreign word. Random letters also replace foreign quotations and the text after `fa'o`. One word of the original has one new word in the whole twin.
+
+If a letter word of the text names the first letter of a content word, that letter stays. So a pronoun such as `gy` keeps its reference, and a name of that one letter stays. The predicate variables `broda` to `brodu` stay too.
+
+`tools/twin.js` makes the twins:
+
+```
+node tools/twin.js make WORDS CASES --report REPORT
+```
+
+`CASES` is a file of corpus cases with the original texts, and each case has its approved expectation. `WORDS` is a list of known words, which no new word can repeat. Each line has a word, a tab and its type, such as `gismu`, `lujvo` or `cmevla`. `twin-words.tsv` is a small list for the tests. For a corpus case, use a list with all words of the dictionary and the corpus.
+
+The command writes a case with the same id for each twin. It leaves out the `reason`, because a reason can quote the original. A maintainer writes the `reason` again, from the twin. The report has one line for each text, with counts and offsets but no word of the original.
+
+The tool parses each twin and compares it with its original at every stage. The tokens, the trees, the verdicts, the warnings and the errors must be equal. Only the letters of the replaced words can differ. If a new word changes a result, the tool draws another word. If it finds no twin after 40 rounds, it reports the text as failed.
+
+Some texts get no twin. For example, a `sa` inside a foreign quotation turns on a feature, and the random letters of a twin rarely form a `sa`. `lojban/cll` can divide a name at `la` or `doi`, and then the text gets a twin only for the other pipelines.
+
+A random word can look like a rude word. Read each twin before you commit it, and make a new one if necessary.
+
+If a grammar change moves the expectation of a twin, compare the twin with its original again:
+
+```
+node tools/twin.js check ORIGINALS
+```
+
+`ORIGINALS` has the original cases under the ids of their twins. The command finds the twins in the corpus, and it exits with 1 if a twin differs. The repository does not hold the originals, so ask a maintainer to run this check. If a twin differs, replace it with a new twin.
+
+A rare word can take another pattern of vowels and consonants, but a name cannot. In the reports of both commands, `reshaped` counts these words.
 
 ### Grammar changes that change cases
 
