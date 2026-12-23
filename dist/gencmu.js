@@ -17666,7 +17666,7 @@
             step.fault50 ??= error;
             return null;
           })
-          : production.conditions.length === 0 ? null
+          : production.conditionsAt[item.dot + 1].length === 0 && !fault("order:conditions") ? null
             : faultStep(() => failedCondition(context, production, item.dot, slots, item.origin, to, step), error => {
               throw scanSites50(item, error, callers)[0].error;
             });
@@ -19413,9 +19413,9 @@
   /**
    * A failed range in a shared instance can have a different argument site
    * for each caller. Another failure of a shared instance keeps its place in
-   * the definition, and names the call of each caller. Keep the waiting edges together until the boundary
-   * machine selects a compatible caller. A nested call can forward an
-   * argument from a more distant caller.
+   * the definition, and names the call of each caller. Keep the waiting edges
+   * together until the boundary machine selects a compatible caller. A nested
+   * call can forward an argument from a more distant caller.
    * @param {Item} seed @param {GencmuError} error @param {(item: Item) => Item[]} callers
    * @returns {{error: GencmuError, edges?: Map<Item,Item>}[]}
    */
