@@ -12105,6 +12105,2996 @@
     "real.web.256.bpfk",
     "real.web.256.experimental"
    ]
+  },
+  {
+   "id": "discord.012",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1378727357359067328",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L4",
+   "date": "2025-06-01",
+   "author": "varikvalefor",
+   "cases": [
+    "real.discord.012.cll",
+    "real.discord.012.bpfk",
+    "real.discord.012.experimental"
+   ]
+  },
+  {
+   "id": "discord.013",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1381045917527834657",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L4",
+   "date": "2025-06-07",
+   "author": "varikvalefor",
+   "cases": [
+    "real.discord.013.cll",
+    "real.discord.013.bpfk",
+    "real.discord.013.experimental"
+   ]
+  },
+  {
+   "id": "discord.015",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555355324938977330",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/01/1304486402418937931.jsonl#L11",
+   "date": "2026-10-01",
+   "author": "maksimka4474",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.discord.015.cll",
+    "real.discord.015.experimental"
+   ]
+  },
+  {
+   "id": "discord.016",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555359647819501620",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/01/1304486402418937931.jsonl#L13",
+   "date": "2026-10-01",
+   "author": "oddismspectrum",
+   "cases": [
+    "real.discord.016.cll",
+    "real.discord.016.bpfk",
+    "real.discord.016.experimental"
+   ]
+  },
+  {
+   "id": "discord.017",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555359727184125966",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/01/1304486402418937931.jsonl#L14",
+   "date": "2026-10-01",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    },
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    },
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.discord.017.cll",
+    "real.discord.017.bpfk",
+    "real.discord.017.experimental"
+   ]
+  },
+  {
+   "id": "discord.018",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555616352050348193",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L1",
+   "date": "2026-10-02",
+   "author": "bestbaconhair",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.discord.018.cll",
+    "real.discord.018.bpfk",
+    "real.discord.018.experimental"
+   ]
+  },
+  {
+   "id": "discord.019",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617131780112395",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L2",
+   "date": "2026-10-02",
+   "author": "oddismspectrum",
+   "cases": [
+    "real.discord.019.cll",
+    "real.discord.019.bpfk",
+    "real.discord.019.experimental"
+   ]
+  },
+  {
+   "id": "discord.020",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617451381882891",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L9",
+   "date": "2026-10-02",
+   "author": "wilh3lm",
+   "note": "This is the text before the author edited the message.",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.discord.020.cll",
+    "real.discord.020.bpfk",
+    "real.discord.020.experimental"
+   ]
+  },
+  {
+   "id": "discord.021",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617514912747542",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L10",
+   "date": "2026-10-02",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.discord.021.cll",
+    "real.discord.021.bpfk",
+    "real.discord.021.experimental"
+   ]
+  },
+  {
+   "id": "discord.022",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617731271860275",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L13",
+   "date": "2026-10-02",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.discord.022.experimental"
+   ]
+  },
+  {
+   "id": "discord.023",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555617994401644686",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L15",
+   "date": "2026-10-02",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.discord.023.cll",
+    "real.discord.023.bpfk",
+    "real.discord.023.experimental"
+   ]
+  },
+  {
+   "id": "discord.024",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555618241727045693",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L17",
+   "date": "2026-10-02",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.discord.024.cll",
+    "real.discord.024.bpfk",
+    "real.discord.024.experimental"
+   ]
+  },
+  {
+   "id": "discord.025",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555618306952790170",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L18",
+   "date": "2026-10-02",
+   "author": "thebrokenflower",
+   "cases": [
+    "real.discord.025.cll",
+    "real.discord.025.bpfk",
+    "real.discord.025.experimental"
+   ]
+  },
+  {
+   "id": "discord.026",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555619254479360023",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L23",
+   "date": "2026-10-02",
+   "author": "thebrokenflower",
+   "cases": [
+    "real.discord.026.cll",
+    "real.discord.026.bpfk",
+    "real.discord.026.experimental"
+   ]
+  },
+  {
+   "id": "discord.027",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555619445131452580",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L24",
+   "date": "2026-10-02",
+   "author": "oddismspectrum",
+   "changes": [
+    {
+     "kind": "apostrophes",
+     "description": "Straight apostrophes replace the curly ones."
+    }
+   ],
+   "cases": [
+    "real.discord.027.cll",
+    "real.discord.027.bpfk",
+    "real.discord.027.experimental"
+   ]
+  },
+  {
+   "id": "discord.028",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555646334093103309",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L27",
+   "date": "2026-10-02",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.028.cll",
+    "real.discord.028.bpfk",
+    "real.discord.028.experimental"
+   ]
+  },
+  {
+   "id": "discord.029",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555657106223403090",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L28",
+   "date": "2026-10-02",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.029.cll",
+    "real.discord.029.bpfk",
+    "real.discord.029.experimental"
+   ]
+  },
+  {
+   "id": "discord.030",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555657106223403090",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L28",
+   "date": "2026-10-02",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.030.cll",
+    "real.discord.030.bpfk",
+    "real.discord.030.experimental"
+   ]
+  },
+  {
+   "id": "discord.031",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555657674211721331",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L29",
+   "date": "2026-10-02",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.031.experimental"
+   ]
+  },
+  {
+   "id": "discord.032",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1555675532732006571",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/02/1304486402418937931.jsonl#L33",
+   "date": "2026-10-02",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.032.cll",
+    "real.discord.032.bpfk",
+    "real.discord.032.experimental"
+   ]
+  },
+  {
+   "id": "discord.033",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556050451030347840",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/03/1304486402418937931.jsonl#L1",
+   "date": "2026-10-03",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.033.cll",
+    "real.discord.033.bpfk",
+    "real.discord.033.experimental"
+   ]
+  },
+  {
+   "id": "discord.034",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556050651744829443",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/03/1304486402418937931.jsonl#L5",
+   "date": "2026-10-03",
+   "author": "ntsekees",
+   "cases": [
+    "real.discord.034.cll",
+    "real.discord.034.bpfk",
+    "real.discord.034.experimental"
+   ]
+  },
+  {
+   "id": "discord.035",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556337889636393122",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L29",
+   "date": "2026-10-04",
+   "author": "tim640527",
+   "note": "This is the text before the author edited the message.",
+   "cases": [
+    "real.discord.035.cll",
+    "real.discord.035.bpfk",
+    "real.discord.035.experimental"
+   ]
+  },
+  {
+   "id": "discord.036",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556338908118130689",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L28",
+   "date": "2026-10-04",
+   "author": "tim640527",
+   "cases": [
+    "real.discord.036.cll",
+    "real.discord.036.bpfk",
+    "real.discord.036.experimental"
+   ]
+  },
+  {
+   "id": "discord.037",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556339676678324315",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L30",
+   "date": "2026-10-04",
+   "author": "tim640527",
+   "meant": "The author means one word for \"interesting game\", with the parts `cinri` and `kelci`. The letter `r` of `ci'irkelci` is missing, so the pipelines read the number `ci'i` before `kelci`.",
+   "cases": [
+    "real.discord.037.cll",
+    "real.discord.037.bpfk",
+    "real.discord.037.experimental"
+   ]
+  },
+  {
+   "id": "discord.038",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556340891587973161",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L31",
+   "date": "2026-10-04",
+   "author": "thebrokenflower",
+   "cases": [
+    "real.discord.038.cll",
+    "real.discord.038.bpfk",
+    "real.discord.038.experimental"
+   ]
+  },
+  {
+   "id": "discord.039",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556340891587973161",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L31",
+   "date": "2026-10-04",
+   "author": "thebrokenflower",
+   "cases": [
+    "real.discord.039.cll",
+    "real.discord.039.bpfk",
+    "real.discord.039.experimental"
+   ]
+  },
+  {
+   "id": "discord.040",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556341029924376659",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L32",
+   "date": "2026-10-04",
+   "author": "thebrokenflower",
+   "cases": [
+    "real.discord.040.experimental"
+   ]
+  },
+  {
+   "id": "discord.041",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556342145437409343",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L33",
+   "date": "2026-10-04",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.041.experimental"
+   ]
+  },
+  {
+   "id": "discord.042",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1556377583678001285",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/04/1304486402418937931.jsonl#L37",
+   "date": "2026-10-04",
+   "author": "tim640527",
+   "cases": [
+    "real.discord.042.cll",
+    "real.discord.042.bpfk",
+    "real.discord.042.experimental"
+   ]
+  },
+  {
+   "id": "discord.043",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557097007188017153",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L5",
+   "date": "2026-10-06",
+   "author": "oddismspectrum",
+   "marks": [
+    "jacu"
+   ],
+   "cases": [
+    "real.discord.043.experimental"
+   ]
+  },
+  {
+   "id": "discord.044",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557146568279326751",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L12",
+   "date": "2026-10-06",
+   "author": "jbomukti",
+   "cases": [
+    "real.discord.044.cll",
+    "real.discord.044.bpfk",
+    "real.discord.044.experimental"
+   ]
+  },
+  {
+   "id": "discord.045",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557161236364267623",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L14",
+   "date": "2026-10-06",
+   "author": "jbomukti",
+   "marks": [
+    "jacu"
+   ],
+   "cases": [
+    "real.discord.045.experimental"
+   ]
+  },
+  {
+   "id": "discord.046",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557161236364267623",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L14",
+   "date": "2026-10-06",
+   "author": "jbomukti",
+   "cases": [
+    "real.discord.046.cll",
+    "real.discord.046.bpfk",
+    "real.discord.046.experimental"
+   ]
+  },
+  {
+   "id": "discord.047",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557161236364267623",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L14",
+   "date": "2026-10-06",
+   "author": "jbomukti",
+   "cases": [
+    "real.discord.047.cll",
+    "real.discord.047.bpfk",
+    "real.discord.047.experimental"
+   ]
+  },
+  {
+   "id": "discord.048",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557169429106663485",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L19",
+   "date": "2026-10-06",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.048.cll",
+    "real.discord.048.bpfk",
+    "real.discord.048.experimental"
+   ]
+  },
+  {
+   "id": "discord.049",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557169429106663485",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L19",
+   "date": "2026-10-06",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.049.cll",
+    "real.discord.049.bpfk",
+    "real.discord.049.experimental"
+   ]
+  },
+  {
+   "id": "discord.050",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557169429106663485",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L19",
+   "date": "2026-10-06",
+   "author": "mungojelly",
+   "cases": [
+    "real.discord.050.cll",
+    "real.discord.050.bpfk",
+    "real.discord.050.experimental"
+   ]
+  },
+  {
+   "id": "discord.051",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557169506378448913",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/06/1304486402418937931.jsonl#L20",
+   "date": "2026-10-06",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.051.cll",
+    "real.discord.051.bpfk",
+    "real.discord.051.experimental"
+   ]
+  },
+  {
+   "id": "discord.052",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1557617776833597562",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/08/1304486402418937931.jsonl#L1",
+   "date": "2026-10-08",
+   "author": "mungojelly",
+   "marks": [
+    "jacu"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.discord.052.experimental"
+   ]
+  },
+  {
+   "id": "discord.053",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558529370849804381",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L7",
+   "date": "2026-10-10",
+   "author": "tim640527",
+   "note": "This is the text before the author edited the message.",
+   "cases": [
+    "real.discord.053.cll",
+    "real.discord.053.bpfk",
+    "real.discord.053.experimental"
+   ]
+  },
+  {
+   "id": "discord.054",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558554145714208810",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L11",
+   "date": "2026-10-10",
+   "author": "ntsekees",
+   "cases": [
+    "real.discord.054.cll",
+    "real.discord.054.bpfk",
+    "real.discord.054.experimental"
+   ]
+  },
+  {
+   "id": "discord.055",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558588060961341464",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L12",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.055.cll",
+    "real.discord.055.bpfk",
+    "real.discord.055.experimental"
+   ]
+  },
+  {
+   "id": "discord.056",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558588161427382413",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L14",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.056.cll",
+    "real.discord.056.bpfk",
+    "real.discord.056.experimental"
+   ]
+  },
+  {
+   "id": "discord.057",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558588988351062070",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L20",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.057.cll",
+    "real.discord.057.bpfk",
+    "real.discord.057.experimental"
+   ]
+  },
+  {
+   "id": "discord.058",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558589387070246973",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L21",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.058.cll",
+    "real.discord.058.bpfk",
+    "real.discord.058.experimental"
+   ]
+  },
+  {
+   "id": "discord.059",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558589687671824405",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L23",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.059.cll",
+    "real.discord.059.bpfk",
+    "real.discord.059.experimental"
+   ]
+  },
+  {
+   "id": "discord.060",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558589865925279835",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L26",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.060.cll",
+    "real.discord.060.bpfk",
+    "real.discord.060.experimental"
+   ]
+  },
+  {
+   "id": "discord.061",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558589947714469929",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L28",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.061.cll",
+    "real.discord.061.bpfk",
+    "real.discord.061.experimental"
+   ]
+  },
+  {
+   "id": "discord.062",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558590171979583531",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L30",
+   "date": "2026-10-10",
+   "author": "wilh3lm",
+   "cases": [
+    "real.discord.062.cll",
+    "real.discord.062.bpfk",
+    "real.discord.062.experimental"
+   ]
+  },
+  {
+   "id": "discord.063",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558600737372504159",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L32",
+   "date": "2026-10-10",
+   "author": "ntsekees",
+   "cases": [
+    "real.discord.063.cll",
+    "real.discord.063.bpfk",
+    "real.discord.063.experimental"
+   ]
+  },
+  {
+   "id": "discord.064",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558600737372504159",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L32",
+   "date": "2026-10-10",
+   "author": "ntsekees",
+   "cases": [
+    "real.discord.064.cll",
+    "real.discord.064.bpfk",
+    "real.discord.064.experimental"
+   ]
+  },
+  {
+   "id": "discord.065",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558601157340037154",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L34",
+   "date": "2026-10-10",
+   "author": "ntsekees",
+   "cases": [
+    "real.discord.065.cll",
+    "real.discord.065.bpfk",
+    "real.discord.065.experimental"
+   ]
+  },
+  {
+   "id": "discord.066",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1558604201775464503",
+   "archive": "https://github.com/lojbo/roljboguhe-discord/blob/c215dba93685150deaacd94ca20672b49160993f/raw/2026/10/10/1304486402418937931.jsonl#L36",
+   "date": "2026-10-10",
+   "author": "ntsekees",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.discord.066.cll",
+    "real.discord.066.bpfk",
+    "real.discord.066.experimental"
+   ]
+  },
+  {
+   "id": "minutes.014",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L362",
+   "date": "2018-10-30",
+   "author": "uakci",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.014.cll",
+    "real.minutes.014.bpfk",
+    "real.minutes.014.experimental"
+   ]
+  },
+  {
+   "id": "minutes.015",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L393",
+   "date": "2018-10-31",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.015.experimental"
+   ]
+  },
+  {
+   "id": "minutes.016",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L393",
+   "date": "2018-10-31",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.016.cll",
+    "real.minutes.016.bpfk",
+    "real.minutes.016.experimental"
+   ]
+  },
+  {
+   "id": "minutes.017",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L629",
+   "date": "2018-11-19",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.017.cll",
+    "real.minutes.017.bpfk",
+    "real.minutes.017.experimental"
+   ]
+  },
+  {
+   "id": "minutes.018",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L632",
+   "date": "2018-11-19",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.018.cll",
+    "real.minutes.018.bpfk",
+    "real.minutes.018.experimental"
+   ]
+  },
+  {
+   "id": "minutes.019",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7039",
+   "date": "2019-06-30",
+   "author": "junpen",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.019.cll",
+    "real.minutes.019.bpfk",
+    "real.minutes.019.experimental"
+   ]
+  },
+  {
+   "id": "minutes.020",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7042",
+   "date": "2019-06-30",
+   "author": "junpen",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.020.cll",
+    "real.minutes.020.bpfk",
+    "real.minutes.020.experimental"
+   ]
+  },
+  {
+   "id": "minutes.021",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7059",
+   "date": "2019-07-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.minutes.021.cll",
+    "real.minutes.021.bpfk",
+    "real.minutes.021.experimental"
+   ]
+  },
+  {
+   "id": "minutes.022",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7062",
+   "date": "2019-07-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.022.cll",
+    "real.minutes.022.bpfk",
+    "real.minutes.022.experimental"
+   ]
+  },
+  {
+   "id": "minutes.023",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7084",
+   "date": "2019-07-01",
+   "author": "gleki",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.023.cll",
+    "real.minutes.023.bpfk",
+    "real.minutes.023.experimental"
+   ]
+  },
+  {
+   "id": "minutes.024",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7090",
+   "date": "2019-07-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.024.cll",
+    "real.minutes.024.bpfk",
+    "real.minutes.024.experimental"
+   ]
+  },
+  {
+   "id": "minutes.025",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7099",
+   "date": "2019-07-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.025.cll",
+    "real.minutes.025.bpfk",
+    "real.minutes.025.experimental"
+   ]
+  },
+  {
+   "id": "minutes.026",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2018_Annual_Meeting_Transcript.wiki?plain=1#L7329",
+   "date": "2019-07-11",
+   "author": "solpahi",
+   "title": "LLG 2018 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.026.cll",
+    "real.minutes.026.bpfk",
+    "real.minutes.026.experimental"
+   ]
+  },
+  {
+   "id": "minutes.027",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2019_Annual_Meeting_Transcript.wiki?plain=1#L181",
+   "date": "2019-10-20",
+   "author": "gleki",
+   "title": "LLG 2019 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.027.cll",
+    "real.minutes.027.bpfk",
+    "real.minutes.027.experimental"
+   ]
+  },
+  {
+   "id": "minutes.028",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2019_Annual_Meeting_Transcript.wiki?plain=1#L458",
+   "date": "2019-11-06",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2019 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.028.cll",
+    "real.minutes.028.bpfk",
+    "real.minutes.028.experimental"
+   ]
+  },
+  {
+   "id": "minutes.029",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2019_Annual_Meeting_Transcript.wiki?plain=1#L3958",
+   "date": "2020-02-10",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2019 Annual Meeting Transcript",
+   "changes": [
+    {
+     "kind": "punctuation",
+     "description": "Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "real.minutes.029.cll",
+    "real.minutes.029.bpfk",
+    "real.minutes.029.experimental"
+   ]
+  },
+  {
+   "id": "minutes.030",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2019_Annual_Meeting_Transcript.wiki?plain=1#L3972",
+   "date": "2020-02-10",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2019 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.030.experimental"
+   ]
+  },
+  {
+   "id": "minutes.031",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2020_Annual_Meeting_Transcript.wiki?plain=1#L576",
+   "date": "2020-12-29",
+   "author": "la srasu",
+   "title": "LLG 2020 Annual Meeting Transcript",
+   "note": "A member wrote down a spoken introduction.",
+   "cases": [
+    "real.minutes.031.cll",
+    "real.minutes.031.bpfk",
+    "real.minutes.031.experimental"
+   ]
+  },
+  {
+   "id": "minutes.032",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2020_Annual_Meeting_Transcript.wiki?plain=1#L576",
+   "date": "2020-12-29",
+   "author": "la srasu",
+   "title": "LLG 2020 Annual Meeting Transcript",
+   "note": "A member wrote down a spoken introduction.",
+   "cases": [
+    "real.minutes.032.bpfk",
+    "real.minutes.032.experimental"
+   ]
+  },
+  {
+   "id": "minutes.033",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L28",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.033.cll",
+    "real.minutes.033.bpfk",
+    "real.minutes.033.experimental"
+   ]
+  },
+  {
+   "id": "minutes.034",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L31",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.034.cll",
+    "real.minutes.034.bpfk",
+    "real.minutes.034.experimental"
+   ]
+  },
+  {
+   "id": "minutes.035",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L31",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.035.cll",
+    "real.minutes.035.bpfk",
+    "real.minutes.035.experimental"
+   ]
+  },
+  {
+   "id": "minutes.036",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L37",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.036.cll",
+    "real.minutes.036.bpfk",
+    "real.minutes.036.experimental"
+   ]
+  },
+  {
+   "id": "minutes.037",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L37",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.037.cll",
+    "real.minutes.037.bpfk",
+    "real.minutes.037.experimental"
+   ]
+  },
+  {
+   "id": "minutes.038",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L37",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.038.cll",
+    "real.minutes.038.bpfk",
+    "real.minutes.038.experimental"
+   ]
+  },
+  {
+   "id": "minutes.039",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L40",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.039.cll",
+    "real.minutes.039.bpfk",
+    "real.minutes.039.experimental"
+   ]
+  },
+  {
+   "id": "minutes.040",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L59",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.040.experimental"
+   ]
+  },
+  {
+   "id": "minutes.041",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L60",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.041.cll",
+    "real.minutes.041.bpfk",
+    "real.minutes.041.experimental"
+   ]
+  },
+  {
+   "id": "minutes.042",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L63",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.042.cll",
+    "real.minutes.042.bpfk",
+    "real.minutes.042.experimental"
+   ]
+  },
+  {
+   "id": "minutes.043",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L64",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.043.cll",
+    "real.minutes.043.bpfk",
+    "real.minutes.043.experimental"
+   ]
+  },
+  {
+   "id": "minutes.044",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L90",
+   "date": "2021-10-11",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.044.cll",
+    "real.minutes.044.bpfk",
+    "real.minutes.044.experimental"
+   ]
+  },
+  {
+   "id": "minutes.045",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L165",
+   "date": "2021-10-23",
+   "author": "gleki",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.045.cll",
+    "real.minutes.045.bpfk",
+    "real.minutes.045.experimental"
+   ]
+  },
+  {
+   "id": "minutes.046",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L247",
+   "date": "2021-11-03",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.046.bpfk",
+    "real.minutes.046.experimental"
+   ]
+  },
+  {
+   "id": "minutes.047",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L247",
+   "date": "2021-11-03",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.047.cll",
+    "real.minutes.047.bpfk",
+    "real.minutes.047.experimental"
+   ]
+  },
+  {
+   "id": "minutes.048",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L247",
+   "date": "2021-11-03",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.048.bpfk",
+    "real.minutes.048.experimental"
+   ]
+  },
+  {
+   "id": "minutes.049",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L251",
+   "date": "2021-11-03",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.049.cll",
+    "real.minutes.049.bpfk",
+    "real.minutes.049.experimental"
+   ]
+  },
+  {
+   "id": "minutes.050",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L267",
+   "date": "2021-11-04",
+   "author": "gleki",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.050.cll",
+    "real.minutes.050.bpfk",
+    "real.minutes.050.experimental"
+   ]
+  },
+  {
+   "id": "minutes.051",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L546",
+   "date": "2021-12-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.051.cll",
+    "real.minutes.051.bpfk",
+    "real.minutes.051.experimental"
+   ]
+  },
+  {
+   "id": "minutes.052",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L550",
+   "date": "2021-12-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.052.cll",
+    "real.minutes.052.bpfk",
+    "real.minutes.052.experimental"
+   ]
+  },
+  {
+   "id": "minutes.053",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L551",
+   "date": "2021-12-01",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.053.cll",
+    "real.minutes.053.bpfk",
+    "real.minutes.053.experimental"
+   ]
+  },
+  {
+   "id": "minutes.054",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/wiki/main/LLG_2021_Annual_Meeting_Transcript.wiki?plain=1#L1044",
+   "date": "2022-03-28",
+   "author": "la-robotin-daiter",
+   "title": "LLG 2021 Annual Meeting Transcript",
+   "cases": [
+    "real.minutes.054.cll",
+    "real.minutes.054.bpfk",
+    "real.minutes.054.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.059",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1340515015261683762",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-02-16",
+   "author": "la nalvai",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.059.cll",
+    "real.nalvai.059.bpfk",
+    "real.nalvai.059.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.060",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1343043310868234281",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-02-23",
+   "author": "la ziren",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.060.cll",
+    "real.nalvai.060.bpfk",
+    "real.nalvai.060.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.061",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1350616155961688104",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-03-16",
+   "author": "la nalvai",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.061.cll",
+    "real.nalvai.061.bpfk",
+    "real.nalvai.061.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.062",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1353609653761609728",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-03-24",
+   "author": "la katador",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.062.cll",
+    "real.nalvai.062.bpfk",
+    "real.nalvai.062.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.063",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1370106243238072431",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-05-09",
+   "author": "la ziren",
+   "cases": [
+    "real.nalvai.063.cll",
+    "real.nalvai.063.bpfk",
+    "real.nalvai.063.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.064",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1370107296213893120",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-05-09",
+   "author": "la ziren",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.064.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.065",
+   "url": "https://discord.com/channels/771781383361921024/1304486337319272560/1384163422505140224",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-06-16",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.065.cll",
+    "real.nalvai.065.bpfk",
+    "real.nalvai.065.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.066",
+   "url": "https://discord.com/channels/771781383361921024/1304486371183951884/1339457100128063488",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-12-09",
+   "author": "la .ilmen.",
+   "cases": [
+    "real.nalvai.066.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.067",
+   "url": "https://discord.com/channels/771781383361921024/1304486371183951884/1339457100128063488",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-12-09",
+   "author": "la .ilmen.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.067.cll",
+    "real.nalvai.067.bpfk",
+    "real.nalvai.067.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.068",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1304496632594829453",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-11-09",
+   "author": "la ilmen",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.068.cll",
+    "real.nalvai.068.bpfk",
+    "real.nalvai.068.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.069",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1304497399263137893",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-11-09",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.069.cll",
+    "real.nalvai.069.bpfk",
+    "real.nalvai.069.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.070",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1335676784615624774",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-02-03",
+   "author": "la lunbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.070.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.071",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1342073111910027264",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-02-20",
+   "author": "la nalvai",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.071.cll",
+    "real.nalvai.071.bpfk",
+    "real.nalvai.071.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.072",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1343214684580347905",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-02-23",
+   "author": "niftg",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.072.cll",
+    "real.nalvai.072.bpfk",
+    "real.nalvai.072.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.073",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1357244197383438399",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-03",
+   "author": "la nalvai",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.073.cll",
+    "real.nalvai.073.bpfk",
+    "real.nalvai.073.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.074",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1357259070507057263",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-03",
+   "author": "la nalvai",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.074.cll",
+    "real.nalvai.074.bpfk",
+    "real.nalvai.074.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.075",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1357380955022823506",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-03",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.075.cll",
+    "real.nalvai.075.bpfk",
+    "real.nalvai.075.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.076",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1375568395524640819",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-05-24",
+   "author": "la varik",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.076.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.077",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1379559370261532692",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-06-04",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.077.cll",
+    "real.nalvai.077.bpfk",
+    "real.nalvai.077.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.078",
+   "url": "https://discord.com/channels/771781383361921024/1304486402418937931/1388499979416375347",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-06-28",
+   "author": "la xrula",
+   "marks": [
+    "jacu"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.078.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.079",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/1109220584837087423",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-20",
+   "author": "la melmi",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.079.cll",
+    "real.nalvai.079.bpfk",
+    "real.nalvai.079.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.080",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/1249523008385716295",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-06-10",
+   "author": "yeet kitty",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.080.cll",
+    "real.nalvai.080.bpfk",
+    "real.nalvai.080.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.081",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/1331482721389777020",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-01-22",
+   "author": "qimar",
+   "cases": [
+    "real.nalvai.081.cll"
+   ]
+  },
+  {
+   "id": "nalvai.082",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/1331482721389777020",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-01-22",
+   "author": "qimar",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.082.bpfk",
+    "real.nalvai.082.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.083",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/1331482721389777020",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-01-22",
+   "author": "qimar",
+   "cases": [
+    "real.nalvai.083.cll",
+    "real.nalvai.083.bpfk",
+    "real.nalvai.083.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.084",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/262898052371578880",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2016-12-26",
+   "author": "_4Denthusiast",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.084.cll",
+    "real.nalvai.084.bpfk",
+    "real.nalvai.084.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.085",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/320667007559270412",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2017-06-04",
+   "author": "la solpa'i",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.085.cll",
+    "real.nalvai.085.bpfk",
+    "real.nalvai.085.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.086",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/427804776781053952",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2018-03-26",
+   "author": "la gleki",
+   "cases": [
+    "real.nalvai.086.cll",
+    "real.nalvai.086.bpfk",
+    "real.nalvai.086.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.087",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/427804776781053952",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2018-03-26",
+   "author": "la gleki",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.087.cll",
+    "real.nalvai.087.bpfk",
+    "real.nalvai.087.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.088",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/469393381836193802",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2018-07-19",
+   "author": "la lalxu",
+   "cases": [
+    "real.nalvai.088.cll",
+    "real.nalvai.088.bpfk",
+    "real.nalvai.088.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.089",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/469393381836193802",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2018-07-19",
+   "author": "la lalxu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.089.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.090",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/568767362480996372",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2019-04-19",
+   "author": "la gleki",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.090.cll",
+    "real.nalvai.090.bpfk",
+    "real.nalvai.090.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.091",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/656205361157505025",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2019-12-17",
+   "author": "la gleki",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.091.cll",
+    "real.nalvai.091.bpfk",
+    "real.nalvai.091.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.092",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/685676358113951766",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2020-03-07",
+   "author": "la .zi.",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.092.cll",
+    "real.nalvai.092.bpfk",
+    "real.nalvai.092.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.093",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/886153261546082304",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-09-11",
+   "author": "la lunbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.093.cll",
+    "real.nalvai.093.bpfk",
+    "real.nalvai.093.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.094",
+   "url": "https://discord.com/channels/230498134843850762/230498134843850762/897563486454943744",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-10-13",
+   "author": "la kanba",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.094.cll",
+    "real.nalvai.094.bpfk",
+    "real.nalvai.094.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.095",
+   "url": "https://discord.com/channels/230498134843850762/230775752012857344/371295517524754442",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2017-10-21",
+   "author": "la solpa'i",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.095.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.096",
+   "url": "https://discord.com/channels/230498134843850762/233338740154564609/721413499871559700",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2020-06-14",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.096.cll",
+    "real.nalvai.096.bpfk",
+    "real.nalvai.096.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.097",
+   "url": "https://discord.com/channels/230498134843850762/234028305374904320/1001026234165252107",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-07-25",
+   "author": "la kanba",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.097.cll",
+    "real.nalvai.097.bpfk",
+    "real.nalvai.097.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.098",
+   "url": "https://discord.com/channels/230498134843850762/234028305374904320/459236305570889729",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2018-06-21",
+   "author": "Stephen Dedalus",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.098.cll",
+    "real.nalvai.098.bpfk",
+    "real.nalvai.098.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.099",
+   "url": "https://discord.com/channels/230498134843850762/234028305374904320/565018298702495748",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2019-04-09",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.099.cll",
+    "real.nalvai.099.bpfk",
+    "real.nalvai.099.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.100",
+   "url": "https://discord.com/channels/771781383361921024/771782436807245835/1241457586507878440",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-05-19",
+   "author": "la bakre'u",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.100.cll",
+    "real.nalvai.100.bpfk",
+    "real.nalvai.100.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.101",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/1033514773184266301",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-10-23",
+   "author": "la piier",
+   "cases": [
+    "real.nalvai.101.cll",
+    "real.nalvai.101.bpfk",
+    "real.nalvai.101.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.102",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/1057297572244496455",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-12-27",
+   "author": "la nalvai",
+   "cases": [
+    "real.nalvai.102.cll",
+    "real.nalvai.102.bpfk",
+    "real.nalvai.102.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.103",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/1057297572244496455",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-12-27",
+   "author": "la nalvai",
+   "cases": [
+    "real.nalvai.103.cll",
+    "real.nalvai.103.bpfk",
+    "real.nalvai.103.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.104",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/833185226414620694",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-04-18",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.104.cll",
+    "real.nalvai.104.bpfk",
+    "real.nalvai.104.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.105",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/877676346405425173",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-08-19",
+   "author": "la lunbe",
+   "cases": [
+    "real.nalvai.105.cll",
+    "real.nalvai.105.bpfk",
+    "real.nalvai.105.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.106",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/877676346405425173",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-08-19",
+   "author": "la lunbe",
+   "cases": [
+    "real.nalvai.106.cll",
+    "real.nalvai.106.bpfk",
+    "real.nalvai.106.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.107",
+   "url": "https://discord.com/channels/771781383361921024/771782453224013864/877676346405425173",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-08-19",
+   "author": "la lunbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.107.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.108",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1003831315046596628",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-08-02",
+   "author": "la nonselcme",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.108.cll",
+    "real.nalvai.108.bpfk",
+    "real.nalvai.108.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.109",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1062504091810541659",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-01-11",
+   "author": "la samflir",
+   "cases": [
+    "real.nalvai.109.bpfk",
+    "real.nalvai.109.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.110",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1062504091810541659",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-01-11",
+   "author": "la samflir",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.110.cll",
+    "real.nalvai.110.bpfk",
+    "real.nalvai.110.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.111",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1109360326337642516",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-20",
+   "author": "la melmi",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.111.cll",
+    "real.nalvai.111.bpfk",
+    "real.nalvai.111.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.112",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1111760225117159474",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-27",
+   "author": "la melmi",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.112.cll",
+    "real.nalvai.112.bpfk",
+    "real.nalvai.112.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.113",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1209979216502980638",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-02-22",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.113.cll",
+    "real.nalvai.113.bpfk",
+    "real.nalvai.113.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.114",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1277984807334318080",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-08-27",
+   "author": "niftg",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.114.cll",
+    "real.nalvai.114.bpfk",
+    "real.nalvai.114.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.115",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1283458626668855407",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-09-12",
+   "author": "yeet kitty",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.115.cll",
+    "real.nalvai.115.bpfk",
+    "real.nalvai.115.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.116",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1289782052622962740",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-09-29",
+   "author": "la ziren",
+   "cases": [
+    "real.nalvai.116.cll",
+    "real.nalvai.116.bpfk",
+    "real.nalvai.116.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.117",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/1289782052622962740",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-09-29",
+   "author": "qimar",
+   "cases": [
+    "real.nalvai.117.cll",
+    "real.nalvai.117.bpfk",
+    "real.nalvai.117.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.118",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/783544567773134869",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2020-12-02",
+   "author": "la janbe",
+   "cases": [
+    "real.nalvai.118.cll",
+    "real.nalvai.118.bpfk",
+    "real.nalvai.118.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.119",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/783544567773134869",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2020-12-02",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.119.cll",
+    "real.nalvai.119.bpfk",
+    "real.nalvai.119.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.120",
+   "url": "https://discord.com/channels/771781383361921024/771782464548896821/927865896968544296",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-01-04",
+   "author": "la srasu",
+   "cases": [
+    "real.nalvai.120.cll",
+    "real.nalvai.120.bpfk",
+    "real.nalvai.120.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.121",
+   "url": "https://discord.com/channels/771781383361921024/771782606932803606/1109582098077057054",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-21",
+   "author": "la melmi",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.121.cll",
+    "real.nalvai.121.bpfk",
+    "real.nalvai.121.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.122",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/1043999739915546734",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-11-21",
+   "author": "latkerlo",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.122.cll",
+    "real.nalvai.122.bpfk",
+    "real.nalvai.122.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.123",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/1205029979482497044",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-02-08",
+   "author": "qimar",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.123.cll",
+    "real.nalvai.123.bpfk",
+    "real.nalvai.123.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.124",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/1233898455999582268",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-04-28",
+   "author": "latkerlo",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.124.cll",
+    "real.nalvai.124.bpfk",
+    "real.nalvai.124.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.125",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/1273436290024472717",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-08-15",
+   "author": "yeet kitty",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.125.cll",
+    "real.nalvai.125.bpfk",
+    "real.nalvai.125.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.126",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/807012280343461888",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-02-05",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.126.cll",
+    "real.nalvai.126.bpfk",
+    "real.nalvai.126.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.127",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/821410351748481056",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-03-16",
+   "author": "la ziren",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.127.cll",
+    "real.nalvai.127.bpfk",
+    "real.nalvai.127.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.128",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/839568205659504741",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-05-06",
+   "author": "niftg",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.128.cll",
+    "real.nalvai.128.bpfk",
+    "real.nalvai.128.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.129",
+   "url": "https://discord.com/channels/771781383361921024/771782618856947752/909784234187698186",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-11-15",
+   "author": "AstroMacGuffin",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.129.cll",
+    "real.nalvai.129.bpfk",
+    "real.nalvai.129.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.130",
+   "url": "https://discord.com/channels/771781383361921024/771782630814515200/1109185640597303437",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-20",
+   "author": "la melmi",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.130.cll",
+    "real.nalvai.130.bpfk",
+    "real.nalvai.130.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.131",
+   "url": "https://discord.com/channels/771781383361921024/771782630814515200/1174208422313480202",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-11-15",
+   "author": "la lunra",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.131.cll",
+    "real.nalvai.131.bpfk",
+    "real.nalvai.131.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.132",
+   "url": "https://discord.com/channels/771781383361921024/771782630814515200/859146267169652747",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-06-29",
+   "author": "la lalxu",
+   "cases": [
+    "real.nalvai.132.bpfk",
+    "real.nalvai.132.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.133",
+   "url": "https://discord.com/channels/771781383361921024/771782630814515200/859146267169652747",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-06-29",
+   "author": "la lalxu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.133.bpfk",
+    "real.nalvai.133.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.134",
+   "url": "https://discord.com/channels/771781383361921024/771782814986272778/1146584227098415174",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-08-31",
+   "author": "la varik",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.134.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.135",
+   "url": "https://discord.com/channels/771781383361921024/771782814986272778/1163275782274162799",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-10-16",
+   "author": "la varik",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.135.cll",
+    "real.nalvai.135.bpfk",
+    "real.nalvai.135.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.136",
+   "url": "https://discord.com/channels/771781383361921024/771782826558357505/1104997431894081628",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-08",
+   "author": "la lunbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.136.cll",
+    "real.nalvai.136.bpfk",
+    "real.nalvai.136.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.137",
+   "url": "https://discord.com/channels/771781383361921024/771782826558357505/1108510152971276489",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-18",
+   "author": "la melmi",
+   "marks": [
+    "ajbo"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.137.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.138",
+   "url": "https://discord.com/channels/771781383361921024/771782826558357505/820350287469346816",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-03-14",
+   "author": "dram",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.138.cll",
+    "real.nalvai.138.bpfk",
+    "real.nalvai.138.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.139",
+   "url": "https://discord.com/channels/771781383361921024/771782866233065472/1071452734290661466",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-02-04",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.139.cll",
+    "real.nalvai.139.bpfk",
+    "real.nalvai.139.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.140",
+   "url": "https://discord.com/channels/771781383361921024/771782866233065472/1071452734290661466",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-02-04",
+   "author": "la janbe",
+   "cases": [
+    "real.nalvai.140.cll",
+    "real.nalvai.140.bpfk",
+    "real.nalvai.140.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.141",
+   "url": "https://discord.com/channels/771781383361921024/771782866233065472/772759845664849921",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2020-11-02",
+   "author": "la uakci",
+   "cases": [
+    "real.nalvai.141.cll",
+    "real.nalvai.141.bpfk",
+    "real.nalvai.141.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.142",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/1057293278317391902",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2022-12-27",
+   "author": "Lucilla",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.142.cll",
+    "real.nalvai.142.bpfk",
+    "real.nalvai.142.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.143",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/1094759080498843718",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-04-10",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.143.cll",
+    "real.nalvai.143.bpfk",
+    "real.nalvai.143.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.144",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/1220732994910945343",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-03-22",
+   "author": "Lucilla",
+   "cases": [
+    "real.nalvai.144.cll",
+    "real.nalvai.144.bpfk",
+    "real.nalvai.144.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.145",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/1255722104498946102",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-06-27",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.145.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.146",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/823341531489501246",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-03-22",
+   "author": ".kúblizel.",
+   "marks": [
+    "ajbo"
+   ],
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.146.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.147",
+   "url": "https://discord.com/channels/771781383361921024/771783577658064927/849705077027766302",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-06-03",
+   "author": "la nonselcme",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.147.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.148",
+   "url": "https://discord.com/channels/771781383361921024/771790672818470952/1353378452346245121",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-03-23",
+   "author": "la lalxu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.148.cll",
+    "real.nalvai.148.bpfk",
+    "real.nalvai.148.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.149",
+   "url": "https://discord.com/channels/771781383361921024/771790685544120390/850035415385636895",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-06-03",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.149.cll",
+    "real.nalvai.149.bpfk",
+    "real.nalvai.149.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.150",
+   "url": "https://discord.com/channels/771781383361921024/771823364519755786/1106249271365349376",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-05-11",
+   "author": "la bisri'e",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.150.cll",
+    "real.nalvai.150.bpfk",
+    "real.nalvai.150.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.151",
+   "url": "https://discord.com/channels/771781383361921024/771823364519755786/1205751653261901844",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-02-10",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.151.cll",
+    "real.nalvai.151.bpfk",
+    "real.nalvai.151.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.152",
+   "url": "https://discord.com/channels/771781383361921024/771823364519755786/1279507090217500867",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-09-01",
+   "author": "Magnap",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.152.cll",
+    "real.nalvai.152.bpfk",
+    "real.nalvai.152.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.153",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1079519230019506277",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-02-27",
+   "author": "la lunbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.153.cll",
+    "real.nalvai.153.bpfk",
+    "real.nalvai.153.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.154",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1174730272542048346",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-11-16",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.154.cll",
+    "real.nalvai.154.bpfk",
+    "real.nalvai.154.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.155",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1228421849143054506",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-04-13",
+   "author": "qimar",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.155.cll",
+    "real.nalvai.155.bpfk",
+    "real.nalvai.155.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.156",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1232787491774529536",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2024-04-25",
+   "author": "la xrula",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.156.cll",
+    "real.nalvai.156.bpfk",
+    "real.nalvai.156.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.157",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1359024000784793743",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-08",
+   "author": "la lunbe",
+   "cases": [
+    "real.nalvai.157.cll",
+    "real.nalvai.157.bpfk",
+    "real.nalvai.157.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.158",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1359024000784793743",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-08",
+   "author": "niftg",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.158.cll",
+    "real.nalvai.158.bpfk",
+    "real.nalvai.158.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.159",
+   "url": "https://discord.com/channels/771781383361921024/779079939462922270/1366664795738214482",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-04-29",
+   "author": "qimar",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.159.cll",
+    "real.nalvai.159.bpfk",
+    "real.nalvai.159.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.160",
+   "url": "https://discord.com/channels/771781383361921024/836938363319746576/1095024655695360050",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-04-11",
+   "author": "mattf",
+   "cases": [
+    "real.nalvai.160.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.161",
+   "url": "https://discord.com/channels/771781383361921024/836938363319746576/1095024655695360050",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-04-11",
+   "author": "mattf",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.161.cll",
+    "real.nalvai.161.bpfk",
+    "real.nalvai.161.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.162",
+   "url": "https://discord.com/channels/771781383361921024/836938363319746576/1095024655695360050",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-04-11",
+   "author": "mattf",
+   "cases": [
+    "real.nalvai.162.cll",
+    "real.nalvai.162.bpfk",
+    "real.nalvai.162.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.163",
+   "url": "https://discord.com/channels/771781383361921024/836938363319746576/1095024655695360050",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-04-11",
+   "author": "mattf",
+   "cases": [
+    "real.nalvai.163.cll",
+    "real.nalvai.163.bpfk",
+    "real.nalvai.163.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.164",
+   "url": "https://discord.com/channels/771781383361921024/873980119742545980/1089206251013030011",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2023-03-25",
+   "author": "la srasu",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.164.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.165",
+   "url": "https://discord.com/channels/771781383361921024/873980119742545980/1450663171764260986",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2025-12-17",
+   "author": "la janbe",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.165.cll",
+    "real.nalvai.165.bpfk",
+    "real.nalvai.165.experimental"
+   ]
+  },
+  {
+   "id": "nalvai.166",
+   "url": "https://discord.com/channels/771781383361921024/901453524926332989/901858890910695454",
+   "archive": "https://github.com/nalvai/nalvai.github.io/blob/6a1fbc0237945b9ebad61590fcd991aa70d0cb67/output.json",
+   "date": "2021-10-24",
+   "author": "la uakci",
+   "changes": [
+    {
+     "kind": "markup",
+     "description": "The case leaves out the marks of the source's markup."
+    }
+   ],
+   "cases": [
+    "real.nalvai.166.cll",
+    "real.nalvai.166.bpfk",
+    "real.nalvai.166.experimental"
+   ]
   }
  ]
 }
