@@ -183,12 +183,57 @@ export type WorkCounts = {
      */
     text: number;
     /**
+     * the constant versions inspected for flat splats
+     */
+    splatPreparations: number;
+    /**
+     * the writer and guarded writer copies made during flat splat preparation
+     */
+    splatWriters: number;
+    /**
+     * the definitions of template instances that the build expands
+     */
+    templateExpansions: number;
+    /**
+     * the definitions that the build expands to check template calls
+     */
+    templateValidations: number;
+    /**
+     * the supports of entry faults that a
+     * recognition records: callers that wait for a failed entry with open
+     * neighbour obligations
+     */
+    entryRequests: number;
+    /**
+     * distinct ordinary returns offered to a marked waiting edge
+     */
+    entryDeliveries: number;
+    /**
+     * the supports that settle by an inquiry
+     * of their continuation, after their run
+     */
+    entryInquiries: number;
+    /**
+     * the inquiries of a continuation symbol
+     * that an earlier inquiry answers
+     */
+    entryMemoHits: number;
+    /**
+     * the chart items that the inquiries examine
+     */
+    entryStates: number;
+    /**
+     * the most supports that wait for an
+     * inquiry at one time
+     */
+    entryPeakSupports: number;
+    /**
      * the most of each
      * count that the work may reach
      */
     budget?: Partial<Record<WorkKind, number>>;
 };
-export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text";
+export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports";
 /**
  * What the check of engine §7 hands its test hook.
  * @typedef {object} ElisionCheckRun
@@ -263,10 +308,25 @@ export type WorkKind = "boundaryRecords" | "familySummaries" | "familySteps" | "
  *   of a pipeline checks or copies
  * @property {number} text the characters, words, lines and cells that the
  *   formatters of diagnostics and the tools' scans of a text read
+ * @property {number} splatPreparations the constant versions inspected for flat splats
+ * @property {number} splatWriters the writer and guarded writer copies made during flat splat preparation
+ * @property {number} templateExpansions the definitions of template instances that the build expands
+ * @property {number} templateValidations the definitions that the build expands to check template calls
+ * @property {number} entryRequests the supports of entry faults that a
+ *   recognition records: callers that wait for a failed entry with open
+ *   neighbour obligations
+ * @property {number} entryDeliveries distinct ordinary returns offered to a marked waiting edge
+ * @property {number} entryInquiries the supports that settle by an inquiry
+ *   of their continuation, after their run
+ * @property {number} entryMemoHits the inquiries of a continuation symbol
+ *   that an earlier inquiry answers
+ * @property {number} entryStates the chart items that the inquiries examine
+ * @property {number} entryPeakSupports the most supports that wait for an
+ *   inquiry at one time
  * @property {Partial<Record<WorkKind, number>>} [budget] the most of each
  *   count that the work may reach
  */
-/** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text"} WorkKind */
+/** @typedef {"boundaryRecords" | "familySummaries" | "familySteps" | "closeStates" | "closeSequences" | "structuralStates" | "structuralTransitions" | "packedEdges" | "summaryContexts" | "items" | "captures" | "captureSteps" | "captureLookups" | "edgeChecks" | "conditions" | "visits" | "valueSteps" | "tags" | "implications" | "walkSteps" | "lowering" | "closures" | "clauses" | "groups" | "traversal" | "splice" | "text" | "splatPreparations" | "splatWriters" | "templateExpansions" | "templateValidations" | "entryDeliveries" | "entryRequests" | "entryInquiries" | "entryMemoHits" | "entryStates" | "entryPeakSupports"} WorkKind */
 /** @type {readonly WorkKind[]} */
 export declare const WORK_KINDS: readonly WorkKind[];
 /**
@@ -289,7 +349,7 @@ export declare class WorkBudget extends Error {
  * @param {number} [steps]
  */
 export declare function countWork(work: WorkCounts, kind: WorkKind, steps?: number): void;
-/** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null}} */
+/** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
 export declare const hooks: {
     diagnosticMessage: ((node: import("./types.js").DerivationRule, recipe: import("./types.js").Recipe) => void) | null;
     boundaryAdmission: ((splits: any[], chart: any) => void) | null;
@@ -307,6 +367,8 @@ export declare const hooks: {
     memoInsert: ((key: string) => void) | null;
     memoHit: ((key: string, alignedActive: number) => void) | null;
     alignedQuery: ((change: number) => void) | null;
+    oracle50: ((check: any) => void) | null;
+    phase50: ((event: PhaseEvent) => void) | null;
 };
 /**
  * Whether a fault is on, at one of its sites. A fault that is on counts the
@@ -316,3 +378,27 @@ export declare const hooks: {
  * @returns {boolean}
  */
 export declare function fault(name: string, site?: string): boolean;
+export type PhaseEvent = {
+    phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication";
+    stage: string | null;
+    edge: "enter" | "exit";
+    failed?: boolean;
+    refused?: boolean;
+};
+/**
+ * @typedef {{phase: "load" | "lowering" | "specialization" | "recognition" | "messages" | "publication", stage: string | null, edge: "enter" | "exit", failed?: boolean, refused?: boolean}} PhaseEvent
+ *   a phase of the format 50 engine that a run enters or leaves, with its stage, and on exit whether the phase failed, and whether it failed with a precise refusal
+ */
+/**
+ * Runs one phase of the format 50 engine, and reports its entry and its
+ * exit to hooks.phase50. The exit says whether the phase failed, by an
+ * exception or by a failure that the run returns (docs/engine.md, "Failure
+ * order").
+ * @template T
+ * @param {PhaseEvent["phase"]} phase
+ * @param {string | null} stage
+ * @param {() => T} run
+ * @param {(value: T) => boolean} [failed] whether a returned value is a failure
+ * @returns {T}
+ */
+export declare function inPhase<T>(phase: PhaseEvent["phase"], stage: string | null, run: () => T, failed?: (value: T) => boolean): T;

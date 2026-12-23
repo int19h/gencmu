@@ -15,6 +15,7 @@ export type RankedGroup = {
     parent: string;
     helper: string;
     captures: Set<string>;
+    fault50?: GencmuError;
 };
 export type Span = {
     productive: boolean;
@@ -34,8 +35,6 @@ export type ProjectedPath = {
     }>;
     bindings: Map<string, RankedGroup>;
 };
-/** @typedef {{document?:string, at?:[number,number], rule:string, alternative:number, path:string}} GroupSite */
-/** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>}} RankedGroup */
 /** @typedef {{productive:boolean,nonempty:boolean}} Span */
 /** @typedef {{length:number,span:Span,captures:Map<string,{owner:RankedGroup|null,at:number}>,ends:Map<RankedGroup,{start:Span,at:number,option:number}>,bindings:Map<string,RankedGroup>}} ProjectedPath */
 /** @type {WeakMap<object,[number,number]>} */
@@ -44,6 +43,12 @@ export declare const rankedLocations: WeakMap<object, [number, number]>;
 export declare const writtenOrigins: WeakMap<object, object>;
 /** @type {WeakMap<GencmuError,object>} */
 export declare const rankedFailures: WeakMap<GencmuError, object>;
+/**
+ * The conditions of format 50 that recognition refuses where it reads them,
+ * with their refusals (ranked-frame.js).
+ * @type {WeakMap<object,GencmuError>}
+ */
+export declare const rankedRefusals50: WeakMap<object, GencmuError>;
 /** @param {object} source @param {object} target */
 export declare function copyRankedLocation(source: object, target: object): void;
 /** @param {import("./types.js").GrammarDom} dom @param {{text:string}[]} tokens @param {(token:any)=>[number,number]} positionOf */
@@ -77,6 +82,19 @@ export declare class RankedGroups {
     constructor(rules: Map<string, import("./grammar.js").StitchedRule>);
     /** @param {RankedGroup} group @param {string} code @param {string} message @param {any} [fields] @returns {never} */
     fail(group: RankedGroup, code: string, message: string, fields?: any): never;
+    /**
+     * In format 50, a condition that reads a private capture of a ranked
+     * choice outside its option fails where recognition reads it, and only
+     * where the read tells the options apart (docs/engine.md, "Load and
+     * specialization"). The recognizer cannot yet decide that, so it refuses
+     * the read. The refusal names the condition.
+     * @param {RankedGroup} group
+     * @param {any} condition
+     * @param {string} message
+     * @param {any} [site] the written part that the refusal names, if not the condition
+     * @returns {boolean} whether the condition waits for recognition
+     */
+    refuseCondition50(group: RankedGroup, condition: any, message: string, site?: any): boolean;
     /** @param {RankedGroup} group */
     validateClauses(group: RankedGroup): void;
     validate(): void;

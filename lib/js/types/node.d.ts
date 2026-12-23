@@ -1,5 +1,36 @@
 import { Loader, Pipeline } from "./pipeline.js";
 export * from "./index.js";
+import { Loader50 } from "./format50/loader.js";
+/**
+ * The loaders of one notation version: the bundled, disk and source-map
+ * loaders of notation 50. Other versions are a usage error.
+ * @param {number} version
+ */
+export declare function loaderForNotation(version: number): {
+    notation: number;
+    loaderFromSources: (sources: Map<string, string> | Record<string, string>) => Loader50;
+    resultJson: typeof import("./format50/result.js").resultJson50;
+    decodeResult: typeof import("./format50/result.js").decodeResult50;
+    nodeBrackets: typeof import("./format50/render.js").nodeBrackets50;
+    nodeTree: typeof import("./format50/render.js").nodeTree50;
+    bundledPipelines: () => string[];
+    /** @param {string} name */
+    loadPipeline(name: string): import("./format50/loader.js").Pipeline50;
+    /**
+     * A loader over the grammar sources of another root, such as a
+     * checkout: the documents under its grammars50 directory, with the
+     * bootstrap, the caches and the Unicode data of this package.
+     * @param {string} directory
+     */
+    loaderFromDirectory(directory: string): Loader50;
+    /** @param {string} file */
+    loadPipelineFile(file: string): import("./format50/loader.js").Pipeline50;
+    /**
+     * @param {Map<string, string> | Record<string, string>} sources
+     * @param {string} pipelinePath
+     */
+    loadPipelineSources(sources: Map<string, string> | Record<string, string>, pipelinePath: string): import("./format50/loader.js").Pipeline50;
+};
 /** @returns {string} */
 export declare function bundledGrammarsDirectory(): string;
 /**

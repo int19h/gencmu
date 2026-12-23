@@ -72,6 +72,14 @@ export declare const DOM_FALSE: Readonly<{
     constant: false;
 }>;
 /**
+ * Whether a node is one of the shared constants of simplification:
+ * DOM_TRUE, DOM_FALSE or the empty set. The simplifier tests them by
+ * identity, so a copy of a clause keeps each one as it is.
+ * @param {unknown} node
+ * @returns {boolean}
+ */
+export declare function isDomConstant(node: unknown): boolean;
+/**
  * A clause simplified for a production that has the captures `has`: each
  * presence test becomes true or false, and guards and logic over them are
  * reduced (engine §3.6). A condition may become DOM_TRUE or DOM_FALSE; a term may
@@ -151,9 +159,18 @@ export declare function keptIndexes(fixed: number[], guards: Map<string, number[
  * @param {PreparedClause} prepared
  * @param {(name: string) => boolean} has
  * @param {CaptureNames} names
+ * @param {any[] | null} [origins] receives the written part of each kept item, in order
  * @returns {any[]}
  */
-export declare function partsFor(prepared: PreparedClause, has: (name: string) => boolean, names: CaptureNames): any[];
+export declare function partsFor(prepared: PreparedClause, has: (name: string) => boolean, names: CaptureNames, origins?: any[] | null): any[];
+/**
+ * The captures of the binding tests of a condition, which its simplified
+ * form can lose where a production declares them.
+ * @param {any} node
+ * @param {Set<string>} [tested]
+ * @returns {Set<string>}
+ */
+export declare function bindingTests50(node: any, tested?: Set<string>): Set<string>;
 /**
  * A prepared clause simplified for a production, the same as simplify
  * gives (engine §3.6).
@@ -230,6 +247,26 @@ export declare function itemCaptures(expr: any): Map<string, {
  * @returns {unknown[][]}
  */
 export declare function bracesSequences(expr: any): unknown[][];
+/**
+ * Why the item captures of a definition cannot be read (engine §3.6, §9),
+ * or null. Only a condition reads an item capture. In each alternative
+ * whose item captures it reads, such a condition reads the item captures
+ * of one pair of braces, no `$`, and no capture that a production binds
+ * after those braces. A pattern comparison names no item capture. Like
+ * any condition, an item condition must apply to some production: here a
+ * production of its braces' helper, with the captures that the enclosing
+ * production binds before the braces.
+ * @param {any} rule
+ * @param {(clause: unknown) => boolean} waits whether a clause waits for
+ *   the value of a constant
+ * @param {Iterable<{kind: "a clause" | "condition" | "%emits", clause: any, names: string[]}>} [clauses]
+ * @returns {string | null}
+ */
+export declare function itemCaptureProblem(rule: any, waits: (clause: unknown) => boolean, clauses?: Iterable<{
+    kind: "a clause" | "condition" | "%emits";
+    clause: any;
+    names: string[];
+}>): string | null;
 /**
  * The captures of each production of an alternative, name to its place in
  * the order that the production reads them, with `$` at -1 (engine §3.5).

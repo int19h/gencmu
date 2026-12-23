@@ -641,6 +641,18 @@ export type GrammarSymbol = {
      */
     test?: SymbolTest;
     literal?: string;
+    /**
+     * written parameter transfers along this call
+     */
+    flow50?: import("./methods.js").TemplateFlow50[];
+    /**
+     * a call outside the preparation limit
+     */
+    pendingCall50?: import("./errors.js").GencmuError;
+    /**
+     * a failed operand of this terminal
+     */
+    scanFailure50?: import("./errors.js").GencmuError;
     wildcard?: true;
     /**
      * the endpoints of a range. Its name
@@ -800,6 +812,14 @@ export type Resolution = {
 export type LoweredGrammar = {
     queryTargets: Map<string, string>;
     queryNames: Map<string, string>;
+    /**
+     * the body of each query that runs after the choice of a parse, by its link
+     */
+    queryLinks50: Map<number, any>;
+    /**
+     * the failures of neighbour guards of format 50, which recognition raises where it reads them
+     */
+    guardFailures50?: Map<string, import("./errors.js").GencmuError>;
     treeComparisons: boolean;
     boundarySites: WeakMap<object, WeakMap<object, {
         rule: string;
@@ -1403,6 +1423,9 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {SymbolTest} [test] the test on the symbol's own span; not part
  *   of the terminal's identity (engine §4)
  * @property {string} [literal]
+ * @property {import("./methods.js").TemplateFlow50[]} [flow50] written parameter transfers along this call
+ * @property {import("./errors.js").GencmuError} [pendingCall50] a call outside the preparation limit
+ * @property {import("./errors.js").GencmuError} [scanFailure50] a failed operand of this terminal
  * @property {true} [wildcard]
  * @property {CharacterClass} [characters] the endpoints of a range. Its name
  *   records the written range (engine §4)
@@ -1520,6 +1543,8 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @typedef {object} LoweredGrammar
  * @property {Map<string,string>} queryTargets
  * @property {Map<string,string>} queryNames
+ * @property {Map<number,any>} queryLinks50 the body of each query that runs after the choice of a parse, by its link
+ * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
  * @property {boolean} treeComparisons
  * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
  * @property {Production[]} productions

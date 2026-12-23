@@ -27,6 +27,13 @@ export type RuleClauses = {
     error: import("./types.js").Recipe | undefined;
     warning: import("./types.js").Recipe | undefined;
     suppressWarnings: string[] | undefined;
+    /**
+     * the queries that run after the choice of a parse, by their links
+     */
+    queries50?: {
+        link: number;
+        term: any;
+    }[];
 };
 export type StitchedRule = {
     name: string;
@@ -44,6 +51,7 @@ export type SequenceItem = {
     symbol: import("./types.js").GrammarSymbol;
     capture?: string;
     captureTerminal?: boolean;
+    marks50?: any;
 };
 export type Where = {
     rule: StitchedRule;
@@ -56,8 +64,42 @@ export type PendingHelper = {
     elided: string | null;
     elidedValue?: string;
     elidedTest: SymbolTest | null;
+    /**
+     * the failure of an omission whose default fails its head test
+     */
+    elidedFault50?: GencmuError;
 };
 export declare class Grammar {
+    /**
+     * The written targets of each format 50 rule, by its document, name and
+     * place, which the bridge records before lowering (checkDiagnosticsAndSplices).
+     * @type {Map<string, Map<string, any[]> | undefined> | undefined}
+     */
+    writtenTargets50: Map<string, Map<string, any[]> | undefined> | undefined;
+    /**
+     * The document of each written place of a format 50 stage, where a rule
+     * can hold places of another document (format50/expand.js).
+     * @type {WeakMap<any, string> | undefined}
+     */
+    places50: WeakMap<any, string> | undefined;
+    /** @type {Map<string, Error> | null} */
+    constantFailures50: Map<string, Error> | null;
+    /** @type {Map<string, GencmuError>} the failures that terms of format 50 raise where an operation reads them (failingTerm50) */
+    buildFailures50: Map<string, GencmuError>;
+    /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
+    format50: boolean;
+    /** @type {GencmuError[]} the failures of ranking patterns that a load build leaves to specialization */
+    rankingFailures50: GencmuError[];
+    /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
+    erased50: Set<string> | undefined;
+    /** @type {Map<string, GencmuError> | undefined} the failure of each pending reference of format 50, by its name (format50/expand.js) */
+    pending50: Map<string, GencmuError> | undefined;
+    /** @type {Set<string> | undefined} the names that a pattern or a neighbour target of the stage names, which a format 50 splice cannot splice (checkDiagnosticsAndSplices) */
+    spliceConflicts50: Set<string> | undefined;
+    /** @type {Set<string> | undefined} */
+    possibleSpliceConflicts50: Set<string> | undefined;
+    /** Whether a pattern of the stage failed, so that the names it gives are not known (Lowering, spliceFault50). */
+    patternUncertain50: boolean;
     stageName: string;
     unicode: import("./unicode.js").UnicodeTable;
     /** @type {Map<string, StageConstant>} */
@@ -188,6 +230,7 @@ export declare class Grammar {
     /** @type {Map<string,string>} */ queryTargets: Map<string, string>;
     /** @type {Map<string,string>} */ queryNames: Map<string, string>;
     /** @type {Map<string,StitchedRule>} */ queryRules: Map<string, StitchedRule>;
+    /** @type {Map<number,any>} */ queryLinks50: Map<number, any>;
     /** @type {{rule:StitchedRule,alternative:StitchedAlternative}[]} */
     errorAlternatives: {
         rule: StitchedRule;
@@ -203,7 +246,7 @@ export declare class Grammar {
     constructor(stageName: string, documents: {
         path: string;
         dom: GrammarDom;
-    }[], unicode: import("./unicode.js").UnicodeTable);
+    }[], unicode: import("./unicode.js").UnicodeTable, options?: {});
     /**
      * @param {string} path
      * @param {GrammarDom} dom
@@ -254,6 +297,54 @@ export declare class Grammar {
      */
     faultError(path: string, node: unknown, item: [number, number], problem: string): GencmuError;
     /**
+     * The value of a constant for a closed read. A format 50 constant whose
+     * value failed for the invocation raises that failure.
+     * @param {string} name
+     * @returns {TermValue}
+     */
+    constantValue50(name: string): TermValue;
+    /**
+     * The name of the format 50 constant whose failure an error is, or null.
+     * A read of such a constant fails where recognition reaches the read, not
+     * where the build or a check reads it (docs/engine.md, "Load and specialization").
+     * @param {unknown} error
+     * @returns {string | null}
+     */
+    failedConstant50(error: unknown): string | null;
+    /**
+     * The check of a pattern of format 50 against erased rules, where a reader
+     * resolves the pattern (docs/engine.md, "Load and specialization"). An
+     * atom with an attached child list other than ⁅ ⋯ ⁆ cannot name a rule
+     * whose effective alternatives are all erased. A family atom fails only
+     * where every instance of the family is erased.
+     * @param {any} pattern
+     * @param {string} path
+     * @param {[number, number]} item
+     */
+    erasure50(pattern: any, path: string, item: [number, number]): void;
+    /**
+     * A term of format 50 that raises a failure where an operation reads it.
+     * Lowering gives the failure its name (Lowering, guardFailures50).
+     * @param {GencmuError} error
+     * @returns {any}
+     */
+    failingTerm50(error: GencmuError): any;
+    /**
+     * A test that raises the failure of a constant where it runs on a token
+     * (earley.js, symbolTestHolds). The stage names the failure by the
+     * constant (stage.js, grammarFor).
+     * @param {string} name
+     * @returns {SymbolTest}
+     */
+    failingTest50(name: string): SymbolTest;
+    /**
+     * Runs a build check of a closed value. A check whose value reads a
+     * format 50 constant that failed for the invocation does not run, since
+     * the read raises the failure where recognition reaches it.
+     * @param {() => void} check
+     */
+    checkReached50(check: () => void): void;
+    /**
      * The value of a closed term, with the constants' values now (engine §2,
      * §10). A joined empty delimiter errors at the definition. A direct
      * constant delimiter errors at its reference.
@@ -273,6 +364,10 @@ export declare class Grammar {
     checkValueUses(root: any, path: string, at: [number, number], computed?: boolean): void;
     /** @param {any[]} ends @param {string} path @param {[number,number]} at */
     checkRangeUses(ends: any[], path: string, at: [number, number]): void;
+    /** @param {TermValue} value @param {Term} operand @param {string} path @param {[number,number]} at */
+    requireString50(value: TermValue, operand: Term, path: string, at: [number, number]): void;
+    /** @param {any[]} ends @param {any[]} values @param {string} path @param {[number,number]} at */
+    checkRangeValues(ends: any[], values: any[], path: string, at: [number, number]): void;
     /** @param {any} root @param {string} path @param {[number,number]} at */
     checkPatternUses(root: any, path: string, at: [number, number]): void;
     /** @param {string} path @param {import("./types.js").DomDirective} directive @param {number} inspectionRun */
@@ -287,6 +382,31 @@ export declare class Grammar {
      * Clauses shared by alternatives stay shared (engine §2).
      */
     resolveConstants(): void;
+    /**
+     * The value of a closed term of a test, or the name of the format 50
+     * constant whose failure the read raises.
+     * @param {string} path
+     * @param {Term} term
+     * @param {ErrorLocation} at
+     * @returns {any}
+     */
+    closedOrFailing50(path: string, term: Term, at: ErrorLocation): any;
+    /**
+     * A test whose value reads a format 50 constant that failed for the
+     * invocation: it raises the failure where it runs on a token, after the
+     * test that it wraps, if any.
+     * @param {{test: TestOp, value?: Term, requirements?: import("./types.js").Requirement[], expr?:Expr}} test
+     * @param {string} name
+     * @param {string} path
+     * @param {ErrorLocation} at
+     * @returns {SymbolTest}
+     */
+    symbolTestFailing50(test: {
+        test: TestOp;
+        value?: Term;
+        requirements?: import("./types.js").Requirement[];
+        expr?: Expr;
+    }, name: string, path: string, at: ErrorLocation): SymbolTest;
     /**
      * A test of a body with its value, from the constants' final values
      * (engine §2, §4).
@@ -329,3 +449,22 @@ export declare function termVariables(term: Term | Condition): string[];
  * @returns {string[]}
  */
 export declare function conditionVariables(condition: Condition): string[];
+/**
+ * Builds a grammar of the format 50 bridge with the failure of each
+ * constant whose value failed for the invocation: a build that reads such
+ * a constant raises the failure there.
+ * @template T
+ * @param {Map<string, Error>} failures
+ * @param {() => T} build
+ * @returns {T}
+ */
+export declare function withConstantFailures<T>(failures: Map<string, Error>, build: () => T): T;
+/**
+ * Builds the grammar that a format 50 stage stitches at load, whose
+ * configured ranking patterns specialization checks on their actual values
+ * (docs/engine.md, "Load and specialization").
+ * @template T
+ * @param {() => T} build
+ * @returns {T}
+ */
+export declare function withRankingDeferred<T>(build: () => T): T;

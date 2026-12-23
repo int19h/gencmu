@@ -1,0 +1,1060 @@
+[
+ {
+  "name": "lambda-condition-holds-for-every-item",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { Good }\n%rule text {$x:a}\n  %conditions $x.all($item \u21a6 $item.has(Good))\n```\n"
+  },
+  "input": "aa",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "default-value-read-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r [+JI=\"jie\"] A\n%rule text $r:r\n  %conditions $r'value = \"a\"\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "props": {
+      "A": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $r in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "default-value-read-through-lambda-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r [+JI=\"jie\"] A\n%rule text {$r:r}\n  %conditions $r.all($item \u21a6 $item'value = \"a\")\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "props": {
+      "A": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:35: the read of the value of $r in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "node-and-list-binding-refused-in-shared-clause-ab",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { K }\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions $x'K\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
+  }
+ },
+ {
+  "name": "node-and-list-binding-refused-in-shared-clause-b",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { K }\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions $x'K\n```\n"
+  },
+  "input": "b",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
+  }
+ },
+ {
+  "name": "node-and-list-binding-refused-in-negated-clause",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\"\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions \u00ac($x'K)\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:19: the format 50 recognizer cannot yet read $x, which binds a "
+  }
+ },
+ {
+  "name": "node-and-list-binding-refused-in-all-clause",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\"\n%rule text $x:a \"c\" | {$x:a} \"b\"\n  %conditions $x.all('K)\n```\n"
+  },
+  "input": "ac",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
+  }
+ },
+ {
+  "name": "ranked-option-wins-where-its-condition-holds",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Hi, Lo, note }\n%const $CHECK $x \u21a6 $x.has(note)\n%rule hi \"a\" \u2192 { Hi, note, value: \"a\", image: \"a\" }\n  %conditions $CHECK($)\n  %emit\n%rule lo \"a\" \u2192 { Lo, value: \"a\", image: \"a\" }\n  %emit\n%rule pick ($h:hi \u227b $l:lo)\n  %emit $h, $l\n%rule text $p:pick\n  %emit $p\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true,
+   "output": [
+    [
+     "Hi",
+     "image",
+     "note",
+     "value"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "ranked-option-falls-back-where-its-condition-fails",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Hi, Lo, note }\n%const $CHECK $x \u21a6 $x.has(note)\n%rule hi \"a\" \u2192 { Hi, value: \"a\", image: \"a\" }\n  %conditions $CHECK($)\n  %emit\n%rule lo \"a\" \u2192 { Lo, value: \"a\", image: \"a\" }\n  %emit\n%rule pick ($h:hi \u227b $l:lo)\n  %emit $h, $l\n%rule text $p:pick\n  %emit $p\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true,
+   "output": [
+    [
+     "Lo",
+     "image",
+     "value"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "ranked-option-with-empty-optional-capture",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Tag }\n%rule a \"a\" \u2192 { K }\n%rule text ([$a:a] \"b\" \u227b \"b\" \"c\") \u2192 { Tag }\n  %conditions (\u00ac$a \u27f9 $'Tag)\n```\n"
+  },
+  "input": "b",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "condition-on-dollar-holds",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule text \"a\"\n  %conditions $\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "condition-dollar-present-holds",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule text \"a\"\n  %conditions $.present\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "select-with-constant-mask-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $MASK { A, note, kind }\n%rule inner \"a\" \u2192 { A, note, kind: \"ok\" }\n%rule mid $i:inner \u2192 { *$i.select($MASK) }\n%rule text $m:mid\n  %conditions $m.has(note) \u2227 $m'kind = \"ok\"\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "select-with-constant-mask-in-output",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { A, note, kind }\n%const $MASK { A, note, kind }\n%rule inner \"a\" \u2192 { A, note, kind: \"ok\" }\n%rule mid $i:inner \u2192 { *$i.select($MASK) }\n%rule text $m:mid\n  %emit $m\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "nested-bag-splat-key-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule inner \"a\" \u2192 { *{ note } }\n%rule text $i:inner\n  %conditions $i.has(note)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "later-splat-overwrites-key-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule i1 \"a\" \u2192 { k: \"old\" }\n%rule i2 \u03b5 \u2192 { k: \"new\" }\n%rule mid $x:i1 $y:i2 \u2192 { *{*$x, *$y} }\n%rule text $m:mid\n  %conditions $m'k \u2260 \"old\"\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "later-splat-overwrites-key-in-output",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { k }\n%rule i1 \"a\" \u2192 { k: \"old\" }\n%rule i2 \u03b5 \u2192 { k: \"new\" }\n%rule mid $x:i1 $y:i2 \u2192 { *{*$x, *$y} }\n%rule text $m:mid\n  %emit $m\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "function-constant-reads-key-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $CHECK $x \u21a6 $x.has(note)\n%rule r \"a\" \u2192 { note }\n%rule text $r:r\n  %conditions $CHECK($r)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "redefined-list-constant-refused-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"a.md\"\n%include \"b.md\"\n%rule text $w:wrap\n  %conditions $w'Hit\n```\n",
+   "a.md": "```jbogenbau\n%const $LIST [\"a\", \"b\"]\n%rule item \"c\" \u2192 { k: \"c\" }\n%rule wrap $x:item \u2192 { ($x'k \u2208 $LIST)? Hit }\n```\n",
+   "b.md": "```jbogenbau\n%redefine-const $LIST [*$LIST, \"c\"]\n```\n"
+  },
+  "input": "c",
+  "outcome": {
+   "error": "grammar",
+   "message": "a.md:4:27: the format 50 recognizer cannot yet compute this string"
+  }
+ },
+ {
+  "name": "redefined-list-constant-in-output",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%const $OUTPUTS { Hit }\n%include \"a.md\"\n%include \"b.md\"\n%rule text $w:wrap\n  %emit $w\n```\n",
+   "a.md": "```jbogenbau\n%const $LIST [\"a\", \"b\"]\n%rule item \"c\" \u2192 { k: \"c\" }\n%rule wrap $x:item \u2192 { ($x'k \u2208 $LIST)? Hit }\n```\n",
+   "b.md": "```jbogenbau\n%redefine-const $LIST [*$LIST, \"c\"]\n```\n"
+  },
+  "input": "c",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "second-stage-input-key-can-be-absent-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, kind, n }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", kind: \"x\", n: 1 }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%rule wrap $t:T \u2192 { mykind: $t'kind, m: $t'n + 1 }\n%rule text $w:wrap\n  %conditions $w'mykind = \"x\" \u2227 $w'm = 2\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "second-stage-input-key-can-be-absent-in-output",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, kind, n }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", kind: \"x\", n: 1 }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%const $OUTPUTS { mykind, m }\n%rule wrap $t:T \u2192 { mykind: $t'kind, m: $t'n + 1 }\n%rule text $w:wrap\n  %emit $w\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "second-stage-key-of-splat-constant-can-be-absent",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, k }\n%const $EXTRA { k: 3 }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", *$EXTRA }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%rule text $t:T\n  %conditions $t'k = 3\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "second-stage-key-of-inline-write-can-be-absent",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage s1\n%ambiguity-resolution greedy\n%const $OUTPUTS { T, k }\n%rule text \"a\" \u2192 { T, value: \"a\", image: \"a\", k: 3 }\n  %emit\n\n%stage s2\n%ambiguity-resolution greedy\n%rule text $t:T\n  %conditions $t'k = 3\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "default-value-equality-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { A }\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r [+JI=\"jie\"] A\n  %emit\n%rule text $r:r\n  %conditions $r'value = \"a\"\n  %emit $r{}\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "props": {
+      "A": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:10:17: the read of the value of $r in recognition has no proof th"
+  }
+ },
+ {
+  "name": "primary-in-choice-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n%rule c \"c\" \u2192 { value: \"c\", image: \"c\" }\n%rule d \"d\" \u2192 { value: \"d\", image: \"d\" }\n%rule r (^a b | ^c d)\n  %emit\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n  %emit $r{}\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:14:17: the read of the value of $r in recognition has no proof th"
+  }
+ },
+ {
+  "name": "choice-without-defaults-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule r (\"a\" \"b\" | \"c\" \"d\")\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:17: the read of the value of $r in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "defaults-without-value-need-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join(), \u00acvalue }\n%rule r \"a\" \"b\"\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $r in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "gated-default-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%features f\n%const $DEFAULTS $n \u21a6 { f? value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule r \"a\" \"b\"\n%rule text $r:r\n  %conditions $r'value = \"ab\"\n```\n"
+  },
+  "input": "ab",
+  "options": {
+   "withoutFeatures": [
+    "f"
+   ]
+  },
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:9:17: the read of the value of $r in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "classifier-bare-value-fails-the-string-check",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%const $LEX { value: [\"a\"] }\n%rule r $x:\"a\" \u2192 { *$LEX.classify($x'value) }\n%rule text $r:r\n  %conditions $r'value = \"a\"\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:9:17: the format 50 recognizer cannot yet compute the stored valu"
+  }
+ },
+ {
+  "name": "query-template-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { K, value: \"z\", image: \"a\" }\n%rule t(@X) $x:@X\n  %conditions $x'value = \"a\"\n\n%rule text \"a\"\n  %conditions $.parse(t(uncert))\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "template-refinement-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { K, value: \"z\", image: \"a\" }\n%rule t(@X) $x:@X\n  %conditions $x'value = \"a\"\n\n%rule text t(uncert<K>)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "nested-template-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { K, value: \"z\", image: \"a\" }\n%rule t(@X) $x:@X\n  %conditions $x'value = \"a\"\n\n%rule outer(@Y) t(@Y)\n%rule text outer(uncert)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:17: the read of the value of $x in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "capture-choice-uncertain-value-needs-proof",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule uncert \"b\" \u2192 { value: \"z\", image: \"b\" }\n%rule text ($x:\"a\"=\"a\" | $x:uncert)\n  %conditions $x'value = \"a\"\n```\n"
+  },
+  "input": "b",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:17: the read of the value of $x in recognition has no proof tha"
+  }
+ },
+ {
+  "name": "capture-choice-wildcard-value-test-rejects",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule text ($x:_=\"a\" | $x:_=\"b\")\n  %conditions $x'value = \"a\"\n```\n"
+  },
+  "input": "b",
+  "outcome": {
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected _=\"a\", _=\"b\""
+  }
+ },
+ {
+  "name": "restored-terminator-supplies-no-bare-terminal-read",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%elision-only\n%ambiguity-resolution greedy\n%rule check $j:JI\n  %conditions $j.span.tokens!'value.join() = \"\"\n%rule a [+JI \u225d \"jie\"] B\n  %conditions $.without-elision.parse(check \u2026)\n%rule c JI B\n%rule text (a | c)\n```\n"
+  },
+  "input": "b",
+  "options": {
+   "tokens": [
+    {
+     "text": "b",
+     "props": {
+      "B": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected B, JI"
+  }
+ },
+ {
+  "name": "restored-terminator-fills-elidable-slot",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule check [+JI] B\n%rule a [+JI \u225d \"jie\"] B\n  %conditions $.without-elision.parse(check)\n%rule text a\n```\n"
+  },
+  "input": "b",
+  "options": {
+   "tokens": [
+    {
+     "text": "b",
+     "props": {
+      "B": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "erased-forest-root-value-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule er \"a\" \u2192 { K }\n  %erased\n%rule text \"a\"\n  %conditions $.parse(er).any($x \u21a6 $x'value = \"a\")\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:9:45: the read of the value of a root of a forest of er has no pr"
+  }
+ },
+ {
+  "name": "forest-root-uncertain-value-needs-proof-z",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { value: \"z\", image: \"a\" }\n%rule text \"a\"\n  %conditions $.parse(uncert).any($x \u21a6 $x'value = \"z\")\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:49: the read of the value of a root of a forest of uncert has n"
+  }
+ },
+ {
+  "name": "forest-root-uncertain-value-needs-proof-a",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 { value: $n.children!'value.join(), image: $n.children!'image.join() }\n%rule uncert \"a\" \u2192 { value: \"z\", image: \"a\" }\n%rule text \"a\"\n  %conditions $.parse(uncert).any($x \u21a6 $x'value = \"a\")\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:8:49: the read of the value of a root of a forest of uncert has n"
+  }
+ },
+ {
+  "name": "empty-forest-implication-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule target \"b\" \u2192 { A }\n%rule text \"a\"\n  %conditions $.parse(target).any($x \u21a6 ($x'A \u27f9 $x'B))\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:30: the format 50 recognizer cannot yet test this expression"
+  }
+ },
+ {
+  "name": "empty-forest-subset-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule target \"b\" \u2192 { A }\n%rule text \"a\"\n  %conditions $.parse(target).any($x \u21a6 $x.flags \u2286 {A})\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
+  }
+ },
+ {
+  "name": "empty-forest-not-subset-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule target \"b\" \u2192 { A }\n%rule text \"a\"\n  %conditions $.parse(target).any($x \u21a6 {A} \u2288 $x.flags)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
+  }
+ },
+ {
+  "name": "two-root-forest-implication-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule amb \"a\" \u2192 {} | \"a\" \u2192 { B }\n%rule text \"a\"\n  %conditions $.parse(amb).any($x \u21a6 ($x'B \u27f9 $x'A))\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:27: the format 50 recognizer cannot yet test this expression"
+  }
+ },
+ {
+  "name": "two-root-forest-subset-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule amb \"a\" \u2192 {} | \"a\" \u2192 { B }\n%rule text \"a\"\n  %conditions $.parse(amb).any($x \u21a6 $x.flags \u2286 {A})\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:46: the format 50 recognizer cannot yet read a root of a forest"
+  }
+ },
+ {
+  "name": "defaults-constant-key-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $F\n%rule r \"a\"\n%rule text $r:r\n  %conditions $r'K\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
+  }
+ },
+ {
+  "name": "defaults-constant-key-refused-negated",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $F\n%rule r \"a\"\n%rule text $r:r\n  %conditions \u00ac($r'K)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
+  }
+ },
+ {
+  "name": "defaults-call-key-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $n \u21a6 $F($n)\n%rule r \"a\"\n%rule text $r:r\n  %conditions $r'K\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
+  }
+ },
+ {
+  "name": "defaults-call-key-refused-negated",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $F $n \u21a6 { K }\n%const $DEFAULTS $n \u21a6 $F($n)\n%rule r \"a\"\n%rule text $r:r\n  %conditions \u00ac($r'K)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:1: the format 50 recognizer cannot yet read the keys of r, beca"
+  }
+ },
+ {
+  "name": "defaults-conditional-key-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 ((\"\" = \"\") ? { K } | {})\n%rule r \"a\"\n%rule text $r:r\n  %conditions $r'K\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:6:1: the format 50 recognizer cannot yet read the keys of r, beca"
+  }
+ },
+ {
+  "name": "defaults-conditional-key-refused-negated",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $DEFAULTS $n \u21a6 ((\"\" = \"\") ? { K } | {})\n%rule r \"a\"\n%rule text $r:r\n  %conditions \u00ac($r'K)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:6:1: the format 50 recognizer cannot yet read the keys of r, beca"
+  }
+ },
+ {
+  "name": "compound-binding-pattern-of-rule-term-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule inner $g:(\"a\" \"b\")\n  \u2192 { ($g \u2245 #\u2045 \"a\" \"b\" \u2046)? Match }\n%rule text $i:inner\n  %conditions $i'Match\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:6:11: the format 50 recognizer cannot yet compare the compound bi"
+  }
+ },
+ {
+  "name": "compound-binding-pattern-of-rule-term-in-output",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS { Match }\n%rule inner $g:(\"a\" \"b\")\n  \u2192 { ($g \u2245 #\u2045 \"a\" \"b\" \u2046)? Match }\n%rule text $i:inner\n  %emit $i\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "compound-binding-pattern-through-function-constant",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $M $x \u21a6 ($x \u2245 #\u2045 \"a\" \"b\" \u2046)\n%rule text $g:(\"a\" \"b\")\n  %conditions $M($g)\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:5:20: the format 50 recognizer cannot yet compare the compound bi"
+  }
+ },
+ {
+  "name": "string-of-ranked-symbol-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a $x:\"a\" \u2192 { ($x.verbatim-text = \"a\")? K }\n%rule b \"b\"\n%rule text \"a\"\n  %conditions $.parse(a \u227b b).any('K)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
+  }
+ },
+ {
+  "name": "string-of-choice-symbol-refused",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a $x:\"a\" \u2192 { ($x.verbatim-text = \"a\")? K }\n%rule b \"b\"\n%rule text \"a\"\n  %conditions $.parse(a | b).any('K)\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "error": "rejected",
+   "message": "the main stage could not continue at token 0; expected \"a\""
+  }
+ },
+ {
+  "name": "ranking-step-needs-pattern",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%const $OUTPUTS { A, B }\n%const $P ((\"\" = \"\") ? #a | #b)\n%ambiguity-resolution fewest $P\n%rule a \"x\" \u2192 { A }\n%rule b \"x\" \u2192 { B }\n%rule wrap b\n%rule text (a | wrap)\n  %emit\n```\n"
+  },
+  "input": "x",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:5:30: a key step needs an exact local pattern"
+  }
+ },
+ {
+  "name": "emission-overlap-through-instance-b",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule tok(@X) @X \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule a = tok(\"a\")\n%rule dup $x:a\n  %emit $x{value: \"1\", image: \"1\"}, $x{value: \"2\", image: \"2\"}\n%rule text\n  | dup\n  | \"b\" \u2192 { value: \"b\", image: \"b\" }\n    %emit\n```\n"
+  },
+  "input": "b",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "emission-overlap-through-instance-a",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule tok(@X) @X \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule a = tok(\"a\")\n%rule dup $x:a\n  %emit $x{value: \"1\", image: \"1\"}, $x{value: \"2\", image: \"2\"}\n%rule text\n  | dup\n  | \"b\" \u2192 { value: \"b\", image: \"b\" }\n    %emit\n```\n"
+  },
+  "input": "a",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "emission-order-across-choice-ab",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:a $y:b | $y:b $x:a)\n  %emit $x{}, $y{}\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "emission-order-across-choice-ba",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:a $y:b | $y:b $x:a)\n  %emit $x{}, $y{}\n```\n"
+  },
+  "input": "ba",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:11:15: the emission of text lists its covers out of the input ord"
+  }
+ },
+ {
+  "name": "emission-order-with-nullable-first-b",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5 \u2192 { value: \"\", image: \"\" }\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
+  },
+  "input": "b",
+  "outcome": {
+   "ok": true
+  }
+ },
+ {
+  "name": "emission-order-with-nullable-first-ab",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule e \u03b5 \u2192 { value: \"\", image: \"\" }\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text ($x:e | $x:a) $y:b\n  %emit $y{}, $x{}\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:12:15: the emission of text lists its covers out of the input ord"
+  }
+ },
+ {
+  "name": "braced-repetition-item-needs-node-ab",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text { $x:a $y:b }\n  %emit $x{}, $y{}\n```\n"
+  },
+  "input": "ab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:11:9: a braced output item needs a node"
+  }
+ },
+ {
+  "name": "braced-repetition-item-needs-node-abab",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule a \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule b \"b\" \u2192 { value: \"b\", image: \"b\" }\n  %emit\n%rule text { $x:a $y:b }\n  %emit $x{}, $y{}\n```\n"
+  },
+  "input": "abab",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:11:9: a braced output item needs a node"
+  }
+ },
+ {
+  "name": "reported-error-of-same-stage",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%elision-only\n%ambiguity-resolution greedy\n%rule bad A\n  %error \"err\"\n%rule left bad [+KU] bad\n%rule right bad KU bad\n%rule text left | right\n```\n"
+  },
+  "input": "aa",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "props": {
+      "A": true
+     },
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "a",
+     "props": {
+      "A": true
+     },
+     "span": [
+      1,
+      2
+     ],
+     "source": [
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "error": "reported",
+   "message": "the chosen derivation reports errors"
+  }
+ },
+ {
+  "name": "reported-error-carried-from-earlier-stage",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage s1\n%include \"s1.md\"\n%stage s2\n%include \"s2.md\"\n```\n",
+   "s1.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $OUTPUTS { A, KU }\n%rule bad \"a\" \u2192 { A, value: \"a\", image: \"a\" }\n  %error \"e1\"\n  %emit\n%rule k \"k\" \u2192 { KU, value: \"k\", image: \"k\" }\n  %emit\n%rule text { bad | k }\n```\n",
+   "s2.md": "```jbogenbau\n%elision-only\n%ambiguity-resolution greedy\n%rule left A [+KU] A\n%rule right A KU A\n%rule text left | right\n```\n"
+  },
+  "input": "aa",
+  "outcome": {
+   "error": "reported",
+   "message": "the chosen derivation reports errors"
+  }
+ },
+ {
+  "name": "inputs-union-cannot-supply-memberships",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule tok \"1\" \u2192 { value: \"1\", image: \"1\", *([$INPUTS].union) }\n  %emit\n%rule lat \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule text { tok | lat }\n  %emit\n```\n"
+  },
+  "input": "1a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:10:1: the token of text can have no value"
+  }
+ },
+ {
+  "name": "script-union-cannot-supply-memberships",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%rule text \"1\" \u2192 { value: \"1\", image: \"1\", *([{_Script_Latin}].union) }\n  %emit\n```\n"
+  },
+  "input": "1",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:6:44: a permission set such as $INPUTS cannot supply stored engin"
+  }
+ },
+ {
+  "name": "boxed-script-membership-in-condition",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $B { box: {_Script_Latin} }\n%rule text \"1\" \u2192 { value: \"1\", image: \"1\", *($B'box) }\n  %conditions $B'box'_Script_Latin\n  %emit\n```\n"
+  },
+  "input": "1",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:44: a permission set such as $INPUTS cannot supply stored engin"
+  }
+ },
+ {
+  "name": "boxed-script-membership-in-output",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $B { box: {_Script_Latin} }\n%rule text \"1\" \u2192 { value: \"1\", image: \"1\", *($B'box) }\n  %emit\n```\n"
+  },
+  "input": "1",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:7:44: a permission set such as $INPUTS cannot supply stored engin"
+  }
+ },
+ {
+  "name": "boxed-inputs-cannot-supply-memberships",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%const $OUTPUTS {}\n%const $BI { box: $INPUTS }\n%rule tok \"1\" \u2192 { value: \"1\", image: \"1\", *($BI'box) }\n  %emit\n%rule lat \"a\" \u2192 { value: \"a\", image: \"a\" }\n  %emit\n%rule text { tok | lat }\n  %emit\n```\n"
+  },
+  "input": "1a",
+  "outcome": {
+   "error": "grammar",
+   "message": "p.md:11:1: the token of text can have no value"
+  }
+ },
+ {
+  "name": "caller-value-null-is-usage-error",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "value": null,
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "usage": "token 0: value must contain scalar values"
+  }
+ },
+ {
+  "name": "caller-value-lone-surrogate-is-usage-error",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "value": "\ud800",
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "usage": "token 0: value must contain scalar values"
+  }
+ },
+ {
+  "name": "caller-elided-tag-is-usage-error",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "tags": [
+      "_Elided",
+      "'a'"
+     ],
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "usage": "token 0: invalid tags"
+  }
+ },
+ {
+  "name": "caller-diagnostics-are-usage-error",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "errors": [
+      {
+       "code": "e"
+      }
+     ],
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "usage": "token 0 has diagnostics, which a caller cannot supply"
+  }
+ },
+ {
+  "name": "caller-attachments-are-usage-error",
+  "sources": {
+   "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text _\n```\n"
+  },
+  "input": "a",
+  "options": {
+   "tokens": [
+    {
+     "text": "a",
+     "before": [
+      {
+       "text": "b"
+      }
+     ],
+     "span": [
+      0,
+      1
+     ],
+     "source": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  "outcome": {
+   "usage": "token 0 has attachments, which a caller cannot supply"
+  }
+ }
+]

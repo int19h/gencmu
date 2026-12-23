@@ -1,5 +1,6 @@
 import { operandFields50, recordKind50 } from "../lib/js/src/format50/records.js";
-import { canonicalArgument, hasUnresolved } from "../lib/js/src/templates.js";
+import { hasUnresolved } from "../lib/js/src/templates.js";
+import { canonicalArgument } from "../lib/js/src/template-text.js";
 // Railroad diagrams of the grammar documents' rules (docs/design.md,
 // "Railroad diagrams"). tools/sync.js writes one SVG file for each rule of
 // each grammar document under docs/diagrams/, and shows each one in the

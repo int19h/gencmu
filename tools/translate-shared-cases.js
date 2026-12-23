@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { GencmuError } from "../lib/js/src/errors.js";
+import { Loader50 } from "../lib/js/src/format50/loader.js";
 import { extractGrammarText, resolvePath } from "../lib/js/src/markdown.js";
-import { loaderWith } from "../lib/js/test/shared.js";
-import { createTransitionCompiler } from "./transition-compiler.js";
+import { loaderWith, readGrammarFile } from "../lib/js/test/shared.js";
 import { MigrationRequired, translateDom49 } from "./translate-dom49.js";
 import { retireNegative49, translateNegative49 } from "./translate-negative49.js";
 import { childValue49, omittedTerminals49, omittedValueSuppliers49 } from "./translate-value49.js";
@@ -15,9 +15,10 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const fence = (text) => "```jbogenbau\n" + text + "\n```\n";
 const stageNames = new Set(["stage", "extend-stage", "redefine-stage"]);
 const handMigrations = JSON.parse(fs.readFileSync(new URL("./shared-case-migrations.json", import.meta.url), "utf8"));
+const demandOutcomes = JSON.parse(fs.readFileSync(new URL("./shared-demand-outcomes.json", import.meta.url), "utf8"));
 const negativeMigrations = JSON.parse(fs.readFileSync(new URL("./shared-negative-migrations.json", import.meta.url), "utf8"));
 const portableTag = /^[A-Z][A-Za-z0-9_-]*$/;
-let transition;
+let notationReader;
 
 function coordinate(line, column) {
   return `${line}:${column}`;
@@ -161,9 +162,13 @@ function caseInput(testCase) {
 function recordedNegative(id, testCase, documents, entry) {
   const counterpart = negativeMigrations[id];
   if (!counterpart) return;
-  const { retired, native, load, expected, reason, section, document, documents: replacement, entry: replacementEntry } = counterpart;
+  const { retired, native, load, expected, reason, section, document, documents: replacement, entry: replacementEntry, tokens, options } = counterpart;
   if (retired) return { id, status: "retired", oldPath: true, reason: retired, section };
-  const fixture = replacement || documents ? { ...caseInput(testCase),
+  // A record can give the tokens of an input that reaches the fault, and
+  // the options of a parse that runs the stage of the fault.
+  // The tokens of a record replace the input text of the case.
+  const input = { ...testCase, ...(tokens && { tokens, input: undefined }), ...(options && { options }) };
+  const fixture = replacement || documents ? { ...caseInput(input),
     pipelineDocument: replacementEntry ?? entry, documents: { ...documents, ...replacement } } : undefined;
   return { id, status: native ? "native-pending" : "retained-negative", oldPath: true,
     expected, ...(load && { load }), reason, ...(section && { section }),
@@ -176,9 +181,10 @@ function convertedNegative(id, testCase, { source, ...record }) {
   const markdown = fence(source.join("\n"));
   const fixture = { ...caseInput(testCase), pipelineDocument: document, documents: { [document]: markdown } };
   const result = { id, oldPath: true, ...record, fixture, reference: testCase.expect ?? testCase.parses };
-  transition ??= createTransitionCompiler();
+  notationReader ??= new Loader50(file => readGrammarFile(file === "data/unicode/unicode-names-reference.txt"
+    ? "data/unicode/unicode-names.txt" : file));
   try {
-    transition.compileDocument(markdown, document);
+    notationReader.readDocument(markdown, document);
     return { ...result, status: "native-pending" };
   } catch (error) {
     if (!(error instanceof GencmuError)) throw error;
@@ -194,7 +200,77 @@ function convertedNegative(id, testCase, { source, ...record }) {
   }
 }
 
+// The format 49 errors ranked-choice-export and ranked-choice-tags. A late
+// read of a private ranked capture is legal in format 50, and format 50 has
+// no tag inheritance (impl answer "Later 1": engine §4, "a late-only read
+// needs no certificate"). A case that expected one of them must load.
+const LATE_RANKED = new Set(["ranked-choice-export", "ranked-choice-tags"]);
+
+// Cases that expected a ranked error and hold another fault of format 50 at
+// the same time. They keep that fault, read by hand from the translated text.
+const OTHER_FAULT = {
+  "engine/ranked-recipe-export-cycle-and-inserted-item-image.json": [3, 23, "The rule's image term reads the bag of $, which it builds."],
+  "engine/ranked-recipe-export-cycle-and-inserted-item-value.json": [3, 30, "The rule's value term reads the bag of $, which it builds."],
+  "engine/ranked-recipe-export-cycle-and-item-image.json": [3, 23, "The rule's image term reads the bag of $, which it builds."],
+  "engine/ranked-recipe-export-cycle-and-item-value.json": [3, 30, "The rule's value term reads the bag of $, which it builds."],
+  "engine/ranked-recipe-export-innermost-group.json": [4, 46, "The alternative term reads $x unguarded on the route D C, where the outer choice leaves it absent.", [{ text: "d", props: { D: true } }, { text: "c", props: { C: true } }]],
+  "engine/ranked-recipe-export-pruned-item-image.json": [6, 24, "The emission of the alternative $c:C reads $x, which that alternative does not bind.", [{ text: "c", props: { C: true } }]],
+  "engine/ranked-recipe-export-pruned-item-value.json": [6, 31, "The emission of the alternative $c:C reads $x, which that alternative does not bind.", [{ text: "c", props: { C: true } }]],
+};
+
+// Cases whose format 49 answer compares a splice capture by node equality.
+// Format 50 rejects a splice capture on either side of node-to-node ≅ and ≇,
+// where the comparison runs (docs/notation.md, "Splices"). Each entry gives
+// the line and column of the operator in the translated text.
+const SPLICE_EQUALITY = {
+  "engine/deferred-erasure-splice.json": [4, 17],
+  "engine/i276-splice-comparison-emission.json": [4, 14],
+  "engine/i276-splice-comparison.json": [4, 17],
+  "engine/i276-splice-different-children.json": [4, 17],
+  "engine/i276-splice-empty-comparison-emission.json": [4, 14],
+  "engine/i276-splice-empty-identity.json": [4, 17],
+  "engine/i276-splice-empty-nonempty.json": [4, 17],
+  "engine/i276-splice-flattened-identity.json": [4, 17],
+  "engine/i276-splice-named-identity.json": [4, 17],
+  "engine/i276-splice-own-empty-identity.json": [5, 16],
+  "engine/i276-splice-own-identity.json": [5, 16],
+  "engine/seal-splice-captured.json": [4, 17],
+};
+
 export function translateSharedCase(family, file, testCase) {
+  const outcome = translateCase(family, file, testCase);
+  const expected = [testCase.expect, ...(testCase.parses ?? []).map(run => run.expect)];
+  if (outcome.status === "translated") {
+    for (const verdict of ["accept", "reject"]) {
+      const reason = demandOutcomes[verdict][outcome.id];
+      if (reason) return { ...outcome, reference: verdict === "reject" ? { error: "rejected" } : { result: { ok: true } },
+        changes: [...outcome.changes ?? [], { reason }] };
+    }
+  }
+  const splice = SPLICE_EQUALITY[`${family}/${file}`];
+  if (outcome.status === "translated" && splice) {
+    const [line, column] = splice;
+    return { ...outcome, status: "native-pending", oldPath: true, section: "Notation, Splices",
+      expected: { kind: "grammar", document: "main.md", line, column },
+      reason: "Node equality rejects a splice capture on either side. The comparison fails where it runs." };
+  }
+  const other = OTHER_FAULT[`${family}/${file}`];
+  if (outcome.status === "translated" && other) {
+    // An entry can give the tokens of an input that reaches its fault, and
+    // documents that publish the node whose term has the fault.
+    const [line, column, reason, tokens, documents] = other;
+    return { ...outcome, status: "native-pending", oldPath: true, section: "Engine §4, late reads of ranked captures",
+      expected: { kind: "grammar", document: "main.md", line, column }, reason,
+      ...(tokens && outcome.fixture && { fixture: { ...outcome.fixture, input: undefined, tokens, ...(documents && { documents }) } }) };
+  }
+  if (outcome.status === "translated" && expected.some(expect => LATE_RANKED.has(expect?.diagnostic))) {
+    return { ...outcome, status: "native-pending", load: true, section: "Engine §4, late reads of ranked captures",
+      changes: [...outcome.changes ?? [], { reason: "A late read of a private ranked capture is legal in format 50, which has no tag inheritance. The case must load." }] };
+  }
+  return outcome;
+}
+
+function translateCase(family, file, testCase) {
   const id = `${family}/${file}`;
   const versioned = overridesFor(id);
   if (versioned) {
@@ -204,7 +280,9 @@ export function translateSharedCase(family, file, testCase) {
     return { id, status: record.expected ? "native-pending" : record.retired ? "retired" : "hand-migrated", ...record,
       ...(record.expected || record.retired ? { oldPath: true } : {}),
       ...(merged && { fixture: merged }),
-      reference: testCase.expect ?? testCase.parses };
+      // A migration whose format 50 answer differs from the old one gives
+      // its own reference.
+      reference: record.reference ?? testCase.expect ?? testCase.parses };
   }
   if (testCase.pipeline !== undefined) {
     const valid = typeof testCase.pipeline === "string" && /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)+$/.test(testCase.pipeline);

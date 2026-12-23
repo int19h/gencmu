@@ -9,6 +9,32 @@ export declare function boundaryProblem(rule: any): {
     problem: string;
     node: any;
 } | null;
+/**
+ * The rules and the terminals that body references reach from some roots,
+ * independently of gates and conditions.
+ * @param {any} grammar
+ * @param {string[]} roots
+ */
+export declare function bodyReach(grammar: any, roots: string[]): {
+    rules: Set<any>;
+    terminals: Set<any>;
+};
+/**
+ * The boundary atoms and the query targets of the clauses of a grammar.
+ * @param {any} grammar
+ */
+export declare function boundaryClauses(grammar: any): {
+    queries: {
+        rule: any;
+        alternative: any;
+        target: string;
+    }[];
+    atoms: {
+        rule: any;
+        alternative: any;
+        atom: any;
+    }[];
+};
 /** Body reachability, independently of gates and conditions. @param {any} grammar */
 export declare function boundaryReachability(grammar: any): {
     text: {

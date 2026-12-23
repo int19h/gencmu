@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { translateSharedCase as translate } from "../translate-shared-cases.js";
 import { createDifferential, fixtureDifferential } from "./differential.js";
 import { transitionBatch } from "./sweep.js";
-import { operandFields50 } from "../../lib/js/src/format50/records.js";
+import { operandFields50, recordKind50 } from "../../lib/js/src/format50/records.js";
 import { Token } from "../../lib/js/src/node.js";
 import { loaderWith } from "../../lib/js/test/shared.js";
 
@@ -252,11 +252,13 @@ test("the translator keeps a constant receiver in a native method counterpart", 
   assert.equal(condition.any[0].receiver.const, "S");
 });
 
-test("a predicate receiver fails before the migrated list test", () => {
+// The receiver fault waits for the parse, which the input of the case
+// reaches (docs/engine.md, "Load and specialization").
+test("a predicate receiver fails where its condition runs, at the migrated site", () => {
   const id = "notation-r2-ngrams-predicate.json";
   const { fixture, status, expected } = translateSharedCase("engine", id, legacyFixture("engine", id));
-  assert.equal(status, "retained-negative");
-  assert.equal(expected.description, "a method has the wrong receiver or arguments");
+  assert.equal(status, "native-pending");
+  assert.equal(expected.kind, "grammar");
   const source = fixture.documents["main.md"];
   const line = source.split("\n")[expected.line - 1];
   assert.equal(line.slice(expected.column - 1), ".ngrams(1))");
@@ -338,7 +340,7 @@ test("stage feature reads address the input span and a guarded literal gives a l
   for (const name of ["stage-features-token-methods.json", "stage-features-token-guarded-string.json"]) {
     const migrated = translateSharedCase("engine", name, legacyFixture("engine", name));
     const dom = compiler.compileDocument(migrated.fixture.documents["p.md"]);
-    const [first] = dom.directives.find(directive => directive.conditions?.length).conditions;
+    const [first] = dom.directives.find(directive => recordKind50(directive, "directives") === "features").conditions;
     if (first.op === "=") assert.equal(first.left.receiver.map.receiver.capture, "");
     else {
       assert.equal(first.op, "∈");

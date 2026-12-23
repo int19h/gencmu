@@ -33,7 +33,7 @@
     "test": "node --test",
     "test:transition": "node ../../tools/transition/sweep.js",
     "types": "tsc -p .",
-    "check-types": "tsc -p . --noEmit && tsc -p typecheck"
+    "check-types": "tsc -p . --noEmit && tsc -p typecheck && node ../../tools/check-declarations.js"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",

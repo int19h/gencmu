@@ -265,7 +265,7 @@ The [Magic Words proposal](https://mw.lojban.org/papri/Magic_Words) says that `y
 
 An empty zoi body uses empty concatenation.
 
-In a shared term, a bare capture presence test gives false on an alternative that lacks the declaration. A guard must establish that a read has a binding on every route where it runs. A name that no alternative declares is an error.
+In a shared term, a bare capture presence test gives false on an alternative that lacks the declaration. A reached read of a capture that the alternative lacks fails at the read. A name that no alternative declares is an error at load.
 
 Directives are keywords too, and can stand in any block.
 
@@ -317,7 +317,7 @@ The [pipeline guide](pipelines.md#phoneme-values-and-stress) owns the bundled st
 
 ## Bags, selection and presentation
 
-A working node's bag can feed both recognition and late expressions. The reader determines when each required observation is ready. A certificate proves that a rule value read during recognition equals the join of its original input values. Other early key reads preserve each distinction their consumers can observe.
+A working node's bag can feed both recognition and late expressions. The reader determines when each required observation is ready. Recognition compares a rule value that it reads with the join of its original input values. A mismatch fails at the read. Other early key reads preserve each distinction their consumers can observe.
 
 A grammar can give distinct input and derived observations. For instance, `$x.span.tokens!'value.join()` reads the original input spelling. `$x'value` reads the rule's effective value. A parent receives a child's computed value from its bag, independent of the child's output selection.
 
@@ -392,7 +392,7 @@ Braces state grouping explicitly, independently of how many alternatives feature
 
 Every kind of braces requires one or more items. ISO 14977 reads braces as zero or more, but jbogenbau writes zero or more as `[{x}]`. An item must read at least one token, so `[{x}]` reads nothing in one way only. No bundled grammar repeats an item that can be empty.
 
-A capture cannot wrap braces or stand directly in a chain's item or separator, because a repeated part has no single captured occurrence. A grammar that needs such a capture names its list or chain as a rule. A capture inside flat braces supplies a list. A condition can use `.all` or `.any` to test the items. A capture next to flat braces remains legal, as in `$a:A {B}`.
+A compound capture on flat braces binds the whole repetition on each visit. A capture inside flat braces collects its bindings in a list. A condition can use `.all` or `.any` on that list. A neighboring symbol can have its own capture, as in `$a:A {B}`. A chain needs its own rule. Capture the rule reference to bind the outer level. A binder cannot stand directly in the chain item or separator.
 
 Independent alternatives with fixed capture lists need one validation witness per list. They do not enumerate unrelated capture-presence combinations.
 
@@ -433,7 +433,7 @@ Elidable helpers preserve omission records and restoration routes. For `[$j:+JI]
 
 Ranking and query priority use the logical helper structure. Bag copying depends on the written symbol and its terms.
 
-A capture wraps one symbol with one span and bag. To capture inside an optional, label the symbol within the brackets. To capture a whole choice, name a rule for it.
+A capture can name one symbol or a whole optional, flat repetition, or grouped expression. `$x:(a | b)` binds the choice with the selected occurrence as its child. `($x:a | $x:b)` binds the selected occurrence itself. `[$x:A]` collects a written match of A. `$x:[A]` binds one node even when A is absent.
 
 A name occurs at most once per production. Two choice branches form separate productions. Thus `A ($x:B | $x:C)` is valid. `[$x:A] $x:B` and `$x:A & $x:B` are errors.
 
@@ -445,7 +445,7 @@ The notation sets no fixed limit on captures. A captured span before the dot for
 
 `.preceding-tokens` returns original tokens from the current context start to the receiver's start. `$x.preceding-tokens.last-token` names the token immediately before `$x` within that context. `.last-token` alone names the last token of its receiver. Nested queries cannot see before their own context start.
 
-`parse(… R)` recognizes suffixes over one fixed window. Every suffix candidate retains that window as its context. The query preserves ordinary query eligibility and errors. A restored suffix receiver causes a load error.
+`parse(… R)` recognizes suffixes over one fixed window. Every suffix candidate retains that window as its context. The query preserves ordinary query eligibility and errors. A restored suffix receiver is a grammar error where the query runs.
 
 Shareable suffix queries cost one recognition starting the target at every position, plus constant work per request. Sharing uses the target and window start. Complex targets can cost more than linear time. Targets that read a window end require separate recognition for each distinct end. Use a suffix query sparingly. Engine §4.4 defines sharing and window-end dependencies.
 
@@ -586,7 +586,7 @@ A caller selects features separately. The `lojban/experimental` pipeline uses ca
 
 `%error` and `%warning` attach one message expression to each production of their definition. An extension supplies its own clauses. A template cannot carry either diagnostic, but it can carry suppression.
 
-The trailing clause order is conditions, diagnostic, suppression, then emission or erasure. `%suppress-warnings` names codes, or `_` for all warnings. It covers its own occurrence and every descendant, including spliced calls. Nested lists unite, and no inner rule enables a suppressed or stage-disabled code.
+The rule clause order is conditions, diagnostic, suppression, then emission or erasure. `%suppress-warnings` names codes, or `_` for all warnings. It covers its own occurrence and every descendant, including spliced calls. Nested lists unite, and no inner rule enables a suppressed or stage-disabled code.
 
 Reports follow the chosen derivation before spliced nodes disappear, parent before children and siblings in order. Spliced and empty warning occurrences retain their positions. The engine evaluates each selected message once after choice, before emission and carrier assignment. Disabled and suppressed warnings evaluate none.
 
@@ -620,7 +620,7 @@ The loader rejects a splice of a rule named by a stage ranking pattern, another 
 
 A statement or alternative term can guard a visible bare key or a splat of a closed visible key set. Use one neighbor atom on `$`, with optional negation. The loader keeps each result with its boundary obligations.
 
-The loader prunes covered contradictory assignments. More than eight variants receive an audit note. More than sixteen cause a load error.
+The loader prunes covered contradictory assignments. More than eight variants receive an audit note. More than sixteen are a grammar error where recognition completes the production.
 
 ## Eberban diagnostics
 
@@ -986,7 +986,7 @@ The product provides these diagnostics and debugging tools:
 
   Each note has `kind`. `never-omitted` also carries the permitted optional's fields. `inert-member` and `unnamed-member` also carry `rule`. `empty` comes first. Each member then supplies its `never-omitted` notes in optional order, followed by its `inert-member` note. The `unnamed-member` notes come last, in closure order.
 
-  The loader reports a grammar error if a condition applies to no alternative.
+  A condition that no alternative admits runs nowhere, and the audit notes it.
 
 Each stage's audit also exposes `templates` and `instances` lists. Templates follow declaration order. The instance list follows expanded rule order (engine §2.3), after omitting ordinary rules. A template entry contains `template`, `parameters`, `document`, `line`, `column`, and `notes`. Its notes identify `unused-parameter` with `parameter`, or `uncalled-template`.
 
@@ -1008,7 +1008,12 @@ The audit also reports these notes:
 - Each suppression code that its subtree can never raise, after stitching each stage.
 - Each presence test of a key that no source in the stage can supply. The test gives false.
 - Each rule with `%emit` in a tree-only last stage. The loader inspects its clauses, and the engine skips them at runtime.
-- Each effective production that needs more than eight neighbor-guard variants. More than sixteen is a document error.
+- Each effective production that needs more than eight neighbor-guard variants. More than sixteen are a grammar error where recognition completes the production.
+- Each class name that a classifier table of the stage references, where no written entry of the stage supplies that key. The reference contributes no match.
+- Each declared neighbor target that no body reaches from `text` or from a query body. A test of that target gives false.
+- Each shared clause that no unit of its rule admits. Such a clause runs nowhere.
+
+None of these notes changes a parse, a ranking, a diagnostic or an output.
 
 ## CLI and playground
 
@@ -1162,9 +1167,9 @@ Every library runs the whole corpus. On a pull request, the core cases in `tests
 
 ## CI
 
-CI has two workflows. `ci.yml` runs for each pull request and each push to `main`. Each toolchain in this list gets its own test job:
+CI has two workflows. `ci.yml` runs for each pull request and each push to `main`. Each toolchain in this list gets its own test jobs:
 
-- JavaScript: Node 24. The job tests generated files, runs `node --test`, and examines the package with `npm pack --dry-run`.
+- JavaScript: Node 24. Four jobs run `node --test --test-shard=N/4`, so each test file runs in one of them. Another job tests generated files, and examines the package with `npm pack --dry-run`.
 - Python: 3.14. The job builds the wheel with `python -m build`, installs it, and runs `python -m pytest` once against it.
 - Go: 1.22 and stable. The job runs `go vet`, `go test`, and `go test -race` for concurrent parses. It also builds the module alone.
 - Rust: 1.75 and stable. The job runs `cargo fmt --check`, `cargo clippy`, optimized `cargo test`, and `cargo package`.

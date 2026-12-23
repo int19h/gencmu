@@ -3,6 +3,7 @@ import { BoundaryAnnotations } from "./boundary-annotations.js";
 import { PatternMachine } from "./patterns.js";
 import { CloseObservations } from "./close-observations.js";
 import { FamilySummaries } from "./family-summaries.js";
+import { GencmuError } from "./errors.js";
 import { Sources } from "./tokens.js";
 import { rankedFrameTable } from "./ranked-frame.js";
 import type { Argument, Condition, Edge, Expectation, LoweredGrammar, Production, Scope, Captured, SpanValue, SymbolTest, TagSet, TermValue } from "./types.js";
@@ -277,6 +278,7 @@ export declare class Item {
     strict: boolean;
     restores: boolean;
     queued: boolean;
+    status50: number;
     /**
      * @param {Production} production
      * @param {number} dot
@@ -344,6 +346,8 @@ declare class Pending {
     key: string;
     unseen: boolean;
     errorFree: boolean;
+    /** @type {((error: GencmuError) => void) | null} */
+    failedRequest: ((error: GencmuError) => void) | null;
     /** The count of aligned queries when the query halted (engine §4.3). */
     asked: number;
     /** @type {import("./types.js").AlignedSpan|null} */
@@ -385,7 +389,7 @@ export type Run = {
      * goes
      * on, with the answer of the nested parse it halted for, if it did
      */
-    resume: (answer?: boolean | TagSet) => Chart | Pending;
+    resume: (answer?: boolean | TagSet | GencmuError) => Chart | Pending;
     query: Pending | null;
     /**
      * the bounds of the context's input before
@@ -393,6 +397,11 @@ export type Run = {
      */
     outerStart: number;
     outerEnd: number;
+    /**
+     * the supports of entry faults
+     * that the run reached
+     */
+    entries50?: EntryRun50 | null;
 };
 /**
  * One recognition in progress, and the nested parse it answers, if it is
@@ -400,12 +409,14 @@ export type Run = {
  * nested parse, which it returns.
  * @typedef {object} Run
  * @property {ParseContext} context
- * @property {(answer?: boolean | TagSet) => Chart | Pending} resume goes
+ * @property {(answer?: boolean | TagSet | GencmuError) => Chart | Pending} resume goes
  *   on, with the answer of the nested parse it halted for, if it did
  * @property {Pending | null} query
  * @property {number} outerStart the bounds of the context's input before
  *   the run, which it restores when it ends
  * @property {number} outerEnd
+ * @property {EntryRun50 | null} [entries50] the supports of entry faults
+ *   that the run reached
  */
 /**
  * Runs the recognizer over tokens[start, end) with `rule` as the start rule.
@@ -434,11 +445,13 @@ export type Advanced = {
     slots: Captured;
     tagId: number;
     obligations?: any[];
+    status50?: number;
+    fault50?: any;
 };
 /**
  * An item advanced: its new dot, its captured parts, and its tags if it is
  * complete, or -1.
- * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[]}} Advanced
+ * @typedef {{dot: number, slots: Captured, tagId: number, obligations?:any[], status50?: number, fault50?: any}} Advanced
  */
 /**
  * A symbol as the diagnostics write it: its name, followed by its test if
@@ -458,6 +471,13 @@ export type Reading = {
  * @returns {Reading}
  */
 export declare function readingOf(lowered: LoweredGrammar): Reading;
+/**
+ * Whether the observations of a context read the reconstructed tokens
+ * themselves, as the old contract did (a fault).
+ * @param {ParseContext} context
+ * @returns {boolean}
+ */
+export declare function rawObservations(context: ParseContext): boolean;
 /**
  * Whether a test holds of a symbol's own span, the tokens [from, to), and
  * its own tags (engine §4): a token's for a terminal, the completed item's
@@ -484,6 +504,8 @@ export type StepScope = {
     prefix?: number;
     observation: CloseObservation | null;
     obligations?: any[];
+    status50?: number;
+    fault50?: any;
 };
 /** @implements {Scope} */
 declare class ChartScope implements Scope {
@@ -507,6 +529,10 @@ declare class ChartScope implements Scope {
     /** @type {NonNullable<Captured>[] | null} every captured part by its index, once many are read */
     parts: NonNullable<Captured>[] | null;
     searched: number;
+    status50: number;
+    /** @type {string | null} */
+    ownStatus50: string | null;
+    termDepth: number;
     /**
      * @param {ParseContext} context
      * @param {Production} production
@@ -524,6 +550,13 @@ declare class ChartScope implements Scope {
      * @returns {TagSet | Halt}
      */
     constituent(): TagSet | Halt;
+    /**
+     * The tags of a format 50 production with a value status keep only the
+     * status that it gives itself, not those of the children that it copies.
+     * @param {TagSet} tags
+     * @returns {TagSet}
+     */
+    ownTags(tags: TagSet): TagSet;
     /**
      * @param {string} name
      * @returns {SpanValue}
@@ -548,6 +581,73 @@ export declare function textOf(context: ParseContext, start: number, end: number
  * @returns {TermValue | Halt}
  */
 export declare function evaluate(context: ParseContext, term: Argument, scope: Scope): TermValue | Halt;
+export type EntryBoundary50 = import("./boundary.js").BoundaryRecord;
+export type EntryPath50 = {
+    item: Item;
+    record: EntryBoundary50;
+    position: number;
+    next: number;
+    virtual: boolean;
+    blocked: boolean;
+};
+export type EntrySupport50 = {
+    record: EntryBoundary50;
+    production: Production;
+    next: number;
+    position: number;
+    run: EntryRun50;
+    accepts: (record: EntryBoundary50, end: number, complete: boolean) => boolean | string;
+};
+declare class EntryRun50 {
+    context: ParseContext;
+    callers: (item: Item) => Item[];
+    predicted: (item: Item) => Item[];
+    root: (item: Item) => boolean;
+    end: () => number;
+    closedRoot: (at: number, complete: boolean) => boolean;
+    /** @type {Map<Item, Map<Item, Set<Item>>>} */
+    receipts: Map<Item, Map<Item, Set<Item>>>;
+    /** @type {Map<Item, Set<Item>>} */
+    forward: Map<Item, Set<Item>>;
+    /** @type {WeakSet<any>} */
+    marked: WeakSet<any>;
+    /** @type {Map<Item, Set<GencmuError>>} */
+    seeds: Map<Item, Set<GencmuError>>;
+    /** @type {Set<Item>} */
+    growth: Set<Item>;
+    /** @type {Set<Item>} The order in which the run reaches each request. */
+    requests: Set<Item>;
+    /** @type {WeakMap<Item, "entry"|"advance"|"omission"|"query">} */
+    steps: WeakMap<Item, "entry" | "advance" | "omission" | "query">;
+    settled: boolean;
+    work: number;
+    edges: number;
+    live: number;
+    /** @type {Map<string, {record: EntryBoundary50, end: number}[]>} */
+    memo: Map<string, {
+        record: EntryBoundary50;
+        end: number;
+    }[]>;
+    /** @param {ParseContext} context @param {(item: Item) => Item[]} callers @param {(item: Item) => boolean} root @param {() => number} end @param {(at: number, complete: boolean) => boolean} closedRoot @param {(item: Item) => Item[]} predicted */
+    constructor(context: ParseContext, callers: (item: Item) => Item[], root: (item: Item) => boolean, end: () => number, closedRoot: (at: number, complete: boolean) => boolean, predicted: (item: Item) => Item[]);
+    /** @param {Item} item @param {GencmuError} error @param {"entry"|"advance"|"omission"|"query"} step */
+    request(item: Item, error: GencmuError, step: "entry" | "advance" | "omission" | "query"): void;
+    /** @param {Item} item */
+    requestGrowth(item: Item): void;
+    /** @param {Item} waiter @param {Item} child */
+    delivery(waiter: Item, child: Item): void;
+    /** @param {Item} item @param {Item | null} previous @param {Item | null} child @param {boolean} marked */
+    advanced(item: Item, previous: Item | null, child: Item | null, marked: boolean): void;
+    charge(): void;
+    /** @param {Item} start @returns {Set<Item>} */
+    extensions(start: Item): Set<Item>;
+    /** @param {Item[]} starts @returns {Set<Item> | string} */
+    firstReads(starts: Item[]): Set<Item> | string;
+    /** @param {boolean} exhausted */
+    settle(exhausted: boolean): void;
+    /** @param {Item} seed @param {boolean} exhausted @param {Map<Item,Item>} [edges] @param {boolean} [stuckEntry] @returns {boolean | string} */
+    prove(seed: Item, exhausted: boolean, edges?: Map<Item, Item>, stuckEntry?: boolean): boolean | string;
+}
 /**
  * @param {TermValue} value
  * @returns {Set<string>}
@@ -576,7 +676,7 @@ export type SuffixState = {
  * @param {Chart} chart
  * @returns {{position: number, expected: Expectation[], boundary?:any}}
  */
-export declare function rejectionOf(chart: Chart): {
+export declare function rejectionOf(chart: Chart, render?: typeof writtenSymbol): {
     position: number;
     expected: Expectation[];
     boundary?: any;
@@ -588,9 +688,10 @@ export declare function rejectionOf(chart: Chart): {
  * @param {Chart} chart
  * @param {number} position
  * @param {Production[]} [skipped]
+ * @param {(symbol: any) => string} [render] the written form of a terminal
  * @returns {Expectation[]}
  */
-export declare function expectedAt(chart: Chart, position: number, skipped?: Production[]): Expectation[];
+export declare function expectedAt(chart: Chart, position: number, skipped?: Production[], render?: (symbol: any) => string): Expectation[];
 /** Lookahead omissions that passed their entry conditions, as virtual entries.
  * @param {Chart} chart @param {number} position
  * @param {{name?:string,accept?:(production:Production)=>boolean,cache?:Map<Production,boolean>,candidates?:Iterable<string|Production>}} [selection]
@@ -609,4 +710,22 @@ export declare function skippedProductions(chart: Chart, position: number, selec
  * @returns {boolean}
  */
 export declare function inputConditionsHold(conditions: import("./types.js").Condition[], tokens: Token[], sourceText: string[], unicode: import("./unicode.js").UnicodeTable): boolean;
+export type ValueStatus = {
+    kind: "equal";
+} | {
+    kind: "differs";
+    value: string;
+    supplier: string;
+} | {
+    kind: "fails";
+    error: Error;
+} | {
+    kind: "absent";
+    supplier: string;
+} | {
+    kind: "none";
+    supplier: string;
+};
+/** @param {string} hex */
+export declare function textOfHex(hex: string): string;
 export {};

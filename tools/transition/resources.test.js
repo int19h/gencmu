@@ -106,7 +106,10 @@ test("resource generation keeps scoped documents and separates the bootstrap fam
     write(file, fs.readFileSync(new URL(file, repository)));
   }
   const base = "grammars50/gencmu/";
-  write(base + "jbogenbau/pipeline.md", fenced("%stage main\n%rule text ε"));
+  for (const name of ["pipeline.md", "lexical.md", "syntax.md"]) {
+    const file = base + "jbogenbau/" + name;
+    write(file, fs.readFileSync(new URL(file, repository)));
+  }
   const collision = "grammars50/gencmu-optional/demo/pipeline.md";
   write(collision, fenced('%stage main\n%rule text "x"'));
   write(base + "other/pipeline.md", fenced('%stage main\n%include "a.md"\n%include "b.md"'));

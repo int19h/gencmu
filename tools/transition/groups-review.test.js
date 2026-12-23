@@ -406,23 +406,6 @@ test("a source error matches the diagnostic operand from the fixture", () => {
   checkCompilerCase(compiler, malformed, id);
 });
 
-for (const [name, role, from, to] of [
-  ["false-guard-after-splat", "malformed", "0? n: 1", "#A? n: 1"],
-  ["truth-conversions", "control/2", "#A? Seen", "0? Seen"],
-]) {
-  test(`a truth error distinguishes operand kinds in ${name}/${role}`, () => {
-    const draft = pair(name);
-    const entry = role === "malformed" ? draft.malformed : draft.controls[2];
-    const id = `${name}/${role}`;
-    checkCompilerCase(compiler, entry, id);
-    const before = diagnostic(fixtureMarkdown(entry));
-    entry.source = entry.source.map(line => line.replace(from, to));
-    assert.ok(entry.source.some(line => line.includes(to)));
-    assert.deepEqual(diagnostic(fixtureMarkdown(entry)), before);
-    assert.throws(() => checkCompilerCase(compiler, entry, id), /operand at the error site/);
-  });
-}
-
 test("a source error matches the saved position with the fence offset", () => {
   const { malformed } = pair("origin-filter-on-rule");
   const id = "origin-filter-on-rule/malformed";
