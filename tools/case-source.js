@@ -156,9 +156,13 @@ export function countTable({ sources, readRecords, cases }) {
 }
 
 // One row for each published work: each source of the kind `work`, and each
-// excerpt from a page that has a title.
-export function workTable({ sources, readRecords }) {
-  const rows = new Map();
+// excerpt from a page that has a title. The row says where the corpus has only
+// structural twins of the work.
+export function workTable({ sources, readRecords, cases }) {
+  const rows = new Map(), { claims } = sourceIndex(sources, readRecords);
+  const twins = (ids) => ids.every((id) => /\.twin(?![a-z])/.test(id)) ? " (twin)" : "";
+  const owned = new Map(sources.map((source) => [source, []]));
+  for (const { id } of cases) owned.get(claims(id)[0].source).push(id);
   const add = (work, where) => {
     const key = [work.title, work.author, work.translator, work.url].join("\n");
     const row = rows.get(key) ?? { ...work, where: new Set() };
@@ -166,9 +170,11 @@ export function workTable({ sources, readRecords }) {
     row.where.add(where);
   };
   for (const source of sources) {
-    if (source.kind === "work") for (const { prefix, numbers } of source.cases) add(source, numbers ? `\`${prefix}\` ${numbers.map(([a, b]) => `${a} to ${b}`).join(", ")}` : `\`${prefix}\``);
+    if (source.kind === "work") for (const { prefix, numbers } of source.cases) {
+      add(source, `\`${prefix}\`${numbers ? ` ${numbers.map(([a, b]) => `${a} to ${b}`).join(", ")}` : ""}${twins(owned.get(source))}`);
+    }
     if (source.records) for (const excerpt of readRecords(source.records)) {
-      if (excerpt.fetched && excerpt.title) add(excerpt, `\`${source.records.replace(".json", "")}\``);
+      if (excerpt.fetched && excerpt.title) add(excerpt, `\`${source.records.replace(".json", "")}\`${twins(excerpt.cases)}`);
     }
   }
   const sorted = [...rows.values()].sort((a, b) => a.title.localeCompare(b.title, "en") || (a.author ?? "").localeCompare(b.author ?? "", "en"));

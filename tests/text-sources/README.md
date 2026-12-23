@@ -8,7 +8,7 @@ The files of excerpts have one form, which [the shared tests](../README.md#sourc
 
 ## Literary texts
 
-The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes seven short works, one journal entry, one story chapter, one repaired sentence, and the structural twins of twelve songs. The longest accepted body is Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
+The cases in `../corpus/literary.jsonl` cover texts from lojban.pw and suzypavlis.neocities.org. The collection includes one repaired sentence and the structural twins of the other texts. These are seven short works, one journal entry, one story chapter and twelve songs. The longest accepted body is the twin of Jordan DeLong's translation of The Book, at 6,022 characters. The cases follow the pipeline declarations and the caller configuration. The core sample includes 22 of these cases.
 
 `literary.json` records the address, the author, the translator, the day of the visit, the place in the page and the changes of each text.
 
@@ -20,15 +20,17 @@ For suzypavlis, extraction selects the body of a song, the Lojban journal column
 
 The Great Winged Snake case covers chapter one only. Whole books are not inputs in this collection. The earlier audit tested Alice by chapter and Tlön by section, with smaller topic divisions within its longest section. No complete narrative chunk from those works passed `lojban/cll` or `lojban/bpfk`. This collection includes the Tlön quotation repair as a sentence with an original rejection twin.
 
-### Songs
+### Twins
 
-The corpus does not hold the words of a song. It holds structural twins of twelve song translations. [Structural twins](../README.md#structural-twins) explains how a tool makes a twin.
+The corpus does not hold the words of these works, apart from the repaired sentence. It holds their structural twins. [Structural twins](../README.md#structural-twins) explains how a tool makes a twin.
 
-The record of a twin names the song, its authors, its translator and the page. `place` and `changes` describe the text that the tool read.
+The record of a twin names the work, its author, its translator and the page. `place` and `changes` describe the text that the tool read.
+
+If a work has two variants, one twin gives the words for both. The two twins differ in the same places as the two variants.
 
 ### Typography and repairs
 
-Original variants preserve the extracted body exactly. Typography variants replace decorative punctuation with spaces and preserve periods, commas, and phonemic apostrophes. They preserve Lojban quotation particles. They preserve foreign quotation bodies. Marked acute vowels become uppercase stress, grave vowels lose their accent, and digits become Lojban number words.
+This section describes the texts that the tool read. Original variants preserve the extracted body exactly. Typography variants replace decorative punctuation with spaces and preserve periods, commas, and phonemic apostrophes. They preserve Lojban quotation particles. They preserve foreign quotation bodies. Marked acute vowels become uppercase stress, grave vowels lose their accent, and digits become Lojban number words.
 
 For suzypavlis, smart apostrophes between letters become straight apostrophes. Other smart single quotation marks become spaces.
 
@@ -38,7 +40,7 @@ Three changes beyond typography have separate variants, and the original text ha
 - Chapter one of The Great Winged Snake removes `.i` after `ni'o` at ten paragraph boundaries.
 - The Tlön sentence restores three missing opening foreign quotation delimiters.
 
-The corpus also records both outcomes for two twins that pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. Apart from the twins, the fixtures preserve the source wording with only the listed transformations. No fixture silently replaces a dialect feature or a deliberate lyrical spelling.
+The corpus also records both outcomes for two songs whose twins pass `lojban/bpfk` and fail `lojban/cll`. A rejection records the first failure position, not a judgment about the author's dialect. Before the tool makes a twin, the text keeps the source wording with only the listed transformations. No transformation silently replaces a dialect feature or a deliberate lyrical spelling.
 
 ### Maintenance
 
