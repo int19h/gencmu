@@ -1165,6 +1165,8 @@ A lookahead tests a rule without reading the input. A PEG is a grammar that trie
 
 The nested parse of a prefix query reads only as far as the rule can read. So a lookahead costs what reading the rule costs, however long the rest of the input is. A grammar that derives from a PEG can therefore keep its lookaheads. The [BPFK word grammar](../grammars/lojban/bpfk/morphology.md) of Lojban is an example. It derives from a PEG and retains lookaheads that state its morphology rules. BPFK is a Lojban committee for language definitions.
 
+To test the parts of a long text, capture each part in braces and test it there. A query on a growing capture reads the whole text again for each end.
+
 `.starts-input` lets a rule begin only at the start of the input. The rule below matches nothing, and its condition holds only where the input begins. So an alternative that starts with `text-start` is read there and nowhere else. The parser evaluates the condition before it looks further, so such an alternative costs nothing at the other positions. In a nested parse, the input is the span being parsed, so `.starts-input` holds at the span's start.
 
 ```jbogenbau
