@@ -201,7 +201,7 @@ The target of `go'i`, `di'u` and the other words of their series is a sentence. 
 - the `lu` and `li'u` around the sentence. A quotation inside the sentence keeps its own.
 - a later part of a connected predicate, if the word itself stands in that part
 
-Some words at the edge can be a part of the target or not, so a comparison must allow for them. These are a number such as `pamai` in front, and an indicator or a closing word such as `kei` at the end.
+Some words at the edge can be a part of the target or not, so a comparison must allow for them. These are a number such as `pamai` or the word `ba'e` in front, and an indicator or a closing word such as `kei` at the end.
 
 These rules decide which words are the target:
 
