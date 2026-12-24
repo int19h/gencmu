@@ -37949,7 +37949,8 @@
         /** @type {Record<string, any>} */
         const copy = {};
         for (const [key, value] of Object.entries(node)) copy[key] = key === "at" ? value : expand(value, site);
-        if (node.method === "parse") queries.push({ query: copy, body: node.args[0].body });
+        // The rule lowers the query outside the constant that holds it.
+        if (node.method === "parse") queries.push({ query: pinVersions50(copy, site, null, this.stage.constants), body: node.args[0].body });
         return copy;
       };
       /** @param {any[]} roots */
@@ -44412,8 +44413,10 @@
       const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null, places: this.places50 });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
-      // The query stands at the place of the record that holds it.
+      // The query stands at the place of the record that holds it, and in the
+      // version of the constant that holds it.
       bridge.ownerAt = data.evaluator.ownerAt;
+      bridge.definingSite = scope.constant ?? null;
       bridge.linkedBody = (/** @type {any} */ body) => this.linkedQuery(body, data.context.lowered, node, scope);
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
