@@ -729,6 +729,8 @@ An ordinary data constant uses closed operands. A function constant takes one ex
 
 A lexical self-reference inside a redefinition selects the preceding version, including in a function call. Every other reference selects the final stitched version and can refer forward. The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters it. Each operation checks the actual value that it reads.
 
+A message can show the name of a template instance with a version, such as `w(= $T@0)`. The number counts the versions of `$T` from 0. A grammar cannot write this form ([engine §2.3](engine.md#identity-and-names)).
+
 A constant can use a gated entry or a closed classifier lookup. A stage feature decision cannot depend on a gate of that stage, even through a function.
 
 A string constant can stand as a terminal or range endpoint. A key-set constant can stand in a filter. A pattern constant can stand in a pattern. Mark a template expression argument with `=`, as in `ordinary-word(= {Run-Initial}, split-first-y)`. A marked argument must be closed after substitution.

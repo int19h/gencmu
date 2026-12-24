@@ -457,7 +457,7 @@ A delimited quote ends at the first run that equals its opening word. A run is a
 
 The body stands in the quote rule. Its braces read each run as a `body-run` and each pause as a `body-pause`. The condition on `$run` compares each run of the body with the opening word. So no body reads past a run that equals this word. A query over the whole body gives the same quotes, but it reads the body again for each possible end.
 
-`body-run` reads its tokens through `run-token`, and the closing `raw-run` reads a cmavo through `cmavo-token`. So a cmavo in a body gives no warning, and a closing delimiter can give one. Quiet pauses and marks take turns in the input of this stage. So each body has one last token, and no ranking step needs the steps of its braces.
+`body-run` reads its tokens through `run-token`, and the closing `raw-run` reads a cmavo through `cmavo-token`. So a cmavo in a body gives no warning, and a closing delimiter can give one. Two marks never stand side by side in the input of this stage, and two quiet pauses never do. So only one token before a closing delimiter can end the body. No ranking step has to choose it.
 
 The rule `zoi-y-quote` reads letteral delimiters formed from hesitation. The `lojban/zantufa` and `lojban/experimental` pipelines also form such a delimiter from `ie'o`. `grammars/lojban/zantufa/morphology.md` and [experimental/lexicon.md](../experimental/lexicon.md) describe it. Its opening delimiter is a `y-bu-word`, and its close is a `raw-y-close`. The rule `zoi-quote` reads every other delimiter, a cmavo, brivla or name, through `delimiter`. Its close is one `raw-run`. Each rule includes empty and nonempty bodies. A layer that adds a kind of word delimiter extends `delimiter`.
 
@@ -686,7 +686,9 @@ The quote hands on one token, which covers its markers and its words. They hand 
 
 ### Raw payloads
 
-`raw-tokens` reads the text after an active FAhO. `single-run-payload` and the body of a delimited quote keep word and FOREIGN values. `payload-token` and `body-pause` mark a material pause as their primary. So a raw body keeps the value and the image of each mark, as `zo-punctuation` does for a quoted mark. Delimited quotes take their images from their whole source intervals.
+`raw-tokens` reads the text after an active FAhO. It stays recursive because each of its steps is a node of the tree. A flat repetition reads the same text, but its tree has no such nodes.
+
+`single-run-payload` and the body of a delimited quote keep word and FOREIGN values. `payload-token` and `body-pause` mark a material pause as their primary. So a raw body keeps the value and the image of each mark, as `zo-punctuation` does for a quoted mark. Delimited quotes take their images from their whole source intervals.
 
 `run-token` reads each token that is no pause, such as a word, a hesitation or a FOREIGN run, with the value of its token. Its filter names only `PAUSE`, so it covers any nonpause kind that a layer adds, and no layer adds a nonpause kind to `payload-token`. A closing run reads only nonpause tokens, a cmavo through `cmavo-token`. So its value is the join of their values.
 
