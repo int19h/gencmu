@@ -669,6 +669,12 @@ The optional `seeded` field records a reference fixture's verdict, `"accept"` or
 
 `core.txt` lists the ids of the sample that every library runs on each pull request. Each identifier must name an existing corpus case. It holds every case that pins a text that a checked document quotes ("Quoted texts" below). So a change that makes such prose false fails in every library. On a pull request, the JavaScript and Rust libraries also run the whole corpus, and the others run it nightly. To run every case in JavaScript, run `GENCMU_CORPUS=full node --test test/corpus.test.js` in `lib/js/`.
 
+### Error places in format 50: `corpus-format50.json`
+
+The field `at` of a corpus case gives the place of an error in format 49. In format 50, some errors stand at an earlier place. `corpus-format50.json` lists these cases, with the place in format 50 under `at` and the cause under `reason`. A runner that reads the corpus with the format 50 grammars uses the listed place instead of the place of the case. Every other field stays the same.
+
+`lib/js/test/format50-corpus.test.js` runs the listed cases in format 50. When the corpus moves to format 50, the listed places move into the cases, and this list goes away.
+
 ### CLL source identities
 
 For examples from *The Complete Lojban Language* (CLL), `cll.NUMBER.ANCHOR` uses the CLL 1.1 display number and the XML source anchor. The anchor identifies the source. Suffixes distinguish fixtures for the same source. The `.inherited` suffix distinguishes a fixture when another case uses the canonical identifier.

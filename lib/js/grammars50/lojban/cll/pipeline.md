@@ -163,7 +163,7 @@ The format 49 copy of this pipeline is `grammars/lojban/cll/pipeline.md`. Its st
 - [Indicators](indicators.md#differences-from-the-format-49-grammar): a leading attitudinal with its `nai` is one token, and a token covers its satellites. The indicators stage is the first stage that differs for these.
 - [Syntax](syntax.md#differences-from-the-format-49-grammar): the rule `indicator` reads no `NAI`, because the indicators stage hands on the pair as one token.
 
-The other documents hand on the same tokens as their format 49 copies. Their closing sections name the differences inside a stage, which no later stage reads.
+The other documents hand on the same tokens as their format 49 copies. Their closing sections name the differences inside a stage, which no later stage reads. On a rejected text, the expected terminals and the place of the error can differ too. The closing sections of [the word stream](../common/stream.md#differences-from-the-format-49-grammar) and [the indicators](indicators.md#differences-from-the-format-49-grammar) name those changes.
 
 [^cll-s19-13]: [CLL 1.1, section 19.13](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-erasure.html).
 

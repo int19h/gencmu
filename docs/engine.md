@@ -840,6 +840,14 @@ They flatten unions, concatenations, and runs as the reader does. Pattern inters
 
 They retain argument categories, operator order, constants by name, and rule references by name. They never expand a referenced rule's body or compare evaluated argument values.
 
+An argument inside version `k` of a constant can use the name of that constant, which selects version `k − 1` ([Constants](notation.md#constants)). The rules of the instance stand outside the constant, where the name alone selects the final version. So the key and the canonical name write the version after the name, as `$NAME@N`. `N` is `k − 1`, and it counts the versions from 0 in stitched order. For example, inside the second version of `$T`, `w(= $T)` names the instance `w(= $T@0)`.
+
+The version follows the name in a value read, in a call such as `$T@0({Two})` and in a pattern atom such as `#$T@0`. This holds at any depth of the argument, in nested calls and in the bodies of functions. In the rules of the instance, `$NAME@N` reads version `N`. Inside that version, the name alone selects version `N − 1` as usual.
+
+The same argument in a rule or in another constant selects the final version, so it stays `$T` and names another instance.
+
+The reader does not accept `$NAME@N`, and it is no valid name in a supplied DOM. The loader makes it after it reads the documents. So no exact edit and no binding reaches such an instance. A message about the constant names it without the version. The name of an instance in a message keeps the version.
+
 A marked argument can stand for a formal in a field that holds no expression. Such a field is a requirement, a value test, a literal, a range endpoint or a pattern atom. The key of an enclosing call then holds the field and the normalized expression. It holds no name that the loader makes for the value. A pattern field that cannot take its argument also keeps the written argument in the key.
 
 The value of the expression does not change the key. For example, `r<@P>` with `= {K}` keeps the bag, and it does not become the tag in `r<K>`. An exact edit of `unit(r<K>)` thus leaves `unit(r<= {K}>)` as it is. In a pattern atom, one pattern literal gives its pattern. An operation on patterns, such as `= #a ∪ #b`, stays an expression in the key.
@@ -902,9 +910,9 @@ A choice uses ` | ` between alternative arrays. If a choice or set item shares i
 
 Tests follow their symbol without spaces. Method selectors follow their receiver without spaces. Methods use ` | ` for target choices and `, ` for other argument lists. A zero-argument selector has no parentheses. Call parentheses follow the same no-space adjacency rule.
 
-Every accepted argument has a canonical spelling. Complex arguments never require a public name merely to obtain a spelling. Canonical names identify argument trees injectively. The ordinary reader accepts those spellings under the same Unicode tables and bindings. The one exception is an argument or a pattern that contains a field with a display spelling, at any depth. Canonical spellings require no names resource.
+Every accepted argument has a canonical spelling. Complex arguments never require a public name merely to obtain a spelling. Canonical names identify argument trees injectively. The ordinary reader accepts those spellings under the same Unicode tables and bindings. There are two exceptions, at any depth of an argument or a pattern. One is a field with a display spelling. The other is a constant with its version, `$NAME@N`. Canonical spellings require no names resource.
 
-For every valid pattern P without such a field, `key(read(print(P))) = key(P)`. The key removes source positions and retains constants by name, decorations, boundaries, operator order, and duplicates. It does not identify patterns merely because they match the same trees. The requirement also applies to a pattern inside another argument or call.
+For every valid pattern P without such a part, `key(read(print(P))) = key(P)`. The key removes source positions and retains constants by name, decorations, boundaries, operator order, and duplicates. It does not identify patterns merely because they match the same trees. The requirement also applies to a pattern inside another argument or call.
 
 A pattern name that reads back as a terminal under the loaded Unicode table is invalid. This restriction covers ordinary rule names, template-family names, and call names. It also applies to supplied and cached DOMs. A pattern `literal` contains a decoded string. User constants use `constant`.
 

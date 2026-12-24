@@ -24460,7 +24460,7 @@
       for (const [key, child] of Object.entries(part)) {
         if (key === "at") continue;
         let next = pin(child);
-        if ((key === "apply" || key === "const") && (child === from?.name || child === to?.name)) {
+        if ((key === "apply" || key === "const" || key === "constant") && (child === from?.name || child === to?.name)) {
           const index = versionIndex(child, from, constants.get(child)?.length ?? 0);
           if (index >= 0) next = pinnedName({ name: child, index });
         }
@@ -24528,8 +24528,8 @@
    */
   function classNotes(stage) {
     const { rules, constants } = recordsOf(stage);
-    /** @type {Map<string, {record: any, document: string}[]>} the versions of each constant, in stitched order */
-    const versions = new Map();
+    // The versions of each constant, in stitched order.
+    const versions = new ConstantVersions50();
     for (const constant of constants) {
       const list = versions.get(constant.record.name) ?? [];
       list.push(constant);
@@ -32770,6 +32770,7 @@
 
 
 
+
   /**
    * Work counts of the format 50 engine, for the cost measurements of its
    * tests: the values that bags compute, the writes into bags, the lookups of
@@ -32911,7 +32912,7 @@
       if (this.listing) {
         const site = this.writes.find(write => write.kind === "splat")?.site;
         const name = site?.value?.const;
-        throw new GencmuError("grammar", name !== undefined ? `a cycle of constants reaches $${name}` : "a splat of a bag reaches the same bag",
+        throw new GencmuError("grammar", name !== undefined ? `a cycle of constants reaches $${constantName50(name)}` : "a splat of a bag reaches the same bag",
           { ...(site?.document ? { document: site.document } : {}), ...(site?.at ? { line: site.at[0], column: site.at[1] } : {}) });
       }
       this.listing = true;
@@ -34508,9 +34509,9 @@
    * @returns {string}
    */
   function classifierLabel(receiver) {
-    if (receiver?.const !== undefined) return `$${receiver.const}`;
-    if (receiver?.apply !== undefined) return `$${receiver.apply}(…)`;
-    if (receiver?.property !== undefined && receiver.receiver?.const !== undefined) return `$${receiver.receiver.const}'${receiver.property}`;
+    if (receiver?.const !== undefined) return `$${constantName50(receiver.const)}`;
+    if (receiver?.apply !== undefined) return `$${constantName50(receiver.apply)}(…)`;
+    if (receiver?.property !== undefined && receiver.receiver?.const !== undefined) return `$${constantName50(receiver.receiver.const)}'${receiver.property}`;
     return "a computed table";
   }
 
@@ -36888,21 +36889,31 @@
       // A constant with no definition keeps its reference, which the binding
       // rule reports at load (loader.js, undefinedConstants).
       if (node.const !== "INPUTS" && !this.stage.constants.get(node.const)?.length) return { const: node.const, ...(node.at ? { at: node.at } : {}) };
-      // The recognizer holds the final version of each name. A pattern constant
-      // reads its own earlier version, which the grammar finds by itself.
-      const versions = this.stage.constants.get(constantName50(node.const)) ?? [];
-      const selected = this.stage.constants.get(node.const) ?? [];
-      if (this.defining !== node.const && selected[versionIndex(node.const, this.definingSite, selected.length)] !== versions.at(-1)) {
-        this.fail(`read an earlier version of the constant $${constantName50(node.const)} in this place`, node.at);
-      }
+      this.finalRead(node.const, node.at);
       this.noteConstantRead(node.const, node.at);
       const found = node.const === "INPUTS" ? "keys" : this.constantForm(node.const);
       // A name whose versions refer to each other in a cycle has no value.
       // A read of it fails where it runs, as the evaluator reports it.
       if (found === "other" && node.const !== "INPUTS" && !!this.stage.constants.get(node.const)?.length &&
         followConstant(node.const, this.stage.constants, this.definingSite) === null) throw this.cycleError(node.const);
-      if (found !== form && !(form === "pattern" && found === "string")) this.fail(`read the constant $${node.const}, whose written form is not ${FORM_NAMES[form]}, in this place`, node.at);
+      if (found !== form && !(form === "pattern" && found === "string")) this.fail(`read the constant $${constantName50(node.const)}, whose written form is not ${FORM_NAMES[form]}, in this place`, node.at);
       return { const: node.const, ...(node.at ? { at: node.at } : {}) };
+    }
+
+    /**
+     * Refuses a read of an earlier version of a constant. The recognizer holds
+     * the final version of each name. A pattern constant reads its own earlier
+     * version, which the grammar finds by itself.
+     * @param {string} name
+     * @param {any} at
+     */
+    finalRead(name, at) {
+      if (this.defining === name) return;
+      const versions = this.stage.constants.get(constantName50(name)) ?? [];
+      const selected = this.stage.constants.get(name) ?? [];
+      if (selected[versionIndex(name, this.definingSite, selected.length)] !== versions.at(-1)) {
+        this.fail(`read an earlier version of the constant $${constantName50(name)} in this place`, at);
+      }
     }
 
     /**
@@ -37085,7 +37096,7 @@
         return;
       }
       try {
-        this.fail(`read the constant $${name}, whose value it cannot hold`, at);
+        this.fail(`read the constant $${constantName50(name)}, whose value it cannot hold`, at);
       } catch (error) {
         if (this.inTagTerm !== null) Object.defineProperty(error, "tagTerms", { value: new Set([this.inTagTerm]), enumerable: false, configurable: true });
         this.constantReads.set(name, /** @type {GencmuError} */ (error));
@@ -37938,7 +37949,8 @@
         /** @type {Record<string, any>} */
         const copy = {};
         for (const [key, value] of Object.entries(node)) copy[key] = key === "at" ? value : expand(value, site);
-        if (node.method === "parse") queries.push({ query: copy, body: node.args[0].body });
+        // The rule lowers the query outside the constant that holds it.
+        if (node.method === "parse") queries.push({ query: pinVersions50(copy, site, null, this.stage.constants), body: node.args[0].body });
         return copy;
       };
       /** @param {any[]} roots */
@@ -38183,10 +38195,13 @@
       }
       if (node.method === "classify" && node.receiver.const !== undefined) {
         const at50 = node.at ?? at ?? [1, 1];
-        if (!this.classifierReads.has(node.receiver.const)) this.classifierReads.set(node.receiver.const, [at50[0], at50[1]]);
-        if (!this.classifierReaders.has(node.receiver.const)) this.classifierReaders.set(node.receiver.const, new Set());
-        if (this.reader) /** @type {Set<any>} */ (this.classifierReaders.get(node.receiver.const)).add(this.reader);
-        return { method: "classify", receiver: this.string(node.args[0]), args: [{ classifier: classifierName(node.receiver.const) }] };
+        // The stage reads the table outside every constant, so the name of
+        // the classifier holds the version that this read selects.
+        const table = pinVersions50(node.receiver, this.definingSite, null, this.stage.constants).const;
+        if (!this.classifierReads.has(table)) this.classifierReads.set(table, [at50[0], at50[1]]);
+        if (!this.classifierReaders.has(table)) this.classifierReaders.set(table, new Set());
+        if (this.reader) /** @type {Set<any>} */ (this.classifierReaders.get(table)).add(this.reader);
+        return { method: "classify", receiver: this.string(node.args[0]), args: [{ classifier: classifierName(table) }] };
       }
       // A filtered forest is a forest too (docs/notation.md, "Conditions").
       if (node.method === "parse" || node.method === "error-free") return this.forestTags(node);
@@ -38640,7 +38655,10 @@
           if (target) this.valueReads.push({ targets: [target], shown: `the value test of the pattern atom ${shownTarget(target)}`, at: node.at, term: null });
         }
       }
-      if (typeof node.constant === "string") this.noteConstantRead(node.constant, node.at);
+      if (typeof node.constant === "string") {
+        this.finalRead(node.constant, node.at);
+        this.noteConstantRead(node.constant, node.at);
+      }
       // Test and set positions are implicit in the lowered format.
       if (node.test || node.union || node.intersection || node.difference) delete copy.at;
       for (const [key, value, field] of operandFields50(node,slot)) {
@@ -39469,20 +39487,22 @@
      * that writes it, or a splat, a constant or another form that can.
      * @param {any} table
      * @param {string} name
-     * @param {Set<string>} [seen] the constants on the path
+     * @param {Set<string>} [seen] the versions of constants on the path
      * @returns {boolean}
      */
     tableNames(table, name, seen = new Set(), none = new Set()) {
       if (table?.const !== undefined) {
         if (table.const === "INPUTS") return name !== "value" && name !== "image";
-        if (seen.has(table.const)) return true;
-        // A walk that finds no class met no cycle, since a cycle can have
-        // one. So a constant that has none on one path has none on another,
-        // and a table that reads it twice walks it once.
-        if (none.has(table.const)) return false;
         const version = this.writtenVersion(table.const);
-        const found = !version || this.tableNames(version.value, name, new Set([...seen, table.const]), none);
-        if (!found) none.add(table.const);
+        if (!version) return true;
+        const key = versionKey(version.site);
+        if (seen.has(key)) return true;
+        // A walk that finds no class met no cycle, since a cycle can have
+        // one. So a version that has none on one path has none on another,
+        // and a table that reads it twice walks it once.
+        if (none.has(key)) return false;
+        const found = this.inVersion(version, () => this.tableNames(version.value, name, new Set([...seen, key]), none));
+        if (!found) none.add(key);
         return found;
       }
       if (!Array.isArray(table?.bag)) return true;
@@ -40742,24 +40762,25 @@
 
   /**
    * Whether a splat can write or delete a key: a written bag, or a constant
-   * whose final version is one, only where an entry names the key.
+   * whose selected version is one, only where an entry names the key.
    * @param {any} value
    * @param {string} key
    * @param {Map<string, {record: any, document: string}[]>} constants
-   * @param {Set<string>} [seen] the constants on the path
+   * @param {import("./versions.js").VersionSite | null} [self] the version of a constant that holds the splat
+   * @param {Set<string>} [seen] the versions of constants on the path
    * @returns {boolean}
    */
-  function splatCanGive(value, key, constants, seen = new Set()) {
+  function splatCanGive(value, key, constants, self = null, seen = new Set()) {
     if (value?.const !== undefined) {
-      if (value.const === "INPUTS" || seen.has(value.const)) return true;
-      const followed = followConstant(value.const, constants);
-      return followed === null || splatCanGive(followed, key, constants, new Set([...seen, value.const]));
+      const version = value.const === "INPUTS" ? null : constantDefinition(value.const, constants, self);
+      if (!version || seen.has(versionKey(version.site))) return true;
+      return splatCanGive(version.value, key, constants, version.site, new Set([...seen, versionKey(version.site)]));
     }
     // The flags and the classes of a node are user keys with no value, so a
     // splat of them gives neither string of a node.
     if ((value?.method === "flags" || value?.method === "classes") && (key === "value" || key === "image")) return false;
     if (!Array.isArray(value?.bag)) return true;
-    return value.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? splatCanGive(entry.value, key, constants, seen)
+    return value.bag.some((/** @type {any} */ entry) => entry.kind === "splat" ? splatCanGive(entry.value, key, constants, self, seen)
       : entry.kind === "write" ? entry.keys.includes(key) : entry.key === key);
   }
 
@@ -41789,6 +41810,12 @@
   }
 
   /**
+   * The key of a version of a constant in a walk.
+   * @param {import("./versions.js").VersionSite} site
+   */
+  const versionKey = site => `${site.name}#${site.index}`;
+
+  /**
    * @param {string} name
    * @param {Map<string, {record: any, document: string}[]>} constants
    * @param {import("./versions.js").VersionSite | null} self
@@ -41907,16 +41934,19 @@
   /**
    * The strings of a written list of written strings, with each list splat
    * of such a list or of a constant whose version is one in place, or null.
-   * An item under a gate or a guard is no written item.
+   * An item under a gate or a guard is no written item, and a cycle of
+   * constants gives no list.
    * @param {any} node
    * @param {Map<string, {record: any, document: string}[]>} constants
    * @param {{name: string, index: number} | null} [self]
+   * @param {Set<string>} [seen] the versions of constants on the path
    * @returns {string[] | null}
    */
-  function literalStringList(node, constants, self = null) {
+  function literalStringList(node, constants, self = null, seen = new Set()) {
     if (node?.const !== undefined) {
-      const value = followConstant(node.const, constants, self);
-      return value ? literalStringList(value, constants, null) : null;
+      const version = constantDefinition(node.const, constants, self);
+      if (!version || seen.has(versionKey(version.site))) return null;
+      return literalStringList(version.value, constants, version.site, new Set([...seen, versionKey(version.site)]));
     }
     if (!Array.isArray(node?.list)) return null;
     /** @type {string[]} */
@@ -41924,7 +41954,7 @@
     for (const item of node.list) {
       if (item.gates?.length || item.guard) return null;
       if (item.kind === "splat") {
-        const inner = literalStringList(item.value, constants, self);
+        const inner = literalStringList(item.value, constants, self, seen);
         if (!inner) return null;
         for (const each of inner) strings.push(each);
         continue;
@@ -45357,11 +45387,11 @@
     if (!lowered.classifiers.size) return lowered;
     const classifiers = new Map();
     for (const name of lowered.classifiers.keys()) {
-      const constant = classifierConstant(name);
+      const constant = classifierConstant(name), shown = `$${constantName50(constant)}`;
       classifiers.set(name, new ClassTable(() => {
         const lexicon = data.evaluator.constantReference(constant, null, { items: [], names: new Map() });
-        if (!(lexicon instanceof Bag)) throw new GencmuError("grammar", `$${constant} is not a bag, so it cannot classify`);
-        return classIndex(lexicon, `$${constant}`);
+        if (!(lexicon instanceof Bag)) throw new GencmuError("grammar", `${shown} is not a bag, so it cannot classify`);
+        return classIndex(lexicon, shown);
       }));
     }
     return { ...lowered, classifiers };
@@ -45772,6 +45802,7 @@
 
 
 
+
   /** @typedef {import("../template-schedule.js").TemplateEvent} TemplateEvent */
   /** @typedef {import("../template-schedule.js").TemplateInstance} TemplateInstance */
   /** @typedef {{template: string, call: string}} InstanceRule50 the template of an instance, and the text that names its call */
@@ -45977,6 +46008,47 @@
   }
 
   /**
+   * The runs of a stage, where each version of a constant names the earlier
+   * version that the arguments of its template calls read. An argument leaves
+   * the version for the rules of an instance, where the name of the constant
+   * selects the final version. So the argument, the key and the name of the
+   * instance hold the version (docs/engine.md, "Identity and names").
+   * @param {{path: string, dom: any}[]} runs
+   * @param {ConstantVersions50} versions the versions of each constant, which this fills
+   */
+  function pinnedArguments50(runs, versions) {
+    return runs.map(run => ({ ...run, dom: { ...run.dom, constants: run.dom.constants.map((/** @type {any} */ record) => {
+      const own = versions.get(record.name) ?? [];
+      const site = { name: record.name, index: own.length };
+      if (!own.length) versions.set(record.name, own);
+      const pinned = !own.length ? record : pinCalls(record, "constants", site, versions);
+      own.push({ record: pinned, document: run.path });
+      return pinned;
+    }) } }));
+  }
+
+  /**
+   * A record of a version of a constant, with the arguments of each template
+   * call pinned. The arguments of a call hold every call inside them.
+   * @param {any} node
+   * @param {string | undefined} slot
+   * @param {import("./versions.js").VersionSite} site
+   * @param {ConstantVersions50} versions
+   * @returns {any}
+   */
+  function pinCalls(node, slot, site, versions) {
+    const call = typeof node.call === "string";
+    let result = node;
+    for (const [key, child, field] of operandFields50(node, slot)) {
+      const next = call && key === "args" ? pinVersions50(child, site, null, versions, keepNotes) : pinCalls(child, field, site, versions);
+      if (next === child) continue;
+      if (result === node) result = Array.isArray(node) ? node.slice() : keepNotes(node, { ...node });
+      result[key] = next;
+    }
+    return result;
+  }
+
+  /**
    * Expands the templates of one stitched stage.
    * @param {{path: string, dom: any}[]} runs the written records of the stage
    * @param {any} unicode
@@ -45986,9 +46058,8 @@
     if (!runs.some(run => hasUnresolved(run.dom))) return { documents: runs, grammar: undefined, constants: /** @type {{record: any, document: string}[]} */ ([]), instanceRules: /** @type {Map<any, InstanceRule50>} */ (new Map()) };
     /** @type {{record: ArgumentConstant50, document: string}[]} */
     const constants = [];
-    /** @type {Map<string, {record: any, document: string}[]>} */
-    const versions = new Map();
-    for (const run of runs) for (const record of run.dom.constants) versions.set(record.name, [...versions.get(record.name) ?? [], { record, document: run.path }]);
+    const versions = new ConstantVersions50();
+    runs = pinnedArguments50(runs, versions);
     /** @type {WeakMap<GencmuError, number>} the position of an argument that a capture cannot bind */
     const uncapturable = new WeakMap();
 

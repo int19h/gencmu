@@ -448,6 +448,14 @@ export declare class Bridge {
         at?: any;
     };
     /**
+     * Refuses a read of an earlier version of a constant. The recognizer holds
+     * the final version of each name. A pattern constant reads its own earlier
+     * version, which the grammar finds by itself.
+     * @param {string} name
+     * @param {any} at
+     */
+    finalRead(name: string, at: any): void;
+    /**
      * The version of a constant that a read selects, with each alias followed
      * to its value, and the site of that version. Null for a cycle.
      * @param {string} name
@@ -1148,7 +1156,7 @@ export declare class Bridge {
      * that writes it, or a splat, a constant or another form that can.
      * @param {any} table
      * @param {string} name
-     * @param {Set<string>} [seen] the constants on the path
+     * @param {Set<string>} [seen] the versions of constants on the path
      * @returns {boolean}
      */
     tableNames(table: any, name: string, seen?: Set<string>, none?: Set<any>): boolean;

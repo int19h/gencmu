@@ -729,6 +729,8 @@ An ordinary data constant uses closed operands. A function constant takes one ex
 
 A lexical self-reference inside a redefinition selects the preceding version, including in a function call. Every other reference selects the final stitched version and can refer forward. The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters it. Each operation checks the actual value that it reads.
 
+A message can show the name of a template instance with a version, such as `w(= $T@0)`. The number counts the versions of `$T` from 0. A grammar cannot write this form ([engine §2.3](engine.md#identity-and-names)).
+
 A constant can use a gated entry or a closed classifier lookup. A stage feature decision cannot depend on a gate of that stage, even through a function.
 
 A string constant can stand as a terminal or range endpoint. A key-set constant can stand in a filter. A pattern constant can stand in a pattern. Mark a template expression argument with `=`, as in `ordinary-word(= {Run-Initial}, split-first-y)`. A marked argument must be closed after substitution.
@@ -1164,6 +1166,8 @@ A lookahead tests a rule without reading the input. A PEG is a grammar that trie
 `$f.following-tokens.parse(post-word …)` says that what follows `$f` begins with a `post-word`. That `post-word` can lie in the words after the constituent. `¬$f.onward.parse(cmevla …)` says that no `cmevla` begins where `$f` begins, as a PEG's `!cmevla` before `$f` does.
 
 The nested parse of a prefix query reads only as far as the rule can read. So a lookahead costs what reading the rule costs, however long the rest of the input is. A grammar that derives from a PEG can therefore keep its lookaheads. The [BPFK word grammar](../grammars/lojban/bpfk/morphology.md) of Lojban is an example. It derives from a PEG and retains lookaheads that state its morphology rules. BPFK is a Lojban committee for language definitions.
+
+To test the parts of a long text, capture each part in braces and test it there. A whole-window query on a growing capture can repeat work for each possible end.
 
 `.starts-input` lets a rule begin only at the start of the input. The rule below matches nothing, and its condition holds only where the input begins. So an alternative that starts with `text-start` is read there and nowhere else. The parser evaluates the condition before it looks further, so such an alternative costs nothing at the other positions. In a nested parse, the input is the span being parsed, so `.starts-input` holds at the span's start.
 
