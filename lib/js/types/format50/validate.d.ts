@@ -53,6 +53,10 @@ export declare const elidableForm50 = "an elidable optional starts with an ungro
 export declare function validateSubsetSize50(size: any, node: any, fail: any): void;
 /** @param {any} body */
 export declare function captureSlots50(body: any): any;
+export type UnitSlots50 = {
+    shared: Map<string, boolean>;
+    options: Map<any, Map<string, boolean>[]>;
+};
 export type BodyContext50 = {
     blocked: boolean;
     chain: boolean;
@@ -79,6 +83,13 @@ export declare function validateExactPattern50(pattern: any, fail: any, { origin
  */
 export declare function validateBag50(entries: any, fail: any): void;
 /**
+ * The scope of the names in a definition (docs/engine.md, "Definition
+ * checks"). The term of an alternative sees the captures of that
+ * alternative. The shared term, the conditions, the message and the outputs
+ * see the captures of every alternative. Each expression also sees the names
+ * of the functions around it. The walk reads each written part, so a name
+ * out of scope is an error also behind a guard, in a presence test and in a
+ * function that no item reaches.
  * @param {any} rule
  * @param {any} slots
  * @param {any} fail
@@ -98,10 +109,13 @@ export declare function validateDefinitionExpansion50(rule: any, alternative: an
  */
 export declare function validateDefinitionBoundaries50(rule: any, fail: any): void;
 /**
- * @param {any} condition
- * @param {any} slots
+ * The names of the captures that an expression reads or tests. A name too
+ * many costs only time.
+ * @param {any} node
+ * @param {Set<string>} [found]
+ * @returns {Set<string>}
  */
-export declare function conditionApplies50(condition: any, slots: any): boolean;
+export declare function captureNames50(node: any, found?: Set<string>): Set<string>;
 /**
  * @param {any} rule
  * @param {any} slots

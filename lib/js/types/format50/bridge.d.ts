@@ -1,4 +1,15 @@
 import { GencmuError } from "../errors.js";
+export declare const NEVER: Readonly<{
+    not: {
+        op: string;
+        left: {
+            string: string;
+        };
+        right: {
+            string: string;
+        };
+    };
+}>;
 /**
  * The capture name that marks a primary without a written label. The
  * bridge adds underscores until no capture of the rule has the name.
@@ -90,6 +101,12 @@ export declare class Bridge {
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
+    /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
+    slots: WeakMap<object, Map<string, boolean>>;
+    /** @type {WeakMap<object, import("./validate.js").UnitSlots50>} the capture slots of the units of each body (unitsOf) */
+    units: WeakMap<object, import("./validate.js").UnitSlots50>;
+    /** @type {Map<any, Map<string, boolean>[]>} the slots of each option of the ranked choices of the body being lowered */
+    optionSlots: Map<any, Map<string, boolean>[]>;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
     /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
@@ -528,10 +545,32 @@ export declare class Bridge {
      */
     assertObserved(node: any): undefined;
     /**
+     * The capture slots of the body of an alternative (validate.js,
+     * captureSlots50). Each clause of the rule reads them.
+     * @param {any} alternative
+     * @returns {Map<string, boolean>}
+     */
+    slotsOf(alternative: any): Map<string, boolean>;
+    /**
+     * The capture slots of the body of an alternative, by the units that
+     * declare them (validate.js, unitSlots50).
+     * @param {any} alternative
+     * @returns {import("./validate.js").UnitSlots50}
+     */
+    unitsOf(alternative: any): import("./validate.js").UnitSlots50;
+    /**
+     * Whether a unit of a rule can admit a shared clause.
+     * @param {any} rule
+     * @param {any} condition the written clause
+     * @returns {boolean}
+     */
+    admitted(rule: any, condition: any): boolean;
+    /**
      * @param {any} alternative
      * @param {any} rule
+     * @param {Map<string, any>} used the captures of every alternative of the rule
      */
-    alternative(alternative: any, rule: any): any;
+    alternative(alternative: any, rule: any, used: Map<string, any>): any;
     /**
      * Marks the lowered body of an alternative with its primary rule: where
      * the alternative has a primary, each route needs exactly one. A route
@@ -953,19 +992,17 @@ export declare class Bridge {
     refuseTag(error: GencmuError, reach?: import("../methods.js").Reach): string;
     /**
      * A condition that raises a failure where the recognizer reaches it. It
-     * reads the free captures of its written part, so it becomes ready where
-     * the part would, and a shared clause applies where the part would.
+     * reads the captures that its written part reads or tests, so it becomes
+     * ready where the part would.
      * @param {GencmuError} error
      * @param {any} node the written part
      * @returns {any}
      */
     failing(error: GencmuError, node: any): any;
     /**
-     * The lowered parts of a shared clause, marked with the alternatives that
-     * admit it (docs/engine.md, "3.6 Clauses"). An alternative admits the
-     * clause where it declares every capture that the written clause reads,
-     * after a binding test of a missing capture gives false. The decision
-     * reads no constant. A clause that no alternative admits runs nowhere.
+     * The lowered parts of a shared clause, marked with the decision which
+     * units admit it (docs/engine.md, "3.6 Clauses"). A clause that no unit
+     * admits runs nowhere.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} rule the written rule
      * @param {any} node the written clause

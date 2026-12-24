@@ -22,6 +22,37 @@ export declare const NATIVE_FAILS = "native50:fails";
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
 /**
+ * Whether a unit admits a shared clause of format 50 (docs/engine.md, "3.6
+ * Clauses"). A unit is an alternative with the ranked options on its path,
+ * each given by the slots that it declares. Without a path, the answer
+ * holds for each unit of the alternative, and a clause that the options
+ * decide gives true. A clause with no mark runs on every unit.
+ * @param {any} condition
+ * @param {any} alternative
+ * @param {Map<string, boolean>[]} [path]
+ * @returns {boolean}
+ */
+export declare function admitsClause50(condition: any, alternative: any, path?: Map<string, boolean>[]): boolean;
+/**
+ * The shared clauses of format 50 that a unit of an alternative can admit,
+ * the same array for each production of the alternative. Clauses that share
+ * their array are prepared once, so a new array for each production costs
+ * a walk of every clause.
+ * @param {any[]} conditions
+ * @param {any} alternative
+ * @param {boolean} [whole] whether to leave out the clauses that only a
+ *   ranked option admits
+ * @returns {any[]}
+ */
+export declare function admittedConditions(conditions: any[], alternative: any, whole?: boolean): any[];
+/**
+ * The names of a shared clause of format 50 that a ranked option declares,
+ * from the written clause. Its lowered record can lose a name.
+ * @param {any} condition
+ * @returns {string[]}
+ */
+export declare function optionNames50(condition: any): string[];
+/**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
  * actual literal (bridge.js, stagedPlaceholder).

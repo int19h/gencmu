@@ -534,27 +534,23 @@ String escapes resolve during document reading. Their decoded scalars belong to 
 
 A data constant is a closed expression. A function constant binds one explicit argument and can refer to constants. Infer its result for the actual argument's shape, including the rule, route and child shapes for defaults.
 
-The loader builds a directed graph of dependencies between versions. It rejects unknown names and cycles across all versions, including replaced definitions. A cycle error gives source positions and its dependency path. Acyclic versions evaluate in dependency order. Every version of one name must have the same type.
+The dependencies between versions form a directed graph. A cycle error gives source positions and its dependency path. The versions of one name can have different types.
 
 The printed dependency path starts at the repeated version and ends by naming it again. It excludes any acyclic entry path. If any cycle name has multiple declarations, every path element includes its declaration location as `$NAME [DOCUMENT:LINE:COLUMN]`.
 
 The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Each operation checks the actual value that it reads.
 
-After the loader stitches the stage, it makes sure that each rule definition that holds a constant meets the requirements of this section. An undefined user constant is an error there. The types of the terms, conditions and tests that hold constants must agree (§9, §10).
+After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no type of a computed value. The loader checks closed final output masks and defaults functions under [Load and specialization](#load-and-specialization). A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
 
 A predecessor remains an expression. Its other references use final definitions. For example, if the preceding `$A` refers to `$B`, `$B` still uses its final expression.
 
-This inspection includes template arguments that no parameter uses. The loader retains their terms and expression fragments until constant inspection finishes. Value inspection also rejects invalid range endpoints inside retained pattern arguments. It visits value operands in written order and reports the first fault.
+The loader inspects written forms and required names in [written declaration order](#written-declaration-order). This inspection includes template arguments that no parameter uses, and definitions that a later `%redefine-rule` replaces. A range endpoint that is a written string must be one scalar, and the loader reports it.
 
-Inspect range endpoints and pattern values in [written declaration order](#written-declaration-order).
-
-A constant in a value test must resolve to a string (§9). The requirements of §9 that depend on the value of a constant apply there too. The loader applies these requirements to every definition of the stage. That includes a definition that a later `%redefine-rule` replaces, although its alternatives are then gone.
-
-Constant type propagation revisits dependent declarations in ascending declaration order. This order also decides which dependent type error the loader reports first.
+A computed endpoint or pattern operand is an error only where a consumer demands its value. For example, the unused argument `= #$K.."z"` is valid with a `$K` of `"ab"`. A value test that a parse reaches requires a string (§9).
 
 A constant belongs to its stage, as a rule does. A document in several stages or pipelines takes the values of each. The DOM of a document holds its definitions and its references to constants, never their values (§8).
 
-The loader reports duplicate definitions and missing predecessor versions at their declaration. A closed error belongs to loading. An error that depends on features or input types belongs to the affected stage.
+The loader reports duplicate definitions and missing predecessor versions at their declaration. An error of a written form belongs to loading. An error of a value belongs to the read that a parse reaches. The loader checks closed final output masks and defaults functions under [Load and specialization](#load-and-specialization). An error that depends on features or input types belongs to the affected stage.
 
 ### Classification
 
@@ -780,9 +776,9 @@ The use determines the conversion, before ordinary validation:
 
 A name becomes `ref` in a body, `name` in a pattern, or `rule` in a rule argument. A tag becomes a body `ref`, pattern `terminal`, or a requirement name. A string becomes a body or pattern `literal`, or retains its term form. It supplies no rule target, tag requirement or key set. A user constant becomes a pattern `constant` or the ordinary constructor for its other use. Other conversions keep their ordinary tests and type restrictions. No conversion changes runtime scope.
 
-A pattern argument in a child item consumes one child. It never splices its children into the enclosing list. A node decoration requires a compatible node test after conversion. Each decoration conflicts only with the same decoration already on that argument. Written tests retain their ordinary target and order restrictions. A compound predicate cannot receive node decorations.
+A pattern argument in a child item consumes one child. It never splices its children into the enclosing list. A node decoration requires a compatible node test after conversion. Each decoration conflicts only with the same decoration already on that argument. Written tests retain their ordinary target and order restrictions. A compound predicate cannot receive node decorations. A computed pattern cannot receive them either. Its value is a whole predicate, as the value of a pattern constant is.
 
-An exact prefix requires an argument without an exact prefix. An attached list requires an argument without an attached list. Thus `·@X` accepts `#a⁅ b ⁆`, and `@X⁅ b ⁆` accepts `#·a`. Both uses produce `#·a⁅ b ⁆`. Neither use discards an existing decoration.
+An exact prefix requires an argument without an exact prefix. An attached list requires an argument without an attached list. Thus `·@X` accepts `#a⁅ b ⁆`, and `@X⁅ b ⁆` accepts `#·a`. Both uses produce `#·a⁅ b ⁆`. Neither use discards an existing decoration. An exact prefix also accepts a bare child list. Thus `·@X` with the argument `= #⁅ ⋯ ⁆` produces `#·⁅ ⋯ ⁆`.
 
 An expanded use must satisfy the original position's syntax and type rules. For example, `$x:@P` requires one capturable symbol. A sequence or choice cannot acquire a hidden wrapper rule. A value-test operand still requires a string literal or string constant.
 
@@ -1120,13 +1116,17 @@ A compound capture preserves the order and correlation of each visit's child adv
 
 ### 3.6 Clauses
 
-A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a truth position or its `.present`. Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
+A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. A ranked choice inside braces or an ellipsis gives its captures to every unit. There the captures are lists in the scope of the repetition around them.
+
+To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a [truth position](#operators-and-truth) or its `.present`. A binding test of a node capture that the unit declares is true. A binding test of a list that the unit declares stays open, and both consequences count. If binding tests force the predicate body true, `.all` is true even on an empty list. If they force it false, `.any` is false even on an empty list.
+
+Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
 
 One guaranteed binding yields one node. Optional and repeated bindings yield ordered lists. A condition can reduce the list when its required observations are ready. A direct universal test can prune at the first failing item. A direct existential test can settle at the first successful item.
 
 An existential failure can reject only after the list ends. Retain outer bindings and correlated frames.
 
-A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The term of one alternative cannot name a capture that only another alternative declares.
+A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
 
 For an unordered group label, evaluate each predicate on every member. See [Group invocations and readings](#group-invocations-and-readings).
 
@@ -3426,7 +3426,7 @@ The loader infers bag shapes from reachable writers, separately for each constan
 
 Bind constant versions in stitched order. A self-reference inside a redefinition uses the preceding version. Other references use the final binding under the ordinary constant rules. A function constant has one parameter. A call in a redefinition can invoke the preceding function.
 
-Reject dependency cycles between constant versions. The stage never lets a grammar define or redefine `$INPUTS`.
+A cycle of constant versions fails at the read that reenters the active value. The stage never lets a grammar define or redefine `$INPUTS`.
 
 After substitution and binding, infer the possible shapes of individual constants, rule alternatives, rules and emitted items. Join reachable writer types recursively. Infer each version independently. Instantiate a function’s result shape for its actual argument shape. For defaults this includes the rule, route and reachable children.
 

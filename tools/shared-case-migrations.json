@@ -2126,5 +2126,57 @@
       ],
       "options": {}
     }
+  },
+  "engine/layered-pattern-requirement-instance-name.json": {
+    "reason": "The argument is a marked expression, so its canonical spelling starts with `= ` (engine §2.3).",
+    "reference": {
+      "result": {
+        "ok": true,
+        "tree": {
+          "children": [
+            {
+              "rule": "test(= #A<B ¬C>)"
+            }
+          ]
+        }
+      }
+    },
+    "fixture": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {A, B}",
+        "%rule test(@P) A",
+        "%conditions $ ≅ @P",
+        "%rule text test(= #A<B ¬C>)",
+        "%emit"
+      ]
+    }
+  },
+  "engine/parameters-canonical-integer.json": {
+    "reason": "The argument is a marked expression, so its canonical spelling starts with `= ` (engine §2.3).",
+    "reference": {
+      "result": {
+        "ok": true,
+        "tree": {
+          "rule": "text",
+          "children": [
+            {
+              "rule": "use(= \"abc\".ngrams(2))"
+            }
+          ]
+        }
+      }
+    },
+    "fixture": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {}",
+        "%rule use(@X) \"a\"",
+        "%conditions \"ab\" ∈ @X",
+        "%rule text use(= \"abc\".ngrams(2))"
+      ]
+    }
   }
 }
