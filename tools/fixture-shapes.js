@@ -420,6 +420,8 @@ export const fixtureShapes = {
   "diagnostic-notation.json": { shape: caseList(object({ description: string, grammar: string, text: string, term: any }, { abbreviation: string })) },
   "playground-includes.json": { shape: caseList(object({ description: string, sources: map(string), documents: strings }, { stages: list(object({ name: string, documents: strings })) })) },
   "playground-names-paths.json": { shape: caseList(string) },
+  "corpus-format50.json": { shape: object({ reason: nonempty, at: map(natural) }),
+    audit: (value, context) => Object.keys(value.at).filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
   "cll-footnotes.json": { shape: object({ edition: string, index: object({ url: string, sha256: digest }), pages: map(page) }) },
   "unicode/property-digests.json": { shape: object({ unicode: string, algorithm: choice("fnv1a64"), scalars: positive, properties: map(hash) }) },
   "text-sources/manifest.json": { shape: textManifest,
