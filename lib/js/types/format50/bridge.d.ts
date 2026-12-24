@@ -127,6 +127,11 @@ export declare class Bridge {
         description: string;
         mixed?: boolean;
     }>;
+    /** @type {{slots: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
+    typedSlots: {
+        slots: Map<string, boolean>;
+        mixed: Set<string>;
+    };
     /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
     listSlots: Set<string>;
     /** @type {string[]} the calls being inlined, each by its function and its argument */
@@ -861,6 +866,22 @@ export declare class Bridge {
         mixed?: boolean;
     }>;
     /**
+     * Notes the type faults of an expression, by the capture slots of the
+     * clause or the term in hand. The body of a call is such an expression too,
+     * where its argument stands in the place of its parameter.
+     * @param {Map<any, {description: string, mixed?: boolean}>} faults
+     * @param {any} root
+     * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
+     */
+    noteFaults(faults: Map<any, {
+        description: string;
+        mixed?: boolean;
+    }>, root: any, options?: {
+        truth?: boolean;
+        nodeTerm?: boolean;
+        constantType?: (name: string) => string | undefined;
+    }): void;
+    /**
      * The type faults of the terms of an alternative, by its capture slots.
      * @param {any} rule
      * @param {any} alternative
@@ -1121,6 +1142,15 @@ export declare class Bridge {
      * @returns {any}
      */
     itemTruth(predicate: any, name: string): any;
+    /**
+     * The body of a predicate or a function with its argument bound. An
+     * operation that reads the argument keeps its written type fault, its
+     * argument slot and the scope of its predicate.
+     * @param {any} argument
+     * @param {any} written the function
+     * @returns {any}
+     */
+    boundBody(argument: any, written: any): any;
     /**
      * @param {any} node
      * @returns {any}

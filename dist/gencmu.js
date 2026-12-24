@@ -23037,6 +23037,9 @@
     return new Set([...inside].filter(name => !outside.has(name)));
   }
 
+  /** @internal The captures that stand for the item of a predicate, which is one node of the list (bridge.js, itemTruth). */
+  const ITEM_CAPTURES50 = new WeakSet();
+
   /** @type {WeakMap<object, Map<string, boolean>>} */
   const bodySlots = new WeakMap();
 
@@ -24050,7 +24053,7 @@
       }
       if (closed && node.item && !implicit) fail(node, "an implicit receiver needs a function binding");
       if (node.capture !== undefined && !node.expr && !(forwarding && node === root)) {
-        const inferred = scope.has(node.capture) && node.capture ? scope.get(node.capture) :
+        const inferred = ITEM_CAPTURES50.has(node) ? "node" : scope.has(node.capture) && node.capture ? scope.get(node.capture) :
           node.capture === "" ? whole : captureTypes.get(node.capture);
         remember(node, inferred);
       }
@@ -36650,13 +36653,6 @@
    */
   const PRIMARY_CAPTURE = "primary_";
 
-  /**
-   * The captures that stand for the item of a predicate, so that a
-   * diagnostic names the item.
-   * @type {WeakSet<object>}
-   */
-  const ITEM_CAPTURES = new WeakSet();
-
   const SYMBOL_KEYS = ["ref", "call", "param", "literal", "range", "wildcard", "splice", "test"];
   const SPAN_READS = new Set([
     "first-token", "last-token", "tokens-after-first", "onward", "following-tokens", "preceding-tokens",
@@ -36878,6 +36874,8 @@
       this.inherited = new Set();
       /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
       this.typeFaults = new Map();
+      /** @type {{slots: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
+      this.typedSlots = { slots: new Map(), mixed: new Set() };
       /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
       this.listSlots = new Set();
       /** @type {string[]} the calls being inlined, each by its function and its argument */
@@ -38800,26 +38798,38 @@
       const slots = rule.alternatives.map((/** @type {any} */ alternative) => this.slotsOf(alternative));
       const { shared, mixed } = sharedSlots50(slots);
       this.listSlots = new Set(slots.flatMap((/** @type {Map<string, boolean>} */ slot) => [...slot].filter(([, list]) => list).map(([name]) => name)));
-      for (const condition of rule.conditions ?? []) {
-        for (const [node, description] of typeFaults50(condition, { slots: shared, truth: true, constantType: name => this.constantType(name) })) faults.set(node, { description });
-        if (!mixed.size) continue;
-        /** @type {any[]} */
-        const pending = [condition];
-        while (pending.length) {
-          const node = pending.pop();
-          if (!node || typeof node !== "object") continue;
-          if (Array.isArray(node)) {
-            for (const each of node) pending.push(each);
-            continue;
-          }
-          const read = node.receiver?.capture ?? ((node.op === "≅" || node.op === "≇") ? node.left?.capture : undefined);
-          if (typeof read === "string" && mixed.has(read) && !faults.has(node)) {
-            faults.set(node, { description: `read $${read}, which binds a list on one alternative and a node on another`, mixed: true });
-          }
-          for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-        }
-      }
+      this.typedSlots = { slots: shared, mixed };
+      for (const condition of rule.conditions ?? []) this.noteFaults(faults, condition, { truth: true, constantType: name => this.constantType(name) });
       return faults;
+    }
+
+    /**
+     * Notes the type faults of an expression, by the capture slots of the
+     * clause or the term in hand. The body of a call is such an expression too,
+     * where its argument stands in the place of its parameter.
+     * @param {Map<any, {description: string, mixed?: boolean}>} faults
+     * @param {any} root
+     * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
+     */
+    noteFaults(faults, root, options) {
+      const { slots, mixed } = this.typedSlots;
+      for (const [node, description] of typeFaults50(root, { ...options, slots })) faults.set(node, { description });
+      /** @type {any[]} */
+      const pending = mixed.size ? [root] : [];
+      while (pending.length) {
+        const node = pending.pop();
+        if (!node || typeof node !== "object") continue;
+        if (Array.isArray(node)) {
+          for (const each of node) pending.push(each);
+          continue;
+        }
+        const operand = node.receiver ?? ((node.op === "≅" || node.op === "≇") ? node.left : undefined);
+        const read = ITEM_CAPTURES50.has(operand) ? undefined : operand?.capture;
+        if (typeof read === "string" && mixed.has(read) && !faults.has(node)) {
+          faults.set(node, { description: `read $${read}, which binds a list on one alternative and a node on another`, mixed: true });
+        }
+        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
+      }
     }
 
     /**
@@ -38834,9 +38844,10 @@
       const faults = new Map();
       const slots = captureSlots50(written);
       this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
+      this.typedSlots = { slots, mixed: new Set() };
       for (const term of [rule.term, alternative.term]) {
         if (!term) continue;
-        for (const [node, description] of typeFaults50(term, { slots, nodeTerm: true, constantType: name => this.constantType(name) })) faults.set(node, { description });
+        this.noteFaults(faults, term, { nodeTerm: true, constantType: name => this.constantType(name) });
         // A shared term can read a capture that this alternative does not
         // declare. The read fails where the term reaches it. In a truth
         // position, such a capture is false, as the evaluator gives it
@@ -39203,6 +39214,7 @@
       this.inlining.push(call.key);
       try {
         return this.inVersion(call, () => {
+          this.noteFaults(this.typeFaults, call.body);
           if (!name) return lower(call.body);
           if (receiver) this.argumentSlots50.set(arg, { method: NATIVE_ARGUMENT50, receiver: { emptySet: true }, args: [name] });
           const value = this.operandTerm(() => {
@@ -39505,11 +39517,31 @@
     itemTruth(predicate, name) {
       const outer = this.itemScope.has(name);
       this.itemScope.add(name);
+      const item = { capture: name };
+      ITEM_CAPTURES50.add(item);
       try {
-        return this.truth(itemAsCapture(predicate, name));
+        return this.truth(this.boundBody(item, predicate) ?? this.fail("bind the item of this predicate", predicate.at));
       } finally {
         if (!outer) this.itemScope.delete(name);
       }
+    }
+
+    /**
+     * The body of a predicate or a function with its argument bound. An
+     * operation that reads the argument keeps its written type fault, its
+     * argument slot and the scope of its predicate.
+     * @param {any} argument
+     * @param {any} written the function
+     * @returns {any}
+     */
+    boundBody(argument, written) {
+      return bindCallBody(argument, written, (part, copy) => {
+        for (const known of /** @type {Map<any, any>[]} */ ([this.typeFaults, this.argumentSlots50, this.predicateScopes])) {
+          const mark = known.get(part);
+          if (mark !== undefined) known.set(copy, mark);
+        }
+        keepExpansionMarks50(part, copy);
+      });
     }
 
     /**
@@ -40454,7 +40486,7 @@
         const compound = (/** @type {any} */ operand) => operand?.capture !== undefined && this.compounds.has(operand.capture);
         const pattern = isPatternSet(node.right) || node.right.emptySet || node.right.pattern !== undefined || node.right.const !== undefined;
         // An item of braces is a compound binding on every route.
-        const item = [node.left, node.right].find(operand => ITEM_CAPTURES.has(operand) && compound(operand) && (operand === node.right || !pattern));
+        const item = [node.left, node.right].find(operand => ITEM_CAPTURES50.has(operand) && compound(operand) && (operand === node.right || !pattern));
         if (item) return this.failing(new GencmuError("grammar", "node equality cannot compare an item that is a compound binding", site), node);
         // Node equality rejects a splice or a compound capture on either side.
         // A capture that binds the same way on every route fails wherever the
@@ -40466,7 +40498,7 @@
           const kinds = (/** @type {any} */ operand) => {
             if (operand.capture === undefined || operand.capture === "") return null;
             // An item runs in its callback, so its route decides there.
-            const item = ITEM_CAPTURES.has(operand);
+            const item = ITEM_CAPTURES50.has(operand);
             const targets = this.captureTargets.get(operand.capture) ?? [];
             const ref = compoundRuleName(this.currentRule, operand.capture);
             const splice = targets.some((/** @type {any} */ target) => target.splice);
@@ -40877,8 +40909,16 @@
     return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "at").map(([key, value]) => [key, stripPlaces(value)]));
   }
 
-  /** @param {any} arg @param {any} value */
-  function bindCallBody(arg, value) {
+  /**
+   * The body of a function with its argument in the place of its parameter
+   * and of its implicit item. A part that does not read the argument stays
+   * the written record, so what the bridge knows of that record still holds.
+   * @param {any} arg
+   * @param {any} value the function
+   * @param {(part: any, copy: any) => void} [copied] sees each part that reads the argument, with its copy
+   * @returns {any} null where a binder of the body hides a name of the argument
+   */
+  function bindCallBody(arg, value, copied) {
     // An argument that names a binder of the body would change its meaning
     // inside that binder.
     const binders = new Set();
@@ -40908,10 +40948,11 @@
         return arg;
       }
       if (item.lambda !== undefined && item.lambda === value.lambda) return item;
-      const entries = Object.entries(item).map(([key, child]) => [key, substitute(child, implicit && item.lambda === undefined)]);
-      // A part that does not read the argument stays the written record, so
-      // the link of a query finds its body (queryLinks).
-      return entries.every(([key, child]) => child === item[key]) ? item : Object.fromEntries(entries);
+      const entries = Object.entries(item).map(([key, child]) => [key, key === "at" ? child : substitute(child, implicit && item.lambda === undefined)]);
+      if (entries.every(([key, child]) => child === item[key])) return item;
+      const copy = Object.fromEntries(entries);
+      copied?.(item, copy);
+      return copy;
     };
     return substitute(value.body);
   }
@@ -41528,44 +41569,6 @@
     }
     if (node.pattern !== undefined) return false;
     return Object.entries(node).every(([key, value]) => key === "at" || isClosed(value, bound));
-  }
-
-  // The body of a predicate with its item replaced by a capture.
-  /**
-   * @param {any} predicate
-   * @param {any} name
-   * @returns {any}
-   */
-  function itemAsCapture(predicate, name) {
-    const capture = { capture: name };
-    ITEM_CAPTURES.add(capture);
-    /**
-     * @param {any} item
-     * @returns {any}
-     */
-    const replace = item => {
-      if (Array.isArray(item)) return item.map(replace);
-      if (!item || typeof item !== "object") return item;
-      if (item.item || predicate.lambda && item.capture === predicate.lambda && !item.expr) return capture;
-      // An inner function has an item of its own, and can still name this one.
-      if (item.lambda !== undefined) return predicate.lambda && capturesOfNode(item.body).has(predicate.lambda) ? { ...item, body: named(item.body) } : item;
-      // A bare method or key of the item reads the capture.
-      if ((item.method !== undefined || item.property !== undefined) && !item.receiver) return { ...replaceInner(item), receiver: capture };
-      return replaceInner(item);
-    };
-    /**
-     * @param {any} item
-     * @returns {any}
-     */
-    const named = item => {
-      if (Array.isArray(item)) return item.map(named);
-      if (!item || typeof item !== "object") return item;
-      if (item.capture === predicate.lambda && !item.expr) return capture;
-      return Object.fromEntries(Object.entries(item).map(([key, value]) => [key, named(value)]));
-    };
-    /** @param {any} item */
-    const replaceInner = item => Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, value]) => [key, replace(value)]));
-    return replace(predicate.body);
   }
 
   // The fewest nodes that every route binds to each capture of a body.
