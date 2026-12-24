@@ -506,6 +506,7 @@ export type StepScope = {
     obligations?: any[];
     status50?: number;
     fault50?: any;
+    lists50?: bigint;
 };
 /** @implements {Scope} */
 declare class ChartScope implements Scope {
@@ -532,6 +533,8 @@ declare class ChartScope implements Scope {
     status50: number;
     /** @type {string | null} */
     ownStatus50: string | null;
+    /** @type {bigint | undefined} the lists that the proof of the step binds (list-presence.js) */
+    lists50: bigint | undefined;
     termDepth: number;
     /**
      * @param {ParseContext} context
@@ -550,6 +553,12 @@ declare class ChartScope implements Scope {
      * @returns {TagSet | Halt}
      */
     constituent(): TagSet | Halt;
+    /**
+     * Whether the proof of the step binds a list of flat braces, in this
+     * production or before the helper that holds it.
+     * @param {string} name
+     */
+    listed(name: string): boolean;
     /**
      * The tags of a format 50 production with a value status keep only the
      * status that it gives itself, not those of the children that it copies.

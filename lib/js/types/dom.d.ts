@@ -90,6 +90,13 @@ export declare function isDomConstant(node: unknown): boolean;
  * @returns {any}
  */
 export declare function simplify(node: any, has: (name: string) => boolean | undefined): any;
+/**
+ * Whether a part of a condition holds a method of the format 50 bridge,
+ * which can fail where it runs. A part of format 49 cannot.
+ * @param {any} node
+ * @returns {boolean}
+ */
+export declare function canFail50(node: any): boolean;
 export type PreparedClause = {
     /**
      * how the parts join, or

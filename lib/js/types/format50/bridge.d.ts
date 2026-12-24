@@ -144,6 +144,8 @@ export declare class Bridge {
     braceCaptures: Set<string>;
     /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
     itemScope: Set<string>;
+    /** @type {WeakSet<object>} the parts that hold the result of a predicate for one item (itemResult) */
+    itemResults: WeakSet<object>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {Map<string, any[] | typeof SPLAT_LIMIT50 | null>} the entries that a splat of each constant version gives (flatEntries) */
@@ -1019,17 +1021,64 @@ export declare class Bridge {
      */
     clauseUnits(copy: any, rule: any, node: any, parts: any[]): any[];
     /**
+     * A conjunction with parts that read the items of a list and parts that
+     * read none, as two conditions. The first runs on the items. The second
+     * runs once, also where no visit binds an item. An item part that can fail
+     * runs only where the parts before it hold, so the first condition keeps
+     * those parts. A test of a list cannot run on the items, so such a
+     * conjunction stays whole.
+     * @param {any} part
+     * @param {(part: any) => boolean} onItems
+     * @returns {any[]}
+     */
+    splitItems(part: any, onItems: (part: any) => boolean): any[];
+    /**
      * The lowered parts of a condition, where the helper of flat braces can
      * run each part that reads an item capture of those braces. A part that
      * the helper cannot run, such as one that reads the items of two pairs of
      * braces or a capture bound after the braces, refuses where the rule
-     * completes (dom.js, itemCaptureProblem).
+     * completes (dom.js, itemCaptureProblem). So does a part that reads an
+     * item and also tests a list, since a visit does not know the list.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} node the written condition
      * @param {any[]} parts its lowered parts
      * @returns {any[]}
      */
     itemConditions(copy: any, node: any, parts: any[]): any[];
+    /**
+     * The binding test of a capture. The item of a predicate is bound. A
+     * capture inside flat braces binds a list over all the visits, which no
+     * single visit can test (list-presence.js).
+     * @param {string} kind the kind of the receiver
+     * @param {string} name
+     * @param {any} [at]
+     * @returns {any}
+     */
+    presence(kind: string, name: string, at?: any): any;
+    /**
+     * The truth of a predicate on a capture whose result has one truth for
+     * every item: .all needs it where there is an item, and .any needs an
+     * item too.
+     * @param {any} node
+     * @param {any} test the truth of the result
+     * @returns {any}
+     */
+    predicateTruth(node: any, test: any): any;
+    /**
+     * Notes that a part holds the result of a predicate for one item, so all
+     * of it runs on the items.
+     * @param {any} part
+     * @returns {any}
+     */
+    itemResult(part: any): any;
+    /**
+     * The lowered parts of a universal predicate over a list. A part of its
+     * result that reads the item runs on each item, where it can prune. A part
+     * that reads nothing of the item has one truth for every item.
+     * @param {any} node
+     * @returns {any[]}
+     */
+    itemPredicate(node: any): any[];
     /**
      * The truth of a predicate on each item of a captured list, where the
      * capture stands for the item. Inside it, a part that waits for a
@@ -1673,6 +1722,14 @@ export declare function foldSafe(node: any): boolean;
  * @returns {any}
  */
 export declare function orderedFold(key: "all" | "any", parts: any[], base?: any): any;
+/**
+ * The truths that a lowered part can give where recognition reaches it. A
+ * part that fails there gives none, and so does an operation that cannot
+ * pass such a part.
+ * @param {any} part
+ * @returns {boolean[]}
+ */
+export declare function truthResults(part: any): boolean[];
 /**
  * An implication with its constant parts folded: the antecedent runs first,
  * so one that can fail stays before a consequent that holds.

@@ -505,7 +505,7 @@
     }
     if (node.literal) return typeof node.literal === "object" ? [node.literal] : [];
     if (node.range) return node.range;
-    if (node.string !== undefined || node.tag !== undefined || node.captured !== undefined || node.rule || node.classifier) return [];
+    if (node.string !== undefined || node.tag !== undefined || node.captured !== undefined || node.listed !== undefined || node.rule || node.classifier) return [];
     if (typeof node.capture === "string" && !node.tags && !node.value && !node.image) return [];
     if (node.method) return [node.receiver, ...node.args];
     if (node.nonempty) return [node.nonempty];
@@ -1496,7 +1496,7 @@
         const pending = [condition];
         while (pending.length) {
           const part = pending.pop();
-          const capture = part?.capture ?? part?.captured;
+          const capture = part?.capture ?? part?.captured ?? part?.listed;
           if (typeof capture === "string" && capture !== receiver) return {problem:"a boundary condition with a captured receiver reads only that capture",node:atom};
           for (const child of clauseChildren(part)) pending.push(child);
         }
@@ -5027,6 +5027,179 @@
   }
 
 
+  // ---- list-presence.js
+  // The binding tests of lists (docs/engine.md, "3.6 Clauses"). A capture
+  // inside flat braces binds a list over all the visits, so no single visit
+  // can answer whether the list has an item. The format 50 bridge gives such a
+  // test the form {listed: name}. Each list that a clause of an alternative
+  // tests has one bit. An item of the chart holds the bits of the lists that
+  // its own proof binds: those of the item before it, of its own captures and
+  // of the completed helper. The bits are part of the identity of the item, so
+  // proofs with different bits never share a witness.
+
+  /**
+   * The tested lists of an alternative. More bound lists can only help a
+   * clause that tests them without a negation, and can only harm one that
+   * tests them under a negation.
+   * @typedef {object} TestedLists
+   * @property {Map<string, bigint>} bits the bit of each tested list
+   * @property {bigint} rises the lists that no clause tests under a negation
+   * @property {bigint} falls the lists that every clause tests under a negation
+   */
+
+  /**
+   * The tested lists in one production of an alternative.
+   * @typedef {object} ProductionLists
+   * @property {bigint[]} own at each dot, the bits of the bindings that the production completes there
+   * @property {Map<string, number>} from the first position whose helper can bind the list
+   * @property {Map<string, number>} reach the last position whose helper can bind the list
+   * @property {boolean} settles whether no later step can test the bits of the completed production
+   * @typedef {TestedLists & ProductionLists} ListBits
+   */
+
+  /** @type {WeakMap<object, Set<string>>} */
+  const listedIn = new WeakMap();
+  /** @type {Set<string>} */
+  const NONE = new Set();
+
+  /**
+   * The names of the lists whose presence a clause tests.
+   * @param {any} clause
+   * @returns {Set<string>}
+   */
+  function listedNames(clause) {
+    if (!clause || typeof clause !== "object") return NONE;
+    const known = listedIn.get(clause);
+    if (known) return known;
+    /** @type {Set<string>} */
+    const found = new Set();
+    /** @type {any[]} */
+    const pending = [clause];
+    while (pending.length) {
+      const node = pending.pop();
+      if (typeof node.listed === "string") found.add(node.listed);
+      for (const value of Object.values(node)) if (value && typeof value === "object") pending.push(value);
+    }
+    listedIn.set(clause, found);
+    return found;
+  }
+
+  /**
+   * The lists that the clauses of an alternative test.
+   * @param {any[]} conditions
+   * @param {any[]} terms
+   * @param {{has(name: string): boolean}} lists the names of the lists of the alternative
+   * @returns {TestedLists | null} null where the clauses test no list
+   */
+  function testedLists(conditions, terms, lists) {
+    /** @type {Map<string, bigint>} */
+    const bits = new Map();
+    let plain = 0n, negated = 0n;
+    // A value that reads a test has no direction, so it counts as both.
+    /** @type {[any, boolean, boolean][]} */
+    const pending = [...conditions.map(node => /** @type {[any, boolean, boolean]} */ ([node, true, false])), ...terms.map(node => /** @type {[any, boolean, boolean]} */ ([node, true, true]))];
+    while (pending.length) {
+      const [node, up, down] = /** @type {[any, boolean, boolean]} */ (pending.pop());
+      for (const name of listedNames(node)) if (lists.has(name) && !bits.has(name)) bits.set(name, 1n << BigInt(bits.size));
+      if (!listedNames(node).size) continue;
+      if (typeof node.listed === "string") {
+        const bit = bits.get(node.listed) ?? 0n;
+        if (up) plain |= bit;
+        if (down) negated |= bit;
+      } else if (node.not !== undefined) pending.push([node.not, down, up]);
+      else if (Array.isArray(node.all ?? node.any)) for (const part of node.all ?? node.any) pending.push([part, up, down]);
+      else if (node.if !== undefined && node.then !== undefined && node.else === undefined) pending.push([node.if, down, up], [node.then, up, down]);
+      else for (const value of Object.values(node)) pending.push([value, true, true]);
+    }
+    return bits.size ? { bits, rises: plain & ~negated, falls: negated & ~plain } : null;
+  }
+
+  /**
+   * Whether each later test of a list that holds for the lower proof holds for
+   * the higher proof too (docs/engine.md, "6.1 Ranked admission before ranking").
+   * @param {TestedLists | undefined} tested
+   * @param {bigint} higher
+   * @param {bigint} lower
+   * @returns {boolean}
+   */
+  function listsDominate(tested, higher, lower) {
+    return higher === lower || tested !== undefined && (higher & ~lower & ~tested.rises) === 0n && (lower & ~higher & ~tested.falls) === 0n;
+  }
+
+  /**
+   * What is known of a name where no production decides the test of a list.
+   * @param {(name: string) => boolean} has
+   * @returns {(name: string, list?: boolean) => any}
+   */
+  function openLists(has) {
+    return (name, list) => has(name) || (list ? undefined : false);
+  }
+
+  /**
+   * What a production knows of a name before recognition, as simplify asks
+   * (dom.js). The test of a list that a helper can bind stays undecided.
+   * @param {(name: string) => boolean} has
+   * @param {any} production
+   * @returns {(name: string, list?: boolean) => any}
+   */
+  function listPresence(has, production) {
+    const lists = /** @type {ListBits | undefined} */ (production.lists50);
+    if (!lists) return has;
+    const before = production.lexicalFrame?.listReach;
+    return (name, list) => has(name) || (list && (lists.reach.has(name) || before?.has(name)) ? undefined : false);
+  }
+
+  /**
+   * The position at which the tests of lists in a condition are ready: the
+   * last helper that can bind one of them.
+   * @param {any} condition
+   * @param {any} production
+   * @returns {number}
+   */
+  function listsReadyAt(condition, production) {
+    let last = -1;
+    const lists = /** @type {ListBits | undefined} */ (production.lists50);
+    if (lists) for (const name of listedNames(condition)) last = Math.max(last, lists.reach.get(name) ?? -1);
+    return last;
+  }
+
+  /**
+   * The lists that the helpers before a dot can bind, with those that can
+   * bind before the production starts.
+   * @param {any} production
+   * @param {number} dot
+   * @param {Set<string> | undefined} outer
+   * @returns {Set<string> | undefined}
+   */
+  function listsBefore(production, dot, outer) {
+    const lists = /** @type {ListBits | undefined} */ (production.lists50);
+    if (!lists) return outer;
+    const found = new Set(outer);
+    for (const [name, position] of lists.from) if (position < dot) found.add(name);
+    return found;
+  }
+
+  /**
+   * The bits of an item of the chart, or of a frame.
+   * @param {any} item
+   * @returns {bigint}
+   */
+  function listsOf50(item) {
+    return item?.lists50 ?? 0n;
+  }
+
+  /**
+   * The bits of an item after a step.
+   * @param {ListBits} lists
+   * @param {number} dot the dot of the item
+   * @param {any} previous the item before the step
+   * @param {any} child the completed item of the step
+   * @returns {bigint}
+   */
+  function listsAfter(lists, dot, previous, child) {
+    return listsOf50(previous) | listsOf50(child) | lists.own[dot];
+  }
+
   // ---- tree-identities.js
   // Exact structural observations for compared occurrences (engine §4.1).
 
@@ -7010,6 +7183,7 @@
 
 
 
+
   // Validate source, cached, supplied, and expanded grammar DOMs before use.
 
 
@@ -7464,7 +7638,7 @@
           child("term", atom, { recipe: true });
         }
       } else if (kind === "condition") {
-        if (!hasOneForm(value, [["method", "receiver", "args"], ["op", "left", "right"], ["not"], ["any"], ["all"], ["captured"], ["if", "then"], ["nonempty"]])) return "a malformed condition";
+        if (!hasOneForm(value, [["method", "receiver", "args"], ["op", "left", "right"], ["not"], ["any"], ["all"], ["captured"], ["if", "then"], ["nonempty"], ...(nativeDepth > 0 ? [["listed"]] : [])])) return "a malformed condition";
         if ("method" in value) {
           // A condition of the bridge stands where a document of it holds it.
           if (!QUERY_METHODS.has(value.method) && !(nativeDepth > 0 && (value.method === NATIVE_FAILS || value.method === NATIVE_VALUE_EQUAL))) return "a malformed query";
@@ -7474,7 +7648,8 @@
         else if (value.op) {
           if (!DOM_COMPARATORS.has(value.op) || ["≅", "≇"].includes(value.op) && !(typeof value.left?.capture === "string" && Object.keys(value.left).length === 1)) return "a malformed comparison";
           child("term", value.left); child("term", value.right);
-        } else if ("captured" in value) { if (typeof value.captured !== "string" || value.captured !== "" && !CAPTURE_NAME.test(value.captured)) return "a malformed presence"; }
+        } else if ("listed" in value) { if (typeof value.listed !== "string" || !CAPTURE_NAME.test(value.listed)) return "a malformed presence"; }
+        else if ("captured" in value) { if (typeof value.captured !== "string" || value.captured !== "" && !CAPTURE_NAME.test(value.captured)) return "a malformed presence"; }
         else if (value.not) child("condition", value.not);
         else if (value.if) { child("condition", value.if); child("condition", value.then); }
         else {
@@ -7701,7 +7876,7 @@
   /**
    * The steps of simplify, run without the call stack.
    * @param {any} node
-   * @param {(name: string) => boolean | undefined} has
+   * @param {(name: string, list?: boolean) => boolean | undefined} has
    * @param {WeakMap<object, any>} [fixed]
    * @returns {Generator<Step, any, any>}
    */
@@ -7715,6 +7890,11 @@
     if (typeof node.captured === "string") {
       const present = has(node.captured);
       return present === undefined ? [node, node.captured] : [present ? DOM_TRUE : DOM_FALSE, undefined];
+    }
+    // The binding test of a list of format 50 (list-presence.js).
+    if (typeof node.listed === "string") {
+      const present = has(node.listed, true);
+      return [present === undefined ? node : present ? DOM_TRUE : DOM_FALSE, undefined];
     }
     if ("not" in node) {
       const [inner, guard] = yield simplifying(node.not, has, fixed);
@@ -7947,7 +8127,7 @@
     // Down the chain of guards, in a loop.
     let current = node;
     while (isDomObject(current) && !(typeof current.op === "string" || "not" in current || "all" in current || "any" in current || "nonempty" in current ||
-      (typeof current.method === "string" && ["parse", "error-free", "starts-input", "ends-input", "followed-by", "preceded-by"].includes(current.method)) || "captured" in current || "constant" in current)) {
+      (typeof current.method === "string" && ["parse", "error-free", "starts-input", "ends-input", "followed-by", "preceded-by"].includes(current.method)) || "captured" in current || "listed" in current || "constant" in current)) {
       if (!("if" in current)) return false;
       current = current.then;
     }
@@ -8000,7 +8180,7 @@
     for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
       if (hooks.work) countWork(hooks.work, "walkSteps");
       if (!isDomObject(current) && !Array.isArray(current)) continue;
-      if (isDomObject(current) && "captured" in current) return false;
+      if (isDomObject(current) && ("captured" in current || "listed" in current)) return false;
       for (const value of clauseChildren(current)) if (value && typeof value === "object") stack.push(value);
     }
     return true;
@@ -9036,7 +9216,7 @@
         pending.push([node,true]);
         for (const child of children) pending.push([child,false]);
       } else {
-        const stable = (typeof node.captured !== "string" || node.captured === "") && children.every(child => !child || typeof child !== "object" || free.get(child) !== false);
+        const stable = (typeof node.captured !== "string" || node.captured === "") && node.listed === undefined && children.every(child => !child || typeof child !== "object" || free.get(child) !== false);
         free.set(node,stable);
         if (stable) fixed.set(node,null);
       }
@@ -9206,7 +9386,7 @@
       const applies = (/** @type {number} */ index) => {
         if (hooks.work) countWork(hooks.work, "clauses");
         const captures = alternatives[index];
-        const has = (/** @type {string} */ name) => captures.has(name);
+        const has = openLists((/** @type {string} */ name) => captures.has(name));
         let simple = simplifyFor(prepared, has, captures);
         const template = templateConditions?.[conditionIndex];
         if (simple === DOM_TRUE && template !== undefined) {
@@ -9217,7 +9397,7 @@
           const open = simplify(template, has);
           if (open !== DOM_TRUE) simple = open;
         }
-        return simple !== DOM_TRUE && capturesUsed(simple).every(has);
+        return simple !== DOM_TRUE && capturesUsed(simple).every((name) => captures.has(name));
       };
       // A condition made only of guarded parts is true for a production
       // that has none of their captures, so only those that have one can
@@ -9928,6 +10108,7 @@
 
 
 
+
   /** @typedef {{document?:string, at?:[number,number], rule:string, alternative:number, path:string}} GroupSite */
   /** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>, fault50?:GencmuError}} RankedGroup */
 
@@ -10128,6 +10309,10 @@
         for (const names of analysis.conditions) if ([...names].some(name=>group.captures.has(name))) for (const name of names) needed.add(name);
         needed.delete("");
         if (!needed.size) return;
+        // The lists of flat braces that these conditions test, with the lists
+        // that some visit of the source binds.
+        for (const [index,names] of analysis.conditions.entries()) if ([...names].some(name=>needed.has(name))) for (const name of listedNames(source.clauses.conditions[index])) needed.add(name);
+        const items = itemCaptures(source.expr);
         const key = JSON.stringify([...needed].sort());
         let paths = analysis.paths.get(key);
         if (!paths) {
@@ -10140,6 +10325,8 @@
           const names = new Set(["", ...path.captures.keys()]);
           /** @param {string} name */
           const has = name => names.has(name);
+          /** @param {string} name @param {boolean} [list] @returns {any} */
+          const knows = (name,list) => list && items.has(name) ? undefined : names.has(name);
           /** @param {any} value */
           const privateRead = value => [...rankedCaptureReads(value)].some(name => {
             const capture = path.captures.get(name);
@@ -10149,13 +10336,16 @@
           for (const [index,condition] of source.clauses.conditions.entries()) {
             const deciding = new Set([...analysis.conditions[index]].map(name => path.bindings.get(name)));
             if (!deciding.has(group)) continue;
-            const effective = simplifyFor(prepareClause(condition), has, names);
+            const effective = simplifyFor(prepareClause(condition), knows, names);
             // A unit that does not admit the condition skips it (engine §3.6).
             if (effective === DOM_TRUE || !admitsClause50(condition, source, options)) continue;
             // The options of two choices, neither inside the other, stand in
             // no common lexical frame, so no frame can decide the condition.
             const apart = [...deciding].some(other => other && !rankedInside(other,group) && !rankedInside(group,other));
             if (apart && this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
+            // The test of a list needs every helper that can bind the list.
+            if ([...listedNames(effective)].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
+              this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             const variables = [...rankedCaptureReads(effective)];
             // Missing captures remove ordinary conditions under §3.6.
             if (variables.some(name => !has(name))) continue;
@@ -11679,6 +11869,7 @@
 
 
 
+
   /** @param {any} lowered @param {any} ranked */
   function prepareRankedFrames(lowered, ranked) {
     if (!ranked.groups.length) {
@@ -11708,11 +11899,14 @@
       for (const s of p.rhs) for (const g of descendants(s.name)) relevant.add(g);
       const own = p.rankedGroup;
       const names = new Set([...relevant].flatMap((/** @type {any} */ g) => [...privateNames.get(g)]));
+      const settling = [...relevant].filter((/** @type {any} */ g) => rankedOptionSlots50(g,0) !== undefined);
+      const settled = new Set(settling.flatMap((/** @type {any} */ g) => [...privateNames.get(g)]));
       const clauses = sourceConditions(p);
       if (!p.helper || p.spliceOf) {
         // Private conditions run at their lexical boundary, including guards
         // on a capture absent from the selected option.
-        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c)].some(n => names.has(n)));
+        // Only a choice that settles the presence of a list defers its test.
+        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c)].some(n => (listedNames(c).size ? settled : names).has(n)));
         // Presence simplification can erase every read, so rebuild these clauses.
         const common = clauses.filter((/** @type {any} */ c) => !p.rankedDeferred.includes(c));
         const present = new Set(['', ...boundNames(p)]);
@@ -11737,6 +11931,9 @@
       p.sourcePrivate = new Set(ranked.groups.filter((/** @type {any} */ g) => g.source === p.source).flatMap((/** @type {any} */ g) => [...privateNames.get(g)]));
       const slots = own && rankedOptionSlots50(own,p.rankedOption);
       if (slots?.size) p.rankedSlots = slots;
+      // The names whose presence the option settles. A choice in a repetition
+      // settles none, so its names belong to the choice around the repetition.
+      if (slots) p.settledNames = rankedBoundCaptures(own,settling);
       // Cache identity includes declarations and selected absence, not helper IDs.
       p.rankedBindings = [
         p.captures.map((/** @type {any} */ c) => c.name).filter((/** @type {string} */ n) => !n.startsWith('\u0000')).sort(),
@@ -11763,7 +11960,10 @@
         if (symbol.terminal || !contextual.has(symbol.name)) return;
         const captures = new Map(frame.captures);
         for (const capture of p.captures) if (capture.index < index) captures.set(capture.name, lowered.grammar.treeComparisons ? [p.rhs[capture.index].terminal,p.rhs[capture.index].name] : null);
+        /** @type {any} */
         const child={name:symbol.name, present, captures, knownPrivate, options:optionPath(p,frame)};
+        const listReach = listsBefore(p,index,frame.listReach);
+        if (listReach) child.listReach = listReach;
         if(lowered.grammar.treeComparisons)Object.assign(child,{
           identityPrefix:frame.sealed ? frame.identityPrefix : [...frame.identityPrefix??[],...p.rhs.slice(0,index).filter((/** @type {any} */ s)=>!s.terminal && !s.slot).map((/** @type {any} */ s)=>s.name)],
           sealed:frame.sealed || !!symbol.slot});
@@ -11774,7 +11974,7 @@
     const seen = new Set();
     for (let at = 0; at < pending.length; at++) {
       const frame = pending[at];
-      const key = JSON.stringify([frame.name, [...frame.present].sort(), [...frame.captures.keys()].sort(), [...frame.knownPrivate].sort(), ...frame.options.map((/** @type {any} */ slots) => [...slots]), ...(lowered.grammar.treeComparisons ? [[...frame.captures],frame.identityPrefix,frame.sealed] : [])]);
+      const key = JSON.stringify([frame.name, [...frame.present].sort(), [...frame.captures.keys()].sort(), [...frame.knownPrivate].sort(), ...frame.options.map((/** @type {any} */ slots) => [...slots]), ...(frame.listReach ? [{lists:[...frame.listReach].sort()}] : []), ...(lowered.grammar.treeComparisons ? [[...frame.captures],frame.identityPrefix,frame.sealed] : [])]);
       if (seen.has(key)) continue;
       seen.add(key);
       for (const p of lowered.byLhs.get(frame.name) ?? []) {
@@ -11797,11 +11997,10 @@
   }
 
   /**
-   * The conditions of the alternative that a production lowers. For an
-   * alternative with a compound binding, which only the format 50 loader
-   * builds, the item conditions stay with the helper of their braces, as in
-   * the lowering of the production. Every other alternative keeps all its
-   * conditions here, so that format 49 keeps its answer.
+   * The conditions of the alternative that a production lowers. In format 50,
+   * the item conditions stay with the helper of their braces, as in the
+   * lowering of the production. An alternative of format 49 keeps all its
+   * conditions here, so that it keeps its answer.
    * @param {any} production
    * @returns {any[]}
    */
@@ -11813,28 +12012,10 @@
     // A refused condition of format 50 runs in no option (ranked.js,
     // refuseCondition50), so a helper never decides it.
     const conditions = production.helper ? admitted.filter((/** @type {any} */ c) => !rankedRefusals50.has(c)) : admitted;
-    if (!holdsCompound(source.expr)) return conditions;
+    if (!BODY_MARKS50.has(source.expr)) return conditions;
     const items = new Set(itemCaptures(source.expr).keys());
     if (!items.size) return conditions;
     return conditions.filter((/** @type {any} */ c) => !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
-  }
-
-  /** @type {WeakMap<object, boolean>} */
-  const compoundSources = new WeakMap();
-
-  /**
-   * Whether a body holds a compound capture of format 50, the internal form
-   * with the member compound50.
-   * @param {any} body
-   * @returns {boolean}
-   */
-  function holdsCompound(body) {
-    if (!body || typeof body !== "object") return false;
-    const known = compoundSources.get(body);
-    if (known !== undefined) return known;
-    const found = body.compound50 !== undefined || Object.values(body).some(value => value && typeof value === "object" && holdsCompound(value));
-    compoundSources.set(body, found);
-    return found;
   }
 
   /**
@@ -11881,16 +12062,21 @@
         const receiver = atom.receiver.capture;
         if (receiver !== "" && prefix.has(receiver)) continue;
       }
+      // An option decides the test of a list only for a clause that names a
+      // capture whose presence it settles. The rule or an outer option decides
+      // any other, since a choice in a repetition does not know later visits.
+      const listed = listedNames(raw).size > 0;
+      if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw)].some(n => production.settledNames?.has(n))) continue;
       if (production.lexicalFrame && [...rankedClauseNames(raw)].some(n => production.sourcePrivate.has(n)
-        && !production.rankedPrivate.has(n) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
+        && !production.rankedPrivate.has(n) && !(listed && production.settledNames?.has(n)) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
       if (!admitsClause50(raw,production.source,optionPath(production,production.lexicalFrame))) continue;
-      for (const simplified of partsFor(prepareConditions([raw]), n => present.has(n), present)) {
+      for (const simplified of partsFor(prepareConditions([raw]), listPresence(n => present.has(n), production), present)) {
         const condition = simplified === DOM_FALSE ? {any:[]} : simplified;
         const reads = rankedConditionVariables(condition);
         if (!reads.every(n => present.has(n))) continue;
         if (!final && reads.includes('')) continue;
         if (reads.some(n => n !== '' && !positions.has(n) && !prefix.has(n))) continue;
-        const readyAt = reads.reduce((last,n) => Math.max(last,n === '' ? production.rhs.length-1 : prefix.has(n) ? -1 : positions.get(n)), -1);
+        const readyAt = reads.reduce((last,n) => Math.max(last,n === '' ? production.rhs.length-1 : prefix.has(n) ? -1 : positions.get(n)), listsReadyAt(condition, production));
         // Ownership belongs to the written clause, before presence removes reads.
         // A nested helper still evaluates it, but introduces no enclosing literal.
         const wholeBoundary = atom?.receiver.capture === ""
@@ -11922,8 +12108,10 @@
           if(context.trees)captures[captures.length-1].push(part.treeIdentity);
         }
       }
+      /** @type {any[]} */
       const key = [written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,item.production.rhs.slice(0,item.dot).map(symbol),item.production.rhs.slice(item.dot).map(symbol),item.prefix,captures.reverse(),item.restores,item.production.rankedBindings,observation(item.observationPrefix)];
       if(context.trees)key.push(item.treePrefix);
+      if(item.lists50)key.push({lists:String(item.lists50)});
       return key;
     };
     return {
@@ -11972,6 +12160,11 @@
           }
           return projectedKey;
         };
+        const lists = item.production.lists50;
+        if (lists) {
+          frame.lists50 = listsOf50(outer) | listsOf50(item);
+          frame.listReach = listsBefore(item.production,item.dot,outer?.listReach);
+        }
         frames.set(key,frame);
         return frame;
       },
@@ -12007,7 +12200,7 @@
         const source = production.source;
         const publicNames = new Set([...frame.present].filter(n => !production.sourcePrivate.has(n)));
         const terms = [source.tags,source.clauses.tags].filter(term => term !== undefined)
-          .map(term => simplifyFor(prepareClause(term),n => n === '' || publicNames.has(n),publicNames));
+          .map(term => simplifyFor(prepareClause(term),openLists(n => n === '' || publicNames.has(n)),publicNames));
         let parentTags = terms.length === 0 ? {emptySet:true} : terms.length === 1 ? terms[0] : {union:terms};
         // Keep prefix capture applicability and the enclosing guard assignment.
         if (frame.root) {
@@ -12866,6 +13059,7 @@
 
   // A stage's grammar: its documents stitched together (engine §2) and
   // lowered to productions for one set of features (engine §3).
+
 
 
 
@@ -14592,6 +14786,10 @@
       this.itemNames = new Set();
       /** @type {Map<string, GencmuError>} the failures of neighbour guards of format 50, by name (guardFailure50), and those of the build (Grammar.failingTerm50) */
       this.guardFailures50 = new Map(grammar.buildFailures50);
+      /** @type {import("./list-presence.js").TestedLists | null} the lists that the clauses of the alternative in hand test */
+      this.testedLists = null;
+      /** @type {Map<string, Set<string>>} the tested lists that each helper can bind */
+      this.helperLists = new Map();
       this.validation = false;
       this.helperExpressions = new Map();
       /** @type {Map<string, SequenceItem[][]>} */
@@ -14797,6 +14995,8 @@
       const where = { rule, alternative, pending };
       this.source = alternative;
       this.itemNames = new Set(itemCaptures(alternative.expr).keys());
+      this.testedLists = this.itemNames.size && BODY_MARKS50.has(alternative.expr)
+        ? testedLists(alternative.clauses.conditions, [alternative.clauses.tags, alternative.tags], this.itemNames) : null;
       const expr = alternative.expr;
       let sequences;
       if (isChain(expr)) {
@@ -14911,6 +15111,74 @@
     }
 
     /**
+     * The names that a sequence of the alternative in hand binds itself, each
+     * with the dot at which it is bound.
+     * @param {SequenceItem[]} sequence
+     * @returns {[string, number][]}
+     */
+    boundAt(sequence) {
+      return [
+        ...sequence.flatMap((item, index) => item.capture === undefined ? [] : [/** @type {[string, number]} */ ([item.capture, index + 1])]),
+        .../** @type {any[]} */ (compoundsOf(sequence)).map(range => /** @type {[string, number]} */ ([range.name, range.to])),
+      ];
+    }
+
+    /**
+     * Whether no later step tests the lists of an option of a ranked choice.
+     * The option decides every clause that names its captures (ranked-frame.js).
+     * A choice in a repetition gives lists to the whole rule.
+     * @param {SequenceItem[]} sequence
+     */
+    settledOption(sequence) {
+      const ranked = this.rankedSequences.get(sequence);
+      return ranked !== undefined && rankedOptionSlots50(ranked.group, ranked.option) !== undefined;
+    }
+
+    /**
+     * The tested lists that some visit of a helper can bind, through the
+     * helpers that it uses.
+     * @param {string} name
+     * @returns {Set<string>}
+     */
+    listsOf(name) {
+      let found = this.helperLists.get(name);
+      if (found) return found;
+      this.helperLists.set(name, found = new Set());
+      for (const sequence of this.helperBodies.get(name) ?? []) {
+        if (this.settledOption(sequence)) continue;
+        for (const [bound] of this.boundAt(sequence)) if (this.testedLists?.bits.has(bound)) found.add(bound);
+        for (const { symbol } of sequence) if (!symbol.terminal && symbol.name !== name) for (const inner of this.listsOf(symbol.name)) found.add(inner);
+      }
+      return found;
+    }
+
+    /**
+     * The tested lists in a production of the alternative in hand, or no
+     * member where no clause of the alternative tests a list.
+     * @param {SequenceItem[]} sequence
+     * @param {boolean} settles
+     * @returns {{lists50?: import("./list-presence.js").ListBits}}
+     */
+    productionLists(sequence, settles) {
+      const tested = this.testedLists;
+      if (!tested) return {};
+      const own = Array.from({ length: sequence.length + 1 }, () => 0n);
+      for (const [name, dot] of this.boundAt(sequence)) own[dot] |= tested.bits.get(name) ?? 0n;
+      /** @type {Map<string, number>} */
+      const from = new Map();
+      /** @type {Map<string, number>} */
+      const reach = new Map();
+      sequence.forEach(({ symbol }, index) => {
+        if (symbol.terminal) return;
+        for (const name of this.listsOf(symbol.name)) {
+          if (!from.has(name)) from.set(name, index);
+          reach.set(name, index);
+        }
+      });
+      return { lists50: { ...tested, own, from, reach, settles } };
+    }
+
+    /**
      * The helpers directly used by expansions, in construction order.
      * @param {SequenceItem[][]} sequences
      * @returns {string[]}
@@ -14976,6 +15244,7 @@
             ...(routeFault ? /** @type {any} */ ({ routeFault50: routeFault }) : {}),
             lhs: helper.name,
             rhs: sequence.map((item) => item.symbol),
+            ...this.productionLists(sequence, this.settledOption(sequence)),
             logical,
             helper: true,
             owner: rule.name,
@@ -15030,8 +15299,9 @@
       const clauses = alternative.clauses;
       // The clauses simplified for this production: presence tests and the
       // guards over them decided (engine §3.6).
+      const lists = this.productionLists(sequence, true);
       /** @type {(name: string) => boolean} */
-      const has = (name) => names.has(name);
+      const has = listPresence((name) => names.has(name), lists);
       for (const compound of compounds) {
         if (compound.tags) compound.tags = simplifyFor(prepareClause(/** @type {any} */ (compound.tags)), has, names) ?? undefined;
         const status = /** @type {any} */ (compound).status50;
@@ -15114,7 +15384,7 @@
         // condition of format 50, so the condition waits for that capture
         // before a later part runs (docs/engine.md, "3.6 Clauses").
         const tested = BODY_MARKS50.has(alternative.expr) ? [...bindingTests50(origins[index])].filter(name => names.has(name)) : [];
-        let readyAt = -1;
+        let readyAt = listsReadyAt(condition, lists);
         for (const name of [...variables, ...tested]) {
           readyAt = Math.max(readyAt, name === "" ? sequence.length - 1 : /** @type {number} */ (positionOf.get(name)));
         }
@@ -15126,11 +15396,13 @@
         // each attachment capture it lacks (engine §3.6); the reader has made
         // sure the tags of those left use none.
         const items = emit.items;
+        // Recognition does not run an emission, so the test of a list stays.
+        const late = openLists((name) => names.has(name));
         emit = {
           items: presentItems(items, has, names).map((index) => items[index])
             .map((item) => {
               /** @type {import("./types.js").EmitItem} */
-              const kept = item.tags ? { ...item, tags: simplifyFor(prepareClause(item.tags), has, names) } : { ...item };
+              const kept = item.tags ? { ...item, tags: simplifyFor(prepareClause(item.tags), late, names) } : { ...item };
               const before = (item.before ?? []).filter(has);
               const after = (item.after ?? []).filter(has);
               if (before.length) kept.before = before;
@@ -15144,6 +15416,7 @@
       const fields = {
         lhs: rule.name,
         rhs: sequence.map((item) => item.symbol),
+        ...lists,
         logical,
         helper: false,
         owner: rule.name,
@@ -15904,6 +16177,7 @@
   }
 
   // ---- earley.js
+
 
 
 
@@ -17335,6 +17609,10 @@
       const close = closeStep(context,production,dot,origin,previous,child,set.position);
       const summary = familyStep(context, family, members, production, dot, origin, previous, child, set.position, close);
       let key = itemKey((production.id * dots + dot) * width + origin - start, slots);
+      // The lists that this proof binds, while a later step can test them.
+      const tested = production.lists50;
+      const lists = tested === undefined || tested.settles && dot === production.rhs.length ? 0n : listsAfter(tested, dot, previous, child);
+      if (lists) key += `/l${lists}`;
       // Two prefixes whose children give different stored values stay apart.
       if (status50) key += `/v${status50}`;
       if (tree) key += `/t${tree.treePrefix}/${tree.treeIdentity}`;
@@ -17430,6 +17708,7 @@
       }
       item.tagId = tagId;
       item.status50 = status50;
+      if (lists) /** @type {any} */ (item).lists50 = lists;
       if (own) entryAt(item, own, step);
       entries50?.advanced(item, previous, child, !!marked);
       set.items.push(item);
@@ -17578,6 +17857,7 @@
         /** @type {StepScope} */
         const step = { scope: null, ...structuralStep(context, production, 0, null, null, set.position), observation: closeStep(context,production,0,set.position,null,null,set.position)?.observation ?? null };
         if(context.trees)step.tree=treeStep(context,production,0,null,null,set.position);
+        if (production.lists50) step.lists50 = listsAfter(production.lists50, 0, null, null);
         // The tag term comes after the conditions (engine §4), unless a
         // fault evaluates it first (order:tags).
         if (production.rhs.length === 0 && fault("order:tags", "predict")) {
@@ -17701,6 +17981,7 @@
       /** @type {StepScope} */
       const step = { scope: null, status50, ...structuralStep(context, production, item.dot + 1, item, child, to), observation: closeStep(context,production,item.dot+1,item.origin,item,child,to)?.observation ?? null };
       if(context.trees)step.tree=treeStep(context,production,item.dot+1,item,child,to);
+      if (production.lists50) step.lists50 = listsAfter(production.lists50, item.dot + 1, item, child);
       if (testFault) {
         step.fault50 = testFault;
         const tags = item.dot + 1 === production.rhs.length ? faultTags50(context, testFault) : -1;
@@ -18536,6 +18817,7 @@
       const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
       scope.treeIdentity = step.tree?.treeIdentity;
       scope.status50 = step.status50 ?? 0;
+      scope.lists50 = step.lists50;
       const atom = firstBoundaryAtom(condition);
       const held = atom ? boundaryCondition(scope.observing,condition,scope,atom,step,conditions[index].wholeBoundary !== false) : restorationStep(() => holds(scope.observing, condition, scope), () => false);
       if (held === HALT) return pause((/** @type {boolean} */ value) => value && !scope.invalidRestoration ? failedFrom(context, production, conditions, index + 1, readyAt, slots, origin, end, step) : condition);
@@ -18570,6 +18852,7 @@
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.treeIdentity = step.tree?.treeIdentity;
     scope.status50 = step.status50 ?? 0;
+    scope.lists50 = step.lists50;
     const tags = restorationStep(() => scope.constituent(), () => tagSet());
     if (tags === HALT) return pause((/** @type {TagSet} */ value) => context.interner.intern(value));
     return context.interner.intern(tags);
@@ -18585,7 +18868,7 @@
    * between its conditions and its tag term, so that the tag term runs at
    * most once in the step. This saves time only: how many times a step
    * evaluates its tag term is not observable (engine §4).
-   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any}} StepScope
+   * @typedef {{scope: ChartScope | null, tree?:any, structure: number, prefix?:number, observation: CloseObservation|null, obligations?:any[], status50?: number, fault50?: any, lists50?: bigint}} StepScope
    */
 
   /** @type {WeakMap<Production, Map<string, number>>} */
@@ -18648,6 +18931,8 @@
       this.status50 = 0;
       /** @type {string | null} */
       this.ownStatus50 = null;
+      /** @type {bigint | undefined} the lists that the proof of the step binds (list-presence.js) */
+      this.lists50 = undefined;
       // How deep the scope evaluates its own tag term, which copies tags.
       this.termDepth = 0;
     }
@@ -18681,6 +18966,15 @@
       }
       if (value === HALT) return pause((/** @type {TermValue} */ found) => (this.tagSet = this.ownTags(asSet(found))));
       return (this.tagSet = this.ownTags(asSet(value)));
+    }
+    /**
+     * Whether the proof of the step binds a list of flat braces, in this
+     * production or before the helper that holds it.
+     * @param {string} name
+     */
+    listed(name) {
+      const bit = this.production.lists50?.bits.get(name) ?? 0n;
+      return ((listsOf50(this) | listsOf50(this.production.lexicalFrame)) & bit) !== 0n;
     }
     /**
      * The tags of a format 50 production with a value status keep only the
@@ -20456,7 +20750,9 @@
       const held = holds(context, condition.not, scope);
       return held === HALT ? pause(negation) : !held;
     }
-    // A presence test is decided when the grammar is lowered (engine §3.6).
+    // A presence test is decided when the grammar is lowered (engine §3.6). A
+    // query after the choice of a parse asks the scope around it instead.
+    if ("captured" in condition && /** @type {any} */ (scope).bound50) return /** @type {any} */ (scope).bound50(condition.captured);
     if ("captured" in condition) throw new GencmuError("grammar", "a presence test outlived lowering");
     if ("method" in condition) {
       // A closed part of the bridge whose early evaluation failed raises that
@@ -20501,6 +20797,7 @@
       // Every other method is a term, and its type fault is found at load.
       throw new GencmuError("grammar", "a method outlived lowering as a condition");
     }
+    if ("listed" in condition) return /** @type {any} */ (scope).listed(/** @type {any} */ (condition).listed);
     if ("nonempty" in condition) {
       const value = evaluate(context, /** @type {any} */ ((/** @type {any} */ (condition)).nonempty), scope);
       return value === HALT ? pause((/** @type {TermValue} */ found) => asSet(found).size > 0) : asSet(value).size > 0;
@@ -24801,6 +25098,7 @@
 
 
 
+
   // Diagnostics for people: what went wrong with a text or a grammar, said in
   // the grammar's own terms. The CLI and the playground print these; nothing
   // here changes what a parse computes.
@@ -25207,6 +25505,7 @@
       }
       if ("not" in condition) return { parts: [asCondition(condition.not)], combine: ([inner]) => `¬(${inner})` };
       if ("captured" in condition) return leaf(`$${condition.captured}`);
+      if ("listed" in condition) return leaf(`$${/** @type {any} */ (condition).listed}`);
       if ("if" in condition) return { parts: [asCondition(condition.if), asCondition(/** @type {Condition} */ (condition.then))], combine: ([left, right]) => `(${left} ⟹ ${right})` };
       if ("method" in condition) return notationShape({ term: condition }, unicode);
       if ("nonempty" in condition) return { parts: [asTerm((/** @type {any} */ (condition)).nonempty)], combine: ([inner]) => inner };
@@ -25541,7 +25840,8 @@
         if (hooks.work) countWork(hooks.work, "walkSteps");
         if (has(name)) names.add(name);
       }
-      const reduced = simplifyFor(prepared, has, names);
+      // The test of a list of format 50 can hold and can fail on one pattern.
+      const reduced = simplifyFor(prepared, openLists(has), names);
       if (condition && !capturesUsed(reduced).every(has)) continue;
       const remaining = [reduced];
       for (let current = remaining.pop(); current !== undefined; current = remaining.pop()) {
@@ -28041,6 +28341,7 @@
 
 
 
+
   // Admission uses finite eligible facts, before the ordinary ranker.
   class RankedAdmission {
     /** @param {any} chart @param {any} ranked */
@@ -28074,6 +28375,7 @@
           item.production.rhs.slice(item.dot).map((/** @type {any} */ s) => [helpers.has(s.name) ? written(helpers.get(s.name)) : s.name,s.terminal,s.test]),
           item.prefix,captures.reverse(),item.strict,item.restores,item.boundary?.id ?? null,item.observationPrefix && chart.context.closes ? chart.context.closes.identity(item.observationPrefix) : null];
         if(chart.context.trees)key.push(item.treePrefix);
+        if(item.lists50)key.push({lists:String(item.lists50)});
         return key;
       };
       for (const set of (this.forest?.chart ?? chart).sets) if (set) for (const item of set.items) {
@@ -28088,7 +28390,7 @@
           const open = chart.context.boundaries?.open(edge.previous.boundary,edge.child.boundary) ?? null;
           let candidates = this.groups.get(baseKey);
           if (!candidates) this.groups.set(baseKey,candidates=[]);
-          const candidate = {item,index,edge,option:edge.child.production.rankedOption,open,site:group.site,entry:baseKey};
+          const candidate = {item,index,edge,option:edge.child.production.rankedOption,open,lists:listsOf50(edge.previous) | listsOf50(edge.child),site:group.site,entry:baseKey};
           candidates.push(candidate);
           let choices = this.at.get(item);
           if (!choices) this.at.set(item,choices=new Map());
@@ -28126,7 +28428,7 @@
           const viable = group.filter((/** @type {any} */ proof) => dependency(proof.edge.previous).all && dependency(proof.edge.child).all);
           kept = new Set(viable.filter((/** @type {any} */ proof) => !viable.some((/** @type {any} */ higher) =>
             higher.option < proof.option &&
-            compareMeasure(sumMeasure(measure(higher.edge.previous),measure(higher.edge.child)),sumMeasure(measure(proof.edge.previous),measure(proof.edge.child))) <= 0 && boundaryDominates(higher.open,proof.open))));
+            compareMeasure(sumMeasure(measure(higher.edge.previous),measure(higher.edge.child)),sumMeasure(measure(proof.edge.previous),measure(proof.edge.child))) <= 0 && boundaryDominates(higher.open,proof.open) && listsDominate(item.production.lists50,higher.lists,proof.lists))));
           if ([...kept].some(proof => viable.some((/** @type {any} */ higher) => higher.option < proof.option))) this.reportSplit(group);
           contexts.set(key,kept);
         }
@@ -33844,6 +34146,14 @@
         // false, as the bare capture is in a truth position.
         if (node.method === "present" && node.receiver?.capture && !scope.names.has(node.receiver.capture) &&
             !scope.captures?.has(node.receiver.capture) && scope.shared) return false;
+        // An optional binding is a list of at most one node, so a predicate
+        // runs on that node or on no item (docs/engine.md, "3.6 Clauses").
+        if ((node.method === "any" || node.method === "all") && node.receiver?.capture && !scope.names.has(node.receiver.capture)) {
+          const name = node.receiver.capture;
+          if (!scope.captures?.has(name) && scope.declared?.has(name)) return this.method([], node, scope);
+          const bound = scope.captures?.get(name);
+          if (bound instanceof Occurrence) return this.method([bound], node, scope);
+        }
         /** @type {any} */
         const receiver = node.receiver ? this.receiverOf(node, scope) : this.item(node, scope);
         return this.method(receiver, node, scope);
@@ -36311,6 +36621,7 @@
 
 
 
+
   // A condition that never holds, in a form that the recognizer reads in a
   // written document.
   const NEVER = Object.freeze({ not: { op: "=", left: { string: "" }, right: { string: "" } } });
@@ -36561,6 +36872,8 @@
       this.braceCaptures = new Set();
       /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
       this.itemScope = new Set();
+      /** @type {WeakSet<object>} the parts that hold the result of a predicate for one item (itemResult) */
+      this.itemResults = new WeakSet();
 
       /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
       this.untranslated = new Map();
@@ -37326,7 +37639,7 @@
           for (const each of item) stack.push(each);
           continue;
         }
-        const read = typeof item.captured === "string" || item.method !== undefined && typeof item.receiver?.capture === "string" ||
+        const read = typeof (item.captured ?? item.listed) === "string" || item.method !== undefined && typeof item.receiver?.capture === "string" ||
           (item.op === "≅" || item.op === "≇") && typeof item.left?.capture === "string";
         if (read && !this.observed.has(item)) {
           return this.fail(`read ${describeRead(item)}, which has no row in the table of recognition observations`, item.at);
@@ -38172,7 +38485,7 @@
         if (receiver?.method === "union" && receiver.receiver?.map?.capture !== undefined &&
             receiver.receiver.by?.method === node.method) {
           const capture = receiver.receiver.map.capture;
-          return { if: this.observe("presence", "list", { captured: capture }), then: keys(method === "tags" ? this.capturedTags(capture) : this.nodeKeys(method, capture)) };
+          return { if: this.presence("list", capture), then: keys(method === "tags" ? this.capturedTags(capture) : this.nodeKeys(method, capture)) };
         }
         if (receiver?.capture !== undefined) return keys(method === "tags" ? this.capturedTags(receiver.capture) : this.nodeKeys(method, receiver.capture));
         if (receiver?.method === "parse" || receiver?.method === "error-free") return keys(this.forestTags(receiver, method));
@@ -38188,7 +38501,7 @@
         const capture = node.receiver.map.capture;
         const method = node.receiver.by.method === "classes" ? "classes" : "tags";
         const term = method === "tags" ? visibleOf(this.capturedTags(capture)) : this.nodeKeys(method, capture);
-        return { if: this.observe("presence", "list", { captured: capture }), then: term };
+        return { if: this.presence("list", capture), then: term };
       }
       if (node.method === "select") {
         return { intersection: [this.tagsOf(node.receiver, at), this.tagsOf(node.args[0], at)] };
@@ -38730,21 +39043,21 @@
         const kept = parts.filter((/** @type {any} */ part) => part !== DOM_TRUE);
         return kept.length === 0 ? [DOM_TRUE] : kept.length === 1 ? kept : [{ all: kept }];
       }
-      if (isItemPredicate(node, this)) return [this.itemTruth(node.args[0], node.receiver.capture)];
+      if (isItemPredicate(node, this)) return this.itemPredicate(node);
       // A guard outside the braces holds for each item: G ⟹ ∀x P(x) is
       // ∀x (G ⟹ P(x)), which an item condition of the braces tests.
       if (node.if !== undefined && node.else === undefined && isItemPredicate(node.then, this) && !capturesOfNode(node.if).has(node.then.receiver.capture)) {
         const test = this.truth(node.if);
         if (test === DOM_FALSE) return [DOM_TRUE];
-        let item;
+        let parts;
         try {
           this.checkTypes(node.then);
-          item = this.itemTruth(node.then.args[0], node.then.receiver.capture);
+          parts = this.itemPredicate(node.then);
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
-          item = this.failing(error, node.then);
+          parts = [this.failing(error, node.then)];
         }
-        return [test === DOM_TRUE ? item : { if: test, then: item }];
+        return test === DOM_TRUE ? parts : parts.map(part => this.itemResults.has(part) ? this.itemResult({ if: test, then: part }) : orderedImplication(test, () => part));
       }
       return [this.truth(node)];
     }
@@ -38989,11 +39302,34 @@
     }
 
     /**
+     * A conjunction with parts that read the items of a list and parts that
+     * read none, as two conditions. The first runs on the items. The second
+     * runs once, also where no visit binds an item. An item part that can fail
+     * runs only where the parts before it hold, so the first condition keeps
+     * those parts. A test of a list cannot run on the items, so such a
+     * conjunction stays whole.
+     * @param {any} part
+     * @param {(part: any) => boolean} onItems
+     * @returns {any[]}
+     */
+    splitItems(part, onItems) {
+      if (!Array.isArray(part?.all) || this.itemResults.has(part) || !onItems(part)) return [part];
+      /** @type {any[]} */
+      const flat = part.all.flatMap((/** @type {any} */ item) => Array.isArray(item?.all) && !this.itemResults.has(item) ? item.all : [item]);
+      const rest = flat.filter(item => !onItems(item));
+      const last = flat.reduce((found, item, index) => onItems(item) && canFail50(item) ? index : found, -1);
+      const items = flat.filter((item, index) => onItems(item) || index < last);
+      if (!rest.length || items.some(item => listedNames(item).size)) return [part];
+      return [orderedFold("all", items), orderedFold("all", rest)];
+    }
+
+    /**
      * The lowered parts of a condition, where the helper of flat braces can
      * run each part that reads an item capture of those braces. A part that
      * the helper cannot run, such as one that reads the items of two pairs of
      * braces or a capture bound after the braces, refuses where the rule
-     * completes (dom.js, itemCaptureProblem).
+     * completes (dom.js, itemCaptureProblem). So does a part that reads an
+     * item and also tests a list, since a visit does not know the list.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} node the written condition
      * @param {any[]} parts its lowered parts
@@ -39002,9 +39338,12 @@
     itemConditions(copy, node, parts) {
       if (!this.braceCaptures.size) return parts;
       const rule = { ...copy, conditions: [] };
-      return parts.map(part => {
+      /** @param {any} part */
+      const onItems = part => capturesMentioned(part).some(name => this.braceCaptures.has(name));
+      return parts.flatMap(part => this.splitItems(part, onItems)).map(part => {
         if (part === DOM_TRUE || part === DOM_FALSE) return part;
-        const problem = itemCaptureProblem(rule, () => false, [{ kind: "condition", clause: part, names: capturesMentioned(part) }]);
+        const problem = onItems(part) && listedNames(part).size ? "a condition reads an item of a list and also tests whether a list has an item"
+          : itemCaptureProblem(rule, () => false, [{ kind: "condition", clause: part, names: capturesMentioned(part) }]);
         // A clause that no unit admits runs nowhere, which is no fault.
         if (problem === null || / applies to no production$/.test(problem)) return part;
         try {
@@ -39021,6 +39360,68 @@
           return this.failing(error, node);
         }
       });
+    }
+
+    /**
+     * The binding test of a capture. The item of a predicate is bound. A
+     * capture inside flat braces binds a list over all the visits, which no
+     * single visit can test (list-presence.js).
+     * @param {string} kind the kind of the receiver
+     * @param {string} name
+     * @param {any} [at]
+     * @returns {any}
+     */
+    presence(kind, name, at) {
+      if (this.itemScope.has(name)) return DOM_TRUE;
+      return this.observe("presence", kind, this.braceCaptures.has(name) ? { listed: name } : { captured: name }, at);
+    }
+
+    /**
+     * The truth of a predicate on a capture whose result has one truth for
+     * every item: .all needs it where there is an item, and .any needs an
+     * item too.
+     * @param {any} node
+     * @param {any} test the truth of the result
+     * @returns {any}
+     */
+    predicateTruth(node, test) {
+      const bound = this.presence(this.receiverKind(node.receiver), node.receiver.capture, node.at);
+      if (test === DOM_TRUE) return node.method === "all" ? DOM_TRUE : bound;
+      if (test === DOM_FALSE) return node.method === "all" ? { not: bound } : DOM_FALSE;
+      return node.method === "all" ? orderedImplication(bound, () => test) : { all: [bound, test] };
+    }
+
+    /**
+     * Notes that a part holds the result of a predicate for one item, so all
+     * of it runs on the items.
+     * @param {any} part
+     * @returns {any}
+     */
+    itemResult(part) {
+      this.itemResults.add(part);
+      return part;
+    }
+
+    /**
+     * The lowered parts of a universal predicate over a list. A part of its
+     * result that reads the item runs on each item, where it can prune. A part
+     * that reads nothing of the item has one truth for every item.
+     * @param {any} node
+     * @returns {any[]}
+     */
+    itemPredicate(node) {
+      const name = node.receiver.capture;
+      const test = this.itemTruth(node.args[0], name);
+      /** @param {any} part */
+      const reads = part => capturesMentioned(part).includes(name);
+      if (!reads(test)) return [this.predicateTruth(node, test)];
+      // ∀x (A ∧ B) is ∀x A ∧ ∀x B. The items run before the rule, so a part
+      // that can fail keeps its place after the part that can stop it.
+      if (!listedNames(test).size || !Array.isArray(test.all)) return [this.itemResult(test)];
+      const items = test.all.filter(reads);
+      const rest = test.all.filter((/** @type {any} */ part) => !reads(part));
+      if (!rest.length || items.some((/** @type {any} */ part) => listedNames(part).size || canFail50(part))) return [this.itemResult(test)];
+      return [this.itemResult(orderedFold("all", items)), this.predicateTruth(node, orderedFold("all", rest))];
     }
 
     /**
@@ -39073,7 +39474,7 @@
       if (node.capture !== undefined && this.compounds.has(node.capture) &&
           this.bindings?.every((/** @type {any} */ counts) => counts.min.get(node.capture) >= 1)) return DOM_TRUE;
       // The occurrence itself is present wherever a condition reads it.
-      if (node.capture !== undefined) return node.capture === "" ? DOM_TRUE : this.observe("presence", this.receiverKind(node), { captured: node.capture }, node.at);
+      if (node.capture !== undefined) return node.capture === "" ? DOM_TRUE : this.presence(this.receiverKind(node), node.capture, node.at);
       // .present says what the bare name says, on a node and on a list
       // (docs/notation.md, "Captures"). The item of a predicate is bound.
       if (isPresence(node)) return node.receiver.item ? DOM_TRUE : this.truth(node.receiver);
@@ -39093,7 +39494,7 @@
       // A predicate of presence holds of each item of a list.
       if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
           isPresence(node.args[0].body, node.args[0].lambda)) {
-        return node.method === "all" ? DOM_TRUE : this.observe("presence", "list", { captured: node.receiver.capture }, node.at);
+        return node.method === "all" ? DOM_TRUE : this.presence("list", node.receiver.capture, node.at);
       }
       // A constant part folds into its connective, since the recognizer reads
       // a constant only as a whole condition.
@@ -39110,15 +39511,15 @@
           node.method === "followed-by" || node.method === "preceded-by") return this.expression(node);
       // A predicate on a capture that binds at most one node: .all(P) holds
       // where the capture is absent or P holds of it, .any(P) where it is
-      // present and P holds of it.
-      if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined &&
-          (this.atMostOne?.has(node.receiver.capture))) {
+      // present and P holds of it. The same holds of a list where P reads
+      // nothing of the item, since P then has one truth for every item. Inside
+      // a predicate over the same list, the list has at least that item.
+      if ((node.method === "all" || node.method === "any") && node.receiver?.capture && node.args[0]?.lambda !== undefined) {
+        const name = node.receiver.capture;
+        const one = this.atMostOne?.has(name);
         /** @type {any} */
-        const test = this.itemTruth(node.args[0], node.receiver.capture);
-        const bound = this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at);
-        if (test === DOM_TRUE) return node.method === "all" ? DOM_TRUE : bound;
-        if (test === DOM_FALSE) return node.method === "all" ? { not: bound } : DOM_FALSE;
-        return node.method === "all" ? orderedImplication(bound, () => test) : { all: [bound, test] };
+        const test = one || this.braceCaptures.has(name) ? this.itemTruth(node.args[0], name) : undefined;
+        if (test !== undefined && (one || !capturesMentioned(test).includes(name))) return this.predicateTruth(node, test);
       }
       if ((node.method === "has" || node.method === "has-value") && node.args[0]?.key !== undefined &&
           (!node.receiver?.item || this.forestRoot)) {
@@ -39168,7 +39569,7 @@
         // A leaf that a terminal reads has the key of that terminal, also
         // where it is omitted.
         const tags = this.capturedTags(node.receiver.capture);
-        const present = symbol === flag ? this.observe("presence", this.receiverKind(node.receiver), { captured: node.receiver.capture }, node.at) :
+        const present = symbol === flag ? this.presence(this.receiverKind(node.receiver), node.receiver.capture, node.at) :
           { op: "⊆", left: { tag: flag }, right: tags };
         if (node.method === "has") return present;
         return this.selectorTruth(node, flag, present, tags);
@@ -39663,7 +40064,7 @@
       if (this.forestRoot && (receiver.item || receiver.capture === this.forestRoot)) return read(tag, this.receiverTags(receiver));
       if (receiver.capture !== undefined) {
         if (!valued && this.captureSymbols.get(receiver.capture) === key) {
-          return this.observe("presence", this.receiverKind(receiver), { captured: receiver.capture }, use.at);
+          return this.presence(this.receiverKind(receiver), receiver.capture, use.at);
         }
         return read(tag, this.receiverTags(receiver));
       }
@@ -41039,10 +41440,21 @@
       if (Array.isArray(item)) return item.map(replace);
       if (!item || typeof item !== "object") return item;
       if (item.item || predicate.lambda && item.capture === predicate.lambda && !item.expr) return capture;
-      if (item.lambda !== undefined) return item;
+      // An inner function has an item of its own, and can still name this one.
+      if (item.lambda !== undefined) return predicate.lambda && capturesOfNode(item.body).has(predicate.lambda) ? { ...item, body: named(item.body) } : item;
       // A bare method or key of the item reads the capture.
       if ((item.method !== undefined || item.property !== undefined) && !item.receiver) return { ...replaceInner(item), receiver: capture };
       return replaceInner(item);
+    };
+    /**
+     * @param {any} item
+     * @returns {any}
+     */
+    const named = item => {
+      if (Array.isArray(item)) return item.map(named);
+      if (!item || typeof item !== "object") return item;
+      if (item.capture === predicate.lambda && !item.expr) return capture;
+      return Object.fromEntries(Object.entries(item).map(([key, value]) => [key, named(value)]));
     };
     /** @param {any} item */
     const replaceInner = item => Object.fromEntries(Object.entries(item).map(/** @returns {any} */ ([key, value]) => [key, replace(value)]));
@@ -41394,7 +41806,7 @@
    * @param {any} item
    */
   function describeRead(item) {
-    if (typeof item.captured === "string") return `the presence of $${item.captured}`;
+    if (typeof (item.captured ?? item.listed) === "string") return `the presence of $${item.captured ?? item.listed}`;
     if (item.method !== undefined) return `.${item.method} of $${item.receiver.capture}`;
     return `a structural comparison of $${item.left.capture}`;
   }
@@ -41574,10 +41986,12 @@
    */
   function orderedFold(key, parts, base = {}) {
     const [unit, zero] = key === "all" ? [DOM_TRUE, DOM_FALSE] : [DOM_FALSE, DOM_TRUE];
-    // A failure ends the operation where it is reached. A later part that
-    // reads a capture that a unit lacks must not take the clause off the unit.
-    const failure = parts.findIndex(part => part?.method === NATIVE_FAILS);
-    if (failure >= 0) parts = parts.slice(0, failure + 1);
+    // A conjunction goes on only after a part that is true, and a disjunction
+    // only after one that is false. So no part runs after one that cannot give
+    // that truth. A later part that reads a capture that a unit lacks must not
+    // take the clause off the unit.
+    const last = parts.findIndex(part => !truthResults(part).includes(key === "all"));
+    if (last >= 0) parts = parts.slice(0, last + 1);
     const decisive = parts.indexOf(zero);
     const reached = (decisive < 0 ? parts : parts.slice(0, decisive)).filter(part => part !== unit);
     if (decisive >= 0) {
@@ -41588,6 +42002,38 @@
       return last < 0 ? zero : { ...base, [key]: [...reached.slice(0, last + 1), key === "all" ? REACHED_FALSE : REACHED_TRUE] };
     }
     return reached.length === 0 ? unit : reached.length === 1 ? reached[0] : { ...base, [key]: reached };
+  }
+
+  /**
+   * The truths that a lowered part can give where recognition reaches it. A
+   * part that fails there gives none, and so does an operation that cannot
+   * pass such a part.
+   * @param {any} part
+   * @returns {boolean[]}
+   */
+  function truthResults(part) {
+    if (part === DOM_TRUE || part === REACHED_TRUE) return [true];
+    if (part === DOM_FALSE || part === REACHED_FALSE) return [false];
+    if (part?.method === NATIVE_FAILS) return [];
+    if (part?.not !== undefined) return truthResults(part.not).map(value => !value);
+    /** @type {any[] | undefined} */
+    const parts = part?.all ?? part?.any;
+    if (Array.isArray(parts)) {
+      // The truth that goes on to the next part, and the one that ends here.
+      const goes = part.all !== undefined;
+      const found = new Set();
+      for (const item of parts) {
+        const results = truthResults(item);
+        if (results.includes(!goes)) found.add(!goes);
+        if (!results.includes(goes)) return [...found];
+      }
+      return [...found, goes];
+    }
+    if (part?.if !== undefined && part.then !== undefined && part.else === undefined) {
+      const test = truthResults(part.if);
+      return [...new Set([...test.includes(false) ? [true] : [], ...test.includes(true) ? truthResults(part.then) : []])];
+    }
+    return [true, false];
   }
 
   /**
@@ -41603,6 +42049,8 @@
    */
   function orderedImplication(test, consequent, base = {}) {
     if (test === DOM_FALSE) return DOM_TRUE;
+    // The consequent runs only where the antecedent is true.
+    if (!truthResults(test).includes(true)) return { ...base, if: test, then: REACHED_TRUE };
     const then = consequent();
     if (test === DOM_TRUE) return then;
     if (then === DOM_TRUE) return foldSafe(test) ? DOM_TRUE : { ...base, if: test, then: REACHED_TRUE };
@@ -42423,11 +42871,17 @@
     const { result } = context;
     for (const choice of route.options) {
       // The names of the choice, and the rest of the route without them. A
-      // higher option does not have the bindings of the option that won.
+      // higher option does not have the bindings of the option that won. A
+      // choice in a repetition binds lists of the option or rule around the
+      // repetition, and only the items of this visit leave them.
       const own = captureKindsOf(choice.group);
+      const repeated = !route.choices.has(choice.group);
       /** @param {string} name */
-      const outside = name => !own.has(name) || route.shared.has(name);
-      const outer = { bindings: new Map([...route.bindings].filter(([name]) => outside(name))), taken: new Map([...route.taken].filter(([name]) => outside(name))) };
+      const outside = name => repeated || !own.has(name) || route.shared.has(name);
+      /** @param {any} value */
+      const elsewhere = value => value.at < choice.start || value.at >= choice.end;
+      const outer = { bindings: new Map([...route.bindings].filter(([name]) => outside(name))
+        .map(([name, values]) => [name, own.has(name) ? values.filter(elsewhere) : values])), taken: new Map([...route.taken].filter(([name]) => outside(name))) };
       for (let index = 0; index < choice.index; index++) {
         const option = choice.group.ranked[index];
         const matcher = new Matcher(node, context, route.kinds);
@@ -42825,7 +43279,7 @@
       const begin = { at: start, bindings: new Map(), tests: [], options: [], taken: this.optionSlots(group, index) };
       return this.match(group.ranked[index], [begin], false)
         .filter(route => route.at === end)
-        .map(route => this.finish({ ...route, bindings: merged(outer.bindings, route.bindings), taken: new Map([...outer.taken, ...route.taken]) }));
+        .map(route => this.finish({ ...route, bindings: merged(outer.bindings, route.bindings, start), taken: new Map([...outer.taken, ...route.taken]) }));
     }
 
     /**
@@ -42841,7 +43295,7 @@
 
     /** @param {Route} route */
     finish(route) {
-      return { ...route, kinds: this.kinds, shared: this.units.shared };
+      return { ...route, kinds: this.kinds, shared: this.units.shared, choices: this.units.options };
     }
 
     /**
@@ -42978,9 +43432,11 @@
     capture(expr, routes) {
       const compound = isCompound(expr.expr);
       return routes.flatMap(route => this.match(expr.expr, [route]).map(next => {
+        /** @type {any} */
         const value = compound
           ? { compound: true, name: expr.capture, start: route.at, end: next.at, point: this.point(route.at) }
           : { node: this.children[route.at] };
+        value.at = route.at;
         const bindings = new Map(next.bindings);
         bindings.set(expr.capture, [...(bindings.get(expr.capture) ?? []), value]);
         return { ...next, bindings };
@@ -43099,13 +43555,19 @@
   }
 
   /**
-   * The bindings of a chosen route with those of an option over its run.
-   * @param {Map<string, any[]>} outer
+   * The bindings of a chosen route with those of an option over its run. A
+   * list keeps the order of the text: the items before the run, those of the
+   * option, and the items after the run.
+   * @param {Map<string, any[]>} outer the bindings outside the run
    * @param {Map<string, any[]>} inner
+   * @param {number} start the first child of the run
    */
-  function merged(outer, inner) {
+  function merged(outer, inner, start) {
     const bindings = new Map(outer);
-    for (const [name, values] of inner) bindings.set(name, values);
+    for (const [name, values] of inner) {
+      const others = outer.get(name) ?? [];
+      bindings.set(name, [...others.filter(value => value.at < start), ...values, ...others.filter(value => value.at >= start)]);
+    }
     return bindings;
   }
 
@@ -43203,7 +43665,8 @@
       if (node.else === undefined) {
         if (test === false) return true;
         const then = simplified(node.then, slots);
-        if (then === true) return true;
+        // The antecedent runs first, so its reads count (engine §3.6).
+        if (then === true) return test === true || readsOnly(test, slots) ? true : { ...node, if: test, then: DECIDED.true };
         if (test === true) return then;
         if (then === false) return { not: test };
         return { ...node, if: test, then };
@@ -43212,7 +43675,9 @@
       const otherwise = simplified(node.else, slots);
       if (test === true) return then;
       if (test === false) return otherwise;
-      return { ...node, if: test, then, else: otherwise };
+      /** @param {any} part */
+      const written = part => typeof part === "boolean" ? DECIDED[part ? "true" : "false"] : part;
+      return { ...node, if: test, then: written(then), else: written(otherwise) };
     }
     if ((node.method === "all" || node.method === "any") && node.args?.[0]?.lambda !== undefined) return simplifiedPredicate(node, slots);
     return node;
@@ -44405,11 +44870,28 @@
       if (!occurrence?.derivation || !data.context) {
         throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, this.places50.get(node.at) ?? scope.document);
       }
+      // The query reads its receiver as `$`. A bare `$` in the predicate of
+      // the query is the node around the query, which gets its own name.
       /**
        * @param {any} item
        * @returns {any}
        */
-      const rebase = item => item === base ? { capture: "" } : item.receiver ? { ...item, receiver: rebase(item.receiver) } : item;
+      const outward = item => {
+        if (!item || typeof item !== "object") return item;
+        if (item.capture === "") return { ...item, capture: AROUND };
+        if (Array.isArray(item)) {
+          const copy = item.map(outward);
+          return copy.some((part, index) => part !== item[index]) ? copy : item;
+        }
+        const entries = Object.entries(item).map(([key, part]) => [key, outward(part)]);
+        return entries.some(([key, part]) => part !== item[key]) ? Object.fromEntries(entries) : item;
+      };
+      /**
+       * @param {any} item
+       * @returns {any}
+       */
+      const rebase = item => item === base ? { capture: "" } : item.receiver
+        ? { ...item, receiver: rebase(item.receiver), ...(item.args ? { args: outward(item.args) } : {}) } : item;
       const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null, places: this.places50 });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
@@ -44417,7 +44899,7 @@
       bridge.ownerAt = data.evaluator.ownerAt;
       bridge.linkedBody = (/** @type {any} */ body) => this.linkedQuery(body, data.context.lowered, node, scope);
       // The recognizer reads a late scope as it reads a scope of its chart.
-      const recognizerScope = /** @type {any} */ (new LateScope(occurrence.derivation, data.context, occurrence.reading));
+      const recognizerScope = /** @type {any} */ (new QueryScope(occurrence, data, scope, node, this.places50.get(node.at) ?? scope.document));
       if (kind === "keys") {
         const term = bridge.tagsOf(rebase(node), node.at);
         return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
@@ -44478,7 +44960,8 @@
         if (kind) {
           // A message cannot read a private capture of a ranked option
           // (docs/engine.md, "Load and specialization"), so it fails at that read.
-          const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document,
+          // The alternatives of the rule share the message (docs/engine.md, "3.6 Clauses").
+          const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), shared: true, items: [], names: new Map(), document: node.origin.document,
             privateNames: rankedOnlyNames(node.origin.alternative.expr) };
           // A reached message needs a string (docs/notation.md, "Errors and warnings").
           const written = kind === "errors" ? rule.error : rule.warning;
@@ -44995,7 +45478,8 @@
           return [{ node: projection, token: made(projection, node) }];
         }
         const list = [];
-        const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), items: [], names: new Map(), document: node.origin.document };
+        // The alternatives of the rule share the emission (docs/engine.md, "3.6 Clauses").
+        const scope = { node, captures: present(node.captures), declared: new Set(node.captures.keys()), shared: true, items: [], names: new Map(), document: node.origin.document };
         emit.items.forEach((/** @type {any} */ item, /** @type {any} */ itemIndex) => {
           if (!item.gates.every((/** @type {any} */ gate) => data.features.has(gate.feature) !== gate.negated)) return;
           // A part of an item with no place of its own stands at the place
@@ -45285,6 +45769,82 @@
         : child.item.observation);
       return { observation, structure: captured?.structure ?? ("read" in child ? structuralRead(this.context, child.read.terminal, child.start) : child.item.structure),
         patterns: this.context.patterns, start: child.start, end: child.end, tags: tagsOf(child) };
+    }
+  }
+
+  /** The name of the node around a query, where the query reads its receiver as `$`. */
+  const AROUND = "\u0000around";
+
+  /**
+   * The scope of a query after the choice of a parse. The name `$` is the
+   * receiver of the query. Every other name is a capture around the query,
+   * which the predicate of the query can test and read.
+   */
+  class QueryScope extends LateScope {
+    /**
+     * @param {any} occurrence the receiver of the query
+     * @param {any} data
+     * @param {any} around the scope of the evaluator around the query
+     * @param {any} query
+     * @param {string | undefined} document
+     */
+    constructor(occurrence, data, around, query, document) {
+      super(occurrence.derivation, data.context, occurrence.reading);
+      this.evaluator = data.evaluator;
+      this.around = around;
+      this.query = query;
+      this.document = document;
+    }
+
+    /**
+     * Whether a name around the query is bound, as its binding test says.
+     * @param {string} name
+     * @returns {boolean}
+     */
+    bound50(name) {
+      return name === "" || name === AROUND || this.evaluator.truth({ capture: name, at: this.query.at }, this.around);
+    }
+
+    /**
+     * The scope that binds a name around the query, and the name there.
+     * @param {string} name
+     * @returns {[LateScope, string]}
+     */
+    outer(name) {
+      const { around } = this;
+      const inside = name === AROUND ? "" : name;
+      const value = this.evaluator.capture({ capture: inside, at: this.query.at }, around, false);
+      const holder = around.node;
+      const production = holder?.derivation?.production;
+      if (!around.names.has(inside) && production && (inside === "" || production.captureSlot.has(inside) || production.compounds?.some((/** @type {any} */ item) => item.name === inside))) {
+        return [new LateScope(holder.derivation, this.context, holder.reading), inside];
+      }
+      const occurrence = Array.isArray(value) && value.length === 1 ? value[0] : value;
+      if (!occurrence?.derivation || "read" in occurrence.derivation) {
+        throw lateRefusal(`the format 50 engine cannot yet read $${inside} in the predicate of a query after the choice of a parse`, this.query.at, this.document);
+      }
+      return [new LateScope(occurrence.derivation, this.context, occurrence.reading), ""];
+    }
+
+    /**
+     * @override
+     * @param {any} name
+     */
+    treeIdentityOf(name) {
+      if (name === "") return super.treeIdentityOf(name);
+      const [scope, inside] = this.outer(name);
+      return scope.treeIdentityOf(inside);
+    }
+
+    /**
+     * @override
+     * @param {any} name
+     * @returns {any}
+     */
+    capture(name) {
+      if (name === "") return super.capture(name);
+      const [scope, inside] = this.outer(name);
+      return scope.capture(inside);
     }
   }
 
@@ -48916,6 +49476,7 @@
    * @property {import("./grammar.js").StitchedAlternative} [itemAlternative] the alternative whose braces this helper production lowers, when it has item captures
    * @property {string[]} [itemNames] the item captures of the helper (engine §3.5)
    * @property {Condition[]} [itemConditions] the item conditions of the helper, which frames attach (engine §3.6, §4)
+   * @property {import("./list-presence.js").ListBits} [lists50] the lists of flat braces that a clause of the alternative tests, for format 50
    * @property {Condition[]} [rankedDeferred]
    * @property {ReadyCondition[]} [rankedConditions] effective conditions across static ranked entry contexts
    * @property {Term} [parentTags]
