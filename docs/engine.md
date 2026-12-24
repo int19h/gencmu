@@ -1118,7 +1118,7 @@ A compound capture preserves the order and correlation of each visit's child adv
 
 A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. A ranked choice inside braces or an ellipsis gives its captures to every unit. There the captures are lists in the scope of the repetition around them.
 
-To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a [truth position](#operators-and-truth) or its `.present`. A binding test of a node capture that the unit declares is true. A binding test of a list that the unit declares stays open, and both consequences count. An `.all` with a true result is true, and an `.any` with a false result is false, also for an empty list.
+To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a [truth position](#operators-and-truth) or its `.present`. A binding test of a node capture that the unit declares is true. A binding test of a list that the unit declares stays open, and both consequences count. If binding tests force the predicate body true, `.all` is true even on an empty list. If they force it false, `.any` is false even on an empty list.
 
 Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
 
@@ -1126,7 +1126,7 @@ One guaranteed binding yields one node. Optional and repeated bindings yield ord
 
 An existential failure can reject only after the list ends. Retain outer bindings and correlated frames.
 
-A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The term of one alternative cannot name a capture that only another alternative declares.
+A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
 
 For an unordered group label, evaluate each predicate on every member. See [Group invocations and readings](#group-invocations-and-readings).
 

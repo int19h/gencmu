@@ -181,9 +181,11 @@ export declare class Evaluator {
      * @param {any} argument
      * @param {any} node the call
      * @param {any} scope the scope of the call
+     * @param {any} [origin] the origin of the binding that supplied the argument
+     * @param {boolean} [truth] whether the result stands in a truth position
      * @returns {any}
      */
-    applyFunction(fn: any, argument: any, node: any, scope: any, origin?: null): any;
+    applyFunction(fn: any, argument: any, node: any, scope: any, origin?: any, truth?: boolean): any;
     /**
      * @param {any} node
      * @param {any} scope

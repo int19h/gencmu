@@ -22979,8 +22979,14 @@
     }
   }
 
-  // A name that the definition never binds is an error even behind a guard.
   /**
+   * The scope of the names in a definition (docs/engine.md, "Definition
+   * checks"). The term of an alternative sees the captures of that
+   * alternative. The shared term, the conditions, the message and the outputs
+   * see the captures of every alternative. Each expression also sees the names
+   * of the functions around it. The walk reads each written part, so a name
+   * out of scope is an error also behind a guard, in a presence test and in a
+   * function that no item reaches.
    * @param {any} rule
    * @param {any} slots
    * @param {any} fail
@@ -23001,8 +23007,9 @@
         continue;
       }
       if (!implicit && part.item) fail(part, "an implicit receiver needs a function binding");
-      if (part.capture !== undefined && !part.expr && !scope.has(part.capture) && !bindings.has(part.capture)) {
-        fail(part, `$${part.capture} is captured by no alternative of ${rule.name}`);
+      if (part.capture !== undefined && !part.expr && !scope.has(part.capture)) {
+        fail(part, bindings.has(part.capture) ? `$${part.capture} is absent from this expansion`
+          : `$${part.capture} is captured by no alternative of ${rule.name}`);
       }
       for (const [, child, childSlot] of operandFields50(part, slot).reverse()) pending.push([child, scope, implicit, childSlot]);
     }
@@ -23100,341 +23107,40 @@
   }
 
   /**
-   * @param {any} routes
-   * @param {any} state
-   * @param {any} route
-   */
-  function keepFirstRoute50(routes, state, route) {
-    const old = routes.get(state);
-    if (!old || routeOrder50(route, old) < 0) routes.set(state, route);
-  }
-
-  /**
+   * The first expansion of a body, as the choices that it takes in written
+   * order, or undefined for a body with no expansion.
    * @param {any} body
-   * @param {any} required
-   * @param {any} forbidden
-   * @param {any} names
    * @returns {Generator<any, any, any>}
    */
-  function* captureWitness50(body, required, forbidden, names) {
-    if (!required.every((/** @type {any} */ name) => names(body).has(name))) return;
+  function* firstRoute50(body) {
     const kind = recordKind50(body, "body");
-    if (kind === "captureSymbol") {
-      if (forbidden.has(body.capture)) return undefined;
-      if (!isCompoundCapture50(body)) return [];
-      return yield captureWitness50(body.expr, required.filter((/** @type {any} */ name) => name !== body.capture), forbidden, names);
-    }
-    if (kind === "primary") return yield captureWitness50(body.primary, required, forbidden, names);
+    if (kind === "captureSymbol") return isCompoundCapture50(body) ? yield firstRoute50(body.expr) : [];
+    if (kind === "primary") return yield firstRoute50(body.primary);
     if (kind === "optional" || kind === "elidable") {
-      if (!required.length && (!body.elidable || omissionAllowed50(body) === true)) return [0];
-      /** @type {any} */
-      const route = yield captureWitness50(body.optional, required, forbidden, names);
-      if (route) return [1, ...route];
-      return;
+      if (!body.elidable || omissionAllowed50(body) === true) return [0];
+      const route = yield firstRoute50(body.optional);
+      return route && [1, ...route];
     }
-    if (kind === "choice" || kind === "ranked") {
+    if (kind === "repeat" || kind === "chain") {
+      const route = yield firstRoute50(body.repeat);
+      return route && [0, ...route];
+    }
+    if (kind === "choice" || kind === "ranked" || kind === "subset") {
       for (const [index, child] of bodyChildren50(body).entries()) {
-        /** @type {any} */
-        const route = yield captureWitness50(child, required, forbidden, names);
-        if (route) return [index, ...route];
+        const route = yield firstRoute50(child);
+        if (route) return [kind === "subset" ? 2 ** index : index, ...route];
       }
       return;
     }
-    if (kind === "repeat" || kind === "chain") return yield repeatWitness50(body, required, forbidden, names);
-    if (kind === "subset") {
-      let mask = 0;
-      /** @type {any[]} */
-      let route = [];
-      for (const [index, child] of bodyChildren50(body).entries()) {
-        const needed = required.filter((/** @type {any} */ name) => names(child).has(name));
-        if (!needed.length && (required.length || mask)) continue;
-        /** @type {any} */
-        const childRoute = yield captureWitness50(child, needed, forbidden, names);
-        if (!childRoute) {
-          if (needed.length) return;
-          continue;
-        }
-        mask += 2 ** index;
-        route = route.concat(childRoute);
-      }
-      return mask ? [mask, ...route] : undefined;
+    if (kind !== "sequence") return [];
+    /** @type {any[]} */
+    let route = [];
+    for (const child of bodyChildren50(body)) {
+      const part = yield firstRoute50(child);
+      if (!part) return;
+      route = route.concat(part);
     }
-    if (kind === "sequence") {
-      /** @type {any[]} */
-      let route = [];
-      for (const child of bodyChildren50(body)) {
-        const needed = required.filter((/** @type {any} */ name) => names(child).has(name));
-        /** @type {any} */
-        const childRoute = yield captureWitness50(child, needed, forbidden, names);
-        if (!childRoute) return;
-        route = route.concat(childRoute);
-      }
-      return route;
-    }
-    return [];
-  }
-
-  /**
-   * @param {any} body
-   * @param {any} bits
-   * @param {any} forbidden
-   * @param {any} names
-   * @returns {Generator<any, any, any>}
-   */
-  function* repeatRoutes50(body, bits, forbidden, names) {
-    const relevant = [...bits].filter(([name]) => names(body).has(name));
-    const routes = new Map();
-    const pending = [[0, 0n, [], forbidden]];
-    while (pending.length) {
-      const [index, mask, required, absent] = /** @type {any[]} */ (pending.pop());
-      const route = yield captureWitness50(body, required, absent, names);
-      if (!route) continue;
-      if (index === relevant.length) {
-        routes.set(mask, route);
-      } else {
-        const [name, bit] = relevant[index];
-        pending.push([index + 1, mask, required, new Set([...absent, name])]);
-        pending.push([index + 1, mask | bit, [...required, name], absent]);
-      }
-    }
-    return routes;
-  }
-
-  /**
-   * @param {any} body
-   * @param {any} required
-   * @param {any} forbidden
-   * @param {any} names
-   * @returns {Generator<any, any, any>}
-   */
-  function* repeatWitness50(body, required, forbidden, names) {
-    /** @type {any} */
-    const base = yield captureWitness50(body.repeat, required, forbidden, names);
-    if (base) return [0, ...base];
-    const bits = new Map(required.map((/** @type {any} */ name, /** @type {any} */ index) => [name, 1n << BigInt(index)]));
-    const all = (1n << BigInt(required.length)) - 1n;
-    const items = yield repeatRoutes50(body.repeat, bits, forbidden, names);
-    const separators = body.separator ? yield repeatRoutes50(body.separator, bits, forbidden, names) : new Map([[0n, []]]);
-    const inputs = new Map();
-    for (const [x, item] of items) for (const [y, separator] of separators) {
-      keepFirstRoute50(inputs, x | y, body.chain === "right" ? item.concat(separator) : separator.concat(item));
-    }
-    // Base productions come first. Follow the recursive productions until
-    // they supply the requested bindings, with no extra iterations.
-    let current = items;
-    const seen = new Set(current.keys());
-    let iterations = 1;
-    while (current.size) {
-      const next = new Map();
-      for (const [x, prefix] of inputs) for (const [y, prior] of current) {
-        const mask = x | y;
-        if (!seen.has(mask)) keepFirstRoute50(next, mask, prefix.concat(prior));
-      }
-      const route = next.get(all);
-      if (route) return [iterations, ...route];
-      for (const mask of next.keys()) seen.add(mask);
-      current = next;
-      iterations++;
-    }
-  }
-
-
-  class CapturePresence50 {
-    /** @param {any} name */
-    constructor(name) {
-      this.name = name;
-    }
-  }
-
-  /** @param {any} body */
-  function captureRoutes50(body) {
-    const slots = new WeakMap();
-    /** @param {any} node */
-    const names = node => {
-      if (!slots.has(node)) slots.set(node, captureSlots50(node));
-      return slots.get(node);
-    };
-    const routes = new WeakMap();
-    const unconstrained = new Map();
-    /** @returns {Generator<any, any, any>} */
-    return function* witness(presence = unconstrained) {
-      if (routes.has(presence)) return routes.get(presence);
-      const required = [];
-      const forbidden = new Set();
-      for (const [name, present] of presence) {
-        if (present) required.push(name);
-        else forbidden.add(name);
-      }
-      const route = yield captureWitness50(body, required, forbidden, names);
-      routes.set(presence, route);
-      return route;
-    };
-  }
-
-  /**
-   * @param {any} root
-   * @param {any} slots
-   * @param {any} witness
-   * @param {any} note
-   * @param {any} rootSlot
-   */
-  function checkExpansionScope(root, slots, witness, note, rootSlot) {
-    const containsMissing = new WeakMap();
-    /**
-     * @param {any} part
-     * @param {any} slot
-     * @returns {any}
-     */
-    function* readsMissing(part, slot) {
-      if (!part || typeof part !== "object" || slot === "argument[]") return false;
-      if (containsMissing.has(part)) return containsMissing.get(part);
-      let missing = Boolean(part.capture && !slots.has(part.capture));
-      for (const [, child, childSlot] of operandFields50(part, slot)) {
-        if (missing) break;
-        missing = yield readsMissing(child, childSlot);
-      }
-      containsMissing.set(part, missing);
-      return missing;
-    }
-
-    /**
-     * @param {any} node
-     * @param {any} description
-     * @param {any} presence
-     * @returns {Generator<any, any, any>}
-     */
-    function* report(node, description, presence) {
-      const route = yield witness(presence);
-      if (route) note(route, node, description);
-    }
-
-    // A separate operand check inherits its enclosing guard assignments.
-    // Assignments from one entry do not constrain another entry.
-    /**
-     * @param {any} part
-     * @param {any} bindings
-     * @param {any} outerPresence
-     * @param {any} slot
-     * @returns {Generator<any, any, any>}
-     */
-    function* check(part, bindings, outerPresence, slot) {
-      if (!(yield readsMissing(part, slot))) return;
-      const choices = [outerPresence];
-      while (choices.length) {
-        const presence = choices.pop();
-        try {
-          yield expansionScope(part, slots, report, bindings, presence, check, slot);
-        } catch (error) {
-          if (!(error instanceof CapturePresence50)) throw error;
-          for (const value of [false, true]) {
-            const next = new Map(presence);
-            next.set(error.name, value);
-            if (yield witness(next)) choices.push(next);
-          }
-        }
-      }
-    }
-    run(check(root, new Set([""]), new Map(), rootSlot));
-  }
-
-  /**
-   * @param {any} root
-   * @param {any} slots
-   * @param {any} report
-   * @param {any} bindings
-   * @param {any} presence
-   * @param {any} check
-   * @param {any} slot
-   * @param {boolean} [truth] whether the part stands as a truth
-   * @param {boolean} [literals] whether a closed literal decides a truth, as
-   * a binding test does
-   * @returns {Generator<any, any, any>}
-   */
-  function* expansionScope(root, slots, report, bindings, presence, check, slot, truth = false, literals = true) {
-    if (!root || typeof root !== "object") return;
-    const kind = recordKind50(root, slot);
-    const forwarding = slot === "output";
-    /** @param {any} part */
-    const walk = (part, asTruth = false, childSlot = "expression") => asTruth ?
-      expansionScope(part, slots, report, bindings, presence, check, childSlot, true, literals) : check(part, bindings, presence, childSlot);
-    if (root.method === "present" && root.receiver?.capture !== undefined) {
-      return yield walk(root.receiver, true);
-    }
-    if (root.capture !== undefined && !root.expr && !forwarding) {
-      const name = root.capture;
-      if (!bindings.has(name) && !slots.has(name)) {
-        if (truth) return false;
-        yield report(root, `$${name} is absent from this expansion`, presence);
-        return;
-      }
-      if (truth && !bindings.has(name)) {
-        if (presence.has(name)) return presence.get(name);
-        throw new CapturePresence50(name);
-      }
-      return;
-    }
-    if (root.lambda !== undefined) {
-      yield check(root.body, new Set([...bindings, root.lambda]), presence, "expression");
-      return;
-    }
-    if (root.guard) {
-      const guard = yield walk(root.guard, true);
-      if (guard === false) return;
-    }
-    if (forwarding) {
-      if (slots.has(root.capture) || root.insert || root.capture === "") yield walk(root.term);
-      return;
-    }
-    if (root.if) {
-      const condition = yield walk(root.if, true);
-      if (condition === undefined) {
-        const yes = yield walk(root.then, truth || !root.else);
-        const no = root.else ? yield walk(root.else, truth) : true;
-        return yes === no ? yes : undefined;
-      }
-      if (!condition && !root.else) return true;
-      return yield walk(condition ? root.then : root.else, truth || !root.else);
-    }
-    if (root.not) {
-      const value = yield walk(root.not, true);
-      return typeof value === "boolean" ? !value : value;
-    }
-    if (kind === "conjunction" || kind === "disjunction") {
-      const result = kind === "disjunction";
-      let unknown = false;
-      for (const part of root[result ? "any" : "all"]) {
-        const value = yield walk(part, true);
-        if (value === result) return value;
-        unknown ||= value === undefined;
-      }
-      return unknown ? undefined : !result;
-    }
-    const predicate = root.method === "all" || root.method === "any" ? root.args?.[0] : undefined;
-    const converts = predicate?.lambda !== undefined;
-    // A set operation reads both operands, also where one is empty, and the
-    // decision reads no constant (docs/engine.md, "3.6 Clauses").
-    for (const [key, child, childSlot] of operandFields50(root, slot)) {
-      if (key !== "guard" && !(converts && key === "args")) yield walk(child, false, childSlot);
-    }
-    if (converts) {
-      // The result of the function is a truth position, so a bare capture
-      // there is a binding test (docs/engine.md, "Operators and truth"). The
-      // list can be empty, so the result decides only where the empty list
-      // gives the same truth.
-      const value = yield expansionScope(predicate.body, slots, report, new Set([...bindings, predicate.lambda]), presence, check, "expression", true, literals);
-      if (truth && value === (root.method === "all")) return value;
-    }
-    if (!truth || !literals) return;
-    const literal = yield closedTruth50(root);
-    if (typeof literal === "boolean") return literal;
-    const pending = [[root, slot]];
-    while (pending.length) {
-      const [item, itemSlot] = /** @type {any[]} */ (pending.pop());
-      if (!item || typeof item !== "object" || itemSlot === "argument[]") continue;
-      if (item.const || item.param || item.apply) return undefined;
-      for (const [, child, childSlot] of operandFields50(item, itemSlot)) pending.push([child, childSlot]);
-    }
-    return undefined;
+    return route;
   }
 
   // The caller supplies the expansion in grammar order. A native caller can
@@ -23517,7 +23223,7 @@
    * @param {any} afterTerms
    */
   function validateDefinitionExpansion50(rule, alternative, slots, fail, check = validateClosedTypes, afterTerms) {
-    const witness = captureRoutes50(alternative.expr);
+    const route = run(firstRoute50(alternative.expr));
     /** @type {any} */
     let fault;
     let late = false;
@@ -23563,7 +23269,6 @@
      * @param {any} description
      */
     const noteType = (node, description) => {
-      const route = run(witness());
       if (route) note(route, node, description);
       throw collected;
     };
@@ -23575,10 +23280,6 @@
       sites = undefined;
       try {
         if (body) return check(node, noteType, { slot: clauseSlot });
-        // The term of an alternative reads only the captures of its own
-        // alternative. A shared clause can read a capture of another
-        // alternative, and fails where it reaches such a read.
-        if (node === alternative.term) checkExpansionScope(node, slots, witness, note, clauseSlot);
         const hiddenKeys = node === rule.term ? directKeys(alternative.term?.bag) : undefined;
         const hiddenStrings = node === rule.term ? laterStringFields50(alternative.term?.bag) : undefined;
         check(node, noteType, { slot: clauseSlot, slots, forwarding, message, nodeTerm: !message, hiddenKeys, hiddenStrings });
@@ -23676,21 +23377,73 @@
    */
   function conditionApplies50(condition, slots) {
     const absent = Symbol("absent condition capture");
-    const report = () => { throw absent; };
     /**
-     * @param {any} part
-     * @param {any} bindings
-     * @param {any} presence
+     * The truth of a part that the binding tests decide, or undefined. A read
+     * of a capture that the unit does not declare ends the walk.
+     * @param {any} root
+     * @param {Set<string>} names the names of the functions around the part
      * @param {any} slot
+     * @param {boolean} [truth] whether the part stands as a truth
      * @returns {Generator<any, any, any>}
      */
-    function* check(part, bindings, presence, slot) {
-      if (slot === "argument[]" || part?.gates?.length) return;
-      return yield expansionScope(part, slots, report, bindings, presence, check, slot, false, false);
+    function* decide(root, names, slot, truth = false) {
+      if (!root || typeof root !== "object" || slot === "argument[]" || root.gates?.length) return;
+      const kind = recordKind50(root, slot);
+      /** @param {any} part @param {boolean} [asTruth] */
+      const walk = (part, asTruth = false) => decide(part, names, "expression", asTruth);
+      if (root.method === "present" && root.receiver?.capture !== undefined) return yield walk(root.receiver, true);
+      if (root.capture !== undefined && !root.expr) {
+        if (names.has(root.capture)) return;
+        if (slots.has(root.capture)) return truth && !slots.get(root.capture) ? true : undefined;
+        if (truth) return false;
+        throw absent;
+      }
+      if (root.lambda !== undefined) {
+        yield decide(root.body, new Set([...names, root.lambda]), "expression");
+        return;
+      }
+      if (root.guard && (yield walk(root.guard, true)) === false) return;
+      if (root.if) {
+        const condition = yield walk(root.if, true);
+        if (condition === undefined) {
+          const yes = yield walk(root.then, truth || !root.else);
+          const no = root.else ? yield walk(root.else, truth) : true;
+          return yes === no ? yes : undefined;
+        }
+        if (!condition && !root.else) return true;
+        return yield walk(condition ? root.then : root.else, truth || !root.else);
+      }
+      if (root.not) {
+        const value = yield walk(root.not, true);
+        return typeof value === "boolean" ? !value : value;
+      }
+      if (kind === "conjunction" || kind === "disjunction") {
+        const result = kind === "disjunction";
+        let unknown = false;
+        for (const part of root[result ? "any" : "all"]) {
+          const value = yield walk(part, true);
+          if (value === result) return value;
+          unknown ||= value === undefined;
+        }
+        return unknown ? undefined : !result;
+      }
+      const predicate = root.method === "all" || root.method === "any" ? root.args?.[0] : undefined;
+      const converts = predicate?.lambda !== undefined;
+      // A set operation reads both operands, also where one is empty, and the
+      // decision reads no constant (docs/engine.md, "3.6 Clauses").
+      for (const [key, child, childSlot] of operandFields50(root, slot)) {
+        if (key !== "guard" && !(converts && key === "args")) yield decide(child, names, childSlot);
+      }
+      if (!converts) return;
+      // The result of the function is a truth position, so a bare capture
+      // there is a binding test (docs/engine.md, "Operators and truth"). The
+      // list can be empty, so the result decides only where the empty list
+      // gives the same truth.
+      const value = yield decide(predicate.body, new Set([...names, predicate.lambda]), "expression", true);
+      return truth && value === (root.method === "all") ? value : undefined;
     }
-    const present = new Map([...slots].map(([name, list]) => [name, list ? undefined : true]));
     try {
-      run(expansionScope(condition, slots, report, new Set([""]), present, check, "expression", true, false));
+      run(decide(condition, new Set([""]), "expression", true));
       return true;
     } catch (error) {
       if (error === absent) return false;
@@ -33895,9 +33648,11 @@
      * @param {any} argument
      * @param {any} node the call
      * @param {any} scope the scope of the call
+     * @param {any} [origin] the origin of the binding that supplied the argument
+     * @param {boolean} [truth] whether the result stands in a truth position
      * @returns {any}
      */
-    applyFunction(fn, argument, node, scope, origin = null) {
+    applyFunction(fn, argument, node, scope, origin = null, truth = false) {
       if (!(fn instanceof Fn)) this.fail("only a function can take an argument", node, scope);
       // A call that enters a running call of the same function on the same
       // argument closes a cycle of constants. A call on another argument is
@@ -33910,7 +33665,7 @@
       let result;
       try {
         // The body is part of the record where the function is written.
-        result = this.owned(fn.owner, () => this.evaluate(fn.body, { ...fn.scope, ...bindings }));
+        result = this.owned(fn.owner, () => this.evaluate(fn.body, { ...fn.scope, ...bindings }, truth));
       } finally {
         this.applying.pop();
       }
@@ -34530,14 +34285,14 @@
             /** @type {any} */
             const fn = this.predicate(args[0], scope);
             const origins = this.itemOrigins(node.receiver, receiver, scope);
-            return receiver.every((item, index) => this.toTruth(this.applyFunction(fn, item, node, scope, origins[index]), node, scope));
+            return receiver.every((item, index) => this.toTruth(this.applyFunction(fn, item, node, scope, origins[index], true), node, scope));
           }
           case "any": {
             if (!args.length) return receiver.length > 0;
             /** @type {any} */
             const fn = this.predicate(args[0], scope);
             const origins = this.itemOrigins(node.receiver, receiver, scope);
-            return receiver.some(/** @returns {any} */ (item, index) => this.toTruth(this.applyFunction(fn, item, node, scope, origins[index]), node, scope));
+            return receiver.some(/** @returns {any} */ (item, index) => this.toTruth(this.applyFunction(fn, item, node, scope, origins[index], true), node, scope));
           }
           case "join": {
             if (!receiver.every(item => typeof item === "string")) this.fail(".join() needs a list of strings", node, scope);
