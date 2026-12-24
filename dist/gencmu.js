@@ -417,7 +417,7 @@
     if (most !== undefined && counted > most) throw new WorkBudget(`${counted} ${kind}, past the budget of ${most}`);
   }
 
-  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null}} */
+  /** @type {{diagnosticMessage:((node:import("./types.js").DerivationRule,recipe:import("./types.js").Recipe)=>void)|null,boundaryAdmission:((splits:any[],chart:any)=>void)|null, familyAlignment: ((summary:boolean, direct:boolean) => void)|null, elisionCheck: ((run: ElisionCheckRun) => ElisionCheckWatch) | null, work: WorkCounts | null, slotAdmission: ((statistics: {chartFacts:number,groups:number,candidateEdges:number,retainedEdges:number,boundarySplits?:any[]}) => void) | null, memoLimit: number | null, memoInsert: ((key: string) => void) | null, memoHit: ((key: string, alignedActive: number) => void) | null, alignedQuery: ((change: number) => void) | null, oracle50: ((check: any) => void) | null, phase50: ((event: PhaseEvent) => void) | null, conditionStep: ((event: {production: any, dot: number, origin: number, end: number, held?: boolean}) => void) | null}} */
   const hooks = { diagnosticMessage:null, boundaryAdmission:null, elisionCheck: null, work: null, slotAdmission: null,
     /** @type {((summary:boolean, direct:boolean) => void)|null} */ familyAlignment: null,
     // The bound of the shared memos (engine §4.3), or null for the default.
@@ -432,7 +432,10 @@
     oracle50: null,
     // A function that takes each phase that the format 50 engine enters and
     // leaves (inPhase), or null.
-    phase50: null };
+    phase50: null,
+    // A function that sees each condition that a step of recognition reaches,
+    // and then its answer. A condition that fails gives no answer.
+    conditionStep: null };
 
   /**
    * Whether a fault is on, at one of its sites. A fault that is on counts the
@@ -18825,9 +18828,11 @@
       scope.treeIdentity = step.tree?.treeIdentity;
       scope.status50 = step.status50 ?? 0;
       if (context.lists) scope.lists50 = step.lists50;
+      hooks.conditionStep?.({ production, dot: readyAt + 1, origin, end });
       const atom = firstBoundaryAtom(condition);
       const held = atom ? boundaryCondition(scope.observing,condition,scope,atom,step,conditions[index].wholeBoundary !== false) : restorationStep(() => holds(scope.observing, condition, scope), () => false);
       if (held === HALT) return pause((/** @type {boolean} */ value) => value && !scope.invalidRestoration ? failedFrom(context, production, conditions, index + 1, readyAt, slots, origin, end, step) : condition);
+      hooks.conditionStep?.({ production, dot: readyAt + 1, origin, end, held });
       if (!held || scope.invalidRestoration) return condition;
     }
     return null;
