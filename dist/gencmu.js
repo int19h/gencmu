@@ -39090,10 +39090,7 @@
       if (!definition || definition.value.lambda === undefined) return null;
       // The argument leaves the scope of the call, so each name that the
       // body can read as another version names its own (versions.js).
-      const arg = pinVersions50(node.arg, this.definingSite, definition.site, this.stage.constants, (part, copy) => {
-        const slot = this.argumentSlots50.get(part);
-        if (slot) this.argumentSlots50.set(copy, slot);
-      });
+      const arg = this.pinned(node.arg, definition.site);
       const key = JSON.stringify([definition.site, stripPlaces(arg)]);
       const site = this.siteAt(node.at);
       if (this.inlining.includes(key)) throw new GencmuError("grammar", `a cycle of constants reaches $${constantName50(node.apply)}`, site);
@@ -39131,6 +39128,41 @@
       } finally {
         Object.assign(this, { definingSite, path, ownerAt });
       }
+    }
+
+    /**
+     * The rest of a comparison of the caller, which the body of a function
+     * runs for each pattern that it returns. The caller writes the rest, so it
+     * runs in the scope of the caller. The call in hand is no cycle for it.
+     * @param {(pattern: any) => any} read
+     * @returns {(pattern: any) => any}
+     */
+    inPlace(read) {
+      const scope = { definingSite: this.definingSite, path: this.path, ownerAt: this.ownerAt };
+      const calls = [...this.inlining];
+      return pattern => {
+        const { inlining } = this;
+        this.inlining = [...calls];
+        try {
+          return this.inScope(scope, () => read(pattern));
+        } finally {
+          this.inlining = inlining;
+        }
+      };
+    }
+
+    /**
+     * An expression that moves from the scope in hand to another one, where
+     * each name keeps the version that it selects here (versions.js).
+     * @param {any} node
+     * @param {import("./versions.js").VersionSite | null} to
+     * @returns {any}
+     */
+    pinned(node, to) {
+      return pinVersions50(node, this.definingSite, to, this.stage.constants, (part, copy) => {
+        const slot = this.argumentSlots50.get(part);
+        if (slot) this.argumentSlots50.set(copy, slot);
+      });
     }
 
     /**
@@ -39868,6 +39900,31 @@
     }
 
     /**
+     * The status of a splat whose value stands in a constant. The caller
+     * writes the layer below the splat, so that layer is lowered after the
+     * constant, in the scope of the caller. It then takes the place that the
+     * status of the constant left for it.
+     * @param {() => any} below the status of the layer below the splat
+     * @param {(place: () => any) => any} lower the status of the splat, from the place of the layer below
+     * @returns {any}
+     */
+    aboveLayer(below, lower) {
+      // Splats can nest, so a place can hold another place that is still empty.
+      /** @type {{union: any[]}} */
+      const place = { union: [] };
+      let reached = false;
+      const own = lower(() => {
+        reached = true;
+        return place;
+      });
+      if (!reached) return own;
+      const layer = below();
+      if (own === place) return layer;
+      place.union.push(layer);
+      return own;
+    }
+
+    /**
      * The status of a splat that can give value: that of the writer of value
      * in a written bag, in the version of a constant that it reads, or in the
      * branch of a conditional that its test selects. A splat that gives no
@@ -39880,7 +39937,7 @@
     splatStatus(value, status, below) {
       const call = this.inline(value);
       if (call) {
-        const bound = this.inlinedCall(call, body => this.splatStatus(body, status, below) ?? below());
+        const bound = this.aboveLayer(below, place => this.inlinedCall(call, body => this.splatStatus(body, status, place) ?? place()));
         return bound.method === NATIVE_APPLY50 ? status("call", bound) : bound;
       }
       // The bag of a splat is its own bag, which starts empty: an entry that
@@ -39906,7 +39963,7 @@
           return status("failure", { string: name });
         };
         if (flat === SPLAT_LIMIT50) return failed(this.splatLimit(value.at));
-        if (version) return this.constantSplat(version, value.at, failed, () => this.splatStatus(version.value, status, below));
+        if (version) return this.aboveLayer(below, place => this.constantSplat(version, value.at, failed, () => this.splatStatus(version.value, status, place)));
       }
       if (value?.if !== undefined && value.else !== undefined) {
         const test = this.truth(value.if);
@@ -40475,7 +40532,9 @@
         }
         if (node.apply !== undefined) {
           const call = this.inline(node);
-          if (call) return this.inlinedCall(call, body => this.patternChoice(body, read, budget), true);
+          // The pattern goes back to the comparison of the caller.
+          const to = this.definingSite, back = this.inPlace(read);
+          if (call) return this.inlinedCall(call, body => this.patternChoice(body, pattern => back(this.pinned(pattern, to)), budget), true);
           return this.fail("read a pattern from this function", node.at);
         }
         const operation = ["union", "intersection", "difference"].find(key => node[key]);

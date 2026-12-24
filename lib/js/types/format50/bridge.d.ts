@@ -964,6 +964,22 @@ export declare class Bridge {
      */
     inScope<T>(scope: LexicalScope, run: () => T): T;
     /**
+     * The rest of a comparison of the caller, which the body of a function
+     * runs for each pattern that it returns. The caller writes the rest, so it
+     * runs in the scope of the caller. The call in hand is no cycle for it.
+     * @param {(pattern: any) => any} read
+     * @returns {(pattern: any) => any}
+     */
+    inPlace(read: (pattern: any) => any): (pattern: any) => any;
+    /**
+     * An expression that moves from the scope in hand to another one, where
+     * each name keeps the version that it selects here (versions.js).
+     * @param {any} node
+     * @param {import("./versions.js").VersionSite | null} to
+     * @returns {any}
+     */
+    pinned(node: any, to: import("./versions.js").VersionSite | null): any;
+    /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
      * @param {{site: import("./versions.js").VersionSite, document:string, key:string, arg:any, body:any}} call
@@ -1206,6 +1222,16 @@ export declare class Bridge {
      * @param {(mode: string, operand?: any) => any} status
      */
     storedStatus(value: any, status: (mode: string, operand?: any) => any): any;
+    /**
+     * The status of a splat whose value stands in a constant. The caller
+     * writes the layer below the splat, so that layer is lowered after the
+     * constant, in the scope of the caller. It then takes the place that the
+     * status of the constant left for it.
+     * @param {() => any} below the status of the layer below the splat
+     * @param {(place: () => any) => any} lower the status of the splat, from the place of the layer below
+     * @returns {any}
+     */
+    aboveLayer(below: () => any, lower: (place: () => any) => any): any;
     /**
      * The status of a splat that can give value: that of the writer of value
      * in a written bag, in the version of a constant that it reads, or in the
