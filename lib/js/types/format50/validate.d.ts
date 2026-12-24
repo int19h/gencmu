@@ -51,8 +51,14 @@ export declare const elidableForm50 = "an elidable optional starts with an ungro
  * @param {any} fail
  */
 export declare function validateSubsetSize50(size: any, node: any, fail: any): void;
-/** @param {any} body */
-export declare function captureSlots50(body: any): any;
+/**
+ * The capture slots of an alternative (docs/engine.md, "3.5 Captures"). A
+ * slot is a node if the alternative binds it once on every route, and else a
+ * list, which the value true marks.
+ * @param {any} body
+ * @returns {Map<string, boolean>}
+ */
+export declare function captureSlots50(body: any): Map<string, boolean>;
 export type UnitSlots50 = {
     shared: Map<string, boolean>;
     options: Map<any, Map<string, boolean>[]>;

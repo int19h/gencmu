@@ -36,13 +36,6 @@ export declare class Token50 {
     recognizerToken(unread?: (key: string, value: any) => string | null): Token;
 }
 /**
- * The capture slots of an alternative: whether each capture is one node or
- * a list of nodes (engine §3.5).
- * @param {any} body
- * @returns {Map<string, "one" | "list">}
- */
-export declare function captureKinds(body: any): Map<string, "one" | "list">;
-/**
  * Whether an alternative is one plain symbol (docs/notation.md, "Rule bags").
  * @param {any} node
  */

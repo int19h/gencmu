@@ -23037,10 +23037,20 @@
     return new Set([...inside].filter(name => !outside.has(name)));
   }
 
-  // Each slot is a node if the alternative binds it once on every route.
-  /** @param {any} body */
+  /** @type {WeakMap<object, Map<string, boolean>>} */
+  const bodySlots = new WeakMap();
+
+  /**
+   * The capture slots of an alternative (docs/engine.md, "3.5 Captures"). A
+   * slot is a node if the alternative binds it once on every route, and else a
+   * list, which the value true marks.
+   * @param {any} body
+   * @returns {Map<string, boolean>}
+   */
   function captureSlots50(body) {
-    return run(bindingSlots(body, false));
+    let slots = bodySlots.get(body);
+    if (!slots) bodySlots.set(body, slots = /** @type {Map<string, boolean>} */ (run(bindingSlots(body, false))));
+    return slots;
   }
 
   /**
@@ -34161,14 +34171,6 @@
         // false, as the bare capture is in a truth position.
         if (node.method === "present" && node.receiver?.capture && !scope.names.has(node.receiver.capture) &&
             !scope.captures?.has(node.receiver.capture) && scope.shared) return false;
-        // An optional binding is a list of at most one node, so a predicate
-        // runs on that node or on no item (docs/engine.md, "3.6 Clauses").
-        if ((node.method === "any" || node.method === "all") && node.receiver?.capture && !scope.names.has(node.receiver.capture)) {
-          const name = node.receiver.capture;
-          if (!scope.captures?.has(name) && scope.declared?.has(name)) return this.method([], node, scope);
-          const bound = scope.captures?.get(name);
-          if (bound instanceof Occurrence) return this.method([bound], node, scope);
-        }
         /** @type {any} */
         const receiver = node.receiver ? this.receiverOf(node, scope) : this.item(node, scope);
         return this.method(receiver, node, scope);
@@ -34594,8 +34596,9 @@
           case "present": return true;
           case "keys": case "flags": case "classes": case "select": case "has": case "has-value":
             return this.bagMethod(receiver.bag(), node, scope);
-          default:
-            return this.spanMethod(new Span(this.stage, receiver.span[0], receiver.span[1]), node, scope);
+          // A node forwards the methods of its span. It has no list method,
+          // also where its rule binds a list on another alternative.
+          default: receiver = new Span(this.stage, receiver.span[0], receiver.span[1]);
         }
       }
       if (receiver instanceof Span) {
@@ -42826,7 +42829,7 @@
       return;
     }
     const expr = origin.alternative.expr;
-    const kinds = captureKindsOf(expr);
+    const kinds = captureSlots50(expr);
     const matcher = new Matcher(node, context, kinds);
     let routes;
     try {
@@ -42978,7 +42981,7 @@
       // higher option does not have the bindings of the option that won. A
       // choice in a repetition binds lists of the option or rule around the
       // repetition, and only the items of this visit leave them.
-      const own = captureKindsOf(choice.group);
+      const own = captureSlots50(choice.group);
       const repeated = !route.choices.has(choice.group);
       /** @param {string} name */
       const outside = name => repeated || !own.has(name) || route.shared.has(name);
@@ -43061,9 +43064,9 @@
    */
   function routeScope(route, node, context) {
     const captures = new Map();
-    for (const [name, kind] of route.kinds) {
+    for (const [name, list] of route.kinds) {
       const values = route.bindings.get(name) ?? [];
-      if (kind === "list") captures.set(name, values.map((/** @type {any} */ value) => guarded(bindingNode(value, node, context), context)));
+      if (list) captures.set(name, values.map((/** @type {any} */ value) => guarded(bindingNode(value, node, context), context)));
       else if (values.length) captures.set(name, guarded(bindingNode(values[0], node, context), context));
     }
     return { node: guarded(node, context), captures, declared: new Set(route.kinds.keys()), items: [], names: new Map(), document: node.origin.document, shared: true };
@@ -43241,7 +43244,7 @@
    * @param {any} route
    * @param {{bindings: {name: string, start: number, end: number}[], options: {option: number, start: number, end: number, group?: number, groups?: number}[]}} candidate
    * @param {any} node
-   * @param {Map<string, string>} kinds
+   * @param {Map<string, boolean>} kinds
    * @param {any[]} written the ranked choices of the written body (writtenGroups)
    */
   function sameIdentity(route, candidate, node, kinds, written) {
@@ -43275,7 +43278,7 @@
    * The candidate's identity, for a message.
    * @param {any} candidate
    * @param {any} node
-   * @param {Map<string, string>} kinds
+   * @param {Map<string, boolean>} kinds
    */
   function shownIdentity(candidate, node, kinds) {
     const bindings = candidate.bindings.filter((/** @type {any} */ binding) => kinds.has(binding.name))
@@ -43350,7 +43353,7 @@
     /**
      * @param {any} node
      * @param {any} context
-     * @param {Map<string, string>} kinds
+     * @param {Map<string, boolean>} kinds
      */
     constructor(node, context, kinds) {
       this.node = node;
@@ -43700,39 +43703,6 @@
   /** @param {any} expr */
   function isCompound(expr) {
     return Boolean(expr.seq || expr.choice || expr.ranked || expr.and || expr.optional || (expr.repeat && !expr.chain));
-  }
-
-  /**
-   * The capture slots of a body: one node, or a list, as the stage gives
-   * them. A compound operand is one node for each visit too.
-   * @param {any} body
-   * @returns {Map<string, string>}
-   */
-  function captureKindsOf(body) {
-    return captureKindsCache.get(body) ?? computeKinds(body);
-  }
-
-  /** @type {WeakMap<object, Map<string, string>>} */
-  const captureKindsCache = new WeakMap();
-  /** @type {(body: any) => Map<string, string>} */
-  let kindsOf = () => new Map();
-
-  /**
-   * @param {any} body
-   */
-  function computeKinds(body) {
-    const kinds = kindsOf(body);
-    if (body && typeof body === "object") captureKindsCache.set(body, kinds);
-    return kinds;
-  }
-
-  /**
-   * Sets the function that gives the capture slots of a body. The stage
-   * owns it, and the oracle reads it.
-   * @param {(body: any) => Map<string, string>} fn
-   */
-  function setCaptureKinds(fn) {
-    kindsOf = fn;
   }
 
   /**
@@ -44229,72 +44199,6 @@
       return token;
     }
   }
-
-  /**
-   * The capture slots of an alternative: whether each capture is one node or
-   * a list of nodes (engine §3.5).
-   * @param {any} body
-   * @returns {Map<string, "one" | "list">}
-   */
-  function captureKinds(body) {
-    /** @type {Map<string, "one" | "list">} */
-    const kinds = new Map();
-    // Each route binds each name some number of times. A name bound once on
-    // every route is one node. Any other name is a list.
-    /**
-     * @param {any} node
-     * @returns {Map<string, number>}
-     */
-    const counts = node => {
-      if (!node || typeof node !== "object") return new Map();
-      if (node.capture !== undefined && node.expr) {
-        /** @type {any} */
-        const inner = counts(node.expr);
-        inner.set(node.capture, (inner.get(node.capture) ?? 0) + 1);
-        return inner;
-      }
-      if (node.primary) return counts(node.primary);
-      if (node.seq || node.and) {
-        const total = new Map();
-        for (const part of node.seq ?? node.and) for (const [name, count] of counts(part)) total.set(name, (total.get(name) ?? 0) + count);
-        return total;
-      }
-      if (node.choice || node.ranked) {
-        const branches = (node.choice ?? node.ranked).map(counts);
-        const names = new Set(branches.flatMap((/** @type {any} */ branch) => [...branch.keys()]));
-        const total = new Map();
-        for (const name of names) {
-          const values = branches.map((/** @type {any} */ branch) => branch.get(name) ?? 0);
-          // A condition that reads a capture of a ranked option runs in each
-          // option expansion, where the capture is one node or absent
-          // (engine, ranked choices). So a name bound at most once in each
-          // option is one node there.
-          const once = node.ranked ? values.every((/** @type {any} */ value) => value <= 1) : values.every((/** @type {any} */ value) => value === 1);
-          total.set(name, once ? 1 : 2);
-        }
-        return total;
-      }
-      if (node.optional || node.repeat) {
-        const total = new Map();
-        // A plain optional whose captures stand only inside ranked groups has
-        // a helper for each route (engine §3.2), and each route binds such a
-        // capture at most once.
-        const inner = node.optional && !node.repeat ? counts(node.optional) : new Map();
-        const privateOnly = node.optional && !node.repeat ? rankedOnlyNames(node.optional) : new Set();
-        for (const part of [node.optional ?? node.repeat, node.separator]) {
-          for (const name of counts(part).keys()) total.set(name, privateOnly.has(name) && (inner.get(name) ?? 0) <= 1 ? 1 : 2);
-        }
-        return total;
-      }
-      if (node.test !== undefined) return counts(node.expr);
-      return new Map();
-    };
-    for (const [name, count] of counts(body)) kinds.set(name, count === 1 ? "one" : "list");
-    return kinds;
-  }
-
-  // The oracle reads the capture slots as the stage gives them.
-  setCaptureKinds(captureKinds);
 
   /**
    * Whether an alternative is one plain symbol (docs/notation.md, "Rule bags").
@@ -45384,9 +45288,9 @@
         source: this.sourceOf(data.tokens, derivation.start, derivation.end),
         erased: production.erased, origin, children, derivation,
       });
-      const kinds = origin ? captureKinds(origin.alternative.expr) : new Map();
+      const slots = origin ? captureSlots50(origin.alternative.expr) : new Map();
       const captures = new Map();
-      for (const [name, kind] of kinds) captures.set(name, kind === "one" ? null : []);
+      for (const [name, list] of slots) captures.set(name, list ? [] : null);
       let primary = null;
       /** @type {any[]} */
       const compounds = [];
@@ -45395,14 +45299,14 @@
         if (binding.compound) {
           const node = this.compoundOccurrence(binding, children, origin, data);
           compounds.push(node);
-          if (kinds.get(name) === "list") captures.get(name)?.push(node);
+          if (slots.get(name)) captures.get(name)?.push(node);
           else captures.set(name, node);
           continue;
         }
         const nodes = children.slice(start, end);
         if (name === origin?.primary) primary = nodes[0] ?? null;
         if (name === origin?.primary && origin.primarySynthetic) continue;
-        if (kinds.get(name) === "list") for (const each of nodes) captures.get(name).push(each);
+        if (slots.get(name)) for (const each of nodes) captures.get(name).push(each);
         else captures.set(name, nodes[0] ?? null);
       }
       occurrence.captures = captures;
