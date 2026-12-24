@@ -23409,10 +23409,20 @@
       }
       return unknown ? undefined : !result;
     }
+    const predicate = root.method === "all" || root.method === "any" ? root.args?.[0] : undefined;
+    const converts = predicate?.lambda !== undefined;
     // A set operation reads both operands, also where one is empty, and the
     // decision reads no constant (docs/engine.md, "3.6 Clauses").
     for (const [key, child, childSlot] of operandFields50(root, slot)) {
-      if (key !== "guard") yield walk(child, false, childSlot);
+      if (key !== "guard" && !(converts && key === "args")) yield walk(child, false, childSlot);
+    }
+    if (converts) {
+      // The result of the function is a truth position, so a bare capture
+      // there is a binding test (docs/engine.md, "Operators and truth"). The
+      // list can be empty, so the result decides only where the empty list
+      // gives the same truth.
+      const value = yield expansionScope(predicate.body, slots, report, new Set([...bindings, predicate.lambda]), presence, check, "expression", true, literals);
+      if (truth && value === (root.method === "all")) return value;
     }
     if (!truth || !literals) return;
     const literal = yield closedTruth50(root);
@@ -41788,6 +41798,10 @@
    */
   function orderedFold(key, parts, base = {}) {
     const [unit, zero] = key === "all" ? [DOM_TRUE, DOM_FALSE] : [DOM_FALSE, DOM_TRUE];
+    // A failure ends the operation where it is reached. A later part that
+    // reads a capture that a unit lacks must not take the clause off the unit.
+    const failure = parts.findIndex(part => part?.method === NATIVE_FAILS);
+    if (failure >= 0) parts = parts.slice(0, failure + 1);
     const decisive = parts.indexOf(zero);
     const reached = (decisive < 0 ? parts : parts.slice(0, decisive)).filter(part => part !== unit);
     if (decisive >= 0) {
@@ -43415,7 +43429,33 @@
       if (test === false) return otherwise;
       return { ...node, if: test, then, else: otherwise };
     }
+    if ((node.method === "all" || node.method === "any") && node.args?.[0]?.lambda !== undefined) return simplifiedPredicate(node, slots);
     return node;
+  }
+
+  // The truths of a predicate body that the slots of a unit decide.
+  const DECIDED = Object.freeze({
+    true: { op: "=", left: { integer: 1 }, right: { integer: 1 } },
+    false: { op: "=", left: { integer: 1 }, right: { integer: 2 } },
+  });
+
+  /**
+   * An .all or .any with the binding tests of its function decided. The result
+   * of the function is a truth position (docs/engine.md, "Operators and
+   * truth"). An .all with a false body still holds on an empty list, and an
+   * .any with a true body needs an item, so both stay.
+   * @param {any} node
+   * @param {Map<string, boolean>} slots
+   * @returns {any}
+   */
+  function simplifiedPredicate(node, slots) {
+    const [predicate] = node.args;
+    // The item is bound, and its own truth waits for its value.
+    const inner = predicate.lambda ? new Map(slots).set(predicate.lambda, true) : slots;
+    const body = simplified(predicate.body, inner);
+    if (typeof body !== "boolean") return { ...node, args: [{ ...predicate, body }] };
+    if (body === (node.method === "all") && readsOnly(node.receiver, slots)) return body;
+    return { ...node, args: [{ ...predicate, body: DECIDED[body ? "true" : "false"] }] };
   }
 
   /**
