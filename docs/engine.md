@@ -1134,7 +1134,9 @@ One guaranteed binding yields one node. Optional and repeated bindings yield ord
 
 An existential failure can reject only after the list ends. Retain outer bindings and correlated frames.
 
-A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
+A binding test of a list asks whether some visit bound the capture. One visit cannot answer it. Each proof keeps one fact for each tested list, and joins that fact over the visits and the separators. The answer is ready where the last part that can bind the list completes. An omitted repetition binds nothing. Two proofs with different facts stay apart, and neither uses a binding of the other.
+
+A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The alternatives of a rule share its emission and its message. A binding test there gives false on an alternative that does not declare the capture. A name that no alternative binds is a load error there. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
 
 For an unordered group label, evaluate each predicate on every member. See [Group invocations and readings](#group-invocations-and-readings).
 
@@ -2137,6 +2139,8 @@ Compute the options with a qualified finite proof in each admission group. Keep 
 A qualified proof also passes the step at its group: the advance of the enclosing item over the option's record by the rules of §4.2. Its open facts are what that advance leaves unsettled. For an option that reads no token, they are the option's pending literals that remain after that advance. For a nonempty option after a prefix that read a nonempty symbol, they are the option's end literals and last offers. For a nonempty option after an empty prefix, they are the option's whole record.
 
 Within one admission group, a higher proof excludes a lower proof only with dominating open facts and a measure no worse in profile order. They dominate when, at each edge, the higher proof's literals are a subset of the lower proof's, and their offers are equal. A literal is its edge, direction, target set and sign. The error annotation is not part of it. Wherever the lower proof survives, the higher proof survives too. An excluded proof therefore always has a replacement with the same continuation.
+
+A tested list of an enclosing repetition is an open fact too, because a later visit can still bind it (§3.6). Its facts dominate where they are equal. An extra binding of the higher proof also dominates where the clauses never test that list under a negation. A missing binding also dominates where they test it only under a negation.
 
 A better measure alone never removes a proof with different undominated open facts. This exclusion applies wherever ranked admission runs, in main recognition and reconstruction. Inside a query, §4 defines eligibility and the optional `.error-free` filter. Equal measures permit the ordinary option-order preference.
 
