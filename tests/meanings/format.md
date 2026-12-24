@@ -11,6 +11,15 @@ A text can have two meanings, and a record keeps them apart:
 
 A semantic tool starts from the written meaning.
 
+## Who decides
+
+A reader decides each meaning, and no program does. A program can list candidates, copy the text of a reader to an equal text, and check the format.
+
+The member `undecided` with the value `true` says that no reader decided this yet. It stands in two places:
+
+- A record with `undecided` has only `cases`, `text` and `part`. The text has no meaning on record.
+- An entry of `refs` with `undecided` has only `word` and `at`. The word refers to something, or it can do so.
+
 ## Files
 
 `KIND.jsonl` holds one JSON object on each line. The kinds are the kinds of `queue.tsv`. One record serves all cases that share a text. The corpus files do not name the records.
@@ -38,6 +47,7 @@ A semantic tool starts from the written meaning.
 | `basis` | Where the meaning comes from. |
 | `source` | The translation or the original that the reader used. It is present only where the source record of the case does not name it. |
 | `unsure` | A question for another reader. The rest of the record then gives the preferred reading. |
+| `undecided` | No reader decided the meaning yet. See "Who decides" above. |
 
 A member that has nothing to say is absent. A rejected text has no `en`, because it has no written meaning. If its sense is clear, it has `intended`. If a test shows only that a rule rejects the text, a note gives the reason, and that note is enough. The reason comes from the grammar of the pipeline and from small variants of the text. For example, if the note says that `ku` is necessary, the same text with `ku` parses.
 
@@ -152,6 +162,7 @@ An entry has `word`, its place `at`, and one of these:
 - `to` and `target`: the place and the words of the target. With `in`, the target is in the text of that other case.
 - `outside`: the target is not in the text, and the string describes it.
 - `none`: the word has no target, and the string gives the reason, such as a variable without an assignment. A word such as `ko'a` or `fo'a` without an assignment has this entry too.
+- `undecided`: no reader decided the target yet.
 
 The record lists these words:
 
@@ -211,7 +222,7 @@ A record lists each basis that decided something:
 
 A record has no place structure. A program such as jbotci can compute one at any time, and a list by hand only copies its output. If a place has a filler that a reader does not expect, a note about `place` says so. The same is true for the tree and for a formal term.
 
-A program can propose the target of a reference. A reader confirms or corrects each proposal, because no parser is the authority for a meaning.
+A program can propose the target of a reference. The record has the target only after a reader confirmed or corrected this one proposal, because no parser is the authority for a meaning.
 
 ## Examples
 

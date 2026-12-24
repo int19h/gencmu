@@ -165,8 +165,10 @@ const sourceRecord = object({ sources: caseList(object({ id: { pattern: /^[a-z0-
 }, [(v) => has(v, "cases") && has(v, "records") ? ["supply cases or records, not both"] : []])) });
 
 // A record of what one text means (tests/meanings/format.md).
-const reference = object({ word: string, at: pair }, { to: pair, target: string, in: string, outside: string, none: string }, [
-  exactly("to", "outside", "none"), together("to", "target"),
+// The member `undecided` says that no reader decided the value yet.
+const undecided = choice(true);
+const reference = object({ word: string, at: pair }, { to: pair, target: string, in: string, outside: string, none: string, undecided }, [
+  exactly("to", "outside", "none", "undecided"), together("to", "target"),
   (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
 ]);
 const compoundWord = { pattern: /^[a-z']{6,}$/ };
@@ -194,9 +196,10 @@ const meaning = object({ cases: caseList(string), text: string }, {
     together("word", "parts"), (v) => has(v, "word") && v.about !== "word" ? ["word and parts belong in a note about word"] : [],
   ])),
   basis: caseList(choice("words", "context", "book", "collection", "translation", "original", "dictionary")),
-  source: string, unsure: string,
+  source: string, unsure: string, undecided,
 }, [
-  (v) => ["sense", "en", "intended", "notes", "unsure"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note or a question"],
+  (v) => ["sense", "en", "intended", "notes", "unsure", "undecided"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note, a question or undecided"],
+  (v) => has(v, "undecided") && Object.keys(v).some((key) => !["cases", "text", "part", "undecided"].includes(key)) ? ["an undecided record has only its cases, text and part"] : [],
   (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
   (v) => (v.notes ?? []).filter((note) => note.word && !v.text.toLowerCase().includes(note.word)).map((note) => `the text has no ${note.word}`),
   bracketProblems,
