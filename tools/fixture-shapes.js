@@ -167,9 +167,10 @@ const sourceRecord = object({ sources: caseList(object({ id: { pattern: /^[a-z0-
 // A record of what one text means (tests/meanings/format.md).
 // The member `undecided` says that no reader decided the value yet.
 const undecided = choice(true);
+const words = { pattern: /\S/ };
 // No rule of the language fixes the target of these words, so a target is a guess.
 const guessedWord = /^(?:ra|ru|go'[au]|d[ae]'[ue]|do'i)(?:\s*xi.*)?$/su;
-const reference = object({ word: string, at: pair }, { to: pair, target: string, in: string, outside: string, none: string, undecided, guess: choice(true) }, [
+const reference = object({ word: words, at: pair }, { to: pair, target: words, in: words, outside: words, none: words, undecided, guess: choice(true) }, [
   exactly("to", "outside", "none", "undecided"), together("to", "target"),
   (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
   (v) => has(v, "guess") === (guessedWord.test(v.word.toLowerCase().replaceAll(".", "")) && (has(v, "to") || has(v, "outside"))) ? []
@@ -183,29 +184,28 @@ function bracketProblems(value) {
   const problems = [];
   let filled = false;
   for (const text of texts) {
-    const rest = String(text ?? "").replace(/\[some(?:one|thing|where)(: [^[\]]+)?\]/gi, (_, filler) => { filled ||= Boolean(filler); return ""; });
+    const rest = String(text ?? "").replace(/\[some(?:one|thing|where)(: [^[\]\s][^[\]]*)?\]/gi, (_, filler) => { filled ||= Boolean(filler); return ""; });
     if (/[[\]]/.test(rest)) problems.push("square brackets start with someone, something or somewhere");
   }
   if (filled && !(value.basis ?? []).some((basis) => ["context", "original", "translation"].includes(basis))) problems.push("a value in square brackets needs context, original or translation in basis");
   return problems;
 }
-const meaning = object({ cases: caseList(string), text: string }, {
-  part: pair, sense: choice("form", "random", "foreign"), en: string,
-  intended: object({ en: string }, { text: { pattern: /\S/ }, change: string }, [
-    (v) => has(v, "text") || has(v, "change") ? [] : ["intended needs its text, or the reason why it has none in change"],
-  ]), readings: caseList(string),
-  pipelines: caseList(object({ pipelines: caseList(string), en: string })),
+const meaning = object({ cases: caseList(words), text: words }, {
+  part: pair, sense: choice("form", "random", "foreign"), en: words,
+  intended: object({ en: words, change: words }, { text: words }), readings: caseList(words),
+  pipelines: caseList(object({ pipelines: caseList(words), en: words })),
   refs: caseList(reference),
-  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: string }, { word: compoundWord, parts: list(string, 2) }, [
+  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: words }, { word: compoundWord, parts: list(words, 2) }, [
     together("word", "parts"), (v) => has(v, "word") && v.about !== "word" ? ["word and parts belong in a note about word"] : [],
   ])),
   basis: caseList(choice("words", "context", "book", "collection", "translation", "original", "dictionary")),
-  source: string, unsure: string, undecided,
+  source: words, unsure: words, undecided,
 }, [
   (v) => ["sense", "en", "intended", "notes", "unsure", "undecided"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note, a question or undecided"],
   (v) => has(v, "undecided") && Object.keys(v).some((key) => !["cases", "text", "part", "undecided"].includes(key)) ? ["an undecided record has only its cases, text and part"] : [],
   (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
   (v) => (v.notes ?? []).filter((note) => note.word && !v.text.toLowerCase().includes(note.word)).map((note) => `the text has no ${note.word}`),
+  (v) => new Set((v.refs ?? []).map(({ at }) => at.join())).size === (v.refs ?? []).length ? [] : ["two references have the same at"],
   bracketProblems,
 ]);
 
@@ -343,9 +343,13 @@ function extraCaseProblems(value, context) {
 }
 
 // Offsets count code points, so the slices work on arrays of characters.
+// An empty span, or one that leaves the text, has no slice.
 function meaningProblems(value, context) {
   const problems = [], corpus = context.corpus();
-  const slice = (text, [start, end]) => Array.from(text).slice(start, end).join("");
+  const slice = (text, [start, end]) => {
+    const points = Array.from(text);
+    return start < end && end <= points.length ? points.slice(start, end).join("") : undefined;
+  };
   for (const id of value.cases) {
     const texts = corpus.get(id);
     if (!texts) problems.push(`unknown corpus case ${id}`);
