@@ -11932,9 +11932,9 @@
       const slots = own && rankedOptionSlots50(own,p.rankedOption);
       if (slots?.size) p.rankedSlots = slots;
       // The names whose presence the option settles, for a clause that tests a
-      // list. A choice in a repetition settles none, so its names belong to the
-      // choice around the repetition.
-      if (slots && p.lists50) p.settledNames = rankedBoundCaptures(own,settling);
+      // list, also a list of another alternative. A choice in a repetition
+      // settles none, so its names belong to the choice around the repetition.
+      if (slots && clauses.some((/** @type {any} */ c) => listedNames(c).size)) p.settledNames = rankedBoundCaptures(own,settling);
       // Cache identity includes declarations and selected absence, not helper IDs.
       p.rankedBindings = [
         p.captures.map((/** @type {any} */ c) => c.name).filter((/** @type {string} */ n) => !n.startsWith('\u0000')).sort(),
