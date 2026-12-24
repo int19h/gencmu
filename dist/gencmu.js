@@ -33744,10 +33744,12 @@
     /**
      * @param {any} node the query record
      * @param {any} scope the scope of its evaluation
+     * @param {any} owner the place of the written record that holds the query
      */
-    constructor(node, scope) {
+    constructor(node, scope, owner) {
       this.node = node;
       this.scope = scope;
+      this.owner = owner;
     }
   }
 
@@ -33785,7 +33787,7 @@
    * @property {(token: any, index: number) => any} leaf the input leaf of a token
    * @property {Set<string>} features the features that are on
    * @property {Map<string, any[]>} constants the versions of each constant
-   * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
+   * @property {(kind: string, node: any, scope: any, source?: Forest) => any} [lateQuery] runs a query after the choice of a parse, or an operation on the forest of a query (stage.js)
    * @property {(occurrence: any, working: boolean) => any} [nodeIdentity] the structural identity of a selected occurrence
    * @property {WeakMap<any, string>} [places] the document of each written place of the stage (expand.js, writtenPlaces50)
    * @property {string} [stageName] the name of the stage, which a report of the oracle names
@@ -34020,7 +34022,7 @@
       if (Array.isArray(value)) return value.length > 0;
       if (value instanceof Bag) return value.size > 0;
       if (value instanceof Span) return value.end > value.start;
-      if (value instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", value.node, value.scope);
+      if (value instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("exists", node, scope, value);
       if (value === undefined) return false;
       // A string, a number, a pattern and a function have no truth value
       // (docs/engine.md, "Operators and truth").
@@ -34134,19 +34136,20 @@
           const fits = node.method === "error-free" ? receiver instanceof Forest
             : node.method === "parse" ? receiver instanceof Span || receiver instanceof Occurrence : receiver instanceof Occurrence;
           if (!fits) this.fail("a method has the wrong receiver or arguments", node, scope);
+          // A filtered forest keeps the scope of its query, which can stand in
+          // another constant than the filter.
+          if (receiver instanceof Forest) return new Forest({ ...node, receiver: receiver.node }, receiver.scope, receiver.owner);
         }
         return node.method === "followed-by" || node.method === "preceded-by"
           ? /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", node, scope)
-          : new Forest(node, scope);
+          : new Forest(node, scope, this.ownerAt);
       }
       if (node.method !== undefined && node.receiver && (node.method === "flags" || node.method === "any" || node.method === "all")) {
         /** @type {any} */
         const receiver = this.receiverOf(node, scope);
-        if (receiver instanceof Forest) {
-          /** @type {any} */
-          const query = { ...node, receiver: receiver.node };
-          return node.method === "flags" ? /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("keys", query, receiver.scope) : /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)("truth", query, receiver.scope);
-        }
+        // The query of the forest and the predicate keep a scope each, since
+        // a function can give the forest to a caller that writes the predicate.
+        if (receiver instanceof Forest) return /** @type {NonNullable<StageData["lateQuery"]>} */ (this.stage.lateQuery)(node.method === "flags" ? "keys" : "truth", node, scope, receiver);
       }
       if (node.method !== undefined) {
         // In a shared term, .present on a capture of another alternative is
@@ -36738,6 +36741,12 @@
    */
 
   /**
+   * @typedef {{definingSite: import("./versions.js").VersionSite | null, path: string, ownerAt: any}} LexicalScope
+   * Where an expression is written: the version of the constant that holds
+   * it, its document, and the place of its record.
+   */
+
+  /**
    * @typedef {{bodies: Map<any, number>, failures: Map<number, GencmuError>}} QueryLinks50
    * The links of the queries of a stage that run after the choice of a
    * parse: the number of each written body, and the failure of each body
@@ -36869,6 +36878,10 @@
       this.argumentSlots50 = new WeakMap();
       /** @type {((body: any) => any) | undefined} the body of a query that runs after the choice of a parse (stage.js, linkedQuery) */
       this.linkedBody = undefined;
+      /** @type {((node: any) => boolean) | undefined} the truth of a closed part of a query that runs after the choice of a parse, in the scope in hand (stage.js, lateQuery) */
+      this.closedTruth = undefined;
+      /** @type {WeakMap<object, LexicalScope>} the scope of each predicate that stands in another scope than the query that it reads (stage.js, lateQuery) */
+      this.predicateScopes = new WeakMap();
       this.nextArgument50 = 0;
       this.nextComparison50 = 0;
       /** @type {any} the place of the body in hand, for its nodes that have none */
@@ -39099,10 +39112,20 @@
      * @returns {T}
      */
     inVersion(version, run) {
+      return this.inScope({ definingSite: version.site, path: version.document,
+        ownerAt: this.stage.constants.get(version.site.name)?.[version.site.index]?.record.at }, run);
+    }
+
+    /**
+     * Lowers a part of an expression in the scope where the part is written.
+     * @template T
+     * @param {LexicalScope} scope
+     * @param {() => T} run
+     * @returns {T}
+     */
+    inScope(scope, run) {
       const { definingSite, path, ownerAt } = this;
-      this.definingSite = version.site;
-      this.path = version.document;
-      this.ownerAt = this.stage.constants.get(version.site.name)?.[version.site.index]?.record.at;
+      Object.assign(this, { definingSite: scope.definingSite, path: scope.path, ownerAt: scope.ownerAt });
       try {
         return run();
       } finally {
@@ -39467,6 +39490,14 @@
       // recognizer evaluates the part itself, only where the condition
       // reaches it, as a short circuit asks (docs/engine.md §10).
       if (isClosed(node) && !this.loweringClosed) {
+        if (this.closedTruth) {
+          try {
+            return this.closedTruth(node) ? DOM_TRUE : DOM_FALSE;
+          } catch (error) {
+            if (!(error instanceof GencmuError)) throw error;
+            return this.failing(error, node);
+          }
+        }
         this.hasClosed = true;
         return { closed50: this.origin({ closed: node, owner: this.ownerAt, ...this.closedFallback(node) }) };
       }
@@ -40287,7 +40318,7 @@
       const reads = this.rootValueReads = [];
       let body;
       try {
-        body = this.truth(predicate.body);
+        body = this.inScope(this.predicateScopes.get(predicate) ?? this, () => this.truth(predicate.body));
       } finally {
         this.forestRoot = saved;
         this.forestRootRule = savedRule;
@@ -44803,11 +44834,12 @@
      * query reads. The query's receiver starts at a capture or at `$`.
      * @param {any} data
      * @param {any} kind
-     * @param {any} node
-     * @param {any} scope
+     * @param {any} node the operation: a neighbor test, or the read of a forest
+     * @param {any} scope the scope of the operation, and of its predicate
+     * @param {import("./evaluate.js").Forest} [source] the forest that the operation reads, whose query keeps its own scope
      * @returns {any}
      */
-    lateQuery(data, kind, node, scope) {
+    lateQuery(data, kind, node, scope, source) {
       // A structural comparison reads the captures of the node that holds it.
       if (kind === "compare") {
         const holder = scope.node;
@@ -44868,17 +44900,21 @@
         });
         return settled(() => holds(data.context, condition, /** @type {any} */ (facts)));
       }
-      let base = node;
+      // The query runs in the scope where it stands. A function can give its
+      // forest to an operation in another scope.
+      const { node: query, scope: inside, owner } = source ?? { node, scope, owner: data.evaluator.ownerAt };
+      const document = this.places50.get(query.at) ?? inside.document;
+      let base = query;
       while (base.receiver) base = base.receiver;
-      if (base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", node.at, this.places50.get(node.at) ?? scope.document);
+      if (base.capture === undefined && !base.item) throw evaluationError("this query has no occurrence to read", query.at, document);
       // The item of a predicate or a map is the innermost bound value.
-      const target = base.item ? data.evaluator.item(base, scope) : base.capture === "" ? scope.node : data.evaluator.capture(base, scope, false);
+      const target = base.item ? data.evaluator.item(base, inside) : base.capture === "" ? inside.node : data.evaluator.capture(base, inside, false);
       const occurrence = Array.isArray(target) ? (target.length === 1 ? target[0] : null) : target;
       if (!occurrence?.derivation || !data.context) {
-        throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", node.at, this.places50.get(node.at) ?? scope.document);
+        throw lateRefusal("the format 50 engine cannot yet run this query after the choice of a parse", query.at, document);
       }
-      // The query reads its receiver as `$`. A bare `$` in the predicate of
-      // the query is the node around the query, which gets its own name.
+      // A bare `$` in a predicate is the node around the operation, which gets
+      // its own name, since the query reads its receiver as `$`.
       /**
        * @param {any} item
        * @returns {any}
@@ -44897,21 +44933,33 @@
        * @param {any} item
        * @returns {any}
        */
-      const rebase = item => item === base ? { capture: "" } : item.receiver
-        ? { ...item, receiver: rebase(item.receiver), ...(item.args ? { args: outward(item.args) } : {}) } : item;
-      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, scope.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null, places: this.places50 });
+      const rebase = item => item === base ? { capture: "" } : item.receiver ? { ...item, receiver: rebase(item.receiver) } : item;
+      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, inside.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null, places: this.places50 });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
-      // The query stands at the place of the record that holds it.
-      bridge.ownerAt = data.evaluator.ownerAt;
-      bridge.linkedBody = (/** @type {any} */ body) => this.linkedQuery(body, data.context.lowered, node, scope);
+      // The query stands at the place of the record that holds it, and in the
+      // version of the constant that holds it.
+      bridge.ownerAt = owner;
+      bridge.definingSite = inside.constant ?? null;
+      bridge.linkedBody = (/** @type {any} */ body) => this.linkedQuery(body, data.context.lowered, query, inside);
+      bridge.closedTruth = (/** @type {any} */ closed) => data.evaluator.owned(bridge.ownerAt, () =>
+        data.evaluator.truth(closed, savedScope({ site: bridge.definingSite, document: bridge.path })));
       // The recognizer reads a late scope as it reads a scope of its chart.
       const recognizerScope = /** @type {any} */ (new QueryScope(occurrence, data, scope, node, this.places50.get(node.at) ?? scope.document));
+      let read = rebase(query);
+      if (source && kind !== "exists") {
+        // A predicate stands in the scope of the operation, so a name in it
+        // selects the version of that scope.
+        const at = node.at ?? data.evaluator.ownerAt;
+        const args = (node.args ?? []).map(outward);
+        for (const predicate of args) bridge.predicateScopes.set(predicate, { definingSite: scope.constant ?? null, path: scope.document ?? "", ownerAt: at });
+        read = { ...node, at, receiver: read, args };
+      }
       if (kind === "keys") {
-        const term = bridge.tagsOf(rebase(node), node.at);
+        const term = bridge.tagsOf(read, read.at);
         return keySet([...asSet(settled(() => evaluate(data.context, term, recognizerScope)))].filter(key => !isHiddenKey(key)));
       }
-      const condition = bridge.truth(rebase(node));
+      const condition = bridge.truth(read);
       return settled(() => holds(data.context, condition, recognizerScope));
     }
 
@@ -45142,9 +45190,9 @@
           return leaves.get(index);
         },
       };
-      data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope) => {
+      data.lateQuery = (/** @type {any} */ kind, /** @type {any} */ node, /** @type {any} */ scope, /** @type {any} */ source) => {
         try {
-          return this.lateQuery(data, kind, node, scope);
+          return this.lateQuery(data, kind, node, scope, source);
         } catch (error) {
           // A failure of a template names the call that made the node.
           const shared = error instanceof GencmuError ? TEMPLATE_CALLS50.get(error) : undefined;

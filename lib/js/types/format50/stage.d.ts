@@ -242,11 +242,12 @@ export declare class Stage50 {
      * query reads. The query's receiver starts at a capture or at `$`.
      * @param {any} data
      * @param {any} kind
-     * @param {any} node
-     * @param {any} scope
+     * @param {any} node the operation: a neighbor test, or the read of a forest
+     * @param {any} scope the scope of the operation, and of its predicate
+     * @param {import("./evaluate.js").Forest} [source] the forest that the operation reads, whose query keeps its own scope
      * @returns {any}
      */
-    lateQuery(data: any, kind: any, node: any, scope: any): any;
+    lateQuery(data: any, kind: any, node: any, scope: any, source?: import("./evaluate.js").Forest): any;
     /**
      * The body of a query in the grammar of the parse, by the link of its
      * written body (bridge.js, queryLinks).

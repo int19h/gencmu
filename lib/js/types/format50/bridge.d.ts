@@ -57,6 +57,11 @@ export type StageContext = {
     queryLinks?: QueryLinks50;
     places: WeakMap<any, string>;
 };
+export type LexicalScope = {
+    definingSite: import("./versions.js").VersionSite | null;
+    path: string;
+    ownerAt: any;
+};
 export type QueryLinks50 = {
     bodies: Map<any, number>;
     failures: Map<number, GencmuError>;
@@ -134,6 +139,10 @@ export declare class Bridge {
     }>;
     /** @type {((body: any) => any) | undefined} the body of a query that runs after the choice of a parse (stage.js, linkedQuery) */
     linkedBody: ((body: any) => any) | undefined;
+    /** @type {((node: any) => boolean) | undefined} the truth of a closed part of a query that runs after the choice of a parse, in the scope in hand (stage.js, lateQuery) */
+    closedTruth: ((node: any) => boolean) | undefined;
+    /** @type {WeakMap<object, LexicalScope>} the scope of each predicate that stands in another scope than the query that it reads (stage.js, lateQuery) */
+    predicateScopes: WeakMap<object, LexicalScope>;
     nextArgument50: number;
     nextComparison50: number;
     /** @type {any} the place of the body in hand, for its nodes that have none */
@@ -946,6 +955,14 @@ export declare class Bridge {
         site: import("./versions.js").VersionSite;
         document: string;
     }, run: () => T): T;
+    /**
+     * Lowers a part of an expression in the scope where the part is written.
+     * @template T
+     * @param {LexicalScope} scope
+     * @param {() => T} run
+     * @returns {T}
+     */
+    inScope<T>(scope: LexicalScope, run: () => T): T;
     /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
