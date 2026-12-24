@@ -825,6 +825,10 @@ export type LoweredGrammar = {
      */
     guardFailures50?: Map<string, import("./errors.js").GencmuError>;
     treeComparisons: boolean;
+    /**
+     * whether a clause tests a list of flat braces (list-presence.js)
+     */
+    testsLists: boolean;
     boundarySites: WeakMap<object, WeakMap<object, {
         rule: string;
         condition: number;
@@ -1551,6 +1555,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {Map<number,any>} queryLinks50 the body of each query that runs after the choice of a parse, by its link
  * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
  * @property {boolean} treeComparisons
+ * @property {boolean} testsLists whether a clause tests a list of flat braces (list-presence.js)
  * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
  * @property {Production[]} productions
  * @property {Map<string, Production[]>} byLhs

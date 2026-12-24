@@ -113,6 +113,8 @@ export declare class ParseContext {
     closes: CloseObservations | null;
     /** @type {TreeIdentities|null} */ trees: TreeIdentities | null;
     /** @type {Map<string,number>|null} */ treeSeals: Map<string, number> | null;
+    /** Whether a clause tests a list, so that each item keeps the lists of its proof (list-presence.js). */
+    lists: boolean;
     tokens: Token[];
     /** Where each run of the tokens lies in the text (engine §1). */
     sources: Sources;

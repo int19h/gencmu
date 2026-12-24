@@ -11931,9 +11931,10 @@
       p.sourcePrivate = new Set(ranked.groups.filter((/** @type {any} */ g) => g.source === p.source).flatMap((/** @type {any} */ g) => [...privateNames.get(g)]));
       const slots = own && rankedOptionSlots50(own,p.rankedOption);
       if (slots?.size) p.rankedSlots = slots;
-      // The names whose presence the option settles. A choice in a repetition
-      // settles none, so its names belong to the choice around the repetition.
-      if (slots) p.settledNames = rankedBoundCaptures(own,settling);
+      // The names whose presence the option settles, for a clause that tests a
+      // list. A choice in a repetition settles none, so its names belong to the
+      // choice around the repetition.
+      if (slots && p.lists50) p.settledNames = rankedBoundCaptures(own,settling);
       // Cache identity includes declarations and selected absence, not helper IDs.
       p.rankedBindings = [
         p.captures.map((/** @type {any} */ c) => c.name).filter((/** @type {string} */ n) => !n.startsWith('\u0000')).sort(),
@@ -12160,7 +12161,7 @@
           }
           return projectedKey;
         };
-        const lists = item.production.lists50;
+        const lists = context.lowered.testsLists ? item.production.lists50 : undefined;
         if (lists) {
           frame.lists50 = listsOf50(outer) | listsOf50(item);
           frame.listReach = listsBefore(item.production,item.dot,outer?.listReach);
@@ -14790,6 +14791,8 @@
       this.testedLists = null;
       /** @type {Map<string, Set<string>>} the tested lists that each helper can bind */
       this.helperLists = new Map();
+      /** Whether a clause tests a list, so that recognition keeps the lists of each proof (list-presence.js). */
+      this.testsLists = false;
       this.validation = false;
       this.helperExpressions = new Map();
       /** @type {Map<string, SequenceItem[][]>} */
@@ -14916,6 +14919,7 @@
         productions: this.productions,
         contextual: this.contextual || this.grammar.ranked.groups.length > 0,
         treeComparisons: !!this.grammar.treeComparisons,
+        testsLists: this.testsLists,
         byLhs: this.byLhs,
         resolution: /** @type {Resolution} */ (this.grammar.resolution),
         ranked: this.grammar.ranked,
@@ -15162,6 +15166,7 @@
     productionLists(sequence, settles) {
       const tested = this.testedLists;
       if (!tested) return {};
+      this.testsLists = true;
       const own = Array.from({ length: sequence.length + 1 }, () => 0n);
       for (const [name, dot] of this.boundAt(sequence)) own[dot] |= tested.bits.get(name) ?? 0n;
       /** @type {Map<string, number>} */
@@ -16666,6 +16671,8 @@
       this.closes = this.closeRules.size ? new CloseObservations() : null;
       /** @type {TreeIdentities|null} */ this.trees = lowered.treeComparisons ? new TreeIdentities() : null;
       /** @type {Map<string,number>|null} */ this.treeSeals = this.trees ? new Map() : null;
+      /** Whether a clause tests a list, so that each item keeps the lists of its proof (list-presence.js). */
+      this.lists = lowered.testsLists;
       this.tokens = tokens;
       /** Where each run of the tokens lies in the text (engine §1). */
       this.sources = new Sources(tokens);
@@ -17610,7 +17617,7 @@
       const summary = familyStep(context, family, members, production, dot, origin, previous, child, set.position, close);
       let key = itemKey((production.id * dots + dot) * width + origin - start, slots);
       // The lists that this proof binds, while a later step can test them.
-      const tested = production.lists50;
+      const tested = context.lists ? production.lists50 : undefined;
       const lists = tested === undefined || tested.settles && dot === production.rhs.length ? 0n : listsAfter(tested, dot, previous, child);
       if (lists) key += `/l${lists}`;
       // Two prefixes whose children give different stored values stay apart.
@@ -17857,7 +17864,7 @@
         /** @type {StepScope} */
         const step = { scope: null, ...structuralStep(context, production, 0, null, null, set.position), observation: closeStep(context,production,0,set.position,null,null,set.position)?.observation ?? null };
         if(context.trees)step.tree=treeStep(context,production,0,null,null,set.position);
-        if (production.lists50) step.lists50 = listsAfter(production.lists50, 0, null, null);
+        if (context.lists && production.lists50) step.lists50 = listsAfter(production.lists50, 0, null, null);
         // The tag term comes after the conditions (engine §4), unless a
         // fault evaluates it first (order:tags).
         if (production.rhs.length === 0 && fault("order:tags", "predict")) {
@@ -17981,7 +17988,7 @@
       /** @type {StepScope} */
       const step = { scope: null, status50, ...structuralStep(context, production, item.dot + 1, item, child, to), observation: closeStep(context,production,item.dot+1,item.origin,item,child,to)?.observation ?? null };
       if(context.trees)step.tree=treeStep(context,production,item.dot+1,item,child,to);
-      if (production.lists50) step.lists50 = listsAfter(production.lists50, item.dot + 1, item, child);
+      if (context.lists && production.lists50) step.lists50 = listsAfter(production.lists50, item.dot + 1, item, child);
       if (testFault) {
         step.fault50 = testFault;
         const tags = item.dot + 1 === production.rhs.length ? faultTags50(context, testFault) : -1;
@@ -18817,7 +18824,7 @@
       const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
       scope.treeIdentity = step.tree?.treeIdentity;
       scope.status50 = step.status50 ?? 0;
-      scope.lists50 = step.lists50;
+      if (context.lists) scope.lists50 = step.lists50;
       const atom = firstBoundaryAtom(condition);
       const held = atom ? boundaryCondition(scope.observing,condition,scope,atom,step,conditions[index].wholeBoundary !== false) : restorationStep(() => holds(scope.observing, condition, scope), () => false);
       if (held === HALT) return pause((/** @type {boolean} */ value) => value && !scope.invalidRestoration ? failedFrom(context, production, conditions, index + 1, readyAt, slots, origin, end, step) : condition);
@@ -18852,7 +18859,7 @@
     const scope = step.scope ??= new ChartScope(context, production, slots, origin, end, step.structure,step.observation,step.prefix);
     scope.treeIdentity = step.tree?.treeIdentity;
     scope.status50 = step.status50 ?? 0;
-    scope.lists50 = step.lists50;
+    if (context.lists) scope.lists50 = step.lists50;
     const tags = restorationStep(() => scope.constituent(), () => tagSet());
     if (tags === HALT) return pause((/** @type {TagSet} */ value) => context.interner.intern(value));
     return context.interner.intern(tags);
@@ -49545,6 +49552,7 @@
    * @property {Map<number,any>} queryLinks50 the body of each query that runs after the choice of a parse, by its link
    * @property {Map<string, import("./errors.js").GencmuError>} [guardFailures50] the failures of neighbour guards of format 50, which recognition raises where it reads them
    * @property {boolean} treeComparisons
+   * @property {boolean} testsLists whether a clause tests a list of flat braces (list-presence.js)
    * @property {WeakMap<object,WeakMap<object,{rule:string,condition:number,order:number}>>} boundarySites
    * @property {Production[]} productions
    * @property {Map<string, Production[]>} byLhs
