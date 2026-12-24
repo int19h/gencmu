@@ -840,6 +840,10 @@ They flatten unions, concatenations, and runs as the reader does. Pattern inters
 
 They retain argument categories, operator order, constants by name, and rule references by name. They never expand a referenced rule's body or compare evaluated argument values.
 
+An argument inside version `k` of a constant can use the name of that constant, which selects version `k − 1` ([Constants](notation.md#constants)). The rules of the instance stand outside the constant, where the name alone selects the final version. So the key and the canonical name write the version after the name, as `$NAME@N`. `N` is `k − 1`, and it counts the versions from 0 in stitched order. For example, inside the second version of `$T`, `w(= $T)` names the instance `w(= $T@0)`.
+
+The same argument in a rule or in another constant selects the final version, so it stays `$T` and names another instance. The reader does not accept `$NAME@N`.
+
 A marked argument can stand for a formal in a field that holds no expression. Such a field is a requirement, a value test, a literal, a range endpoint or a pattern atom. The key of an enclosing call then holds the field and the normalized expression. It holds no name that the loader makes for the value. A pattern field that cannot take its argument also keeps the written argument in the key.
 
 The value of the expression does not change the key. For example, `r<@P>` with `= {K}` keeps the bag, and it does not become the tag in `r<K>`. An exact edit of `unit(r<K>)` thus leaves `unit(r<= {K}>)` as it is. In a pattern atom, one pattern literal gives its pattern. An operation on patterns, such as `= #a ∪ #b`, stays an expression in the key.
