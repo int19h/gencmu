@@ -1108,7 +1108,7 @@ A pattern can examine the group's anonymous structural sequence. The example use
 
 `%conditions` lists the truth tests that a reading must satisfy. The parser evaluates an ordinary clause as soon as its observations are ready. A [clause that reads a group label](#group-conditions-and-labels) runs during admission. Separate clauses let the parser evaluate their tests independently.
 
-A shared clause runs on each alternative that admits it. To decide, replace each binding test of a capture that the alternative does not declare by false, and follow the consequences in written order. The alternative admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no alternative admits runs nowhere, and the audit notes it. An optional or repetition declares its slot even where it binds an empty list.
+A shared clause runs on each alternative that admits it. Here an alternative includes one option of each ranked choice on its path ([engine §3.6](engine.md#36-clauses)). To decide, replace each binding test of a capture that the alternative does not declare by false, and follow the consequences in written order. The alternative admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no alternative admits runs nowhere, and the audit notes it. An optional or repetition declares its slot even where it binds an empty list.
 
 ```text
 %rule digit-word
