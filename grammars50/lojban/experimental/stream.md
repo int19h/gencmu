@@ -166,8 +166,8 @@ The LUhEI boundary extends this pipeline's SU stopping classes by analogy with L
 
 ## Differences from the format 49 grammar
 
-The format 49 copy of this document is `grammars/lojban/experimental/stream.md`. Both copies read the same texts and hand on the same tokens, also inside an outer constructor. On a rejected raw quote, the expected terminals differ, as below.
+The format 49 copy of this document is `grammars/lojban/experimental/stream.md`. Both copies read the same texts and hand on the same tokens, also inside an outer constructor. On a rejected text with a raw quote, the expected terminals and the place of the error can differ, as below.
 
 `experimental-cgv` keeps its word as the primary and deletes `Cgv-Warning`. The format 49 copy copies the word's tags without that key. `zei-spelling` tests each spelling in the body, as `Cmavo="ze'ei"`. The format 49 copy compares the value in a condition. `zehei-compound` gives its published token the value of the node of its right word, where the format 49 copy reads the string that the right word emits. As in the format 49 copy, its grammar node keeps the joined strings of its children, so an outer `bu`, `zei` or `ze'ei` joins the whole compound.
 
-The raw quotes of `zo'oi`, `do'oi` and `mu'oi` use the payload rules of [the shared word stream](../common/stream.md#differences-from-the-format-49-grammar). So a rejected text in such a quote names `run-token` in `expected`, where the format 49 copy names `payload-token`. That document explains when it happens.
+The raw quotes of `zo'oi`, `do'oi` and `mu'oi` use the payload rules of [the shared word stream](../common/stream.md#differences-from-the-format-49-grammar). So a rejected text in such a quote names `run-token` in `expected`, where the format 49 copy names `payload-token`. A text with an error after a closed `mu'oi` quote reports it at an earlier token here. That document explains both differences.

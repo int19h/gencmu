@@ -115,7 +115,7 @@ The rule `stream` gives each stretch of the stream the keys of all its surviving
 
 Hesitation emits nothing unless the word reader joins it with `bu`. The reader treats `yybu` as hesitation followed by the y letteral. The reader also forms the y letteral from `.yy. bu` and `.yyy. bu`.
 
-`pause-run`, `quiet-gap` and `delimiter-quiet-gap` stay recursive because the lazy stage compares their step ends before closing a gap. The same applies to `raw-run-parts`, `raw-tokens` and `single-run-payload`, before the stage closes a quote.
+`pause-run`, `quiet-gap` and `delimiter-quiet-gap` stay recursive because the lazy stage compares their step ends before closing a gap. The same applies to `raw-run-parts` and `single-run-payload`, before the stage closes a quote.
 
 `pause-run` groups consecutive pause tokens. `quote-gap-pauses` keeps its per-token test, so material pauses cannot enter that gap. Its end is fixed by the next token that is not a quiet pause, so no ranking step needs its steps. Its term gives the whole gap the value of one space. A raw quote body keeps punctuation and ignored characters.
 
@@ -453,7 +453,11 @@ The ZOI words, `zoi` and `la'o`, skip hesitation and read the next real word as 
 
 Both spacing routes use `delimiter-hesitation`, which refuses the opening y letteral. This rule stays separate because Zantufa's ordinary hesitation also requires a spacing boundary.
 
-The quotes close at the first matching whole run of nonpause tokens by exact value. Every pause, including punctuation, bounds such a delimiter run. ZOI compares foreign runs by their exact values too. Each test of `zoi-quote` reads the value of a node. A run's value joins the values of its tokens, and no rule below a run writes a string of its own.
+A delimited quote ends at the first run that equals its opening word. A run is a whole stretch of nonpause tokens. Every pause, including punctuation, bounds a run. The comparison reads exact values, those of foreign runs too. A run's value joins the values of its tokens, and no rule below a run writes a string of its own.
+
+The body stands in the quote rule. Its braces read each run as a `body-run` and each pause as a `body-pause`. The condition on `$run` compares each run of the body with the opening word. So no body reads past a run that equals this word. A query over the whole body gives the same quotes, but it reads the body again for each possible end.
+
+`body-run` reads its tokens through `run-token`, and the closing `raw-run` reads a cmavo through `cmavo-token`. So a cmavo in a body gives no warning, and a closing delimiter can give one. Quiet pauses and marks take turns in the input of this stage. So each body has one last token, and no ranking step needs the steps of its braces.
 
 The rule `zoi-y-quote` reads letteral delimiters formed from hesitation. The `lojban/zantufa` and `lojban/experimental` pipelines also form such a delimiter from `ie'o`. `grammars/lojban/zantufa/morphology.md` and [experimental/lexicon.md](../experimental/lexicon.md) describe it. Its opening delimiter is a `y-bu-word`, and its close is a `raw-y-close`. The rule `zoi-quote` reads every other delimiter, a cmavo, brivla or name, through `delimiter`. Its close is one `raw-run`. Each rule includes empty and nonempty bodies. A layer that adds a kind of word delimiter extends `delimiter`.
 
@@ -463,36 +467,38 @@ Ordinary compounds cannot become delimiters because the marker reads the delimit
 
 `close-gap` reads the pause between the body and the closing delimiter. It writes `$PAUSE`, as each gap that supplies a separator does. That pause can be a mark with no space around it, as the `"` in `zoi gy foo"gy`. The quote's value then has one space there, as in `zoi gy foo gy`.
 
-The body leaves its final quiet pause to the closing gap. The closing edge keeps an attached mark before a pause or the text end. These boundaries give each mark and pause one owner.
+The condition on `$body` leaves a final quiet pause to `close-gap`, so the last token of a body is no quiet pause. The closing edge keeps an attached mark before a pause or the text end. These boundaries give each mark and pause one owner.
 
 `$ZOI-MARKERS` names the classes that open delimited quotes. Layers extend this set while keeping the shared delimiter rules.
 
 ```jbogenbau
-%rule zoi-y-quote → {*$m.flags, image: $.source-text}
-  | $m:zoi-marker $g:delimiter-gap $open:y-bu-word $b:delimiter-body-gap $content:zoi-body close-gap
+%rule zoi-y-quote
+  $m:zoi-marker $g:delimiter-gap $open:y-bu-word $b:delimiter-body-gap
+    [$body:({$run:body-run | body-pause}) close-gap]
     [quote-attachment] $close:raw-y-close [word-end-attachment]
-  | $m:zoi-marker $g:delimiter-gap $open:y-bu-word $b:delimiter-body-gap $content:empty-zoi-body
-    [quote-attachment] $close:raw-y-close [word-end-attachment]
+      → {*$m.flags, image: $.source-text}
 %conditions
   ¬$.following-tokens.parse(word-end-attachment …),
   ¬$b'Delimiter-Edge ∨ $g'Delimiter-Mark,
   ¬$g'Delimiter-Mark ∨ ¬$b'Period-Only ∨ ¬$b.following-tokens.parse(quote-attachment …),
+  $body.all($x ↦ ¬$x.last-token.flags'PAUSE ∨ $x.last-token.flags'Quote-Material),
   $open.has(letter) ∧ $close.has(letter) ∧ $open'letter = $close'letter,
   $open.has(letter) ∧
-    ¬$content.parse(body-with-y-close).any($r ↦ $r.has(letter) ∧ $r'letter = $open'letter)
+    $run.all(¬.onward.parse(raw-y-close …).any($c ↦ $c.has(letter) ∧ $c'letter = $open'letter))
 %emit
 
-%rule zoi-quote → {*$m.flags, image: $.source-text}
-  | $m:zoi-marker $g:delimiter-gap $open:delimiter $b:delimiter-body-gap $content:zoi-body
-    close-gap [quote-attachment] $close:raw-run [word-end-attachment]
-  | $m:zoi-marker $g:delimiter-gap $open:delimiter $b:delimiter-body-gap
-    $content:empty-zoi-body [quote-attachment] $close:raw-run [word-end-attachment]
+%rule zoi-quote
+  $m:zoi-marker $g:delimiter-gap $open:delimiter $b:delimiter-body-gap
+    [$body:({$run:body-run | body-pause}) close-gap]
+    [quote-attachment] $close:raw-run [word-end-attachment]
+      → {*$m.flags, image: $.source-text}
 %conditions
   ¬$.following-tokens.parse(word-end-attachment …),
   ¬$b'Delimiter-Edge ∨ $g'Delimiter-Mark,
   ¬$g'Delimiter-Mark ∨ ¬$b'Period-Only ∨ ¬$b.following-tokens.parse(quote-attachment …),
+  $body.all($x ↦ ¬$x.last-token.flags'PAUSE ∨ $x.last-token.flags'Quote-Material),
   $open'value = $close'value,
-  ¬$content.parse(body-with-run).any($r ↦ $r'run = $open'value)
+  $run.all('value ≠ $open'value)
 %emit
 
 %const $ZOI-MARKERS {ZOI}
@@ -543,13 +549,14 @@ The body leaves its final quiet pause to the closing gap. The closing edge keeps
   ¬$h.onward.parse(y-bu-word …)
 %erased
 
-%rule empty-zoi-body
-  ε
-
-%rule zoi-body
-  raw-tokens → {}
+%rule body-run
+  {run-token}
 %conditions
-  ¬$.last-token.flags'PAUSE ∨ $.last-token.flags'Quote-Material
+  ¬$.following-tokens.parse(run-token …)
+
+%rule body-pause
+  | PAUSE<¬Quote-Material>
+  | ^PAUSE<Quote-Material>
 
 %rule quiet-pause
   ^PAUSE<¬Quote-Material> → {image: value: ""}
@@ -569,8 +576,8 @@ The body leaves its final quiet pause to the closing gap. The closing edge keeps
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/delimiter-quiet-gap.svg" alt="Railroad diagram of the rule delimiter-quiet-gap"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/delimiter-hesitations.svg" alt="Railroad diagram of the rule delimiter-hesitations"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/delimiter-hesitation.svg" alt="Railroad diagram of the rule delimiter-hesitation"></p>
-<p><img src="../../../docs/diagrams/50/lojban/common/stream/empty-zoi-body.svg" alt="Railroad diagram of the rule empty-zoi-body"></p>
-<p><img src="../../../docs/diagrams/50/lojban/common/stream/zoi-body.svg" alt="Railroad diagram of the rule zoi-body"></p>
+<p><img src="../../../docs/diagrams/50/lojban/common/stream/body-run.svg" alt="Railroad diagram of the rule body-run"></p>
+<p><img src="../../../docs/diagrams/50/lojban/common/stream/body-pause.svg" alt="Railroad diagram of the rule body-pause"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/quiet-pause.svg" alt="Railroad diagram of the rule quiet-pause"></p>
 </details>
 
@@ -590,7 +597,9 @@ The forms stage separates the last opening y from preceding hesitation. `raw-y-k
 
 The raw rule rejoins every piece of one y run. Its internal gap accepts pauses, including punctuation, as the opening y letteral does. Zantufa's `ie'o` exception in `grammars/lojban/zantufa/morphology.md` keeps each `ie'o` separate from adjacent hesitation.
 
-`body-with-run` finds each whole run of a body. A run starts at the body's start or after a pause. `raw-run` ends it before a pause or at the body's end. A punctuation mark is a pause too, so it bounds a run. `zoi-quote` refuses a body with a run whose value equals the delimiter, so the quote closes at the first matching run. `body-with-y-close` does the same for a y letteral. Take `zoi gy foo"gy"bar gy` in a pipeline that keeps quote marks. The candidate body `foo"gy"bar` keeps the marks in its value, but its runs are `foo`, `gy` and `bar`. So the quote cannot take that body, and it closes at the first `gy`.
+A letteral can span two runs, as in `.y. bu.`. So `zoi-y-quote` cannot compare one run with its opening delimiter. Its condition on `$run` asks whether a `raw-y-close` with the opening letter begins at that run. The quote closes at the first such place.
+
+A punctuation mark is a pause too, so it bounds a run. Take `zoi gy foo"gy"bar gy` in a pipeline that keeps quote marks. The runs after the opening word are `foo`, `gy`, `bar` and `gy`. The second run equals the opening word, so the quote closes there.
 
 ```jbogenbau
 %const $Y-LETTERS ["y", "ie'o"]
@@ -625,17 +634,9 @@ The raw rule rejoins every piece of one y run. Its internal gap accepts pauses, 
 
 %rule raw-y-key
   $y:raw-y-base → {$y'value ∈ $Y-LETTERS? letter: $y'value}
-
-%rule body-with-y-close → {$c'letter}
-  | $c:raw-y-close [raw-tokens]
-  | [raw-tokens] PAUSE $c:raw-y-close [raw-tokens]
-
-%rule body-with-run → {run: $c'value}
-  | $c:raw-run [raw-tokens]
-  | [raw-tokens] PAUSE $c:raw-run [raw-tokens]
 ```
 
-<details><summary>Railroad diagrams of the 9 rules from <code>y-key</code> to <code>body-with-run</code></summary>
+<details><summary>Railroad diagrams of the 7 rules from <code>y-key</code> to <code>raw-y-key</code></summary>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/y-key.svg" alt="Railroad diagram of the rule y-key"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/raw-run.svg" alt="Railroad diagram of the rule raw-run"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/raw-run-parts.svg" alt="Railroad diagram of the rule raw-run-parts"></p>
@@ -643,8 +644,6 @@ The raw rule rejoins every piece of one y run. Its internal gap accepts pauses, 
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/raw-y-close.svg" alt="Railroad diagram of the rule raw-y-close"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/raw-y-base.svg" alt="Railroad diagram of the rule raw-y-base"></p>
 <p><img src="../../../docs/diagrams/50/lojban/common/stream/raw-y-key.svg" alt="Railroad diagram of the rule raw-y-key"></p>
-<p><img src="../../../docs/diagrams/50/lojban/common/stream/body-with-y-close.svg" alt="Railroad diagram of the rule body-with-y-close"></p>
-<p><img src="../../../docs/diagrams/50/lojban/common/stream/body-with-run.svg" alt="Railroad diagram of the rule body-with-run"></p>
 </details>
 
 ### Ungrammatical quotes
@@ -687,7 +686,7 @@ The quote hands on one token, which covers its markers and its words. They hand 
 
 ### Raw payloads
 
-`raw-tokens` and `single-run-payload` keep word and FOREIGN values. `payload-token` marks a material pause as its primary. So a raw body keeps the value and the image of each mark, as `zo-punctuation` does for a quoted mark. Delimited quotes take their images from their whole source intervals.
+`raw-tokens` reads the text after an active FAhO. `single-run-payload` and the body of a delimited quote keep word and FOREIGN values. `payload-token` and `body-pause` mark a material pause as their primary. So a raw body keeps the value and the image of each mark, as `zo-punctuation` does for a quoted mark. Delimited quotes take their images from their whole source intervals.
 
 `run-token` reads each token that is no pause, such as a word, a hesitation or a FOREIGN run, with the value of its token. Its filter names only `PAUSE`, so it covers any nonpause kind that a layer adds, and no layer adds a nonpause kind to `payload-token`. A closing run reads only nonpause tokens, a cmavo through `cmavo-token`. So its value is the join of their values.
 
@@ -1026,9 +1025,13 @@ The closing test of a y letteral delimiter compares `letter` on the two delimite
 
 `zei-spelling` tests the value in its body, as `Cmavo="zei"`. The format 49 copy states the same test as a condition.
 
-The delimiter tests of `zoi-quote` and `raw-y-close` read the values of nodes. The format 49 copy joins the values of their input tokens. The two are the same strings, because no rule below a delimiter or a run writes a string. The test for a delimiter inside the body finds each run of the body with `body-with-run`. The format 49 copy splits the joined input at each pause. Both divide the body at every pause, punctuation included. These equalities hold on text that the pipeline tokenizes, where no token that is no pause has a space in its value. A caller can supply such a token in two ways. It can give a `FOREIGN` token a value with a space directly. It can also give a token that the forms stage turns into a `FOREIGN` run, whose value is its source text with a space. This document reads such a token as one run, and the format 49 copy splits it at the space. So `zoi gy # gy`, with `#` given the value `gy bar`, is one quote here and a rejection in the format 49 copy.
+The delimiter tests of `zoi-quote` and `raw-y-close` read the values of nodes. The format 49 copy joins the values of their input tokens. The two are the same strings, because no rule below a delimiter or a run writes a string. The test for a delimiter inside the body compares each `body-run`. The format 49 copy splits the joined input at each pause. Both divide the body at every pause, punctuation included. These equalities hold on text that the pipeline tokenizes, where no token that is no pause has a space in its value. A caller can supply such a token in two ways. It can give a `FOREIGN` token a value with a space directly. It can also give a token that the forms stage turns into a `FOREIGN` run, whose value is its source text with a space. This document reads such a token as one run, and the format 49 copy splits it at the space. So `zoi gy # gy`, with `#` given the value `gy bar`, is one quote here and a rejection in the format 49 copy.
 
-When a rejected parse still predicts a raw payload, `expected` names `_<¬PAUSE>` of `run-token` in place of `Word`, `Hesitation` and `FOREIGN` of `payload-token`. That happens in an unclosed raw quote. It also happens after a closed quote, as in `zoi gy gy Ω`, where a candidate that goes on reading the body reaches the place of the error. Each `zoi` rule also names only its own closer, so `expected` omits the other closer's start. The pause before a `zoi` closer belongs to `close-gap`, so `expected` names that rule for it. The format 49 copy names the `zoi` rule there.
+When a rejected parse still predicts a raw payload, `expected` names `_<¬PAUSE>` of `run-token` in place of `Word`, `Hesitation` and `FOREIGN` of `payload-token`. That happens in an unclosed raw quote. For a pause in the body of an unclosed `zoi` quote, `expected` names `body-pause` in place of `any-token` and `payload-token`. Each `zoi` rule also names only its own closer, so `expected` omits the other closer's start. The pause before a `zoi` closer belongs to `close-gap`, so `expected` names that rule for it. The format 49 copy names the `zoi` rule there.
+
+The body of a `zoi` quote is a list of `body-run` and `body-pause` nodes in the quote's own node. The format 49 copy has one `zoi-body` node over `raw-tokens`, and an `empty-zoi-body` node in a quote with no body.
+
+Here no body reads past the closing delimiter. So `zoi gy gy Ω` reports its error at `Ω`, and `expected` names the words that can stand there. In the format 49 copy, a longer body reads on to the end of the text. So the error stands at that end, and `expected` names the raw payload.
 
 [^cll-s19-16]: [CLL 1.1, section 19.16](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-cmavo-interactions.html).
 
