@@ -14447,27 +14447,33 @@
      */
     resolveConstants() {
       if (this.constantUsers.length === 0) return;
-      // Each reference holds the final value; the clauses that a definition's
-      // alternatives share stay shared.
+      // Each reference holds the final value. A definition keeps one record of
+      // its clauses, which each reader takes for the definition. So if the
+      // clauses or the own term of one alternative need a resolution, every
+      // alternative takes the resolved record.
+      /** @type {(alternative: StitchedAlternative) => boolean} */
+      const ownNeeds = alternative => clauseNeedsResolution([alternative.tags, alternative.value, alternative.image]);
+      /** @type {Map<object, boolean>} */
+      const needed = new Map();
+      for (const rule of this.rules.values()) for (const alternative of rule.alternatives) {
+        const { clauses } = alternative;
+        if (!needed.has(clauses)) needed.set(clauses, clauseNeedsResolution(clauses));
+        if (!needed.get(clauses) && ownNeeds(alternative)) needed.set(clauses, true);
+      }
       /** @type {Map<object, RuleClauses>} */
       const resolved = new Map();
       /** @type {<T>(node: T, path:string, at:[number,number]) => T} */
       const resolve = (node, path, at) => /** @type {any} */ (this.resolvePatterns(resolveNode(node, this.constants), path, at));
-      // Constants and tree comparisons need resolution in every clause.
-      // Inspect shared definition clauses once, and own clauses separately.
-      /** @type {Map<object, boolean>} */
-      const naming = new Map();
       for (const rule of this.rules.values()) {
         rule.alternatives = rule.alternatives.map((alternative) => {
           const { clauses } = alternative;
-          let names = naming.get(clauses);
-          if (names === undefined) naming.set(clauses, (names = clauseNeedsResolution(clauses)));
-          if (!names && !clauseNeedsResolution([alternative.tags, alternative.value, alternative.image])) return alternative;
+          if (!needed.get(clauses)) return alternative;
           let shared = resolved.get(clauses);
           if (!shared) {
             shared = { ...clauses, tags: resolve(clauses.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), error:resolve(clauses.error,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), warning:resolve(clauses.warning,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), conditions: keepMarks50(clauses.conditions, resolve(clauses.conditions, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0])), emit: resolve(clauses.emit, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), value:resolve(clauses.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(clauses.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), queries50:resolve(clauses.queries50,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]) };
             resolved.set(clauses, shared);
           }
+          if (!ownNeeds(alternative)) return { ...alternative, clauses: shared };
           return { ...alternative, value:resolve(alternative.value,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), image:resolve(alternative.image,alternative.document,[alternative.at.line ?? 0,alternative.at.column ?? 0]), tags: resolve(alternative.tags, alternative.document, [alternative.at.line ?? 0, alternative.at.column ?? 0]), clauses: shared };
         });
       }
