@@ -147,6 +147,8 @@ export declare class Bridge {
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
+    /** @type {Map<any, object>} the owner of each alternative of the rule being lowered (clauseOwners) */
+    owners: Map<any, object>;
     /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
     slots: WeakMap<object, Map<string, boolean>>;
     /** @type {WeakMap<object, import("./validate.js").UnitSlots50>} the capture slots of the units of each body (unitsOf) */
@@ -1130,16 +1132,25 @@ export declare class Bridge {
      */
     failing(error: GencmuError, node: any): any;
     /**
-     * The lowered parts of a shared clause, marked with the decision which
-     * units admit it (docs/engine.md, "3.6 Clauses"). A clause that no unit
-     * admits runs nowhere.
+     * The owner of each alternative of a rule: one object for each alternative
+     * that binds a name of a clause, and one object for all the others. The
+     * clauses have the same form for each of the others, because they read no
+     * binding of them.
+     * @param {any} rule
+     * @returns {Map<any, object>}
+     */
+    clauseOwners(rule: any): Map<any, object>;
+    /**
+     * The lowered shared clauses of a rule, once for each owner, with the facts
+     * of the alternatives of that owner (docs/engine.md, "3.6 Clauses" and "4.
+     * Recognition"). ownConditions in methods.js selects the parts of an
+     * alternative.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} rule the written rule
-     * @param {any} node the written clause
-     * @param {any[]} parts its lowered parts
+     * @param {CaptureFacts} facts the facts of the rule
      * @returns {any[]}
      */
-    clauseUnits(copy: any, rule: any, node: any, parts: any[]): any[];
+    ownedConditions(copy: any, rule: any, facts: CaptureFacts): any[];
     /**
      * The conditions of a written clause, from its lowered conjuncts in their
      * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list

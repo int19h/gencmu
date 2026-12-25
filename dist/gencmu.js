@@ -1022,10 +1022,10 @@
    * a name twice, or that breaks the primary rule, fails where recognition
    * completes it (docs/engine.md, "3.5 Captures" and "3.7 Ordered bags and
    * demand").
-   * A lowered shared clause holds the decision which units admit it, where a
-   * unit can refuse it, and the names of the written clause that a ranked
-   * option declares, with those whose choice decides which units admit it, for
-   * each alternative. The parts of a clause that run once hold the lists that
+   * A body and a lowered shared clause hold their owner (bridge.js,
+   * clauseOwners). A clause that names a capture of a ranked option holds the
+   * decision which units admit it and those names, with the ones whose choice
+   * decides that. The parts of a clause that run once hold the lists that
    * the written clause names and the lists of its universal predicates. Each of
    * these has the parts that decide whether the clause reaches its predicate.
    * Each part holds the number of its written clause in the statement. A
@@ -1034,7 +1034,7 @@
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Map<object | undefined, Set<string>>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, source?: number, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, owner?: object}, owner?: object, admits?: (path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Set<string>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, source?: number, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -1042,25 +1042,35 @@
   const admitted = [new WeakMap(), new WeakMap()];
 
   /**
-   * Whether a unit admits a shared clause of format 50 (docs/engine.md, "3.6
-   * Clauses"). A unit is an alternative with the ranked options on its path,
-   * each given by the slots that it declares. Without a path, the answer
-   * holds for each unit of the alternative, and a clause that the options
-   * decide gives true. A clause with no mark runs on every unit.
+   * Whether a unit admits a shared clause of its owner in format 50
+   * (docs/engine.md, "3.6 Clauses"). A unit is an alternative with the ranked
+   * options on its path, each given by the slots that it declares. Without a
+   * path, a clause that the options decide gives true. A clause with no mark
+   * runs on every unit.
    * @param {any} condition
-   * @param {any} alternative
    * @param {Map<string, boolean>[]} [path]
    * @returns {boolean}
    */
-  function admitsClause50(condition, alternative, path) {
+  function admitsClause50(condition, path) {
     const admits = BODY_MARKS50.get(condition)?.admits;
-    const unit = admits && BODY_MARKS50.get(alternative.expr)?.routes?.unit;
-    return !admits || !unit || admits(unit, path);
+    return !admits || admits(path);
+  }
+
+  /**
+   * Whether a lowered shared clause belongs to an alternative. A clause with
+   * no owner belongs to every alternative.
+   * @param {any} condition
+   * @param {any} alternative
+   * @returns {boolean}
+   */
+  function ownsCondition(condition, alternative) {
+    const owner = BODY_MARKS50.get(condition)?.owner;
+    return !owner || owner === BODY_MARKS50.get(alternative.expr)?.routes?.owner;
   }
 
   /**
    * The shared clauses of an alternative. In format 50, these are the clauses
-   * that a unit of the alternative can admit. Each reader that applies the
+   * of its owner that a unit of the alternative can admit. Each reader that applies the
    * scope of one alternative selects its clauses here. The array is the same
    * for each call, because clauses that share their array are prepared once.
    * @param {any[]} conditions
@@ -1070,13 +1080,13 @@
    * @returns {any[]}
    */
   function ownConditions(conditions, alternative, whole = false) {
-    const unit = BODY_MARKS50.get(alternative.expr)?.routes?.unit;
-    if (!unit || !conditions.some(condition => BODY_MARKS50.get(condition)?.admits)) return conditions;
+    const owner = BODY_MARKS50.get(alternative.expr)?.routes?.owner;
+    if (!owner || !conditions.some(condition => { const marks = BODY_MARKS50.get(condition); return marks?.owner || marks?.admits; })) return conditions;
     const kept = admitted[whole ? 1 : 0];
-    let byUnit = kept.get(conditions);
-    if (!byUnit) kept.set(conditions, byUnit = new WeakMap());
-    let found = byUnit.get(unit);
-    if (!found) byUnit.set(unit, found = conditions.filter(condition => admitsClause50(condition, alternative, whole ? [] : undefined)));
+    let byOwner = kept.get(conditions);
+    if (!byOwner) kept.set(conditions, byOwner = new WeakMap());
+    let found = byOwner.get(owner);
+    if (!found) byOwner.set(owner, found = conditions.filter(condition => ownsCondition(condition, alternative) && admitsClause50(condition, whole ? [] : undefined)));
     return found;
   }
 
@@ -7009,12 +7019,15 @@
       }
       const condition = clause;
       const mentioned = [...new Set(names)];
-      const inside = mentioned.filter((name) => itemNames.has(name));
+      // A lowered condition of format 50 runs only on the alternatives of its owner.
+      const owned = rule.alternatives.map((/** @type {any} */ alternative) => ownsCondition(condition, alternative));
+      const inside = mentioned.filter((name) => places.some((/** @type {Map<string, any>} */ place, /** @type {number} */ index) => owned[index] && place.has(name)));
       if (inside.length === 0) continue;
       if (mentioned.includes("")) return `a condition of ${rule.name} reads $${inside[0]}, an item capture, together with $, which is not complete at each item`;
       const prepared = waits(condition) ? null : prepareClause(condition);
       let applies = prepared === null;
       for (const [index, alternative] of rule.alternatives.entries()) {
+        if (!owned[index]) continue;
         const place = places[index];
         const here = inside.filter((name) => place.has(name));
         if (here.length === 0) {
@@ -10548,7 +10561,7 @@
             if (!deciding.has(group)) continue;
             const effective = simplifyFor(prepareClause(condition), knows, names);
             if (effective === DOM_TRUE) continue;
-            const admitted = admitsClause50(condition, source, options);
+            const admitted = admitsClause50(condition, options);
             // A visit reads its item in the helper of the braces. If they stand
             // outside this choice, the helper does not know the option. So the
             // visit can neither name a capture of it nor ask it for the unit.
@@ -10560,7 +10573,7 @@
               const around = other => !!owner && rankedInside(owner, other);
               const known = [...path.ends].flatMap(([other,{option}]) => around(other) ? rankedOptionSlots50(other,option) ?? [] : []);
               const named = [...rankedCaptureReads(condition), ...bindingTests50(condition)];
-              if (!around(group) && (admitted && named.some(name => path.bindings.get(name) === group) || admitted !== admitsClause50(condition, source, known)))
+              if (!around(group) && (admitted && named.some(name => path.bindings.get(name) === group) || admitted !== admitsClause50(condition, known)))
                 this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share");
               continue;
             }
@@ -10710,8 +10723,7 @@
     if (options.length) {
       const items = itemCaptures(alternative.expr);
       const waits = new Set([...awaitedNames(condition), ...testedBindings([...after?.values() ?? []], name => items.has(name))]);
-      const decided = deciding?.get(/** @type {any} */ (BODY_MARKS50.get(alternative.expr)?.routes?.unit));
-      for (const name of options) if (decided?.has(name) || waits.has(name)) names.add(name);
+      for (const name of options) if (deciding?.has(name) || waits.has(name)) names.add(name);
     }
     return names;
   }
@@ -12316,7 +12328,7 @@
       if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw,production.source)].some(n => production.settledNames?.has(n))) continue;
       if (production.lexicalFrame && [...rankedClauseNames(raw,production.source)].some(n => production.sourcePrivate.has(n)
         && !production.rankedPrivate.has(n) && !(listed && production.settledNames?.has(n)) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
-      if (!admitsClause50(raw,production.source,optionPath(production,production.lexicalFrame))) continue;
+      if (!admitsClause50(raw,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), listPresence(n => present.has(n), production), present)) {
         const readyAt = conditionStep(simplified,rankedCaptureReads(simplified),route,format50 ? raw : undefined);
         if (readyAt === null) continue;
@@ -12478,7 +12490,7 @@
       // The rule has a refused visit, and its test does not run (sourceConditions).
       if (rankedRefusal50(raw,production.itemAlternative)) continue;
       const atom = firstBoundaryAtom(raw);
-      if (!admitsClause50(raw,production.itemAlternative,optionPath(production,production.lexicalFrame))) continue;
+      if (!admitsClause50(raw,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), n => present.has(n), present)) {
         const condition = simplified === DOM_FALSE ? {any:[]} : simplified;
         const readyAt = conditionStep(simplified,rankedCaptureReads(simplified),route,format50 ? raw : undefined);
@@ -15613,7 +15625,7 @@
         for (const child of this.usedHelpers(/** @type {SequenceItem[][]} */ (this.helperBodies.get(name)))) pending.push(child);
       }
       // A shared clause of format 50 runs on the units that admit it
-      // (format50/bridge.js, clauseUnits). The options of this production
+      // (format50/bridge.js, ownedConditions). The options of this production
       // decide none of the clauses that are left here.
       const own = ownConditions(clauses.conditions, alternative, true);
       let commonConditions = own;
@@ -36977,11 +36989,11 @@
   /**
    * The names of a clause that an option of a ranked choice declares.
    * @param {Set<string>} names the names of the clause
-   * @param {import("./validate.js").UnitSlots50[]} units the slots of each alternative (validate.js, unitSlots50)
+   * @param {import("./validate.js").UnitSlots50} unit the slots of an alternative (validate.js, unitSlots50)
    * @returns {string[]}
    */
-  function optionNames(names, units) {
-    const declared = new Set(units.flatMap(({ options }) => [...options.values()].flat().flatMap(slots => [...slots.keys()])));
+  function optionNames(names, { options }) {
+    const declared = new Set([...options.values()].flat().flatMap(slots => [...slots.keys()]));
     return [...names].filter(name => declared.has(name));
   }
 
@@ -37013,23 +37025,22 @@
   }
 
   /**
-   * The decision which units admit a shared clause (docs/engine.md, "3.6
-   * Clauses"). A unit is an alternative with the slots of each ranked option on
-   * its path. Without a path, a clause that names a capture of an option can
-   * run, since only the option decides. Each set of slots gets one decision.
+   * The decision which units of an alternative admit a shared clause
+   * (docs/engine.md, "3.6 Clauses"). A unit is the alternative with the slots
+   * of each ranked option on its path. Without a path, a clause that names a
+   * capture of an option can run, since only the option decides. Each set of
+   * slots gets one decision.
    * @param {any} node the written clause
-   * @param {Map<any, import("./validate.js").UnitSlots50>} units the slots of each alternative, by the key of its unit
-   * @returns {(unit: any, path?: Map<string, boolean>[]) => boolean}
+   * @param {import("./validate.js").UnitSlots50} unit the slots of the alternative
+   * @returns {(path?: Map<string, boolean>[]) => boolean}
    */
-  function unitDecision(node, units) {
+  function unitDecision(node, unit) {
     const names = captureNames50(node);
     /** @type {Map<string, boolean>} */
     const decisions = new Map();
-    return (unit, path) => {
-      const known = units.get(unit);
-      if (!known) return true;
-      if (!path && optionNames(names, [known]).length) return true;
-      const slots = new Map(known.shared);
+    return path => {
+      if (!path && optionNames(names, unit).length) return true;
+      const slots = new Map(unit.shared);
       for (const option of path ?? []) for (const [name, list] of option) slots.set(name, list || !!slots.get(name));
       const key = JSON.stringify([...names].map(name => slots.get(name) ?? null));
       let admits = decisions.get(key);
@@ -37173,6 +37184,8 @@
       this.dormant = false;
       /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
       this.bodies = undefined;
+      /** @type {Map<any, object>} the owner of each alternative of the rule being lowered (clauseOwners) */
+      this.owners = new Map();
       /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
       this.slots = new WeakMap();
       /** @type {WeakMap<object, import("./validate.js").UnitSlots50>} the capture slots of the units of each body (unitsOf) */
@@ -37843,6 +37856,7 @@
       // The compound bindings that a structural comparison reads need the
       // structure of each position of their operand.
       this.structural = this.compounds.size ? structurallyCompared(rule) : new Set();
+      this.owners = this.clauseOwners(rule);
       // The tags of each alternative read the capture sets of this rule.
       /** @type {Map<string, any>} */
       const used = new Map();
@@ -37868,10 +37882,8 @@
       if (rule.conditions.length) copy.conditionCount50 = rule.conditions.length;
       try {
         this.dormant = true;
-        this.typeFaults = this.clauseFaults(rule);
         try {
-          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node, /** @type {number} */ source) => this.clauseUnits(copy, rule, node, this.orderedClause(copy, node, this.clauses(node)))
-            .map(part => part === DOM_FALSE ? part : markPart(part, { source })));
+          copy.conditions = this.ownedConditions(copy, rule, facts);
         } finally {
           this.dormant = false;
           this.typeFaults = new Map();
@@ -38068,9 +38080,7 @@
      * @returns {boolean}
      */
     admitted(rule, condition) {
-      const alternatives = rule.alternatives ?? [];
-      const admits = unitDecision(condition, new Map(alternatives.map((/** @type {any} */ alternative) => [alternative, this.unitsOf(alternative)])));
-      return alternatives.some((/** @type {any} */ alternative) => admits(alternative));
+      return (rule.alternatives ?? []).some((/** @type {any} */ alternative) => unitDecision(condition, this.unitsOf(alternative))());
     }
 
     /**
@@ -38194,7 +38204,7 @@
       // A neighbour guard of a term that is not one atom on $ fails where the
       // production completes (docs/engine.md, "Neighbor guards").
       const guardFault = this.neighbourGuardFault([rule.term, alternative.term], rule.at);
-      BODY_MARKS50.set(copy.expr, { ...BODY_MARKS50.get(copy.expr), routes: { primary: primary.name !== null, site: this.bodySite(written), unit: {} },
+      BODY_MARKS50.set(copy.expr, { ...BODY_MARKS50.get(copy.expr), routes: { primary: primary.name !== null, site: this.bodySite(written), owner: this.owners.get(alternative) },
         ...(guardFault ? { guardFault } : {}) });
       return copy;
     }
@@ -39717,28 +39727,51 @@
     }
 
     /**
-     * The lowered parts of a shared clause, marked with the decision which
-     * units admit it (docs/engine.md, "3.6 Clauses"). A clause that no unit
-     * admits runs nowhere.
+     * The owner of each alternative of a rule: one object for each alternative
+     * that binds a name of a clause, and one object for all the others. The
+     * clauses have the same form for each of the others, because they read no
+     * binding of them.
+     * @param {any} rule
+     * @returns {Map<any, object>}
+     */
+    clauseOwners(rule) {
+      const named = new Set(rule.conditions.flatMap((/** @type {any} */ node) => [...captureNames50(node)])), others = {};
+      return new Map(rule.alternatives.map((/** @type {any} */ alternative) => {
+        const symbols = new Map();
+        collectCaptureSymbols(this.bodies?.get(alternative), symbols);
+        return [alternative, [...symbols.keys()].some(name => named.has(name)) ? {} : others];
+      }));
+    }
+
+    /**
+     * The lowered shared clauses of a rule, once for each owner, with the facts
+     * of the alternatives of that owner (docs/engine.md, "3.6 Clauses" and "4.
+     * Recognition"). ownConditions in methods.js selects the parts of an
+     * alternative.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} rule the written rule
-     * @param {any} node the written clause
-     * @param {any[]} parts its lowered parts
+     * @param {CaptureFacts} facts the facts of the rule
      * @returns {any[]}
      */
-    clauseUnits(copy, rule, node, parts) {
-      /** @type {import("./validate.js").UnitSlots50[]} */
-      const slots = rule.alternatives.map((/** @type {any} */ alternative) => this.unitsOf(alternative));
-      const names = optionNames(captureNames50(node), slots);
-      if (slots.length < 2 && !names.length) return parts;
-      const units = copy.alternatives.map((/** @type {any} */ alternative) => BODY_MARKS50.get(alternative.expr)?.routes?.unit);
-      const deciding = new Map(slots.map((slot, index) => [units[index], new Set(decidingNames(node, slot))]));
-      const admits = unitDecision(node, new Map(slots.map((slot, index) => [units[index], slot])));
-      const admitted = units.map((/** @type {any} */ unit) => admits(unit));
-      if (admitted.every(Boolean) && !names.length) return parts;
-      if (!admitted.some(Boolean)) return [];
-      // The mark of a clause that holds nowhere keeps it off the other units.
-      return parts.map(part => markPart(part, { admits, names, deciding }));
+    ownedConditions(copy, rule, facts) {
+      const owners = [...new Set(this.owners.values())];
+      return owners.flatMap(owner => {
+        /** @param {any} _ @param {number} index */
+        const owned = (_, index) => this.owners.get(rule.alternatives[index]) === owner;
+        const alternatives = rule.alternatives.filter(owned), lowered = { ...copy, alternatives: copy.alternatives.filter(owned) };
+        return this.withFacts(owners.length > 1 ? this.captureFacts(rule, alternatives, facts) : facts, () => {
+          this.typeFaults = this.clauseFaults(rule);
+          return rule.conditions.flatMap((/** @type {any} */ node, /** @type {number} */ source) => {
+            // One alternative decides for its owner, since the others differ in no name of a clause.
+            const unit = this.unitsOf(alternatives[0]), admits = unitDecision(node, unit), names = optionNames(captureNames50(node), unit);
+            // A clause that the owner does not admit runs nowhere, so it has no lowered form here.
+            if (rule.alternatives.length > 1 && !admits()) return [];
+            const marks = { source, ...(owners.length > 1 && { owner }), ...(names.length && { admits, names, deciding: new Set(decidingNames(node, unit)) }) };
+            // A clause of one owner that holds nowhere removes the whole rule (ownRule).
+            return this.orderedClause(lowered, node, this.clauses(node)).map(part => part === DOM_FALSE && owners.length === 1 && !names.length ? part : markPart(part, marks));
+          });
+        });
+      });
     }
 
     /**

@@ -22,20 +22,27 @@ export declare const NATIVE_FAILS = "native50:fails";
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
 /**
- * Whether a unit admits a shared clause of format 50 (docs/engine.md, "3.6
- * Clauses"). A unit is an alternative with the ranked options on its path,
- * each given by the slots that it declares. Without a path, the answer
- * holds for each unit of the alternative, and a clause that the options
- * decide gives true. A clause with no mark runs on every unit.
+ * Whether a unit admits a shared clause of its owner in format 50
+ * (docs/engine.md, "3.6 Clauses"). A unit is an alternative with the ranked
+ * options on its path, each given by the slots that it declares. Without a
+ * path, a clause that the options decide gives true. A clause with no mark
+ * runs on every unit.
  * @param {any} condition
- * @param {any} alternative
  * @param {Map<string, boolean>[]} [path]
  * @returns {boolean}
  */
-export declare function admitsClause50(condition: any, alternative: any, path?: Map<string, boolean>[]): boolean;
+export declare function admitsClause50(condition: any, path?: Map<string, boolean>[]): boolean;
+/**
+ * Whether a lowered shared clause belongs to an alternative. A clause with
+ * no owner belongs to every alternative.
+ * @param {any} condition
+ * @param {any} alternative
+ * @returns {boolean}
+ */
+export declare function ownsCondition(condition: any, alternative: any): boolean;
 /**
  * The shared clauses of an alternative. In format 50, these are the clauses
- * that a unit of the alternative can admit. Each reader that applies the
+ * of its owner that a unit of the alternative can admit. Each reader that applies the
  * scope of one alternative selects its clauses here. The array is the same
  * for each call, because clauses that share their array are prepared once.
  * @param {any[]} conditions
