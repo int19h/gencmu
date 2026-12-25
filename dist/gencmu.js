@@ -37800,7 +37800,8 @@
       const before = this.snapshot();
       try {
         const lowered = this.rule(rule);
-        const problem = definitionProblem(lowered, true);
+        // The check has the rules of format 50, as the check of a plain rule has.
+        const problem = withNativeMethods(() => definitionProblem(lowered, true));
         if (!problem) return lowered;
         throw new GencmuError("grammar", `${this.path}:${rule.at[0]}:${rule.at[1]}: rule ${rule.name}: ${problem}${this.stage.instances?.get(rule)?.call}`, { document: this.path, line: rule.at[0], column: rule.at[1] });
       } catch (error) {
