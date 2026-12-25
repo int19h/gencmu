@@ -1024,8 +1024,8 @@
    * demand").
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
-   * option declares, with those whose choice decides which units admit it. The
-   * parts of a clause that run once hold the lists that
+   * option declares, with those whose choice decides which units admit it, for
+   * each alternative. The parts of a clause that run once hold the lists that
    * the written clause names and the lists of its universal predicates. Each of
    * these has the parts that decide whether the clause reaches its predicate. A
    * condition of the visits of a list holds the name of the list. A lowered
@@ -1033,7 +1033,7 @@
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Set<string>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Map<object | undefined, Set<string>>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -8374,10 +8374,25 @@
    * One route through an alternative, as the production of one owner reads it.
    * @typedef {object} OwnerRoute
    * @property {(name: string) => number | undefined} at the position of the symbol that binds a name, or that completes `$`; -1 where the entry frame has the binding; undefined where this owner never has it
+   * @property {(name: string) => boolean} listed whether the alternative binds the name in flat braces
    * @property {(name: string) => boolean} [present] whether some owner on the route binds the name
    * @property {boolean} [decides] whether no outer owner can decide the clause
    * @property {any} production
    */
+
+  /**
+   * The names whose binding tests a clause has in one alternative. The
+   * alternatives of a rule share the clause, so the test of a list can name a
+   * capture that this alternative binds outside its flat braces.
+   * @param {any} clause
+   * @param {(name: string) => boolean} listed whether the alternative binds a name in flat braces
+   * @returns {Set<string>}
+   */
+  function testedBindings(clause, listed) {
+    const tested = bindingTests50(clause);
+    for (const name of listedNames(clause)) if (!listed(name)) tested.add(name);
+    return tested;
+  }
 
   /**
    * The position whose advance makes a condition ready, with -1 for the
@@ -8408,7 +8423,7 @@
     // helper that ends before the binding leaves an error to the outer owner. A
     // rule has no outer owner, so its route gives no `present` and never
     // leaves a condition here.
-    if (written) for (const name of bindingTests50(written)) {
+    if (written) for (const name of testedBindings(written, route.listed)) {
       const position = at(name);
       if (position === undefined && present?.(name) && (canFail50(written) || !route.decides)) return null;
       last = Math.max(last, position ?? -1);
@@ -8424,10 +8439,10 @@
    * @param {OwnerRoute} route
    * @returns {number}
    */
-  function awaitedAt(after, { at, present, production }) {
+  function awaitedAt(after, { at, listed, present, production }) {
     let last = -1;
     /** @type {(name: string, list?: boolean) => boolean | undefined} */
-    const has = (name, list) => list ? undefined : at(name) !== undefined || !!present?.(name);
+    const has = (name, list) => list && listed(name) ? undefined : at(name) !== undefined || !!present?.(name);
     for (const [name, parts] of after ?? []) {
       if (truthResults(simplify(parts, /** @type {any} */ (has))).includes(true)) last = Math.max(last, production.returns50?.get(name) ?? -1);
     }
@@ -10258,6 +10273,7 @@
 
 
 
+
   /** @typedef {{document?:string, at?:[number,number], rule:string, alternative:number, path:string}} GroupSite */
   /** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>, fault50?:GencmuError}} RankedGroup */
 
@@ -10283,12 +10299,19 @@
   const writtenOrigins = new WeakMap();
   /** @type {WeakMap<GencmuError,object>} */
   const rankedFailures = new WeakMap();
+  /** @type {WeakMap<object,WeakMap<object,GencmuError>>} */
+  const refusals50 = new WeakMap();
   /**
-   * The conditions of format 50 that recognition refuses where it reads them,
-   * with their refusals (ranked-frame.js).
-   * @type {WeakMap<object,GencmuError>}
+   * The refusal of a condition of format 50 in one alternative, which
+   * recognition raises where it reads the condition (ranked-frame.js). The
+   * alternatives of a rule share the condition, but each has its own choices.
+   * @param {any} condition
+   * @param {any} alternative
+   * @returns {GencmuError|undefined}
    */
-  const rankedRefusals50 = new WeakMap();
+  function rankedRefusal50(condition, alternative) {
+    return refusals50.get(condition)?.get(alternative);
+  }
 
   /**
    * The written position of a lowered node of format 50, or of the first part
@@ -10445,12 +10468,14 @@
      */
     refuseCondition50(group, condition, message, site = condition) {
       if (!bridgeBuild()) return false;
-      if (rankedRefusals50.has(condition)) return true;
+      if (rankedRefusal50(condition, group.source)) return true;
       const document = group.site.document;
       const at = writtenAt50(site) ?? writtenAt50(condition) ?? group.site.at ??
         (group.source?.at?.line === undefined ? undefined : /** @type {[number,number]} */ ([group.source.at.line, group.source.at.column ?? 0]));
       const location = document === undefined ? "" : at === undefined ? `${document}: ` : `${document}:${at[0]}:${at[1]}: `;
-      rankedRefusals50.set(condition, refusal(new GencmuError("grammar", `${location}${message}`,
+      let refused = refusals50.get(condition);
+      if (!refused) refusals50.set(condition, refused = new WeakMap());
+      refused.set(group.source, refusal(new GencmuError("grammar", `${location}${message}`,
         { ...(document === undefined ? {} : { document }), ...(at === undefined ? {} : { line: at[0], column: at[1] }) })));
       return true;
     }
@@ -10461,7 +10486,7 @@
         let analysis = this.clauseAnalyses.get(source);
         if (!analysis) {
           const exports = [source.tags,source.clauses.tags,source.value,source.image,source.clauses.value,source.clauses.image,source.clauses.error,source.clauses.warning,source.clauses.emit];
-          analysis = {conditions:source.clauses.conditions.map(rankedClauseNames),exports:rankedCaptureReads(exports),paths:new Map()};
+          analysis = {conditions:source.clauses.conditions.map((/** @type {any} */ condition) => rankedClauseNames(condition,source)),exports:rankedCaptureReads(exports),paths:new Map()};
           this.clauseAnalyses.set(source,analysis);
         }
         const needed = new Set([...analysis.exports].filter(name=>group.captures.has(name)));
@@ -10501,8 +10526,9 @@
             // A visit reads its item in the helper of the braces. If they stand
             // outside this choice, the helper does not know the option. So the
             // visit can neither name a capture of it nor ask it for the unit.
+            // An alternative that binds the list in no braces has no visit.
             const visit = BODY_MARKS50.get(condition)?.visit;
-            if (visit !== undefined) {
+            if (visit !== undefined && items.has(visit)) {
               const owner = path.bindings.get(visit);
               /** @param {RankedGroup} other */
               const around = other => !!owner && rankedInside(owner, other);
@@ -10523,7 +10549,7 @@
             if (awaitedNames(condition, effective).some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
               this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             // An error of the condition waits for each binding that it tests.
-            if (canFail50(condition) && [...bindingTests50(condition)].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
+            if (canFail50(condition) && [...testedBindings(condition, name => items.has(name))].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
               this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             const variables = [...rankedCaptureReads(effective)];
             // Missing captures remove ordinary conditions under §3.6.
@@ -10649,14 +10675,17 @@
    * its choice decides whether the unit admits the clause, or where it decides
    * whether the condition waits. A constant can take out any other name.
    * @param {any} condition
+   * @param {any} alternative
    * @returns {Set<string>}
    */
-  function rankedClauseNames(condition) {
+  function rankedClauseNames(condition, alternative) {
     const names = rankedCaptureReads(condition);
     const { names: options = [], deciding, after } = BODY_MARKS50.get(condition) ?? {};
     if (options.length) {
-      const waits = new Set([...awaitedNames(condition), ...bindingTests50([...after?.values() ?? []])]);
-      for (const name of options) if (deciding?.has(name) || waits.has(name)) names.add(name);
+      const items = itemCaptures(alternative.expr);
+      const waits = new Set([...awaitedNames(condition), ...testedBindings([...after?.values() ?? []], name => items.has(name))]);
+      const decided = deciding?.get(/** @type {any} */ (BODY_MARKS50.get(alternative.expr)?.routes?.unit));
+      for (const name of options) if (decided?.has(name) || waits.has(name)) names.add(name);
     }
     return names;
   }
@@ -12091,7 +12120,7 @@
         // Private conditions run at their lexical boundary, including guards
         // on a capture absent from the selected option.
         // Only a choice that settles the presence of a list defers its test.
-        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c)].some(n => (awaitsList(c) ? settled : names).has(n)));
+        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c,p.source)].some(n => (awaitsList(c) ? settled : names).has(n)));
         // Presence simplification can erase every read, so rebuild these clauses.
         const common = clauses.filter((/** @type {any} */ c) => !p.rankedDeferred.includes(c));
         const present = new Set(['', ...boundNames(p)]);
@@ -12100,9 +12129,9 @@
         // the production completes, which is at or after its read (ranked.js,
         // refuseCondition50).
         for (const c of p.rankedDeferred) {
-          const error = rankedRefusals50.get(c);
+          const error = rankedRefusal50(c,p.source);
           if (!error) continue;
-          const name = `ranked50:${refusalNames.get(c) ?? refusalNames.set(c, refusalNames.size).get(c)}`;
+          const name = `ranked50:${refusalNames.get(error) ?? refusalNames.set(error, refusalNames.size).get(error)}`;
           lowered.guardFailures50?.set(name, error);
           p.conditions.push({condition:{method:NATIVE_FAILS,receiver:{emptySet:true},args:[{string:name}]},readyAt:p.rhs.length-1});
         }
@@ -12196,12 +12225,13 @@
     // A shared clause of format 50 runs on the alternatives that admit it.
     const admitted = admittedConditions(source.clauses.conditions, source);
     // A refused condition of format 50 runs in no option (ranked.js,
-    // refuseCondition50), so a helper never decides it.
-    const conditions = production.helper ? admitted.filter((/** @type {any} */ c) => !rankedRefusals50.has(c)) : admitted;
+    // refuseCondition50), so a helper never decides it. The copy of a rule for
+    // a splice is no helper of the rule, so it keeps the refusal.
+    const conditions = production.helper && !production.spliceOf ? admitted.filter((/** @type {any} */ c) => !rankedRefusal50(c,source)) : admitted;
     if (!BODY_MARKS50.has(source.expr)) return conditions;
     const items = new Set(itemCaptures(source.expr).keys());
     if (!items.size) return conditions;
-    return conditions.filter((/** @type {any} */ c) => rankedRefusals50.has(c) || !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
+    return conditions.filter((/** @type {any} */ c) => rankedRefusal50(c,source) || !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
   }
 
   /**
@@ -12243,12 +12273,12 @@
     const positions = boundPositions(production);
     const format50 = BODY_MARKS50.has(production.source?.expr);
     // Only the final option of the rule completes `$`.
-    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),present:(/** @type {string} */ n) => present.has(n),decides:false,production};
+    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),listed:(/** @type {string} */ n) => itemCaptures(production.source.expr).has(n),present:(/** @type {string} */ n) => present.has(n),decides:false,production};
     const result = [];
     for (const raw of clauses) {
       const atom = firstBoundaryAtom(raw);
       // An outer owner decides a clause that names no private capture of this choice.
-      route.decides = [...rankedClauseNames(raw)].some(n => production.rankedPrivate?.has(n));
+      route.decides = [...rankedClauseNames(raw,production.source)].some(n => production.rankedPrivate?.has(n));
       if (production.helper && !production.spliceOf && atom) {
         const receiver = atom.receiver.capture;
         if (receiver !== "" && prefix.has(receiver)) continue;
@@ -12257,8 +12287,8 @@
       // capture whose presence it settles. The rule or an outer option decides
       // any other, since a choice in a repetition does not know later visits.
       const listed = awaitsList(raw);
-      if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw)].some(n => production.settledNames?.has(n))) continue;
-      if (production.lexicalFrame && [...rankedClauseNames(raw)].some(n => production.sourcePrivate.has(n)
+      if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw,production.source)].some(n => production.settledNames?.has(n))) continue;
+      if (production.lexicalFrame && [...rankedClauseNames(raw,production.source)].some(n => production.sourcePrivate.has(n)
         && !production.rankedPrivate.has(n) && !(listed && production.settledNames?.has(n)) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
       if (!admitsClause50(raw,production.source,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), listPresence(n => present.has(n), production), present)) {
@@ -12416,11 +12446,11 @@
   function itemFrameConditions(clauses, present, production, prefix) {
     const positions = boundPositions(production);
     const format50 = BODY_MARKS50.has(production.itemAlternative?.expr);
-    const route = {at:(/** @type {string} */ n) => prefix.has(n) ? -1 : positions.get(n),production};
+    const route = {at:(/** @type {string} */ n) => prefix.has(n) ? -1 : positions.get(n),listed:(/** @type {string} */ n) => itemCaptures(production.itemAlternative.expr).has(n),production};
     const result = [];
     for (const raw of clauses) {
       // The rule has a refused visit, and its test does not run (sourceConditions).
-      if (rankedRefusals50.has(raw)) continue;
+      if (rankedRefusal50(raw,production.itemAlternative)) continue;
       const atom = firstBoundaryAtom(raw);
       if (!admitsClause50(raw,production.itemAlternative,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), n => present.has(n), present)) {
@@ -15560,7 +15590,7 @@
         const key = JSON.stringify([...privateNames].sort());
         let common = cached.get(key);
         if (!common) {
-          common = clauses.conditions.filter(c => ![...rankedClauseNames(c)].some(n => privateNames.has(n)));
+          common = clauses.conditions.filter(c => ![...rankedClauseNames(c, alternative)].some(n => privateNames.has(n)));
           cached.set(key, common);
         }
         commonConditions = common;
@@ -15573,7 +15603,7 @@
       if (this.itemNames.size) commonConditions = commonConditions.filter((c) => !capturesMentioned(c).some((name) => this.itemNames.has(name)));
       /** @type {any[]} */
       const origins = [];
-      const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), production: lists };
+      const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), listed: (/** @type {string} */ name) => this.itemNames.has(name), production: lists };
       for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
         // A condition is ready once its last capture is read, and one that
         // reads `$` once the constituent is complete (engine §4).
@@ -39593,9 +39623,10 @@
     clauseUnits(copy, rule, node, parts) {
       /** @type {import("./validate.js").UnitSlots50[]} */
       const slots = rule.alternatives.map((/** @type {any} */ alternative) => this.unitsOf(alternative));
-      const names = optionNames(captureNames50(node), slots), deciding = new Set(slots.flatMap(unit => decidingNames(node, unit)));
+      const names = optionNames(captureNames50(node), slots);
       if (slots.length < 2 && !names.length) return parts;
       const units = copy.alternatives.map((/** @type {any} */ alternative) => BODY_MARKS50.get(alternative.expr)?.routes?.unit);
+      const deciding = new Map(slots.map((slot, index) => [units[index], new Set(decidingNames(node, slot))]));
       const admits = unitDecision(node, new Map(slots.map((slot, index) => [units[index], slot])));
       const admitted = units.map((/** @type {any} */ unit) => admits(unit));
       if (admitted.every(Boolean) && !names.length) return parts;

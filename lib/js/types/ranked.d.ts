@@ -44,11 +44,14 @@ export declare const writtenOrigins: WeakMap<object, object>;
 /** @type {WeakMap<GencmuError,object>} */
 export declare const rankedFailures: WeakMap<GencmuError, object>;
 /**
- * The conditions of format 50 that recognition refuses where it reads them,
- * with their refusals (ranked-frame.js).
- * @type {WeakMap<object,GencmuError>}
+ * The refusal of a condition of format 50 in one alternative, which
+ * recognition raises where it reads the condition (ranked-frame.js). The
+ * alternatives of a rule share the condition, but each has its own choices.
+ * @param {any} condition
+ * @param {any} alternative
+ * @returns {GencmuError|undefined}
  */
-export declare const rankedRefusals50: WeakMap<object, GencmuError>;
+export declare function rankedRefusal50(condition: any, alternative: any): GencmuError | undefined;
 /** @param {object} source @param {object} target */
 export declare function copyRankedLocation(source: object, target: object): void;
 /** @param {import("./types.js").GrammarDom} dom @param {{text:string}[]} tokens @param {(token:any)=>[number,number]} positionOf */
@@ -107,9 +110,10 @@ export declare function rankedCaptureReads(value: any): Set<string>;
  * its choice decides whether the unit admits the clause, or where it decides
  * whether the condition waits. A constant can take out any other name.
  * @param {any} condition
+ * @param {any} alternative
  * @returns {Set<string>}
  */
-export declare function rankedClauseNames(condition: any): Set<string>;
+export declare function rankedClauseNames(condition: any, alternative: any): Set<string>;
 /**
  * The slots that an option of a ranked choice of format 50 declares, or
  * undefined in format 49 and for a choice in a repetition, whose slots
