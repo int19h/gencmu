@@ -42357,11 +42357,11 @@
 
   /**
    * Whether a constant or a route can decide a part, so that a fold can take
-   * its reads out.
+   * its reads out. The reads of a failure give only its step.
    * @param {any} part
    * @returns {boolean}
    */
-  const foldable = part => !!part && typeof part === "object" &&
+  const foldable = part => !!part && typeof part === "object" && part.method !== NATIVE_FAILS &&
     (part.closed50 !== undefined || part.captured !== undefined || part.emptySet !== undefined || Object.values(part).some(foldable));
 
   /**
