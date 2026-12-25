@@ -640,7 +640,7 @@ Each engine membership on a node needs evidence. An input token and a node give 
 
 A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. The fold names each safe form, and every other form stays. A computed split, a call, a query and a constant reference are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
 
-Before a decisive constant, also keep each test that reads a capture or the input, even where it cannot fail. Its reads still give the step of the clause. After the last part that can fail, erase a test whose only such reads are key sets from `.classes`. Keep any test that decides whether the clause reaches an earlier failure.
+Before a decisive constant, also keep each test that reads a capture or the input, even where it cannot fail. Its reads still give the step of the clause. After the last part that can fail, erase a test whose only such reads are key sets from `.classes`. Keep any test that decides whether the clause reaches a part that can fail.
 
 A computation that cannot finish within the limit of the implementation gives a marked refusal at its reader. A limit never gives a grammar error, and the count never depends on time.
 
@@ -1354,7 +1354,7 @@ A list that fails its item test ends at that visit. Its proof advances over noth
 
 The end of a list is the advance over the last symbol of the production that can bind the list on this route. On a route with no such symbol, the list is empty from the start. A part that waits for the list then runs at the first step where its other reads are ready.
 
-The parts outside the item tests run together once, in written order, subject to short circuit. They wait for their required bindings and the end of each list whose universal the clause reaches on this route. This includes parts before the universal. An earlier part can also run at a visit, to decide whether the item test runs.
+The parts outside the item tests run together once, in written order, subject to short circuit. They wait for their required bindings and the end of each list whose universal the clause reaches on this route. This includes parts before the universal. An earlier part can also run at a visit, to decide whether the item test runs. If an earlier conjunct is false at a visit, the visit rejects.
 
 An available operand does not by itself make its clause ready. A part that depends on the success of a universal waits for the end of the list. This holds also for a universal with a constant answer. An empty list does not cancel a reached guard outside the predicate.
 
