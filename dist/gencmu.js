@@ -1024,7 +1024,7 @@
    * demand").
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
-   * option declares, with those without which a unit does not admit it. The
+   * option declares, with those whose choice decides which units admit it. The
    * parts of a clause that run once hold the lists that
    * the written clause names and the lists of its universal predicates. Each of
    * these has the parts that decide whether the clause reaches its predicate. A
@@ -10496,8 +10496,8 @@
             const deciding = new Set([...analysis.conditions[index]].map(name => path.bindings.get(name)));
             if (!deciding.has(group)) continue;
             const effective = simplifyFor(prepareClause(condition), knows, names);
-            // A unit that does not admit the condition skips it (engine §3.6).
-            if (effective === DOM_TRUE || !admitsClause50(condition, source, options)) continue;
+            if (effective === DOM_TRUE) continue;
+            const admitted = admitsClause50(condition, source, options);
             // A visit reads its item in the helper of the braces. If they stand
             // outside this choice, the helper does not know the option. So the
             // visit can neither name a capture of it nor ask it for the unit.
@@ -10508,10 +10508,12 @@
               const around = other => !!owner && rankedInside(owner, other);
               const known = [...path.ends].flatMap(([other,{option}]) => around(other) ? rankedOptionSlots50(other,option) ?? [] : []);
               const named = [...rankedCaptureReads(condition), ...bindingTests50(condition)];
-              if (!around(group) && (named.some(name => path.bindings.get(name) === group) || !admitsClause50(condition, source, known)))
+              if (!around(group) && (admitted && named.some(name => path.bindings.get(name) === group) || admitted !== admitsClause50(condition, source, known)))
                 this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share");
               continue;
             }
+            // A unit that does not admit the condition skips it (engine §3.6).
+            if (!admitted) continue;
             // The options of two choices, neither inside the other, stand in
             // no common lexical frame, so no frame can decide the condition.
             const apart = [...deciding].some(other => other && !rankedInside(other,group) && !rankedInside(group,other));
@@ -10644,8 +10646,8 @@
   /**
    * The captures that decide where a condition of a ranked rule runs: those
    * that its record reads. In format 50, a name of an option also counts where
-   * the unit needs it or where it decides whether the condition waits. A
-   * constant can take out any other name.
+   * its choice decides whether the unit admits the clause, or where it decides
+   * whether the condition waits. A constant can take out any other name.
    * @param {any} condition
    * @returns {Set<string>}
    */
@@ -36891,13 +36893,30 @@
   }
 
   /**
-   * The names of ranked options without which a unit does not admit a clause.
+   * The names of a clause that belong to a ranked choice whose option can
+   * change the decision whether the unit admits the clause. A name can close a
+   * read of a capture that the unit lacks, and it can also open one.
    * @param {any} node the written clause
    * @param {import("./validate.js").UnitSlots50} unit
+   * @returns {string[]}
    */
   function decidingNames(node, unit) {
-    const names = optionNames(captureNames50(node), [unit]);
-    return names.filter(absent => !conditionApplies50(node, new Map([...unit.shared, ...names.filter(name => name !== absent).map(name => /** @type {[string, boolean]} */ ([name, true]))])));
+    const names = captureNames50(node), found = new Set();
+    // The different slots of the options and of a unit without this choice.
+    // Only the names of the clause count.
+    const choices = [...unit.options.values()].map(options => [...new Map([...options, new Map()].map(slots => {
+      const named = [...slots].filter(([name]) => names.has(name)).sort(([a], [b]) => a < b ? -1 : 1);
+      return [JSON.stringify(named), named];
+    })).values()]).filter(options => options.length > 1);
+    /** The decisions for each option of the choices from one on. @param {number} at @param {[string, boolean][]} slots @returns {string} */
+    const decide = (at, slots) => {
+      if (at === choices.length) return conditionApplies50(node, new Map([...unit.shared, ...slots])) ? "1" : "0";
+      const decisions = choices[at].map(option => decide(at + 1, [...slots, ...option]));
+      if (new Set(decisions).size > 1) for (const [name] of choices[at].flat()) found.add(name);
+      return decisions.join("");
+    };
+    decide(0, []);
+    return [...found];
   }
 
   /**
