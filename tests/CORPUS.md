@@ -102,7 +102,7 @@ The cases `texts.*` come from two sites:
 - [lojban.pw](https://lojban.pw/en/texts/) by Gleki Arxokuna, who is also la gleki, has translations of stories and poems.
 - [suzypavlis.neocities.org](https://suzypavlis.neocities.org/lojban/) has the Lojban journal, stories and song translations of suzypavlis.
 
-The file `literary.jsonl` has one sentence of the story *Tlön, Uqbar, Orbis Tertius*. It has only structural twins of the other works. Some other files quote short parts of the same works. A twin keeps the structure, the particles and the letter words of its source. Random letters replace each predicate word, each name and each foreign quotation, so a twin has no meaning. The record of a twin names the work, its author, its translator and the page.
+The file `literary.jsonl` has one sentence of the story *Tlön, Uqbar, Orbis Tertius*. It has only structural twins of the other works. Some other files quote short parts of the same works. A twin keeps the structure, the particles and the letter words of its source. Random letters replace each predicate word, each name and each foreign quotation, so a twin does not have the meaning of its source. The record of a twin names the work, its author, its translator and the page.
 
 A twin does not hide everything. It keeps the order and the shapes of the words, so a person with the original work can guess some of them. That person then translates the work again. A quotation from the same place would show the words, so the corpus replaces it by a twin too.
 
