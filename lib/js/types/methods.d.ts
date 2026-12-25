@@ -46,6 +46,14 @@ export declare function admitsClause50(condition: any, alternative: any, path?: 
  */
 export declare function ownConditions(conditions: any[], alternative: any, whole?: boolean): any[];
 /**
+ * The number of the written condition of each condition of a statement
+ * (docs/engine.md, "4.2 Boundary obligations"). One written condition of
+ * format 50 can give no lowered part, or two or more.
+ * @param {any[]} conditions
+ * @returns {number[]}
+ */
+export declare function writtenNumbers(conditions: any[]): number[];
+/**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
  * actual literal (bridge.js, stagedPlaceholder).

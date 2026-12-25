@@ -1027,13 +1027,14 @@
    * option declares, with those whose choice decides which units admit it, for
    * each alternative. The parts of a clause that run once hold the lists that
    * the written clause names and the lists of its universal predicates. Each of
-   * these has the parts that decide whether the clause reaches its predicate. A
+   * these has the parts that decide whether the clause reaches its predicate.
+   * Each part holds the number of its written clause in the statement. A
    * condition of the visits of a list holds the name of the list. A lowered
    * ranked choice holds the slots that each option declares.
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Map<object | undefined, Set<string>>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Map<object | undefined, Set<string>>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, source?: number, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -1077,6 +1078,17 @@
     let found = byUnit.get(unit);
     if (!found) byUnit.set(unit, found = conditions.filter(condition => admitsClause50(condition, alternative, whole ? [] : undefined)));
     return found;
+  }
+
+  /**
+   * The number of the written condition of each condition of a statement
+   * (docs/engine.md, "4.2 Boundary obligations"). One written condition of
+   * format 50 can give no lowered part, or two or more.
+   * @param {any[]} conditions
+   * @returns {number[]}
+   */
+  function writtenNumbers(conditions) {
+    return conditions.map((condition, index) => BODY_MARKS50.get(condition)?.source ?? index);
   }
 
   /**
@@ -5641,7 +5653,7 @@
         if (!["redefine","extend"].includes(rule.op)) return "an instance head requires an edit";
         push("call",{call:rule.name,args:rule.args,at:rule.at});
       }
-      if (!exact(rule, ["name", "params", "args", "op",  "tags", "value", "image", "alternatives", "emit", "conditions", "erased", "error", "warning", "suppressWarnings", "at", ...nativeDepth > 0 ? ["queries50"] : []]) || !(typeof rule.name === "string" && ruleName(rule.name)) || !["define", "redefine", "extend"].includes(rule.op) || !Array.isArray(rule.alternatives) || !rule.alternatives.length || !Array.isArray(rule.conditions)) return "a malformed rule";
+      if (!exact(rule, ["name", "params", "args", "op",  "tags", "value", "image", "alternatives", "emit", "conditions", "erased", "error", "warning", "suppressWarnings", "at", ...nativeDepth > 0 ? ["queries50", "conditionCount50"] : []]) || !(typeof rule.name === "string" && ruleName(rule.name)) || !["define", "redefine", "extend"].includes(rule.op) || !Array.isArray(rule.alternatives) || !rule.alternatives.length || !Array.isArray(rule.conditions)) return "a malformed rule";
       if ("erased" in rule && (rule.erased !== true || rule.emit || rule.value || rule.image)) return "a malformed erased rule";
       if (rule.error !== undefined && rule.warning !== undefined || rule.params && (rule.error !== undefined || rule.warning !== undefined)) return "a definition accepts one diagnostic, and a template accepts none";
       if (rule.suppressWarnings !== undefined && (!Array.isArray(rule.suppressWarnings) || !rule.suppressWarnings.length || !(rule.suppressWarnings.length === 1 && rule.suppressWarnings[0] === "_") && !rule.suppressWarnings.every((/** @type {any} */ code) => typeof code === "string" && FEATURE_NAME.test(code)))) return "a malformed warning suppression";
@@ -9072,6 +9084,7 @@
 
 
 
+
   /** @param {any} root @returns {any[]} */
   function constituentComparisons(root) {
     const result=[], pending=[root], seen=new Set();
@@ -9084,6 +9097,12 @@
     }
     return result;
   }
+
+  /** The conditions of a statement in the order of the written ones. @param {any[]} conditions @returns {any[]} */
+  const inWrittenOrder=conditions=>{
+    const numbers=writtenNumbers(conditions);
+    return [...conditions.keys()].sort((a,b)=>numbers[a]-numbers[b]).map(index=>conditions[index]);
+  };
 
   /**
    * @typedef {object} TreeDemand
@@ -9317,7 +9336,7 @@
       for(const source of rule.alternatives) {
         const alternatives=definitions.get(source.clauses)??[];alternatives.push(source);definitions.set(source.clauses,alternatives);
       }
-      for(const [clauses,alternatives] of definitions)for(const root of [clauses.tags,...alternatives.map((/** @type {any} */ a)=>a.tags),clauses.conditions]) {
+      for(const [clauses,alternatives] of definitions)for(const root of [clauses.tags,...alternatives.map((/** @type {any} */ a)=>a.tags),inWrittenOrder(clauses.conditions)]) {
         for(const comparison of constituentComparisons(root)) {
           const number=nextOrder++;
           order.set(comparison,number);
@@ -13336,6 +13355,7 @@
    * @property {import("./types.js").Recipe | undefined} warning
    * @property {string[] | undefined} suppressWarnings
    * @property {{link: number, term: any}[]} [queries50] the queries that run after the choice of a parse, by their links
+   * @property {number} [conditionCount50] the number of the written conditions, where the bridge gives it
    */
 
   /**
@@ -13570,10 +13590,11 @@
             // own position in the stitched condition list.
             const sites = new WeakMap();
             this.boundarySites.set(alternative.clauses,sites);
-            for (const condition of alternative.clauses.conditions) {
-              for (const atom of boundaryAtoms(condition)) sites.set(atom,{rule:rule.name,condition:conditionIndex,order:ruleOrder});
-              conditionIndex++;
+            const {conditions,conditionCount50:count = conditions.length} = alternative.clauses, numbers = writtenNumbers(conditions);
+            for (const [index,condition] of conditions.entries()) {
+              for (const atom of boundaryAtoms(condition)) sites.set(atom,{rule:rule.name,condition:conditionIndex+numbers[index],order:ruleOrder});
             }
+            conditionIndex += count;
             for (const other of rule.alternatives.filter(other=>other.clauses===alternative.clauses)) {
               for (const {atom} of neighbourGuards([alternative.clauses.tags,other.tags])) {
                 if (!sites.has(atom)) sites.set(atom,{rule:rule.name,condition:conditionIndex++,order:ruleOrder});
@@ -13673,7 +13694,7 @@
           }
           if (deferredEmissionProblem(rule) || deferredRecipeProblem(rule)) this.emissionUsers.push({path, rule, run:inspectionRun});
           const at = { document: path, line: rule.at[0], column: rule.at[1] };
-          const clauses = { tags: rule.tags, emit: rule.emit, conditions: rule.conditions || [], erased: rule.erased === true, value:rule.value, image:rule.image, error:rule.error, warning:rule.warning, suppressWarnings:rule.suppressWarnings, queries50:/** @type {any} */ (rule).queries50 };
+          const clauses = { tags: rule.tags, emit: rule.emit, conditions: rule.conditions || [], erased: rule.erased === true, value:rule.value, image:rule.image, error:rule.error, warning:rule.warning, suppressWarnings:rule.suppressWarnings, queries50:/** @type {any} */ (rule).queries50, conditionCount50:/** @type {any} */ (rule).conditionCount50 };
           const alternatives = rule.alternatives.map((alternative) => ({ ...alternative, clauses, document: path, at, order:this.alternativeOrder++ }));
           const previous = this.rules.get(rule.name);
           if (rule.op === "define") {
@@ -36920,6 +36941,21 @@
   }
 
   /**
+   * Adds marks to a lowered part of a clause (methods.js, BODY_MARKS50).
+   * Every rule shares the constants, so a part that holds nowhere gets an own
+   * record.
+   * @param {any} part
+   * @param {object} marks
+   * @returns {any}
+   */
+  function markPart(part, marks) {
+    if (part === DOM_TRUE) return part;
+    const own = part === DOM_FALSE || part === NEVER ? { ...NEVER } : part;
+    BODY_MARKS50.set(own, { ...BODY_MARKS50.get(own), ...marks });
+    return own;
+  }
+
+  /**
    * The names of a clause that an option of a ranked choice declares.
    * @param {Set<string>} names the names of the clause
    * @param {import("./validate.js").UnitSlots50[]} units the slots of each alternative (validate.js, unitSlots50)
@@ -37823,11 +37859,13 @@
           lowered.tags = lowered.tags === undefined ? fact : { union: [lowered.tags, fact] };
         });
       }
+      if (rule.conditions.length) copy.conditionCount50 = rule.conditions.length;
       try {
         this.dormant = true;
         this.typeFaults = this.clauseFaults(rule);
         try {
-          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauseUnits(copy, rule, node, this.orderedClause(copy, node, this.clauses(node))));
+          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node, /** @type {number} */ source) => this.clauseUnits(copy, rule, node, this.orderedClause(copy, node, this.clauses(node)))
+            .map(part => part === DOM_FALSE ? part : markPart(part, { source })));
         } finally {
           this.dormant = false;
           this.typeFaults = new Map();
@@ -39639,14 +39677,8 @@
       const admitted = units.map((/** @type {any} */ unit) => admits(unit));
       if (admitted.every(Boolean) && !names.length) return parts;
       if (!admitted.some(Boolean)) return [];
-      return parts.map(part => {
-        if (part === DOM_TRUE || !part || typeof part !== "object") return part;
-        // Every rule shares the constant, so a clause that holds nowhere gets
-        // an own record. Its mark keeps it off the other units.
-        const marked = part === DOM_FALSE ? { ...NEVER } : part;
-        BODY_MARKS50.set(marked, { ...BODY_MARKS50.get(marked), admits, names, deciding });
-        return marked;
-      });
+      // The mark of a clause that holds nowhere keeps it off the other units.
+      return parts.map(part => markPart(part, { admits, names, deciding }));
     }
 
     /**
