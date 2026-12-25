@@ -2772,6 +2772,249 @@ fn sum_spans(left: &[(u32, u32, Nat)], right: &[(u32, u32, Nat)]) -> Vec<(u32, u
     result
 }
 
+// Ranking views retain the written invocation through generated helpers.
+// Raw chart items, completion tables and derivation actions remain unchanged.
+#[derive(Clone, Default)]
+struct SlotScope {
+    frames: Vec<Node>,
+    bounds: Vec<Node>,
+}
+#[derive(Clone)]
+struct SlotViews {
+    wrapped: std::collections::BTreeSet<u32>,
+    nodes: Vec<(Node, usize)>,
+    index: FxMap<(Node, usize), Node>,
+    scopes: Vec<SlotScope>,
+    scope_index: FxMap<(Node, Node, usize), usize>,
+}
+impl SlotViews {
+    fn new(g: &Lowered) -> Option<Self> {
+        if g.ranked.slots.is_empty() {
+            return None;
+        }
+        let mut users: FxMap<u32, Vec<u32>> = FxMap::default();
+        for p in &g.prods {
+            if !p.tree_root {
+                for s in &p.syms {
+                    if let Sym::N(r) = s {
+                        users.entry(*r).or_default().push(p.rule);
+                    }
+                }
+            }
+        }
+        let mut wrapped: std::collections::BTreeSet<u32> = g.ranked.slots.keys().copied().collect();
+        let mut pending: Vec<u32> = g.ranked.slots.keys().copied().collect();
+        let mut at = 0;
+        while at < pending.len() {
+            for &parent in users.get(&pending[at]).into_iter().flatten() {
+                if wrapped.insert(parent) {
+                    pending.push(parent);
+                }
+            }
+            at += 1;
+        }
+        if wrapped.is_empty() {
+            return None;
+        }
+        Some(Self {
+            wrapped,
+            nodes: vec![],
+            index: FxMap::default(),
+            scopes: vec![SlotScope::default()],
+            scope_index: FxMap::default(),
+        })
+    }
+    fn unpack(&self, node: Node) -> (Node, usize) {
+        match node {
+            Node::Scoped(id) => self.nodes[id as usize],
+            _ => (node, 0),
+        }
+    }
+    fn view(&mut self, node: Node, scope: usize) -> Node {
+        if scope == 0 || matches!(node, Node::Read { .. }) {
+            return node;
+        }
+        if let Some(&old) = self.index.get(&(node, scope)) {
+            return old;
+        }
+        let found = Node::Scoped(self.nodes.len() as u32);
+        self.nodes.push((node, scope));
+        self.index.insert((node, scope), found);
+        found
+    }
+    fn written_parent(&self, node: Node, g: &Lowered, chart: &Chart) -> Option<u32> {
+        let (_, scope) = self.unpack(node);
+        let Node::Item { set, index } = *self.scopes[scope].frames.first()? else {
+            return None;
+        };
+        Some(g.prods[chart.sets[set as usize].items[index as usize].prod as usize].rule)
+    }
+    fn ranked_prefix_key(
+        &self,
+        scope: usize,
+        g: &Lowered,
+        chart: &Chart,
+        projection: Option<&RestorationView>,
+    ) -> String {
+        let state = &self.scopes[scope];
+        let frames: Vec<_> = state
+            .frames
+            .iter()
+            .map(|node| {
+                let Node::Item { set, index } = *node else { unreachable!() };
+                written_frame(g, chart, chart.sets[set as usize].items[index as usize], set, projection)
+            })
+            .collect();
+        let bounds: Vec<_> = state
+            .bounds
+            .iter()
+            .map(|node| {
+                let Node::Group { rule, origin, set, .. } = *node else { unreachable!() };
+                (g.ranked.written.get(&rule), origin, set)
+            })
+            .collect();
+        format!("{frames:?}/{bounds:?}")
+    }
+}
+impl Ranker<'_> {
+    fn raw_node(&self, node: Node) -> Node {
+        self.views.as_ref().map_or(node, |v| v.unpack(node).0)
+    }
+    fn prepare_views(&mut self) -> Vec<Node> {
+        let mut nodes = vec![];
+        for (set, items) in self.dag.chart.sets.iter().enumerate() {
+            for index in 0..items.items.len() {
+                nodes.push(Node::Item { set: set as u32, index: index as u32 });
+            }
+        }
+        if self.views.is_none() {
+            return nodes;
+        }
+        let mut seen: crate::fxhash::FxSet<Node> = nodes.iter().copied().collect();
+        let mut at = 0;
+        while at < nodes.len() {
+            let deps = self.deps((nodes[at], 0));
+            for (node, _) in Self::keys(&deps) {
+                if seen.insert(node) {
+                    nodes.push(node);
+                }
+            }
+            at += 1;
+        }
+        nodes
+    }
+    fn helper_scope(&mut self, before: Node, carrier: Node, outer: usize) -> usize {
+        let Node::Item { set, index } = before else { unreachable!() };
+        let Node::Group { rule, .. } = carrier else { unreachable!() };
+        let own = self.dag.g.prods[self.item(set, index).prod as usize].rule;
+        if outer != 0 && own == rule {
+            return outer;
+        }
+        let views = self.views.as_mut().unwrap();
+        if let Some(&old) = views.scope_index.get(&(before, carrier, outer)) {
+            return old;
+        }
+        let mut scope = views.scopes[outer].clone();
+        scope.frames.push(before);
+        scope.bounds.push(carrier);
+        let id = views.scopes.len();
+        views.scopes.push(scope);
+        views.scope_index.insert((before, carrier, outer), id);
+        id
+    }
+    fn deps(&mut self, key: Key) -> Deps {
+        let deps = self.contextual_deps(key);
+        if !self.witness_only {
+            return deps;
+        }
+        let projected_marks = self.projected_marks.clone();
+        let marks = projected_marks.as_deref().or(self.marks).expect("a displayed witness has marks");
+        let marked = |key: Key| matches!(self.raw_node(key.0),Node::Item{set,index}|Node::Close{set,index} if marks.items.contains(&(set,index)));
+        match deps {
+            Deps::Group(members) => {
+                let mut keep = vec![false; members.len()];
+                for (erased, indices) in self.erased_groups(&members) {
+                    if erased {
+                        if indices.iter().any(|&index| marked(members[index])) {
+                            for index in indices {
+                                keep[index] = true;
+                            }
+                        }
+                    } else {
+                        let index = indices[0];
+                        keep[index] = marked(members[index]);
+                    }
+                }
+                Deps::Group(
+                    members
+                        .into_iter()
+                        .enumerate()
+                        .map(|(index, key)| if keep[index] { key } else { (Node::Absent, 0) })
+                        .collect(),
+                )
+            }
+            Deps::Links(links) => {
+                let Node::Item { set, index } = self.raw_node(key.0) else { unreachable!() };
+                Deps::Links(
+                    links
+                        .into_iter()
+                        .map(|(before, child)| {
+                            let Node::Item { set: start, .. } = self.raw_node(before.0) else { unreachable!() };
+                            if marked(before) && marks.links.contains(&(set, index, start)) {
+                                (before, child)
+                            } else {
+                                (before, (Node::Absent, 0))
+                            }
+                        })
+                        .collect(),
+                )
+            }
+            Deps::Leaf if matches!(self.raw_node(key.0), Node::Item { .. }) && !marked(key) => Deps::Close(None),
+            _ => deps,
+        }
+    }
+
+    fn contextual_deps(&mut self, key: Key) -> Deps {
+        let Some(views) = &self.views else {
+            return self.raw_deps(key);
+        };
+        let (raw, scope) = views.unpack(key.0);
+        let deps = self.raw_deps((raw, key.1));
+        match deps {
+            Deps::Leaf | Deps::Close(None) => deps,
+            Deps::Close(Some((node, context))) => {
+                let context = if scope == 0 { context } else { key.1 };
+                Deps::Close(Some((self.views.as_mut().unwrap().view(node, scope), context)))
+            }
+            Deps::Group(nodes) => Deps::Group(
+                nodes
+                    .into_iter()
+                    .map(|(node, context)| (self.views.as_mut().unwrap().view(node, scope), context))
+                    .collect(),
+            ),
+            Deps::Links(links) => {
+                let Node::Item { set, index } = raw else { unreachable!() };
+                let own = self.dag.g.prods[self.item(set, index).prod as usize].rule;
+                let mut found = vec![];
+                for ((previous, pf), (child, cf)) in links {
+                    let carries = matches!(child, Node::Group {rule, ..} if self.views.as_ref().unwrap().wrapped.contains(&rule))
+                        && (self.dag.g.rules[own as usize].splice_target.is_some()
+                            || !self.dag.g.rules[own as usize].helper
+                            || scope != 0);
+                    let pred = (self.views.as_mut().unwrap().view(previous, scope), pf);
+                    if carries {
+                        let inner = self.helper_scope(previous, child, scope);
+                        found.push((pred, (self.views.as_mut().unwrap().view(child, inner), cf)));
+                    } else {
+                        found.push((pred, (child, cf)));
+                    }
+                }
+                Deps::Links(found)
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Least, Nat, Ordering, Profile, Profiles, VNode, Vectors};
@@ -3112,248 +3355,5 @@ mod tests {
         let fewer = run(&mut vectors, 1, 69);
         let fewer = vectors.join(first, fewer);
         assert_eq!(vectors.compare(fewer, split), Ordering::Less);
-    }
-}
-
-// Ranking views retain the written invocation through generated helpers.
-// Raw chart items, completion tables and derivation actions remain unchanged.
-#[derive(Clone, Default)]
-struct SlotScope {
-    frames: Vec<Node>,
-    bounds: Vec<Node>,
-}
-#[derive(Clone)]
-struct SlotViews {
-    wrapped: std::collections::BTreeSet<u32>,
-    nodes: Vec<(Node, usize)>,
-    index: FxMap<(Node, usize), Node>,
-    scopes: Vec<SlotScope>,
-    scope_index: FxMap<(Node, Node, usize), usize>,
-}
-impl SlotViews {
-    fn new(g: &Lowered) -> Option<Self> {
-        if g.ranked.slots.is_empty() {
-            return None;
-        }
-        let mut users: FxMap<u32, Vec<u32>> = FxMap::default();
-        for p in &g.prods {
-            if !p.tree_root {
-                for s in &p.syms {
-                    if let Sym::N(r) = s {
-                        users.entry(*r).or_default().push(p.rule);
-                    }
-                }
-            }
-        }
-        let mut wrapped: std::collections::BTreeSet<u32> = g.ranked.slots.keys().copied().collect();
-        let mut pending: Vec<u32> = g.ranked.slots.keys().copied().collect();
-        let mut at = 0;
-        while at < pending.len() {
-            for &parent in users.get(&pending[at]).into_iter().flatten() {
-                if wrapped.insert(parent) {
-                    pending.push(parent);
-                }
-            }
-            at += 1;
-        }
-        if wrapped.is_empty() {
-            return None;
-        }
-        Some(Self {
-            wrapped,
-            nodes: vec![],
-            index: FxMap::default(),
-            scopes: vec![SlotScope::default()],
-            scope_index: FxMap::default(),
-        })
-    }
-    fn unpack(&self, node: Node) -> (Node, usize) {
-        match node {
-            Node::Scoped(id) => self.nodes[id as usize],
-            _ => (node, 0),
-        }
-    }
-    fn view(&mut self, node: Node, scope: usize) -> Node {
-        if scope == 0 || matches!(node, Node::Read { .. }) {
-            return node;
-        }
-        if let Some(&old) = self.index.get(&(node, scope)) {
-            return old;
-        }
-        let found = Node::Scoped(self.nodes.len() as u32);
-        self.nodes.push((node, scope));
-        self.index.insert((node, scope), found);
-        found
-    }
-    fn written_parent(&self, node: Node, g: &Lowered, chart: &Chart) -> Option<u32> {
-        let (_, scope) = self.unpack(node);
-        let Node::Item { set, index } = *self.scopes[scope].frames.first()? else {
-            return None;
-        };
-        Some(g.prods[chart.sets[set as usize].items[index as usize].prod as usize].rule)
-    }
-    fn ranked_prefix_key(
-        &self,
-        scope: usize,
-        g: &Lowered,
-        chart: &Chart,
-        projection: Option<&RestorationView>,
-    ) -> String {
-        let state = &self.scopes[scope];
-        let frames: Vec<_> = state
-            .frames
-            .iter()
-            .map(|node| {
-                let Node::Item { set, index } = *node else { unreachable!() };
-                written_frame(g, chart, chart.sets[set as usize].items[index as usize], set, projection)
-            })
-            .collect();
-        let bounds: Vec<_> = state
-            .bounds
-            .iter()
-            .map(|node| {
-                let Node::Group { rule, origin, set, .. } = *node else { unreachable!() };
-                (g.ranked.written.get(&rule), origin, set)
-            })
-            .collect();
-        format!("{frames:?}/{bounds:?}")
-    }
-}
-impl Ranker<'_> {
-    fn raw_node(&self, node: Node) -> Node {
-        self.views.as_ref().map_or(node, |v| v.unpack(node).0)
-    }
-    fn prepare_views(&mut self) -> Vec<Node> {
-        let mut nodes = vec![];
-        for (set, items) in self.dag.chart.sets.iter().enumerate() {
-            for index in 0..items.items.len() {
-                nodes.push(Node::Item { set: set as u32, index: index as u32 });
-            }
-        }
-        if self.views.is_none() {
-            return nodes;
-        }
-        let mut seen: crate::fxhash::FxSet<Node> = nodes.iter().copied().collect();
-        let mut at = 0;
-        while at < nodes.len() {
-            let deps = self.deps((nodes[at], 0));
-            for (node, _) in Self::keys(&deps) {
-                if seen.insert(node) {
-                    nodes.push(node);
-                }
-            }
-            at += 1;
-        }
-        nodes
-    }
-    fn helper_scope(&mut self, before: Node, carrier: Node, outer: usize) -> usize {
-        let Node::Item { set, index } = before else { unreachable!() };
-        let Node::Group { rule, .. } = carrier else { unreachable!() };
-        let own = self.dag.g.prods[self.item(set, index).prod as usize].rule;
-        if outer != 0 && own == rule {
-            return outer;
-        }
-        let views = self.views.as_mut().unwrap();
-        if let Some(&old) = views.scope_index.get(&(before, carrier, outer)) {
-            return old;
-        }
-        let mut scope = views.scopes[outer].clone();
-        scope.frames.push(before);
-        scope.bounds.push(carrier);
-        let id = views.scopes.len();
-        views.scopes.push(scope);
-        views.scope_index.insert((before, carrier, outer), id);
-        id
-    }
-    fn deps(&mut self, key: Key) -> Deps {
-        let deps = self.contextual_deps(key);
-        if !self.witness_only {
-            return deps;
-        }
-        let projected_marks = self.projected_marks.clone();
-        let marks = projected_marks.as_deref().or(self.marks).expect("a displayed witness has marks");
-        let marked = |key: Key| matches!(self.raw_node(key.0),Node::Item{set,index}|Node::Close{set,index} if marks.items.contains(&(set,index)));
-        match deps {
-            Deps::Group(members) => {
-                let mut keep = vec![false; members.len()];
-                for (erased, indices) in self.erased_groups(&members) {
-                    if erased {
-                        if indices.iter().any(|&index| marked(members[index])) {
-                            for index in indices {
-                                keep[index] = true;
-                            }
-                        }
-                    } else {
-                        let index = indices[0];
-                        keep[index] = marked(members[index]);
-                    }
-                }
-                Deps::Group(
-                    members
-                        .into_iter()
-                        .enumerate()
-                        .map(|(index, key)| if keep[index] { key } else { (Node::Absent, 0) })
-                        .collect(),
-                )
-            }
-            Deps::Links(links) => {
-                let Node::Item { set, index } = self.raw_node(key.0) else { unreachable!() };
-                Deps::Links(
-                    links
-                        .into_iter()
-                        .map(|(before, child)| {
-                            let Node::Item { set: start, .. } = self.raw_node(before.0) else { unreachable!() };
-                            if marked(before) && marks.links.contains(&(set, index, start)) {
-                                (before, child)
-                            } else {
-                                (before, (Node::Absent, 0))
-                            }
-                        })
-                        .collect(),
-                )
-            }
-            Deps::Leaf if matches!(self.raw_node(key.0), Node::Item { .. }) && !marked(key) => Deps::Close(None),
-            _ => deps,
-        }
-    }
-
-    fn contextual_deps(&mut self, key: Key) -> Deps {
-        let Some(views) = &self.views else {
-            return self.raw_deps(key);
-        };
-        let (raw, scope) = views.unpack(key.0);
-        let deps = self.raw_deps((raw, key.1));
-        match deps {
-            Deps::Leaf | Deps::Close(None) => deps,
-            Deps::Close(Some((node, context))) => {
-                let context = if scope == 0 { context } else { key.1 };
-                Deps::Close(Some((self.views.as_mut().unwrap().view(node, scope), context)))
-            }
-            Deps::Group(nodes) => Deps::Group(
-                nodes
-                    .into_iter()
-                    .map(|(node, context)| (self.views.as_mut().unwrap().view(node, scope), context))
-                    .collect(),
-            ),
-            Deps::Links(links) => {
-                let Node::Item { set, index } = raw else { unreachable!() };
-                let own = self.dag.g.prods[self.item(set, index).prod as usize].rule;
-                let mut found = vec![];
-                for ((previous, pf), (child, cf)) in links {
-                    let carries = matches!(child, Node::Group {rule, ..} if self.views.as_ref().unwrap().wrapped.contains(&rule))
-                        && (self.dag.g.rules[own as usize].splice_target.is_some()
-                            || !self.dag.g.rules[own as usize].helper
-                            || scope != 0);
-                    let pred = (self.views.as_mut().unwrap().view(previous, scope), pf);
-                    if carries {
-                        let inner = self.helper_scope(previous, child, scope);
-                        found.push((pred, (self.views.as_mut().unwrap().view(child, inner), cf)));
-                    } else {
-                        found.push((pred, (child, cf)));
-                    }
-                }
-                Deps::Links(found)
-            }
-        }
     }
 }
