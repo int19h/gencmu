@@ -3,12 +3,17 @@ export type OwnerRoute = {
      * the position of the symbol that binds a name, or that completes `$`; -1 where the entry frame has the binding; undefined where this owner never has it
      */
     at: (name: string) => number | undefined;
+    /**
+     * whether some owner on the route binds the name
+     */
+    present?: (name: string) => boolean;
     production: any;
 };
 /**
  * One route through an alternative, as the production of one owner reads it.
  * @typedef {object} OwnerRoute
  * @property {(name: string) => number | undefined} at the position of the symbol that binds a name, or that completes `$`; -1 where the entry frame has the binding; undefined where this owner never has it
+ * @property {(name: string) => boolean} [present] whether some owner on the route binds the name
  * @property {any} production
  */
 /**
@@ -22,4 +27,4 @@ export type OwnerRoute = {
  * @param {any} [written] the clause of format 50 before the route decided any part of it
  * @returns {number | null}
  */
-export declare function conditionStep(condition: any, reads: Iterable<string>, { at, production }: OwnerRoute, written?: any): number | null;
+export declare function conditionStep(condition: any, reads: Iterable<string>, { at, present, production }: OwnerRoute, written?: any): number | null;

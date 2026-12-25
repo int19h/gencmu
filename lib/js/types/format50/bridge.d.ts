@@ -158,8 +158,11 @@ export declare class Bridge {
     braceCaptures: Set<string>;
     /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
     itemScope: Set<string>;
-    /** @type {WeakSet<object>} the parts that hold the result of a predicate for one item (itemResult) */
-    itemResults: WeakSet<object>;
+    /** @type {WeakMap<object, {list: string, guard?: any}>} the parts that hold the result of a predicate for one item (itemResult) */
+    itemResults: WeakMap<object, {
+        list: string;
+        guard?: any;
+    }>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {Map<string, any[] | typeof SPLAT_LIMIT50 | null>} the entries that a splat of each constant version gives (flatEntries) */
@@ -1075,30 +1078,30 @@ export declare class Bridge {
      */
     clauseUnits(copy: any, rule: any, node: any, parts: any[]): any[];
     /**
-     * A conjunction with parts that read the items of a list and parts that
-     * read none, as two conditions. The first runs on the items. The second
-     * runs once, also where no visit binds an item. An item part that can fail
-     * runs only where the parts before it hold, so the first condition keeps
-     * those parts. A test of a list cannot run on the items, so such a
-     * conjunction stays whole.
-     * @param {any} part
-     * @param {(part: any) => boolean} onItems
-     * @returns {any[]}
-     */
-    splitItems(part: any, onItems: (part: any) => boolean): any[];
-    /**
-     * The lowered parts of a condition, where the helper of flat braces can
-     * run each part that reads an item capture of those braces. A part that
-     * the helper cannot run, such as one that reads the items of two pairs of
-     * braces or a capture bound after the braces, refuses where the rule
-     * completes (dom.js, itemCaptureProblem). So does a part that reads an
-     * item and also tests a list, since a visit does not know the list.
+     * The conditions of a written clause, from its lowered conjuncts in their
+     * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list
+     * of flat braces runs on each visit, where it can prune, after the earlier
+     * parts of the clause. The other parts run once, in order, after the
+     * braces. They owe their answer also where no visit binds an item.
+     *
+     * A visit cannot run each earlier part, since a part can read a capture
+     * that binds after the braces, a whole list or the items of the same
+     * braces. Where none of the parts can fail, their order changes no answer,
+     * so the predicate still runs on the visits. Otherwise the recognizer
+     * refuses, at the place of the predicate in the clause.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} node the written condition
-     * @param {any[]} parts its lowered parts
+     * @param {any[]} parts
      * @returns {any[]}
      */
-    itemConditions(copy: any, node: any, parts: any[]): any[];
+    orderedClause(copy: any, node: any, parts: any[]): any[];
+    /**
+     * The refusal of a universal predicate that no visit of its braces can run.
+     * @param {string} problem
+     * @param {any} node the written condition
+     * @returns {any}
+     */
+    refusedItems(problem: string, node: any): any;
     /**
      * The binding test of a capture. The item of a predicate is bound. A
      * capture inside flat braces binds a list over all the visits, which no
@@ -1122,9 +1125,11 @@ export declare class Bridge {
      * Notes that a part holds the result of a predicate for one item, so all
      * of it runs on the items.
      * @param {any} part
+     * @param {string} list
+     * @param {any} [guard] the antecedent around the predicate, which runs also without an item
      * @returns {any}
      */
-    itemResult(part: any): any;
+    itemResult(part: any, list: string, guard?: any): any;
     /**
      * The lowered parts of a universal predicate over a list. A part of its
      * result that reads the item runs on each item, where it can prune. A part
@@ -1795,6 +1800,14 @@ export declare function foldSafe(node: any): boolean;
  * @returns {any}
  */
 export declare function orderedFold(key: "all" | "any", parts: any[], base?: any): any;
+/**
+ * The truth of a universal predicate whose result does not read its item.
+ * It needs that result only where the list has an item.
+ * @param {any} bound the test of the list
+ * @param {any} test the truth of the result
+ * @returns {any}
+ */
+export declare function universalTruth(bound: any, test: any): any;
 /**
  * The truths that a lowered part can give where recognition reaches it. A
  * part that fails there gives none, and so does an operation that cannot

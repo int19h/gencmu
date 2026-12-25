@@ -1134,7 +1134,7 @@ One guaranteed binding yields one node. Optional and repeated bindings yield ord
 
 An existential failure can reject only after the list ends. Retain outer bindings and correlated frames.
 
-A binding test of a list asks whether some visit bound the capture. One visit cannot answer it. Each proof keeps one fact for each tested list, and joins that fact over the visits and the separators. The answer is ready where the last part that can bind the list completes. An omitted repetition binds nothing. Two proofs with different facts stay apart, and neither uses a binding of the other.
+A binding test of a list asks whether some visit bound the capture. A visit without a binding does not establish absence. Each proof keeps one fact for each tested list, and joins that fact over the visits and the separators. When the last part that can bind the list completes on this route, settle the binding test. An omitted repetition binds nothing. Two proofs with different facts stay apart, and neither uses a binding of the other.
 
 A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The alternatives of a rule share its emission and its message. A binding test there gives false on an alternative that does not declare the capture. A name that no alternative binds is a load error there. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
 
@@ -1314,6 +1314,8 @@ Keep bindings from the same proof together. Two advances with pairs (A,B) and (B
 An outer capture stays out of the helper frame unless a condition in the repetition needs its observation. Items of a contextual helper carry their frame, and two merge only when their frames agree. A completed item of a contextual helper advances only the enclosing items whose frame it carries. The recursive production of the helper, which reads the helper itself, keeps the frame of its entry.
 
 A direct predicate on a repeated capture can run when its item and required outer bindings are ready. Until then, keep their observations on the same proof. A reached map still evaluates every demanded item before a later reduction.
+
+An available operand does not by itself make its clause ready. A direct item test respects every earlier guard in the clause. A part that depends on success of a universal waits for the end of the list, including an empty list. An empty list does not cancel a reached guard outside the predicate.
 
 At prediction, the recognizer evaluates an ordinary condition that uses no capture. It does the same with a condition that uses only `$` in a production with no symbols, over the empty span there. So a rule whose only production has no symbols and the condition `$.starts-input` completes only at the start of the input. Anywhere else, the recognizer never advances an alternative that begins with that rule, and that alternative predicts nothing after the rule.
 
@@ -2141,6 +2143,10 @@ A qualified proof also passes the step at its group: the advance of the enclosin
 Within one admission group, a higher proof excludes a lower proof only with dominating open facts and a measure no worse in profile order. They dominate when, at each edge, the higher proof's literals are a subset of the lower proof's, and their offers are equal. A literal is its edge, direction, target set and sign. The error annotation is not part of it. Wherever the lower proof survives, the higher proof survives too. An excluded proof therefore always has a replacement with the same continuation.
 
 A tested list of an enclosing repetition is an open fact too, because a later visit can still bind it (§3.6). Its facts dominate where they are equal. An extra binding of the higher proof also dominates where the clauses never test that list under a negation. A missing binding also dominates where they test it only under a negation.
+
+Start a condition positive. Reverse the sign under negation and in the antecedent of an implication. Keep it through conjunction, disjunction and the consequent. Count a use in a value or an unclassified context both ways. Compare the accumulated facts after the group advance, including earlier visits.
+
+With `{($v:"a" ≻ $w:"a")}` and `$v ∨ $w` on `a`, the higher option gains `v` but loses positive `w`. Neither proof replaces the other. Ordinary ranking gives a tie.
 
 A better measure alone never removes a proof with different undominated open facts. This exclusion applies wherever ranked admission runs, in main recognition and reconstruction. Inside a query, §4 defines eligibility and the optional `.error-free` filter. Equal measures permit the ordinary option-order preference.
 

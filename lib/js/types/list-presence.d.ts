@@ -38,6 +38,14 @@ export type ListBits = TestedLists & ProductionLists;
  */
 export declare function listedNames(clause: any): Set<string>;
 /**
+ * Whether a clause needs all the visits of a list. A constant can take the
+ * test of a list out of a clause, so its mark also names the lists of the
+ * written clause.
+ * @param {any} clause
+ * @returns {boolean}
+ */
+export declare function awaitsList(clause: any): boolean;
+/**
  * The lists that the clauses of an alternative test.
  * @param {any[]} conditions
  * @param {any[]} terms

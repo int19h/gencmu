@@ -1024,12 +1024,16 @@
    * demand").
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
-   * option declares. A lowered ranked choice holds the slots that each option
-   * declares.
+   * option declares. The parts of a clause that run once hold the lists that
+   * the written clause names, whose visits come before them. Where a part of
+   * the clause can fail, the order counts, and they also hold the lists whose
+   * visits run a part of the clause. A part that runs on the visits of a list
+   * holds the name of the list. A lowered ranked choice holds the slots that
+   * each option declares.
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], after?: Set<string>, strict?: Set<string>, visit?: string, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -4424,6 +4428,8 @@
   // of the completed helper. The bits are part of the identity of the item, so
   // proofs with different bits never share a witness.
 
+
+
   /**
    * The tested lists of an alternative. More bound lists can only help a
    * clause that tests them without a negation, and can only harm one that
@@ -4469,6 +4475,17 @@
     }
     listedIn.set(clause, found);
     return found;
+  }
+
+  /**
+   * Whether a clause needs all the visits of a list. A constant can take the
+   * test of a list out of a clause, so its mark also names the lists of the
+   * written clause.
+   * @param {any} clause
+   * @returns {boolean}
+   */
+  function awaitsList(clause) {
+    return listedNames(clause).size > 0 || BODY_MARKS50.get(clause)?.after !== undefined;
   }
 
   /**
@@ -6037,8 +6054,10 @@
   const failing50 = new WeakMap();
 
   /**
-   * Whether a part of a condition holds a method of the format 50 bridge,
-   * which can fail where it runs. A part of format 49 cannot.
+   * Whether a part of a condition holds a method of the format 50 bridge, or a
+   * query or a split that the bridge marks, which can fail where it runs. The
+   * order of other parts changes no answer. No part of format 49 is one of
+   * these.
    * @param {any} node
    * @returns {boolean}
    */
@@ -6056,7 +6075,7 @@
         for (const each of item) pending.push(each);
         continue;
       }
-      if (typeof item.method === "string" && item.method.startsWith("native50:")) found = true;
+      if (item.fails50 || typeof item.method === "string" && item.method.startsWith("native50:")) found = true;
       else for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
     }
     failing50.set(node, found);
@@ -6859,6 +6878,27 @@
       return [[]];
     };
     return visit(expr);
+  }
+
+  /**
+   * Whether each production completes the braces of some item captures before
+   * it starts the braces of others.
+   * @param {any} rule
+   * @param {string[]} first
+   * @param {string[]} second
+   * @returns {boolean}
+   */
+  function bracesPrecede(rule, first, second) {
+    return rule.alternatives.every((/** @type {any} */ alternative) => {
+      const places = itemCaptures(alternative.expr);
+      /** @param {string[]} names */
+      const outer = names => names.flatMap(name => places.get(name)?.outer ?? []);
+      const before = outer(first), later = outer(second);
+      if (!before.length || !later.length) return true;
+      const sequences = bracesSequences(alternative.expr);
+      return sequences.some(sequence => sequence.includes(before[0])) && sequences.every(sequence =>
+        later.every(braces => !sequence.includes(braces) || before.every(other => sequence.indexOf(other) < sequence.indexOf(braces))));
+    });
   }
 
   /**
@@ -8295,10 +8335,12 @@
 
 
 
+
   /**
    * One route through an alternative, as the production of one owner reads it.
    * @typedef {object} OwnerRoute
    * @property {(name: string) => number | undefined} at the position of the symbol that binds a name, or that completes `$`; -1 where the entry frame has the binding; undefined where this owner never has it
+   * @property {(name: string) => boolean} [present] whether some owner on the route binds the name
    * @property {any} production
    */
 
@@ -8313,7 +8355,7 @@
    * @param {any} [written] the clause of format 50 before the route decided any part of it
    * @returns {number | null}
    */
-  function conditionStep(condition, reads, { at, production }, written) {
+  function conditionStep(condition, reads, { at, present, production }, written) {
     let last = listsReadyAt(condition, production);
     for (const name of reads) {
       const position = at(name);
@@ -8321,8 +8363,16 @@
       last = Math.max(last, position);
     }
     // A declaration alone does not settle a binding test. A route that binds the
-    // capture waits for the binding, also where no part of the test is left.
-    if (written) for (const name of bindingTests50(written)) last = Math.max(last, at(name) ?? -1);
+    // capture waits for the binding, also where no part of the test is left. A
+    // helper that ends before the binding leaves an error to the outer owner.
+    if (written) for (const name of bindingTests50(written)) {
+      const position = at(name);
+      if (position === undefined && present?.(name) && canFail50(written)) return null;
+      last = Math.max(last, position ?? -1);
+    }
+    // The parts of a clause that run once wait for the end of each list that the
+    // clause names.
+    for (const name of BODY_MARKS50.get(written)?.after ?? []) last = Math.max(last, production.returns50?.get(name) ?? -1);
     return last;
   }
 
@@ -10153,6 +10203,16 @@
   /** @typedef {{document?:string, at?:[number,number], rule:string, alternative:number, path:string}} GroupSite */
   /** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>, fault50?:GencmuError}} RankedGroup */
 
+  /**
+   * The lists whose visits a condition needs before it runs: those that it
+   * tests, and those that run a part of its clause where a part can fail.
+   * @param {any} written
+   * @param {any} [condition] the condition as a path leaves it
+   */
+  function awaitedNames(written, condition = written) {
+    return [...listedNames(condition), ...BODY_MARKS50.get(written)?.strict ?? []];
+  }
+
   /** The signal that ends the checks of a ranked group of format 50 whose failure waits for recognition. */
   const RANKED_DEFERRED50 = Symbol("ranked failure of format 50");
   /** @typedef {{productive:boolean,nonempty:boolean}} Span */
@@ -10352,7 +10412,7 @@
         if (!needed.size) return;
         // The lists of flat braces that these conditions test, with the lists
         // that some visit of the source binds.
-        for (const [index,names] of analysis.conditions.entries()) if ([...names].some(name=>needed.has(name))) for (const name of listedNames(source.clauses.conditions[index])) needed.add(name);
+        for (const [index,names] of analysis.conditions.entries()) if ([...names].some(name=>needed.has(name))) for (const name of awaitedNames(source.clauses.conditions[index])) needed.add(name);
         const items = itemCaptures(source.expr);
         const key = JSON.stringify([...needed].sort());
         let paths = analysis.paths.get(key);
@@ -10384,8 +10444,9 @@
             // no common lexical frame, so no frame can decide the condition.
             const apart = [...deciding].some(other => other && !rankedInside(other,group) && !rankedInside(group,other));
             if (apart && this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
-            // The test of a list needs every helper that can bind the list.
-            if ([...listedNames(effective)].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
+            // The test of a list needs every helper that can bind the list. So
+            // do the parts of a condition that follow the visits of a list.
+            if (awaitedNames(condition, effective).some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
               this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             // An error of the condition waits for each binding that it tests.
             if (canFail50(condition) && [...bindingTests50(condition)].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
@@ -11951,7 +12012,7 @@
         // Private conditions run at their lexical boundary, including guards
         // on a capture absent from the selected option.
         // Only a choice that settles the presence of a list defers its test.
-        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c)].some(n => (listedNames(c).size ? settled : names).has(n)));
+        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c)].some(n => (awaitsList(c) ? settled : names).has(n)));
         // Presence simplification can erase every read, so rebuild these clauses.
         const common = clauses.filter((/** @type {any} */ c) => !p.rankedDeferred.includes(c));
         const present = new Set(['', ...boundNames(p)]);
@@ -11979,7 +12040,7 @@
       // The names whose presence the option settles, for a clause that tests a
       // list, also a list of another alternative. A choice in a repetition
       // settles none, so its names belong to the choice around the repetition.
-      if (slots && clauses.some((/** @type {any} */ c) => listedNames(c).size)) p.settledNames = rankedBoundCaptures(own,settling);
+      if (slots && clauses.some((/** @type {any} */ c) => awaitsList(c))) p.settledNames = rankedBoundCaptures(own,settling);
       // Cache identity includes declarations and selected absence, not helper IDs.
       p.rankedBindings = [
         p.captures.map((/** @type {any} */ c) => c.name).filter((/** @type {string} */ n) => !n.startsWith('\u0000')).sort(),
@@ -12103,7 +12164,7 @@
     const positions = boundPositions(production);
     const format50 = BODY_MARKS50.has(production.source?.expr);
     // Only the final option of the rule completes `$`.
-    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),production};
+    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),present:(/** @type {string} */ n) => present.has(n),production};
     const result = [];
     for (const raw of clauses) {
       const atom = firstBoundaryAtom(raw);
@@ -12111,10 +12172,10 @@
         const receiver = atom.receiver.capture;
         if (receiver !== "" && prefix.has(receiver)) continue;
       }
-      // An option decides the test of a list only for a clause that names a
+      // An option decides a clause that waits for a list only where it names a
       // capture whose presence it settles. The rule or an outer option decides
       // any other, since a choice in a repetition does not know later visits.
-      const listed = listedNames(raw).size > 0;
+      const listed = awaitsList(raw);
       if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw)].some(n => production.settledNames?.has(n))) continue;
       if (production.lexicalFrame && [...rankedClauseNames(raw)].some(n => production.sourcePrivate.has(n)
         && !production.rankedPrivate.has(n) && !(listed && production.settledNames?.has(n)) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
@@ -14832,6 +14893,8 @@
       this.guardFailures50 = new Map(grammar.buildFailures50);
       /** @type {import("./list-presence.js").TestedLists | null} the lists that the clauses of the alternative in hand test */
       this.testedLists = null;
+      /** The lists of the alternative in hand whose visits run a part of a clause. @type {Set<string>} */
+      this.awaitedLists = new Set();
       /** @type {Map<string, Set<string>>} the tested lists that each helper can bind */
       this.helperLists = new Map();
       /** Whether a clause tests a list, so that recognition keeps the lists of each proof (list-presence.js). */
@@ -15044,6 +15107,7 @@
       this.itemNames = new Set(itemCaptures(alternative.expr).keys());
       this.testedLists = this.itemNames.size && BODY_MARKS50.has(alternative.expr)
         ? testedLists(alternative.clauses.conditions, [alternative.clauses.tags, alternative.tags], this.itemNames) : null;
+      this.awaitedLists = new Set(this.itemNames.size ? alternative.clauses.conditions.flatMap(condition => [...BODY_MARKS50.get(condition)?.after ?? []]) : []);
       const expr = alternative.expr;
       let sequences;
       if (isChain(expr)) {
@@ -15182,8 +15246,8 @@
     }
 
     /**
-     * The tested lists that some visit of a helper can bind, through the
-     * helpers that it uses.
+     * The tested and awaited lists that some visit of a helper can bind,
+     * through the helpers that it uses.
      * @param {string} name
      * @returns {Set<string>}
      */
@@ -15192,26 +15256,24 @@
       if (found) return found;
       this.helperLists.set(name, found = new Set());
       for (const sequence of this.helperBodies.get(name) ?? []) {
-        if (this.settledOption(sequence)) continue;
-        for (const [bound] of this.boundAt(sequence)) if (this.testedLists?.bits.has(bound)) found.add(bound);
+        const tested = this.settledOption(sequence) ? undefined : this.testedLists?.bits;
+        for (const [bound] of this.boundAt(sequence)) if (tested?.has(bound) || this.awaitedLists.has(bound)) found.add(bound);
         for (const { symbol } of sequence) if (!symbol.terminal && symbol.name !== name) for (const inner of this.listsOf(symbol.name)) found.add(inner);
       }
       return found;
     }
 
     /**
-     * The tested lists in a production of the alternative in hand, or no
-     * member where no clause of the alternative tests a list.
+     * The lists in a production of the alternative in hand: the tested ones,
+     * and the last position whose helper runs a visit of each awaited one. A
+     * member is absent where no clause of the alternative needs it.
      * @param {SequenceItem[]} sequence
      * @param {boolean} settles
-     * @returns {{lists50?: import("./list-presence.js").ListBits}}
+     * @returns {{lists50?: import("./list-presence.js").ListBits, returns50?: Map<string, number>}}
      */
     productionLists(sequence, settles) {
       const tested = this.testedLists;
-      if (!tested) return {};
-      this.testsLists = true;
-      const own = Array.from({ length: sequence.length + 1 }, () => 0n);
-      for (const [name, dot] of this.boundAt(sequence)) own[dot] |= tested.bits.get(name) ?? 0n;
+      if (!tested && !this.awaitedLists.size) return {};
       /** @type {Map<string, number>} */
       const from = new Map();
       /** @type {Map<string, number>} */
@@ -15223,7 +15285,12 @@
           reach.set(name, index);
         }
       });
-      return { lists50: { ...tested, own, from, reach, settles } };
+      const returns = this.awaitedLists.size ? { returns50: reach } : {};
+      if (!tested) return returns;
+      this.testsLists = true;
+      const own = Array.from({ length: sequence.length + 1 }, () => 0n);
+      for (const [name, dot] of this.boundAt(sequence)) own[dot] |= tested.bits.get(name) ?? 0n;
+      return { ...returns, lists50: { ...tested, own, from, reach, settles } };
     }
 
     /**
@@ -15423,12 +15490,14 @@
       const origins = [];
       const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), production: lists };
       for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
-        // A condition false for this production removes it.
-        if (condition === DOM_FALSE) return;
+        // A condition false for this production removes it, unless a visit of
+        // its braces can fail first.
+        const held = condition === DOM_FALSE && BODY_MARKS50.get(origins[index])?.strict?.size;
+        if (condition === DOM_FALSE && !held) return;
         // A condition is ready once its last capture is read, and one that
         // reads `$` once the constituent is complete (engine §4).
         const readyAt = conditionStep(condition, conditionVariables(condition), route, BODY_MARKS50.has(alternative.expr) ? origins[index] : undefined);
-        if (readyAt !== null) conditions.push({ condition, readyAt });
+        if (readyAt !== null) conditions.push({ condition: held ? { any: [] } : condition, readyAt });
       }
       let emit = clauses.emit || null;
       if (emit) {
@@ -36930,8 +36999,8 @@
       this.braceCaptures = new Set();
       /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
       this.itemScope = new Set();
-      /** @type {WeakSet<object>} the parts that hold the result of a predicate for one item (itemResult) */
-      this.itemResults = new WeakSet();
+      /** @type {WeakMap<object, {list: string, guard?: any}>} the parts that hold the result of a predicate for one item (itemResult) */
+      this.itemResults = new WeakMap();
 
       /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
       this.untranslated = new Map();
@@ -37597,7 +37666,7 @@
         this.dormant = true;
         this.typeFaults = this.clauseFaults(rule);
         try {
-          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauseUnits(copy, rule, node, this.itemConditions(copy, node, this.clauses(node))));
+          copy.conditions = rule.conditions.flatMap((/** @type {any} */ node) => this.clauseUnits(copy, rule, node, this.orderedClause(copy, node, this.clauses(node))));
         } finally {
           this.dormant = false;
           this.typeFaults = new Map();
@@ -39104,16 +39173,7 @@
         if (!(error instanceof GencmuError)) throw error;
         return [this.failing(error, node)];
       }
-      // A conjunction stays one condition. A shared condition applies where
-      // the alternative declares every capture of the whole condition, and a
-      // ranked check reads the whole condition (engine §3.6).
-      if (Array.isArray(node.all)) {
-        const parts = node.all.flatMap((/** @type {any} */ item) => this.clauses(item));
-        // A constant part folds into the conjunction.
-        if (parts.includes(DOM_FALSE)) return [DOM_FALSE];
-        const kept = parts.filter((/** @type {any} */ part) => part !== DOM_TRUE);
-        return kept.length === 0 ? [DOM_TRUE] : kept.length === 1 ? kept : [{ all: kept }];
-      }
+      if (Array.isArray(node.all)) return node.all.flatMap((/** @type {any} */ item) => this.clauses(item));
       if (isItemPredicate(node, this)) return this.itemPredicate(node);
       // A guard outside the braces holds for each item: G ⟹ ∀x P(x) is
       // ∀x (G ⟹ P(x)), which an item condition of the braces tests.
@@ -39128,7 +39188,7 @@
           if (!(error instanceof GencmuError)) throw error;
           parts = [this.failing(error, node.then)];
         }
-        return test === DOM_TRUE ? parts : parts.map(part => this.itemResults.has(part) ? this.itemResult({ if: test, then: part }) : orderedImplication(test, () => part));
+        return test === DOM_TRUE ? parts : parts.map(part => this.itemResults.has(part) ? this.itemResult({ if: test, then: part }, node.then.receiver.capture, test) : orderedImplication(test, () => part));
       }
       return [this.truth(node)];
     }
@@ -39416,64 +39476,101 @@
     }
 
     /**
-     * A conjunction with parts that read the items of a list and parts that
-     * read none, as two conditions. The first runs on the items. The second
-     * runs once, also where no visit binds an item. An item part that can fail
-     * runs only where the parts before it hold, so the first condition keeps
-     * those parts. A test of a list cannot run on the items, so such a
-     * conjunction stays whole.
-     * @param {any} part
-     * @param {(part: any) => boolean} onItems
+     * The conditions of a written clause, from its lowered conjuncts in their
+     * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list
+     * of flat braces runs on each visit, where it can prune, after the earlier
+     * parts of the clause. The other parts run once, in order, after the
+     * braces. They owe their answer also where no visit binds an item.
+     *
+     * A visit cannot run each earlier part, since a part can read a capture
+     * that binds after the braces, a whole list or the items of the same
+     * braces. Where none of the parts can fail, their order changes no answer,
+     * so the predicate still runs on the visits. Otherwise the recognizer
+     * refuses, at the place of the predicate in the clause.
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} node the written condition
+     * @param {any[]} parts
      * @returns {any[]}
      */
-    splitItems(part, onItems) {
-      if (!Array.isArray(part?.all) || this.itemResults.has(part) || !onItems(part)) return [part];
-      /** @type {any[]} */
-      const flat = part.all.flatMap((/** @type {any} */ item) => Array.isArray(item?.all) && !this.itemResults.has(item) ? item.all : [item]);
-      const rest = flat.filter(item => !onItems(item));
-      const last = flat.reduce((found, item, index) => onItems(item) && canFail50(item) ? index : found, -1);
-      const items = flat.filter((item, index) => onItems(item) || index < last);
-      if (!rest.length || items.some(item => listedNames(item).size)) return [part];
-      return [orderedFold("all", items), orderedFold("all", rest)];
+    orderedClause(copy, node, parts) {
+      /** @param {any} part */
+      const itemsOf = part => capturesMentioned(part).filter(name => this.braceCaptures.has(name));
+      const rule = { ...copy, conditions: [] };
+      /** @param {any} part */
+      const problemOf = part => {
+        if (listedNames(part).size) return "a condition reads an item of a list and also tests whether a list has an item";
+        const problem = itemCaptureProblem(rule, () => false, [{ kind: "condition", clause: part, names: capturesMentioned(part) }]);
+        // A clause that no unit admits runs nowhere, which is no fault.
+        return problem !== null && / applies to no production$/.test(problem) ? null : problem;
+      };
+      /** @type {any[]} the conditions of the visits */
+      const visits = [];
+      /** @type {Set<string>} the lists of these visits */
+      const visited = new Set();
+      /** @type {any[]} the parts that run once */
+      const rest = [];
+      // The parts that run once wait for each list of the written clause, also
+      // where a constant takes out its test (methods.js, BODY_MARKS50).
+      const after = new Set([...captureNames50(node)].filter(name => this.braceCaptures.has(name)));
+      const read = parts.map(visitRead50);
+      parts.forEach((written, index) => {
+        const part = read[index], names = itemsOf(part);
+        if (!names.length) {
+          rest.push(written);
+          return;
+        }
+        let problem = problemOf(part);
+        const first = [];
+        for (const earlier of read.slice(0, index)) {
+          const items = itemsOf(earlier);
+          const blocked = !items.length ? problemOf({ all: [earlier, part] }) :
+            bracesPrecede(rule, items, names) ? null : "a condition reads the items of a list after another part that reads items";
+          if (blocked === null) {
+            if (!items.length) first.push(earlier);
+          } else if (canFail50(earlier) || canFail50(part)) problem ??= blocked;
+        }
+        const { list, guard = DOM_TRUE } = /** @type {{list: string, guard?: any}} */ (this.itemResults.get(written));
+        if (problem !== null) {
+          // An empty list needs no visit, so it needs no refusal.
+          const refused = orderedImplication(this.presence("list", list, node.at), () => this.refusedItems(/** @type {string} */ (problem), node));
+          rest.push(orderedImplication(guard, () => refused));
+          return;
+        }
+        for (const name of names) visited.add(name);
+        const visit = orderedFold("all", [...first, part]);
+        BODY_MARKS50.set(visit, { visit: list });
+        visits.push(visit);
+        // Without a visit, the guard of the predicate still runs.
+        if (canFail50(guard)) rest.push(orderedImplication(guard, () => DOM_TRUE));
+      });
+      let last = orderedFold("all", rest);
+      if (last === DOM_TRUE || !after.size) return [...visits, last];
+      // Every rule shares the constant, so the condition gets an own record.
+      if (last === DOM_FALSE) last = { ...NEVER };
+      BODY_MARKS50.set(last, { after, ...([...visits, last].some(canFail50) ? { strict: visited } : {}) });
+      return [...visits, last];
     }
 
     /**
-     * The lowered parts of a condition, where the helper of flat braces can
-     * run each part that reads an item capture of those braces. A part that
-     * the helper cannot run, such as one that reads the items of two pairs of
-     * braces or a capture bound after the braces, refuses where the rule
-     * completes (dom.js, itemCaptureProblem). So does a part that reads an
-     * item and also tests a list, since a visit does not know the list.
-     * @param {any} copy the lowered rule, with its lowered alternatives
+     * The refusal of a universal predicate that no visit of its braces can run.
+     * @param {string} problem
      * @param {any} node the written condition
-     * @param {any[]} parts its lowered parts
-     * @returns {any[]}
+     * @returns {any}
      */
-    itemConditions(copy, node, parts) {
-      if (!this.braceCaptures.size) return parts;
-      const rule = { ...copy, conditions: [] };
-      /** @param {any} part */
-      const onItems = part => capturesMentioned(part).some(name => this.braceCaptures.has(name));
-      return parts.flatMap(part => this.splitItems(part, onItems)).map(part => {
-        if (part === DOM_TRUE || part === DOM_FALSE) return part;
-        const problem = onItems(part) && listedNames(part).size ? "a condition reads an item of a list and also tests whether a list has an item"
-          : itemCaptureProblem(rule, () => false, [{ kind: "condition", clause: part, names: capturesMentioned(part) }]);
-        // A clause that no unit admits runs nowhere, which is no fault.
-        if (problem === null || / applies to no production$/.test(problem)) return part;
-        try {
-          // A node equality on a compound binding is a fault of the grammar,
-          // which comes before what recognition cannot do.
-          const equality = compoundEquality(node, this.compounds);
-          if (equality) {
-            const at = equality.at ?? node.at;
-            throw new GencmuError("grammar", `node equality cannot compare ${equality.shown}`, this.siteAt(at));
-          }
-          return this.fail(`run this condition on the items of its braces, because ${problem.replace(/^a condition of \S+ /, "it ")}`, node.at);
-        } catch (error) {
-          if (!(error instanceof GencmuError)) throw error;
-          return this.failing(error, node);
+    refusedItems(problem, node) {
+      try {
+        // A node equality on a compound binding is a fault of the grammar,
+        // which comes before what recognition cannot do.
+        const equality = compoundEquality(node, this.compounds);
+        if (equality) {
+          const at = equality.at ?? node.at;
+          throw new GencmuError("grammar", `node equality cannot compare ${equality.shown}`, this.siteAt(at));
         }
-      });
+        return this.fail(`run this condition on the items of its braces, because ${problem.replace(/^a condition of \S+ /, "it ")}`, node.at);
+      } catch (error) {
+        if (!(error instanceof GencmuError)) throw error;
+        return this.failing(error, node);
+      }
     }
 
     /**
@@ -39500,19 +39597,20 @@
      */
     predicateTruth(node, test) {
       const bound = this.presence(this.receiverKind(node.receiver), node.receiver.capture, node.at);
-      if (test === DOM_TRUE) return node.method === "all" ? DOM_TRUE : bound;
-      if (test === DOM_FALSE) return node.method === "all" ? { not: bound } : DOM_FALSE;
-      return node.method === "all" ? orderedImplication(bound, () => test) : { all: [bound, test] };
+      if (node.method === "all") return universalTruth(bound, test);
+      return test === DOM_TRUE ? bound : test === DOM_FALSE ? DOM_FALSE : { all: [bound, test] };
     }
 
     /**
      * Notes that a part holds the result of a predicate for one item, so all
      * of it runs on the items.
      * @param {any} part
+     * @param {string} list
+     * @param {any} [guard] the antecedent around the predicate, which runs also without an item
      * @returns {any}
      */
-    itemResult(part) {
-      this.itemResults.add(part);
+    itemResult(part, list, guard) {
+      this.itemResults.set(part, { list, guard });
       return part;
     }
 
@@ -39529,13 +39627,12 @@
       /** @param {any} part */
       const reads = part => capturesMentioned(part).includes(name);
       if (!reads(test)) return [this.predicateTruth(node, test)];
-      // ∀x (A ∧ B) is ∀x A ∧ ∀x B. The items run before the rule, so a part
-      // that can fail keeps its place after the part that can stop it.
-      if (!listedNames(test).size || !Array.isArray(test.all)) return [this.itemResult(test)];
+      // ∀x (A ∧ B) is ∀x A ∧ ∀x B, but only where no part can fail.
+      if (!listedNames(test).size || !Array.isArray(test.all)) return [this.itemResult(test, name)];
       const items = test.all.filter(reads);
       const rest = test.all.filter((/** @type {any} */ part) => !reads(part));
-      if (!rest.length || items.some((/** @type {any} */ part) => listedNames(part).size || canFail50(part))) return [this.itemResult(test)];
-      return [this.itemResult(orderedFold("all", items)), this.predicateTruth(node, orderedFold("all", rest))];
+      if (!rest.length || items.some((/** @type {any} */ part) => listedNames(part).size) || canFail50(test)) return [this.itemResult(test, name)];
+      return [this.itemResult(orderedFold("all", items), name), this.predicateTruth(node, orderedFold("all", rest))];
     }
 
     /**
@@ -40677,7 +40774,10 @@
       }
       // The recognizer names the written split where its delimiter is empty.
       if (node.method === "split") {
-        return { method: "split", receiver: this.string(node.receiver), args: [this.string(node.args[0])], ...(node.at ? { site50: { document: this.siteAt(node.at).document, at: node.at } } : {}) };
+        const delimiter = this.string(node.args[0]);
+        // A split at an empty string fails (dom.js, canFail50).
+        const fails = delimiter.string ? {} : { fails50: true };
+        return { method: "split", receiver: this.string(node.receiver), args: [delimiter], ...fails, ...(node.at ? { site50: { document: this.siteAt(node.at).document, at: node.at } } : {}) };
       }
       if (node.method === "ngrams") return { method: "ngrams", receiver: this.string(node.receiver), args: [{ integer: node.args[0].integer }] };
       // A difference of two lists keeps the strings of the first that the
@@ -40775,7 +40875,9 @@
           if (arg.rule !== undefined || arg.terminal !== undefined) return this.target(arg);
           return this.fail(`pass this argument to .${node.method}`, node.at);
         });
-        return this.observe("span", this.receiverKind(node.receiver), { method: node.method, receiver: this.expression(node.receiver), args }, node.at);
+        // The rules of a query can fail (dom.js, canFail50).
+        const fails = node.method === "parse" ? { fails50: true } : {};
+        return this.observe("span", this.receiverKind(node.receiver), { method: node.method, receiver: this.expression(node.receiver), args, ...fails }, node.at);
       }
       return this.fail("read this expression", node.at);
     }
@@ -42096,6 +42198,25 @@
     return /** @type {string[]} */ (SAFE_FORMS.get(form)).every(member => foldSafe(node[member]));
   }
 
+  /**
+   * A part as one visit of flat braces reads it. A failure that waits for the
+   * rule where its route binds none of its captures (failing) waits for
+   * nothing there, since the visit knows the captures of its route. Every
+   * operation stays its own record.
+   * @param {any} node
+   * @returns {any}
+   */
+  function visitRead50(node) {
+    if (!node || typeof node !== "object" || !canFail50(node)) return node;
+    if (node.method === NATIVE_FAILS) {
+      const reads = node.receiver.union?.filter((/** @type {any} */ item) => item.if === undefined || item.then.receiver.capture !== "");
+      return reads && reads.length < node.receiver.union.length ? { ...node, receiver: { union: reads } } : node;
+    }
+    const entries = Object.entries(node), read = entries.map(([, value]) => visitRead50(value));
+    if (read.every((value, index) => value === entries[index][1])) return node;
+    return Array.isArray(node) ? read : Object.fromEntries(entries.map(([key], index) => [key, read[index]]));
+  }
+
   /** The comparisons of the recognizer, which take typed operands and cannot fail. */
   const SAFE_OPERATORS = new Set(["=", "≠", "∈", "∉", "⊆", "⊈", "<", "≤", ">", "≥"]);
 
@@ -42140,6 +42261,17 @@
       return last < 0 ? zero : { ...base, [key]: [...reached.slice(0, last + 1), key === "all" ? REACHED_FALSE : REACHED_TRUE] };
     }
     return reached.length === 0 ? unit : reached.length === 1 ? reached[0] : { ...base, [key]: reached };
+  }
+
+  /**
+   * The truth of a universal predicate whose result does not read its item.
+   * It needs that result only where the list has an item.
+   * @param {any} bound the test of the list
+   * @param {any} test the truth of the result
+   * @returns {any}
+   */
+  function universalTruth(bound, test) {
+    return test === DOM_FALSE ? { not: bound } : orderedImplication(bound, () => test);
   }
 
   /**
@@ -44402,8 +44534,11 @@
       // its own copy of that form.
       const conditionsOf = conditions => Array.isArray(conditions)
         ? replace(conditions).map((/** @type {any} */ condition, /** @type {number} */ index) => {
-          const folded = fold(condition);
           const marks = conditions[index] && typeof conditions[index] === "object" ? BODY_MARKS50.get(conditions[index]) : undefined;
+          let folded = fold(condition);
+          // A visit condition whose folded form does not read the item no
+          // longer runs on the visits, but it still needs one.
+          if (marks?.visit && !capturesMentioned(folded).includes(marks.visit)) folded = universalTruth({ listed: marks.visit }, folded);
           if (!marks || folded === DOM_TRUE) return folded;
           const kept = folded === DOM_FALSE ? { ...NEVER } : folded;
           BODY_MARKS50.set(kept, marks);
@@ -49532,6 +49667,7 @@
    * @property {import("./grammar.js").StitchedAlternative} [itemAlternative] the alternative whose braces this helper production lowers, when it has item captures
    * @property {string[]} [itemNames] the item captures of the helper (engine §3.5)
    * @property {Condition[]} [itemConditions] the item conditions of the helper, which frames attach (engine §3.6, §4)
+   * @property {Map<string, number>} [returns50] the last position whose helper runs a visit of a list, for the lists that a clause of format 50 waits for (clause-step.js)
    * @property {import("./list-presence.js").ListBits} [lists50] the lists of flat braces that a clause of the alternative tests, for format 50
    * @property {Condition[]} [rankedDeferred]
    * @property {ReadyCondition[]} [rankedConditions] effective conditions across static ranked entry contexts

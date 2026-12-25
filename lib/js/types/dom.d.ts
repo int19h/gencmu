@@ -91,8 +91,10 @@ export declare function isDomConstant(node: unknown): boolean;
  */
 export declare function simplify(node: any, has: (name: string) => boolean | undefined): any;
 /**
- * Whether a part of a condition holds a method of the format 50 bridge,
- * which can fail where it runs. A part of format 49 cannot.
+ * Whether a part of a condition holds a method of the format 50 bridge, or a
+ * query or a split that the bridge marks, which can fail where it runs. The
+ * order of other parts changes no answer. No part of format 49 is one of
+ * these.
  * @param {any} node
  * @returns {boolean}
  */
@@ -254,6 +256,15 @@ export declare function itemCaptures(expr: any): Map<string, {
  * @returns {unknown[][]}
  */
 export declare function bracesSequences(expr: any): unknown[][];
+/**
+ * Whether each production completes the braces of some item captures before
+ * it starts the braces of others.
+ * @param {any} rule
+ * @param {string[]} first
+ * @param {string[]} second
+ * @returns {boolean}
+ */
+export declare function bracesPrecede(rule: any, first: string[], second: string[]): boolean;
 /**
  * Why the item captures of a definition cannot be read (engine §3.6, §9),
  * or null. Only a condition reads an item capture. In each alternative

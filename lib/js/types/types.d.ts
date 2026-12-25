@@ -720,6 +720,10 @@ export type Production = {
      */
     itemConditions?: Condition[];
     /**
+     * the last position whose helper runs a visit of a list, for the lists that a clause of format 50 waits for (clause-step.js)
+     */
+    returns50?: Map<string, number>;
+    /**
      * the lists of flat braces that a clause of the alternative tests, for format 50
      */
     lists50?: import("./list-presence.js").ListBits;
@@ -1490,6 +1494,7 @@ export type ParseContext = import("./earley.js").ParseContext;
  * @property {import("./grammar.js").StitchedAlternative} [itemAlternative] the alternative whose braces this helper production lowers, when it has item captures
  * @property {string[]} [itemNames] the item captures of the helper (engine §3.5)
  * @property {Condition[]} [itemConditions] the item conditions of the helper, which frames attach (engine §3.6, §4)
+ * @property {Map<string, number>} [returns50] the last position whose helper runs a visit of a list, for the lists that a clause of format 50 waits for (clause-step.js)
  * @property {import("./list-presence.js").ListBits} [lists50] the lists of flat braces that a clause of the alternative tests, for format 50
  * @property {Condition[]} [rankedDeferred]
  * @property {ReadyCondition[]} [rankedConditions] effective conditions across static ranked entry contexts
