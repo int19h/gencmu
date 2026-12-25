@@ -103,8 +103,9 @@ export declare class RankedGroups {
 export declare function rankedCaptureReads(value: any): Set<string>;
 /**
  * The captures that decide where a condition of a ranked rule runs: those
- * that its record reads and, in format 50, the option names of the written
- * clause.
+ * that its record reads. In format 50, a name of an option also counts where
+ * the unit needs it or where it decides whether the condition waits. A
+ * constant can take out any other name.
  * @param {any} condition
  * @returns {Set<string>}
  */

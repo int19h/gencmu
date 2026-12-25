@@ -46,13 +46,6 @@ export declare function admitsClause50(condition: any, alternative: any, path?: 
  */
 export declare function admittedConditions(conditions: any[], alternative: any, whole?: boolean): any[];
 /**
- * The names of a shared clause of format 50 that a ranked option declares,
- * from the written clause. Its lowered record can lose a name.
- * @param {any} condition
- * @returns {string[]}
- */
-export declare function optionNames50(condition: any): string[];
-/**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the
  * actual literal (bridge.js, stagedPlaceholder).

@@ -1024,7 +1024,8 @@
    * demand").
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
-   * option declares. The parts of a clause that run once hold the lists that
+   * option declares, with those without which a unit does not admit it. The
+   * parts of a clause that run once hold the lists that
    * the written clause names and the lists of its universal predicates. Each of
    * these has the parts that decide whether the clause reaches its predicate. A
    * condition of the visits of a list holds the name of the list. A lowered
@@ -1032,7 +1033,7 @@
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], deciding?: Set<string>, options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -1076,16 +1077,6 @@
     let found = byUnit.get(unit);
     if (!found) byUnit.set(unit, found = conditions.filter(condition => admitsClause50(condition, alternative, whole ? [] : undefined)));
     return found;
-  }
-
-  /**
-   * The names of a shared clause of format 50 that a ranked option declares,
-   * from the written clause. Its lowered record can lose a name.
-   * @param {any} condition
-   * @returns {string[]}
-   */
-  function optionNames50(condition) {
-    return BODY_MARKS50.get(condition)?.names ?? [];
   }
 
   /**
@@ -6630,6 +6621,8 @@
       for (const item of node) bindingTests50(item, tested);
       return tested;
     }
+    // A refused predicate holds a route only by the tests that its clause wrote.
+    if (node.tests50) return bindingTests50(node.tests50.map((/** @type {string} */ captured) => ({ captured })), tested);
     if (typeof node.captured === "string") tested.add(node.captured);
     for (const value of Object.values(node)) if (value && typeof value === "object") bindingTests50(value, tested);
     return tested;
@@ -10650,14 +10643,19 @@
 
   /**
    * The captures that decide where a condition of a ranked rule runs: those
-   * that its record reads and, in format 50, the option names of the written
-   * clause.
+   * that its record reads. In format 50, a name of an option also counts where
+   * the unit needs it or where it decides whether the condition waits. A
+   * constant can take out any other name.
    * @param {any} condition
    * @returns {Set<string>}
    */
   function rankedClauseNames(condition) {
     const names = rankedCaptureReads(condition);
-    for (const name of optionNames50(condition)) names.add(name);
+    const { names: options = [], deciding, after } = BODY_MARKS50.get(condition) ?? {};
+    if (options.length) {
+      const waits = new Set([...awaitedNames(condition), ...bindingTests50([...after?.values() ?? []])]);
+      for (const name of options) if (deciding?.has(name) || waits.has(name)) names.add(name);
+    }
     return names;
   }
 
@@ -36893,6 +36891,16 @@
   }
 
   /**
+   * The names of ranked options without which a unit does not admit a clause.
+   * @param {any} node the written clause
+   * @param {import("./validate.js").UnitSlots50} unit
+   */
+  function decidingNames(node, unit) {
+    const names = optionNames(captureNames50(node), [unit]);
+    return names.filter(absent => !conditionApplies50(node, new Map([...unit.shared, ...names.filter(name => name !== absent).map(name => /** @type {[string, boolean]} */ ([name, true]))])));
+  }
+
+  /**
    * The decision which units admit a shared clause (docs/engine.md, "3.6
    * Clauses"). A unit is an alternative with the slots of each ranked option on
    * its path. Without a path, a clause that names a capture of an option can
@@ -39290,7 +39298,11 @@
             : orderedImplication(test, () => part);
         });
       }
-      return [this.truth(node)];
+      const part = this.truth(node);
+      // A clause with a guard that tests the list itself waits for the list too.
+      if (node.if !== undefined && node.else === undefined && isItemPredicate(node.then, this) && !isDomConstant(part))
+        return [this.itemResult(part, { list: node.then.receiver.capture, node: node.then, guard: this.truth(node.if) })];
+      return [part];
     }
 
     // Prepare a call using the definition selected in the caller's scope.
@@ -39562,7 +39574,7 @@
     clauseUnits(copy, rule, node, parts) {
       /** @type {import("./validate.js").UnitSlots50[]} */
       const slots = rule.alternatives.map((/** @type {any} */ alternative) => this.unitsOf(alternative));
-      const names = optionNames(captureNames50(node), slots);
+      const names = optionNames(captureNames50(node), slots), deciding = new Set(slots.flatMap(unit => decidingNames(node, unit)));
       if (slots.length < 2 && !names.length) return parts;
       const units = copy.alternatives.map((/** @type {any} */ alternative) => BODY_MARKS50.get(alternative.expr)?.routes?.unit);
       const admits = unitDecision(node, new Map(slots.map((slot, index) => [units[index], slot])));
@@ -39574,7 +39586,7 @@
         // Every rule shares the constant, so a clause that holds nowhere gets
         // an own record. Its mark keeps it off the other units.
         const marked = part === DOM_FALSE ? { ...NEVER } : part;
-        BODY_MARKS50.set(marked, { ...BODY_MARKS50.get(marked), admits, names });
+        BODY_MARKS50.set(marked, { ...BODY_MARKS50.get(marked), admits, names, deciding });
         return marked;
       });
     }
@@ -39622,6 +39634,11 @@
       let late;
       parts.forEach((written, index) => {
         const part = read[index], names = itemsOf(part), result = this.itemResults.get(written);
+        if (result) {
+          // Each earlier part can stop the clause, also one that no visit knows.
+          const reach = orderedFold("all", [...read.slice(0, index).filter(earlier => !itemsOf(earlier).length), result.guard ?? DOM_TRUE]);
+          for (const name of new Set([...names, result.list])) after.set(name, after.has(name) ? { any: [after.get(name), reach] } : reach);
+        }
         if (!names.length) {
           rest.push(written);
           return;
@@ -39637,9 +39654,6 @@
           } else if (canFail50(earlier) || canFail50(part)) problem ??= blocked;
         }
         const { list, guard = DOM_TRUE, once } = /** @type {ItemResult} */ (result);
-        // Each earlier part can stop the clause, also one that no visit knows.
-        const reach = orderedFold("all", [...read.slice(0, index).filter(earlier => !itemsOf(earlier).length), guard]);
-        for (const name of names) after.set(name, after.has(name) ? { any: [after.get(name), reach] } : reach);
         if (problem !== null) {
           if (once) {
             late = result?.node;
@@ -39647,7 +39661,7 @@
             return;
           }
           // An empty list needs no visit, so it needs no refusal.
-          const refused = orderedImplication(this.presence("list", list, node.at), () => this.refusedItems(/** @type {string} */ (problem), node));
+          const refused = orderedImplication(this.presence("list", list, node.at), () => ({ ...this.refusedItems(/** @type {string} */ (problem), node), tests50: [...bindingTests50(part)] }));
           rest.push(orderedImplication(guard, () => refused));
           return;
         }
