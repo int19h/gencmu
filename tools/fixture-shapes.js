@@ -170,9 +170,12 @@ const undecided = choice(true);
 const words = { pattern: /\S/ };
 // No rule of the language fixes the target of these words, so a target is a guess.
 const guessedWord = /^(?:ra|ru|go'[au]|d[ae]'[ue]|do'i)(?:\s*xi.*)?$/su;
+// A pause dot or a space at the edge is not a part of a word or a target.
+const looseEdge = /^[\s.]|[\s.]$/u;
 const reference = object({ word: words, at: pair }, { to: pair, target: words, in: words, outside: words, none: words, undecided, guess: choice(true) }, [
   exactly("to", "outside", "none", "undecided"), together("to", "target"),
   (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
+  (v) => ["word", "target"].filter((key) => has(v, key) && looseEdge.test(v[key])).map((key) => `the ${key} begins or ends with a dot or a space`),
   (v) => has(v, "guess") === (guessedWord.test(v.word.toLowerCase().replaceAll(".", "")) && (has(v, "to") || has(v, "outside"))) ? []
     : [has(v, "guess") ? "guess belongs to a target that no rule fixes" : `the target of ${v.word} needs guess`],
 ]);
@@ -204,6 +207,7 @@ const meaning = object({ cases: caseList(words), text: words }, {
   (v) => ["sense", "en", "intended", "notes", "unsure", "undecided"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note, a question or undecided"],
   (v) => has(v, "undecided") && Object.keys(v).some((key) => !["cases", "text", "part", "undecided"].includes(key)) ? ["an undecided record has only its cases, text and part"] : [],
   (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
+  (v) => has(v, "sense") && has(v, "basis") ? ["a record with a sense has no basis"] : [],
   (v) => (v.notes ?? []).filter((note) => note.word && !v.text.toLowerCase().includes(note.word)).map((note) => `the text has no ${note.word}`),
   (v) => new Set((v.refs ?? []).map(({ at }) => at.join())).size === (v.refs ?? []).length ? [] : ["two references have the same at"],
   bracketProblems,
@@ -355,6 +359,10 @@ function meaningProblems(value, context) {
     if (!texts) problems.push(`unknown corpus case ${id}`);
     else if (![...texts].some((text) => (value.part ? slice(text, value.part) : text) === value.text)) problems.push(`the text differs from the case ${id}`);
   }
+  if (!value.part) for (const id of context.lojban().get(value.text) ?? []) {
+    if (!value.cases.includes(id)) problems.push(`the case ${id} has the same text, and the record does not list it`);
+  }
+  if (has(value, "en") && value.cases.every((id) => context.rejected().has(id))) problems.push("all cases reject the text, so the record has no en");
   for (const reference of value.refs ?? []) {
     if (slice(value.text, reference.at) !== reference.word) problems.push(`no word ${reference.word} at ${reference.at.join("-")}`);
     if (!reference.to) continue;
