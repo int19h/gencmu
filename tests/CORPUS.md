@@ -77,6 +77,8 @@ The cases `corpus.alis.*` hold the whole book by Lewis Carroll in the Lojban of 
 
 The text is divided into fourteen parts. It has small repairs in about fifty places, and jbotci made most of them. They restore a missing quotation mark, cmavo or space, or remove a `bo` or a stray word.
 
+The file [`meanings/alice.jsonl`](meanings/format.md) repeats the Lojban text and says in English what each passage means. This English is our own rendering of the Lojban and not the text of Lewis Carroll. It also has corrected versions of some passages, and these changes are ours too.
+
 ### The muplis phrases
 
 The cases `muplis.18.*` come from [the collection "muplis phrases"](https://lensisku.lojban.org/en/collections/18), which la gleki selected from [Tatoeba](https://tatoeba.org/). The number is the number of the item in the collection.

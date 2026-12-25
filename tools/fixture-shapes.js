@@ -164,6 +164,51 @@ const sourceRecord = object({ sources: caseList(object({ id: { pattern: /^[a-z0-
   cases: list(caseSelector, 1), records: { pattern: /^[a-z]+\.json$/ }, terms: string, changes: list(string, 1), note: string,
 }, [(v) => has(v, "cases") && has(v, "records") ? ["supply cases or records, not both"] : []])) });
 
+// A record of what one text means (tests/meanings/format.md).
+// The member `undecided` says that no reader decided the value yet.
+const undecided = choice(true);
+const words = { pattern: /\S/ };
+// No rule of the language fixes the target of these words, so a target is a guess.
+const guessedWord = /^(?:ra|ru|go'[au]|d[ae]'[ue]|do'i)(?:\s*xi.*)?$/su;
+const reference = object({ word: words, at: pair }, { to: pair, target: words, in: words, outside: words, none: words, undecided, guess: choice(true) }, [
+  exactly("to", "outside", "none", "undecided"), together("to", "target"),
+  (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
+  (v) => has(v, "guess") === (guessedWord.test(v.word.toLowerCase().replaceAll(".", "")) && (has(v, "to") || has(v, "outside"))) ? []
+    : [has(v, "guess") ? "guess belongs to a target that no rule fixes" : `the target of ${v.word} needs guess`],
+]);
+const compoundWord = { pattern: /^[a-z']{6,}$/ };
+// Square brackets hold a generic word. A value from outside the words follows
+// a colon, and the basis names where it comes from.
+function bracketProblems(value) {
+  const texts = [value.en, value.intended?.en, ...value.readings ?? [], ...(value.pipelines ?? []).map((item) => item.en)];
+  const problems = [];
+  let filled = false;
+  for (const text of texts) {
+    const rest = String(text ?? "").replace(/\[some(?:one|thing|where)(: [^[\]\s][^[\]]*)?\]/gi, (_, filler) => { filled ||= Boolean(filler); return ""; });
+    if (/[[\]]/.test(rest)) problems.push("square brackets start with someone, something or somewhere");
+  }
+  if (filled && !(value.basis ?? []).some((basis) => ["context", "original", "translation"].includes(basis))) problems.push("a value in square brackets needs context, original or translation in basis");
+  return problems;
+}
+const meaning = object({ cases: caseList(words), text: words }, {
+  part: pair, sense: choice("form", "random", "foreign"), en: words,
+  intended: object({ en: words, change: words }, { text: words }), readings: caseList(words),
+  pipelines: caseList(object({ pipelines: caseList(words), en: words })),
+  refs: caseList(reference),
+  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: words }, { word: compoundWord, parts: list(words, 2) }, [
+    together("word", "parts"), (v) => has(v, "word") && v.about !== "word" ? ["word and parts belong in a note about word"] : [],
+  ])),
+  basis: caseList(choice("words", "context", "book", "collection", "translation", "original", "dictionary")),
+  source: words, unsure: words, undecided,
+}, [
+  (v) => ["sense", "en", "intended", "notes", "unsure", "undecided"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note, a question or undecided"],
+  (v) => has(v, "undecided") && Object.keys(v).some((key) => !["cases", "text", "part", "undecided"].includes(key)) ? ["an undecided record has only its cases, text and part"] : [],
+  (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
+  (v) => (v.notes ?? []).filter((note) => note.word && !v.text.toLowerCase().includes(note.word)).map((note) => `the text has no ${note.word}`),
+  (v) => new Set((v.refs ?? []).map(({ at }) => at.join())).size === (v.refs ?? []).length ? [] : ["two references have the same at"],
+  bracketProblems,
+]);
+
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
 export const fixtureShapes = {
@@ -225,6 +270,8 @@ export const fixtureShapes = {
   "quoted-allow.txt": { format: "text", rows: allowRows },
   "twin-words.tsv": { format: "text", rows: wordRows },
   "unicode/NormalizationTest.txt": { format: "text", rows: normalizationRows },
+  "meanings/*.jsonl": { shape: meaning, format: "jsonl", scalarStrings: true, audit: meaningProblems },
+  "meanings/format.md": { format: "text" },
 };
 
 function coreRows(text) {
@@ -292,6 +339,28 @@ function extraCaseProblems(value, context) {
   const problems = has(value, "reason") ? ["a case with a reason belongs in tests/corpus/"] : [];
   const main = context.main().get(value.id);
   if (main) problems.push(`the case ${value.id} is also in tests/${main}`);
+  return problems;
+}
+
+// Offsets count code points, so the slices work on arrays of characters.
+// An empty span, or one that leaves the text, has no slice.
+function meaningProblems(value, context) {
+  const problems = [], corpus = context.corpus();
+  const slice = (text, [start, end]) => {
+    const points = Array.from(text);
+    return start < end && end <= points.length ? points.slice(start, end).join("") : undefined;
+  };
+  for (const id of value.cases) {
+    const texts = corpus.get(id);
+    if (!texts) problems.push(`unknown corpus case ${id}`);
+    else if (![...texts].some((text) => (value.part ? slice(text, value.part) : text) === value.text)) problems.push(`the text differs from the case ${id}`);
+  }
+  for (const reference of value.refs ?? []) {
+    if (slice(value.text, reference.at) !== reference.word) problems.push(`no word ${reference.word} at ${reference.at.join("-")}`);
+    if (!reference.to) continue;
+    const texts = reference.in ? [...corpus.get(reference.in) ?? []] : [value.text];
+    if (!texts.some((text) => slice(text, reference.to) === reference.target)) problems.push(`no target ${reference.target} at ${reference.to.join("-")}`);
+  }
   return problems;
 }
 
