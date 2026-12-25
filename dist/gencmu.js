@@ -8329,9 +8329,11 @@
   }
 
   // ---- clause-step.js
-  // The owner and the step of a condition (docs/engine.md, "4. Recognition").
-  // The productions of rules and helpers and the frames of ranked options all
-  // ask here, so a condition has one step, whatever code installs it.
+  // The step of a condition (docs/engine.md, "4. Recognition"). The productions
+  // of rules and helpers and the frames of ranked options all ask here, so a
+  // condition has one step, whatever code installs it. Each caller first leaves
+  // out the conditions that another owner has, by the captures that they name.
+  // An answer of null here has the last word on the owner.
 
 
 
@@ -8364,7 +8366,9 @@
     }
     // A declaration alone does not settle a binding test. A route that binds the
     // capture waits for the binding, also where no part of the test is left. A
-    // helper that ends before the binding leaves an error to the outer owner.
+    // helper that ends before the binding leaves an error to the outer owner. A
+    // rule has no outer owner, so its route gives no `present` and never
+    // leaves a condition here.
     if (written) for (const name of bindingTests50(written)) {
       const position = at(name);
       if (position === undefined && present?.(name) && canFail50(written)) return null;
@@ -12328,7 +12332,9 @@
    * The item conditions of a contextual brace helper, simplified for one of
    * its productions in one frame (engine §3.6, §4). A condition drops where the
    * unit does not admit it, or where the production lacks an item capture it
-   * uses, or the frame an outer one.
+   * uses, or the frame an outer one. The answer about a name is plain here, with
+   * no open list, because a condition of a visit never tests whether a list has
+   * an item (format50/bridge.js, orderedClause).
    * @param {any[]} clauses @param {Set<string>} present @param {any} production @param {Map<string,any>} prefix
    */
   function itemFrameConditions(clauses, present, production, prefix) {
@@ -39440,10 +39446,13 @@
       // or a map is no capture, and a condition that read it would stand on
       // no production. A capture inside flat braces binds in the helper of
       // the braces, which a part of the rule never reads, so the failure
-      // waits for the rest of its captures, or for the rule itself.
+      // waits for the rest of its captures. Where it has only lists, an error
+      // waits for their ends. A refusal waits for the rule itself, because
+      // another reading can still give the answer.
       const free = [...namedCaptures(node)].filter(capture => capture === "" || this.captureTargets.has(capture) || this.compounds.has(capture));
       const captures = free.filter(capture => !this.braceCaptures.has(capture) || this.itemScope.has(capture));
-      if (!captures.length && free.length) captures.push("");
+      const ends = captures.length || isRefusal(error) ? [] : free.map(name => ({ if: this.presence("list", name), then: { tag: NATIVE_FAILS } }));
+      if (!captures.length && free.length && !ends.length) captures.push("");
       // A unit can lack a capture, and a list can be empty on a route, where
       // its slot still stands (docs/engine.md, "3.6 Clauses"). There the part
       // still runs, so the failure waits for the captures that the route
@@ -39455,7 +39464,7 @@
       const read = capture => this.observe("tag-term", "rule", { method: "tags", receiver: { capture }, args: [] });
       /** @param {string} capture */
       const always = capture => capture === "" || this.itemScope.has(capture);
-      const reads = captures.map(capture => always(capture) ? read(capture) : { if: bound(capture), then: read(capture) });
+      const reads = [...ends, ...captures.map(capture => always(capture) ? read(capture) : { if: bound(capture), then: read(capture) })];
       if (captures.length && !captures.some(always)) reads.push({ if: { not: { any: captures.map(bound) } }, then: read("") });
       return { method: NATIVE_FAILS, receiver: reads.length === 0 ? { emptySet: true } : reads.length === 1 ? reads[0] : { union: reads }, args: [{ string: name }] };
     }
@@ -39539,7 +39548,7 @@
         for (const earlier of read.slice(0, index)) {
           const items = itemsOf(earlier);
           const blocked = !items.length ? problemOf({ all: [earlier, part] }) :
-            bracesPrecede(rule, items, names) ? null : "a condition reads the items of a list after another part that reads items";
+            bracesPrecede(rule, items, names) ? null : "a condition reads the items of a list after another part that reads items, so write the parts as two clauses";
           if (blocked === null) {
             if (!items.length) first.push(earlier);
           } else if (canFail50(earlier) || canFail50(part)) problem ??= blocked;
@@ -39843,6 +39852,9 @@
       if (equality) {
         const at = equality.at ?? node.at ?? this.ownerAt;
         throw new GencmuError("grammar", `node equality cannot compare ${equality.shown}`, this.siteAt(at));
+      }
+      if ((node.method === "all" || node.method === "any") && this.braceCaptures.has(node.receiver?.capture)) {
+        return this.fail("run this predicate on the items of its braces, because the condition needs its answer for the whole list", node.at);
       }
       return this.fail("test this expression", node.at);
     }
