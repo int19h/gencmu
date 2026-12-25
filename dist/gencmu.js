@@ -6224,7 +6224,7 @@
     if (typeof node.op === "string") {
       const [left, guard] = yield simplifying(node.left, has, fixed);
       const [right, next] = yield simplifying(node.right, has, fixed);
-      return [left === node.left && right === node.right ? node : {op:node.op,left,right}, guard ?? next];
+      return [left === node.left && right === node.right ? node : {...node,left,right}, guard ?? next];
     }
     if (node.method === NATIVE_CHOOSE50 && Array.isArray(node.args)) {
       const [test, guard] = yield simplifying(node.receiver, has, fixed);
@@ -21070,7 +21070,7 @@
             if (origin && restriction[origin]) throw /** @type {any} */ (context.lowered).failures50?.get(restriction[origin]) ?? new GencmuError("grammar", `node equality cannot compare the ${origin} binding $${restriction.capture}`);
           }
         }
-        const left=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(name) : captured?.treeIdentity;
+        const left=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(name, /** @type {any} */ (comparison).compared50 === true) : captured?.treeIdentity;
         const right=treeScope.treeIdentityOf ? treeScope.treeIdentityOf(comparison.right.capture) : scope.capture(comparison.right.capture).treeIdentity;
         return (left === right) === (comparison.op === "≅");
       }
@@ -21082,7 +21082,7 @@
         throw new GencmuError("grammar", "a tree comparison needs a pattern");
       }
       const pattern = /** @type {{pattern:any}} */ (comparison.right).pattern;
-      if (selected) return /** @type {any} */ (scope).matchPattern50(name, pattern) === (comparison.op === "≅");
+      if (selected) return /** @type {any} */ (scope).matchPattern50(name, pattern, /** @type {any} */ (comparison).compared50 === true) === (comparison.op === "≅");
       if (!captured) throw new Error("a chart pattern has no captured observation");
       const match = (/** @type {any} */ tags) => {
         const machine = /** @type {PatternMachine} */ (captured.patterns);
@@ -38684,9 +38684,13 @@
         // The late reader reports that error before it asks for a pattern.
         // Retain the written pattern's names without asking the format 49
         // emission validator for a capture of an item inside a repetition.
+        // The empty name then stands for the left operand, and a read of `$` in
+        // the right operand has the same name. So the mark `compared50` tells
+        // the late reader which record compares the left operand (stage.js,
+        // lateQuery).
         const name = this.listSlots.has(comparison.left.capture) ? "" : comparison.left.capture;
         try {
-          condition = this.truth(name === comparison.left.capture ? comparison : { ...comparison, left:{capture:name} });
+          condition = this.truth(name === comparison.left.capture ? comparison : { ...comparison, left:{capture:name}, compared50:true });
         } catch (error) {
           if (!(error instanceof GencmuError)) throw error;
           condition = this.failing(error, comparison);
@@ -38697,7 +38701,7 @@
           CARRIED.set(comparison, { result: condition === DOM_TRUE });
         } else {
           const marker = presentTag(`${this.home}!comparison${this.nextComparison50++}`);
-          CARRIED.set(comparison, { marker, left: name });
+          CARRIED.set(comparison, { marker });
           carriers.push({ condition, captures: [name], marker });
         }
       }
@@ -40951,14 +40955,14 @@
       }
       if ((op === "≅" || op === "≇") && node.left.capture !== undefined && isPatternSet(node.right)) {
         const pattern = this.pattern(patternSet(node.right));
-        return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right: { pattern } }, node.at);
+        return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right: { pattern }, ...(node.compared50 ? { compared50: true } : {}) }, node.at);
       }
       if ((op === "≅" || op === "≇") && (node.left.capture !== undefined || node.left.item)) {
         const right = node.right.pattern !== undefined ? { pattern: this.pattern(node.right.pattern) } :
           node.right.capture !== undefined ? { capture: node.right.capture } :
           node.right.const !== undefined ? this.constantRead(node.right, "pattern") : null;
         if (right && node.left.capture !== undefined) {
-          return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right, ...(origins50 ? { origins50 } : {}) }, node.at);
+          return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right, ...(origins50 ? { origins50 } : {}), ...(node.compared50 ? { compared50: true } : {}) }, node.at);
         }
       }
       if (op === "∈" || op === "∉") {
@@ -41216,9 +41220,8 @@
 
   /**
    * An identity for a bound comparison that survives shifts in an instance's
-   * carrier list. A comparison folded during binding keeps its result. `left`
-   * is the name that the carrier gives to the left operand.
-   * @type {WeakMap<object, {marker:string, left:string} | {result:boolean}>}
+   * carrier list. A comparison folded during binding keeps its result.
+   * @type {WeakMap<object, {marker:string} | {result:boolean}>}
    */
   const CARRIED = new WeakMap();
 
@@ -45249,7 +45252,7 @@
             break;
           }
         }
-        if (!binding || !condition) {
+        if (!condition) {
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, this.places50.get(node.at) ?? scope.document);
         }
         const selected = new LateScope(holder.derivation, data.context, holder.reading);
@@ -45257,21 +45260,28 @@
         const occurrence = name => name === node.left.capture ? scope.compared :
           name === "" ? holder : data.evaluator.capture({capture:name},scope,false);
         const facts = Object.assign(selected, {
-          matchPattern50: (/** @type {string} */ name, /** @type {any} */ pattern) => {
-            // The carrier can have the empty name for the left operand
+          matchPattern50: (/** @type {string} */ name, /** @type {any} */ pattern, /** @type {boolean} */ compared) => {
+            // The empty name of a marked record stands for the left operand
             // (bridge.js, comparisonCarriers). Only a written `$` opens the
             // working view.
-            const compared = name === binding.left;
             const target = compared ? scope.compared : occurrence(name);
             const cache = holder.reading.patterns ??= new WeakMap();
             let tests = cache.get(target);
             if (!tests) cache.set(target, tests = new WeakMap());
-            const working = compared ? node.left.capture === "" : name === "";
+            const working = !compared && name === "";
             let results = tests.get(pattern);
             if (!results) tests.set(pattern, results = new Map());
             if (!results.has(working)) results.set(working, selectedPatternMatches50(target,pattern,data.context,working));
             return results.get(working);
           },
+          treeIdentityOf: (/** @type {string} */ name, /** @type {boolean} */ compared) => {
+            if (!compared) return LateScope.prototype.treeIdentityOf.call(selected, name);
+            const identity = data.nodeIdentity(scope.compared, false);
+            if (identity === null) throw lateRefusal("the format 50 engine cannot yet compare two nodes after the choice of a parse", node.at, this.places50.get(node.at) ?? scope.document);
+            return identity;
+          },
+          // The chosen alternative can bind the name to a node, or lack it.
+          listed: (/** @type {string} */ name) => data.evaluator.truth({ capture: name }, scope),
           selectedValue50: (/** @type {string} */ name) => occurrence(name).bag().value("value"),
           selectedTags50: (/** @type {string} */ name, /** @type {Set<string>} */ needed) => {
             const target = occurrence(name);
