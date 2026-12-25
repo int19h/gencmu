@@ -26,7 +26,7 @@ export type ProductionLists = {
      */
     reach: Map<string, number>;
     /**
-     * whether no later step can test the bits of the completed production
+     * whether the route ends with this production. No later step can test its bits, and a caller numbers its own lists. So the completed item publishes only its tags, which can depend on the bits and are part of its identity in their place
      */
     settles: boolean;
 };

@@ -4446,7 +4446,7 @@
    * @property {bigint[]} own at each dot, the bits of the bindings that the production completes there
    * @property {Map<string, number>} from the first position whose helper can bind the list
    * @property {Map<string, number>} reach the last position whose helper can bind the list
-   * @property {boolean} settles whether no later step can test the bits of the completed production
+   * @property {boolean} settles whether the route ends with this production. No later step can test its bits, and a caller numbers its own lists. So the completed item publishes only its tags, which can depend on the bits and are part of its identity in their place
    * @typedef {TestedLists & ProductionLists} ListBits
    */
 
@@ -17722,10 +17722,14 @@
       const close = closeStep(context,production,dot,origin,previous,child,set.position);
       const summary = familyStep(context, family, members, production, dot, origin, previous, child, set.position, close);
       let key = itemKey((production.id * dots + dot) * width + origin - start, slots);
-      // The lists that this proof binds, while a later step can test them.
+      // The lists that this proof binds, while a later step can test them. A
+      // caller numbers its own lists, so the end of the route drops them. The
+      // tags of the item can depend on them, and stand in their place.
       const tested = context.lists ? production.lists50 : undefined;
-      const lists = tested === undefined || tested.settles && dot === production.rhs.length ? 0n : listsAfter(tested, dot, previous, child);
+      const settled = tested !== undefined && tested.settles && dot === production.rhs.length;
+      const lists = tested === undefined || settled ? 0n : listsAfter(tested, dot, previous, child);
       if (lists) key += `/l${lists}`;
+      if (settled) key += `/g${tagId}`;
       // Two prefixes whose children give different stored values stay apart.
       if (status50) key += `/v${status50}`;
       if (tree) key += `/t${tree.treePrefix}/${tree.treeIdentity}`;
@@ -18975,7 +18979,7 @@
 
   /** @param {ParseContext} context @param {GencmuError} error */
   function faultTags50(context, error) {
-    return context.interner.intern(tagSet([refuseFact(`#${statusFailures(context).push(error) - 1}`)]));
+    return context.interner.intern(tagSet([refuseFact(`#${failureNumber(context, error)}`)]));
   }
 
   /**
@@ -19670,9 +19674,7 @@
             value = evaluate(context, receiver, scope);
           } catch (error) {
             if (!(error instanceof GencmuError)) throw error;
-            const failures = statusFailures(context);
-            const index = failures.push(error) - 1;
-            return { set: tagSet([prefix + "21" + hexOf(`#${index}`)]) };
+            return { set: tagSet([prefix + "21" + hexOf(`#${failureNumber(context, error)}`)]) };
           }
           return value === HALT ? pause(tag) : tag(value);
         }
@@ -20518,8 +20520,7 @@
    * @returns {string}
    */
   function keyedRefuse(context, error, reach) {
-    const name = `#${statusFailures(context).push(error) - 1}`;
-    return keyedRefuseFact(name, reach);
+    return keyedRefuseFact(`#${failureNumber(context, error)}`, reach);
   }
 
   /** @param {string} text @returns {string} */
@@ -21689,6 +21690,23 @@
   }
 
   /**
+   * The number of a failure among them. A term that fails makes a new error
+   * each time that it runs. Two errors with one message have one number, so
+   * equal tag sets stay equal. An error with a place for each caller of a
+   * shared instance keeps its own number (scanSites50).
+   * @param {ParseContext} context
+   * @param {Error} error
+   * @returns {number}
+   */
+  function failureNumber(context, error) {
+    const numbers = /** @type {any} */ (context.interner).failureNumbers50 ??= new Map();
+    const key = RANGE_ORIGINS50.has(error) || TEMPLATE_CALLS50.has(error) ? error : error.message;
+    let number = numbers.get(key);
+    if (number === undefined) numbers.set(key, number = statusFailures(context).push(error) - 1);
+    return number;
+  }
+
+  /**
    * The fact of a value status.
    * @param {ParseContext} context
    * @param {ValueStatus} status
@@ -21700,12 +21718,7 @@
       case "differs": return `${STATUS_FACT}differs:${status.supplier}:${hexOf(status.value)}`;
       case "none": return `${STATUS_FACT}none:${status.supplier}`;
       case "absent": return `${STATUS_FACT}absent:${status.supplier}`;
-      default: {
-        const failures = statusFailures(context);
-        let index = failures.indexOf(status.error);
-        if (index < 0) index = failures.push(status.error) - 1;
-        return `${STATUS_FACT}fails:${index}`;
-      }
+      default: return `${STATUS_FACT}fails:${failureNumber(context, status.error)}`;
     }
   }
 
