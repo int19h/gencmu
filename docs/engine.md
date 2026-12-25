@@ -1128,6 +1128,8 @@ A compound capture preserves the order and correlation of each visit's child adv
 
 A shared condition runs on each unit that admits it. A unit is one alternative with one option of each ranked choice on its path. A ranked choice inside braces or an ellipsis gives its captures to every unit. There the captures are lists in the scope of the repetition around them.
 
+Use the bindings of this unit to decide which clauses apply and when their parts run. With the same observations, another alternative's bindings change neither the result nor a refusal of this unit.
+
 To decide, replace each binding test of a capture that the unit does not declare by false. A binding test is a bare capture in a [truth position](#operators-and-truth) or its `.present`. A binding test of a node capture that the unit declares is true. A binding test of a list that the unit declares stays open, and both consequences count. If binding tests force the predicate body true, `.all` is true even on an empty list. If they force it false, `.any` is false even on an empty list.
 
 Follow the consequences in written order, and keep the reads of every part that runs before a deciding operand. The unit admits the clause where it declares every capture that the clause still reads. The decision reads no constant, gate or input value. A clause that no unit admits runs nowhere, and the audit notes it. An unknown name is an error.
@@ -1333,7 +1335,7 @@ For example, take `%rule r [$y:"y"] $z:head [+T] {term} [$w:fin]` with `($y ⟹ 
 
 An earlier conjunct can lack a binding at the visit. If neither that conjunct nor the required item test can fail, run the item test without waiting for that conjunct. If one of them can fail, the item test waits with its clause, and the order of the clause holds. Until then, keep the observations on the same proof. A library can refuse this second form with a marked refusal.
 
-An implication does not require its consequent until its antecedent holds. If the antecedent is unavailable at the visit, wait for it before applying the item test. A library can refuse this form too. It can also refuse a clause that has an item test and names a capture of a ranked choice beside the braces. This rule covers only the item tests of braces. A test of any other capture waits with its clause. The unit admits the whole clause (§3.6) before an item test runs alone.
+An implication does not require its consequent until its antecedent holds. If the antecedent is unavailable at the visit, wait for it before applying the item test. A library can refuse this form too. It can also refuse a clause that has an item test and names a capture of a ranked choice beside the braces. This rule covers only the item tests of braces. A test of any other capture waits with its clause. Decide this for each alternative. A capture in braces in one alternative can be an optional capture in another. In the latter, its predicate waits with the clause. The unit admits the whole clause (§3.6) before an item test runs alone.
 
 For this rule, a test can fail unless the list below has it. Each receiver that it needs must be bound and of the required kind. The computation of each operand and of each receiver must be safe under this rule too. The rule only places a test. It gives no permission to erase one (§2).
 
