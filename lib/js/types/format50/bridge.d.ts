@@ -30,6 +30,47 @@ export declare function isVisibleKey(key: any): boolean;
  * @returns {T}
  */
 export declare function keepExpansionMarks50<T>(written: any, lowered: T): T;
+export type CaptureFacts = {
+    /**
+     * the captures that bind at most one node on every route
+     */
+    atMostOne: Set<string>;
+    /**
+     * the other captures
+     */
+    repeated: Set<string>;
+    /**
+     * the captures inside flat braces
+     */
+    braceCaptures: Set<string>;
+    /**
+     * the compound labels
+     */
+    compounds: Set<string>;
+    /**
+     * the symbol of each capture
+     */
+    captureSymbols: Map<string, any>;
+    /**
+     * the rules of each capture
+     */
+    captureRules: Map<string, any>;
+    /**
+     * the symbols that each capture binds
+     */
+    captureTargets: Map<string, any[]>;
+    /**
+     * the slots that decide the type faults
+     */
+    typedSlots: {
+        shared: Map<string, boolean>;
+        mixed: Set<string>;
+    };
+    /**
+     * the captures that bind a list on some alternative
+     */
+    listSlots: Set<string>;
+};
 /**
  * The format 49 records of one DOM 50 document, for recognition.
  * @param {any} dom a valid DOM 50
@@ -114,6 +155,9 @@ export declare class Bridge {
     optionSlots: Map<any, Map<string, boolean>[]>;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
+    /** @type {Set<string>} the captures that bind at most one node on every route of the alternatives in hand, and the other ones */
+    atMostOne: Set<string>;
+    repeated: Set<any>;
     /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
     writtenTargetsByRule50: Map<string, any[]>;
     /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
@@ -127,9 +171,9 @@ export declare class Bridge {
         description: string;
         mixed?: boolean;
     }>;
-    /** @type {{slots: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
+    /** @type {{shared: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
     typedSlots: {
-        slots: Map<string, boolean>;
+        shared: Map<string, boolean>;
         mixed: Set<string>;
     };
     /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
@@ -235,10 +279,7 @@ export declare class Bridge {
     loweringClosed: boolean | undefined;
     currentRule: any;
     shownRule: any;
-    atMostOne: Set<any> | undefined;
     structural: Set<any> | undefined;
-    bindings: any;
-    repeated: Set<any> | undefined;
     hasClosed: boolean | undefined;
     forestRoot: any;
     /**
@@ -551,6 +592,30 @@ export declare class Bridge {
     /** @param {any} rule */
     ownRule(rule: any): any;
     /**
+     * The facts about captures that the lowering of a clause or a term reads,
+     * for some alternatives of a rule. The bindings of these alternatives alone
+     * decide them (docs/engine.md, "3.6 Clauses").
+     *
+     * A clause can guard a read of a name that these alternatives lack. The
+     * production folds that read away, but the bridge lowers it. So the read
+     * takes its symbol and its slot from the facts of the rule, and it binds
+     * no node.
+     * @param {any} rule
+     * @param {any[]} alternatives
+     * @param {CaptureFacts} [wide] the facts of the rule
+     * @returns {CaptureFacts}
+     */
+    captureFacts(rule: any, alternatives: any[], wide?: CaptureFacts): CaptureFacts;
+    /**
+     * Runs a lowering with the facts of some alternatives, and puts the
+     * earlier ones back.
+     * @template T
+     * @param {CaptureFacts} facts
+     * @param {() => T} lower
+     * @returns {T}
+     */
+    withFacts<T>(facts: CaptureFacts, lower: () => T): T;
+    /**
      * Marks a read handed to the recognizer with its row of the table of
      * observations, or refuses it.
      * @template T
@@ -593,8 +658,9 @@ export declare class Bridge {
      * @param {any} alternative
      * @param {any} rule
      * @param {Map<string, any>} used the captures of every alternative of the rule
+     * @param {CaptureFacts} facts the facts of the rule
      */
-    alternative(alternative: any, rule: any, used: Map<string, any>): any;
+    alternative(alternative: any, rule: any, used: Map<string, any>, facts: CaptureFacts): any;
     /**
      * Marks the lowered body of an alternative with its primary rule: where
      * the alternative has a primary, each route needs exactly one. A route
@@ -856,7 +922,7 @@ export declare class Bridge {
     }): any;
     /**
      * The type faults of the shared clauses of a rule, by the capture slots
-     * that its alternatives share. A read of a name that is a list on one
+     * that the alternatives in hand share. A read of a name that is a list on one
      * alternative and a node on another refuses where it runs.
      * @param {any} rule
      * @returns {Map<any, {description: string, mixed?: boolean}>}

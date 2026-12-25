@@ -6945,15 +6945,17 @@
     });
   }
 
+  /** @typedef {{kind: "a clause" | "condition" | "%emits", clause: any, names: string[], alternative?: any}} RuleClause */
+
   /**
    * The clauses of a rule in the inspection order of engine §2, each with its
-   * kind and mentioned captures.
+   * kind and mentioned captures. A clause of one alternative comes with it.
    * @param {any} rule
-   * @returns {Generator<{kind: "a clause" | "condition" | "%emits", clause: any, names: string[]}>}
+   * @returns {Generator<RuleClause>}
    */
   function* ruleClauses(rule) {
-    for (const clause of [rule.tags, rule.value, rule.image, ...rule.alternatives.flatMap((/** @type {any} */ a) => [a.tags, a.value, a.image])]) {
-      if (clause !== undefined) yield { kind: "a clause", clause, names: capturesMentioned(clause) };
+    for (const owner of [rule, ...rule.alternatives]) for (const clause of [owner.tags, owner.value, owner.image]) {
+      if (clause !== undefined) yield { kind: "a clause", clause, names: capturesMentioned(clause), ...(owner !== rule && { alternative: owner }) };
     }
     for (const clause of rule.conditions) {
       yield { kind: "condition", clause, names: capturesMentioned(clause) };
@@ -6985,7 +6987,7 @@
    * @param {any} rule
    * @param {(clause: unknown) => boolean} waits whether a clause waits for
    *   the value of a constant
-   * @param {Iterable<{kind: "a clause" | "condition" | "%emits", clause: any, names: string[]}>} [clauses]
+   * @param {Iterable<RuleClause>} [clauses]
    * @returns {string | null}
    */
   function itemCaptureProblem(rule, waits, clauses = ruleClauses(rule)) {
@@ -6997,9 +6999,11 @@
     const sequences = new Map();
     /** @type {Map<any, string[][]>} */
     const helperSequences = new Map();
-    for (const { kind, clause, names } of clauses) {
+    for (const { kind, clause, names, alternative: source } of clauses) {
       if (kind !== "condition") {
-        const item = names.find((name) => itemNames.has(name));
+        // In format 50, a term reads the captures of its own alternative.
+        const own = source && bridgeBuild() ? places[rule.alternatives.indexOf(source)] : itemNames;
+        const item = names.find((name) => own.has(name));
         if (item !== undefined) return `${kind} of ${rule.name} names $${item}, an item capture, which only a condition reads`;
         continue;
       }
@@ -36941,6 +36945,21 @@
   }
 
   /**
+   * The facts about the captures of some alternatives of a rule, which the
+   * bridge holds in fields with the same names (captureFacts).
+   * @typedef {object} CaptureFacts
+   * @property {Set<string>} atMostOne the captures that bind at most one node on every route
+   * @property {Set<string>} repeated the other captures
+   * @property {Set<string>} braceCaptures the captures inside flat braces
+   * @property {Set<string>} compounds the compound labels
+   * @property {Map<string, any>} captureSymbols the symbol of each capture
+   * @property {Map<string, any>} captureRules the rules of each capture
+   * @property {Map<string, any[]>} captureTargets the symbols that each capture binds
+   * @property {{shared: Map<string, boolean>, mixed: Set<string>}} typedSlots the slots that decide the type faults
+   * @property {Set<string>} listSlots the captures that bind a list on some alternative
+   */
+
+  /**
    * Adds marks to a lowered part of a clause (methods.js, BODY_MARKS50).
    * Every rule shares the constants, so a part that holds nowhere gets an own
    * record.
@@ -37162,6 +37181,9 @@
       this.optionSlots = new Map();
       /** @type {Set<string>} the compound labels of the rule being lowered */
       this.compounds = new Set();
+      /** @type {Set<string>} the captures that bind at most one node on every route of the alternatives in hand, and the other ones */
+      this.atMostOne = new Set();
+      this.repeated = new Set();
       /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
       this.writtenTargetsByRule50 = new Map();
       /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
@@ -37172,8 +37194,8 @@
       this.inherited = new Set();
       /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
       this.typeFaults = new Map();
-      /** @type {{slots: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
-      this.typedSlots = { slots: new Map(), mixed: new Set() };
+      /** @type {{shared: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
+      this.typedSlots = { shared: new Map(), mixed: new Set() };
       /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
       this.listSlots = new Set();
       /** @type {string[]} the calls being inlined, each by its function and its argument */
@@ -37806,42 +37828,26 @@
       /** @type {any} */
       const copy = { name: rule.name, op: rule.op };
       this.typeFaults = new Map();
-      this.captureSymbols = new Map();
       this.currentRule = rule.name;
       // A diagnostic names the rule that the author wrote.
       this.shownRule = this.stage.instances?.get(rule)?.template ?? rule.name;
-      // The captures that bind at most one node on every route of the rule.
-      this.atMostOne = new Set();
-      const counts = new Map();
       // A compound label (docs/notation.md, "Captures") binds one node for each visit. Its
       // operand lowers in place, so the label is transparent to recognition,
       // and the recognizer gives its window and tags.
       const bodies = new Map(rule.alternatives.map((/** @type {any} */ alternative) => [alternative, alternative.expr]));
       this.bodies = bodies;
-      this.compounds = compoundLabels(rule.alternatives.map((/** @type {any} */ alternative) => alternative.expr));
-      this.braceCaptures = braceCaptures(rule.alternatives.map((/** @type {any} */ alternative) => alternative.expr));
+      const facts = this.captureFacts(rule, rule.alternatives);
+      Object.assign(this, facts);
       this.compoundStatuses = new Map();
       this.valuedCompounds = new Set();
       // The compound bindings that a structural comparison reads need the
       // structure of each position of their operand.
       this.structural = this.compounds.size ? structurallyCompared(rule) : new Set();
-      for (const alternative of rule.alternatives) {
-        for (const [name, count] of maxBindings(bodies.get(alternative))) counts.set(name, Math.max(counts.get(name) ?? 0, count));
-      }
-      for (const [name, count] of counts) if (count <= 1) this.atMostOne.add(name);
-      // The fewest and the most nodes that each alternative binds to a name.
-      this.bindings = rule.alternatives.map((/** @type {any} */ alternative) => ({ min: minBindings(bodies.get(alternative)), max: maxBindings(bodies.get(alternative)) }));
-      this.repeated = new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name));
-      for (const alternative of rule.alternatives) collectCaptureSymbols(bodies.get(alternative), this.captureSymbols);
-      this.captureRules = new Map();
-      for (const alternative of rule.alternatives) collectCaptureRules(bodies.get(alternative), this.captureRules);
-      this.captureTargets = new Map();
-      for (const alternative of rule.alternatives) collectCaptureTargets(bodies.get(alternative), this.captureTargets, rule.name);
       // The tags of each alternative read the capture sets of this rule.
       /** @type {Map<string, any>} */
       const used = new Map();
       for (const body of bodies.values()) collectCaptureSymbols(body, used);
-      copy.alternatives = rule.alternatives.map((/** @type {any} */ alternative) => this.alternative(alternative, rule, used));
+      copy.alternatives = rule.alternatives.map((/** @type {any} */ alternative) => this.withFacts(facts, () => this.alternative(alternative, rule, used, facts)));
       // A forest predicate reads the value or image of a root of this rule
       // through a hidden tag, which only a write in the terms of each
       // alternative gives. The stage defaults and the symbols give no tag.
@@ -37931,6 +37937,61 @@
     }
 
     /**
+     * The facts about captures that the lowering of a clause or a term reads,
+     * for some alternatives of a rule. The bindings of these alternatives alone
+     * decide them (docs/engine.md, "3.6 Clauses").
+     *
+     * A clause can guard a read of a name that these alternatives lack. The
+     * production folds that read away, but the bridge lowers it. So the read
+     * takes its symbol and its slot from the facts of the rule, and it binds
+     * no node.
+     * @param {any} rule
+     * @param {any[]} alternatives
+     * @param {CaptureFacts} [wide] the facts of the rule
+     * @returns {CaptureFacts}
+     */
+    captureFacts(rule, alternatives, wide) {
+      const written = alternatives.map(alternative => this.bodies?.get(alternative)), slots = alternatives.map(alternative => this.slotsOf(alternative));
+      /** @type {CaptureFacts} */
+      const facts = { atMostOne: new Set(), repeated: new Set(), braceCaptures: braceCaptures(written), compounds: compoundLabels(written),
+        captureSymbols: new Map(), captureRules: new Map(), captureTargets: new Map(), typedSlots: sharedSlots50(slots),
+        listSlots: new Set(slots.flatMap(slot => [...slot].filter(([, list]) => list).map(([name]) => name))) };
+      const counts = new Map([...wide?.atMostOne ?? [], ...wide?.repeated ?? []].map(name => [name, 0]));
+      for (const body of written) {
+        for (const [name, count] of maxBindings(body)) counts.set(name, Math.max(counts.get(name) ?? 0, count));
+        collectCaptureSymbols(body, facts.captureSymbols);
+        collectCaptureRules(body, facts.captureRules);
+        collectCaptureTargets(body, facts.captureTargets, rule.name);
+      }
+      for (const [name, count] of counts) (count > 1 ? facts.repeated : facts.atMostOne).add(name);
+      if (!wide) return facts;
+      const bound = new Set(facts.captureSymbols.keys());
+      /** @type {[Map<string, any>, Map<string, any>][]} */
+      const borrowed = [[facts.captureSymbols, wide.captureSymbols], [facts.captureRules, wide.captureRules], [facts.captureTargets, wide.captureTargets], [facts.typedSlots.shared, wide.typedSlots.shared]];
+      for (const [own, all] of borrowed) for (const [name, value] of all) if (!bound.has(name)) own.set(name, value);
+      for (const name of wide.compounds) if (!bound.has(name)) facts.compounds.add(name);
+      return facts;
+    }
+
+    /**
+     * Runs a lowering with the facts of some alternatives, and puts the
+     * earlier ones back.
+     * @template T
+     * @param {CaptureFacts} facts
+     * @param {() => T} lower
+     * @returns {T}
+     */
+    withFacts(facts, lower) {
+      const bridge = /** @type {any} */ (this), outer = Object.fromEntries(Object.keys(facts).map(key => [key, bridge[key]]));
+      Object.assign(this, facts);
+      try {
+        return lower();
+      } finally {
+        Object.assign(this, outer);
+      }
+    }
+
+    /**
      * Marks a read handed to the recognizer with its row of the table of
      * observations, or refuses it.
      * @template T
@@ -38016,8 +38077,9 @@
      * @param {any} alternative
      * @param {any} rule
      * @param {Map<string, any>} used the captures of every alternative of the rule
+     * @param {CaptureFacts} facts the facts of the rule
      */
-    alternative(alternative, rule, used) {
+    alternative(alternative, rule, used, facts) {
       const written = this.bodies?.get(alternative) ?? alternative.expr;
       this.bodyAt = written?.at ?? alternative.at ?? rule.at;
       let synthetic = PRIMARY_CAPTURE;
@@ -38039,6 +38101,8 @@
       // stage gives it (stage.js, ruleBag), and the status reads it through a
       // capture.
       const index = rule.alternatives.indexOf(alternative);
+      // Each term reads the captures of its own alternative.
+      if (rule.alternatives.length > 1) Object.assign(this, this.captureFacts(rule, [alternative], facts));
       this.typeFaults = this.termFaults(rule, alternative, written);
       const supplier = this.valueSupplier(`${this.shownRule}: alternative ${index + 1} writes or keeps a value that is not the join of its input`);
       const single = primary.name === null && !rule.term && !alternative.term && (plainBody(written) || isSingleSymbol(written));
@@ -39087,7 +39151,7 @@
 
     /**
      * The type faults of the shared clauses of a rule, by the capture slots
-     * that its alternatives share. A read of a name that is a list on one
+     * that the alternatives in hand share. A read of a name that is a list on one
      * alternative and a node on another refuses where it runs.
      * @param {any} rule
      * @returns {Map<any, {description: string, mixed?: boolean}>}
@@ -39095,10 +39159,6 @@
     clauseFaults(rule) {
       /** @type {Map<any, {description: string, mixed?: boolean}>} */
       const faults = new Map();
-      const slots = rule.alternatives.map((/** @type {any} */ alternative) => this.slotsOf(alternative));
-      const { shared, mixed } = sharedSlots50(slots);
-      this.listSlots = new Set(slots.flatMap((/** @type {Map<string, boolean>} */ slot) => [...slot].filter(([, list]) => list).map(([name]) => name)));
-      this.typedSlots = { slots: shared, mixed };
       for (const condition of rule.conditions ?? []) this.noteFaults(faults, condition, { truth: true, constantType: name => this.constantType(name) });
       return faults;
     }
@@ -39112,7 +39172,7 @@
      * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
      */
     noteFaults(faults, root, options) {
-      const { slots, mixed } = this.typedSlots;
+      const { shared: slots, mixed } = this.typedSlots;
       for (const [node, description] of typeFaults50(root, { ...options, slots })) faults.set(node, { description });
       /** @type {any[]} */
       const pending = mixed.size ? [root] : [];
@@ -39144,7 +39204,7 @@
       const faults = new Map();
       const slots = captureSlots50(written);
       this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
-      this.typedSlots = { slots, mixed: new Set() };
+      this.typedSlots = { shared: slots, mixed: new Set() };
       for (const term of [rule.term, alternative.term]) {
         if (!term) continue;
         this.noteFaults(faults, term, { nodeTerm: true, constantType: name => this.constantType(name) });
@@ -41946,37 +42006,6 @@
     }
     if (node.pattern !== undefined) return false;
     return Object.entries(node).every(([key, value]) => key === "at" || isClosed(value, bound));
-  }
-
-  // The fewest nodes that every route binds to each capture of a body.
-  /**
-   * @param {any} node
-   * @returns {Map<string, number>}
-   */
-  function minBindings(node) {
-    /** @type {Map<string, number>} */
-    const result = new Map();
-    if (!node || typeof node !== "object") return result;
-    if (node.capture !== undefined && node.expr) {
-      const inner = minBindings(node.expr);
-      inner.set(node.capture, (inner.get(node.capture) ?? 0) + 1);
-      return inner;
-    }
-    if (node.primary) return minBindings(node.primary);
-    if (node.test !== undefined) return minBindings(node.expr);
-    if (node.seq || node.and) {
-      for (const part of node.seq ?? node.and) for (const [name, count] of minBindings(part)) result.set(name, (result.get(name) ?? 0) + count);
-      return result;
-    }
-    if (node.choice || node.ranked) {
-      const branches = (node.choice ?? node.ranked).map(minBindings);
-      for (const name of new Set(branches.flatMap((/** @type {Map<string, number>} */ branch) => [...branch.keys()]))) {
-        result.set(name, branches.reduce((/** @type {number} */ least, /** @type {Map<string, number>} */ branch) => Math.min(least, branch.get(name) ?? 0), Infinity));
-      }
-      return result;
-    }
-    // An optional or a repetition can bind nothing.
-    return result;
   }
 
   // The most nodes that one route binds to each capture of a body, with 2

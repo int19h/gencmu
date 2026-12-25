@@ -293,6 +293,12 @@ export declare function bracesSequences(expr: any): unknown[][];
  * @returns {boolean}
  */
 export declare function bracesPrecede(rule: any, first: string[], second: string[]): boolean;
+export type RuleClause = {
+    kind: "a clause" | "condition" | "%emits";
+    clause: any;
+    names: string[];
+    alternative?: any;
+};
 /**
  * Why the item captures of a definition cannot be read (engine §3.6, §9),
  * or null. Only a condition reads an item capture. In each alternative
@@ -305,14 +311,10 @@ export declare function bracesPrecede(rule: any, first: string[], second: string
  * @param {any} rule
  * @param {(clause: unknown) => boolean} waits whether a clause waits for
  *   the value of a constant
- * @param {Iterable<{kind: "a clause" | "condition" | "%emits", clause: any, names: string[]}>} [clauses]
+ * @param {Iterable<RuleClause>} [clauses]
  * @returns {string | null}
  */
-export declare function itemCaptureProblem(rule: any, waits: (clause: unknown) => boolean, clauses?: Iterable<{
-    kind: "a clause" | "condition" | "%emits";
-    clause: any;
-    names: string[];
-}>): string | null;
+export declare function itemCaptureProblem(rule: any, waits: (clause: unknown) => boolean, clauses?: Iterable<RuleClause>): string | null;
 /**
  * The captures of each production of an alternative, name to its place in
  * the order that the production reads them, with `$` at -1 (engine §3.5).
