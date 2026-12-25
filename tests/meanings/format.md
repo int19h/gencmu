@@ -75,7 +75,7 @@ The repair changes only what is wrong. A word that the dictionary does not have,
 
 A book about the language shows some mistakes on purpose. The purpose decides about `intended`:
 
-- If the speaker of the example means another sense, `intended` has the correct sentence. For example, CLL 12.10 shows "Jack is a blue eye" as a wrong way to say that Jack has one. The same is true for a sentence that the book shows as a failed translation.
+- If the speaker of the example means another sense, `intended` has the correct sentence. For example, CLL 12.10 shows "Jack is a blue eye" as a wrong way to say that Jack has one. The same is true if the book shows a sentence as an attempt or a translation that fails.
 - If the book only shows what the changed words mean, there is no `intended`, because that sense is what the sentence is for. An example is `cll.5.126.c5e12d11`, which leaves out a closing word.
 - If the book shows nonsense on purpose and gives no correction, a note says so.
 
