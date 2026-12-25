@@ -1776,11 +1776,13 @@ export declare function isHiddenKey(key: any): boolean;
 export declare const WRITTEN = "native50:written";
 /**
  * An identity for a bound comparison that survives shifts in an instance's
- * carrier list. A comparison folded during binding keeps its result.
- * @type {WeakMap<object, {marker:string} | {result:boolean}>}
+ * carrier list. A comparison folded during binding keeps its result. `left`
+ * is the name that the carrier gives to the left operand.
+ * @type {WeakMap<object, {marker:string, left:string} | {result:boolean}>}
  */
 export declare const CARRIED: WeakMap<object, {
     marker: string;
+    left: string;
 } | {
     result: boolean;
 }>;

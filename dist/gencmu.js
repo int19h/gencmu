@@ -38697,7 +38697,7 @@
           CARRIED.set(comparison, { result: condition === DOM_TRUE });
         } else {
           const marker = presentTag(`${this.home}!comparison${this.nextComparison50++}`);
-          CARRIED.set(comparison, { marker });
+          CARRIED.set(comparison, { marker, left: name });
           carriers.push({ condition, captures: [name], marker });
         }
       }
@@ -41216,8 +41216,9 @@
 
   /**
    * An identity for a bound comparison that survives shifts in an instance's
-   * carrier list. A comparison folded during binding keeps its result.
-   * @type {WeakMap<object, {marker:string} | {result:boolean}>}
+   * carrier list. A comparison folded during binding keeps its result. `left`
+   * is the name that the carrier gives to the left operand.
+   * @type {WeakMap<object, {marker:string, left:string} | {result:boolean}>}
    */
   const CARRIED = new WeakMap();
 
@@ -45248,7 +45249,7 @@
             break;
           }
         }
-        if (!condition) {
+        if (!binding || !condition) {
           throw lateRefusal(`the format 50 engine cannot yet compare with ${node.op} and this pattern after the choice of a parse`, node.at, this.places50.get(node.at) ?? scope.document);
         }
         const selected = new LateScope(holder.derivation, data.context, holder.reading);
@@ -45257,11 +45258,15 @@
           name === "" ? holder : data.evaluator.capture({capture:name},scope,false);
         const facts = Object.assign(selected, {
           matchPattern50: (/** @type {string} */ name, /** @type {any} */ pattern) => {
-            const target = occurrence(name);
+            // The carrier can have the empty name for the left operand
+            // (bridge.js, comparisonCarriers). Only a written `$` opens the
+            // working view.
+            const compared = name === binding.left;
+            const target = compared ? scope.compared : occurrence(name);
             const cache = holder.reading.patterns ??= new WeakMap();
             let tests = cache.get(target);
             if (!tests) cache.set(target, tests = new WeakMap());
-            const working = name === "";
+            const working = compared ? node.left.capture === "" : name === "";
             let results = tests.get(pattern);
             if (!results) tests.set(pattern, results = new Map());
             if (!results.has(working)) results.set(working, selectedPatternMatches50(target,pattern,data.context,working));
