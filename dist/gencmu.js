@@ -47752,6 +47752,7 @@
 
 
 
+
   /** The bundle of notation 50 in the package. */
   const BUNDLE_50 = Object.freeze({
     format: 50,
@@ -48868,7 +48869,13 @@
       for (const entry of entries) {
         const copy = entry.copy;
         if (!copy) continue;
-        if (entry.wrap) copy.expr = { capture: entry.sole, expr: copy.expr };
+        if (entry.wrap) {
+          // The route record belongs to the root of the body, with the fault of a neighbor guard. The other marks name the symbol.
+          const { routes, guardFault, ...marks } = BODY_MARKS50.get(copy.expr) ?? {};
+          BODY_MARKS50.set(copy.expr, marks);
+          copy.expr = { capture: entry.sole, expr: copy.expr };
+          BODY_MARKS50.set(copy.expr, { routes, ...(guardFault && { guardFault }) });
+        }
         const own = copy.tags !== undefined ? copy.tags : entry.sole !== null ? { method: "tags", receiver: { capture: entry.sole }, args: [] } : undefined;
         copy.tags = own === undefined ? entry.choice : { union: [own, entry.choice] };
       }
