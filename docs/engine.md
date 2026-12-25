@@ -638,7 +638,7 @@ Each other operation checks its actual operands where a parse reaches it. A comp
 
 Each engine membership on a node needs evidence. An input token and a node give evidence. A literal name, a permission set and closed data give none. A copy, a splat, a key view and a selection keep the evidence of their source. A union and an intersection have evidence where an operand that holds the key has it. A difference keeps the evidence of its left side. At the stage boundary, the entries inside a published payload lose their evidence. The top-level memberships of a token keep it.
 
-A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. The fold names each safe form, and every other form stays. A computed split, a call, a query and a constant reference are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
+A fold of a condition keeps the order of evaluation. The parts after a decisive constant go, since they do not run. The parts before it stay up to the last one that can fail, since an earlier part can stop the operation first. A part is safe to erase only where it cannot fail and has no effect. The fold names each safe form, and every other form stays. A test of a capture or of the input also stays, so its reads still give the step of the clause. A computed split, a call, a query and a constant reference are never safe. A closed part whose early evaluation fails raises its failure where the condition reaches it.
 
 A computation that cannot finish within the limit of the implementation gives a marked refusal at its reader. A limit never gives a grammar error, and the count never depends on time.
 
@@ -1136,7 +1136,7 @@ An existential failure can reject only after the list ends. Retain outer binding
 
 A binding test of a list asks whether some visit bound the capture. A visit without a binding does not establish absence. Each proof keeps one fact for each tested list, and joins that fact over the visits and the separators. When the last symbol that can bind the list completes on this route, settle the binding test. An omitted repetition binds nothing. An optional capture is a list too, and the choice of its route settles the test. Two proofs with different facts stay apart, and neither uses a binding of the other.
 
-The facts of a list end where its rule completes. The term of the rule still reads the facts of its own proof. So two completions of one rule over one span stay apart where their demanded recognition observations differ. A caller and a query see each of these completions. Within one run, two failures are equal where their complete located messages are equal, so a cycle adds no new completion. An error that has a place for each caller stays apart.
+The facts of a list end where its rule completes. The term of the rule still reads the facts of its own proof. So two completions of one rule over one span stay apart where their demanded recognition observations differ. A caller and a query see each of these completions. Within one run, two failures are equal where their complete located messages are equal. A repeat of the same located failure adds no distinction to the completion key. An error that has a place for each caller stays apart.
 
 A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The alternatives of a rule share its emission and its message. A binding test there gives false on an alternative that does not declare the capture. A name that no alternative binds is a load error there. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
 
@@ -1315,21 +1315,26 @@ Keep bindings from the same proof together. Two advances with pairs (A,B) and (B
 
 An outer capture stays out of the helper frame unless a condition in the repetition needs its observation. Items of a contextual helper carry their frame, and two merge only when their frames agree. A completed item of a contextual helper advances only the enclosing items whose frame it carries. The recursive production of the helper, which reads the helper itself, keeps the frame of its entry.
 
-The visit of an item is the advance that completes the binding of that item. A direct item test runs at the visit of its item. Each guard before it in the clause runs first there. A reached map still evaluates every demanded item before a later reduction.
+The visit of an item is the advance that completes the binding of that item. The item of a compound capture can cover several symbols, so its visit is the advance over the last symbol of that item. An item with more than one possible end has one visit for each end. A direct item test runs at the visit of its item. Each guard before it in the clause runs first there. A reached map still evaluates every demanded item before a later reduction.
 
-A universal predicate that the clause reaches keeps its visits, whatever its answer is. If its result is false for every item, it rejects at the first visit. A route with no item passes, and so does a visit that binds no item. If its result is true for every item, only the guards before it run at the visit. The same holds where the result reads nothing of the item. If the result reads a capture that binds after the list, it runs once, when both are ready.
+A universal predicate that the clause reaches keeps its visits, whatever its answer is. Where the clause needs a direct universal to hold, an item that fails it rejects at its visit. So a result that is false for every item rejects at the first visit. Under a negation or in a disjunction, a false item need not reject. A route with no item passes, and so does a visit that binds no item. If the result is true for every item, only the guards before it run at the visit. If its reads are ready, a result that does not depend on the item runs at the visit. Otherwise it runs once, at the first step where the list and its reads are ready. On an empty list it does not run.
 
-A constant part, or a part that the route decides, can stop the clause before the predicate. The clause then never reaches the predicate, which has no visit and no wait. For example, `$Config.has(Strict) ⟹ $v.all(P)` tests no item where `$Config` lacks `Strict`. Another clause on the same list does not change this.
+A constant part, or a part that the route decides, can stop the clause before the predicate. The clause then never reaches the predicate, which has no visit and no wait. For example, `$Config.has(Strict) ⟹ $v.all(P)` tests no item where `$Config` lacks `Strict`. A constant and the route can decide the guard together. In `($Config.has(Strict) ∨ $y) ⟹ $v.all(P)`, a route without `$y` then has no wait for the list. Another clause on the same list does not change this.
 
-A guard before an item test can lack a binding at the visit. If neither of the two can fail, the item test runs at the visit without the guard. If one of them can fail, the item test waits with its clause, and the order of the clause holds. Until then, keep the observations on the same proof. A library can refuse this second form with a marked refusal. This rule covers only the item tests of braces. A test of any other capture waits with its clause. The unit admits the whole clause (§3.6) before an item test runs alone.
+A route can make the clause false. If the clause reaches no universal over a list on that route, the route has no proof from its start. The options of a ranked choice share what stands before the choice, so each of them starts a route at the choice. A reached part that can fail still runs first. If the clause reaches a universal, its false part cannot remove the proof before the list ends. The part runs at the later of the end of the list and its last required binding. A written binding test waits for its binding on a route that binds the capture, also where its truth is known. For example, take `$v.all(P) ∧ ¬$w` on a route that binds `$w` after the list. The clause rejects at `$w`.
+
+A guard before an item test can lack a binding at the visit. If neither of the two can fail, the item test runs at the visit without the guard. If one of them can fail, the item test waits with its clause, and the order of the clause holds. Until then, keep the observations on the same proof. A library can refuse this second form with a marked refusal. It can also refuse a clause that has an item test and names a capture of a ranked choice beside the braces. This rule covers only the item tests of braces. A test of any other capture waits with its clause. The unit admits the whole clause (§3.6) before an item test runs alone.
+
+For this rule, a test can fail unless the list below has it. Each receiver that it needs must be bound and of the required kind. The computation of each operand and of each receiver must be safe under this rule too. The rule only places a test. It gives no permission to erase one (§2).
 
 These tests cannot fail:
 
 - a binding test, a span in a truth position, `.starts-input` and `.ends-input`
 - `.has` and `.has-value`
 - a comparison of a node with a tree pattern or with another node
-- a comparison of key sets from `.classes`
-- `=`, `≠` or `∈` with a text of the input and a string, a list of strings or such a text
+- a truth test of a key set from `.classes`, its intersection or comparison with another key set, and its `.overlaps`
+- `=` or `≠` between two texts of the input, or between such a text and a string
+- `∈` or `∉` with a text of the input and a list of strings
 - a constant part whose evaluation succeeds
 - a connective or a predicate whose parts cannot fail
 
@@ -2170,7 +2175,7 @@ Within one admission group, a higher proof excludes a lower proof only with domi
 
 A tested list of an enclosing repetition is an open fact too, because a later visit can still bind it (§3.6). Its facts dominate where they are equal. An extra binding of the higher proof also dominates where the clauses never test that list under a negation. A missing binding also dominates where they test it only under a negation.
 
-The signs of the tests come from the binding tests of lists that remain after the folds. Start a condition positive. Reverse the sign under negation and in the antecedent of an implication. Keep it through conjunction, disjunction and the consequent. Count a use in a value or an unclassified context both ways. Compare the accumulated facts after the group advance, including earlier visits.
+The signs of the tests come from the binding tests of lists. Use the tests that remain after the specialization of the alternative, before a route of one helper decides any of them. Start a condition positive. Reverse the sign under negation and in the antecedent of an implication. Keep it through conjunction, disjunction and the consequent. Count a use in a value or an unclassified context both ways. Compare the accumulated facts after the group advance, including earlier visits.
 
 With `{($v:"a" ≻ $w:"a")}` and `$v ∨ $w` on `a`, the higher option binds `v`. It lacks `w`, which the clause tests without a negation. So neither proof replaces the other. Both proofs pass the clause, and no ranking step prefers an option, so the result is a tie.
 
