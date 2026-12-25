@@ -34,7 +34,7 @@ The member `undecided` with the value `true` says that no reader decided this ye
 - `cll.jsonl` has the texts of all other cases `cll.*`. They are the examples of CLL 1.1, some variants of them, and four texts of the chrestomathy, which is an appendix of later editions.
 - `cll-1.0.jsonl` has the examples in `corpus.camxes.351` to `corpus.camxes.1978` whose exact text no Lojban case `cll.*` has. Some of them also stand in CLL 1.1. Some differ from a text in `cll.jsonl` only in a pause or a mark, and some are only a piece of an example.
 
-One record serves all Lojban cases that share a text. So a record in `cll.jsonl` can also name cases from the older list or from other tests. The corpus files do not name the records.
+One record serves all Lojban cases that share a text. So a record in `cll.jsonl` can also name cases `corpus.camxes.*` or cases from other tests. The corpus files do not name the records.
 
 `node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right. It also checks that no Lojban case with the same full text is missing, and which targets have the mark `guess`.
 
@@ -79,7 +79,7 @@ A book about the language shows some mistakes on purpose. The purpose decides ab
 - If the book only shows what the changed words mean, there is no `intended`, because that sense is what the sentence is for. An example is `cll.5.126.c5e12d11`, which leaves out a closing word.
 - If the book shows nonsense on purpose and gives no correction, a note says so.
 
-An example can also have marks that are no Lojban. `[ku]` shows a word that one can leave out. Others are a question mark, or a comment in English. If all cases reject the text for such a mark, the record has only `intended`. Its `text` has the example without the marks, and it normally keeps the words inside them. If the example itself is wrong too, `text` also corrects that. `change` names the marks and each correction. If no repair is known, there is no `text`, and `change` says why. If a line gives one example twice, `intended` can have one copy or both.
+An example can also have marks that are no Lojban. `[ku]` shows a word that one can leave out. Others are a question mark, or a comment in English. If all cases reject the text for such a mark, the record has only `intended`. Its `text` has the example without the marks, and it normally keeps the words inside the brackets. If the example itself is wrong too, `text` also corrects that. `change` names the marks and each correction. If no repair is known, there is no `text`, and `change` says why. If a line gives one example twice, `intended` can have one copy or both.
 
 A long text can have its faults in a few passages only. If the repair is complete, each other passage has a `text` in `intended` that is equal to the passage, except for line breaks. Its `change` says "This passage is unchanged." and names the start of each passage with a fault. If the repair is not complete, an unchanged passage can be without `text`, and `change` can name only the first fault.
 
