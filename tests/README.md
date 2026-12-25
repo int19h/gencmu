@@ -823,7 +823,7 @@ Numeric suffixes in `adhoc.syntax.errata.*`, `adhoc.syntax.errata-controls.*`, `
 
 ## Meanings: `meanings/*.jsonl`
 
-The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No runner reads it. `alice.jsonl` has the records of *Alice's Adventures in Wonderland*, and the other texts have none yet. [The format](meanings/format.md) explains the records.
+The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No runner reads it. `alice.jsonl` has the records of *Alice's Adventures in Wonderland*. `cll.jsonl` and `cll-1.0.jsonl` have those of the examples in *The Complete Lojban Language*. The other texts have none yet. [The format](meanings/format.md) explains the records.
 
 ## CLL footnotes: `cll-footnotes.json`
 

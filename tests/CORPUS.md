@@ -91,6 +91,8 @@ The cases `cll.*` come from [*The Complete Lojban Language*](https://lojban.org/
 
 The section "Boring legalities" of the book says: "Permission is granted to make and distribute verbatim copies of this book, either in electronic or in printed form, provided the copyright notice and this permission notice are preserved on all copies." It also permits modified versions, if "the modifications are clearly marked as such" and the same terms apply to the result. Its notice is "Copyright © 1997 by The Logical Language Group, Inc. All Rights Reserved."
 
+The files `cll.jsonl` and `cll-1.0.jsonl` in [`meanings/`](meanings/format.md) repeat the Lojban texts and say in English what each one means. The second file has texts of the camxes list that CLL 1.1 does not have in the same form. This English follows the Lojban words, but it uses the translations and explanations of the book. Some sentences are equal to the translation of the book, and some notes quote a few words of it. Some corrected sentences are the corrections that the book itself gives. The terms above apply to these parts. The other English and the other corrections are ours.
+
 The cases `cll.chrestomathy.*` come from five longer texts of the chrestomathy, an appendix of later editions. Three of the cases are structural twins, and their ids end with `.twin`. The authors and translators are in the table of published works.
 
 ### Literary texts
