@@ -358,6 +358,7 @@ function meaningProblems(value, context) {
     const texts = corpus.get(id);
     if (!texts) problems.push(`unknown corpus case ${id}`);
     else if (![...texts].some((text) => (value.part ? slice(text, value.part) : text) === value.text)) problems.push(`the text differs from the case ${id}`);
+    else if (![...texts].some((text) => context.lojban().get(text)?.has(id))) problems.push(`the case ${id} is not a Lojban case`);
   }
   if (!value.part) for (const id of context.lojban().get(value.text) ?? []) {
     if (!value.cases.includes(id)) problems.push(`the case ${id} has the same text, and the record does not list it`);
