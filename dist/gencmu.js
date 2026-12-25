@@ -1037,7 +1037,7 @@
    */
   const BODY_MARKS50 = new WeakMap();
 
-  /** @type {WeakMap<object, WeakMap<object, any[]>>[]} the arrays of admittedConditions: every clause, and the whole ones */
+  /** @type {WeakMap<object, WeakMap<object, any[]>>[]} the arrays of ownConditions: every clause, and the whole ones */
   const admitted = [new WeakMap(), new WeakMap()];
 
   /**
@@ -1058,17 +1058,17 @@
   }
 
   /**
-   * The shared clauses of format 50 that a unit of an alternative can admit,
-   * the same array for each production of the alternative. Clauses that share
-   * their array are prepared once, so a new array for each production costs
-   * a walk of every clause.
+   * The shared clauses of an alternative. In format 50, these are the clauses
+   * that a unit of the alternative can admit. Each reader that applies the
+   * scope of one alternative selects its clauses here. The array is the same
+   * for each call, because clauses that share their array are prepared once.
    * @param {any[]} conditions
    * @param {any} alternative
    * @param {boolean} [whole] whether to leave out the clauses that only a
    *   ranked option admits
    * @returns {any[]}
    */
-  function admittedConditions(conditions, alternative, whole = false) {
+  function ownConditions(conditions, alternative, whole = false) {
     const unit = BODY_MARKS50.get(alternative.expr)?.routes?.unit;
     if (!unit || !conditions.some(condition => BODY_MARKS50.get(condition)?.admits)) return conditions;
     const kept = admitted[whole ? 1 : 0];
@@ -8545,6 +8545,7 @@
 
 
 
+
   /**
    * @typedef {{kind: "close", terminal: string, at: number, source: [number, number], value?: string}
    *   | {kind: "block", key: string, start: number, end: number}} CloseEvent
@@ -8916,8 +8917,9 @@
     const old = localDemands.get(base);
     if (old) return old;
     const result = {whole:false, parts:new Set(), queries:new Map()};
-    const stack = [...productionClauses(base).slice(0, -1), (base.source ?? base.logicalSource)?.clauses.conditions,
-      ...lateQueries((base.source ?? base.logicalSource)?.clauses)];
+    const source = base.source ?? base.logicalSource;
+    const stack = [...productionClauses(base).slice(0, -1), source && ownConditions(source.clauses.conditions, source),
+      ...lateQueries(source?.clauses)];
     const seen = new Set();
     while (stack.length) {
       const node = /** @type {any} */ (stack.pop());
@@ -10395,7 +10397,7 @@
       /** @type {RankedGroup[]} */
       this.groups = [];
       this.rules = rules;
-      /** @type {WeakMap<object,{conditions:Set<string>[],exports:Set<string>,paths:Map<string,ProjectedPath[]>}>} */
+      /** @type {WeakMap<object,{own:any[],conditions:Set<string>[],exports:Set<string>,paths:Map<string,ProjectedPath[]>}>} */
       this.clauseAnalyses = new WeakMap();
       /** @type {ReturnType<typeof rankedWrittenSpans>|undefined} */
       this.spans = undefined;
@@ -10486,7 +10488,8 @@
         let analysis = this.clauseAnalyses.get(source);
         if (!analysis) {
           const exports = [source.tags,source.clauses.tags,source.value,source.image,source.clauses.value,source.clauses.image,source.clauses.error,source.clauses.warning,source.clauses.emit];
-          analysis = {conditions:source.clauses.conditions.map((/** @type {any} */ condition) => rankedClauseNames(condition,source)),exports:rankedCaptureReads(exports),paths:new Map()};
+          const own = ownConditions(source.clauses.conditions,source);
+          analysis = {own,conditions:own.map(condition => rankedClauseNames(condition,source)),exports:rankedCaptureReads(exports),paths:new Map()};
           this.clauseAnalyses.set(source,analysis);
         }
         const needed = new Set([...analysis.exports].filter(name=>group.captures.has(name)));
@@ -10495,7 +10498,7 @@
         if (!needed.size) return;
         // The lists of flat braces that these conditions test, with the lists
         // that some visit of the source binds.
-        for (const [index,names] of analysis.conditions.entries()) if ([...names].some(name=>needed.has(name))) for (const name of awaitedNames(source.clauses.conditions[index])) needed.add(name);
+        for (const [index,names] of analysis.conditions.entries()) if ([...names].some(name=>needed.has(name))) for (const name of awaitedNames(analysis.own[index])) needed.add(name);
         const items = itemCaptures(source.expr);
         const key = JSON.stringify([...needed].sort());
         let paths = analysis.paths.get(key);
@@ -10517,7 +10520,7 @@
             return capture && capture.owner === group;
           });
           const options = [...path.ends].map(([other,{option}]) => rankedOptionSlots50(other,option)).filter(slots => slots !== undefined);
-          for (const [index,condition] of source.clauses.conditions.entries()) {
+          for (const [index,condition] of analysis.own.entries()) {
             const deciding = new Set([...analysis.conditions[index]].map(name => path.bindings.get(name)));
             if (!deciding.has(group)) continue;
             const effective = simplifyFor(prepareClause(condition), knows, names);
@@ -12223,7 +12226,7 @@
     const source = production.source;
     if (!source) return [];
     // A shared clause of format 50 runs on the alternatives that admit it.
-    const admitted = admittedConditions(source.clauses.conditions, source);
+    const admitted = ownConditions(source.clauses.conditions, source);
     // A refused condition of format 50 runs in no option (ranked.js,
     // refuseCondition50), so a helper never decides it. The copy of a rule for
     // a splice is no helper of the rule, so it keeps the refusal.
@@ -14692,10 +14695,10 @@
         if (clauses.error && !(/^(?!.*--)[a-z][A-Za-z0-9_-]*$/.test(rule.name) || this.unicode.isEmojiName(rule.name))) throw new GencmuError("grammar","an error code must be a rule name",alternative.at);
         if (clauses.warning && !/^(?!.*--)[A-Za-z][A-Za-z0-9-]*$/.test(rule.name)) throw new GencmuError("grammar","a warning code must be a feature name",alternative.at);
         // A shared clause of format 50 that an alternative skips names no
-        // neighbour target there (admittedConditions).
+        // neighbour target there (ownConditions).
         if (this.format50) {
           uses.push({ node: alternative.expr, document: alternative.document, use: "body" },
-            { node: { ...clauses, conditions: admittedConditions(clauses.conditions, alternative) }, document: alternative.document, use: "clause" },
+            { node: { ...clauses, conditions: ownConditions(clauses.conditions, alternative) }, document: alternative.document, use: "clause" },
             { node: alternative.tags, document: alternative.document, use: "term" });
           continue;
         }
@@ -15220,9 +15223,10 @@
       const where = { rule, alternative, pending };
       this.source = alternative;
       this.itemNames = new Set(itemCaptures(alternative.expr).keys());
+      const own = ownConditions(alternative.clauses.conditions, alternative);
       this.testedLists = this.itemNames.size && BODY_MARKS50.has(alternative.expr)
-        ? testedLists(alternative.clauses.conditions, [alternative.clauses.tags, alternative.tags], this.itemNames) : null;
-      this.awaitedLists = new Set(this.itemNames.size ? alternative.clauses.conditions.flatMap(condition => [...BODY_MARKS50.get(condition)?.after?.keys() ?? []]) : []);
+        ? testedLists(own, [alternative.clauses.tags, alternative.tags], this.itemNames) : null;
+      this.awaitedLists = new Set(this.itemNames.size ? own.flatMap(condition => [...BODY_MARKS50.get(condition)?.after?.keys() ?? []]) : []);
       const expr = alternative.expr;
       let sequences;
       if (isChain(expr)) {
@@ -15502,7 +15506,7 @@
             // captures from the frame (engine §4).
             ...(this.itemNames.size ? {contextual: true} : {}),
             ...(items.length ? {itemAlternative: alternative, itemNames: items,
-              itemConditions: admittedConditions(alternative.clauses.conditions, alternative).filter((condition) => capturesMentioned(condition).some((name) => items.includes(name)))} : {}),
+              itemConditions: ownConditions(alternative.clauses.conditions, alternative).filter((condition) => capturesMentioned(condition).some((name) => items.includes(name)))} : {}),
           });
           if (part) this.partProductions.push({ production: added, part, rule, alternative });
         }
@@ -15583,22 +15587,22 @@
         if (group) for (const capture of group.captures) privateNames.add(capture);
         for (const child of this.usedHelpers(/** @type {SequenceItem[][]} */ (this.helperBodies.get(name)))) pending.push(child);
       }
-      let commonConditions = clauses.conditions;
+      // A shared clause of format 50 runs on the units that admit it
+      // (format50/bridge.js, clauseUnits). The options of this production
+      // decide none of the clauses that are left here.
+      const own = ownConditions(clauses.conditions, alternative, true);
+      let commonConditions = own;
       if (privateNames.size) {
         let cached = this.commonConditions.get(alternative);
         if (!cached) this.commonConditions.set(alternative, cached = new Map());
         const key = JSON.stringify([...privateNames].sort());
         let common = cached.get(key);
         if (!common) {
-          common = clauses.conditions.filter(c => ![...rankedClauseNames(c, alternative)].some(n => privateNames.has(n)));
+          common = own.filter(c => ![...rankedClauseNames(c, alternative)].some(n => privateNames.has(n)));
           cached.set(key, common);
         }
         commonConditions = common;
       }
-      // A shared clause of format 50 runs on the units that admit it
-      // (format50/bridge.js, clauseUnits). The options of this production
-      // decide none of the clauses that are left here.
-      commonConditions = admittedConditions(commonConditions, alternative, true);
       // An item condition attaches to the helper of its braces (engine §3.6).
       if (this.itemNames.size) commonConditions = commonConditions.filter((c) => !capturesMentioned(c).some((name) => this.itemNames.has(name)));
       /** @type {any[]} */
@@ -22397,6 +22401,7 @@
 
 
 
+
   /** @param {import('./grammar.js').Grammar} grammar @returns {any[]} */
   function diagnosticAudit(grammar) {
     const notes=[], edges=new Map(), warnings=new Map(), errors=new Set();
@@ -22452,14 +22457,15 @@
       const result=found.size?found:emptyTargets;
       queryTargets.set(root,result);return result;
     };
-    /** @type {Map<import('./grammar.js').RuleClauses,Map<Targets,Targets>>} */ const queryClosures=new Map();
-    const queriesOf=(/** @type {import('./grammar.js').RuleClauses} */ clauses,/** @type {any} */ tags)=>{
+    /** @type {Map<import('./grammar.js').RuleClauses,Map<any[],Map<Targets,Targets>>>} */ const queryClosures=new Map();
+    const queriesOf=(/** @type {import('./grammar.js').RuleClauses} */ clauses,/** @type {any[]} */ conditions,/** @type {any} */ tags)=>{
       const own=targetsOf(tags);
-      let cache=queryClosures.get(clauses);if(!cache)queryClosures.set(clauses,cache=new Map());
+      let selections=queryClosures.get(clauses);if(!selections)queryClosures.set(clauses,selections=new Map());
+      let cache=selections.get(conditions);if(!cache)selections.set(conditions,cache=new Map());
       const known=cache.get(own);if(known)return known;
       /** @type {Targets} */ const targets=new Map();
       // Preserve the clause walk's discovery order for the audit notes.
-      for(const part of [targetsOf(clauses.emit),own,targetsOf(clauses.tags),targetsOf(clauses.conditions)]) {
+      for(const part of [targetsOf(clauses.emit),own,targetsOf(clauses.tags),targetsOf(conditions)]) {
         for(const [name,bits]of part)targets.set(name,(targets.get(name)??0)|bits);
       }
       const reached=closure(targets);cache.set(own,reached);return reached;
@@ -22472,7 +22478,7 @@
     for (const rule of grammar.rules.values()) for (const alternative of rule.alternatives) {
       const clauses=alternative.clauses;
       const where={rule:rule.name,document:alternative.document,line:alternative.at.line,column:alternative.at.column};
-      for(const [name,bits]of queriesOf(clauses,alternative.tags))if(errors.has(name))for(const filtered of [false,true]) {
+      for(const [name,bits]of queriesOf(clauses,ownConditions(clauses.conditions,alternative),alternative.tags))if(errors.has(name))for(const filtered of [false,true]) {
         if(bits&(filtered?2:1))notes.push({kind:'query-error',...where,target:name,filtered});
       }
       if (clauses.suppressWarnings) {
@@ -25351,6 +25357,7 @@
 
 
 
+
   // Diagnostics for people: what went wrong with a text or a grammar, said in
   // the grammar's own terms. The CLI and the playground print these; nothing
   // here changes what a parse computes.
@@ -26191,13 +26198,14 @@
           // Rules named in clauses count only where the clause applies to the
           // alternative (engine §3.6).
           const clauses = alternative.clauses;
+          const conditions = ownConditions(clauses.conditions, alternative);
           for (const query of lateQueries(clauses)) for (const name of queryReferences(queryOf(query).args[0].body)) found.add(name);
-          if ([alternative.tags, clauses.tags, clauses.conditions, clauses.emit?.items].some((part) => hasRuleQuery(part, queries))) {
+          if ([alternative.tags, clauses.tags, conditions, clauses.emit?.items].some((part) => hasRuleQuery(part, queries))) {
             const structure = scopesFor(alternative, scopes);
             const has = (/** @type {string} */ name) => structure.names.has(name);
             for (const term of [alternative.tags, clauses.tags]) if (hasRuleQuery(term, queries)) scopedRules(term, structure, found, false);
-            if (hasRuleQuery(clauses.conditions, queries)) {
-              const prepared = prepareConditions(clauses.conditions);
+            if (hasRuleQuery(conditions, queries)) {
+              const prepared = prepareConditions(conditions);
               for (const index of keptIndexes(prepared.fixed, prepared.guards, has, structure.names)) {
                 const part = prepared.parts[index];
                 if (hasRuleQuery(part, queries)) scopedRules(part, structure, found, true);

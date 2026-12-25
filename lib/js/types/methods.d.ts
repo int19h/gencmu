@@ -34,17 +34,17 @@ export declare const ENTRY_FAULTS50: WeakSet<object>;
  */
 export declare function admitsClause50(condition: any, alternative: any, path?: Map<string, boolean>[]): boolean;
 /**
- * The shared clauses of format 50 that a unit of an alternative can admit,
- * the same array for each production of the alternative. Clauses that share
- * their array are prepared once, so a new array for each production costs
- * a walk of every clause.
+ * The shared clauses of an alternative. In format 50, these are the clauses
+ * that a unit of the alternative can admit. Each reader that applies the
+ * scope of one alternative selects its clauses here. The array is the same
+ * for each call, because clauses that share their array are prepared once.
  * @param {any[]} conditions
  * @param {any} alternative
  * @param {boolean} [whole] whether to leave out the clauses that only a
  *   ranked option admits
  * @returns {any[]}
  */
-export declare function admittedConditions(conditions: any[], alternative: any, whole?: boolean): any[];
+export declare function ownConditions(conditions: any[], alternative: any, whole?: boolean): any[];
 /**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the

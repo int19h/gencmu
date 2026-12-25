@@ -66,8 +66,9 @@ export declare class RankedGroups {
     /** @type {RankedGroup[]} */
     groups: RankedGroup[];
     rules: Map<string, import("./grammar.js").StitchedRule>;
-    /** @type {WeakMap<object,{conditions:Set<string>[],exports:Set<string>,paths:Map<string,ProjectedPath[]>}>} */
+    /** @type {WeakMap<object,{own:any[],conditions:Set<string>[],exports:Set<string>,paths:Map<string,ProjectedPath[]>}>} */
     clauseAnalyses: WeakMap<object, {
+        own: any[];
         conditions: Set<string>[];
         exports: Set<string>;
         paths: Map<string, ProjectedPath[]>;
