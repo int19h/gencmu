@@ -1136,7 +1136,7 @@ An existential failure can reject only after the list ends. Retain outer binding
 
 A binding test of a list asks whether some visit bound the capture. A visit without a binding does not establish absence. Each proof keeps one fact for each tested list, and joins that fact over the visits and the separators. When the last symbol that can bind the list completes on this route, settle the binding test. An omitted repetition binds nothing. An optional capture is a list too, and the choice of its route settles the test. Two proofs with different facts stay apart, and neither uses a binding of the other.
 
-The facts of a list end where its rule completes. The term of the rule still reads the facts of its own proof. So two completions of one rule over one span stay apart where their bags differ. A caller and a query see each of these bags. Two failures in a bag are equal where their messages are equal, so a cycle adds no new completion.
+The facts of a list end where its rule completes. The term of the rule still reads the facts of its own proof. So two completions of one rule over one span stay apart where their demanded recognition observations differ. A caller and a query see each of these completions. Within one run, two failures are equal where their complete located messages are equal, so a cycle adds no new completion. An error that has a place for each caller stays apart.
 
 A statement term evaluates its whole guard separately for each unit. A binding test of a missing capture gives false. A reached read that needs a missing capture fails at the read. The alternatives of a rule share its emission and its message. A binding test there gives false on an alternative that does not declare the capture. A name that no alternative binds is a load error there. The term of one alternative cannot name a capture that only another alternative declares. This is a load error, also behind a guard or in a presence test.
 
@@ -1315,11 +1315,31 @@ Keep bindings from the same proof together. Two advances with pairs (A,B) and (B
 
 An outer capture stays out of the helper frame unless a condition in the repetition needs its observation. Items of a contextual helper carry their frame, and two merge only when their frames agree. A completed item of a contextual helper advances only the enclosing items whose frame it carries. The recursive production of the helper, which reads the helper itself, keeps the frame of its entry.
 
-A direct item test runs at the advance that completes its visit. Each guard before it in the clause runs first there. If a guard is not bound at the visit, the item test waits with its clause. Until then, keep the observations on the same proof. A reached map still evaluates every demanded item before a later reduction.
+The visit of an item is the advance that completes the binding of that item. A direct item test runs at the visit of its item. Each guard before it in the clause runs first there. A reached map still evaluates every demanded item before a later reduction.
+
+A universal predicate that the clause reaches keeps its visits, whatever its answer is. If its result is false for every item, it rejects at the first visit. A route with no item passes, and so does a visit that binds no item. If its result is true for every item, only the guards before it run at the visit. The same holds where the result reads nothing of the item. If the result reads a capture that binds after the list, it runs once, when both are ready.
+
+A constant part, or a part that the route decides, can stop the clause before the predicate. The clause then never reaches the predicate, which has no visit and no wait. For example, `$Config.has(Strict) ⟹ $v.all(P)` tests no item where `$Config` lacks `Strict`. Another clause on the same list does not change this.
+
+A guard before an item test can lack a binding at the visit. If neither of the two can fail, the item test runs at the visit without the guard. If one of them can fail, the item test waits with its clause, and the order of the clause holds. Until then, keep the observations on the same proof. A library can refuse this second form with a marked refusal. This rule covers only the item tests of braces. A test of any other capture waits with its clause. The unit admits the whole clause (§3.6) before an item test runs alone.
+
+These tests cannot fail:
+
+- a binding test, a span in a truth position, `.starts-input` and `.ends-input`
+- `.has` and `.has-value`
+- a comparison of a node with a tree pattern or with another node
+- a comparison of key sets from `.classes`
+- `=`, `≠` or `∈` with a text of the input and a string, a list of strings or such a text
+- a constant part whose evaluation succeeds
+- a connective or a predicate whose parts cannot fail
+
+A text of the input is a source text, its decomposed form, or the value or the image of a token. Every other test can fail. Examples are a property read, `.flags`, a comparison of numbers, a computed string and a query.
+
+A list that fails its item test ends at that visit. Its proof advances over nothing more, so it cannot forbid an omission under written-terminator priority (below). For example, take `%rule r {$v:word} [+T] $z:close` with `$z.has(Strict) ∧ $v.all($i ↦ $i.has(R))`. Let `%rule word A → {R} | B` and `%rule close B T → {Strict}` be its parts. On `A B T`, a query for `r` holds. The list `A B` fails at `B`, and the list `A` omits `T`. With only `$z.has(Strict)`, the list `A B` reads the written `T`. This forbids the omission after `A`, so the query rejects.
 
 The end of a list is the advance over the last symbol of the production that can bind the list on this route. On a route with no such symbol, the list is empty from the start. A part that waits for the list then runs at the first step where its other reads are ready.
 
-An available operand does not by itself make its clause ready. A part that depends on the success of a universal waits for the end of the list. An empty list does not cancel a reached guard outside the predicate.
+An available operand does not by itself make its clause ready. A part that depends on the success of a universal waits for the end of the list. This holds also for a universal with a constant answer. An empty list does not cancel a reached guard outside the predicate.
 
 A part can also depend on the failure of a universal, as X does in `$v.all(P) ∨ X`. The item tests then run at their visits, up to the first item that fails. That failure does not drop the proof. The part X runs at the end of the list, or at its own later step. A negated universal waits for the end of the list too, and so does the failure of an existential predicate over a repetition. A library can refuse these forms with a marked refusal.
 
@@ -2150,7 +2170,7 @@ Within one admission group, a higher proof excludes a lower proof only with domi
 
 A tested list of an enclosing repetition is an open fact too, because a later visit can still bind it (§3.6). Its facts dominate where they are equal. An extra binding of the higher proof also dominates where the clauses never test that list under a negation. A missing binding also dominates where they test it only under a negation.
 
-Start a condition positive. Reverse the sign under negation and in the antecedent of an implication. Keep it through conjunction, disjunction and the consequent. Count a use in a value or an unclassified context both ways. Compare the accumulated facts after the group advance, including earlier visits.
+The signs of the tests come from the binding tests of lists that remain after the folds. Start a condition positive. Reverse the sign under negation and in the antecedent of an implication. Keep it through conjunction, disjunction and the consequent. Count a use in a value or an unclassified context both ways. Compare the accumulated facts after the group advance, including earlier visits.
 
 With `{($v:"a" ≻ $w:"a")}` and `$v ∨ $w` on `a`, the higher option binds `v`. It lacks `w`, which the clause tests without a negation. So neither proof replaces the other. Both proofs pass the clause, and no ranking step prefers an option, so the result is a tie.
 
