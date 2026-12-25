@@ -101,6 +101,32 @@ export declare function simplify(node: any, has: (name: string) => boolean | und
  * @returns {boolean}
  */
 export declare function canFail50(node: any): boolean;
+export declare const REACHED_TRUE: Readonly<{
+    op: "=";
+    left: Readonly<{
+        string: "";
+    }>;
+    right: Readonly<{
+        string: "";
+    }>;
+}>;
+export declare const REACHED_FALSE: Readonly<{
+    op: "≠";
+    left: Readonly<{
+        string: "";
+    }>;
+    right: Readonly<{
+        string: "";
+    }>;
+}>;
+/**
+ * The truths that a lowered part can give where recognition reaches it. A
+ * part that fails there gives none, and so does an operation that cannot
+ * pass such a part.
+ * @param {any} part
+ * @returns {boolean[]}
+ */
+export declare function truthResults(part: any): boolean[];
 export type PreparedClause = {
     /**
      * how the parts join, or

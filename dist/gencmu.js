@@ -1025,15 +1025,14 @@
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
    * option declares. The parts of a clause that run once hold the lists that
-   * the written clause names, the lists of its universal predicates, and
-   * whether a part can fail, so that this order counts. Each of these lists
-   * has the parts that decide whether the clause reaches its predicate. A
+   * the written clause names and the lists of its universal predicates. Each of
+   * these has the parts that decide whether the clause reaches its predicate. A
    * condition of the visits of a list holds the name of the list. A lowered
    * ranked choice holds the slots that each option declares.
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, strict?: boolean, visit?: string, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, visit?: string, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -6084,6 +6083,44 @@
     return found;
   }
 
+  // The truth values that a fold keeps after a reached part that can fail.
+  // The recognizer folds a truth constant away together with the parts
+  // before it, so these are comparisons that hold or fail on their own.
+  const REACHED_TRUE = Object.freeze({ op: "=", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
+  const REACHED_FALSE = Object.freeze({ op: "≠", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
+
+  /**
+   * The truths that a lowered part can give where recognition reaches it. A
+   * part that fails there gives none, and so does an operation that cannot
+   * pass such a part.
+   * @param {any} part
+   * @returns {boolean[]}
+   */
+  function truthResults(part) {
+    if (part === DOM_TRUE || part === REACHED_TRUE) return [true];
+    if (part === DOM_FALSE || part === REACHED_FALSE) return [false];
+    if (part?.method === NATIVE_FAILS) return [];
+    if (part?.not !== undefined) return truthResults(part.not).map(value => !value);
+    /** @type {any[] | undefined} */
+    const parts = part?.all ?? part?.any;
+    if (Array.isArray(parts)) {
+      // The truth that goes on to the next part, and the one that ends here.
+      const goes = part.all !== undefined;
+      const found = new Set();
+      for (const item of parts) {
+        const results = truthResults(item);
+        if (results.includes(!goes)) found.add(!goes);
+        if (!results.includes(goes)) return [...found];
+      }
+      return [...found, goes];
+    }
+    if (part?.if !== undefined && part.then !== undefined && part.else === undefined) {
+      const test = truthResults(part.if);
+      return [...new Set([...test.includes(false) ? [true] : [], ...test.includes(true) ? truthResults(part.then) : []])];
+    }
+    return [true, false];
+  }
+
   /**
    * The steps of simplify, run without the call stack.
    * @param {any} node
@@ -8345,6 +8382,7 @@
    * @typedef {object} OwnerRoute
    * @property {(name: string) => number | undefined} at the position of the symbol that binds a name, or that completes `$`; -1 where the entry frame has the binding; undefined where this owner never has it
    * @property {(name: string) => boolean} [present] whether some owner on the route binds the name
+   * @property {boolean} [decides] whether no outer owner can decide the clause
    * @property {any} production
    */
 
@@ -8360,9 +8398,14 @@
    * @returns {number | null}
    */
   function conditionStep(condition, reads, route, written) {
-    const { at, present, production } = route;
-    let last = listsReadyAt(condition, production);
-    for (const name of reads) {
+    const { at, present, production } = route, { after, visit } = BODY_MARKS50.get(written) ?? {}, awaited = awaitedAt(after, route);
+    // A route that makes the clause false has no proof, unless the clause
+    // reaches a predicate over a list first. A result that is false on each
+    // item keeps its read, so a false visit is one that the clause never reaches.
+    if (condition === DOM_FALSE && awaited < 0) return visit === undefined ? -1 : null;
+    let last = Math.max(awaited, listsReadyAt(condition, production));
+    // A visit keeps its item, also where the route decides the test of it.
+    for (const name of visit === undefined ? reads : [visit, ...reads]) {
       const position = at(name);
       if (position === undefined) return null;
       last = Math.max(last, position);
@@ -8374,10 +8417,10 @@
     // leaves a condition here.
     if (written) for (const name of bindingTests50(written)) {
       const position = at(name);
-      if (position === undefined && present?.(name) && canFail50(written)) return null;
+      if (position === undefined && present?.(name) && (canFail50(written) || !route.decides)) return null;
       last = Math.max(last, position ?? -1);
     }
-    return Math.max(last, awaitedAt(BODY_MARKS50.get(written)?.after, route));
+    return last;
   }
 
   /**
@@ -8393,8 +8436,7 @@
     /** @type {(name: string, list?: boolean) => boolean | undefined} */
     const has = (name, list) => list ? undefined : at(name) !== undefined || !!present?.(name);
     for (const [name, parts] of after ?? []) {
-      const reach = simplify(parts, /** @type {any} */ (has));
-      if (reach !== DOM_FALSE && reach.all?.at(-1) !== DOM_FALSE) last = Math.max(last, production.returns50?.get(name) ?? -1);
+      if (truthResults(simplify(parts, /** @type {any} */ (has))).includes(true)) last = Math.max(last, production.returns50?.get(name) ?? -1);
     }
     return last;
   }
@@ -10228,13 +10270,12 @@
 
   /**
    * The lists whose visits a condition needs before it runs: those that it
-   * tests, and those that run a part of its clause where a part can fail.
+   * tests, and those of the predicates that its clause reaches.
    * @param {any} written
    * @param {any} [condition] the condition as a path leaves it
    */
   function awaitedNames(written, condition = written) {
-    const { after, strict } = BODY_MARKS50.get(written) ?? {};
-    return [...listedNames(condition), ...strict && after ? after.keys() : []];
+    return [...listedNames(condition), ...BODY_MARKS50.get(written)?.after?.keys() ?? []];
   }
 
   /** The signal that ends the checks of a ranked group of format 50 whose failure waits for recognition. */
@@ -10464,6 +10505,20 @@
             const effective = simplifyFor(prepareClause(condition), knows, names);
             // A unit that does not admit the condition skips it (engine §3.6).
             if (effective === DOM_TRUE || !admitsClause50(condition, source, options)) continue;
+            // A visit reads its item in the helper of the braces. If they stand
+            // outside this choice, the helper does not know the option. So the
+            // visit can neither name a capture of it nor ask it for the unit.
+            const visit = BODY_MARKS50.get(condition)?.visit;
+            if (visit !== undefined) {
+              const owner = path.bindings.get(visit);
+              /** @param {RankedGroup} other */
+              const around = other => !!owner && rankedInside(owner, other);
+              const known = [...path.ends].flatMap(([other,{option}]) => around(other) ? rankedOptionSlots50(other,option) ?? [] : []);
+              const named = [...rankedCaptureReads(condition), ...bindingTests50(condition)];
+              if (!around(group) && (named.some(name => path.bindings.get(name) === group) || !admitsClause50(condition, source, known)))
+                this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share");
+              continue;
+            }
             // The options of two choices, neither inside the other, stand in
             // no common lexical frame, so no frame can decide the condition.
             const apart = [...deciding].some(other => other && !rankedInside(other,group) && !rankedInside(group,other));
@@ -12130,7 +12185,7 @@
   /**
    * The conditions of the alternative that a production lowers. In format 50,
    * the item conditions stay with the helper of their braces, as in the
-   * lowering of the production. An alternative of format 49 keeps all its
+   * lowering of the production. The rule has the ones that it refuses. An alternative of format 49 keeps all its
    * conditions here, so that it keeps its answer.
    * @param {any} production
    * @returns {any[]}
@@ -12146,7 +12201,7 @@
     if (!BODY_MARKS50.has(source.expr)) return conditions;
     const items = new Set(itemCaptures(source.expr).keys());
     if (!items.size) return conditions;
-    return conditions.filter((/** @type {any} */ c) => !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
+    return conditions.filter((/** @type {any} */ c) => rankedRefusals50.has(c) || !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
   }
 
   /**
@@ -12188,10 +12243,12 @@
     const positions = boundPositions(production);
     const format50 = BODY_MARKS50.has(production.source?.expr);
     // Only the final option of the rule completes `$`.
-    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),present:(/** @type {string} */ n) => present.has(n),production};
+    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),present:(/** @type {string} */ n) => present.has(n),decides:false,production};
     const result = [];
     for (const raw of clauses) {
       const atom = firstBoundaryAtom(raw);
+      // An outer owner decides a clause that names no private capture of this choice.
+      route.decides = [...rankedClauseNames(raw)].some(n => production.rankedPrivate?.has(n));
       if (production.helper && !production.spliceOf && atom) {
         const receiver = atom.receiver.capture;
         if (receiver !== "" && prefix.has(receiver)) continue;
@@ -12205,9 +12262,9 @@
         && !production.rankedPrivate.has(n) && !(listed && production.settledNames?.has(n)) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
       if (!admitsClause50(raw,production.source,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), listPresence(n => present.has(n), production), present)) {
-        const condition = simplified === DOM_FALSE ? {any:[]} : simplified;
-        const readyAt = conditionStep(condition,rankedCaptureReads(condition),route,format50 ? raw : undefined);
+        const readyAt = conditionStep(simplified,rankedCaptureReads(simplified),route,format50 ? raw : undefined);
         if (readyAt === null) continue;
+        const condition = simplified === DOM_FALSE ? {any:[]} : simplified;
         // Ownership belongs to the written clause, before presence removes reads.
         // A nested helper still evaluates it, but introduces no enclosing literal.
         const wholeBoundary = atom?.receiver.capture === ""
@@ -12362,11 +12419,13 @@
     const route = {at:(/** @type {string} */ n) => prefix.has(n) ? -1 : positions.get(n),production};
     const result = [];
     for (const raw of clauses) {
+      // The rule has a refused visit, and its test does not run (sourceConditions).
+      if (rankedRefusals50.has(raw)) continue;
       const atom = firstBoundaryAtom(raw);
       if (!admitsClause50(raw,production.itemAlternative,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), n => present.has(n), present)) {
         const condition = simplified === DOM_FALSE ? {any:[]} : simplified;
-        const readyAt = conditionStep(condition,rankedCaptureReads(condition),route,format50 ? raw : undefined);
+        const readyAt = conditionStep(simplified,rankedCaptureReads(simplified),route,format50 ? raw : undefined);
         if (readyAt !== null) result.push({condition,readyAt,wholeBoundary:!!atom});
       }
     }
@@ -15353,7 +15412,7 @@
         emitted.add(name);
         const bodies = /** @type {SequenceItem[][]} */ (this.helperBodies.get(name));
         const helper = /** @type {PendingHelper} */ (this.pendingHelpers.get(name));
-        const helperItems = [...new Set(bodies.flatMap((sequence) => sequence.flatMap((item) => item.capture && this.itemNames.has(item.capture) ? [item.capture] : [])))];
+        const helperItems = [...new Set(bodies.flatMap(sequence => this.boundAt(sequence).map(([bound]) => bound)))].filter(bound => this.itemNames.has(bound));
         for (const sequence of bodies) {
           // A helper with one symbol has that symbol's tags, like any
           // production (engine §3.7).
@@ -15516,14 +15575,12 @@
       const origins = [];
       const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), production: lists };
       for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
-        // A condition false for this production removes it, unless the clause
-        // reaches a predicate over a list first.
-        const held = condition === DOM_FALSE && awaitedAt(BODY_MARKS50.get(origins[index])?.after, route) >= 0;
-        if (condition === DOM_FALSE && !held) return;
         // A condition is ready once its last capture is read, and one that
         // reads `$` once the constituent is complete (engine §4).
         const readyAt = conditionStep(condition, conditionVariables(condition), route, BODY_MARKS50.has(alternative.expr) ? origins[index] : undefined);
-        if (readyAt !== null) conditions.push({ condition: held ? { any: [] } : condition, readyAt });
+        // A condition false for this production from the start removes it.
+        if (condition === DOM_FALSE && readyAt === -1) return;
+        if (readyAt !== null) conditions.push({ condition: condition === DOM_FALSE ? { any: [] } : condition, readyAt });
       }
       let emit = clauses.emit || null;
       if (emit) {
@@ -39580,6 +39637,9 @@
           } else if (canFail50(earlier) || canFail50(part)) problem ??= blocked;
         }
         const { list, guard = DOM_TRUE, once } = /** @type {ItemResult} */ (result);
+        // Each earlier part can stop the clause, also one that no visit knows.
+        const reach = orderedFold("all", [...read.slice(0, index).filter(earlier => !itemsOf(earlier).length), guard]);
+        for (const name of names) after.set(name, after.has(name) ? { any: [after.get(name), reach] } : reach);
         if (problem !== null) {
           if (once) {
             late = result?.node;
@@ -39591,8 +39651,6 @@
           rest.push(orderedImplication(guard, () => refused));
           return;
         }
-        const reach = orderedFold("all", [...first, guard]);
-        for (const name of names) after.set(name, after.has(name) ? { any: [after.get(name), reach] } : reach);
         const visit = orderedFold("all", [...first, part]);
         if (!visitDecides(visit, list)) return;
         BODY_MARKS50.set(visit, { visit: list });
@@ -39604,7 +39662,7 @@
       if (last === DOM_TRUE || !lists.size) return [...visits, last];
       // Every rule shares the constant, so the condition gets an own record.
       if (last === DOM_FALSE) last = { ...NEVER };
-      BODY_MARKS50.set(last, { lists, after, strict: [...visits, last].some(canFail50) });
+      BODY_MARKS50.set(last, { lists, after });
       return [...visits, last];
     }
 
@@ -42377,38 +42435,6 @@
   }
 
   /**
-   * The truths that a lowered part can give where recognition reaches it. A
-   * part that fails there gives none, and so does an operation that cannot
-   * pass such a part.
-   * @param {any} part
-   * @returns {boolean[]}
-   */
-  function truthResults(part) {
-    if (part === DOM_TRUE || part === REACHED_TRUE) return [true];
-    if (part === DOM_FALSE || part === REACHED_FALSE) return [false];
-    if (part?.method === NATIVE_FAILS) return [];
-    if (part?.not !== undefined) return truthResults(part.not).map(value => !value);
-    /** @type {any[] | undefined} */
-    const parts = part?.all ?? part?.any;
-    if (Array.isArray(parts)) {
-      // The truth that goes on to the next part, and the one that ends here.
-      const goes = part.all !== undefined;
-      const found = new Set();
-      for (const item of parts) {
-        const results = truthResults(item);
-        if (results.includes(!goes)) found.add(!goes);
-        if (!results.includes(goes)) return [...found];
-      }
-      return [...found, goes];
-    }
-    if (part?.if !== undefined && part.then !== undefined && part.else === undefined) {
-      const test = truthResults(part.if);
-      return [...new Set([...test.includes(false) ? [true] : [], ...test.includes(true) ? truthResults(part.then) : []])];
-    }
-    return [true, false];
-  }
-
-  /**
    * An implication with its constant parts folded: the antecedent runs first,
    * so one that can fail stays before a consequent that holds.
    * A failure term reads as a term under a guard, whose absent value is the
@@ -42428,12 +42454,6 @@
     if (then === DOM_TRUE) return foldSafe(test) ? DOM_TRUE : { ...base, if: test, then: REACHED_TRUE };
     return { ...base, if: test, then: then?.method === NATIVE_FAILS ? { all: [then, REACHED_TRUE] } : then };
   }
-
-  // The truth values that a fold keeps after a reached part that can fail.
-  // The recognizer folds a truth constant away together with the parts
-  // before it, so these are comparisons that hold or fail on their own.
-  const REACHED_TRUE = Object.freeze({ op: "=", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
-  const REACHED_FALSE = Object.freeze({ op: "≠", left: Object.freeze({ string: "" }), right: Object.freeze({ string: "" }) });
 
   // The data of a constant that waits for the invocation: it reads $INPUTS
   // or a gate (docs/engine.md, "Load and specialization").
@@ -44641,7 +44661,8 @@
           if (!marks || folded === DOM_TRUE || marks.visit !== undefined && !visitDecides(folded, marks.visit)) return marks ? DOM_TRUE : folded;
           const kept = folded === DOM_FALSE ? { ...NEVER } : folded;
           // The clause waits for no list whose predicate a constant cuts off.
-          const after = marks.after && new Map([...marks.after].filter(([, reach]) => truthResults(fold(replace(reach))).includes(true)));
+          // The route then decides the rest of each guard (clause-step.js, awaitedAt).
+          const after = marks.after && new Map([...marks.after].map(([list, reach]) => /** @type {[string, any]} */ ([list, fold(replace(reach))])).filter(([, reach]) => truthResults(reach).includes(true)));
           BODY_MARKS50.set(kept, after ? { ...marks, after } : marks);
           return kept;
         }).filter((/** @type {any} */ condition) => condition !== DOM_TRUE)

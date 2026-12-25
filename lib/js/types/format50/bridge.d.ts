@@ -1829,14 +1829,6 @@ export declare function universalTruth(bound: any, test: any): any;
  */
 export declare function visitDecides(visit: any, list: string): boolean;
 /**
- * The truths that a lowered part can give where recognition reaches it. A
- * part that fails there gives none, and so does an operation that cannot
- * pass such a part.
- * @param {any} part
- * @returns {boolean[]}
- */
-export declare function truthResults(part: any): boolean[];
-/**
  * An implication with its constant parts folded: the antecedent runs first,
  * so one that can fail stays before a consequent that holds.
  * A failure term reads as a term under a guard, whose absent value is the
