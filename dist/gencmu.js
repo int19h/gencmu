@@ -1025,15 +1025,15 @@
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
    * option declares. The parts of a clause that run once hold the lists that
-   * the written clause names, whose visits come before them. Where a part of
-   * the clause can fail, the order counts, and they also hold the lists whose
-   * visits run a part of the clause. A part that runs on the visits of a list
-   * holds the name of the list. A lowered ranked choice holds the slots that
-   * each option declares.
+   * the written clause names, the lists whose visits run a part of the clause
+   * before them, and whether a part can fail, so that this order counts. A
+   * condition of the visits of a list holds the name of the list and the part
+   * of its predicate, without the parts before it. A lowered ranked choice
+   * holds the slots that each option declares.
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], after?: Set<string>, strict?: Set<string>, visit?: string, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], lists?: Set<string>, after?: Set<string>, strict?: boolean, visit?: {list: string, part: any}, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -4485,7 +4485,7 @@
    * @returns {boolean}
    */
   function awaitsList(clause) {
-    return listedNames(clause).size > 0 || BODY_MARKS50.get(clause)?.after !== undefined;
+    return listedNames(clause).size > 0 || BODY_MARKS50.get(clause)?.lists !== undefined;
   }
 
   /**
@@ -8370,8 +8370,8 @@
       if (position === undefined && present?.(name) && canFail50(written)) return null;
       last = Math.max(last, position ?? -1);
     }
-    // The parts of a clause that run once wait for the end of each list that the
-    // clause names.
+    // The parts of a clause that run once wait for the end of each list that a
+    // visit tests for the clause.
     for (const name of BODY_MARKS50.get(written)?.after ?? []) last = Math.max(last, production.returns50?.get(name) ?? -1);
     return last;
   }
@@ -10210,7 +10210,8 @@
    * @param {any} [condition] the condition as a path leaves it
    */
   function awaitedNames(written, condition = written) {
-    return [...listedNames(condition), ...BODY_MARKS50.get(written)?.strict ?? []];
+    const { after = [], strict } = BODY_MARKS50.get(written) ?? {};
+    return [...listedNames(condition), ...strict ? after : []];
   }
 
   /** The signal that ends the checks of a ranked group of format 50 whose failure waits for recognition. */
@@ -15107,7 +15108,7 @@
       this.itemNames = new Set(itemCaptures(alternative.expr).keys());
       this.testedLists = this.itemNames.size && BODY_MARKS50.has(alternative.expr)
         ? testedLists(alternative.clauses.conditions, [alternative.clauses.tags, alternative.tags], this.itemNames) : null;
-      this.awaitedLists = new Set(this.itemNames.size ? alternative.clauses.conditions.flatMap(condition => [...BODY_MARKS50.get(condition)?.after ?? []]) : []);
+      this.awaitedLists = new Set(this.itemNames.size ? alternative.clauses.conditions.flatMap(condition => BODY_MARKS50.get(condition)?.visit?.list ?? []) : []);
       const expr = alternative.expr;
       let sequences;
       if (isChain(expr)) {
@@ -15492,7 +15493,8 @@
       for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
         // A condition false for this production removes it, unless a visit of
         // its braces can fail first.
-        const held = condition === DOM_FALSE && BODY_MARKS50.get(origins[index])?.strict?.size;
+        const marks = condition === DOM_FALSE ? BODY_MARKS50.get(origins[index]) : undefined;
+        const held = marks?.strict && marks.after?.size;
         if (condition === DOM_FALSE && !held) return;
         // A condition is ready once its last capture is read, and one that
         // reads `$` once the constituent is complete (engine §4).
@@ -39506,12 +39508,12 @@
       /** @type {any[]} the conditions of the visits */
       const visits = [];
       /** @type {Set<string>} the lists of these visits */
-      const visited = new Set();
+      const after = new Set();
       /** @type {any[]} the parts that run once */
       const rest = [];
-      // The parts that run once wait for each list of the written clause, also
-      // where a constant takes out its test (methods.js, BODY_MARKS50).
-      const after = new Set([...captureNames50(node)].filter(name => this.braceCaptures.has(name)));
+      // The lists of the written clause, also where a constant takes out the
+      // test of one (list-presence.js, awaitsList).
+      const lists = new Set([...captureNames50(node)].filter(name => this.braceCaptures.has(name)));
       const read = parts.map(visitRead50);
       parts.forEach((written, index) => {
         const part = read[index], names = itemsOf(part);
@@ -39536,18 +39538,18 @@
           rest.push(orderedImplication(guard, () => refused));
           return;
         }
-        for (const name of names) visited.add(name);
+        for (const name of names) after.add(name);
         const visit = orderedFold("all", [...first, part]);
-        BODY_MARKS50.set(visit, { visit: list });
+        BODY_MARKS50.set(visit, { visit: { list, part } });
         visits.push(visit);
         // Without a visit, the guard of the predicate still runs.
         if (canFail50(guard)) rest.push(orderedImplication(guard, () => DOM_TRUE));
       });
       let last = orderedFold("all", rest);
-      if (last === DOM_TRUE || !after.size) return [...visits, last];
+      if (last === DOM_TRUE || !lists.size) return [...visits, last];
       // Every rule shares the constant, so the condition gets an own record.
       if (last === DOM_FALSE) last = { ...NEVER };
-      BODY_MARKS50.set(last, { after, ...([...visits, last].some(canFail50) ? { strict: visited } : {}) });
+      BODY_MARKS50.set(last, { lists, after, strict: [...visits, last].some(canFail50) });
       return [...visits, last];
     }
 
@@ -44536,9 +44538,16 @@
         ? replace(conditions).map((/** @type {any} */ condition, /** @type {number} */ index) => {
           const marks = conditions[index] && typeof conditions[index] === "object" ? BODY_MARKS50.get(conditions[index]) : undefined;
           let folded = fold(condition);
-          // A visit condition whose folded form does not read the item no
-          // longer runs on the visits, but it still needs one.
-          if (marks?.visit && !capturesMentioned(folded).includes(marks.visit)) folded = universalTruth({ listed: marks.visit }, folded);
+          if (marks?.visit) {
+            // A predicate that holds for each item needs no visit, and neither
+            // does one that a part before it never reaches. One whose folded
+            // form does not read the item still needs an item.
+            const { list, part } = marks.visit, own = fold(replace(part));
+            /** @param {any} node */
+            const reads = node => capturesMentioned(node).includes(list);
+            if (own === DOM_TRUE || reads(own) && !reads(folded)) return DOM_TRUE;
+            if (!reads(own)) folded = universalTruth({ listed: list }, folded);
+          }
           if (!marks || folded === DOM_TRUE) return folded;
           const kept = folded === DOM_FALSE ? { ...NEVER } : folded;
           BODY_MARKS50.set(kept, marks);
