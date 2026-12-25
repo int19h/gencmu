@@ -110,10 +110,9 @@ export declare function rankedCaptureReads(value: any): Set<string>;
  * its choice decides whether the unit admits the clause, or where it decides
  * whether the condition waits. A constant can take out any other name.
  * @param {any} condition
- * @param {any} alternative
  * @returns {Set<string>}
  */
-export declare function rankedClauseNames(condition: any, alternative: any): Set<string>;
+export declare function rankedClauseNames(condition: any): Set<string>;
 /**
  * The slots that an option of a ranked choice of format 50 declares, or
  * undefined in format 49 and for a choice in a repetition, whose slots

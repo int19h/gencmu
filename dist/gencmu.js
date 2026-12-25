@@ -8403,25 +8403,10 @@
    * One route through an alternative, as the production of one owner reads it.
    * @typedef {object} OwnerRoute
    * @property {(name: string) => number | undefined} at the position of the symbol that binds a name, or that completes `$`; -1 where the entry frame has the binding; undefined where this owner never has it
-   * @property {(name: string) => boolean} listed whether the alternative binds the name in flat braces
    * @property {(name: string) => boolean} [present] whether some owner on the route binds the name
    * @property {boolean} [decides] whether no outer owner can decide the clause
    * @property {any} production
    */
-
-  /**
-   * The names whose binding tests a clause has in one alternative. The
-   * alternatives of a rule share the clause, so the test of a list can name a
-   * capture that this alternative binds outside its flat braces.
-   * @param {any} clause
-   * @param {(name: string) => boolean} listed whether the alternative binds a name in flat braces
-   * @returns {Set<string>}
-   */
-  function testedBindings(clause, listed) {
-    const tested = bindingTests50(clause);
-    for (const name of listedNames(clause)) if (!listed(name)) tested.add(name);
-    return tested;
-  }
 
   /**
    * The position whose advance makes a condition ready, with -1 for the
@@ -8452,7 +8437,7 @@
     // helper that ends before the binding leaves an error to the outer owner. A
     // rule has no outer owner, so its route gives no `present` and never
     // leaves a condition here.
-    if (written) for (const name of testedBindings(written, route.listed)) {
+    if (written) for (const name of bindingTests50(written)) {
       const position = at(name);
       if (position === undefined && present?.(name) && (canFail50(written) || !route.decides)) return null;
       last = Math.max(last, position ?? -1);
@@ -8468,10 +8453,10 @@
    * @param {OwnerRoute} route
    * @returns {number}
    */
-  function awaitedAt(after, { at, listed, present, production }) {
+  function awaitedAt(after, { at, present, production }) {
     let last = -1;
     /** @type {(name: string, list?: boolean) => boolean | undefined} */
-    const has = (name, list) => list && listed(name) ? undefined : at(name) !== undefined || !!present?.(name);
+    const has = (name, list) => list ? undefined : at(name) !== undefined || !!present?.(name);
     for (const [name, parts] of after ?? []) {
       if (truthResults(simplify(parts, /** @type {any} */ (has))).includes(true)) last = Math.max(last, production.returns50?.get(name) ?? -1);
     }
@@ -10311,7 +10296,6 @@
 
 
 
-
   /** @typedef {{document?:string, at?:[number,number], rule:string, alternative:number, path:string}} GroupSite */
   /** @typedef {{id:number, site:GroupSite, expr:any, source:any, final:boolean, parent:string, helper:string, captures:Set<string>, fault50?:GencmuError}} RankedGroup */
 
@@ -10522,7 +10506,7 @@
         if (!analysis) {
           const exports = [source.tags,source.clauses.tags,source.value,source.image,source.clauses.value,source.clauses.image,source.clauses.error,source.clauses.warning,source.clauses.emit];
           const own = ownConditions(source.clauses.conditions,source);
-          analysis = {own,conditions:own.map(condition => rankedClauseNames(condition,source)),exports:rankedCaptureReads(exports),paths:new Map()};
+          analysis = {own,conditions:own.map(condition => rankedClauseNames(condition)),exports:rankedCaptureReads(exports),paths:new Map()};
           this.clauseAnalyses.set(source,analysis);
         }
         const needed = new Set([...analysis.exports].filter(name=>group.captures.has(name)));
@@ -10532,7 +10516,6 @@
         // The lists of flat braces that these conditions test, with the lists
         // that some visit of the source binds.
         for (const [index,names] of analysis.conditions.entries()) if ([...names].some(name=>needed.has(name))) for (const name of awaitedNames(analysis.own[index])) needed.add(name);
-        const items = itemCaptures(source.expr);
         const key = JSON.stringify([...needed].sort());
         let paths = analysis.paths.get(key);
         if (!paths) {
@@ -10546,7 +10529,7 @@
           /** @param {string} name */
           const has = name => names.has(name);
           /** @param {string} name @param {boolean} [list] @returns {any} */
-          const knows = (name,list) => list && items.has(name) ? undefined : names.has(name);
+          const knows = (name,list) => list ? undefined : names.has(name);
           /** @param {any} value */
           const privateRead = value => [...rankedCaptureReads(value)].some(name => {
             const capture = path.captures.get(name);
@@ -10562,9 +10545,8 @@
             // A visit reads its item in the helper of the braces. If they stand
             // outside this choice, the helper does not know the option. So the
             // visit can neither name a capture of it nor ask it for the unit.
-            // An alternative that binds the list in no braces has no visit.
             const visit = BODY_MARKS50.get(condition)?.visit;
-            if (visit !== undefined && items.has(visit)) {
+            if (visit !== undefined) {
               const owner = path.bindings.get(visit);
               /** @param {RankedGroup} other */
               const around = other => !!owner && rankedInside(owner, other);
@@ -10585,7 +10567,7 @@
             if (awaitedNames(condition, effective).some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
               this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             // An error of the condition waits for each binding that it tests.
-            if (canFail50(condition) && [...testedBindings(condition, name => items.has(name))].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
+            if (canFail50(condition) && [...bindingTests50(condition)].some(name => (path.captures.get(name)?.at ?? 0) > end.at) &&
               this.refuseCondition50(group, condition, "the format 50 recognizer cannot yet decide whether this condition reads beyond what the options of its ranked choice share")) continue;
             const variables = [...rankedCaptureReads(effective)];
             // Missing captures remove ordinary conditions under §3.6.
@@ -10711,15 +10693,13 @@
    * its choice decides whether the unit admits the clause, or where it decides
    * whether the condition waits. A constant can take out any other name.
    * @param {any} condition
-   * @param {any} alternative
    * @returns {Set<string>}
    */
-  function rankedClauseNames(condition, alternative) {
+  function rankedClauseNames(condition) {
     const names = rankedCaptureReads(condition);
     const { names: options = [], deciding, after } = BODY_MARKS50.get(condition) ?? {};
     if (options.length) {
-      const items = itemCaptures(alternative.expr);
-      const waits = new Set([...awaitedNames(condition), ...testedBindings([...after?.values() ?? []], name => items.has(name))]);
+      const waits = new Set([...awaitedNames(condition), ...bindingTests50([...after?.values() ?? []])]);
       for (const name of options) if (deciding?.has(name) || waits.has(name)) names.add(name);
     }
     return names;
@@ -12155,7 +12135,7 @@
         // Private conditions run at their lexical boundary, including guards
         // on a capture absent from the selected option.
         // Only a choice that settles the presence of a list defers its test.
-        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c,p.source)].some(n => (awaitsList(c) ? settled : names).has(n)));
+        p.rankedDeferred = clauses.filter((/** @type {any} */ c) => [...rankedClauseNames(c)].some(n => (awaitsList(c) ? settled : names).has(n)));
         // Presence simplification can erase every read, so rebuild these clauses.
         const common = clauses.filter((/** @type {any} */ c) => !p.rankedDeferred.includes(c));
         const present = new Set(['', ...boundNames(p)]);
@@ -12257,7 +12237,7 @@
   function sourceConditions(production) {
     const source = production.source;
     if (!source) return [];
-    // A shared clause of format 50 runs on the alternatives that admit it.
+    // In format 50, an alternative runs the clauses of its owner that it admits.
     const admitted = ownConditions(source.clauses.conditions, source);
     // A refused condition of format 50 runs in no option (ranked.js,
     // refuseCondition50), so a helper never decides it. The copy of a rule for
@@ -12308,12 +12288,12 @@
     const positions = boundPositions(production);
     const format50 = BODY_MARKS50.has(production.source?.expr);
     // Only the final option of the rule completes `$`.
-    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),listed:(/** @type {string} */ n) => itemCaptures(production.source.expr).has(n),present:(/** @type {string} */ n) => present.has(n),decides:false,production};
+    const route = {at:(/** @type {string} */ n) => n === '' ? final ? production.rhs.length-1 : undefined : prefix.has(n) ? -1 : positions.get(n),present:(/** @type {string} */ n) => present.has(n),decides:false,production};
     const result = [];
     for (const raw of clauses) {
       const atom = firstBoundaryAtom(raw);
       // An outer owner decides a clause that names no private capture of this choice.
-      route.decides = [...rankedClauseNames(raw,production.source)].some(n => production.rankedPrivate?.has(n));
+      route.decides = [...rankedClauseNames(raw)].some(n => production.rankedPrivate?.has(n));
       if (production.helper && !production.spliceOf && atom) {
         const receiver = atom.receiver.capture;
         if (receiver !== "" && prefix.has(receiver)) continue;
@@ -12322,8 +12302,8 @@
       // capture whose presence it settles. The rule or an outer option decides
       // any other, since a choice in a repetition does not know later visits.
       const listed = awaitsList(raw);
-      if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw,production.source)].some(n => production.settledNames?.has(n))) continue;
-      if (production.lexicalFrame && [...rankedClauseNames(raw,production.source)].some(n => production.sourcePrivate.has(n)
+      if (listed && production.helper && !production.spliceOf && ![...rankedClauseNames(raw)].some(n => production.settledNames?.has(n))) continue;
+      if (production.lexicalFrame && [...rankedClauseNames(raw)].some(n => production.sourcePrivate.has(n)
         && !production.rankedPrivate.has(n) && !(listed && production.settledNames?.has(n)) && !production.lexicalFrame.knownPrivate.has(n) && !positions.has(n) && !prefix.has(n))) continue;
       if (!admitsClause50(raw,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), listPresence(n => present.has(n), production), present)) {
@@ -12481,7 +12461,7 @@
   function itemFrameConditions(clauses, present, production, prefix) {
     const positions = boundPositions(production);
     const format50 = BODY_MARKS50.has(production.itemAlternative?.expr);
-    const route = {at:(/** @type {string} */ n) => prefix.has(n) ? -1 : positions.get(n),listed:(/** @type {string} */ n) => itemCaptures(production.itemAlternative.expr).has(n),production};
+    const route = {at:(/** @type {string} */ n) => prefix.has(n) ? -1 : positions.get(n),production};
     const result = [];
     for (const raw of clauses) {
       // The rule has a refused visit, and its test does not run (sourceConditions).
@@ -14728,7 +14708,7 @@
         if (clauses.error) this.errorAlternatives.push({rule,alternative});
         if (clauses.error && !(/^(?!.*--)[a-z][A-Za-z0-9_-]*$/.test(rule.name) || this.unicode.isEmojiName(rule.name))) throw new GencmuError("grammar","an error code must be a rule name",alternative.at);
         if (clauses.warning && !/^(?!.*--)[A-Za-z][A-Za-z0-9-]*$/.test(rule.name)) throw new GencmuError("grammar","a warning code must be a feature name",alternative.at);
-        // A shared clause of format 50 that an alternative skips names no
+        // A clause of format 50 that an alternative does not run names no
         // neighbour target there (ownConditions).
         if (this.format50) {
           uses.push({ node: alternative.expr, document: alternative.document, use: "body" },
@@ -15632,7 +15612,7 @@
         const key = JSON.stringify([...privateNames].sort());
         let common = cached.get(key);
         if (!common) {
-          common = own.filter(c => ![...rankedClauseNames(c, alternative)].some(n => privateNames.has(n)));
+          common = own.filter(c => ![...rankedClauseNames(c)].some(n => privateNames.has(n)));
           cached.set(key, common);
         }
         commonConditions = common;
@@ -15641,7 +15621,7 @@
       if (this.itemNames.size) commonConditions = commonConditions.filter((c) => !capturesMentioned(c).some((name) => this.itemNames.has(name)));
       /** @type {any[]} */
       const origins = [];
-      const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), listed: (/** @type {string} */ name) => this.itemNames.has(name), production: lists };
+      const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), production: lists };
       for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
         // A condition is ready once its last capture is read, and one that
         // reads `$` once the constituent is complete (engine §4).
@@ -44818,8 +44798,9 @@
        * of an expanded template accept.
        * @param {any} conditions
        */
-      // A folded condition keeps the alternatives that admit the written one
-      // (methods.js, BODY_MARKS50). A condition that holds nowhere there gets
+      // A folded condition keeps the marks of the written one (methods.js,
+      // BODY_MARKS50), with its owner. Each grammar has its own copies, so a
+      // refusal of one belongs to one grammar (ranked.js). A condition that holds nowhere there gets
       // its own copy of that form.
       const conditionsOf = conditions => Array.isArray(conditions)
         ? replace(conditions).map((/** @type {any} */ condition, /** @type {number} */ index) => {
