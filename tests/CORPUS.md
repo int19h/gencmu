@@ -89,7 +89,17 @@ Tatoeba uses "the default Creative Commons Attribution 2.0 France license (CC-BY
 
 The cases `cll.*` come from [*The Complete Lojban Language*](https://lojban.org/publications/cll/) by John Woldemar Cowan, published by The Logical Language Group in 1997. The id gives the number of the example. Many of these texts came to gencmu through jbotci. Some cases correct an error of the printed example, and their `reason` says so.
 
-The section "Boring legalities" of the book says: "Permission is granted to make and distribute verbatim copies of this book, either in electronic or in printed form, provided the copyright notice and this permission notice are preserved on all copies." It also permits modified versions, if "the modifications are clearly marked as such" and the same terms apply to the result. Its notice is "Copyright © 1997 by The Logical Language Group, Inc. All Rights Reserved."
+The section "Boring legalities" of the book has this notice:
+
+> Copyright © 1997 by The Logical Language Group, Inc. All Rights Reserved.
+>
+> Permission is granted to make and distribute verbatim copies of this book, either in electronic or in printed form, provided the copyright notice and this permission notice are preserved on all copies.
+>
+> Permission is granted to copy and distribute modified versions of this book, provided that the modifications are clearly marked as such, and provided that the entire resulting derived work is distributed under the terms of a permission notice identical to this one.
+>
+> Permission is granted to copy and distribute translations of this book into another language, under the above conditions for modified versions, except that this permission notice may be stated in a translation that has been approved by the Logical Language Group, rather than in English.
+
+The files `cll.jsonl` and `cll-1.0.jsonl` in [`meanings/`](meanings/format.md) adapt the examples and the English explanations of the book. They repeat the Lojban texts and say in English what each one means. The second file has the examples of the camxes list whose exact text no Lojban case `cll.*` has. Some of them also stand in CLL 1.1. Some English sentences are equal to the translation of the book, and some notes quote a few words of it. Some corrected sentences are the corrections that the book itself gives. The changes, the notes and the further corrections are ours.
 
 The cases `cll.chrestomathy.*` come from five longer texts of the chrestomathy, an appendix of later editions. Three of the cases are structural twins, and their ids end with `.twin`. The authors and translators are in the table of published works.
 
@@ -100,7 +110,7 @@ The cases `texts.*` come from two sites:
 - [lojban.pw](https://lojban.pw/en/texts/) by Gleki Arxokuna, who is also la gleki, has translations of stories and poems.
 - [suzypavlis.neocities.org](https://suzypavlis.neocities.org/lojban/) has the Lojban journal, stories and song translations of suzypavlis.
 
-The file `literary.jsonl` has one sentence of the story *Tlön, Uqbar, Orbis Tertius*. It has only structural twins of the other works. Some other files quote short parts of the same works. A twin keeps the structure, the particles and the letter words of its source. Random letters replace each predicate word, each name and each foreign quotation, so a twin has no meaning. The record of a twin names the work, its author, its translator and the page.
+The file `literary.jsonl` has one sentence of the story *Tlön, Uqbar, Orbis Tertius*. It has only structural twins of the other works. Some other files quote short parts of the same works. A twin keeps the structure, the particles and the letter words of its source. Random letters replace each predicate word, each name and each foreign quotation, so a twin does not have the meaning of its source. The record of a twin names the work, its author, its translator and the page.
 
 A twin does not hide everything. It keeps the order and the shapes of the words, so a person with the original work can guess some of them. That person then translates the work again. A quotation from the same place would show the words, so the corpus replaces it by a twin too.
 

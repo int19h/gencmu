@@ -756,7 +756,7 @@ Before the move, a reader makes sure that the brackets or the rejection of the c
 
 A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection follows from the grammar and the written words. If the author means another grouping, the case stays valid, and `meant` in its excerpt states the difference. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text and two limits.
 
-A structural twin has no meaning, so no reader can judge its brackets. It takes its expectation from its original, after a reader approved that expectation. "Structural twins" below describes the tool that makes sure of the equality. If no reader approved the original, the twin only pins what the parser does.
+The words of a structural twin are made up, so it has no meaning of an author, and no reader can judge its brackets. Its [meaning record](meanings/format.md), if there is one, gives only the sense of the structure. It takes its expectation from its original, after a reader approved that expectation. "Structural twins" below describes the tool that makes sure of the equality. If no reader approved the original, the twin only pins what the parser does.
 
 A move between the folders changes no field of a case. The line of the case goes to the end of the file with the same name. For example, it goes from `corpus-extra/corpus.jsonl` to `corpus/corpus.jsonl`. An extra case that gets a `reason` moves to the main corpus in the same commit. No rule moves a main case to the extra corpus.
 
@@ -823,7 +823,7 @@ Numeric suffixes in `adhoc.syntax.errata.*`, `adhoc.syntax.errata-controls.*`, `
 
 ## Meanings: `meanings/*.jsonl`
 
-The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No runner reads it. `alice.jsonl` has the records of *Alice's Adventures in Wonderland*, and the other texts have none yet. [The format](meanings/format.md) explains the records.
+The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No runner reads it. `alice.jsonl` has the records of *Alice's Adventures in Wonderland*. `cll.jsonl` and `cll-1.0.jsonl` have those of the examples in *The Complete Lojban Language*. The other texts have none yet. [The format](meanings/format.md) explains the records.
 
 ## CLL footnotes: `cll-footnotes.json`
 
