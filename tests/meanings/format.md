@@ -36,7 +36,7 @@ The member `undecided` with the value `true` says that no reader decided this ye
 
 One record serves all Lojban cases that share a text. So a record in `cll.jsonl` can also name cases `corpus.camxes.*` or cases from other tests. The corpus files do not name the records.
 
-`node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right. It also checks that no Lojban case with the same full text is missing, and which targets have the mark `guess`.
+`node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right. For a passage, it compares the same part of each case that the record names. For a whole text, it also finds each missing Lojban case with that text. It also checks which targets have the mark `guess`.
 
 ## Members of a record
 
@@ -67,9 +67,9 @@ If all cases reject the text, the record has no `en`, because the text has no wr
 
 ### `intended`
 
-`text` is the Lojban as the author meant it. It parses in the pipeline of the case. If several pipelines reject the text, one of them reads the repair. `en` and `change` are always present. If a repair is not certain, there is no `text`, and `change` says why.
+`text` is the Lojban as the author meant it. For a whole text, it parses in the pipeline of the case. If the cases have several pipelines, at least one of them reads the repair. A passage alone does not always parse. `en` and `change` are always present. If no repair is certain, there is no `text`, and `change` names the fault.
 
-To test the repairs of a long text, put each `text` in the place of its passage, and parse the whole text of the case. A passage without a repair stays as it is. The whole text parses only if the repair is complete, so that each fault has a repair.
+To test the repairs of a long text, put each `text` in the place of its passage, and parse the whole text of the case. A passage without a repair stays as it is. If the repair is complete, the whole text must parse. If it is not complete, the text can parse too, because a text with an uncertain meaning can have correct grammar.
 
 The repair changes only what is wrong. A word that the dictionary does not have, and that is a slip for a near word, is such a change. `en` then keeps the word as it stands, in quotation marks. If the slip is clear, `intended` has the repaired word.
 
@@ -81,7 +81,7 @@ A book about the language shows some mistakes on purpose. The purpose decides ab
 
 An example can also have marks that are no Lojban. `[ku]` shows a word that one can leave out. Others are a question mark, or a comment in English. If all cases reject the text for such a mark, the record has only `intended`. Its `text` has the example without the marks, and it normally keeps the words inside the brackets. If the example itself is wrong too, `text` also corrects that. `change` names the marks and each correction. If no repair is known, there is no `text`, and `change` says why. If a line gives one example twice, `intended` can have one copy or both.
 
-A long text can have its faults in a few passages only. If the repair is complete, each other passage has a `text` in `intended` that is equal to the passage, except for line breaks. Its `change` says "This passage is unchanged." and names the start of each passage with a fault. If the repair is not complete, an unchanged passage can be without `text`, and `change` can name only the first fault.
+A long text can have its faults in a few passages only. If a case accepts the long text, a passage without a fault can have `en` and no `intended`. If all cases reject it, the `change` of such a passage starts with "This passage is unchanged." It then gives the starts of the passages with a fault, or it names the passages that make the pipelines reject the text. If the repair is complete, `text` repeats the passage, except for line breaks. If the repair is not complete, `text` can be absent, and `change` can explain only the first fault.
 
 The lines around a chat text can show what the author meant. A later line of the same person often repeats the text with one change:
 
