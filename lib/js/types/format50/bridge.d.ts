@@ -62,10 +62,7 @@ export type CaptureFacts = {
     /**
      * the slots that decide the type faults
      */
-    typedSlots: {
-        shared: Map<string, boolean>;
-        mixed: Set<string>;
-    };
+    typedSlots: Map<string, boolean>;
     /**
      * the captures that bind a list on some alternative
      */
@@ -168,16 +165,12 @@ export declare class Bridge {
     valuedCompounds: Set<string>;
     /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
     inherited: Set<string>;
-    /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+    /** @type {Map<any, {description: string}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
     typeFaults: Map<any, {
         description: string;
-        mixed?: boolean;
     }>;
-    /** @type {{shared: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
-    typedSlots: {
-        shared: Map<string, boolean>;
-        mixed: Set<string>;
-    };
+    /** @type {Map<string, boolean>} the capture slots that decide them */
+    typedSlots: Map<string, boolean>;
     /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
     listSlots: Set<string>;
     /** @type {string[]} the calls being inlined, each by its function and its argument */
@@ -924,26 +917,23 @@ export declare class Bridge {
     }): any;
     /**
      * The type faults of the shared clauses of a rule, by the capture slots
-     * that the alternatives in hand share. A read of a name that is a list on one
-     * alternative and a node on another refuses where it runs.
+     * that the alternatives in hand share.
      * @param {any} rule
-     * @returns {Map<any, {description: string, mixed?: boolean}>}
+     * @returns {Map<any, {description: string}>}
      */
     clauseFaults(rule: any): Map<any, {
         description: string;
-        mixed?: boolean;
     }>;
     /**
      * Notes the type faults of an expression, by the capture slots of the
      * clause or the term in hand. The body of a call is such an expression too,
      * where its argument stands in the place of its parameter.
-     * @param {Map<any, {description: string, mixed?: boolean}>} faults
+     * @param {Map<any, {description: string}>} faults
      * @param {any} root
      * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
      */
     noteFaults(faults: Map<any, {
         description: string;
-        mixed?: boolean;
     }>, root: any, options?: {
         truth?: boolean;
         nodeTerm?: boolean;

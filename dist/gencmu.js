@@ -24196,24 +24196,16 @@
   }
 
   /**
-   * The capture slots that every alternative of a rule shares: a name whose
+   * The capture slots that some alternatives of a rule share: a name whose
    * slot is a list on one alternative and a node on another has none.
    * @param {Map<string, boolean>[]} slots
-   * @returns {{shared: Map<string, boolean>, mixed: Set<string>}}
+   * @returns {Map<string, boolean>}
    */
   function sharedSlots50(slots) {
     /** @type {Map<string, boolean | undefined>} */
     const merged = new Map();
     for (const slot of slots) for (const [name, list] of slot) merged.set(name, !merged.has(name) || merged.get(name) === list ? list : undefined);
-    /** @type {Map<string, boolean>} */
-    const shared = new Map();
-    /** @type {Set<string>} */
-    const mixed = new Set();
-    for (const [name, list] of merged) {
-      if (list === undefined) mixed.add(name);
-      else shared.set(name, list);
-    }
-    return { shared, mixed };
+    return new Map([...merged].flatMap(([name, list]) => list === undefined ? [] : [[name, list]]));
   }
 
   const methodArguments = new Map([
@@ -36944,7 +36936,7 @@
    * @property {Map<string, any>} captureSymbols the symbol of each capture
    * @property {Map<string, any>} captureRules the rules of each capture
    * @property {Map<string, any[]>} captureTargets the symbols that each capture binds
-   * @property {{shared: Map<string, boolean>, mixed: Set<string>}} typedSlots the slots that decide the type faults
+   * @property {Map<string, boolean>} typedSlots the slots that decide the type faults
    * @property {Set<string>} listSlots the captures that bind a list on some alternative
    */
 
@@ -37182,10 +37174,10 @@
       this.valuedCompounds = new Set();
       /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
       this.inherited = new Set();
-      /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+      /** @type {Map<any, {description: string}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
       this.typeFaults = new Map();
-      /** @type {{shared: Map<string, boolean>, mixed: Set<string>}} the capture slots that decide them, and the names that are a list on some alternatives only */
-      this.typedSlots = { shared: new Map(), mixed: new Set() };
+      /** @type {Map<string, boolean>} the capture slots that decide them */
+      this.typedSlots = new Map();
       /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
       this.listSlots = new Set();
       /** @type {string[]} the calls being inlined, each by its function and its argument */
@@ -37956,7 +37948,7 @@
       if (!wide) return facts;
       const bound = new Set(facts.captureSymbols.keys());
       /** @type {[Map<string, any>, Map<string, any>][]} */
-      const borrowed = [[facts.captureSymbols, wide.captureSymbols], [facts.captureRules, wide.captureRules], [facts.captureTargets, wide.captureTargets], [facts.typedSlots.shared, wide.typedSlots.shared]];
+      const borrowed = [[facts.captureSymbols, wide.captureSymbols], [facts.captureRules, wide.captureRules], [facts.captureTargets, wide.captureTargets], [facts.typedSlots, wide.typedSlots]];
       for (const [own, all] of borrowed) for (const [name, value] of all) if (!bound.has(name)) own.set(name, value);
       for (const name of wide.compounds) if (!bound.has(name)) facts.compounds.add(name);
       return facts;
@@ -39138,13 +39130,12 @@
 
     /**
      * The type faults of the shared clauses of a rule, by the capture slots
-     * that the alternatives in hand share. A read of a name that is a list on one
-     * alternative and a node on another refuses where it runs.
+     * that the alternatives in hand share.
      * @param {any} rule
-     * @returns {Map<any, {description: string, mixed?: boolean}>}
+     * @returns {Map<any, {description: string}>}
      */
     clauseFaults(rule) {
-      /** @type {Map<any, {description: string, mixed?: boolean}>} */
+      /** @type {Map<any, {description: string}>} */
       const faults = new Map();
       for (const condition of rule.conditions ?? []) this.noteFaults(faults, condition, { truth: true, constantType: name => this.constantType(name) });
       return faults;
@@ -39154,29 +39145,12 @@
      * Notes the type faults of an expression, by the capture slots of the
      * clause or the term in hand. The body of a call is such an expression too,
      * where its argument stands in the place of its parameter.
-     * @param {Map<any, {description: string, mixed?: boolean}>} faults
+     * @param {Map<any, {description: string}>} faults
      * @param {any} root
      * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
      */
     noteFaults(faults, root, options) {
-      const { shared: slots, mixed } = this.typedSlots;
-      for (const [node, description] of typeFaults50(root, { ...options, slots })) faults.set(node, { description });
-      /** @type {any[]} */
-      const pending = mixed.size ? [root] : [];
-      while (pending.length) {
-        const node = pending.pop();
-        if (!node || typeof node !== "object") continue;
-        if (Array.isArray(node)) {
-          for (const each of node) pending.push(each);
-          continue;
-        }
-        const operand = node.receiver ?? ((node.op === "≅" || node.op === "≇") ? node.left : undefined);
-        const read = ITEM_CAPTURES50.has(operand) ? undefined : operand?.capture;
-        if (typeof read === "string" && mixed.has(read) && !faults.has(node)) {
-          faults.set(node, { description: `read $${read}, which binds a list on one alternative and a node on another`, mixed: true });
-        }
-        for (const [key, value] of Object.entries(node)) if (key !== "at" && value && typeof value === "object") pending.push(value);
-      }
+      for (const [node, description] of typeFaults50(root, { ...options, slots: this.typedSlots })) faults.set(node, { description });
     }
 
     /**
@@ -39191,7 +39165,7 @@
       const faults = new Map();
       const slots = captureSlots50(written);
       this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
-      this.typedSlots = { shared: slots, mixed: new Set() };
+      this.typedSlots = slots;
       for (const term of [rule.term, alternative.term]) {
         if (!term) continue;
         this.noteFaults(faults, term, { nodeTerm: true, constantType: name => this.constantType(name) });
@@ -39267,7 +39241,6 @@
       // around it, as a written diagnostic gives it (validate.js, withOwner50).
       const at = node.at ?? this.ownerAt;
       const site = this.siteAt(at);
-      if (fault.mixed) throw refusal(new GencmuError("grammar", `the format 50 recognizer cannot yet ${fault.description}`, site));
       throw new GencmuError("grammar", fault.description, site);
     }
 

@@ -165,15 +165,12 @@ export declare function typeFaults50(root: any, options: {
     constantType?: (name: string) => any;
 }): Map<any, string>;
 /**
- * The capture slots that every alternative of a rule shares: a name whose
+ * The capture slots that some alternatives of a rule share: a name whose
  * slot is a list on one alternative and a node on another has none.
  * @param {Map<string, boolean>[]} slots
- * @returns {{shared: Map<string, boolean>, mixed: Set<string>}}
+ * @returns {Map<string, boolean>}
  */
-export declare function sharedSlots50(slots: Map<string, boolean>[]): {
-    shared: Map<string, boolean>;
-    mixed: Set<string>;
-};
+export declare function sharedSlots50(slots: Map<string, boolean>[]): Map<string, boolean>;
 /**
  * @param {any} root
  * @param {any} fail
