@@ -10337,18 +10337,17 @@
   const writtenOrigins = new WeakMap();
   /** @type {WeakMap<GencmuError,object>} */
   const rankedFailures = new WeakMap();
-  /** @type {WeakMap<object,WeakMap<object,GencmuError>>} */
+  /** @type {WeakMap<object,GencmuError>} */
   const refusals50 = new WeakMap();
   /**
-   * The refusal of a condition of format 50 in one alternative, which
-   * recognition raises where it reads the condition (ranked-frame.js). The
-   * alternatives of a rule share the condition, but each has its own choices.
+   * The refusal of a condition of format 50, which recognition raises where it
+   * reads the condition (ranked-frame.js). A refused condition names a capture
+   * of a ranked choice, so it belongs to one alternative.
    * @param {any} condition
-   * @param {any} alternative
    * @returns {GencmuError|undefined}
    */
-  function rankedRefusal50(condition, alternative) {
-    return refusals50.get(condition)?.get(alternative);
+  function rankedRefusal50(condition) {
+    return refusals50.get(condition);
   }
 
   /**
@@ -10506,14 +10505,12 @@
      */
     refuseCondition50(group, condition, message, site = condition) {
       if (!bridgeBuild()) return false;
-      if (rankedRefusal50(condition, group.source)) return true;
+      if (rankedRefusal50(condition)) return true;
       const document = group.site.document;
       const at = writtenAt50(site) ?? writtenAt50(condition) ?? group.site.at ??
         (group.source?.at?.line === undefined ? undefined : /** @type {[number,number]} */ ([group.source.at.line, group.source.at.column ?? 0]));
       const location = document === undefined ? "" : at === undefined ? `${document}: ` : `${document}:${at[0]}:${at[1]}: `;
-      let refused = refusals50.get(condition);
-      if (!refused) refusals50.set(condition, refused = new WeakMap());
-      refused.set(group.source, refusal(new GencmuError("grammar", `${location}${message}`,
+      refusals50.set(condition, refusal(new GencmuError("grammar", `${location}${message}`,
         { ...(document === undefined ? {} : { document }), ...(at === undefined ? {} : { line: at[0], column: at[1] }) })));
       return true;
     }
@@ -12167,7 +12164,7 @@
         // the production completes, which is at or after its read (ranked.js,
         // refuseCondition50).
         for (const c of p.rankedDeferred) {
-          const error = rankedRefusal50(c,p.source);
+          const error = rankedRefusal50(c);
           if (!error) continue;
           const name = `ranked50:${refusalNames.get(error) ?? refusalNames.set(error, refusalNames.size).get(error)}`;
           lowered.guardFailures50?.set(name, error);
@@ -12265,11 +12262,11 @@
     // A refused condition of format 50 runs in no option (ranked.js,
     // refuseCondition50), so a helper never decides it. The copy of a rule for
     // a splice is no helper of the rule, so it keeps the refusal.
-    const conditions = production.helper && !production.spliceOf ? admitted.filter((/** @type {any} */ c) => !rankedRefusal50(c,source)) : admitted;
+    const conditions = production.helper && !production.spliceOf ? admitted.filter((/** @type {any} */ c) => !rankedRefusal50(c)) : admitted;
     if (!BODY_MARKS50.has(source.expr)) return conditions;
     const items = new Set(itemCaptures(source.expr).keys());
     if (!items.size) return conditions;
-    return conditions.filter((/** @type {any} */ c) => rankedRefusal50(c,source) || !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
+    return conditions.filter((/** @type {any} */ c) => rankedRefusal50(c) || !capturesMentioned(c).some((/** @type {string} */ name) => items.has(name)));
   }
 
   /**
@@ -12488,7 +12485,7 @@
     const result = [];
     for (const raw of clauses) {
       // The rule has a refused visit, and its test does not run (sourceConditions).
-      if (rankedRefusal50(raw,production.itemAlternative)) continue;
+      if (rankedRefusal50(raw)) continue;
       const atom = firstBoundaryAtom(raw);
       if (!admitsClause50(raw,optionPath(production,production.lexicalFrame))) continue;
       for (const simplified of partsFor(prepareConditions([raw]), n => present.has(n), present)) {

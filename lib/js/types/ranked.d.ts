@@ -44,14 +44,13 @@ export declare const writtenOrigins: WeakMap<object, object>;
 /** @type {WeakMap<GencmuError,object>} */
 export declare const rankedFailures: WeakMap<GencmuError, object>;
 /**
- * The refusal of a condition of format 50 in one alternative, which
- * recognition raises where it reads the condition (ranked-frame.js). The
- * alternatives of a rule share the condition, but each has its own choices.
+ * The refusal of a condition of format 50, which recognition raises where it
+ * reads the condition (ranked-frame.js). A refused condition names a capture
+ * of a ranked choice, so it belongs to one alternative.
  * @param {any} condition
- * @param {any} alternative
  * @returns {GencmuError|undefined}
  */
-export declare function rankedRefusal50(condition: any, alternative: any): GencmuError | undefined;
+export declare function rankedRefusal50(condition: any): GencmuError | undefined;
 /** @param {object} source @param {object} target */
 export declare function copyRankedLocation(source: object, target: object): void;
 /** @param {import("./types.js").GrammarDom} dom @param {{text:string}[]} tokens @param {(token:any)=>[number,number]} positionOf */
