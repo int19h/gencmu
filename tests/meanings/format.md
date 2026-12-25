@@ -32,17 +32,17 @@ The member `undecided` with the value `true` says that no reader decided this ye
 
 - `alice.jsonl` has *Alice's Adventures in Wonderland* in the translation by la .xorxes. It covers the cases `corpus.alis.*`, the earlier version in `corpus.camxes.1979` to `corpus.camxes.2791`, and `cll.chrestomathy.alice01`.
 - `cll.jsonl` has the texts of all other cases `cll.*`. They are the examples of CLL 1.1, some variants of them, and four texts of the chrestomathy, which is an appendix of later editions.
-- `cll-1.0.jsonl` has the other examples in `corpus.camxes.351` to `corpus.camxes.1978`. This list comes from an older edition, and these texts differ from each text in `cll.jsonl`. Some differ only in a pause or a mark, and some are only a piece of an example.
+- `cll-1.0.jsonl` has the examples in `corpus.camxes.351` to `corpus.camxes.1978` whose exact text no Lojban case `cll.*` has. Some of them also stand in CLL 1.1. Some differ from a text in `cll.jsonl` only in a pause or a mark, and some are only a piece of an example.
 
-One record serves all cases that share a text. So a record in `cll.jsonl` can also name cases from the older list or from other tests. The corpus files do not name the records.
+One record serves all Lojban cases that share a text. So a record in `cll.jsonl` can also name cases from the older list or from other tests. The corpus files do not name the records.
 
-`node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right. It also checks which targets have the mark `guess`.
+`node tools/check-fixtures.js` makes sure that each record names existing cases, that its text is the text of these cases, and that each offset is right. It also checks that no Lojban case with the same full text is missing, and which targets have the mark `guess`.
 
 ## Members of a record
 
 | Member | Meaning |
 | --- | --- |
-| `cases` | The ids of all cases with this text. Always present. |
+| `cases` | The ids of all Lojban cases with the same full text. Always present. |
 | `text` | The text, or the passage of a long text. Always present. |
 | `part` | For a passage: its start and end in the text of the case. |
 | `sense` | Only for a text without a meaning in Lojban. See below. |
@@ -69,7 +69,7 @@ If all cases reject the text, the record has no `en`, because the text has no wr
 
 `text` is the Lojban as the author meant it. It parses in the pipeline of the case. If several pipelines reject the text, one of them reads the repair. `en` and `change` are always present. If a repair is not certain, there is no `text`, and `change` says why.
 
-To test the repairs of a long text, put each `text` in the place of its passage, and parse the whole text of the case. A passage without a repair stays as it is.
+To test the repairs of a long text, put each `text` in the place of its passage, and parse the whole text of the case. A passage without a repair stays as it is. The whole text parses only if the repair is complete, so that each fault has a repair.
 
 The repair changes only what is wrong. A word that the dictionary does not have, and that is a slip for a near word, is such a change. `en` then keeps the word as it stands, in quotation marks. If the slip is clear, `intended` has the repaired word.
 
@@ -79,9 +79,9 @@ A book about the language shows some mistakes on purpose. The purpose decides ab
 - If the book only shows what the changed words mean, there is no `intended`, because that sense is what the sentence is for. An example is `cll.5.126.c5e12d11`, which leaves out a closing word.
 - If the book shows nonsense on purpose and gives no correction, a note says so.
 
-An example can also have marks that are no Lojban. `[ku]` shows a word that one can leave out. Others are a question mark, or a comment in English. If all cases reject the text for such a mark, the record has only `intended`. Its `text` has the example without the marks and with the words from the square brackets, and `change` names the marks. If a line gives one example twice, `intended` can have one copy or both.
+An example can also have marks that are no Lojban. `[ku]` shows a word that one can leave out. Others are a question mark, or a comment in English. If all cases reject the text for such a mark, the record has only `intended`. Its `text` has the example without the marks, and it normally keeps the words inside them. If the example itself is wrong too, `text` also corrects that. `change` names the marks and each correction. If no repair is known, there is no `text`, and `change` says why. If a line gives one example twice, `intended` can have one copy or both.
 
-A long text can have its faults in a few passages only. Each other passage has a `text` in `intended` that is equal to the passage, except for line breaks. Its `change` says "This passage is unchanged." and names the start of each passage with a fault.
+A long text can have its faults in a few passages only. If the repair is complete, each other passage has a `text` in `intended` that is equal to the passage, except for line breaks. Its `change` says "This passage is unchanged." and names the start of each passage with a fault. If the repair is not complete, an unchanged passage can be without `text`, and `change` can name only the first fault.
 
 The lines around a chat text can show what the author meant. A later line of the same person often repeats the text with one change:
 
@@ -118,7 +118,7 @@ The sentence is natural English that stays close to the words. These rules say w
 - A tanru gets an English phrase that is as open as the Lojban. If the phrase must choose, a note says so.
 - If a sumti fills a place that the definition gives to another kind of thing, `en` says what the place says. `intended` has what the author meant. For example, `le re verba cu se krixa` is "the two children are cried out by [someone]" in `en`. In `intended`, it is "the two children cry out". A word with a fixed note about `place` is the exception. If the same English fits both senses, there is no `intended`.
 - Some places take an event, a property or a fact, such as the second place of `djica`, "want". If an object stands there, `en` says so with "as an event", "as a property" or "as a fact". So `do djica ri` is "you want it as an event" in `en`, and `intended` has "you want it" and `tu'a ri`.
-- A sumti after the last place of the definition has no place. `en` names its place by the number, as in "third place the two sides". `intended` has what the author meant.
+- A sumti after the last place of the definition has no place. `en` names its place by the number, as in "third place the two sides". The record has `intended` only if the author means another reading.
 
 Some words are easy to misread. The table gives the rule for each one:
 
@@ -235,11 +235,11 @@ These rules decide which words are the target:
 - If `goi` or `cei` assigns one of these words, the word has an entry there too. The target is what it now stands for. In `ke'a goi ko'a`, the target of `ko'a` is the word `ke'a` alone. That word has its own entry.
 - The target of `go'i` is the earlier sentence before any part of it is replaced.
 - A word after `toi` skips the words in the brackets, because the text around the brackets does not see them (CLL 19.12). A word inside the brackets can point out of them.
-- For `dei`, the target is the sentence that holds it (CLL 7.4).
+- For `dei`, the target is the current utterance (CLL 7.4). This is mostly the sentence that holds it. In a remark with `sei` about a quotation, it can be the quoted sentence. If the utterance goes through several cases, such as a whole book, the entry has `outside`.
 - For `no'a`, the target is the whole clause around its own clause, so it contains `no'a`.
 - For a repeated `da`, `de` or `di`, the target is the first one alone, without its number.
 
-A later `da` after a bare `.i` is a new "something", so it gets no entry. If the sense clearly goes on, `intended` has the connected reading, and a note about `scope` names CLL 16.14. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. In `corpus.camxes.2323` and `corpus.alis.full-alice.09`, one `ke'a` stands for `ce'u` in a clause with `ka`. Its target is the sumti that has the property. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the smallest sentence or clause that contains it, so `le nei` is the first place of that clause. If `le nei` is itself that first place, it points at itself, and a note says what a reader takes. If `nei` is the only predicate of its clause, as in `le nu ca nei`, it cannot name that clause. The target is then the clause around it, and a note says so. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
+A later `da` after a bare `.i` is a new "something", so it gets no entry. If the sense clearly goes on, `intended` has the connected reading, and a note about `scope` names CLL 16.14. For `ke'a` the target is the described sumti up to its relative clause. If the clause stands inside the sumti, the target is the whole sumti. In `corpus.camxes.2323` and `corpus.alis.full-alice.09`, one `ke'a` stands for `ce'u` in a clause with `ka`. Its target is the sumti that has the property. If `goi` gives a word its target, as in `la alis goi ko'a`, the target stops before `goi`. For `nei` the target is the smallest sentence or clause that contains it, so `le nei` is the first place of that clause. If `le nei` is itself that first place, it points at itself, and a note says what a reader takes. If `nei` is the only predicate of its clause, as in `le nu ca nei`, it cannot name that clause. The target is then the clause around it, and a note says so. In example 7.43, the CLL gives the main sentence as the target, and the record follows the book. For `vo'a` the target is a place of the clause that contains it. If that clause gives no target, the target is a place of the outer sentence. If both readings are possible, a note about `reference` gives the second one.
 
 ### `notes`
 
