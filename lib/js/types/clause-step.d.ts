@@ -27,4 +27,13 @@ export type OwnerRoute = {
  * @param {any} [written] the clause of format 50 before the route decided any part of it
  * @returns {number | null}
  */
-export declare function conditionStep(condition: any, reads: Iterable<string>, { at, present, production }: OwnerRoute, written?: any): number | null;
+export declare function conditionStep(condition: any, reads: Iterable<string>, route: OwnerRoute, written?: any): number | null;
+/**
+ * The position that ends the last list which the parts of a clause that run
+ * once wait for, or -1. They wait for the list of each universal predicate
+ * that the clause reaches on the route, whatever the answer of its visits is.
+ * @param {Map<string, any> | undefined} after the lists, each with the parts that decide whether the clause reaches its predicate
+ * @param {OwnerRoute} route
+ * @returns {number}
+ */
+export declare function awaitedAt(after: Map<string, any> | undefined, { at, present, production }: OwnerRoute): number;

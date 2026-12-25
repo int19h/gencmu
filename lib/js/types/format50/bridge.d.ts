@@ -158,11 +158,8 @@ export declare class Bridge {
     braceCaptures: Set<string>;
     /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
     itemScope: Set<string>;
-    /** @type {WeakMap<object, {list: string, guard?: any}>} the parts that hold the result of a predicate for one item (itemResult) */
-    itemResults: WeakMap<object, {
-        list: string;
-        guard?: any;
-    }>;
+    /** @type {WeakMap<object, ItemResult>} the parts that hold the result of a predicate for one item (itemResult) */
+    itemResults: WeakMap<object, ItemResult>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {Map<string, any[] | typeof SPLAT_LIMIT50 | null>} the entries that a splat of each constant version gives (flatEntries) */
@@ -1082,12 +1079,13 @@ export declare class Bridge {
      * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list
      * of flat braces runs on each visit, where it can prune, after the earlier
      * parts of the clause. The other parts run once, in order, after the
-     * braces. They owe their answer also where no visit binds an item.
+     * braces, whatever the predicate answers. They owe their answer also where
+     * no visit binds an item.
      *
      * A visit cannot run each earlier part, since a part can read a capture
      * that binds after the braces, a whole list or the items of the same
-     * braces. Where none of the parts can fail, their order changes no answer,
-     * so the predicate still runs on the visits. Otherwise the recognizer
+     * braces. Where neither part can fail, the predicate runs on the visits
+     * without it (docs/engine.md, "4. Recognition"). Otherwise the recognizer
      * refuses, at the place of the predicate in the clause.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} node the written condition
@@ -1125,15 +1123,22 @@ export declare class Bridge {
      * Notes that a part holds the result of a predicate for one item, so all
      * of it runs on the items.
      * @param {any} part
-     * @param {string} list
-     * @param {any} [guard] the antecedent around the predicate, which runs also without an item
+     * @param {ItemResult} result
      * @returns {any}
      */
-    itemResult(part: any, list: string, guard?: any): any;
+    itemResult(part: any, result: ItemResult): any;
     /**
-     * The lowered parts of a universal predicate over a list. A part of its
-     * result that reads the item runs on each item, where it can prune. A part
-     * that reads nothing of the item has one truth for every item.
+     * A test that holds on each visit that binds an item. It reads the item,
+     * so a result under it stays with the visit where a constant decides it.
+     * @param {string} name
+     * @returns {any}
+     */
+    itemBound(name: string): any;
+    /**
+     * The lowered parts of a universal predicate over a list. Its result runs
+     * on each item, where it can prune, also where it reads nothing of the
+     * item (docs/engine.md, "4. Recognition"). A part that tests a list waits
+     * for the end of that list.
      * @param {any} node
      * @returns {any[]}
      */
@@ -1723,6 +1728,12 @@ export declare function payloadTag(key: any, value?: any): string;
  * @param {any} key
  */
 export declare function presentTag(key: any): string;
+export type ItemResult = {
+    list: string;
+    node: any;
+    guard?: any;
+    once?: any;
+};
 export type KeyValues = Map<string, any[] | null>;
 export type KnownValues = {
     /**
@@ -1808,6 +1819,15 @@ export declare function orderedFold(key: "all" | "any", parts: any[], base?: any
  * @returns {any}
  */
 export declare function universalTruth(bound: any, test: any): any;
+/**
+ * Whether a visit can drop its proof or fail. The visit of a predicate that
+ * a constant cuts off reads no item, and one that holds for each item needs
+ * no test.
+ * @param {any} visit the folded condition of the visit
+ * @param {string} list
+ * @returns {boolean}
+ */
+export declare function visitDecides(visit: any, list: string): boolean;
 /**
  * The truths that a lowered part can give where recognition reaches it. A
  * part that fails there gives none, and so does an operation that cannot

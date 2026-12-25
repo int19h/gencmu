@@ -1025,15 +1025,15 @@
    * A lowered shared clause holds the decision which units admit it, where a
    * unit can refuse it, and the names of the written clause that a ranked
    * option declares. The parts of a clause that run once hold the lists that
-   * the written clause names, the lists whose visits run a part of the clause
-   * before them, and whether a part can fail, so that this order counts. A
-   * condition of the visits of a list holds the name of the list and the part
-   * of its predicate, without the parts before it. A lowered ranked choice
-   * holds the slots that each option declares.
+   * the written clause names, the lists of its universal predicates, and
+   * whether a part can fail, so that this order counts. Each of these lists
+   * has the parts that decide whether the clause reaches its predicate. A
+   * condition of the visits of a list holds the name of the list. A lowered
+   * ranked choice holds the slots that each option declares.
    * The body of an alternative also holds the fault of a neighbour guard of
    * its terms that is not one atom on $, which recognition raises where the
    * production completes.
-   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], lists?: Set<string>, after?: Set<string>, strict?: boolean, visit?: {list: string, part: any}, guardFault?: any}>}
+   * @type {WeakMap<object, {site?: any, primary?: any, routes?: {primary: boolean, site: any, unit: object}, admits?: (unit: object, path?: Map<string, boolean>[]) => boolean, names?: string[], options?: Map<string, boolean>[], lists?: Set<string>, after?: Map<string, any>, strict?: boolean, visit?: string, guardFault?: any}>}
    */
   const BODY_MARKS50 = new WeakMap();
 
@@ -6055,9 +6055,11 @@
 
   /**
    * Whether a part of a condition holds a method of the format 50 bridge, or a
-   * query or a split that the bridge marks, which can fail where it runs. The
-   * order of other parts changes no answer. No part of format 49 is one of
-   * these.
+   * query or a split that the bridge marks, which can fail where it runs. No
+   * part of format 49 is one of these. Two parts that cannot fail give the same
+   * truth in both orders. But an item test that runs before another part can
+   * drop a list early, and the list then blocks no other reading
+   * (docs/engine.md, "4. Recognition").
    * @param {any} node
    * @returns {boolean}
    */
@@ -8357,7 +8359,8 @@
    * @param {any} [written] the clause of format 50 before the route decided any part of it
    * @returns {number | null}
    */
-  function conditionStep(condition, reads, { at, present, production }, written) {
+  function conditionStep(condition, reads, route, written) {
+    const { at, present, production } = route;
     let last = listsReadyAt(condition, production);
     for (const name of reads) {
       const position = at(name);
@@ -8374,9 +8377,25 @@
       if (position === undefined && present?.(name) && canFail50(written)) return null;
       last = Math.max(last, position ?? -1);
     }
-    // The parts of a clause that run once wait for the end of each list that a
-    // visit tests for the clause.
-    for (const name of BODY_MARKS50.get(written)?.after ?? []) last = Math.max(last, production.returns50?.get(name) ?? -1);
+    return Math.max(last, awaitedAt(BODY_MARKS50.get(written)?.after, route));
+  }
+
+  /**
+   * The position that ends the last list which the parts of a clause that run
+   * once wait for, or -1. They wait for the list of each universal predicate
+   * that the clause reaches on the route, whatever the answer of its visits is.
+   * @param {Map<string, any> | undefined} after the lists, each with the parts that decide whether the clause reaches its predicate
+   * @param {OwnerRoute} route
+   * @returns {number}
+   */
+  function awaitedAt(after, { at, present, production }) {
+    let last = -1;
+    /** @type {(name: string, list?: boolean) => boolean | undefined} */
+    const has = (name, list) => list ? undefined : at(name) !== undefined || !!present?.(name);
+    for (const [name, parts] of after ?? []) {
+      const reach = simplify(parts, /** @type {any} */ (has));
+      if (reach !== DOM_FALSE && reach.all?.at(-1) !== DOM_FALSE) last = Math.max(last, production.returns50?.get(name) ?? -1);
+    }
     return last;
   }
 
@@ -10214,8 +10233,8 @@
    * @param {any} [condition] the condition as a path leaves it
    */
   function awaitedNames(written, condition = written) {
-    const { after = [], strict } = BODY_MARKS50.get(written) ?? {};
-    return [...listedNames(condition), ...strict ? after : []];
+    const { after, strict } = BODY_MARKS50.get(written) ?? {};
+    return [...listedNames(condition), ...strict && after ? after.keys() : []];
   }
 
   /** The signal that ends the checks of a ranked group of format 50 whose failure waits for recognition. */
@@ -15114,7 +15133,7 @@
       this.itemNames = new Set(itemCaptures(alternative.expr).keys());
       this.testedLists = this.itemNames.size && BODY_MARKS50.has(alternative.expr)
         ? testedLists(alternative.clauses.conditions, [alternative.clauses.tags, alternative.tags], this.itemNames) : null;
-      this.awaitedLists = new Set(this.itemNames.size ? alternative.clauses.conditions.flatMap(condition => BODY_MARKS50.get(condition)?.visit?.list ?? []) : []);
+      this.awaitedLists = new Set(this.itemNames.size ? alternative.clauses.conditions.flatMap(condition => [...BODY_MARKS50.get(condition)?.after?.keys() ?? []]) : []);
       const expr = alternative.expr;
       let sequences;
       if (isChain(expr)) {
@@ -15497,10 +15516,9 @@
       const origins = [];
       const route = { at: (/** @type {string} */ name) => name === "" ? sequence.length - 1 : positionOf.get(name), production: lists };
       for (const [index, condition] of partsFor(prepareConditions(commonConditions), has, names, origins).entries()) {
-        // A condition false for this production removes it, unless a visit of
-        // its braces can fail first.
-        const marks = condition === DOM_FALSE ? BODY_MARKS50.get(origins[index]) : undefined;
-        const held = marks?.strict && marks.after?.size;
+        // A condition false for this production removes it, unless the clause
+        // reaches a predicate over a list first.
+        const held = condition === DOM_FALSE && awaitedAt(BODY_MARKS50.get(origins[index])?.after, route) >= 0;
         if (condition === DOM_FALSE && !held) return;
         // A condition is ready once its last capture is read, and one that
         // reads `$` once the constituent is complete (engine §4).
@@ -37020,7 +37038,7 @@
       this.braceCaptures = new Set();
       /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
       this.itemScope = new Set();
-      /** @type {WeakMap<object, {list: string, guard?: any}>} the parts that hold the result of a predicate for one item (itemResult) */
+      /** @type {WeakMap<object, ItemResult>} the parts that hold the result of a predicate for one item (itemResult) */
       this.itemResults = new WeakMap();
 
       /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
@@ -39209,7 +39227,11 @@
           if (!(error instanceof GencmuError)) throw error;
           parts = [this.failing(error, node.then)];
         }
-        return test === DOM_TRUE ? parts : parts.map(part => this.itemResults.has(part) ? this.itemResult({ if: test, then: part }, node.then.receiver.capture, test) : orderedImplication(test, () => part));
+        return test === DOM_TRUE ? parts : parts.map(part => {
+          const result = this.itemResults.get(part);
+          return result ? this.itemResult({ if: test, then: part }, { ...result, guard: test, once: result.once && orderedImplication(test, () => result.once) })
+            : orderedImplication(test, () => part);
+        });
       }
       return [this.truth(node)];
     }
@@ -39445,13 +39467,14 @@
       // Only the captures of the rule give readiness. A binder of a predicate
       // or a map is no capture, and a condition that read it would stand on
       // no production. A capture inside flat braces binds in the helper of
-      // the braces, which a part of the rule never reads, so the failure
-      // waits for the rest of its captures. Where it has only lists, an error
-      // waits for their ends. A refusal waits for the rule itself, because
-      // another reading can still give the answer.
+      // the braces, which a part of the rule never reads, so an error waits
+      // for the ends of its lists and for the rest of its captures. A refusal
+      // leaves the lists out, because another reading can still give the
+      // answer. An error that reads an item runs on its visit.
       const free = [...namedCaptures(node)].filter(capture => capture === "" || this.captureTargets.has(capture) || this.compounds.has(capture));
       const captures = free.filter(capture => !this.braceCaptures.has(capture) || this.itemScope.has(capture));
-      const ends = captures.length || isRefusal(error) ? [] : free.map(name => ({ if: this.presence("list", name), then: { tag: NATIVE_FAILS } }));
+      const lists = isRefusal(error) || captures.some(capture => this.itemScope.has(capture)) ? [] : free.filter(capture => !captures.includes(capture));
+      const ends = lists.map(name => ({ if: this.presence("list", name), then: { tag: NATIVE_FAILS } }));
       if (!captures.length && free.length && !ends.length) captures.push("");
       // A unit can lack a capture, and a list can be empty on a route, where
       // its slot still stands (docs/engine.md, "3.6 Clauses"). There the part
@@ -39504,12 +39527,13 @@
      * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list
      * of flat braces runs on each visit, where it can prune, after the earlier
      * parts of the clause. The other parts run once, in order, after the
-     * braces. They owe their answer also where no visit binds an item.
+     * braces, whatever the predicate answers. They owe their answer also where
+     * no visit binds an item.
      *
      * A visit cannot run each earlier part, since a part can read a capture
      * that binds after the braces, a whole list or the items of the same
-     * braces. Where none of the parts can fail, their order changes no answer,
-     * so the predicate still runs on the visits. Otherwise the recognizer
+     * braces. Where neither part can fail, the predicate runs on the visits
+     * without it (docs/engine.md, "4. Recognition"). Otherwise the recognizer
      * refuses, at the place of the predicate in the clause.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} node the written condition
@@ -39529,40 +39553,49 @@
       };
       /** @type {any[]} the conditions of the visits */
       const visits = [];
-      /** @type {Set<string>} the lists of these visits */
-      const after = new Set();
+      /** @type {Map<string, any>} the lists of the predicates, each with the parts that decide whether the clause reaches one */
+      const after = new Map();
       /** @type {any[]} the parts that run once */
       const rest = [];
       // The lists of the written clause, also where a constant takes out the
       // test of one (list-presence.js, awaitsList).
       const lists = new Set([...captureNames50(node)].filter(name => this.braceCaptures.has(name)));
       const read = parts.map(visitRead50);
+      /** @type {any} the last predicate that a visit cannot run from some part on */
+      let late;
       parts.forEach((written, index) => {
-        const part = read[index], names = itemsOf(part);
+        const part = read[index], names = itemsOf(part), result = this.itemResults.get(written);
         if (!names.length) {
           rest.push(written);
           return;
         }
-        let problem = problemOf(part);
+        let problem = result?.node === late ? "" : problemOf(part);
         const first = [];
-        for (const earlier of read.slice(0, index)) {
-          const items = itemsOf(earlier);
-          const blocked = !items.length ? problemOf({ all: [earlier, part] }) :
+        for (const [at, earlier] of read.slice(0, index).entries()) {
+          const items = itemsOf(earlier), same = items.length && this.itemResults.get(parts[at])?.node === result?.node;
+          const blocked = same ? null : !items.length ? problemOf({ all: [earlier, part] }) :
             bracesPrecede(rule, items, names) ? null : "a condition reads the items of a list after another part that reads items, so write the parts as two clauses";
           if (blocked === null) {
-            if (!items.length) first.push(earlier);
+            if (!items.length || same) first.push(earlier);
           } else if (canFail50(earlier) || canFail50(part)) problem ??= blocked;
         }
-        const { list, guard = DOM_TRUE } = /** @type {{list: string, guard?: any}} */ (this.itemResults.get(written));
+        const { list, guard = DOM_TRUE, once } = /** @type {ItemResult} */ (result);
         if (problem !== null) {
+          if (once) {
+            late = result?.node;
+            rest.push(once);
+            return;
+          }
           // An empty list needs no visit, so it needs no refusal.
           const refused = orderedImplication(this.presence("list", list, node.at), () => this.refusedItems(/** @type {string} */ (problem), node));
           rest.push(orderedImplication(guard, () => refused));
           return;
         }
-        for (const name of names) after.add(name);
+        const reach = orderedFold("all", [...first, guard]);
+        for (const name of names) after.set(name, after.has(name) ? { any: [after.get(name), reach] } : reach);
         const visit = orderedFold("all", [...first, part]);
-        BODY_MARKS50.set(visit, { visit: { list, part } });
+        if (!visitDecides(visit, list)) return;
+        BODY_MARKS50.set(visit, { visit: list });
         visits.push(visit);
         // Without a visit, the guard of the predicate still runs.
         if (canFail50(guard)) rest.push(orderedImplication(guard, () => DOM_TRUE));
@@ -39629,19 +39662,29 @@
      * Notes that a part holds the result of a predicate for one item, so all
      * of it runs on the items.
      * @param {any} part
-     * @param {string} list
-     * @param {any} [guard] the antecedent around the predicate, which runs also without an item
+     * @param {ItemResult} result
      * @returns {any}
      */
-    itemResult(part, list, guard) {
-      this.itemResults.set(part, { list, guard });
+    itemResult(part, result) {
+      this.itemResults.set(part, result);
       return part;
     }
 
     /**
-     * The lowered parts of a universal predicate over a list. A part of its
-     * result that reads the item runs on each item, where it can prune. A part
-     * that reads nothing of the item has one truth for every item.
+     * A test that holds on each visit that binds an item. It reads the item,
+     * so a result under it stays with the visit where a constant decides it.
+     * @param {string} name
+     * @returns {any}
+     */
+    itemBound(name) {
+      return { any: [{ ...REACHED_TRUE }, this.observe("span", "rule", { method: "starts-input", receiver: { capture: name }, args: [] })] };
+    }
+
+    /**
+     * The lowered parts of a universal predicate over a list. Its result runs
+     * on each item, where it can prune, also where it reads nothing of the
+     * item (docs/engine.md, "4. Recognition"). A part that tests a list waits
+     * for the end of that list.
      * @param {any} node
      * @returns {any[]}
      */
@@ -39650,13 +39693,18 @@
       const test = this.itemTruth(node.args[0], name);
       /** @param {any} part */
       const reads = part => capturesMentioned(part).includes(name);
-      if (!reads(test)) return [this.predicateTruth(node, test)];
+      /** @param {any} part */
+      const visit = part => reads(part) && !foldable(part) ? this.itemResult(part, { list: name, node })
+        : this.itemResult(universalTruth(this.itemBound(name), part), { list: name, node, once: reads(part) ? undefined : this.predicateTruth(node, part) });
+      /** @type {any[]} */
+      const parts = Array.isArray(test.all) ? test.all : [test];
+      const late = parts.filter(part => listedNames(part).size);
       // ∀x (A ∧ B) is ∀x A ∧ ∀x B, but only where no part can fail.
-      if (!listedNames(test).size || !Array.isArray(test.all)) return [this.itemResult(test, name)];
-      const items = test.all.filter(reads);
-      const rest = test.all.filter((/** @type {any} */ part) => !reads(part));
-      if (!rest.length || items.some((/** @type {any} */ part) => listedNames(part).size) || canFail50(test)) return [this.itemResult(test, name)];
-      return [this.itemResult(orderedFold("all", items), name), this.predicateTruth(node, orderedFold("all", rest))];
+      if (late.length && (late.some(reads) || canFail50(test))) return [reads(test) ? visit(test) : this.predicateTruth(node, test)];
+      const items = parts.filter(part => !late.includes(part));
+      // Without a read of the item, each part finds its own step, because one
+      // can read a capture that binds after the braces.
+      return [...(items.some(reads) ? [orderedFold("all", items)] : items).map(visit), ...late.length ? [this.predicateTruth(node, orderedFold("all", late))] : []];
     }
 
     /**
@@ -41143,6 +41191,12 @@
     return writes;
   }
 
+  /**
+   * The result of a predicate for one item: the list, the written predicate,
+   * the antecedent around it, which runs also without an item, and its form
+   * for a rule whose visits cannot run it.
+   * @typedef {{list: string, node: any, guard?: any, once?: any}} ItemResult
+   */
   /** @typedef {Map<string, any[] | null>} KeyValues the values that a key can have, or null where they are not known */
 
   /**
@@ -42236,7 +42290,7 @@
   function visitRead50(node) {
     if (!node || typeof node !== "object" || !canFail50(node)) return node;
     if (node.method === NATIVE_FAILS) {
-      const reads = node.receiver.union?.filter((/** @type {any} */ item) => item.if === undefined || item.then.receiver.capture !== "");
+      const reads = node.receiver.union?.filter((/** @type {any} */ item) => item.if === undefined || item.then.receiver?.capture !== "");
       return reads && reads.length < node.receiver.union.length ? { ...node, receiver: { union: reads } } : node;
     }
     const entries = Object.entries(node), read = entries.map(([, value]) => visitRead50(value));
@@ -42299,6 +42353,27 @@
    */
   function universalTruth(bound, test) {
     return test === DOM_FALSE ? { not: bound } : orderedImplication(bound, () => test);
+  }
+
+  /**
+   * Whether a constant or a route can decide a part, so that a fold can take
+   * its reads out.
+   * @param {any} part
+   * @returns {boolean}
+   */
+  const foldable = part => !!part && typeof part === "object" &&
+    (part.closed50 !== undefined || part.captured !== undefined || part.emptySet !== undefined || Object.values(part).some(foldable));
+
+  /**
+   * Whether a visit can drop its proof or fail. The visit of a predicate that
+   * a constant cuts off reads no item, and one that holds for each item needs
+   * no test.
+   * @param {any} visit the folded condition of the visit
+   * @param {string} list
+   * @returns {boolean}
+   */
+  function visitDecides(visit, list) {
+    return capturesMentioned(visit).includes(list) && (canFail50(visit) || truthResults(visit).includes(false));
   }
 
   /**
@@ -44562,20 +44637,12 @@
       const conditionsOf = conditions => Array.isArray(conditions)
         ? replace(conditions).map((/** @type {any} */ condition, /** @type {number} */ index) => {
           const marks = conditions[index] && typeof conditions[index] === "object" ? BODY_MARKS50.get(conditions[index]) : undefined;
-          let folded = fold(condition);
-          if (marks?.visit) {
-            // A predicate that holds for each item needs no visit, and neither
-            // does one that a part before it never reaches. One whose folded
-            // form does not read the item still needs an item.
-            const { list, part } = marks.visit, own = fold(replace(part));
-            /** @param {any} node */
-            const reads = node => capturesMentioned(node).includes(list);
-            if (own === DOM_TRUE || reads(own) && !reads(folded)) return DOM_TRUE;
-            if (!reads(own)) folded = universalTruth({ listed: list }, folded);
-          }
-          if (!marks || folded === DOM_TRUE) return folded;
+          const folded = fold(condition);
+          if (!marks || folded === DOM_TRUE || marks.visit !== undefined && !visitDecides(folded, marks.visit)) return marks ? DOM_TRUE : folded;
           const kept = folded === DOM_FALSE ? { ...NEVER } : folded;
-          BODY_MARKS50.set(kept, marks);
+          // The clause waits for no list whose predicate a constant cuts off.
+          const after = marks.after && new Map([...marks.after].filter(([, reach]) => truthResults(fold(replace(reach))).includes(true)));
+          BODY_MARKS50.set(kept, after ? { ...marks, after } : marks);
           return kept;
         }).filter((/** @type {any} */ condition) => condition !== DOM_TRUE)
           .map((/** @type {any} */ condition) => condition === DOM_FALSE ? NEVER : condition)

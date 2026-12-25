@@ -92,9 +92,11 @@ export declare function isDomConstant(node: unknown): boolean;
 export declare function simplify(node: any, has: (name: string) => boolean | undefined): any;
 /**
  * Whether a part of a condition holds a method of the format 50 bridge, or a
- * query or a split that the bridge marks, which can fail where it runs. The
- * order of other parts changes no answer. No part of format 49 is one of
- * these.
+ * query or a split that the bridge marks, which can fail where it runs. No
+ * part of format 49 is one of these. Two parts that cannot fail give the same
+ * truth in both orders. But an item test that runs before another part can
+ * drop a list early, and the list then blocks no other reading
+ * (docs/engine.md, "4. Recognition").
  * @param {any} node
  * @returns {boolean}
  */
