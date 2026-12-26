@@ -65,6 +65,18 @@ npm run test:transition
 
 Each batch starts a fresh Node process with a 2 GiB old-space limit. Old space holds objects that survive garbage collection. The runner splits a batch if it takes more than three minutes.
 
+The CI runs all five suites in five parts. Each part runs every fifth batch and reports its batch starts and case count for each suite.
+
+From the repository root, run one part of all suites or select suites by name.
+
+```sh
+node tools/transition/sweep.js --part 3/5
+node tools/transition/sweep.js --part 3/5 written
+node tools/ci.js --skip-step "Every batch of this part"
+```
+
+The last command skips the transition sweep steps in a local workflow run. It still runs the other workflow steps.
+
 To run one suite or slice, give its name and, for a slice, the first case index and count.
 
 ```sh

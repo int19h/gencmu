@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { after, test } from "node:test";
+import { checkCompilerCase } from "./case-checks.js";
+import { createTransitionCompiler } from "../transition-compiler.js";
 import { translateSharedCase as translate } from "../translate-shared-cases.js";
 import { createDifferential, fixtureDifferential } from "./differential.js";
 import { transitionBatch } from "./sweep.js";
@@ -9,7 +11,7 @@ import { GencmuError } from "../../lib/js/src/errors.js";
 import { Loader50 } from "../../lib/js/src/format50/loader.js";
 import { Token } from "../../lib/js/src/node.js";
 import { loaderWith, readGrammarFile } from "../../lib/js/test/shared.js";
-import { faultProblems, observedFault } from "../../lib/js/test/shared50.js";
+import { faultProblems, observedFault, parseSharedFixture, runSharedOutcome, sharedOutcome } from "../../lib/js/test/shared50.js";
 
 const batch = transitionBatch();
 assert.ok(!batch || batch.suite === "catalog" || batch.suite === "written", "select a translator suite");
@@ -47,6 +49,146 @@ function matchesSite(record, expected) {
   if (!expected.owner) return hasSite(dom, expected.line, expected.column);
   const owner = expected.owner.split("/").slice(1).reduce((node, part) => node?.[part], dom);
   return owner?.at?.[0] === expected.line && owner.at[1] === expected.column;
+}
+
+let treePairs, sourceCompiler;
+function checkSourceCase(entry, id) {
+  checkCompilerCase(sourceCompiler ??= createTransitionCompiler(), entry, id);
+}
+
+function sourceFixture(id) {
+  treePairs ??= JSON.parse(fs.readFileSync(new URL("../../tests/tree-emission/pairs.json", import.meta.url), "utf8"));
+  const [name, kind, index] = id.split("/");
+  const pair = treePairs.find(pair => pair.id === name);
+  return structuredClone(kind === "control" ? pair.controls[Number(index)] : pair[kind]);
+}
+
+function editSource(entry, from, to) {
+  if (entry.document !== undefined) {
+    assert.ok(entry.document.includes(from), from);
+    entry.document = entry.document.replace(from, to);
+  } else {
+    const key = entry.source ? "source" : "overlay";
+    const text = entry[key].join("\n");
+    assert.ok(text.includes(from), from);
+    entry[key] = text.replace(from, to).split("\n");
+  }
+  return entry;
+}
+
+for (const [id, from, to] of [
+  ["guarded-defaults/malformed", '.any("x")', ".any(0)"],
+  ["expression-depth/malformed", '"x"', '"z"'],
+  ["expression-depth/control/1", "0 = 0", "0 = 1"],
+  ["truth-conversions/malformed", "$x'value,", "$x'image,"],
+  ["truth-conversions/control/2", "#A? Seen", "#B? Seen"],
+  ["truth-conversions/control/3", '$x ↦ "x"', '$x ↦ "z"'],
+  ["truth-conversions/control/4", ".present,", ".any(),"],
+  ["compound-target-sequence/malformed", "(A B)", "(A | B)"],
+  ["compound-target-choice/malformed", "(A | B)", "(A ≻ B)"],
+  ["compound-target-ranked/malformed", "(A ≻ B)", "(A B)"],
+  ["compound-target-sequence/control/0", "<K>", '="a"'],
+  ["compound-target-sequence/control/1", ')="a"', ')≠"a"'],
+  ["compound-target-sequence/control/2", ')≠"a"', ")<K>"],
+  ["compound-one-operand/malformed", "($y:A)", "(^A)"],
+  ["compound-primary-placement/malformed", "[^A]", "{^A}"],
+  ["compound-chain-ownership/malformed", "{... A / S}", "{... A}"],
+  ["compound-elidable-twins/malformed", "[+$x:JI", "[$x:+JI"],
+  ["compound-elidable-tail/malformed", "[+JI $j:A]", "[$j:+JI A]"],
+  ["origin-filter-on-rule/malformed", "r<_Elided>", "r<¬_Elided>"],
+  ["origin-filter-on-rule/control/1", "select(A)<_Elided>", "r<_Elided>"],
+  ["origin-filter-on-rule/control/3", "*r<_Elided>", "r<_Elided>"],
+  ["origin-filter-on-rule/control/8", "#r<_Elided>", "#r<¬_Elided>"],
+  ["compound-written-empty-string/malformed", "$g'_Elided", "$g.has(_Elided)"],
+  ["compound-omitted-origin-restoration/malformed", "$o.has(_Elided)", "$o'_Elided"],
+]) {
+  test(`source operand ${id} rejects replacing ${from}`, () => {
+    checkSourceCase(sourceFixture(id), id);
+    const mutant = editSource(sourceFixture(id), from, to);
+    assert.throws(() => checkSourceCase(mutant, id), /different source operand/);
+  });
+}
+
+test("a second guard cannot stand in for the one that fails", () => {
+  const id = "guarded-defaults/malformed";
+  const mutant = editSource(sourceFixture(id), '($n.children.any("x"))? Mark',
+    '($n.children.any(0))? Other, ($n.children.any("x"))? Mark');
+  assert.throws(() => checkSourceCase(mutant, id), /reports a different source operand/);
+});
+
+test("capture scope distinguishes the two sibling and statement faults", () => {
+  const ids = [3, 4].map(i => `shared-capture-guard/control/${i}`);
+  for (const [i, id] of ids.entries()) {
+    const entry = sourceFixture(id);
+    checkSourceCase(entry, id);
+    entry.source = sourceFixture(ids[1 - i]).source;
+    assert.throws(() => checkSourceCase(entry, id), /different source operand/);
+  }
+});
+
+test("source operand checks allow spacing and consistent renames", () => {
+  const guard = "guarded-defaults/malformed";
+  checkSourceCase(editSource(sourceFixture(guard), '%rule text $x:_ $y:_', '%rule text   $x:_   $y:_'), guard);
+  const duplicate = "bare-and-zero/malformed";
+  const bag = editSource(sourceFixture(duplicate), 'n: 0, n', 'k: 0, k');
+  bag.expect.cause = "Duplicate unconditional direct key k.";
+  checkSourceCase(bag, duplicate);
+  const missing = "shared-capture-guard/control/4";
+  const capture = editSource(sourceFixture(missing), "$y?", "$new?");
+  capture.expect.cause = "The statement does not declare capture new.";
+  checkSourceCase(capture, missing);
+});
+
+function setTree(value) {
+  if (value.bag) return value.bag.map(entry => entry.key);
+  const op = recordKind50(value, "expression");
+  assert.ok(["union", "intersection", "difference"].includes(op));
+  return { [op]: value[op].map(setTree) };
+}
+
+const upper = ["_General_Category_Uppercase_Letter"];
+const lower = ["_General_Category_Lowercase_Letter"];
+for (const [suffix, expression, shape, legal, condition] of [
+  ["difference", "({_Lu} ∖ {_Ll}) ∪ {K}", { union: [{ difference: [upper, lower] }, ["K"]] },
+    "({_Lu} ∖ {_Lu}) ∪ {K}", "$x.has(K)"],
+  ["intersection", "({_Lu} ∪ {_Ll}) ∩ {_Ll}", { intersection: [{ union: [upper, lower] }, lower] },
+    "({_Lu} ∪ {_Ll}) ∩ {K}", "¬$x.has(_Ll)"],
+  ["right-removed", "({K} ∖ {_Lu}) ∪ {_Lu}", { union: [{ difference: [["K"], upper] }, upper] },
+    "({K} ∖ {_Lu}) ∪ {K}", "$x.has(K)"],
+  ["union", "({_Lu} ∩ {K}) ∪ {_Ll}", { union: [{ intersection: [upper, ["K"]] }, lower] },
+    "({_Lu} ∩ {K}) ∪ {K}", "$x.has(K)"],
+]) {
+  test(`the provenance header reaches the ${suffix} splat`, () => {
+    const name = `properties-provenance-header-${suffix}.json`;
+    const outcome = sharedOutcome("engine", name);
+    const grammar = outcome.fixture.documents["g.md"];
+    const compiled = compiler.compileDocument(grammar, "g.md");
+    const [splat] = compiled.rules[0].term.bag;
+    assert.equal(splat.kind, "splat");
+    assert.deepEqual(setTree(splat.value), shape);
+    assert.equal(runSharedOutcome(outcome).status, "pass");
+
+    for (const [change, problem] of [
+      [{ column: 13 }, /column 12, expected 13/],
+      [{ description: "another fault at the installer" }, /description .*expected/],
+    ]) {
+      const mutant = { ...outcome, expected: { ...outcome.expected, ...change } };
+      const result = runSharedOutcome(mutant);
+      assert.equal(result.status, "fail");
+      assert.match(result.detail, problem);
+    }
+    const old = structuredClone(outcome);
+    old.fixture.documents["p.md"] = old.fixture.documents["p.md"].replace("%ambiguity-resolution greedy\n", "");
+    const early = runSharedOutcome(old);
+    assert.equal(early.status, "fail");
+    assert.match(early.detail, /phase load, expected parse.*has no %ambiguity-resolution/);
+
+    const positive = structuredClone(outcome.fixture);
+    assert.ok(grammar.includes(expression));
+    positive.documents["g.md"] = grammar.replace(expression, legal).replace(/%conditions .+/u, `%conditions ${condition}`);
+    const result = parseSharedFixture(positive);
+    assert.equal(result.ok, true, result.error?.message);
+  });
 }
 
 test("the translator keeps statement, alternative and emission terms on their owners", () => {

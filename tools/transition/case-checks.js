@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { assertTreeEmissionValues } from "../tree-emission-assertions.js";
-import { fixtureMarkdown } from "../tree-emission-pending.js";
+import { fixtureMarkdown, isDirective, isRuleClause, isRuleHead } from "../tree-emission-pending.js";
 
 // The compound captures that the reader rejects, by cause and diagnostic. A
 // syntax error also has a pinned position (docs/notation.md, "Captures").
@@ -139,11 +139,118 @@ const sourceErrors = new Map([
   ...compoundErrors.flatMap(([row, ids]) => ids.map(id => [id, row])),
 ]);
 
+const inText = (pattern, starts = true) => ["%rule text", pattern, undefined, starts];
+const inConditions = (pattern, rule = "text") => ["%conditions", pattern, rule, true];
+const compoundTargets = new Map([
+  ["sequence", "( A B )"], ["choice", "( A | B )"], ["subset", "( A & B )"],
+  ["ranked", "( A ≻ B )"], ["optional", "[ A ]"], ["repetition", "{ A }"],
+  ["elidable", "[ + JI ]"],
+]);
+
+// Check the offending operand in its declaration. Some distinct fixtures
+// have the same offending operand, with different surrounding declarations.
+const sourceOperands = new Map([
+  ["ordered-deletion/malformed", [inText('¬ A : 1', false)]],
+  ["empty-term/malformed", [inText('→ $INPUTS', false)]],
+  ["singleton-repetition/malformed", [["%rule run", '{ ^ A }']]],
+  ["synthetic-bare-read/malformed", [inConditions('$t ∧ $t . has ( _Elided )', "c")]],
+  ["guarded-defaults/malformed", [["%const $DEFAULTS", '( $n . children . any ( "x" ) ) ? Mark']]],
+  ["shared-capture-guard/control/3", [inText('| ^ $x : "a" | ^ "b" → { saved : $x \' value }', false)]],
+  ["eberban-omitted-cai/malformed", [inConditions('$x . has ( _Elided )')]],
+  ...[["malformed", 257, '"x"'], ["control/1", 256, '( 0 = 0 ) ? "x"']]
+    .map(([id, depth, inner]) => [`expression-depth/${id}`, [
+      ["%const $DATA", "[ ".repeat(depth) + inner + " ]".repeat(depth)],
+    ]]),
+  ["truth-conversions/malformed", [inConditions("$x ' value ,")]],
+  ["truth-conversions/control/2", [inText('→ { # A ? Seen ,', false)]],
+  ["truth-conversions/control/3", [inText('→ { $F ? Seen ,', false), ["%const $F", '$x ↦ "x"']]],
+  ["truth-conversions/control/4", [inConditions('$x . span . present ,')]],
+  ...["r", "select ( A )", "* r"].flatMap((target, i) => ["", "¬ "].map((sign, j) => [
+    `origin-filter-on-rule/${i === 0 && j === 0 ? "malformed" : `control/${2 * i + j - 1}`}`,
+    [inText(`${target} < ${sign}_Elided >`)],
+  ])),
+  ...["¬ ", ""].map((sign, i) => [`origin-filter-on-rule/control/${i + 5}`, [
+    inText("select ( r )"), ["%rule select", `@P < ${sign}_Elided >`],
+  ]]),
+  ["origin-filter-on-rule/control/8", [inConditions('$x ≅ # r < _Elided >')]],
+  ...[...compoundTargets].flatMap(([name, operand]) => [
+    [`compound-target-${name}/malformed`, [inText(`^ $x : ${operand}`)]],
+    ...['< K >', '= "a"', '≠ "a"'].map((test, i) =>
+      [`compound-target-${name}/control/${i}`, [inText(`$x : ${operand} ${test}`)]]),
+  ]),
+  ["compound-target-symbol-controls/malformed", [inText('$x : ( A B ) < K > $y : Y')]],
+  ["compound-empty-input/malformed", [inText('$x : ε')]],
+  ["compound-zero-or-more/malformed", [inText('$x : [ { A } ] = "a"')]],
+  ["compound-grouped-sequence/malformed", [inText('$x : ( A = "a" B ) ≠ "a"')]],
+  ["compound-ordered-separators/malformed", [inText('$x : { A / S } < K >')]],
+  ["compound-ordered-subset/malformed", [inText('$x : ( A & B ) < K >')]],
+  ["compound-alternative-scope/malformed", [inText('| $x : ( A A ) | B → { ( $x . span ) ? K }')]],
+  ["compound-primary-placement/malformed", [inText('P $x : [ ^ A ]')]],
+  ["compound-no-singleton-inheritance/malformed", [inText('^ $x : { A }')]],
+  ["compound-sole-symbol-and-term/malformed", [inText('^ $x : ( a | b ) → { }')]],
+  ["compound-enclosing-children/malformed", [inText('^ $x : ( A B )'),
+    ["%const $DEFAULTS", "$n . children . any ( ' A ) ? Seen"]]],
+  ["compound-redundant-parentheses/malformed", [inText('^ $x : ( A | B )'), ["%emit", '$x { }', "text"]]],
+  ["compound-elidable-twins/malformed", [inText('[ + $x : JI ≝ "jie" ]')]],
+  ["compound-written-head/malformed", [inText('$g : [ $j : + JI A ]')]],
+  ["compound-elidable-tail/malformed", [inText('$g : [ + JI $j : A ]')]],
+  ["compound-written-empty-string/malformed", [inConditions("$g ' _Elided")]],
+  ["compound-chain-ownership/malformed", [inText('$x : { ... A / S }')]],
+  ["compound-chain-item/malformed", [inText('{ ... $x : { P A } / S }')]],
+  ["compound-empty-target-query/malformed", [inConditions('$g . following-tokens . parse ( $n : A )')]],
+  ["compound-chain-equality/malformed", [inText('$x : { ... A } $y : r')]],
+  ["compound-inner-patterns/malformed", [inConditions('$g ≅ # ⁅ $a : A B ⁆')]],
+  ["compound-one-operand/malformed", [inText('$x : ( $y : A )')]],
+  ["compound-one-operand/control/0", [inText('$x : ( ^ A )')]],
+  ["compound-omitted-origin-restoration/malformed", [inConditions('$o . has ( _Elided )', "twin")]],
+  ["compound-normalized-dom/control/1", [inText('^ $x : ( a | b ) $y : a')]],
+]);
+
+function checkSourceOperands(compiler, markdown, document, checks) {
+  const { tokens, positions } = compiler.lexDocument(markdown, document);
+  assert.ok(tokens, `${document} must supply tokens for its source operand check`);
+  const starts = tokens.flatMap((token, i) => isDirective(token) ? [i] : []);
+  let rule;
+  const declarations = starts.map((start, i) => {
+    const head = tokens[start];
+    if (isRuleHead(head)) rule = tokens[start + 1]?.text;
+    else if (!isRuleClause(head)) rule = undefined;
+    return { rule, start, texts: tokens.slice(start, starts[i + 1]).map(token => token.text) };
+  });
+  return checks.map(([head, operand, owner, starts]) => {
+    const prefix = head.split(" ");
+    const matching = declarations.filter(({ rule, texts }) =>
+      (owner === undefined || owner === rule) && prefix.every((text, i) => texts[i] === text));
+    assert.equal(matching.length, 1, `${document} must identify one source declaration ${head}`);
+    const [declaration] = matching;
+    const pattern = operand.split(" ");
+    const matches = declaration.texts.flatMap((_, i) =>
+      i >= prefix.length && (!starts || i === prefix.length) &&
+      pattern.every((text, j) => declaration.texts[i + j] === text) ? [i] : []);
+    assert.equal(matches.length, 1,
+      `${document} has a different source operand in ${head}: expected ${operand}`);
+    const offset = declaration.start + matches[0];
+    return tokens.slice(offset, offset + pattern.length).map(token => positions[token.source[0]]);
+  });
+}
+
 export function checkCompilerCase(compiler, entry, id) {
   const markdown = fixtureMarkdown(entry);
   if (markdown === undefined) return;
   const document = `${id}.md`;
   const sourceError = sourceErrors.get(id);
+  let operands = sourceOperands.get(id);
+  if (id === "bare-and-zero/malformed") {
+    const key = /^Duplicate unconditional direct key (.+)\.$/u.exec(entry.expect.cause)?.[1];
+    if (key) operands = [inText(`${key} : 0 , ${key}`, false)];
+  } else if (id === "shared-capture-guard/control/4") {
+    const capture = /^The statement does not declare capture (.+)\.$/u.exec(entry.expect.cause)?.[1];
+    if (capture) operands = [inText(`→ { $${capture} ? Missing }`)];
+  }
+  const positions = operands && checkSourceOperands(compiler, markdown, document, operands);
+  const checkSite = id === "guarded-defaults/malformed" || id.startsWith("truth-conversions/") ||
+    id.startsWith("shared-capture-guard/control/");
+  const atOperand = (line, column) => positions?.[0].some(([l, c]) => l === line && c === column);
   if (sourceError) {
     const [cause, diagnostic, site] = sourceError;
     const { expect } = entry;
@@ -158,11 +265,18 @@ export function checkCompilerCase(compiler, entry, id) {
           error.where?.document !== document || error.where.stage !== (site ? "syntax" : undefined)) return false;
       if (at && (error.where.line !== at.line + (entry.document === undefined ? 1 : 0) ||
           error.where.column !== at.column)) return false;
+      if (checkSite) assert.ok(atOperand(error.where.line, error.where.column),
+        `${document} reports a different source operand`);
       return true;
     });
     return;
   }
   const dom = compiler.compileDocument(markdown, document);
+  if (checkSite && positions && entry.expect.at) {
+    const { line, column } = entry.expect.at;
+    assert.ok(atOperand(line + (entry.document === undefined ? 1 : 0), column),
+      `${document} expects a different source operand`);
+  }
   assert.equal(dom.format, 50);
   if (entry.expect.outcome === "dom") assertTreeEmissionValues(dom, entry.expect.assertions);
 }
