@@ -6070,6 +6070,8 @@
 
   /** @type {WeakMap<object, boolean>} */
   const failing50 = new WeakMap();
+  /** @type {WeakMap<object, boolean>} */
+  const failingEmptyFold50 = new WeakMap();
 
   /**
    * Whether a part of a condition holds a method of the format 50 bridge, or a
@@ -6082,8 +6084,19 @@
    * @returns {boolean}
    */
   function canFail50(node) {
+    return findFailure50(node, false);
+  }
+
+  /** @param {any} node */
+  function canFailInEmptyFold50(node) {
+    return findFailure50(node, true);
+  }
+
+  /** @param {any} node @param {boolean} emptyFold */
+  function findFailure50(node, emptyFold) {
     if (!node || typeof node !== "object") return false;
-    const known = failing50.get(node);
+    const cache = emptyFold ? failingEmptyFold50 : failing50;
+    const known = cache.get(node);
     if (known !== undefined) return known;
     /** @type {any[]} */
     const pending = [node];
@@ -6095,10 +6108,13 @@
         for (const each of item) pending.push(each);
         continue;
       }
-      if (item.fails50 || typeof item.method === "string" && item.method.startsWith("native50:")) found = true;
+      // The visible-key filter can only inherit failures from its receiver.
+      const native = typeof item.method === "string" && item.method.startsWith("native50:") &&
+        !(emptyFold && item.method === NATIVE_VISIBLE);
+      if (item.fails50 || native) found = true;
       else for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
     }
-    failing50.set(node, found);
+    cache.set(node, found);
     return found;
   }
 
@@ -6211,7 +6227,7 @@
       let guard, unchanged = true;
       for (const item of /** @type {any[]} */ (node[key])) {
         const [part, next] = yield simplifying(item, has, fixed);
-        if (isEmptySet(part) && (key === "union" || !canFail50(node))) {
+        if (isEmptySet(part) && (key === "union" || !canFailInEmptyFold50(node))) {
           if (key === "intersection") return [DOM_EMPTY, undefined];
           unchanged = false;
         } else { parts.push(part); guard ??= next; }
@@ -6224,7 +6240,7 @@
     if (Array.isArray(node.difference)) {
       const [left, guard] = yield simplifying(node.difference[0], has, fixed);
       const [right, next] = yield simplifying(node.difference[1], has, fixed);
-      return isEmptySet(left) && !canFail50(right) ? [DOM_EMPTY, undefined]
+      return isEmptySet(left) && !canFailInEmptyFold50(right) ? [DOM_EMPTY, undefined]
         : isEmptySet(right) ? [left, guard]
         : [left === node.difference[0] && right === node.difference[1] ? node : {difference:[left,right]}, guard ?? next];
     }
