@@ -145,6 +145,11 @@ A tanru unit is a component of a selbri. In a tanru and in an operator, camxes-s
 - In an operator, camxes-std reads `li ci su'i joi ke pi'i ke'e re` with a plain `joi` and the `ke` group inside the next operator. This pipeline reads `joi ke` as one connected operator.
 - In a bridi tail, camxes-std never reads a plain gihek before `ke`. It agrees with this pipeline on the group reading. But where only the plain reading parses, as in `mi broda gi'e ke brode ke'e brodi`, camxes-std rejects the text and this pipeline accepts it.
 
+camxes-std accepts two forms that CLL does not permit. This pipeline follows CLL and rejects both:
+
+- camxes-std accepts a forethought termset without `nu'i`, as in `ge fa mi gi fa do klama`. CLL requires `nu'i` there.[^cll-s14-11]
+- camxes-std accepts `ni'o` or `no'i` after the last paragraph of a text, as in `broda no'i`. After a paragraph, CLL requires another paragraph after either word.[^cll-s21-1]
+
 ## Differences from the format 49 pipeline
 
 The format 49 copy of this pipeline is `grammars/lojban/bpfk/pipeline.md`. Its stages, features and directives are the same. The deliberate changes are those of the shared documents:
@@ -159,3 +164,7 @@ The other documents hand on the same tokens as their format 49 copies. Their clo
 [^cll-s3-12]: [CLL 1.1, section 3.12](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-oddball-orthographies.html).
 
 [^cll-later-a3-1]: [CLL 1.3.4, appendix A3.1](https://github.com/int19h/cll/blob/v1.3.4/chapters/a03.xml#L3-L41). This later appendix has no CLL 1.1 counterpart.
+
+[^cll-s14-11]: [CLL 1.1, section 14.11](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/section-termsets.html).
+
+[^cll-s21-1]: [CLL 1.1, section 21.1](https://lojban.org/publications/cll/cll_v1.1_xhtml-section-chunks/chapter-grammars.html#section-EBNF).

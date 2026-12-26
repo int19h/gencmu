@@ -169,7 +169,7 @@ The PA class includes `ro'oi` beside `su'oi`. camxes-exp omits `ro'oi`, so it re
 
 camxes-exp adds `!glide` to its `glide` rule. No nucleus after a glide begins with another glide, so this lookahead changes no parse. The forms stage keeps the BPFK rule without it.
 
-The syntax layer's [term comparison](syntax.md#terms-and-descriptions) explains BO connections and bare forethought termsets.
+The syntax layer's [term comparison](syntax.md#terms-and-descriptions) explains BO connections, tagged termsets and bare forethought termsets.
 
 Its [NOhOI comparison](syntax.md#nohoi-closers) explains the two relative-clause closers.
 
