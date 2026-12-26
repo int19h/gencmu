@@ -2,19 +2,19 @@
   "//": "These known format 50 failures remain visible until their tests pass.",
   "shared engine/267-condition-guard.json": {
     "summary": "refusal true, expected false; column 37, expected 17: case/main.md:6:37: the format 50 recognizer cannot yet read the keys of this expression",
-    "digest": "35c8abb7c2284189dde9be04f03ab8eb2f3d4630f80373566a333921170edfab"
+    "digest": "36c14bef3615d028ce502a86f52856af5d811e6befdf0b0a9a1a955bcb3ed324"
   },
   "shared engine/267-condition-verbatim-child.json": {
     "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet read the image of $x, which no certificate covers",
-    "digest": "500091035c6d46adf7e34fa6f17aa4e9bb0c36843a4d9c519df48ea2f841d476"
+    "digest": "9c61f06afe37d6c2137aa2276e0d85bffc8aab47c8b05e5ff0984611b50f5bc7"
   },
   "shared engine/267-condition-verbatim-direct.json": {
     "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
-    "digest": "414082423aeaf9448dfd1134e086bdf0a3ef01dff63526ef42957ba21561d789"
+    "digest": "4e475656f13378b947deca1d745bb3dd7de70e108b5b641c97620e3f7e49e25c"
   },
   "shared engine/267-condition-verbatim-item.json": {
     "summary": "refusal true, expected false: case/main.md:6:33: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
-    "digest": "65a175efa716f0ec7ff6b16ffc0b9a4ecb172168de54e89d60e52b31f7db682f"
+    "digest": "a70e975e7d7d8105e393056f32622ef5b6ecd86955a06673a791407f466b3478"
   },
   "shared engine/267-condition-verbatim-later-expansion.json": {
     "summary": "expected an error at 6:15, got success",
@@ -22,11 +22,11 @@
   },
   "shared engine/267-condition-verbatim-ranked.json": {
     "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
-    "digest": "414082423aeaf9448dfd1134e086bdf0a3ef01dff63526ef42957ba21561d789"
+    "digest": "4e475656f13378b947deca1d745bb3dd7de70e108b5b641c97620e3f7e49e25c"
   },
   "shared engine/267-condition-verbatim-unranked.json": {
     "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
-    "digest": "414082423aeaf9448dfd1134e086bdf0a3ef01dff63526ef42957ba21561d789"
+    "digest": "4e475656f13378b947deca1d745bb3dd7de70e108b5b641c97620e3f7e49e25c"
   },
   "shared engine/267-default-constant-tag-set.json": {
     "summary": "unsupported: case/main.md:5:19: the format 50 recognizer cannot yet read the constant $END, whose written form is not a string, in this place",
@@ -446,19 +446,19 @@
   },
   "shared engine/notation-r2-begins-empty-strings.json": {
     "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
-    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+    "digest": "9acce255be637c984a76126822cdde709a6ed3ca6ade19442bc0ece96a153535"
   },
   "shared engine/notation-r2-begins-strings-constant.json": {
     "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
-    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+    "digest": "9acce255be637c984a76126822cdde709a6ed3ca6ade19442bc0ece96a153535"
   },
   "shared engine/notation-r2-matches-empty-strings.json": {
     "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
-    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+    "digest": "9acce255be637c984a76126822cdde709a6ed3ca6ade19442bc0ece96a153535"
   },
   "shared engine/notation-r2-matches-strings-constant.json": {
     "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
-    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+    "digest": "9acce255be637c984a76126822cdde709a6ed3ca6ade19442bc0ece96a153535"
   },
   "shared engine/notation-r3-terminal-range-family-emission.json": {
     "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision-except cannot run after the choice of a parse",
@@ -902,7 +902,7 @@
   },
   "shared engine/ranked-recipe-export-local-type-first.json": {
     "summary": "description \"$x is absent from this expansion\", expected \"a value or image needs a string\": case/main.md:3:35: $x is absent from this expansion",
-    "digest": "694a9ad11d1f788d37e079fed45ddaa84f6226472a4c900254c31e64d9e9748f"
+    "digest": "0fcfc4ec66dd1bf08ac9008d1ff5253fa02d1841bd4661e4c465eb550fa12dce"
   },
   "shared engine/recipe-cycle-inherited-names-position.json": {
     "summary": "run 0, parse: expected the error grammar, got rejected: the one stage could not continue at token 0; expected \"‹U+E000›\"",
@@ -1258,7 +1258,7 @@
   },
   "shared notation/condition-nonquery-parameter.json": {
     "summary": "document notation.md, expected pipeline.md; line 3, expected 4; column 1, expected 16: case/notation.md:3:1: this operand does not have a truth value",
-    "digest": "15e496df2dc21becbda7fada7ddafe36c585f82e0cea3eed4115aa89ae2146a3"
+    "digest": "cc2500044551e604de42dbdaad6c18995f67be7895508f54e39eebaa123ca76c"
   },
   "shared notation/empty-final-block-open-comment.json": {
     "summary": "the error is at case/notation.md:2:14, expected :2:11: case/notation.md:2:14: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
