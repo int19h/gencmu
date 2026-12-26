@@ -11,7 +11,7 @@ import { GencmuError } from "../../lib/js/src/errors.js";
 import { Loader50 } from "../../lib/js/src/format50/loader.js";
 import { Token } from "../../lib/js/src/node.js";
 import { loaderWith, readGrammarFile } from "../../lib/js/test/shared.js";
-import { faultProblems, observedFault } from "../../lib/js/test/shared50.js";
+import { faultProblems, observedFault, parseSharedFixture, runSharedOutcome, sharedOutcome } from "../../lib/js/test/shared50.js";
 
 const batch = transitionBatch();
 assert.ok(!batch || batch.suite === "catalog" || batch.suite === "written", "select a translator suite");
@@ -138,6 +138,58 @@ test("source operand checks allow spacing and consistent renames", () => {
   capture.expect.cause = "The statement does not declare capture new.";
   checkSourceCase(capture, missing);
 });
+
+function setTree(value) {
+  if (value.bag) return value.bag.map(entry => entry.key);
+  const op = recordKind50(value, "expression");
+  assert.ok(["union", "intersection", "difference"].includes(op));
+  return { [op]: value[op].map(setTree) };
+}
+
+const upper = ["_General_Category_Uppercase_Letter"];
+const lower = ["_General_Category_Lowercase_Letter"];
+for (const [suffix, expression, shape, legal, condition] of [
+  ["difference", "({_Lu} ∖ {_Ll}) ∪ {K}", { union: [{ difference: [upper, lower] }, ["K"]] },
+    "({_Lu} ∖ {_Lu}) ∪ {K}", "$x.has(K)"],
+  ["intersection", "({_Lu} ∪ {_Ll}) ∩ {_Ll}", { intersection: [{ union: [upper, lower] }, lower] },
+    "({_Lu} ∪ {_Ll}) ∩ {K}", "¬$x.has(_Ll)"],
+  ["right-removed", "({K} ∖ {_Lu}) ∪ {_Lu}", { union: [{ difference: [["K"], upper] }, upper] },
+    "({K} ∖ {_Lu}) ∪ {K}", "$x.has(K)"],
+  ["union", "({_Lu} ∩ {K}) ∪ {_Ll}", { union: [{ intersection: [upper, ["K"]] }, lower] },
+    "({_Lu} ∩ {K}) ∪ {K}", "$x.has(K)"],
+]) {
+  test(`the provenance header reaches the ${suffix} splat`, () => {
+    const name = `properties-provenance-header-${suffix}.json`;
+    const outcome = sharedOutcome("engine", name);
+    const grammar = outcome.fixture.documents["g.md"];
+    const compiled = compiler.compileDocument(grammar, "g.md");
+    const [splat] = compiled.rules[0].term.bag;
+    assert.equal(splat.kind, "splat");
+    assert.deepEqual(setTree(splat.value), shape);
+    assert.equal(runSharedOutcome(outcome).status, "pass");
+
+    for (const [change, problem] of [
+      [{ column: 13 }, /column 12, expected 13/],
+      [{ description: "another fault at the installer" }, /description .*expected/],
+    ]) {
+      const mutant = { ...outcome, expected: { ...outcome.expected, ...change } };
+      const result = runSharedOutcome(mutant);
+      assert.equal(result.status, "fail");
+      assert.match(result.detail, problem);
+    }
+    const old = structuredClone(outcome);
+    old.fixture.documents["p.md"] = old.fixture.documents["p.md"].replace("%ambiguity-resolution greedy\n", "");
+    const early = runSharedOutcome(old);
+    assert.equal(early.status, "fail");
+    assert.match(early.detail, /phase load, expected parse.*has no %ambiguity-resolution/);
+
+    const positive = structuredClone(outcome.fixture);
+    assert.ok(grammar.includes(expression));
+    positive.documents["g.md"] = grammar.replace(expression, legal).replace(/%conditions .+/u, `%conditions ${condition}`);
+    const result = parseSharedFixture(positive);
+    assert.equal(result.ok, true, result.error?.message);
+  });
+}
 
 test("the translator keeps statement, alternative and emission terms on their owners", () => {
   const grammar = '%rule text :- "head"\n  | $x:A := "body"\n%emits $x :: Result';
