@@ -832,10 +832,6 @@
     "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:23: the format 50 recognizer cannot yet test this expression",
     "digest": "1cb237a706bfc28b556ebdff7cc6acc149dce5603f9cd43dc8fa5c636c6eadc6"
   },
-  "shared engine/query-truthiness-guarded-implication.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:3:37: a method has the wrong receiver or arguments",
-    "digest": "6dea5c0d3c481d4c7e13d5a95436df8fa10e01bc6d709a66b511f1bdd0300966"
-  },
   "shared engine/query-truthiness-parameter.json": {
     "summary": "load error: case/main.md:3:18: the argument for @S of check stands in an expression, which takes a marked expression (=…), a string or a constant",
     "digest": "e8c8eddd10b59df1c869e505901d42c680f5d85d8c6642ab424baada40f1e79a"
