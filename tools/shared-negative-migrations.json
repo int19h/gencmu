@@ -79,9 +79,12 @@
     "reason": "The route of b.md waits for a parse, so the second definition of text in a.md decides the load when the documents stitch.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "a.md",
       "line": 4,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "%rule text is already defined, in a.md; %redefine-rule replaces a rule"
     },
     "native": true,
     "section": "Engine §2, Stitching"
@@ -4490,20 +4493,29 @@
     ]
   },
   "notation/diagnostic-method-restored.json": {
-    "reason": "The suffix query still receives the restored span.",
+    "reason": "The suffix query still receives the restored span. The target that the query names is a rule, as binding requires. The fault waits for a parse that reaches it. The input A reaches it.",
     "native": true,
     "section": "Engine §7, Suffix queries",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions $.without-elision.parse(… a)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule a A\n```\n"
     },
     "expected": {
       "kind": "grammar",
       "document": "notation.md",
       "line": 3,
-      "column": 30
-    }
+      "column": 30,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      }
+    ]
   },
   "notation/emit-anchor-missing.json": {
     "reason": "The next surviving cover determines an insertion anchor. An absent cover leaves no invalid named anchor.",
@@ -4900,8 +4912,10 @@
     },
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     }
   },
   "engine/backward-ends-restored-onward.json": {
@@ -4914,8 +4928,10 @@
     },
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     }
   },
   "engine/backward-ends-restored.json": {
@@ -4928,8 +4944,10 @@
     },
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     }
   },
   "engine/backward-ends-uncalled-restored.json": {
@@ -4942,8 +4960,10 @@
     },
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     }
   },
   "engine/capture-optional-emits-nothing.json": {
@@ -5571,9 +5591,12 @@
     "section": "Engine §2, Stage assembly",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 6,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "%rule text is already defined, in main.md; %redefine-rule replaces a rule"
     },
     "native": true,
     "documents": {
@@ -5586,9 +5609,12 @@
     "section": "Engine §2, Stage assembly",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 6,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "missing is not a rule of stage main"
     },
     "native": true,
     "documents": {
@@ -5601,9 +5627,12 @@
     "section": "Engine §2, Stage assembly",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 6,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "missing is not a rule of stage main"
     },
     "native": true,
     "documents": {
@@ -7187,6 +7216,7 @@
     "entry": "pipeline.md",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 4,
       "column": 18,
@@ -7372,6 +7402,7 @@
     "entry": "pipeline.md",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 5,
       "column": 13,
@@ -7625,9 +7656,12 @@
     "entry": "pipeline.md",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "notation.md",
       "line": 2,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "a is not a rule of stage main"
     },
     "native": true
   },
@@ -9103,9 +9137,12 @@
     "section": "Engine §2, Stitching",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 2,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "has no rules"
     },
     "documents": {
       "main.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%const $C {A}.parse(A)\n```\n"
@@ -9476,8 +9513,10 @@
     "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     },
     "documents": {
       "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".parse(… A)\n```\n"
@@ -9504,8 +9543,10 @@
     "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     },
     "documents": {
       "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".preceding-tokens.tokens!'value.join() = \"\"\n```\n"
@@ -9544,8 +9585,10 @@
     "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     },
     "documents": {
       "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $T {A}\n%rule text A\n%conditions $.classes.split(\"x\") = $T\n```\n"
@@ -11283,8 +11326,10 @@
     "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11297,8 +11342,10 @@
     "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11532,7 +11579,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11546,7 +11595,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11560,7 +11611,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11574,7 +11627,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
