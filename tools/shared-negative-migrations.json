@@ -1209,12 +1209,40 @@
     "entry": "pipeline.md"
   },
   "notation/capture-twice-gated.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "A route that binds $x twice fails where recognition completes it. With f on, the input A B takes that route.",
     "expected": {
+      "kind": "grammar",
+      "document": "notation.md",
       "line": 2,
       "column": 1,
       "description": "a route binds $x twice"
-    }
+    },
+    "native": true,
+    "section": "Engine §3.5, Captures",
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      },
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ],
+    "options": {
+      "features": [
+        "f"
+      ]
+    },
+    "documents": {
+      "notation.md": "```jbogenbau\n%rule a f? [ $x:A] $x:B| C\n```\n",
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+    },
+    "entry": "pipeline.md"
   },
   "notation/capture-twice-in-alternative.json": {
     "reason": "A route that binds $a twice fails where recognition completes it. A B takes that route.",
@@ -1248,12 +1276,36 @@
     "entry": "pipeline.md"
   },
   "notation/capture-twice-many.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "The body has 2³⁰ routes. The engine refuses a body with more than 32768 routes where it lowers the body. The input A B reaches that refusal. The refusal has the mark of a refusal, and it is no grammar fault of the document. So the binding of $c0 on two places of one route gets no report of its own.",
     "expected": {
+      "kind": "grammar",
+      "document": "notation.md",
       "line": 2,
       "column": 1,
-      "description": "a route binds $c0 twice"
-    }
+      "refusal": true,
+      "description": "the format 50 recognizer cannot yet expand a body into more than 32768 routes"
+    },
+    "native": true,
+    "section": "Engine §2, Load and specialization",
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      },
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ],
+    "documents": {
+      "notation.md": "```jbogenbau\n%rule text [ $c0:A] [ $c1:A] [ $c2:A] [ $c3:A] [ $c4:A] [ $c5:A] [ $c6:A] [ $c7:A] [ $c8:A] [ $c9:A] [ $c10:A] [ $c11:A] [ $c12:A] [ $c13:A] [ $c14:A] [ $c15:A] [ $c16:A] [ $c17:A] [ $c18:A] [ $c19:A] [ $c20:A] [ $c21:A] [ $c22:A] [ $c23:A] [ $c24:A] [ $c25:A] [ $c26:A] [ $c27:A] [ $c28:A] [ $c29:A] $c0:B\n```\n",
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n```\n"
+    },
+    "entry": "pipeline.md"
   },
   "notation/capture-twice-nested.json": {
     "reason": "A route that binds $x twice fails where recognition completes it. A C D E takes that route.",
@@ -5852,7 +5904,7 @@
     ]
   },
   "engine/without-elision-argument-from.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
@@ -5860,14 +5912,16 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:X\n%conditions $x.onward.without-elision.parse(rival)\n%rule rival X\n```\n"
     },
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 22,
       "description": "a method has the wrong receiver or arguments"
-    }
+    },
+    "native": true
   },
   "engine/without-elision-argument-string.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
@@ -5875,11 +5929,13 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:X\n%conditions \"x\".without-elision.parse(rival)\n%rule rival X\n```\n"
     },
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 16,
       "description": "a method has the wrong receiver or arguments"
-    }
+    },
+    "native": true
   },
   "engine/without-elision-unknown-capture.json": {
     "reason": "The clause still reads a name with no written binding in this definition.",
@@ -7434,7 +7490,7 @@
     "load": true
   },
   "notation/concat-reject-condition-run-left.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions (([\"a\", \"b\"] ++ \"c\") = \"abc\")\n```\n",
@@ -7442,14 +7498,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "notation.md",
       "line": 3,
       "column": 26,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type list"
+    },
+    "native": true
   },
   "notation/concat-reject-condition-run-right.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions ((\"a\" ++ [\"b\", \"c\"]) = \"abc\")\n```\n",
@@ -7457,11 +7515,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "notation.md",
       "line": 3,
       "column": 19,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type list"
+    },
+    "native": true
   },
   "notation/concat-reject-constant-run-left.json": {
     "reason": "No parse reads the constant with the fault, so it stays dormant. The document loads.",
@@ -8205,7 +8265,7 @@
     ]
   },
   "engine/character-token-only-tag.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8213,14 +8273,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 23,
       "description": "= requires comparable operands of one type"
-    }
+    },
+    "native": true
   },
   "engine/clause-guarded-concatenation-type.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8228,14 +8290,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 6,
       "column": 50,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-capture.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8243,14 +8307,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 23,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-empty-set.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8258,14 +8324,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 18,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type bag"
+    },
+    "native": true
   },
   "engine/concat-reject-pattern.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8273,11 +8341,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 20,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-recipe-set.json": {
     "reason": "The old string set becomes a list. It cannot supply the string field. The fault waits for a parse that reaches it. The input \"x\" reaches it with the node of text published.",
@@ -8303,7 +8373,7 @@
     ]
   },
   "engine/concat-reject-set.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8311,14 +8381,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 26,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type list"
+    },
+    "native": true
   },
   "engine/concat-reject-span.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8326,14 +8398,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 25,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-tags.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8341,11 +8415,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 19,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type bag"
+    },
+    "native": true
   },
   "engine/notation-r4-recipe-invalid-difference.json": {
     "reason": "Keep the set operator and its two string operands. The fault waits for a parse that reaches it. The input \"x\" reaches it with the node of text published.",
@@ -8506,7 +8582,7 @@
     "entry": "pipeline.md"
   },
   "engine/notation-small-strings-invalid-mixed.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8514,14 +8590,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 5,
       "column": 21,
       "description": "∪ requires compatible operands"
-    }
+    },
+    "native": true
   },
   "engine/notation-small-strings-invalid-set-tags.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8529,14 +8607,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 18,
       "description": "⊆ requires key sets"
-    }
+    },
+    "native": true
   },
   "engine/notation-small-strings-invalid-span-set.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8544,11 +8624,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 22,
       "description": "⊆ requires key sets"
-    }
+    },
+    "native": true
   },
   "engine/tree-pattern-mixed-pattern-tags.json": {
     "reason": "No parse reads the constant with the fault, so it stays dormant. The document loads.",
@@ -9682,8 +9764,9 @@
     "entry": "pipeline.md"
   },
   "engine/notation-small-ngrams-invalid-string-set-receiver.json": {
-    "reason": "The same operand or written form remains invalid in the stage document.",
+    "reason": "The same operand or written form remains invalid in the stage document. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 3,
       "column": 36,
@@ -9693,7 +9776,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text ε %conditions [\"a\", \"b\"].ngrams(1) = []\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Method signatures"
   },
   "engine/notation-small-ngrams-invalid-string.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9711,8 +9796,9 @@
     "entry": "pipeline.md"
   },
   "engine/notation-small-ngrams-invalid-tag-receiver.json": {
-    "reason": "The same operand or written form remains invalid in the stage document.",
+    "reason": "The same operand or written form remains invalid in the stage document. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 3,
       "column": 29,
@@ -9722,7 +9808,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text ε %conditions {A}.ngrams(1) = []\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Method signatures"
   },
   "engine/notation-small-preceded-by-invalid-comma.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -11335,8 +11423,9 @@
     "native": true
   },
   "engine/clause-guarded-method-argument-type.json": {
-    "reason": "Both guarded sets stay lists. The string method rejects the same receiver and delimiter forms.",
+    "reason": "Both guarded sets stay lists. The string method rejects the same receiver and delimiter forms. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 47,
@@ -11346,7 +11435,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $c:A | $d:B\n%conditions [$c? $c.span.tokens!'value.join()].split([$d? $d.span.tokens!'value.join()])\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Method signatures"
   },
   "notation/layered-pattern-74.json": {
     "reason": "The sibling ellipsis still cannot stand inside the repeated or separating child shape.",
@@ -11489,8 +11580,9 @@
     "native": true
   },
   "engine/tree-pattern-pattern-equality.json": {
-    "reason": "Keep both patterns on an equality operator. Pattern values do not support equality.",
+    "reason": "Keep both patterns on an equality operator. Pattern values do not support equality. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 18,
@@ -11500,7 +11592,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text A\n%conditions (#A) = (#A)\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Operators and truth"
   },
   "notation/grouped-guarded-method-argument.json": {
     "reason": "Keep the free capture. Format 50 permits guarded lists in constant syntax but requires a closed expression.",
@@ -11540,7 +11634,7 @@
     }
   },
   "engine/notation-r2-intersection-own-line.json": {
-    "reason": "Keep the captured input span and the singleton string list on the intersection operator line.",
+    "reason": "Keep the captured input span and the singleton string list on the intersection operator line. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "entry": "main.md",
     "documents": {
@@ -11552,7 +11646,8 @@
       "line": 6,
       "column": 11,
       "description": "∩ requires compatible operands"
-    }
+    },
+    "native": true
   },
   "engine/i276-message-item.json": {
     "reason": "Map each repeated binding to its string, then join the strings in input order.",
@@ -11675,7 +11770,7 @@
     "entry": "main.md"
   },
   "engine/i276-message-query.json": {
-    "reason": "Keep the query in the diagnostic expression.",
+    "reason": "Keep the query in the diagnostic expression. The fault waits for a parse that reaches it.",
     "section": "Engine §9.3, Templates and feature conditions",
     "expected": {
       "kind": "grammar",
@@ -11687,7 +11782,8 @@
     "documents": {
       "main.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text A %error $.parse(probe)\n%rule probe A\n```\n"
     },
-    "entry": "main.md"
+    "entry": "main.md",
+    "native": true
   },
   "engine/notation-r4-recipe-alternative-image-invalid-group.json": {
     "reason": "The recipe now accepts a general expression. Its list result still cannot supply a string field. The fault waits for a parse that reaches it. The input \"x\" reaches it with the node of text published.",
