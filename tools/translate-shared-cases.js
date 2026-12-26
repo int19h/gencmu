@@ -423,7 +423,7 @@ function translateCase(family, file, testCase) {
     if (anchor.length === 1) {
       const [line, column] = anchor[0].at;
       return { id, status: "native-pending", oldPath: true, fixture, diagnostics, changes,
-        expected: { kind: "grammar", document, line, column },
+        expected: { phase: "load", kind: "grammar", document, line, column },
         section: "Engine §§2.3, 9.3",
         reason: "The argument names an undeclared constant. Inspect the retained operand before substitution.",
         reference: testCase.expect };
