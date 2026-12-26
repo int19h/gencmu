@@ -1697,7 +1697,11 @@ For a compound capture, apply the stage defaults to the working view of its body
 
 The enclosing rule's terms contribute nothing to the capture. An absent supplier leaves a key absent. With the two child joins, an empty sequence gives two empty strings. Separators participate in those joins. A single repeated item supplies no implicit copy. The enclosing rule evaluates its defaults, child reads, primary, and sole symbol as if the label were absent.
 
-`$DEFAULTS` is a function from a node to a bag. It supplies defaults to each unerased rule occurrence, including chain levels and spliced calls. Leaves, braced items and insertions receive no defaults. The Lojban phoneme, forms and words bases define the two joins below. The Eberban letters and forms bases and the notation lexical base also define them. Bundled pass-through and tree-only stages omit this function.
+`$DEFAULTS` is a function from a node to a bag. It supplies defaults to each unerased rule occurrence, including chain levels and spliced calls. Leaves, braced items and insertions receive no defaults.
+
+When the engine calls `$DEFAULTS` for a rule or compound capture, the function cannot read its argument’s bag. It can read the node’s span, structure and children, including the children’s bags. A reached read of the argument’s bag is a grammar error. A skipped read raises nothing. An explicit call on a finished node can read its bag.
+
+The Lojban phoneme, forms and words bases define the two joins below. The Eberban letters and forms bases and the notation lexical base also define them. Bundled pass-through and tree-only stages omit this function.
 
 ```text
 %const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}
