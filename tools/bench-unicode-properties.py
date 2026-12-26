@@ -66,6 +66,11 @@ def concurrent_tables(directory):
     return path, expected
 
 
+def corpus_files(tree):
+    """The files of both corpus folders. A revision can lack the extra folder."""
+    return sorted((tree / "tests/corpus").glob("*.jsonl")) + sorted((tree / "tests/corpus-extra").glob("*.jsonl"))
+
+
 def baseline_tree(revision):
     for section in command("git", "worktree", "list", "--porcelain").split("\n\n"):
         fields = dict(line.split(" ", 1) for line in section.splitlines() if " " in line)
@@ -200,14 +205,14 @@ def main():
     if (ROOT / "data/unicode/unicode.txt").read_bytes() != (baseline / "data/unicode/unicode.txt").read_bytes():
         raise ValueError("Both revisions must use identical core character data")
     cases = []
-    for path in sorted((baseline / "tests/corpus").glob("*.jsonl")):
+    for path in corpus_files(baseline):
         cases.extend(case for line in path.read_text().splitlines() if line.strip()
                      if (case := json.loads(line))["pipeline"] == "lojban/cll")
     cases.sort(key=lambda case: case["id"].encode("ascii"))
     if len(cases) < 400 or len({c["id"] for c in cases}) != len(cases):
         raise ValueError("The baseline requires 400 distinct lojban/cll IDs")
     candidate_cases = {}
-    for path in (ROOT / "tests/corpus").glob("*.jsonl"):
+    for path in corpus_files(ROOT):
         for line in path.read_text().splitlines():
             if line.strip() and (case := json.loads(line))["pipeline"] == "lojban/cll":
                 candidate_cases[case["id"]] = case

@@ -1,0 +1,469 @@
+{
+ "excerpts": [
+  {
+   "id": "pw-the-book.twin",
+   "url": "https://lojban.pw/en/texts/the-book/",
+   "fetched": "2026-10-10",
+   "place": "the column of Jordan DeLong's translation, rows 6 to 50",
+   "author": "H. P. Lovecraft",
+   "translator": "Jordan DeLong",
+   "title": "The Book",
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-the-book.twin.cll",
+    "texts.pw-the-book.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-how-the-enemy-came-to-thlunrana.twin",
+   "url": "https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 24",
+   "author": "Lord Dunsany",
+   "translator": "la gleki",
+   "title": "How the enemy came to Thlunrana",
+   "note": "The page gives 51 Tales of 1915 as the source. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-how-the-enemy-came-to-thlunrana.twin.cll",
+    "texts.pw-how-the-enemy-came-to-thlunrana.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-how-the-enemy-came-to-thlunrana.twin-bianfu-adaptation",
+   "url": "https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 24",
+   "author": "Lord Dunsany",
+   "translator": "la gleki",
+   "title": "How the enemy came to Thlunrana",
+   "note": "The page gives 51 Tales of 1915 as the source. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "before": "bianfu",
+     "after": "bi'anfu",
+     "kind": "grammar adaptation, not a proven typo"
+    }
+   ],
+   "cases": [
+    "texts.pw-how-the-enemy-came-to-thlunrana.twin-bianfu-adaptation.cll",
+    "texts.pw-how-the-enemy-came-to-thlunrana.twin-bianfu-adaptation.bpfk"
+   ]
+  },
+  {
+   "id": "pw-terry-the-tiger-visits-the-big-city.twin",
+   "url": "https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 15",
+   "author": "Michael Turniansky",
+   "title": "Terry the Tiger Visits the Big City",
+   "note": "The author wrote the story in Lojban. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-terry-the-tiger-visits-the-big-city.twin.cll",
+    "texts.pw-terry-the-tiger-visits-the-big-city.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-terry-the-tiger-visits-the-big-city.twin-typography",
+   "url": "https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 15",
+   "author": "Michael Turniansky",
+   "title": "Terry the Tiger Visits the Big City",
+   "note": "The author wrote the story in Lojban. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Spaces replace the decorative quotation marks."
+    }
+   ],
+   "cases": [
+    "texts.pw-terry-the-tiger-visits-the-big-city.twin-typography.cll",
+    "texts.pw-terry-the-tiger-visits-the-big-city.twin-typography.bpfk"
+   ]
+  },
+  {
+   "id": "pw-emerald-tablet.twin",
+   "url": "https://lojban.pw/en/texts/emerald-tablet/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 19",
+   "translator": "la gleki",
+   "title": "Emerald Tablet",
+   "note": "The page names an unknown Arabic writer as the author. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-emerald-tablet.twin.cll",
+    "texts.pw-emerald-tablet.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-the-north-wind-and-the-sun.twin",
+   "url": "https://lojban.pw/en/texts/the-north-wind-and-the-sun/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 9",
+   "author": "Aesop",
+   "translator": "an anonymous translator, revised by la gleki",
+   "title": "The North Wind and the Sun",
+   "note": "The text is a revision of an older translation without a named translator. The page of the older translation is http://mw.lojban.org/extensions/ilmentufa/o/. It says: \"The translation below is in public domain.\" lojban.pw names la gleki as the translator. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-the-north-wind-and-the-sun.twin.cll",
+    "texts.pw-the-north-wind-and-the-sun.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-the-girl-from-ipanema.twin",
+   "url": "https://lojban.pw/en/texts/the-girl-from-ipanema/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 27",
+   "author": "Antônio Carlos Jobim and Vinicius de Moraes",
+   "translator": "la gleki",
+   "title": "The Girl from Ipanema",
+   "note": "The page names Vinicius de Moraes, who wrote the words. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-the-girl-from-ipanema.twin.cll",
+    "texts.pw-the-girl-from-ipanema.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-there-will-come-soft-rains.twin",
+   "url": "https://lojban.pw/en/texts/there-will-come-soft-rains/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 16",
+   "author": "Sara Teasdale",
+   "translator": "la lalxu",
+   "title": "There Will Come Soft Rains",
+   "note": "The page says that la gleki changed the translation a little. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-there-will-come-soft-rains.twin.cll",
+    "texts.pw-there-will-come-soft-rains.twin.bpfk"
+   ]
+  },
+  {
+   "id": "pw-various-texts.twin",
+   "url": "https://lojban.pw/en/texts/various-texts/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, rows 5 to 20",
+   "author": "Joanna Kurki (The Red Moon)",
+   "title": "The black-n-blue night, and The Red Moon",
+   "note": "Joanna Kurki wrote The Red Moon in Lojban. The first poem is also an original in Lojban, and the page names nobody as its author. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "cases": [
+    "texts.pw-various-texts.twin.cll",
+    "texts.pw-various-texts.twin.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-zgike-valsi-tarzan.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/tarzan.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 9 to 20",
+   "author": "Greg Camp",
+   "translator": "suzypavlis",
+   "title": "All Star",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-tarzan.twin.cll",
+    "texts.suzy-zgike-valsi-tarzan.twin.bpfk"
+   ],
+   "note": "The page names the band Smash Mouth. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-uenaisai.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 11",
+   "author": "Gilbert O'Sullivan",
+   "translator": "suzypavlis",
+   "title": "Alone Again (Naturally)",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-uenaisai.twin.cll",
+    "texts.suzy-zgike-valsi-uenaisai.twin.bpfk"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-dranicohe.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/dranicohe.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 7",
+   "author": "Thomas Bangalter, Guy-Manuel de Homem-Christo and Noah Lennox",
+   "translator": "suzypavlis",
+   "title": "Doin' It Right",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-dranicohe.twin.cll",
+    "texts.suzy-zgike-valsi-dranicohe.twin.bpfk"
+   ],
+   "note": "The page names the duo, Daft Punk. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-klinasexance.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/klinasexance.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 10",
+   "author": "Tony Banks, Phil Collins and Mike Rutherford",
+   "translator": "suzypavlis",
+   "title": "Invisible Touch",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-klinasexance.twin.cll",
+    "texts.suzy-zgike-valsi-klinasexance.twin.bpfk"
+   ],
+   "note": "The page names their band, Genesis. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-catramilxe.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/catramilxe.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 10",
+   "author": "Charles Fox, Norman Gimbel and Lori Lieberman",
+   "translator": "suzypavlis",
+   "title": "Killing Me Softly With His Song",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-catramilxe.twin.cll",
+    "texts.suzy-zgike-valsi-catramilxe.twin.bpfk"
+   ],
+   "note": "The page names Lori Lieberman and says that many people wrote the song. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-puzukusolji.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/puzukusolji.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 6",
+   "author": "Enya, Roma Ryan and Nicky Ryan",
+   "translator": "suzypavlis",
+   "title": "Once You Had Gold",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-puzukusolji.twin.cll",
+    "texts.suzy-zgike-valsi-puzukusolji.twin.bpfk"
+   ],
+   "note": "The page names Enya. Enya wrote the music and Roma Ryan the words. Nicky Ryan made the arrangement with Enya. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-prenucuntu.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/prenucuntu.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 7",
+   "author": "Thom Bell and Linda Creed",
+   "translator": "suzypavlis",
+   "title": "People Make the World Go Round",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-prenucuntu.twin.cll",
+    "texts.suzy-zgike-valsi-prenucuntu.twin.bpfk"
+   ],
+   "note": "Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-nupre.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 6 to 8",
+   "author": "Burt Bacharach and Hal David",
+   "translator": "suzypavlis",
+   "title": "Promises, Promises",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-nupre.twin.cll",
+    "texts.suzy-zgike-valsi-nupre.twin.bpfk"
+   ],
+   "note": "The page names Burt Bacharach. Hal David wrote the words. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-lameris.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 6 to 11",
+   "author": "John Fogerty",
+   "translator": "suzypavlis",
+   "title": "Proud Mary",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-lameris.twin.cll",
+    "texts.suzy-zgike-valsi-lameris.twin.bpfk"
+   ],
+   "note": "The page names his band, Creedence Clearwater Revival. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-kolaurgau.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 5 to 6",
+   "author": "Manuela Kamosi and Jo Bogaert",
+   "translator": "suzypavlis",
+   "title": "Pump Up the Jam",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-kolaurgau.twin.cll",
+    "texts.suzy-zgike-valsi-kolaurgau.twin.bpfk"
+   ],
+   "note": "The page names their group, Technotronic. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning."
+  },
+  {
+   "id": "suzy-zgike-valsi-lebifmlo.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 4 to 7",
+   "author": "Michel Legrand, Alan Bergman and Marilyn Bergman",
+   "translator": "suzypavlis",
+   "title": "The Windmills of Your Mind",
+   "note": "Michel Legrand wrote the music. The Lojban follows the English words of Alan and Marilyn Bergman. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-zgike-valsi-lebifmlo.twin.cll",
+    "texts.suzy-zgike-valsi-lebifmlo.twin.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-karni-2026-08-31-coi-coi.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/karni/2026-08-31-coi-coi.html",
+   "fetched": "2026-10-10",
+   "place": "paragraphs 1 to 3",
+   "author": "suzypavlis",
+   "title": "2026/8/31: coi coi",
+   "note": "The text is an entry of the author's journal, written in Lojban. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-karni-2026-08-31-coi-coi.twin.cll",
+    "texts.suzy-karni-2026-08-31-coi-coi.twin.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-banli-chapter-1.twin",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter one, paragraphs 5 to 14",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "note": "The text is chapter one of a story that the author wrote in Lojban. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    }
+   ],
+   "cases": [
+    "texts.suzy-banli-chapter-1.twin.cll",
+    "texts.suzy-banli-chapter-1.twin.bpfk"
+   ]
+  },
+  {
+   "id": "suzy-banli-chapter-1.twin-paragraph-repair",
+   "url": "https://suzypavlis.neocities.org/lojban/lisri/banli",
+   "fetched": "2026-10-10",
+   "place": "chapter one, paragraphs 5 to 14",
+   "author": "suzypavlis",
+   "title": "le banli nalci bo since",
+   "note": "The text is chapter one of a story that the author wrote in Lojban. Each case is a structural twin of the text. The structure, the particles and the letter words come from the source. Each predicate word, each name and each foreign quotation is a string of random letters. These strings have no meaning.",
+   "changes": [
+    {
+     "kind": "typography",
+     "description": "Straight apostrophes replace the curved ones. Capital letters replace marked stress, and Lojban number words replace digits. Spaces replace the punctuation that is not Lojban."
+    },
+    {
+     "before": "ni'o .i",
+     "after": "ni'o",
+     "count": 10
+    }
+   ],
+   "cases": [
+    "texts.suzy-banli-chapter-1.twin-paragraph-repair.cll",
+    "texts.suzy-banli-chapter-1.twin-paragraph-repair.bpfk"
+   ]
+  },
+  {
+   "id": "pw-tlon-row-18.original",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 18",
+   "author": "Jorge Luis Borges",
+   "translator": "la gleki",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "note": "The case is one sentence of the story.",
+   "cases": [
+    "texts.pw-tlon-row-18.original.cll",
+    "texts.pw-tlon-row-18.original.bpfk"
+   ]
+  },
+  {
+   "id": "pw-tlon-row-18.delimiter-repair",
+   "url": "https://lojban.pw/en/texts/tlon-uqbar/",
+   "fetched": "2026-10-10",
+   "place": "the column `lojbo`, row 18",
+   "author": "Jorge Luis Borges",
+   "translator": "la gleki",
+   "title": "Tlön, Uqbar, Orbis Tertius",
+   "note": "The case is one sentence of the story.",
+   "changes": [
+    {
+     "kind": "quotation repair",
+     "description": "Insert the opening zoi delimiter before Ucbar, Ookbar, and Oukbahr."
+    }
+   ],
+   "cases": [
+    "texts.pw-tlon-row-18.delimiter-repair.cll",
+    "texts.pw-tlon-row-18.delimiter-repair.bpfk"
+   ]
+  }
+ ]
+}

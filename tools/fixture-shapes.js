@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { UnicodeTable } from "../lib/js/src/unicode.js";
 import { fixtureMarkdown, hasPendingGroupHeader } from "./tree-emission-pending.js";
+import { sourceProblems } from "./case-source.js";
 
 const string = "string", boolean = "boolean", any = "any", record = "record";
 const nonempty = { pattern: /\S/u };
@@ -365,13 +366,69 @@ const sourceChange = object({}, { kind: string, description: string, before: str
   (v) => !has(v, "kind") && !has(v, "before") ? ["a change needs a kind or a replacement"] : [],
   (v) => has(v, "count") && !has(v, "before") ? ["count requires before and after"] : [],
 ]);
-const sourceFile = (extension) => ({ pattern: new RegExp(`^[^/\\\\:\\x00]+\\.${extension}$`) });
-const textManifest = object({ grammar_commit: { pattern: /^[0-9a-f]{40}$/ }, sources: caseList(object({
-  id: string, title: string, url: string, fetched: { pattern: /^\d{4}-\d\d-\d\d$/ }, html: sourceFile("html"), html_sha256: digest,
-  extracted: sourceFile("txt"), extracted_sha256: digest, location: either(object({ column: string, rows: list(positive) }),
-    object({ chunk: string, paragraphs: list(positive) }, { heading: string })),
-  variants: list(object({ name: string, changes: list(sourceChange), text_sha256: digest, cases: list(string, 1) })),
-})) }, { audit_grammar_commit: { pattern: /^[0-9a-f]{40}$/ } });
+// The source records of texts by other people. The repository holds no copy of a source page.
+const date = { pattern: /^\d{4}-\d\d-\d\d$/ }, address = { pattern: /^https:\/\/[^\s@]+$/ }, personName = { pattern: /^[^@]+$/ };
+const excerptManifest = (id) => object({ excerpts: caseList(object({ id, url: address, cases: list(string, 1) }, {
+  archive: address, date, fetched: date, place: string, author: personName, translator: personName, title: string, list: string, note: string, meant: string,
+  marks: list(choice("no-merger", "soi-pair", "ce-ki-tau", "jboponei", "h-apostrophe", "dot-below", "jacu", "ajbo"), 1),
+  changes: list(sourceChange, 1),
+}, [(v) => has(v, "date") || has(v, "fetched") ? [] : ["an excerpt needs its date or the day of its download"]])) });
+
+// The complete record: which source each corpus case has.
+const caseSelector = object({ prefix: { pattern: /^[a-z0-9]+([.-][A-Za-z0-9-]+)*\.?$/ } }, { numbers: list(pair, 1) });
+const sourceRecord = object({ sources: caseList(object({ id: { pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/ }, kind: choice("collection", "work", "tests"), title: string }, {
+  part_of: string, author: personName, translator: personName, collector: personName, url: address, archive: address, date: { pattern: /^\d{4}(-\d\d-\d\d)?$/ },
+  cases: list(caseSelector, 1), records: { pattern: /^[a-z]+\.json$/ }, terms: string, changes: list(string, 1), note: string,
+}, [(v) => has(v, "cases") && has(v, "records") ? ["supply cases or records, not both"] : []])) });
+
+// A record of what one text means (tests/meanings/format.md).
+// The member `undecided` says that no reader decided the value yet.
+const undecided = choice(true);
+const words = { pattern: /\S/ };
+// No rule of the language fixes the target of these words, so a target is a guess.
+const guessedWord = /^(?:ra|ru|go'[au]|d[ae]'[ue]|do'i)(?:\s*xi.*)?$/su;
+// A pause dot or a space at the edge is not a part of a word or a target.
+const looseEdge = /^[\s.]|[\s.]$/u;
+const reference = object({ word: words, at: pair }, { to: pair, target: words, in: words, outside: words, none: words, undecided, guess: choice(true) }, [
+  exactly("to", "outside", "none", "undecided"), together("to", "target"),
+  (v) => has(v, "in") && !has(v, "to") ? ["in requires to"] : [],
+  (v) => ["word", "target"].filter((key) => has(v, key) && looseEdge.test(v[key])).map((key) => `the ${key} begins or ends with a dot or a space`),
+  (v) => has(v, "guess") === (guessedWord.test(v.word.toLowerCase().replaceAll(".", "")) && (has(v, "to") || has(v, "outside"))) ? []
+    : [has(v, "guess") ? "guess belongs to a target that no rule fixes" : `the target of ${v.word} needs guess`],
+]);
+const compoundWord = { pattern: /^[a-z']{6,}$/ };
+// Square brackets hold a generic word. A value from outside the words follows
+// a colon, and the basis names where it comes from.
+function bracketProblems(value) {
+  const texts = [value.en, value.intended?.en, ...value.readings ?? [], ...(value.pipelines ?? []).map((item) => item.en)];
+  const problems = [];
+  let filled = false;
+  for (const text of texts) {
+    const rest = String(text ?? "").replace(/\[some(?:one|thing|where)(: [^[\]\s][^[\]]*)?\]/gi, (_, filler) => { filled ||= Boolean(filler); return ""; });
+    if (/[[\]]/.test(rest)) problems.push("square brackets start with someone, something or somewhere");
+  }
+  if (filled && !(value.basis ?? []).some((basis) => ["context", "original", "translation"].includes(basis))) problems.push("a value in square brackets needs context, original or translation in basis");
+  return problems;
+}
+const meaning = object({ cases: caseList(words), text: words }, {
+  part: pair, sense: choice("form", "random", "foreign"), en: words,
+  intended: object({ en: words, change: words }, { text: words }), readings: caseList(words),
+  pipelines: caseList(object({ pipelines: caseList(words), en: words })),
+  refs: caseList(reference),
+  notes: caseList(object({ about: choice("abstraction", "attitude", "connective", "context", "erasure", "grouping", "idiom", "math", "name", "negation", "place", "quantifier", "quote", "reference", "scope", "spelling", "tanru", "tense", "translation", "word"), note: words }, { word: compoundWord, parts: list(words, 2) }, [
+    together("word", "parts"), (v) => has(v, "word") && v.about !== "word" ? ["word and parts belong in a note about word"] : [],
+  ])),
+  basis: caseList(choice("words", "context", "book", "collection", "translation", "original", "dictionary")),
+  source: words, unsure: words, undecided,
+}, [
+  (v) => ["sense", "en", "intended", "notes", "unsure", "undecided"].some((key) => has(v, key)) ? [] : ["supply a meaning, a sense, a note, a question or undecided"],
+  (v) => has(v, "undecided") && Object.keys(v).some((key) => !["cases", "text", "part", "undecided"].includes(key)) ? ["an undecided record has only its cases, text and part"] : [],
+  (v) => has(v, "en") && ["form", "random", "foreign"].includes(v.sense) ? ["a text without a written meaning has no en"] : [],
+  (v) => has(v, "sense") && has(v, "basis") ? ["a record with a sense has no basis"] : [],
+  (v) => (v.notes ?? []).filter((note) => note.word && !v.text.toLowerCase().includes(note.word)).map((note) => `the text has no ${note.word}`),
+  (v) => new Set((v.refs ?? []).map(({ at }) => at.join())).size === (v.refs ?? []).length ? [] : ["two references have the same at"],
+  bracketProblems,
+]);
 
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
@@ -380,6 +437,7 @@ export const fixtureShapes = {
   "engine/*.json": { shape: engine },
   "notation/*.json": { shape: notation },
   "corpus/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true },
+  "corpus-extra/*.jsonl": { shape: corpus, format: "jsonl", scalarStrings: true, audit: extraCaseProblems },
   "parameters.json": { shape: caseList({ ...engine, required: { name: string } }) },
   "parameter-structure.json": { shape: caseList(parameterStructure) },
   "bootstrap-errors.json": { shape: object({ kind: string, document: string, cases: caseList(bootstrapCase) }) },
@@ -424,16 +482,20 @@ export const fixtureShapes = {
     audit: (value, context) => Object.keys(value.at).filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
   "cll-footnotes.json": { shape: object({ edition: string, index: object({ url: string, sha256: digest }), pages: map(page) }) },
   "unicode/property-digests.json": { shape: object({ unicode: string, algorithm: choice("fnv1a64"), scalars: positive, properties: map(hash) }) },
-  "text-sources/manifest.json": { shape: textManifest,
-    references: (v) => v.sources.flatMap((source) => [`text-sources/${source.html}`, `text-sources/${source.extracted}`]),
-    audit: manifestProblems },
+  "text-sources/excerpts.json": { shape: excerptManifest({ pattern: /^(irc|mail|minutes|discord|nalvai|wiki|web)\.\d{3}(\.twin)?$/ }), audit: excerptProblems("real.") },
+  "text-sources/literary.json": { shape: excerptManifest({ pattern: /^[a-z0-9-]+\.[a-z-]+$/ }), audit: excerptProblems("texts.") },
+  "text-sources/borrowed.json": { shape: excerptManifest(string), audit: excerptProblems("") },
+  "text-sources/sources.json": { shape: sourceRecord, audit: (value, context) => sourceProblems(value.sources, context.corpus().keys(),
+    (name) => JSON.parse(context.read(`text-sources/${name}`)).excerpts) },
   "core.txt": { format: "text", rows: coreRows,
     audit: (text, context) => text.split(/\r\n|\r|\n/).filter(Boolean)
-      .filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
+      .filter((id) => !context.main().has(id))
+      .map((id) => context.extra().has(id) ? `the case ${id} is in the extra corpus, and this file names main cases only` : `unknown corpus case ${id}`) },
   "quoted-allow.txt": { format: "text", rows: allowRows },
+  "twin-words.tsv": { format: "text", rows: wordRows },
   "unicode/NormalizationTest.txt": { format: "text", rows: normalizationRows },
-  "text-sources/*.html": { format: "text" },
-  "text-sources/*.txt": { format: "text" },
+  "meanings/*.jsonl": { shape: meaning, format: "jsonl", scalarStrings: true, audit: meaningProblems },
+  "meanings/format.md": { format: "text" },
 };
 
 function coreRows(text) {
@@ -442,6 +504,17 @@ function coreRows(text) {
     if (!line) continue;
     if (!/^[^\s]+\.[^\s]+$/.test(line)) problems.push(`line ${index + 1}: expected a corpus case id`);
     if (seen.has(line)) problems.push(`line ${index + 1}: repeated corpus case id`);
+    seen.add(line);
+  }
+  return problems;
+}
+// The word list of the twin tests: a word, a tab and its type in each line.
+function wordRows(text) {
+  const seen = new Set(), problems = [];
+  for (const [index, line] of text.split(/\r\n|\r|\n/).entries()) {
+    if (!line) continue;
+    if (!/^[a-z']+\tgismu$/.test(line)) problems.push(`line ${index + 1}: expected a word, a tab and the type gismu`);
+    if (seen.has(line)) problems.push(`line ${index + 1}: repeated word`);
     seen.add(line);
   }
   return problems;
@@ -484,36 +557,64 @@ function tokenMembers(value) {
   return problems;
 }
 
-// Hashes describe bytes, except for variant text, whose bytes are UTF-8.
-// The context supplies files and corpus records without executing a case.
-function manifestProblems(value, context) {
+// A case is in one corpus folder only. A case with a reason is a main case,
+// and so is a case with `seeded`, which requires a reason.
+function extraCaseProblems(value, context) {
+  const problems = has(value, "reason") ? ["a case with a reason belongs in tests/corpus/"] : [];
+  const main = context.main().get(value.id);
+  if (main) problems.push(`the case ${value.id} is also in tests/${main}`);
+  return problems;
+}
+
+// Offsets count code points, so the slices work on arrays of characters.
+// An empty span, or one that leaves the text, has no slice.
+function meaningProblems(value, context) {
   const problems = [], corpus = context.corpus();
-  const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
-  for (const source of value.sources) {
-    for (const field of ["html", "extracted"]) {
-      const relative = `text-sources/${source[field]}`;
-      if (!context.files.has(relative)) continue; // The reference check reports it.
-      try {
-        if (sha256(context.read(relative)) !== source[`${field}_sha256`]) problems.push(`${relative}: ${field}_sha256 differs from the file bytes`);
-      } catch (error) { problems.push(`${relative}: cannot read the snapshot: ${error.message}`); }
-    }
-    for (const variant of source.variants) {
-      const at = `${source.id}/${variant.name}`, texts = new Set();
-      if (!variant.changes.length && variant.text_sha256 !== source.extracted_sha256) {
-        problems.push(`${at}: an unchanged variant must use extracted_sha256`);
-      }
-      for (const id of variant.cases) {
-        const records = corpus.get(id);
-        if (!records) problems.push(`${at}: unknown corpus case ${id}`);
-        else for (const text of records) texts.add(text);
-      }
-      if (texts.size > 1) problems.push(`${at}: the corpus cases must share one text`);
-      for (const text of texts) if (sha256(text) !== variant.text_sha256) {
-        problems.push(`${at}: text_sha256 differs from the corpus text`);
-      }
-    }
+  const slice = (text, [start, end]) => {
+    const points = Array.from(text);
+    return start < end && end <= points.length ? points.slice(start, end).join("") : undefined;
+  };
+  for (const id of value.cases) {
+    const texts = corpus.get(id);
+    if (!texts) problems.push(`unknown corpus case ${id}`);
+    else if (![...texts].some((text) => (value.part ? slice(text, value.part) : text) === value.text)) problems.push(`the text differs from the case ${id}`);
+    else if (![...texts].some((text) => context.lojban().get(text)?.has(id))) problems.push(`the case ${id} is not a Lojban case`);
+  }
+  if (!value.part) for (const id of context.lojban().get(value.text) ?? []) {
+    if (!value.cases.includes(id)) problems.push(`the case ${id} has the same text, and the record does not list it`);
+  }
+  if (has(value, "en") && value.cases.every((id) => context.rejected().has(id))) problems.push("all cases reject the text, so the record has no en");
+  for (const reference of value.refs ?? []) {
+    if (slice(value.text, reference.at) !== reference.word) problems.push(`no word ${reference.word} at ${reference.at.join("-")}`);
+    if (!reference.to) continue;
+    const texts = reference.in ? [...corpus.get(reference.in) ?? []] : [value.text];
+    if (!texts.some((text) => slice(text, reference.to) === reference.target)) problems.push(`no target ${reference.target} at ${reference.to.join("-")}`);
   }
   return problems;
+}
+
+// Each excerpt lists its cases, and each case with the prefix has one excerpt.
+// With a prefix, a case is the prefix, the excerpt id and the pipeline name.
+// Without one, the excerpt id is the name of its one case.
+function excerptProblems(prefix) {
+  return (value, context) => {
+    const pipeline = prefix ? /^\.(?!twin$)[a-z]+$/ : /^$/;
+    const problems = [], corpus = context.corpus(), ids = new Set(), listed = new Set();
+    for (const { id, cases } of value.excerpts) {
+      if (ids.has(id)) problems.push(`${id}: repeated excerpt id`);
+      ids.add(id);
+      const texts = new Set();
+      for (const name of cases) {
+        if (!name.startsWith(prefix + id) || !pipeline.test(name.slice(prefix.length + id.length))) problems.push(`${id}: the case ${name} belongs to another excerpt`);
+        if (!corpus.has(name)) problems.push(`${id}: unknown corpus case ${name}`);
+        else for (const text of corpus.get(name)) texts.add(text);
+        listed.add(name);
+      }
+      if (texts.size > 1) problems.push(`${id}: the corpus cases must share one text`);
+    }
+    if (prefix) for (const name of corpus.keys()) if (name.startsWith(prefix) && !listed.has(name)) problems.push(`no excerpt lists the corpus case ${name}`);
+    return problems;
+  };
 }
 
 // Result expectations are partial objects. New diagnostic fields still have

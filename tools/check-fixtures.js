@@ -114,14 +114,14 @@ export function fixtureProblems(relative, bytes, context) {
 }
 
 // No data file can bypass the registry because of its name or extension.
-// README files describe fixtures and are the only non-fixture files here.
+// README files and CORPUS.md describe fixtures. They are the only other files.
 export function fixtureFiles(root) {
   const files = [];
   function walk(directory, prefix) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const relative = prefix + entry.name, full = path.join(directory, entry.name);
       if (entry.isDirectory()) walk(full, relative + "/");
-      else if (entry.name !== "README.md") files.push(relative);
+      else if (entry.name !== "README.md" && relative !== "CORPUS.md") files.push(relative);
     }
   }
   walk(path.join(root, "tests"), "");
@@ -130,13 +130,20 @@ export function fixtureFiles(root) {
 
 // A context resolves references within one fixture tree. Corpus records are
 // indexed once, on demand, and malformed records remain the shape check's job.
+// `corpus` gives the texts of each id of both corpus folders. `main` and
+// `extra` give the file of each id of one folder. `lojban` gives the ids of the
+// Lojban cases with each text, and `rejected` has the ids of the cases that
+// reject their text.
 export function fixtureContext(root, files = fixtureFiles(root)) {
   const read = (relative) => fs.readFileSync(path.join(root, "tests", relative));
-  let corpus;
-  return { files: new Set(files), read, corpus: () => {
-    if (corpus) return corpus;
-    corpus = new Map();
-    for (const relative of files) if (fixtureKind(relative) === "corpus/*.jsonl") {
+  let index;
+  const indexed = () => {
+    if (index) return index;
+    index = { corpus: new Map(), main: new Map(), extra: new Map(), lojban: new Map(), rejected: new Set() };
+    const folders = { "corpus/*.jsonl": index.main, "corpus-extra/*.jsonl": index.extra };
+    for (const relative of files) {
+      const folder = folders[fixtureKind(relative)];
+      if (!folder) continue;
       let text;
       try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(read(relative)); }
       catch { continue; }
@@ -146,12 +153,21 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
         catch { continue; }
         if (numberProblems(line).length) continue;
         if (!isRecord(record) || typeof record.id !== "string" || typeof record.text !== "string") continue;
-        if (!corpus.has(record.id)) corpus.set(record.id, new Set());
-        corpus.get(record.id).add(record.text);
+        if (!index.corpus.has(record.id)) index.corpus.set(record.id, new Set());
+        index.corpus.get(record.id).add(record.text);
+        folder.set(record.id, relative);
+        if (record.expect === "reject") index.rejected.add(record.id);
+        if (typeof record.pipeline !== "string" || !record.pipeline.startsWith("lojban/")) continue;
+        if (!index.lojban.has(record.text)) index.lojban.set(record.text, new Set());
+        index.lojban.get(record.text).add(record.id);
       }
     }
-    return corpus;
-  } };
+    return index;
+  };
+  return {
+    files: new Set(files), read, corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra,
+    lojban: () => indexed().lojban, rejected: () => indexed().rejected,
+  };
 }
 
 export function fixtureShapeProblems(root) {

@@ -1,5 +1,10 @@
 name: CI
 
+# `node tools/ci.js` reads this file and runs the same steps on a
+# contributor's machine. tools/ci-workflow.js reads the few YAML and workflow
+# forms that this file uses, and a test fails on any other form. No
+# step changes a file that git tracks.
+
 on:
   push:
     branches: [main]
@@ -15,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chrome, firefox]
+        browser: [chromium, firefox]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -23,20 +28,28 @@ jobs:
           node-version: 24
       # Playwright is a development dependency of lib/js only; the playground
       # itself loads nothing but files in the repository.
-      - name: Install Playwright and its ${{ matrix.browser }}
+      - name: Install the development dependencies
         working-directory: lib/js
-        run: |
-          npm ci
-          npx playwright install --with-deps ${{ matrix.browser == 'chrome' && 'chromium' || 'firefox' }}
+        run: npm ci
+      # The runner image already has the system libraries that the browsers
+      # need. So the step leaves out --with-deps, which fails whenever the
+      # Ubuntu archive is unreachable.
+      - name: Install the browser
+        working-directory: lib/js
+        run: npx playwright install ${{ matrix.browser }}
       - name: Open index.html over loopback HTTP in a headless browser
         run: node tools/smoke-playground.js --browser ${{ matrix.browser }}
       - name: Open the Pages files over HTTP
         run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/playground-http.log" 2>&1 &
-          playground_server_pid=$!
-          trap 'kill "$playground_server_pid"' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 --silent --fail http://127.0.0.1:8765/ > /dev/null
-          node tools/smoke-playground.js --browser ${{ matrix.browser }} http://127.0.0.1:8765/
+          log="$RUNNER_TEMP/playground-http.log"
+          python3 -u -m http.server 0 --bind 127.0.0.1 > "$log" 2>&1 &
+          trap "kill $!" EXIT
+          # The server takes a free port and names it in its first line.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            url=$(grep -o 'http://[^)]*' "$log") && break
+            sleep 1
+          done
+          node tools/smoke-playground.js --browser ${{ matrix.browser }} "${url:?the server did not start}"
 
   # The files below lib/js/test/ take more than an hour on one runner, so
   # each part starts every fourth file. A new file lands in a part by its
@@ -60,7 +73,8 @@ jobs:
         run: npm ci
       - name: Tests
         working-directory: lib/js
-        run: node --test --test-shard=${{ matrix.part }}/4
+        # tools/ci.js sets the number of processes. Here Node chooses it.
+        run: node --test --test-shard=${{ matrix.part }}/4 ${GENCMU_TEST_CONCURRENCY:+--test-concurrency=$GENCMU_TEST_CONCURRENCY}
 
   javascript-package:
     name: JavaScript package
@@ -80,7 +94,11 @@ jobs:
         # With bash named, the step runs with pipefail, so a failure of
         # npm pack fails the step.
         shell: bash
-        run: npm pack --dry-run 2>&1 | tee pack.txt && grep -q "data/preparsed/lojban.json" pack.txt && grep -q "src/index.js" pack.txt && grep -q "types/index.d.ts" pack.txt
+        run: |
+          npm pack --dry-run 2>&1 | tee "$RUNNER_TEMP/pack.txt"
+          grep -q "data/preparsed/lojban.json" "$RUNNER_TEMP/pack.txt"
+          grep -q "src/index.js" "$RUNNER_TEMP/pack.txt"
+          grep -q "types/index.d.ts" "$RUNNER_TEMP/pack.txt"
 
   python:
     name: Python ${{ matrix.python }}
@@ -107,15 +125,15 @@ jobs:
         # zipfile fails the step.
         shell: bash
         run: |
-          tar -tzf "$RUNNER_TEMP"/dist/*.tar.gz | tee sdist.txt
-          grep -q "gencmu/data/preparsed/lojban.json" sdist.txt
-          grep -q "gencmu/data/preparsed/gencmu.json" sdist.txt
-          if grep -E '(^|/)tests(/|$)' sdist.txt; then
+          tar -tzf "$RUNNER_TEMP"/dist/*.tar.gz | tee "$RUNNER_TEMP/sdist.txt"
+          grep -q "gencmu/data/preparsed/lojban.json" "$RUNNER_TEMP/sdist.txt"
+          grep -q "gencmu/data/preparsed/gencmu.json" "$RUNNER_TEMP/sdist.txt"
+          if grep -E '(^|/)tests(/|$)' "$RUNNER_TEMP/sdist.txt"; then
             exit 1
           fi
-          python -m zipfile -l "$RUNNER_TEMP"/dist/*.whl | tee wheel.txt
-          grep -q "gencmu/data/preparsed/lojban.json" wheel.txt
-          grep -q "gencmu/data/preparsed/gencmu.json" wheel.txt
+          python -m zipfile -l "$RUNNER_TEMP"/dist/*.whl | tee "$RUNNER_TEMP/wheel.txt"
+          grep -q "gencmu/data/preparsed/lojban.json" "$RUNNER_TEMP/wheel.txt"
+          grep -q "gencmu/data/preparsed/gencmu.json" "$RUNNER_TEMP/wheel.txt"
           python -m venv "$RUNNER_TEMP/installed"
           "$RUNNER_TEMP/installed/bin/python" -m pip install "$RUNNER_TEMP"/dist/*.whl --group test
       - name: Tests against the installed wheel
@@ -125,7 +143,7 @@ jobs:
         run: '"$RUNNER_TEMP/installed/bin/python" -m pytest'
 
   corpus:
-    name: The whole corpus in JavaScript
+    name: The main corpus in JavaScript
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,10 +155,11 @@ jobs:
       - name: Install the development dependencies
         working-directory: lib/js
         run: npm ci
-      - name: Every corpus case
+      # On a pull request, only Rust runs the extra corpus (design, "Tests").
+      - name: The main corpus
         working-directory: lib/js
         env:
-          GENCMU_CORPUS: full
+          GENCMU_CORPUS: main
           # Three workers: a book chapter takes about 1.5 GB, and the runner
           # has 16.
           GENCMU_CORPUS_WORKERS: "3"
@@ -156,7 +175,7 @@ jobs:
           node-version: 24
       # TypeScript is a development dependency only: the tests above run
       # without installing it.
-      - name: Install the type checker
+      - name: Install the development dependencies
         working-directory: lib/js
         run: npm ci
       - name: The sources and a client of the package type-check
@@ -165,9 +184,8 @@ jobs:
       - name: The declarations are up to date
         working-directory: lib/js
         run: |
-          npm run types
-          git diff --exit-code -- types
-          test -z "$(git status --porcelain -- types)" || { git status --porcelain -- types; exit 1; }
+          npm run types -- --declarationDir "$RUNNER_TEMP/types"
+          diff -r types "$RUNNER_TEMP/types"
 
   rust:
     name: Rust ${{ matrix.rust }}
@@ -194,14 +212,30 @@ jobs:
         run: cargo test
       - name: The crate holds everything it needs
         run: |
+          rm -f "${CARGO_TARGET_DIR:-target}"/package/gencmu-*.crate
           cargo package
-          sh ../../tools/check-rust-package.sh target/package/gencmu-*.crate
-      # The whole Lojban corpus, on each pull request (design, "Tests"):
-      # about a minute on a hosted runner's cores, under 2 GB.
-      - name: The whole corpus
+          sh ../../tools/check-rust-package.sh "${CARGO_TARGET_DIR:-target}"/package/gencmu-*.crate
+      # The job `extra` runs the other corpus folder (design, "Tests").
+      - name: The main corpus
         if: matrix.rust == 'stable'
         env:
-          GENCMU_CORPUS: full
+          GENCMU_CORPUS: main
+        run: cargo test --release --test corpus -- --nocapture
+
+  # A job of its own, so that a failure of a main case and a failure of an
+  # extra case show as two results.
+  extra:
+    name: The extra corpus in Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # v1
+        with:
+          toolchain: stable
+      - name: The extra corpus
+        working-directory: lib/rust
+        env:
+          GENCMU_CORPUS: extra
         run: cargo test --release --test corpus -- --nocapture
 
   go:
@@ -220,16 +254,22 @@ jobs:
           cache: false
       - name: Formatting
         working-directory: lib/go
-        run: test -z "$(gofmt -l .)"
+        # The assignment fails the step if gofmt itself fails.
+        run: |
+          files=$(gofmt -l .)
+          echo "$files"
+          test -z "$files"
       - name: Vet
         working-directory: lib/go
         run: go vet ./...
+      # Go would reuse a passed result after a change to ../../tests, so
+      # -count=1 runs the tests again.
       - name: Tests
         working-directory: lib/go
-        run: go test -timeout 30m ./...
+        run: go test -count=1 -timeout 30m ./...
       - name: Concurrent parses under the race detector
         working-directory: lib/go
-        run: go test -race -run Concurrent ./...
+        run: go test -count=1 -race -run Concurrent ./...
       - name: The module holds everything it needs
         run: |
           # A copy of lib/go/ alone, built in module mode, and a program that

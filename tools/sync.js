@@ -211,12 +211,12 @@ function checkSources(documents, documents50, loader) {
     const exists = (relative) => fs.existsSync(path.join(root, relative));
     const isFile = (relative) => fs.statSync(path.join(root, relative), { throwIfNoEntry: false })?.isFile() ?? false;
     const grammars50Files = markdownFiles(root).filter((file) => file.startsWith("grammars50/"));
-    const missingAnchors = grammarFiles().filter(file => file.endsWith(".md")).flatMap((file) =>
-      localAnchorProblems(fs.readFileSync(path.join(grammars, file), "utf8"), `grammars/${file}`, readAnchors, exists));
-    for (const file of grammars50Files) {
-      const text = fs.readFileSync(path.join(root, file), "utf8");
-      for (const problem of localAnchorProblems(text, file, readAnchors, exists)) missingAnchors.push(problem);
-    }
+    // In every other document, an inline link to a heading names a heading
+    // that exists.
+    const documents = markdownFiles(root).filter((file) => !file.startsWith("lib/js/grammars50/") && !copies.some((copy) => file.startsWith(`${copy}/`)));
+    const isGrammar = (file) => file.startsWith("grammars/") || file.startsWith("grammars50/");
+    const missingAnchors = documents.flatMap((file) =>
+      localAnchorProblems(fs.readFileSync(path.join(root, file), "utf8"), file, readAnchors, isGrammar(file) ? exists : undefined));
     if (missingAnchors.length) {
       console.error(missingAnchors.join("\n"));
       process.exit(1);
@@ -231,7 +231,7 @@ function checkSources(documents, documents50, loader) {
     }
     // The packages' copies of grammars/ are checked as grammars/, which
     // this run copies to them.
-    const broken = markdownFiles(root).filter((file) => !file.startsWith("lib/js/grammars50/") && !copies.some((copy) => file.startsWith(`${copy}/`))).flatMap((file) => proseLineProblems(fs.readFileSync(path.join(root, file), "utf8"), file));
+    const broken = documents.flatMap((file) => proseLineProblems(fs.readFileSync(path.join(root, file), "utf8"), file));
     if (broken.length) {
       console.error(broken.join("\n"));
       process.exit(1);

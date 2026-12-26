@@ -132,7 +132,7 @@ The tests also compare `data/preparsed/lojban.json` with a fresh reading, with t
 
 An engine case that takes longer than 30 seconds fails, so that a hang is a failure. `GENCMU_CASE_TIMEOUT` sets this time, as a Go duration such as `2m`.
 
-`TestCorpus` runs the core sample of the Lojban corpus (`../../tests/core.txt`) on as many goroutines as there are CPUs. The goroutines share one `*Pipeline` for each pipeline. `GENCMU_CORPUS=full` runs every case of `../../tests/corpus/`, and `GENCMU_CORPUS_WORKERS` sets the number of goroutines.
+`TestCorpus` runs the core sample of the Lojban corpus (`../../tests/core.txt`) on as many goroutines as there are CPUs. The goroutines share one `*Pipeline` for each pipeline. `GENCMU_CORPUS` selects other cases. `main` selects the main corpus in `../../tests/corpus/`, `extra` selects the extra corpus in `../../tests/corpus-extra/`, and `full` selects both. The default is `core`. A value that is none of these four fails. `GENCMU_CORPUS_WORKERS` sets the number of goroutines.
 
 The shared and corpus runners also fail a result with the error `elision-witness-lost`. They fail a case in which a check of `elision-only` does not keep the witness of its chosen derivation too (`tests/README.md`). The runners ask a hook whether the check retains the chosen derivation's witness. A parse takes that hook from an unexported `ParseOptions` field, which no caller can set (`check.go`, `witness_test.go`).
 
