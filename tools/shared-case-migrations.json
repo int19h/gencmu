@@ -1247,6 +1247,7 @@
     "reason": "The stage retains a bare template name as an exact suffix target. A reference in a parse body must name a rule or a bound instance.",
     "section": "Engine §§2.3, 7",
     "expected": {
+      "phase": "load",
       "kind": "grammar",
       "document": "p.md",
       "line": 11,
