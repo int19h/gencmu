@@ -200,6 +200,11 @@ for (const [id, record] of selectedNegatives) {
         compile();
         assert.equal(migrated.load, true);
         assert.equal(expected, undefined);
+        if (migrated.fixture?.documents) {
+          assert.ok(migrated.fixture.pipelineDocument, `${id} needs a pipeline document`);
+          const fault = loadNativeFault(migrated.fixture);
+          assert.equal(fault, null, `the loader rejects the pipeline: ${fault?.description}`);
+        }
         return;
       }
       assert.ok(expected, `${id} needs an expected fault or load: true`);
