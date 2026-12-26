@@ -874,7 +874,7 @@ A test on a rule, such as `#·passed-step<Resumption>`, reads the rule's working
 
 In a pattern, `_` matches any written or omitted leaf. A written leaf exposes its token's bag. An omitted leaf exposes its terminal key and resolved default. `#·_<_Elided>` tests the omitted origin. A rule's primary does not add a structural step.
 
-A rule constructor cannot inspect its own unfinished bag through a pattern. A condition can inspect its finished bag. A structural comparison of two nodes does not demand their bags.
+A term cannot read its own unfinished bag through a pattern. A key or value test reads a node only after its atom matches. An empty key mask reads no keys. A pattern on `$` can therefore test a child's keys. A path also tests its starting node. A condition can inspect the finished bag. A structural comparison of two nodes does not demand their bags.
 
 This structural tree shows the search. `x`, `a` and `w` are rule nodes, and `B` and `C` are terminal leaves:
 
@@ -1705,7 +1705,11 @@ The enclosing rule's terms contribute nothing to the capture. An absent supplier
 
 A layer uses `%redefine-const` to replace this function. A call of `$DEFAULTS` inside the redefinition invokes the previous version. For example, `$n ↦ {*$DEFAULTS($n), ¬image}` deletes the default image.
 
-Inside a rule, bare `$` denotes the occurrence. A term can read its span and children. A read of its unfinished bag through any expression fails where the term enters it. Conditions and messages can read the finished bag. A splice capture reads the call's bag, span and working children. A structural pattern sees its children in the parent's sequence.
+Inside a rule, bare `$` denotes the occurrence. The statement term and the alternative term build its bag together. Neither term can read that bag, even through a function or a query predicate. This applies to every key, whatever its source. A selector, presence test, key view, selection, copy or splat reads its source bag.
+
+A reached read is a grammar error. A skipped branch or hidden writer raises nothing. For example, `→ {$.has(R) ? Q, ¬R}` fails at `.has` when a reader asks for Q. With a primary `^$h`, write `$h.has(R)` to read the child.
+
+A term can read the span, children and neighbors of `$` and the bags of its captures. Conditions, emission items and messages can read the finished bag. A splice capture reads the call's bag, span and working children. A structural pattern sees its children in the parent's sequence.
 
 In a shared statement term, a presence test of a capture declared only on another alternative gives false. The engine evaluates the whole guard separately for each alternative. A guard must establish any binding needed by the entry on every path that reaches it.
 

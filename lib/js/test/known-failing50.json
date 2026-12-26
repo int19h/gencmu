@@ -628,6 +628,10 @@
     "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A",
     "digest": "ed2492d59ee2fc126995c5648494565685e3fcf83fe1338f44a976993e1ecbdc"
   },
+  "shared engine/pattern-whole-value-tag-parent.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:5:16: a term cannot read the bag of $, which the term builds",
+    "digest": "1e9b481a980530d52d2f16ef44fefee2ae0107970254162559f94ab673872771"
+  },
   "shared engine/period-classification-00.json": {
     "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
     "digest": "f3e0ff393bb256cd1d91b6603bde71663e446103aa78a62f924a47d430ac0f3e"
@@ -1124,6 +1128,14 @@
     "summary": "load error: case/main.md:6:20: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
     "digest": "dc5916b931af7cda948be538bb5a2c912095c658df107a9ad4bb4c84d3e2d6c4"
   },
+  "shared engine/tree-equality-seal-private-whole-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: a term cannot read the bag of $, which the term builds",
+    "digest": "22c6ba91814d772adf66b6c1e5d20968eecb05b96e8cf5b1827f206f819724dd"
+  },
+  "shared engine/tree-equality-seal-private-whole.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:16: a term cannot read the bag of $, which the term builds",
+    "digest": "08c21c1120d74c222dd0472a72a28e0d2df9937628358029c3409583cb5df544"
+  },
   "shared engine/tree-pattern-alias-self-cycle.json": {
     "summary": "run 0, parse: expected the error grammar, got success",
     "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
@@ -1280,6 +1292,10 @@
     "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0",
     "digest": "462bbfbacd02280644fb5c81af3b1a9f4f9e2ce0c47af017c19840d8689cac06"
   },
+  "shared engine/values-recipe-cross-channel.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:3:23: a term cannot read the bag of $, which the term builds",
+    "digest": "0dd1865fd3ac940cb6ac33149f901983c6fe110eae40ab1939dd188c3dc9c1b3"
+  },
   "shared notation/267-emitted-in-tags.json": {
     "summary": "expected an error at 6:36, got rejected",
     "digest": "5a63e995d7d9d80009d7991ba7cb398ed985abc1173182dd82953f068e15631f"
@@ -1299,10 +1315,6 @@
   "shared notation/final-2-blank-lines-open-comment.json": {
     "summary": "the error is at case/notation.md:6:1, expected :2:11: case/notation.md:6:1: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
     "digest": "bdd7e0713a99bc02ee1a252c41b00617d8ca9ac15e84cc04dec20e0a23b50f15"
-  },
-  "shared notation/own-tags-after-earlier-local-error.json": {
-    "summary": "description \"a splat of a bag reaches the same bag\", expected \"a term cannot read the bag of $, which the term builds\": case/notation.md:2:32: a splat of a bag reaches the same bag",
-    "digest": "02c19e6b4ddda30eec4d7797e3f56321f90e9bae1672e4d87c0fbdcd31d5344b"
   },
   "shared notation/query-fault-guarded-value-method.json": {
     "summary": "expected an error at 4:40, got rejected",

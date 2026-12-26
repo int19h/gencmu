@@ -1171,9 +1171,9 @@ Force the winning payload only for a reader that needs it. Propagate the same ob
 
 A hidden writer raises no error and makes no verbatim claim. An entry gate or evaluated guard can itself affect the result.
 
-For example, an explicit quote image hides the default child-image join. Deleting that image in an alternative term must not force either earlier writer. Check all written forms for bad syntax, scope and types regardless of runtime demand. Within a rule, bare `$` denotes its occurrence. A constructor cannot read its own unfinished bag, directly or through a function.
+For example, an explicit quote image hides the default child-image join. Deleting that image in an alternative term must not force either earlier writer. Check all written forms for bad syntax, scope and types regardless of runtime demand.
 
-Its children and input span remain available. Conditions and messages can read the completed working bag.
+Within a rule, bare `$` denotes its occurrence. Neither term can inspect that occurrence's bag, directly or through another expression. This restriction follows the node through functions, lists, patterns, queries and deferred evaluation. A read fails where evaluation reaches it, in recognition or after choice. The node's children, input span and structure remain available. Conditions, emission items and messages can read the completed working bag.
 
 A primary must bind one mandatory child on every route with a primary. An alternative has either one primary on every route or none. A route that breaks this rule fails where recognition completes it. Reject a primary inside a ranked option, optional, repetition or chain. Reject a primary before a splice. A plain mandatory symbol can supply the implicit bag even without a primary mark.
 
@@ -3400,7 +3400,7 @@ Templates and their arguments follow §2.3. Retain each argument's parsed catego
 
 Feature expressions use the input span and the restricted observations in §13. Check the written form, the names, the scope and the argument counts of the full expression at load. A branch that does not run gets these checks too.
 
-A rule bag that reads its own unfinished key is cyclic, including through a called function. Inside a message, reject dependencies on queries, publication, verbatim claims and private bindings. A message must supply a string.
+A term that reads the bag of its own occurrence fails where a parse reaches the read (§3.7). Inside a message, reject dependencies on queries, publication, verbatim claims and private bindings. A message must supply a string.
 
 A stage must define `text` and one resolution policy. Only the last stage can omit `$OUTPUTS`. In that case, the loader inspects the `%emit` clauses and the audit notes each rule that has one. The engine skips those clauses at runtime.
 

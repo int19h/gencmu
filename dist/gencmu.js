@@ -1814,6 +1814,9 @@
   const resultCores = new WeakMap();
 
   // ---- errors.js
+  /** @internal The diagnostic for a term that reads the bag it builds. */
+  const OWN_BAG_TEXT = "a term cannot read the bag of $, which the term builds";
+
   // The one error type the library throws: a grammar that cannot be loaded or
   // run. A text that does not parse is not an error but a result.
 
@@ -5251,7 +5254,7 @@
           // A machine over children with a poisoned bit reads that bit.
           if (below) poison|=bit;
         }
-        if (p.path && (below & (1n<<BigInt(p.child)))) poison|=bit;
+        if (p.path && ((below | (fields ? poison : 0n)) & (1n<<BigInt(p.child)))) poison|=bit;
         if ((p.union||p.intersection||p.difference) && p.operands.some((/** @type {number} */ j) => poison & (1n<<BigInt(j)))) poison|=bit;
         if ((p.name||p.terminal||p.test||p.any||p.children)&&!p.exact&&s.count===1) {
           holds=holds||!!(s.first&bit);
@@ -19198,7 +19201,7 @@
       // A tag term cannot read `$`'s own tags (engine §9). A format 50 term
       // that reaches its own bag fails at that read (docs/engine.md, "Load and specialization").
       if (this.termDepth > 0 && /** @type {any} */ (this.context.lowered).failures50 !== undefined) {
-        throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
+        throw new GencmuError("grammar", OWN_BAG_TEXT);
       }
       const term = this.production.tags;
       if (!term) return (this.tagSet = tagSet());
@@ -21087,6 +21090,13 @@
         const state = tags && captured.patternPrefix !== undefined ? machine.node(/** @type {any} */ (captured).patternName,/** @type {any} */ (captured).patternPrefix,null,tags,machine.nodeValues ? nodeValueOf(/** @type {any} */ (scope).context ?? context,tags,captured.start,captured.end) : undefined) : captured.structure;
         return machine.matches(/** @type {number} */ (state),pattern) === (comparison.op === "≅");
       };
+      const ownBag = /** @type {any} */ (comparison).ownBag50;
+      if (ownBag !== undefined && captured.patternPrefix !== undefined) {
+        const own = () => { throw /** @type {any} */ (context.lowered).failures50.get(ownBag); };
+        const machine = /** @type {PatternMachine} */ (captured.patterns);
+        const state = machine.node(/** @type {any} */ (captured).patternName,/** @type {any} */ (captured).patternPrefix,null,undefined,undefined,/** @type {any} */ ({ has: own, value: own }));
+        return machine.matches(/** @type {number} */ (state),pattern) === (comparison.op === "≅");
+      }
       if (/** @type {any} */ (comparison.left).capture === "" && readsNodeTags(pattern)) {
         const tags = /** @type {any} */ (captured).tags;
         return tags === HALT ? pause(match) : match(tags);
@@ -33418,7 +33428,7 @@
       if (depth >= DEPTH) throw new TooDeep(this);
       // A value that its own computation reads is a term that reads the bag
       // that it builds (docs/engine.md, "Load and specialization").
-      if (this.computing) throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
+      if (this.computing) throw new GencmuError("grammar", OWN_BAG_TEXT);
       this.computing = true;
       depth++;
       counts50.values++;
@@ -33714,7 +33724,7 @@
     entry(key) {
       if (this.resolved.has(key)) return this.resolved.get(key);
       if (this.resolving.has(key)) {
-        const message = this.buildsOccurrence ? "a term cannot read the bag of $, which the term builds" :
+        const message = this.buildsOccurrence ? OWN_BAG_TEXT :
           `the key ${key} of a bag reads itself`;
         throw new GencmuError("grammar", message);
       }
@@ -34596,7 +34606,10 @@
      */
     bagOf(value, node, scope, message) {
       if (value instanceof Bag) return value;
-      if (value instanceof Occurrence) return value.bag();
+      if (value instanceof Occurrence) {
+        if (value.bag === failOwnBag) this.fail(OWN_BAG_TEXT, node, scope);
+        return value.bag();
+      }
       return this.fail(message ?? `${describe(value)} has no entries to copy`, node, scope);
     }
 
@@ -35442,6 +35455,11 @@
     }
   }
 
+  /** @internal The bag of the view that a term gets of its own node. */
+  function failOwnBag() {
+    throw new GencmuError("grammar", OWN_BAG_TEXT);
+  }
+
   /**
    * One occurrence of a chosen tree, a projection or an insertion (engine §1).
    */
@@ -35494,7 +35512,7 @@
       if (this.bagCache === null) {
         // A term that reaches the bag that it builds fails there
         // (docs/engine.md, "Load and specialization").
-        if (this.computing) throw new GencmuError("grammar", "a term cannot read the bag of $, which the term builds");
+        if (this.computing) throw new GencmuError("grammar", OWN_BAG_TEXT);
         this.computing = true;
         try {
           this.bagCache = this.makeBag();
@@ -35515,6 +35533,11 @@
         }
       }
       return this.bagCache;
+    }
+
+    /** @internal A view of the node whose bag fails at each read. @returns {Occurrence} */
+    unfinished() {
+      return Object.create(this, { bag: { value: failOwnBag } });
     }
 
     /** The children that a term reads through `.children`. */
@@ -40213,12 +40236,26 @@
       return { all: [{ if: { all: [valued, unread, badTest] }, then: fails }, present, holds] };
     }
 
+    /** @internal @param {any} node */
+    ownComparison(node) {
+      if (node.left.capture !== "" || this.inTagTerm === null || node.right.capture !== undefined) return {};
+      return { fails50: true, ownBag50: this.keepFailure(new GencmuError("grammar", OWN_BAG_TEXT, this.siteAt(node.at))) };
+    }
+
+    /** @internal A bag read that raises its error only when demanded. */
+    ownBagRead() {
+      const name = this.keepFailure(new GencmuError("grammar", OWN_BAG_TEXT, this.siteAt(this.ownerAt)));
+      // This record can never yield a lowered read's result.
+      return /** @type {never} */ ({ method: NATIVE_FAILS, receiver: { emptySet: true }, args: [{ string: name }] });
+    }
+
     /**
      * The key set of a captured node by .classes, as a tag term.
      * @param {string} method
      * @param {string} capture
      */
     nodeKeys(method, capture) {
+      if (capture === "" && this.inTagTerm !== null) return this.ownBagRead();
       return this.observe("key-set", this.receiverKind({ capture }), { method, receiver: { capture }, args: [] });
     }
 
@@ -40727,6 +40764,7 @@
      */
     capturedTags(capture, union = false) {
       this.notForestRoot(capture);
+      if (capture === "" && this.inTagTerm !== null) return this.ownBagRead();
       // The typing walk knows no result of a call, so a list can come to the
       // read of one node here, as `$c` in `$ID($c).has(K)`.
       if (!union && this.listSlots.has(capture) && !this.itemScope.has(capture)) this.fail(`read the list $${capture} as one node`, undefined);
@@ -41014,14 +41052,14 @@
       }
       if ((op === "≅" || op === "≇") && node.left.capture !== undefined && isPatternSet(node.right)) {
         const pattern = this.pattern(patternSet(node.right));
-        return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right: { pattern }, ...(node.compared50 ? { compared50: true } : {}) }, node.at);
+        return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right: { pattern }, ...this.ownComparison(node), ...(node.compared50 ? { compared50: true } : {}) }, node.at);
       }
       if ((op === "≅" || op === "≇") && (node.left.capture !== undefined || node.left.item)) {
         const right = node.right.pattern !== undefined ? { pattern: this.pattern(node.right.pattern) } :
           node.right.capture !== undefined ? { capture: node.right.capture } :
           node.right.const !== undefined ? this.constantRead(node.right, "pattern") : null;
         if (right && node.left.capture !== undefined) {
-          return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right, ...(origins50 ? { origins50 } : {}), ...(node.compared50 ? { compared50: true } : {}) }, node.at);
+          return this.observe("pattern", this.receiverKind(node.left), { op, left: { capture: node.left.capture }, right, ...this.ownComparison(node), ...(origins50 ? { origins50 } : {}), ...(node.compared50 ? { compared50: true } : {}) }, node.at);
         }
       }
       if (op === "∈" || op === "∉") {
@@ -41166,6 +41204,7 @@
       if (node.property === "value" && node.receiver?.capture !== undefined && typeof this.captureSymbols.get(`${node.receiver.capture}=`) === "string") {
         return this.observe("token-value", "token", { string: this.captureSymbols.get(`${node.receiver.capture}=`) }, node.at);
       }
+      if ((node.property === "value" || node.property === "image") && node.receiver?.capture === "" && this.inTagTerm !== null) return this.owned(node.at, () => this.ownBagRead());
       if (node.property === "value" && node.receiver) {
         if (node.receiver.capture !== undefined) this.notForestRoot(node.receiver.capture, node.at);
         this.noteValueRead(node.receiver, node.at);
@@ -45898,9 +45937,11 @@
         bag.splat(() => sole.bag(), null);
       }
       const declared = new Set(occurrence.captures.keys());
+      /** @type {Occurrence | undefined} */
+      let view;
       for (const [index, term] of terms.entries()) {
         const shared = index === 0 && origin.rule.term === term;
-        evaluator.bag(term.bag, { node: occurrence, captures: present(occurrence.captures), declared, shared, items: [], names: new Map(), document }, bag);
+        evaluator.bag(term.bag, { get node() { return view ??= occurrence.unfinished(); }, captures: present(occurrence.captures), declared, shared, items: [], names: new Map(), document }, bag);
       }
       if (occurrence.erased) bag.write(["image", "value"], valued(""), null);
       return bag;
@@ -46363,7 +46404,11 @@
     capture(name) {
       if (name === "") return super.capture(name);
       const [scope, inside] = this.outer(name);
-      return scope.capture(inside);
+      const captured = scope.capture(inside);
+      const value = this.evaluator.capture({ capture: name === AROUND ? "" : name, at: this.query.at }, this.around, false);
+      if ((Array.isArray(value) && value.length === 1 ? value[0] : value)?.bag !== failOwnBag) return captured;
+      const { query, document } = this;
+      return Object.defineProperty({ ...captured }, "tags", { get() { throw evaluationError(OWN_BAG_TEXT, query.at, document); } });
     }
   }
 
