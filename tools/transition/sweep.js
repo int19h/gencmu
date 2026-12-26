@@ -29,7 +29,7 @@ export function transitionBatch() {
   return { suite, start, count };
 }
 
-function runBatch(suite, start, count) {
+function readBatch(suite, start, count) {
   const options = suites[suite];
   const selection = options.pattern ? [`--test-name-pattern=${options.pattern}`] : [];
   const result = spawnSync(process.execPath, ["--max-old-space-size=2048", "--test", "--test-isolation=none",
@@ -43,14 +43,7 @@ function runBatch(suite, start, count) {
     killSignal: "SIGKILL",
   });
   process.stdout.write(result.stdout ?? "");
-  if (result.error?.code === "ETIMEDOUT" && count > 1) {
-    const left = Math.floor(count / 2);
-    console.log(`Split timed-out ${suite} batch ${start} ${count}`);
-    const total = runBatch(suite, start, left);
-    const right = Math.min(count - left, total - start - left);
-    if (right > 0) runBatch(suite, start + left, right);
-    return total;
-  }
+  if (result.error?.code === "ETIMEDOUT" && count > 1) return null;
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${suite} batch ${start} ${count} failed (${result.signal ?? result.status})`);
   const line = result.stdout.split("\n").find(line => line.startsWith('{"differential":'));
@@ -61,23 +54,90 @@ function runBatch(suite, start, count) {
   const passed = /^ℹ pass (\d+)$/m.exec(result.stdout);
   const expectedTests = suite === "matrix" ? cases + 1 : suite === "catalog" ? cases : 1;
   assert.equal(Number(passed?.[1]), expectedTests, "the batch did not run every selected test");
-  return total;
+  return { start, total, cases };
 }
 
-function main(args) {
+export function coverBatch(suite, start, count, read = readBatch, total) {
+  const result = read(suite, start, count);
+  if (result === null && count > 1) {
+    const left = Math.floor(count / 2);
+    console.log(`Split timed-out ${suite} batch ${start} ${count}`);
+    const first = coverBatch(suite, start, left, read, total);
+    const right = Math.min(count - left, first.total - start - left);
+    if (right <= 0) return first;
+    const second = coverBatch(suite, start + left, right, read, first.total);
+    return { start, total: first.total, cases: first.cases + second.cases };
+  }
+  assert.ok(result && result.start === start && Number.isSafeInteger(result.total) &&
+    result.cases > 0 && result.cases === Math.min(count, result.total - start),
+  `incomplete coverage for ${suite} batch ${start} ${count}`);
+  assert.ok(total === undefined || result.total === total, `inconsistent total for ${suite} batch ${start}`);
+  return result;
+}
+
+export function planPart(total, size, k, n) {
+  assert.ok(Number.isSafeInteger(total) && total >= 0 && Number.isSafeInteger(size) && size > 0,
+    "use a nonnegative total and a positive batch size");
+  assert.ok(Number.isSafeInteger(k) && Number.isSafeInteger(n) && k >= 1 && k <= n, "use 1 ≤ K ≤ N");
+  const starts = [];
+  for (let batch = k - 1; batch < Math.ceil(total / size); batch += n) starts.push(batch * size);
+  return starts;
+}
+
+export function runPart(suite, k, n, read = readBatch) {
+  const { total } = coverBatch(suite, 0, 1, read);
+  const { size } = suites[suite];
+  const starts = planPart(total, size, k, n);
+  let cases = 0;
+  for (const start of starts) {
+    cases += coverBatch(suite, start, Math.min(size, total - start), read, total).cases;
+  }
+  return { part: `${k}/${n}`, suite, total, starts, cases };
+}
+
+export function parseSweepArgs(args, env = process.env) {
+  if (args[0] === "--part") {
+    const [option, part, ...selected] = args;
+    const match = /^([1-9][0-9]*)\/([1-9][0-9]*)$/u.exec(part ?? "");
+    assert.ok(match, `use ${option} K/N [SUITE...]`);
+    const [, first, last] = match;
+    const k = Number(first), n = Number(last);
+    assert.ok(Number.isSafeInteger(k) && Number.isSafeInteger(n) && k <= n, "use 1 ≤ K ≤ N");
+    const names = selected.length ? selected : Object.keys(suites);
+    assert.ok(names.every(name => Object.hasOwn(suites, name)) && new Set(names).size === names.length,
+      "select distinct suites in part mode");
+    assert.ok(env.GENCMU_DIFFERENTIAL_MUTATION_COUNT === undefined && env.GENCMU_DIFFERENTIAL_MUTATION_START === undefined,
+      "mutation windows require a single shared fixture slice");
+    return { part: { k, n }, names };
+  }
   const [suite, first, size, ...rest] = args;
   assert.ok(!rest.length, "usage: sweep.js [SUITE [START [COUNT]]]");
-  for (const name of suite ? [suite] : Object.keys(suites)) {
+  const runs = (suite ? [suite] : Object.keys(suites)).map(name => {
     const count = size === undefined ? suites[name]?.size : Number(size);
     const start = first === undefined ? 0 : Number(first);
     checkBatch(name, start, count);
-    if (process.env.GENCMU_DIFFERENTIAL_MUTATION_COUNT !== undefined) {
+    if (env.GENCMU_DIFFERENTIAL_MUTATION_COUNT !== undefined) {
       assert.ok((name === "engine" || name === "notation") && first !== undefined && count === 1,
         "select one shared fixture for a mutation window");
     }
-    const total = runBatch(name, start, count);
-    if (first === undefined) {
-      for (let next = count; next < total; next += count) runBatch(name, next, Math.min(count, total - next));
+    return { name, start, count, whole: first === undefined };
+  });
+  return { runs };
+}
+
+function main(args) {
+  const request = parseSweepArgs(args);
+  if (request.part) {
+    const { k, n } = request.part;
+    for (const name of request.names) console.log(JSON.stringify(runPart(name, k, n)));
+    return;
+  }
+  for (const { name, start, count, whole } of request.runs) {
+    const { total } = coverBatch(name, start, count);
+    if (whole) {
+      for (let next = count; next < total; next += count) {
+        coverBatch(name, next, Math.min(count, total - next), readBatch, total);
+      }
     }
   }
 }
