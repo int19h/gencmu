@@ -22,36 +22,44 @@ export declare const NATIVE_FAILS = "native50:fails";
  */
 export declare const ENTRY_FAULTS50: WeakSet<object>;
 /**
- * Whether a unit admits a shared clause of format 50 (docs/engine.md, "3.6
- * Clauses"). A unit is an alternative with the ranked options on its path,
- * each given by the slots that it declares. Without a path, the answer
- * holds for each unit of the alternative, and a clause that the options
- * decide gives true. A clause with no mark runs on every unit.
+ * Whether a unit admits a shared clause of its owner in format 50
+ * (docs/engine.md, "3.6 Clauses"). A unit is an alternative with the ranked
+ * options on its path, each given by the slots that it declares. Without a
+ * path, a clause that the options decide gives true. A clause with no mark
+ * runs on every unit.
  * @param {any} condition
- * @param {any} alternative
  * @param {Map<string, boolean>[]} [path]
  * @returns {boolean}
  */
-export declare function admitsClause50(condition: any, alternative: any, path?: Map<string, boolean>[]): boolean;
+export declare function admitsClause50(condition: any, path?: Map<string, boolean>[]): boolean;
 /**
- * The shared clauses of format 50 that a unit of an alternative can admit,
- * the same array for each production of the alternative. Clauses that share
- * their array are prepared once, so a new array for each production costs
- * a walk of every clause.
+ * Whether a lowered shared clause belongs to an alternative. A clause with
+ * no owner belongs to every alternative.
+ * @param {any} condition
+ * @param {any} alternative
+ * @returns {boolean}
+ */
+export declare function ownsCondition(condition: any, alternative: any): boolean;
+/**
+ * The shared clauses of an alternative. In format 50, these are the clauses
+ * of its owner that a unit of the alternative can admit. Each reader that applies the
+ * scope of one alternative selects its clauses here. The array is the same
+ * for each call, because clauses that share their array are prepared once.
  * @param {any[]} conditions
  * @param {any} alternative
  * @param {boolean} [whole] whether to leave out the clauses that only a
  *   ranked option admits
  * @returns {any[]}
  */
-export declare function admittedConditions(conditions: any[], alternative: any, whole?: boolean): any[];
+export declare function ownConditions(conditions: any[], alternative: any, whole?: boolean): any[];
 /**
- * The names of a shared clause of format 50 that a ranked option declares,
- * from the written clause. Its lowered record can lose a name.
- * @param {any} condition
- * @returns {string[]}
+ * The number of the written condition of each condition of a statement
+ * (docs/engine.md, "4.2 Boundary obligations"). One written condition of
+ * format 50 can give no lowered part, or two or more.
+ * @param {any[]} conditions
+ * @returns {number[]}
  */
-export declare function optionNames50(condition: any): string[];
+export declare function writtenNumbers(conditions: any[]): number[];
 /**
  * The string of a constant version of format 50 that waits for the
  * invocation, which the grammar holds until specialization gives the

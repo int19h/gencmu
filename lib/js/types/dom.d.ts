@@ -90,6 +90,43 @@ export declare function isDomConstant(node: unknown): boolean;
  * @returns {any}
  */
 export declare function simplify(node: any, has: (name: string) => boolean | undefined): any;
+/**
+ * Whether a part of a condition holds a method of the format 50 bridge, or a
+ * query or a split that the bridge marks, which can fail where it runs. No
+ * part of format 49 is one of these. Two parts that cannot fail give the same
+ * truth in both orders. But an item test that runs before another part can
+ * drop a list early, and the list then blocks no other reading
+ * (docs/engine.md, "4. Recognition").
+ * @param {any} node
+ * @returns {boolean}
+ */
+export declare function canFail50(node: any): boolean;
+export declare const REACHED_TRUE: Readonly<{
+    op: "=";
+    left: Readonly<{
+        string: "";
+    }>;
+    right: Readonly<{
+        string: "";
+    }>;
+}>;
+export declare const REACHED_FALSE: Readonly<{
+    op: "≠";
+    left: Readonly<{
+        string: "";
+    }>;
+    right: Readonly<{
+        string: "";
+    }>;
+}>;
+/**
+ * The truths that a lowered part can give where recognition reaches it. A
+ * part that fails there gives none, and so does an operation that cannot
+ * pass such a part.
+ * @param {any} part
+ * @returns {boolean[]}
+ */
+export declare function truthResults(part: any): boolean[];
 export type PreparedClause = {
     /**
      * how the parts join, or
@@ -248,6 +285,21 @@ export declare function itemCaptures(expr: any): Map<string, {
  */
 export declare function bracesSequences(expr: any): unknown[][];
 /**
+ * Whether each production completes the braces of some item captures before
+ * it starts the braces of others.
+ * @param {any} rule
+ * @param {string[]} first
+ * @param {string[]} second
+ * @returns {boolean}
+ */
+export declare function bracesPrecede(rule: any, first: string[], second: string[]): boolean;
+export type RuleClause = {
+    kind: "a clause" | "condition" | "%emits";
+    clause: any;
+    names: string[];
+    alternative?: any;
+};
+/**
  * Why the item captures of a definition cannot be read (engine §3.6, §9),
  * or null. Only a condition reads an item capture. In each alternative
  * whose item captures it reads, such a condition reads the item captures
@@ -259,14 +311,10 @@ export declare function bracesSequences(expr: any): unknown[][];
  * @param {any} rule
  * @param {(clause: unknown) => boolean} waits whether a clause waits for
  *   the value of a constant
- * @param {Iterable<{kind: "a clause" | "condition" | "%emits", clause: any, names: string[]}>} [clauses]
+ * @param {Iterable<RuleClause>} [clauses]
  * @returns {string | null}
  */
-export declare function itemCaptureProblem(rule: any, waits: (clause: unknown) => boolean, clauses?: Iterable<{
-    kind: "a clause" | "condition" | "%emits";
-    clause: any;
-    names: string[];
-}>): string | null;
+export declare function itemCaptureProblem(rule: any, waits: (clause: unknown) => boolean, clauses?: Iterable<RuleClause>): string | null;
 /**
  * The captures of each production of an alternative, name to its place in
  * the order that the production reads them, with `$` at -1 (engine §3.5).

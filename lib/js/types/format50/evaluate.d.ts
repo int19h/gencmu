@@ -21,11 +21,13 @@ export declare class Fn {
 export declare class Forest {
     node: any;
     scope: any;
+    owner: any;
     /**
      * @param {any} node the query record
      * @param {any} scope the scope of its evaluation
+     * @param {any} owner the place of the written record that holds the query
      */
-    constructor(node: any, scope: any);
+    constructor(node: any, scope: any, owner: any);
 }
 /** A half-open window on the input of a stage. */
 export declare class Span {
@@ -61,9 +63,9 @@ export type StageData = {
      */
     constants: Map<string, any[]>;
     /**
-     * runs a query after the choice of a parse
+     * runs a query after the choice of a parse, or an operation on the forest of a query (stage.js)
      */
-    lateQuery?: (kind: string, node: any, scope: any) => any;
+    lateQuery?: (kind: string, node: any, scope: any, source?: Forest) => any;
     /**
      * the structural identity of a selected occurrence
      */
@@ -85,7 +87,7 @@ export type StageData = {
  * @property {(token: any, index: number) => any} leaf the input leaf of a token
  * @property {Set<string>} features the features that are on
  * @property {Map<string, any[]>} constants the versions of each constant
- * @property {(kind: string, node: any, scope: any) => any} [lateQuery] runs a query after the choice of a parse
+ * @property {(kind: string, node: any, scope: any, source?: Forest) => any} [lateQuery] runs a query after the choice of a parse, or an operation on the forest of a query (stage.js)
  * @property {(occurrence: any, working: boolean) => any} [nodeIdentity] the structural identity of a selected occurrence
  * @property {WeakMap<any, string>} [places] the document of each written place of the stage (expand.js, writtenPlaces50)
  * @property {string} [stageName] the name of the stage, which a report of the oracle names

@@ -68,47 +68,47 @@
   }
  },
  {
-  "name": "node-and-list-binding-refused-in-shared-clause-ab",
+  "name": "node-and-list-binding-in-shared-clause-ab",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { K }\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions $x'K\n```\n"
   },
   "input": "ab",
   "outcome": {
    "error": "grammar",
-   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
+   "message": "p.md:7:17: a property read needs a node or bag"
   }
  },
  {
-  "name": "node-and-list-binding-refused-in-shared-clause-b",
+  "name": "node-and-list-binding-in-shared-clause-b",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\" \u2192 { K }\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions $x'K\n```\n"
   },
   "input": "b",
   "outcome": {
    "error": "grammar",
-   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
+   "message": "p.md:7:17: a property read needs a node or bag"
   }
  },
  {
-  "name": "node-and-list-binding-refused-in-negated-clause",
+  "name": "node-and-list-binding-in-negated-clause",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\"\n%rule text $x:a \"c\" | [$x:a] \"b\"\n  %conditions \u00ac($x'K)\n```\n"
   },
   "input": "ab",
   "outcome": {
    "error": "grammar",
-   "message": "p.md:7:19: the format 50 recognizer cannot yet read $x, which binds a "
+   "message": "p.md:7:19: a property read needs a node or bag"
   }
  },
  {
-  "name": "node-and-list-binding-refused-in-all-clause",
+  "name": "node-and-list-binding-in-all-clause",
   "sources": {
    "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n\n%rule a \"a\"\n%rule text $x:a \"c\" | {$x:a} \"b\"\n  %conditions $x.all('K)\n```\n"
   },
   "input": "ac",
   "outcome": {
    "error": "grammar",
-   "message": "p.md:7:17: the format 50 recognizer cannot yet read $x, which binds a "
+   "message": "p.md:7:17: a method has the wrong receiver or arguments"
   }
  },
  {

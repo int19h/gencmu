@@ -75,9 +75,3 @@ export type Route = {
     options: any[];
     taken: Map<string, boolean>;
 };
-/**
- * Sets the function that gives the capture slots of a body. The stage
- * owns it, and the oracle reads it.
- * @param {(body: any) => Map<string, string>} fn
- */
-export declare function setCaptureKinds(fn: (body: any) => Map<string, string>): void;

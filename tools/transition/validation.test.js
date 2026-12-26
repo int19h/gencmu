@@ -516,7 +516,7 @@ for (const [expression, message, anchor, rule] of [
     // fault at its owner, the constant or the rule that holds it.
     assert.ok(read("%stage s\n" + clause + expression));
     if (rule) {
-      assertReached(clause + expression, rule.includes("{$y") ? "a b" : "a", message, line - 1, column);
+      assertReached(clause + expression, rule.includes("{$y") ? "ab" : "a", message, line - 1, column);
       return;
     }
     const call = expression.startsWith("$x ↦ $y");

@@ -34,6 +34,10 @@ export type RuleClauses = {
         link: number;
         term: any;
     }[];
+    /**
+     * the number of the written conditions, where the bridge gives it
+     */
+    conditionCount50?: number;
 };
 export type StitchedRule = {
     name: string;

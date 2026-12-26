@@ -44,11 +44,13 @@ export declare const writtenOrigins: WeakMap<object, object>;
 /** @type {WeakMap<GencmuError,object>} */
 export declare const rankedFailures: WeakMap<GencmuError, object>;
 /**
- * The conditions of format 50 that recognition refuses where it reads them,
- * with their refusals (ranked-frame.js).
- * @type {WeakMap<object,GencmuError>}
+ * The refusal of a condition of format 50, which recognition raises where it
+ * reads the condition (ranked-frame.js). A refused condition names a capture
+ * of a ranked choice, so it belongs to one alternative.
+ * @param {any} condition
+ * @returns {GencmuError|undefined}
  */
-export declare const rankedRefusals50: WeakMap<object, GencmuError>;
+export declare function rankedRefusal50(condition: any): GencmuError | undefined;
 /** @param {object} source @param {object} target */
 export declare function copyRankedLocation(source: object, target: object): void;
 /** @param {import("./types.js").GrammarDom} dom @param {{text:string}[]} tokens @param {(token:any)=>[number,number]} positionOf */
@@ -63,8 +65,9 @@ export declare class RankedGroups {
     /** @type {RankedGroup[]} */
     groups: RankedGroup[];
     rules: Map<string, import("./grammar.js").StitchedRule>;
-    /** @type {WeakMap<object,{conditions:Set<string>[],exports:Set<string>,paths:Map<string,ProjectedPath[]>}>} */
+    /** @type {WeakMap<object,{own:any[],conditions:Set<string>[],exports:Set<string>,paths:Map<string,ProjectedPath[]>}>} */
     clauseAnalyses: WeakMap<object, {
+        own: any[];
         conditions: Set<string>[];
         exports: Set<string>;
         paths: Map<string, ProjectedPath[]>;
@@ -103,8 +106,9 @@ export declare class RankedGroups {
 export declare function rankedCaptureReads(value: any): Set<string>;
 /**
  * The captures that decide where a condition of a ranked rule runs: those
- * that its record reads and, in format 50, the option names of the written
- * clause.
+ * that its record reads. In format 50, a name of an option also counts where
+ * its choice decides whether the unit admits the clause, or where it decides
+ * whether the condition waits. A constant can take out any other name.
  * @param {any} condition
  * @returns {Set<string>}
  */

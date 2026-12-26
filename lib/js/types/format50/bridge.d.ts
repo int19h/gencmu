@@ -30,6 +30,44 @@ export declare function isVisibleKey(key: any): boolean;
  * @returns {T}
  */
 export declare function keepExpansionMarks50<T>(written: any, lowered: T): T;
+export type CaptureFacts = {
+    /**
+     * the captures that bind at most one node on every route
+     */
+    atMostOne: Set<string>;
+    /**
+     * the other captures
+     */
+    repeated: Set<string>;
+    /**
+     * the captures inside flat braces
+     */
+    braceCaptures: Set<string>;
+    /**
+     * the compound labels
+     */
+    compounds: Set<string>;
+    /**
+     * the symbol of each capture
+     */
+    captureSymbols: Map<string, any>;
+    /**
+     * the rules of each capture
+     */
+    captureRules: Map<string, any>;
+    /**
+     * the symbols that each capture binds
+     */
+    captureTargets: Map<string, any[]>;
+    /**
+     * the slots that decide the type faults
+     */
+    typedSlots: Map<string, boolean>;
+    /**
+     * the captures that bind a list on some alternative
+     */
+    listSlots: Set<string>;
+};
 /**
  * The format 49 records of one DOM 50 document, for recognition.
  * @param {any} dom a valid DOM 50
@@ -56,6 +94,11 @@ export type StageContext = {
     failures?: Map<string, GencmuError>;
     queryLinks?: QueryLinks50;
     places: WeakMap<any, string>;
+};
+export type LexicalScope = {
+    definingSite: import("./versions.js").VersionSite | null;
+    path: string;
+    ownerAt: any;
 };
 export type QueryLinks50 = {
     bodies: Map<any, number>;
@@ -101,6 +144,8 @@ export declare class Bridge {
     dormant: boolean;
     /** @type {Map<any, any> | undefined} the body of each alternative of the rule being lowered */
     bodies: Map<any, any> | undefined;
+    /** @type {Map<any, object>} the owner of each alternative of the rule being lowered (clauseOwners) */
+    owners: Map<any, object>;
     /** @type {WeakMap<object, Map<string, boolean>>} the capture slots of each body (slotsOf) */
     slots: WeakMap<object, Map<string, boolean>>;
     /** @type {WeakMap<object, import("./validate.js").UnitSlots50>} the capture slots of the units of each body (unitsOf) */
@@ -109,6 +154,9 @@ export declare class Bridge {
     optionSlots: Map<any, Map<string, boolean>[]>;
     /** @type {Set<string>} the compound labels of the rule being lowered */
     compounds: Set<string>;
+    /** @type {Set<string>} the captures that bind at most one node on every route of the alternatives in hand, and the other ones */
+    atMostOne: Set<string>;
+    repeated: Set<any>;
     /** @type {Map<string, any[]>} the written targets of each rule by its place (writtenUses50) */
     writtenTargetsByRule50: Map<string, any[]>;
     /** @type {Map<string, (() => void)[]>} for each compound label of the rule in hand, what gives each of its bindings a value status */
@@ -117,11 +165,12 @@ export declare class Bridge {
     valuedCompounds: Set<string>;
     /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
     inherited: Set<string>;
-    /** @type {Map<any, {description: string, mixed?: boolean}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+    /** @type {Map<any, {description: string}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
     typeFaults: Map<any, {
         description: string;
-        mixed?: boolean;
     }>;
+    /** @type {Map<string, boolean>} the capture slots that decide them */
+    typedSlots: Map<string, boolean>;
     /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
     listSlots: Set<string>;
     /** @type {string[]} the calls being inlined, each by its function and its argument */
@@ -134,6 +183,10 @@ export declare class Bridge {
     }>;
     /** @type {((body: any) => any) | undefined} the body of a query that runs after the choice of a parse (stage.js, linkedQuery) */
     linkedBody: ((body: any) => any) | undefined;
+    /** @type {((node: any) => boolean) | undefined} the truth of a closed part of a query that runs after the choice of a parse, in the scope in hand (stage.js, lateQuery) */
+    closedTruth: ((node: any) => boolean) | undefined;
+    /** @type {WeakMap<object, LexicalScope>} the scope of each predicate that stands in another scope than the query that it reads (stage.js, lateQuery) */
+    predicateScopes: WeakMap<object, LexicalScope>;
     nextArgument50: number;
     nextComparison50: number;
     /** @type {any} the place of the body in hand, for its nodes that have none */
@@ -144,6 +197,10 @@ export declare class Bridge {
     braceCaptures: Set<string>;
     /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
     itemScope: Set<string>;
+    /** @type {string | null} the list whose binding tests hold on the visit in hand (boundCases) */
+    boundList: string | null;
+    /** @type {WeakMap<object, ItemResult>} the parts that hold the result of a predicate for one item (itemResult) */
+    itemResults: WeakMap<object, ItemResult>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
     untranslated: Map<string, GencmuError>;
     /** @type {Map<string, any[] | typeof SPLAT_LIMIT50 | null>} the entries that a splat of each constant version gives (flatEntries) */
@@ -219,10 +276,7 @@ export declare class Bridge {
     loweringClosed: boolean | undefined;
     currentRule: any;
     shownRule: any;
-    atMostOne: Set<any> | undefined;
     structural: Set<any> | undefined;
-    bindings: any;
-    repeated: Set<any> | undefined;
     hasClosed: boolean | undefined;
     forestRoot: any;
     /**
@@ -535,6 +589,30 @@ export declare class Bridge {
     /** @param {any} rule */
     ownRule(rule: any): any;
     /**
+     * The facts about captures that the lowering of a clause or a term reads,
+     * for some alternatives of a rule. The bindings of these alternatives alone
+     * decide them (docs/engine.md, "3.6 Clauses").
+     *
+     * A clause can guard a read of a name that these alternatives lack. The
+     * production folds that read away, but the bridge lowers it. So the read
+     * takes its symbol and its slot from the facts of the rule, and it binds
+     * no node.
+     * @param {any} rule
+     * @param {any[]} alternatives
+     * @param {CaptureFacts} [wide] the facts of the rule
+     * @returns {CaptureFacts}
+     */
+    captureFacts(rule: any, alternatives: any[], wide?: CaptureFacts): CaptureFacts;
+    /**
+     * Runs a lowering with the facts of some alternatives, and puts the
+     * earlier ones back.
+     * @template T
+     * @param {CaptureFacts} facts
+     * @param {() => T} lower
+     * @returns {T}
+     */
+    withFacts<T>(facts: CaptureFacts, lower: () => T): T;
+    /**
      * Marks a read handed to the recognizer with its row of the table of
      * observations, or refuses it.
      * @template T
@@ -577,8 +655,9 @@ export declare class Bridge {
      * @param {any} alternative
      * @param {any} rule
      * @param {Map<string, any>} used the captures of every alternative of the rule
+     * @param {CaptureFacts} facts the facts of the rule
      */
-    alternative(alternative: any, rule: any, used: Map<string, any>): any;
+    alternative(alternative: any, rule: any, used: Map<string, any>, facts: CaptureFacts): any;
     /**
      * Marks the lowered body of an alternative with its primary rule: where
      * the alternative has a primary, each route needs exactly one. A route
@@ -802,6 +881,16 @@ export declare class Bridge {
      */
     tagsHere(node: any, at: any): any;
     /**
+     * The union of the keys of the nodes of a list, as a tag term. An optional
+     * capture binds one node at most, so its keys are the union. No step of the
+     * recognizer holds all the nodes of a list in flat braces, so a read of
+     * their union refuses, also inside a predicate on an item of that list.
+     * @param {any} node the union of an ordered map of `.flags` or `.classes` over a capture
+     * @param {any} [at] the place of the part around it
+     * @returns {any}
+     */
+    listKeys(node: any, at?: any): any;
+    /**
      * The written value of a constant, where the build can find it
      * without running an operation: a call of a written function whose own
      * argument is a written value, a conditional whose closed guard folds, and
@@ -840,15 +929,28 @@ export declare class Bridge {
     }): any;
     /**
      * The type faults of the shared clauses of a rule, by the capture slots
-     * that its alternatives share. A read of a name that is a list on one
-     * alternative and a node on another refuses where it runs.
+     * that the alternatives in hand share.
      * @param {any} rule
-     * @returns {Map<any, {description: string, mixed?: boolean}>}
+     * @returns {Map<any, {description: string}>}
      */
     clauseFaults(rule: any): Map<any, {
         description: string;
-        mixed?: boolean;
     }>;
+    /**
+     * Notes the type faults of an expression, by the capture slots of the
+     * clause or the term in hand. The body of a call is such an expression too,
+     * where its argument stands in the place of its parameter.
+     * @param {Map<any, {description: string}>} faults
+     * @param {any} root
+     * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
+     */
+    noteFaults(faults: Map<any, {
+        description: string;
+    }>, root: any, options?: {
+        truth?: boolean;
+        nodeTerm?: boolean;
+        constantType?: (name: string) => string | undefined;
+    }): void;
     /**
      * The type faults of the terms of an alternative, by its capture slots.
      * @param {any} rule
@@ -945,6 +1047,30 @@ export declare class Bridge {
         document: string;
     }, run: () => T): T;
     /**
+     * Lowers a part of an expression in the scope where the part is written.
+     * @template T
+     * @param {LexicalScope} scope
+     * @param {() => T} run
+     * @returns {T}
+     */
+    inScope<T>(scope: LexicalScope, run: () => T): T;
+    /**
+     * The rest of a comparison of the caller, which the body of a function
+     * runs for each pattern that it returns. The caller writes the rest, so it
+     * runs in the scope of the caller. The call in hand is no cycle for it.
+     * @param {(pattern: any) => any} read
+     * @returns {(pattern: any) => any}
+     */
+    inPlace(read: (pattern: any) => any): (pattern: any) => any;
+    /**
+     * An expression that moves from the scope in hand to another one, where
+     * each name keeps the version that it selects here (versions.js).
+     * @param {any} node
+     * @param {import("./versions.js").VersionSite | null} to
+     * @returns {any}
+     */
+    pinned(node: any, to: import("./versions.js").VersionSite | null): any;
+    /**
      * Lowers the body of an inlined call, with the call on the stack of the
      * calls being inlined.
      * @param {{site: import("./versions.js").VersionSite, document:string, key:string, arg:any, body:any}} call
@@ -1008,28 +1134,115 @@ export declare class Bridge {
      */
     failing(error: GencmuError, node: any): any;
     /**
-     * The lowered parts of a shared clause, marked with the decision which
-     * units admit it (docs/engine.md, "3.6 Clauses"). A clause that no unit
-     * admits runs nowhere.
+     * The owner of each alternative of a rule: one object for each alternative
+     * that binds a name of a clause, and one object for all the others. The
+     * clauses have the same form for each of the others, because they read no
+     * binding of them.
+     * @param {any} rule
+     * @returns {Map<any, object>}
+     */
+    clauseOwners(rule: any): Map<any, object>;
+    /**
+     * The lowered shared clauses of a rule, once for each owner, with the facts
+     * of the alternatives of that owner (docs/engine.md, "3.6 Clauses" and "4.
+     * Recognition"). ownConditions in methods.js selects the parts of an
+     * alternative.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} rule the written rule
-     * @param {any} node the written clause
-     * @param {any[]} parts its lowered parts
+     * @param {CaptureFacts} facts the facts of the rule
      * @returns {any[]}
      */
-    clauseUnits(copy: any, rule: any, node: any, parts: any[]): any[];
+    ownedConditions(copy: any, rule: any, facts: CaptureFacts): any[];
     /**
-     * The lowered parts of a condition, where the helper of flat braces can
-     * run each part that reads an item capture of those braces. A part that
-     * the helper cannot run, such as one that reads the items of two pairs of
-     * braces or a capture bound after the braces, refuses where the rule
-     * completes (dom.js, itemCaptureProblem).
+     * Why no visit of flat braces can run a part of a clause, or null.
+     * @param {any} rule the lowered rule
+     * @param {any} part
+     * @returns {string | null}
+     */
+    visitProblem(rule: any, part: any): string | null;
+    /**
+     * The conditions of the visits that decide a binding test (docs/engine.md,
+     * "4. Recognition"). A visit that binds a list makes each test of it true
+     * for the rest of the proof. So the clause with that test true is a
+     * universal over the list, whose result reads no item. The clause keeps its
+     * own scope, because no written function binds a name here. The clause
+     * itself still waits for the list. So a part that the visit cannot run, or
+     * a clause that can fail there, gets no condition here.
      * @param {any} copy the lowered rule, with its lowered alternatives
      * @param {any} node the written condition
      * @param {any[]} parts its lowered parts
      * @returns {any[]}
      */
-    itemConditions(copy: any, node: any, parts: any[]): any[];
+    boundCases(copy: any, node: any, parts: any[]): any[];
+    /**
+     * The conditions of a written clause, from its lowered conjuncts in their
+     * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list
+     * of flat braces runs on each visit, where it can prune, after the earlier
+     * parts of the clause. The other parts run once, in order, after the
+     * braces, whatever the predicate answers. They owe their answer also where
+     * no visit binds an item.
+     *
+     * A visit cannot run each earlier part, since a part can read a capture
+     * that binds after the braces, a whole list or the items of the same
+     * braces. Where neither part can fail, the predicate runs on the visits
+     * without it (docs/engine.md, "4. Recognition"). Otherwise the recognizer
+     * refuses, at the place of the predicate in the clause.
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} node the written condition
+     * @param {any[]} parts
+     * @returns {any[]}
+     */
+    orderedClause(copy: any, node: any, parts: any[]): any[];
+    /**
+     * The refusal of a universal predicate that no visit of its braces can run.
+     * @param {string} problem
+     * @param {any} node the written condition
+     * @returns {any}
+     */
+    refusedItems(problem: string, node: any): any;
+    /**
+     * The binding test of a capture. The item of a predicate is bound. A
+     * capture inside flat braces binds a list over all the visits, which no
+     * single visit can test (list-presence.js).
+     * @param {string} kind the kind of the receiver
+     * @param {string} name
+     * @param {any} [at]
+     * @returns {any}
+     */
+    presence(kind: string, name: string, at?: any): any;
+    /**
+     * The truth of a predicate on a capture whose result has one truth for
+     * every item: .all needs it where there is an item, and .any needs an
+     * item too.
+     * @param {any} node
+     * @param {any} test the truth of the result
+     * @returns {any}
+     */
+    predicateTruth(node: any, test: any): any;
+    /**
+     * Notes that a part holds the result of a predicate for one item, so all
+     * of it runs on the items.
+     * @param {any} part
+     * @param {ItemResult} result
+     * @returns {any}
+     */
+    itemResult(part: any, result: ItemResult): any;
+    /**
+     * A test that holds on each visit that binds an item. It reads the item,
+     * so a result under it stays with the visit where a constant decides it.
+     * @param {string} name
+     * @returns {any}
+     */
+    itemBound(name: string): any;
+    /**
+     * The lowered parts of a universal predicate over a list. Its result runs
+     * on each item, where it can prune, also where it reads nothing of the
+     * item (docs/engine.md, "4. Recognition"). A part that tests a list waits
+     * for the end of that list.
+     * @param {any} node
+     * @returns {any[]}
+     */
+    itemPredicate(node: any): any[];
     /**
      * The truth of a predicate on each item of a captured list, where the
      * capture stands for the item. Inside it, a part that waits for a
@@ -1039,6 +1252,15 @@ export declare class Bridge {
      * @returns {any}
      */
     itemTruth(predicate: any, name: string): any;
+    /**
+     * The body of a predicate or a function with its argument bound. An
+     * operation that reads the argument keeps its written type fault, its
+     * argument slot and the scope of its predicate.
+     * @param {any} argument
+     * @param {any} written the function
+     * @returns {any}
+     */
+    boundBody(argument: any, written: any): any;
     /**
      * @param {any} node
      * @returns {any}
@@ -1141,6 +1363,16 @@ export declare class Bridge {
      */
     storedStatus(value: any, status: (mode: string, operand?: any) => any): any;
     /**
+     * The status of a splat whose value stands in a constant. The caller
+     * writes the layer below the splat, so that layer is lowered after the
+     * constant, in the scope of the caller. It then takes the place that the
+     * status of the constant left for it.
+     * @param {() => any} below the status of the layer below the splat
+     * @param {(place: () => any) => any} lower the status of the splat, from the place of the layer below
+     * @returns {any}
+     */
+    aboveLayer(below: () => any, lower: (place: () => any) => any): any;
+    /**
      * The status of a splat that can give value: that of the writer of value
      * in a written bag, in the version of a constant that it reads, or in the
      * branch of a conditional that its test selects. A splat that gives no
@@ -1220,8 +1452,11 @@ export declare class Bridge {
     addTagSource(rule: string, source: string): void;
     /** @param {string} capture @param {any} [at] the place of the read */
     notForestRoot(capture: string, at?: any): void;
-    /** @param {string} capture */
-    capturedTags(capture: string): {
+    /**
+     * @param {string} capture
+     * @param {boolean} [union] whether the read is the union of the keys of a list (listKeys)
+     */
+    capturedTags(capture: string, union?: boolean): {
         method: string;
         receiver: {
             capture: string;
@@ -1596,6 +1831,12 @@ export declare function payloadTag(key: any, value?: any): string;
  * @param {any} key
  */
 export declare function presentTag(key: any): string;
+export type ItemResult = {
+    list: string;
+    node: any;
+    guard?: any;
+    once?: any;
+};
 export type KeyValues = Map<string, any[] | null>;
 export type KnownValues = {
     /**
@@ -1673,6 +1914,23 @@ export declare function foldSafe(node: any): boolean;
  * @returns {any}
  */
 export declare function orderedFold(key: "all" | "any", parts: any[], base?: any): any;
+/**
+ * The truth of a universal predicate whose result does not read its item.
+ * It needs that result only where the list has an item.
+ * @param {any} bound the test of the list
+ * @param {any} test the truth of the result
+ * @returns {any}
+ */
+export declare function universalTruth(bound: any, test: any): any;
+/**
+ * Whether a visit can drop its proof or fail. The visit of a predicate that
+ * a constant cuts off reads no item, and one that holds for each item needs
+ * no test.
+ * @param {any} visit the folded condition of the visit
+ * @param {string} list
+ * @returns {boolean}
+ */
+export declare function visitDecides(visit: any, list: string): boolean;
 /**
  * An implication with its constant parts folded: the antecedent runs first,
  * so one that can fail stays before a consequent that holds.
