@@ -2451,7 +2451,7 @@ The mode removes no other derivation. Strict items remove only paths on which th
 
 Project each occurrence’s span onto original tokens before reading input methods. A span's tokens, truth, flags and classes come from that projected window. A span with only synthetic tokens is empty. A node bound at that span is still present. The `.span` of a reading in a label predicate uses its physical boundaries in R (§6.2).
 
-A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. This binding participates in working children even though its span contributes no original input token.
+A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. Its terminal test, capture and structural pattern see the same leaf with the restoration record’s value and empty image. This binding participates in working children even though its span contributes no original input token.
 
 A terminal value test reads the leaf's value. A rule value test compares the stored value with the input join of the reconstruction mode. An explicit input join ignores synthetic tokens. A child join can include their defaults, so a nonempty synthetic default can make the two differ.
 

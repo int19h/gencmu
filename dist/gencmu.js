@@ -9273,7 +9273,7 @@
   /** @param {any} context @param {string} terminal @param {number} at */
   function terminalIdentity(context,terminal,at) {
     if(context.recon && !context.recon.raw) {
-      if(context.synthetic?.[at])return context.trees.emptyProjection;
+      if(context.synthetic?.[at])return context.lowered.failures50 ? context.trees.omitted(terminal) : context.trees.emptyProjection;
       return context.trees.written(terminal,context.recon.observed.tokens[context.recon.project[at]].value);
     }
     return context.trees.written(terminal,context.tokens[at].value);
@@ -16628,14 +16628,15 @@
   }
 
   /** @param {ParseContext} context @param {string|null} terminal @returns {number} */
-  function omittedState(context, terminal) {
-    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal, value: "", tags: new Set([terminal,"_Elided"]) }) : -1;
+  function omittedState(context, terminal, value = "") {
+    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal, value: /** @type {any} */ (context.lowered).failures50 ? value : "", tags: new Set([terminal,"_Elided"]) }) : -1;
   }
 
   /** @param {ParseContext} context @param {string} terminal @param {number} at @returns {number} */
   function structuralRead(context, terminal, at) {
     const machine = context.patterns;
     if (!machine) return -1;
+    if (context.synthetic?.[at] && /** @type {any} */ (context.lowered).failures50) return omittedState(context, terminal, storedValue(context, at));
     if (context.synthetic?.[at] && !rawObservations(context)) return machine.empty;
     return machine.node(null, machine.empty, { terminal, value: storedValue(context, at), tags: context.tokens[at].tags });
   }
@@ -16654,8 +16655,9 @@
   function terminalState(context, production, dot, at) {
     const machine = context.patterns;
     if (!machine) return -1;
+    if (context.synthetic?.[at] && /** @type {any} */ (context.lowered).failures50) return omittedState(context, production.rhs[dot].name, storedValue(context, at));
     if (context.synthetic?.[at] && !rawObservations(context)) {
-      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided);
+      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided, production.elidedValue);
       return machine.empty;
     }
     const token = context.tokens[at];
@@ -16670,7 +16672,7 @@
     let structure = prefix;
     if (dot === production.rhs.length) {
       if (!production.helper) structure = machine.node(production.lhs, prefix,null,undefined,machine.nodeValues ? patternValue(context,previous?.origin ?? end,end) : undefined);
-      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided);
+      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided, production.elidedValue);
     }
     return { prefix, structure };
   }
@@ -18014,7 +18016,7 @@
       const test = production.elidedTest;
       if (test && !fault("F11", "restore") && !testHolds(context, test, position, position + 1, token.tags)) return;
       const target = setAt(position + 1);
-      const structure = omittedState(context, production.elided);
+      const structure = omittedState(context, production.elided, production.elidedValue);
       const tree = context.trees ? treeStep(context,production,0,null,null,position) : null;
       let key = itemKey((production.id * dots) * width + position - start, null);
       if (production.closeRequested || production.treeRequested) key = `${key}/observed${Number(production.closeRequested) | (production.treeRequested ? 2 : 0)}`;
@@ -18218,11 +18220,11 @@
       let slots = item.slots;
       const captureIndex = production.captureAt[item.dot];
       if (captureIndex >= 0) {
-        // A terminal that reads a synthetic token captures no tags (engine
+        // In format 49 a synthetic read captures no tags (engine
         // §7.5), unless a fault gives it the token's, to a capture and to a
         // production that inherits from the terminal (F7:capture).
         const tags = child ? child.tagId
-          : context.interner.intern(synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
+          : context.interner.intern(!/** @type {any} */ (context.lowered).failures50 && synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
         let structure=child ? child.structure : terminalState(context,production,item.dot,from);
         let observation=child ? closeChild(context,item,child) : terminalObservation(context,production.rhs[item.dot].name,from);
         let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from) : undefined;
@@ -19757,7 +19759,10 @@
       const args = term.args;
       switch (term.method) {
         case "value": case "image": {
-          const where = observe(context, spanOf(context, receiver, scope), scope, term.method);
+          const span = spanOf(context, receiver, scope);
+          const physical = reconstructionOf(scope);
+          if (/** @type {any} */ (context.lowered).failures50 && term.method === "value" && span.space === "R" && physical?.synthetic?.[span.start] && span.end === span.start + 1 && capturesToken(scope,/** @type {any} */ (receiver).capture)) return { string: storedValue(physical,span.start) };
+          const where = observe(context, span, scope, term.method);
           return { string: where.context.tokens.slice(where.start, where.end).map(token => token[/** @type {"value" | "image"} */ (term.method)]).join("") };
         }
         case NATIVE_INSTALL: {
