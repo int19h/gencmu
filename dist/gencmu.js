@@ -20996,6 +20996,15 @@
   }
 
   /**
+   * @template T,R
+   * @param {T|Halt} value @param {(value:T)=>R|Halt} next
+   * @returns {R|Halt}
+   */
+  function readThen(value,next) {
+    return value === HALT ? pause(next) : next(/** @type {T} */ (value));
+  }
+
+  /**
    * Whether a condition holds (engine §10). HALT where it halts for a
    * nested parse, and each part that has more to do saves a frame that goes
    * on after it (see Pending).
@@ -21008,6 +21017,20 @@
     if (hooks.work) countWork(hooks.work, "visits");
     // A connective keeps a part that can fail before the constant that
     // decides it (dom.js, canFail50), so a constant can stand inside one.
+    const atom = /** @type {any} */ (condition);
+    if (atom.actual50) {
+      const { actual50: op, key50: key, member50: member } = atom;
+      KEYED_READS50.add(atom.left);
+      KEYED_READS50.add(atom.right);
+      return readThen(evaluate(context,atom.left,scope), left => {
+        const x = actual50(context, asSet(left), key, member);
+        return readThen(evaluate(context,atom.right,scope), right => {
+          const y = actual50(context, asSet(right), key, member);
+          if (typeof x !== typeof y || typeof x === "object") throw new GencmuError("grammar",op+" requires comparable operands of one type",atom.site50);
+          return (x === y) === (op === "=");
+        });
+      });
+    }
     if ("constant" in condition) return /** @type {any} */ (condition).constant;
     if ("any" in condition) return anyFrom(context, condition.any, 0, scope);
     if ("all" in condition) return allFrom(context, condition.all, 0, scope);
@@ -22294,10 +22317,35 @@
     const prefix = `native50:payload:${fact.key}:21`;
     for (const tag of tags) {
       if (!tag.startsWith(prefix)) continue;
-      const name = textOfHex(tag.slice(prefix.length));
-      if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
-      throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
+      throw unreadPayloadError50(context,tag,fact.key);
     }
+  }
+
+  /** @param {ParseContext} context @param {string} tag @param {string} key @returns {Error} */
+  function unreadPayloadError50(context,tag,key) {
+    const name = textOfHex(tag.slice(`native50:payload:${key}:21`.length));
+    if (name.startsWith("#")) return statusFailures(context)[Number(name.slice(1))];
+    return /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
+  }
+
+  /**
+   * Reads a payload or the truth of its bare key.
+   * @param {ParseContext} context
+   * @param {TagSet} tags
+   * @param {string} key
+   * @param {string} member
+   */
+  function actual50(context, tags, key, member) {
+    checkRefusals(context,tags,new Set([key]));
+    const prefix = payloadFact(key,"");
+    for (let tag of tags) if (tag.startsWith(prefix)) {
+      if (tag.startsWith(prefix+"21")) {
+        throw unreadPayloadError50(context,tag,key);
+      }
+      return JSON.parse(textOfHex(tag.slice(prefix.length)));
+    }
+    if (tags.has(payloadFact(key))) throw refusal(new GencmuError("grammar","missing payload"));
+    return tags.has(member);
   }
 
   // ---- competitor-rejection.js
@@ -40888,6 +40936,18 @@
           const shown = `the read of the value of a root of a forest of ${this.forestRootRule}`;
           this.valueReads.push({ targets: [{ ref: this.forestRootRule }], shown, at: node.at, term: this.inTagTerm });
           this.rootValueReads?.push(this.valueRead(shown, node.at));
+        }
+      }
+      if (this.linkedBody && (node.op === "=" || node.op === "≠") && !onRoot(left) && !onRoot(right)) {
+        const literal = literalPayload(left ? node.right : node.left);
+        if (literal !== undefined) {
+          const side = left ?? right;
+          const key = hex(side.property);
+          const constant = { tag: payloadTag(side.property, literal) };
+          return { op: "=", actual50: node.op, key50: key, site50: this.siteAt(node.at),
+            member50: isVisibleKey(side.property) ? side.property : presentFact(key),
+            left: left ? this.receiverTags(left.receiver) : constant,
+            right: right ? this.receiverTags(right.receiver) : constant };
         }
       }
       /**

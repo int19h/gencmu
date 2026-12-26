@@ -1471,6 +1471,39 @@ export declare class Bridge {
         };
     }> | {
         op: string;
+        actual50: any;
+        key50: string;
+        site50: {
+            document: string;
+            line?: number;
+            column?: number;
+        };
+        member50: any;
+        left: {
+            forestRoot: boolean;
+        } | {
+            method: string;
+            receiver: {
+                capture: string;
+            };
+            args: never[];
+        } | {
+            tag: string;
+        };
+        right: {
+            forestRoot: boolean;
+        } | {
+            method: string;
+            receiver: {
+                capture: string;
+            };
+            args: never[];
+        } | {
+            tag: string;
+        };
+        all?: undefined;
+    } | {
+        op: string;
         left: {
             tag: string;
         };
@@ -1484,6 +1517,10 @@ export declare class Bridge {
             args: never[];
         };
     } | {
+        actual50?: undefined;
+        key50?: undefined;
+        site50?: undefined;
+        member50?: undefined;
         op: string;
         left: {
             method: string;
@@ -1503,6 +1540,10 @@ export declare class Bridge {
         };
         all?: undefined;
     } | {
+        actual50?: undefined;
+        key50?: undefined;
+        site50?: undefined;
+        member50?: undefined;
         op?: undefined;
         left?: undefined;
         right?: undefined;
@@ -1675,6 +1716,10 @@ export declare class Bridge {
             }[];
         }[];
     } | {
+        actual50?: undefined;
+        key50?: undefined;
+        site50?: undefined;
+        member50?: undefined;
         op?: undefined;
         left?: undefined;
         right?: undefined;
