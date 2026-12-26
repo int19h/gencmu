@@ -1,13 +1,14 @@
 """The shared Lojban corpus (tests/README.md, "Corpus cases").
 
-The core sample of tests/core.txt runs by default; GENCMU_CORPUS=full runs
-every case. Each case is a separate unittest method, which pytest-xdist schedules.
+The core sample of tests/core.txt runs by default, or the cases that GENCMU_CORPUS
+selects. Each case is a separate unittest method, which pytest-xdist schedules.
 Each worker caches its bundled pipelines. GENCMU_CORPUS_REPORT names a file
 that records every case's outcome and time.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -38,13 +39,45 @@ FIELDS = ("expect", "verdict", "stage", "at", "error", "errors", "ties", "words"
 _pipelines: dict[str, Any] = {}
 
 
-def all_cases() -> list[dict[str, Any]]:
-    """Every corpus case, in file order."""
+def corpus_folders(value: str) -> tuple[str, ...]:
+    """The folders of tests/ that a value of GENCMU_CORPUS reads."""
+    if value in ("core", "main"):
+        return ("corpus",)
+    if value == "extra":
+        return ("corpus-extra",)
+    if value == "full":
+        return ("corpus", "corpus-extra")
+    raise ValueError(f"GENCMU_CORPUS is {json.dumps(value)}, not core, main, extra or full")
+
+
+def folder_cases(folder: str) -> list[dict[str, Any]]:
+    """Every case of a corpus folder of tests/, in file order."""
     found: list[dict[str, Any]] = []
-    for path in sorted((SHARED / "corpus").glob("*.jsonl")):
+    for path in sorted((SHARED / folder).glob("*.jsonl")):
         with open(path, encoding="utf-8") as file:
             found.extend(read_json(line) for line in file if line.strip(" \t\r\n"))
+    if not found:
+        raise ValueError(f"tests/{folder}/ is missing or holds no case")
     return found
+
+
+def selected_cases() -> list[dict[str, Any]]:
+    """The cases that GENCMU_CORPUS selects."""
+    selection = os.environ.get("GENCMU_CORPUS", "core")
+    cases = [case for folder in corpus_folders(selection) for case in folder_cases(folder)]
+    counts = Counter(case["id"] for case in cases)
+    if repeated := [name for name, count in counts.items() if count > 1]:
+        raise ValueError(f"ids that more than one corpus case has: {repeated}")
+    if selection == "core":
+        core = {line.strip() for line in (SHARED / "core.txt").read_text(encoding="utf-8").splitlines() if line.strip()}
+        cases = [case for case in cases if case["id"] in core]
+        if len(cases) != len(core):
+            raise ValueError(f"core.txt names {len(core)} ids, of which {len(cases)} are cases of tests/corpus/")
+    # With no case selected, as for an empty core.txt, the tests would pass
+    # without running one.
+    if not cases:
+        raise ValueError("the corpus selects no case")
+    return cases
 
 
 def outcome(
@@ -149,7 +182,7 @@ class Corpus(unittest.TestCase):
                 for blank in ("", " ", "\t", "\r", "\n", " \t\r\n"):
                     with self.subTest(blank=blank):
                         file.write_text(blank + "\n" + line + blank + "\n", encoding="utf-8")
-                        self.assertTrue(same_json(all_cases(), [record]))
+                        self.assertTrue(same_json(folder_cases("corpus"), [record]))
 
     def test_jsonl_refuses_non_json_whitespace_on_every_line(self) -> None:
         record = {"id": "synthetic", "text": "a", "pipeline": "synthetic",
@@ -166,7 +199,7 @@ class Corpus(unittest.TestCase):
                         with self.subTest(whitespace=whitespace, text=text):
                             file.write_text(text, encoding="utf-8")
                             with self.assertRaises((AssertionError, ValueError)):
-                                all_cases()
+                                folder_cases("corpus")
 
     def test_json_expectations_distinguish_booleans_from_numbers(self) -> None:
         from .shared import run_case
@@ -178,12 +211,13 @@ class Corpus(unittest.TestCase):
         self.assertIsNotNone(mismatch(case, outcome(case, result=result)))
 
     def test_corpus_selection(self) -> None:
-        cases = all_cases()
-        if os.environ.get("GENCMU_CORPUS") != "full":
-            with open(SHARED / "core.txt", encoding="utf-8") as file:
-                core = {line.strip() for line in file if line.strip()}
-            cases = [case for case in cases if case["id"] in core]
-            self.assertEqual(len(cases), len(core), "every id of core.txt names a case")
+        self.assertTrue(selected_cases())
+        for value in ("all", "Full", ""):
+            with self.subTest(value=value), patch.dict(os.environ, GENCMU_CORPUS=value):
+                with self.assertRaisesRegex(ValueError, f'GENCMU_CORPUS is "{value}", not core, main, extra or full'):
+                    selected_cases()
+        with self.assertRaisesRegex(ValueError, "tests/no-corpus/ is missing or holds no case"):
+            folder_cases("no-corpus")
 
     def check_corpus_case(self, case: dict[str, Any]) -> None:
         cases = [case]
@@ -222,7 +256,7 @@ class Corpus(unittest.TestCase):
         corpus case, and refuses each shared mutant (tests/README.md,
         "Result mutants"). Each corpus case that expects a tie must also pass
         without a mutation."""
-        tied = [case for case in all_cases() if "ties" in case]
+        tied = [case for case in folder_cases("corpus") if "ties" in case]
         self.assertTrue(tied, "no corpus cases expect a tie")
         for mutant in result_mutants():
             with self.subTest(mutant=mutant["name"]):
@@ -238,7 +272,7 @@ class Corpus(unittest.TestCase):
             self.assertIsNone(mismatch(case, outcome(case)))
 
     def test_tie_control_selection_is_required(self) -> None:
-        with patch(__name__ + ".all_cases", return_value=[]), self.assertRaisesRegex(AssertionError, "no corpus cases expect a tie"):
+        with patch(__name__ + ".folder_cases", return_value=[]), self.assertRaisesRegex(AssertionError, "no corpus cases expect a tie"):
             self.test_a_result_that_breaks_an_invariant_is_refused()
 
     def test_the_runner_refuses_the_error_elision_witness_lost(self) -> None:
@@ -278,10 +312,7 @@ def add_corpus_tests() -> None:
             self.check_corpus_case(case)
         return test
 
-    cases = all_cases()
-    if os.environ.get("GENCMU_CORPUS") != "full":
-        core = {line.strip() for line in (SHARED / "core.txt").read_text(encoding="utf-8").splitlines() if line.strip()}
-        cases = [case for case in cases if case["id"] in core]
+    cases = selected_cases()
     # Schedule long texts first to reduce the wait for the last worker.
     cases.sort(key=lambda case: -len(case["text"]))
     for index, case in enumerate(cases):

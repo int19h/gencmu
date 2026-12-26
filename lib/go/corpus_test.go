@@ -16,7 +16,7 @@ import (
 )
 
 // The shared Lojban corpus (tests/README.md, "Corpus cases"): the core
-// sample by default, every case with GENCMU_CORPUS=full. Cases run on
+// sample by default, or the cases that GENCMU_CORPUS selects. Cases run on
 // GENCMU_CORPUS_WORKERS goroutines (the number of CPUs by default), which
 // share one *Pipeline per pipeline.
 
@@ -31,24 +31,36 @@ type corpusCase struct {
 
 var corpusFields = []string{"expect", "verdict", "stage", "at", "error", "errors", "ties", "words", "brackets", "warnings"}
 
-func readCorpus(t *testing.T) []*corpusCase {
-	files, _ := filepath.Glob("../../tests/corpus/*.jsonl")
-	sort.Strings(files)
-	if len(files) == 0 {
-		t.Fatal("no corpus in ../../tests/corpus")
+// corpusFolders gives the folders of tests/ that a value of GENCMU_CORPUS
+// reads.
+func corpusFolders(value string) ([]string, error) {
+	switch value {
+	case "core", "main":
+		return []string{"corpus"}, nil
+	case "extra":
+		return []string{"corpus-extra"}, nil
+	case "full":
+		return []string{"corpus", "corpus-extra"}, nil
 	}
+	return nil, fmt.Errorf("GENCMU_CORPUS is %q, not core, main, extra or full", value)
+}
+
+// folderCases reads every case of a corpus folder of tests/, in file order.
+func folderCases(folder string) ([]*corpusCase, error) {
+	files, _ := filepath.Glob("../../tests/" + folder + "/*.jsonl")
+	sort.Strings(files)
 	var cases []*corpusCase
 	for _, f := range files {
 		fh, err := os.Open(f)
 		if err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		sc := bufio.NewScanner(fh)
 		sc.Buffer(make([]byte, 1<<20), 1<<26)
 		for sc.Scan() {
 			c, err := decodeCorpusLine(sc.Bytes())
 			if err != nil {
-				t.Fatalf("%s: %v", f, err)
+				return nil, fmt.Errorf("%s: %v", f, err)
 			}
 			if c != nil {
 				cases = append(cases, c)
@@ -56,10 +68,25 @@ func readCorpus(t *testing.T) []*corpusCase {
 		}
 		fh.Close()
 		if err := sc.Err(); err != nil {
-			t.Fatalf("%s: %v", f, err)
+			return nil, fmt.Errorf("%s: %v", f, err)
 		}
 	}
-	return cases
+	if len(cases) == 0 {
+		return nil, fmt.Errorf("tests/%s/ is missing or holds no case", folder)
+	}
+	return cases, nil
+}
+
+func TestCorpusSelectionIsRefused(t *testing.T) {
+	for _, value := range []string{"all", "Full", ""} {
+		want := fmt.Sprintf("GENCMU_CORPUS is %q, not core, main, extra or full", value)
+		if folders, err := corpusFolders(value); err == nil || err.Error() != want {
+			t.Errorf("%q: %v, %v", value, folders, err)
+		}
+	}
+	if cases, err := folderCases("no-corpus"); err == nil || err.Error() != "tests/no-corpus/ is missing or holds no case" {
+		t.Errorf("a missing folder: %d cases, %v", len(cases), err)
+	}
 }
 
 // decodeCorpusLine ignores JSON whitespace alone and decodes every other
@@ -260,7 +287,11 @@ func TestCorpusRunnerInvariants(t *testing.T) {
 			t.Errorf("%s: the corpus runner accepts it", m.Name)
 		}
 	}
-	ties, err := corpusTieCases(readCorpus(t))
+	cases, err := folderCases("corpus")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ties, err := corpusTieCases(cases)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,9 +312,30 @@ func TestCorpusRunnerInvariants(t *testing.T) {
 }
 
 func TestCorpus(t *testing.T) {
-	cases := readCorpus(t)
-	full := os.Getenv("GENCMU_CORPUS") == "full"
-	if !full {
+	selection, set := os.LookupEnv("GENCMU_CORPUS")
+	if !set {
+		selection = "core"
+	}
+	folders, err := corpusFolders(selection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []*corpusCase
+	ids := map[string]bool{}
+	for _, folder := range folders {
+		found, err := folderCases(folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range found {
+			if ids[c.ID] {
+				t.Fatalf("more than one corpus case has the id %s", c.ID)
+			}
+			ids[c.ID] = true
+		}
+		cases = append(cases, found...)
+	}
+	if selection == "core" {
 		data, err := os.ReadFile("../../tests/core.txt")
 		if err != nil {
 			t.Fatal(err)
@@ -299,9 +351,14 @@ func TestCorpus(t *testing.T) {
 			}
 		}
 		if len(sample) != len(core) {
-			t.Fatalf("core.txt names %d ids, of which %d are cases", len(core), len(sample))
+			t.Fatalf("core.txt names %d ids, of which %d are cases of tests/corpus/", len(core), len(sample))
 		}
 		cases = sample
+	}
+	// With no case selected, as for an empty core.txt, the test would pass
+	// without running one.
+	if len(cases) == 0 {
+		t.Fatal("the corpus selects no case")
 	}
 	pipelines := map[string]*Pipeline{}
 	for _, c := range cases {

@@ -19,8 +19,13 @@ gencmu is a parser for Lojban and other loglangs. Its grammars are literate Mark
 - Prefer the clear and consistent design. A large mechanical migration is not a reason to avoid it.
 - Remove grammar alternatives that can never match.
 - Readability comes first. If the notation forces an awkward grammar form, report it in the review or pull request. Propose a notation change.
-- Run the whole corpus once per grammar change in Rust, the fastest library. List every changed outcome with its reason. Continuous integration covers the other libraries.
-- Before opening a pull request, run the CI checks. These are `node tools/sync.js --check`, `cargo clippy --all-targets -- -D warnings` in `lib/rust`, `npm test` and `npm run types` in `lib/js` (the declarations must not change), and `node tools/smoke-playground.js --browser chromium`.
+- Run the whole corpus once per grammar change in Rust, the fastest library. `GENCMU_CORPUS=full` selects the main corpus in `tests/corpus/` and the extra corpus in `tests/corpus-extra/`. Continuous integration covers the other libraries.
+- In the pull request, list each cause of changed cases. For each cause, give the ids of its changed main cases and the number of its changed extra cases. If a cause changes no main case, first add main cases that show it. `tests/README.md` gives the details.
+- Before opening a pull request, run the CI checks with `node tools/ci.js`. It runs the jobs of `.github/workflows/ci.yml` as parallel chains, and `tests/README.md` describes its options. A skipped step did not pass.
+- For a quick check, run these commands:
+  - In the root: `node tools/sync.js --check` and `node tools/smoke-playground.js --browser chromium`.
+  - In `lib/rust`: `cargo clippy --all-targets -- -D warnings`.
+  - In `lib/js`: `npm test` and `npm run types`. The declarations must not change.
 - A pull request body closes each issue with its own keyword, as in `Closes #12. Closes #13.`
 
 ## Writing rules

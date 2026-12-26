@@ -51,8 +51,9 @@ docs/
 tests/
   engine/                  small grammars with expected parses: the engine spec as tests
   notation/                small grammar documents with their expected DOMs and errors
-  corpus/                  Lojban texts with expected verdicts and trees
-  core.txt                 the ids of the corpus subset every language runs in CI
+  corpus/                  the main corpus: texts with expected verdicts and trees
+  corpus-extra/            the extra corpus: cases from collections, most of which repeat main cases
+  core.txt                 the ids of the core sample, the main cases that every language runs in CI
 lib/                       the four libraries, each with its own copies of grammars/ and data/
   js/                      npm package `gencmu`: library, CLI (`lib/js/cli.js`) and type declarations
   python/                  Python package `gencmu`
@@ -60,6 +61,7 @@ lib/                       the four libraries, each with its own copies of gramm
   rust/                    crate `gencmu`
 dist/                      the browser bundle and the grammar bundle
 tools/sync.js              regenerates every generated file below
+tools/ci.js                runs the CI steps on a local machine
 .github/workflows/         CI
 ```
 
@@ -1111,6 +1113,8 @@ A document can hold one kind of HTML block: the generated railroad diagrams afte
 
 The check of quoted texts relies on this rule, since it gives each text the line of its code span (`tools/quoted-texts.js`).
 
+The command also reports an inline link to a missing heading in the same document or at a relative path ending in `.md` (`tools/links.js`).
+
 ## Railroad diagrams
 
 A railroad diagram draws a grammar rule as a track. A reader follows the track from left to right, and each path along it is one way to read the rule. "Railroad diagrams" in [the notation document](notation.md#railroad-diagrams) explains how to read them, and what they leave out.
@@ -1149,7 +1153,7 @@ There are three kinds of shared test. Every library runs each case that its API 
 
 - `tests/engine/` holds the engine specification's cases. Each case gives a pattern that the canonical result JSON must match. A pattern can pin stages, tokens, public bags, verdicts, witnesses, errors and coordinates.
 - `tests/notation/` holds small grammar documents with their expected DOMs and errors.
-- `tests/corpus/*.jsonl` holds Lojban texts, one case per line:
+- `tests/corpus/*.jsonl` and `tests/corpus-extra/*.jsonl` hold texts, one case per line:
 
   ```
   {"id": "cll.10.183.c10e24d5", "text": "puzu", "pipeline": "lojban/cll",
@@ -1159,11 +1163,13 @@ There are three kinds of shared test. Every library runs each case that its API 
 
   `expect` is whether gencmu is meant to accept the text, `words` the tokens of the words stage, and `brackets` the tree. A full result for each case needs hundreds of megabytes. The engine cases pin down the full result, and the corpus pins what a Lojban reader cares about.
 
+  The main corpus in `tests/corpus/` holds the cases that a person reads when a grammar change gives them a new outcome. The extra corpus in `tests/corpus-extra/` holds cases from collections, and most of them repeat what main cases show. `tests/README.md` says where a case belongs.
+
 Corpus comparison ignores JSON object member order and preserves array order. A corpus case can include provenance fields, `seeded` and `reason`. The reason states the case's expectation in terms of gencmu's grammars. `tests/README.md` defines these fields.
 
 Update a case's expectations in the same commit as the grammar change that affects them. Explain the expectation in the commit message. Changes to `words` or `brackets` need no additional field.
 
-Every library runs the whole corpus. On a pull request, the core cases in `tests/core.txt` run in every language. They form a sample, together with the cases that pin the texts that the grammar documents quote. Rust and JavaScript also run the whole corpus there. All four languages run the whole corpus nightly and before a release, sharded if Python needs it. No language is permanently exempt.
+Every library runs the whole corpus, which is the main corpus and the extra corpus. On a pull request, the core cases in `tests/core.txt` run in every language. They form a sample, together with the cases that pin the texts that the grammar documents quote. Rust also runs the whole corpus there, and JavaScript runs the main corpus. So a fault of another library on an extra case first shows at night. All four languages run the whole corpus nightly and before a release. No language is permanently exempt.
 
 ## CI
 
@@ -1176,7 +1182,9 @@ CI has two workflows. `ci.yml` runs for each pull request and each push to `main
 
 Both Rust jobs also build a consumer from the packaged archive beside unrelated engine and notation fixtures. The published crate excludes integration tests. Its build script discovers external fixtures only when the corresponding integration test exists inside the crate.
 
-The workflow also tests the playground in Chromium and Firefox. It runs the whole corpus in JavaScript and in the stable Rust job. A separate job makes sure that the JavaScript types and generated declarations agree. `nightly.yml` runs the whole corpus in all four languages each night and on demand. Nightly Python uses an installed wheel on 3.14 with four pytest workers.
+The workflow also tests the playground in Chromium and Firefox. It runs the main corpus in JavaScript and in the stable Rust job. A separate job runs the extra corpus in stable Rust, so a failure in one folder does not hide a failure in the other. Another job makes sure that the JavaScript types and generated declarations agree. `nightly.yml` runs the whole corpus in all four languages each night and on demand. Nightly Python uses an installed wheel on 3.14 with four pytest workers. Python has one job for the main corpus and one for the extra corpus, because it is the slowest library.
+
+`node tools/ci.js` runs the steps of `ci.yml` on a contributor's machine. It reads the workflow, so the workflow is the only list of the steps. `tests/README.md` describes the command.
 
 Rust and Go use their standard test runners for independent tests and shared fixtures. JavaScript uses the Node runner to schedule files. Python uses pytest with pytest-xdist to schedule tests in separate processes. Its `worksteal` scheduler balances tests with different durations. The `test` dependency group pins these Python development tools. The Python package keeps no runtime dependencies.
 

@@ -28,21 +28,54 @@ Blank JSONL lines contain only spaces, tabs, or carriage returns. A byte order m
 
 JSON numbers use integer spellings without decimal points or exponents. They must fit in a signed 64-bit integer. This rule also applies inside payload objects. Strings preserve their embedded text, including malformed JSON and noninteger number spellings.
 
-Deliberately malformed grammar, DOM, notation, token, and result payloads remain library inputs. Their fixture wrappers still follow the declared shape. Text fixtures use their documented line or column formats. Source snapshots are opaque UTF-8 text. A new fixture file needs a shape description before a library reads it.
+Deliberately malformed grammar, DOM, notation, token, and result payloads remain library inputs. Their fixture wrappers still follow the declared shape. Text fixtures use their documented line or column formats. A new fixture file needs a shape description before a library reads it.
 
 Every file of cases contains at least one case. Each memo run has nonempty input and configuration lists.
 
 A test that selects fixtures by their names or contents must assert that its selection is not empty.
 
-## Source manifest: `text-sources/manifest.json`
+## Source records: `text-sources/*.json`
 
-Each source names its HTML snapshot and extracted text with one file name inside `text-sources/`. Absolute paths and directory segments are invalid. Each file must exist. Its SHA-256 digest must equal `html_sha256` or `extracted_sha256`, respectively.
+[Where the corpus comes from](CORPUS.md) names the sources of the corpus, their authors and their terms. The JSON files in `text-sources/` are the records behind it.
 
-Each variant lists at least one existing corpus case identifier. All listed cases share one text. The SHA-256 digest of that text must equal `text_sha256`. A variant with no changes uses the extracted text digest.
+`sources.json` is the complete record, and each case of both corpus folders has exactly one source in it. A source is a `collection`, a `work` by one author, or the `tests` of a project. Its other members are optional:
+
+- `cases` lists prefixes of case ids. A prefix ends at a point or a hyphen of the id, or it is a complete id. `numbers` gives ranges of the number that follows the prefix. Each range names existing cases.
+- `records` names a file of excerpts. The source has the cases that the file lists.
+- `part_of` names the collection around the source.
+- `author`, `translator`, `collector`, `url`, `archive` and `date` give the credit. `terms` repeats the license or the terms that the source states.
+- `changes` lists the changes of the texts, and `note` tells a reader one more fact.
+
+If more than one source claims a case, the most specific claim wins. The cases of an excerpt come first, and then the longest prefix. A new family of cases needs a prefix in `sources.json`.
+
+`node tools/case-source.js ID` prints the source of a case, so you can find the origin of a text that fails. After a change to the corpus or to a record, run `node tools/case-source.js --write`. It writes the two tables of [CORPUS.md](CORPUS.md), and a test compares them.
+
+An excerpt is the source record of one text by another author. `excerpts.json` covers the short real texts, and `corpus/real-texts.jsonl` is their main file. `literary.json` covers the longer works in `corpus/literary.jsonl`. `borrowed.json` covers real sentences that other files use to test single rules. The three files have one form, and each file lists cases of both corpus folders. An excerpt has the text's public address in `url`, and it can name a fixed copy of the source in `archive`. No address and no name contains `@`, because the records hold no mail address.
+
+`cases` lists every corpus case of the text. The cases share one text, and they can be in different folders. In `excerpts.json`, the name of each case is `real.`, the excerpt's `id` and the name of the pipeline, as in `real.web.024.twin.cll`. In `literary.json`, `texts.` takes the place of `real.`. A case with one of these prefixes needs an excerpt that lists it. In `borrowed.json`, each excerpt has one case, and the `id` is its name.
+
+An `id` in `excerpts.json` has a kind and three digits, as in `irc.009`. If the text is a structural twin, `.twin` follows, as in `web.024.twin`. [Text sources](text-sources/README.md) lists the kinds. An `id` in `literary.json` has the name of the page and the name of the variant, as in `pw-the-book.twin`.
+
+`author` is the name of the person who wrote the text. For a translation, `author` is the author of the original, and `translator` wrote the Lojban. If the source names no author or no translator, the record leaves the member out. `title` is the name of the page or the work, the subject of the message, or the channel. `list` is the mailing list. `place` is the part of the page that has the text. `note` tells a reader one more fact about the source or the text. `changes` lists each change of the source text, with its `kind` and its `description`, or with the words `before` and `after`.
+
+`meant` is present if the author means another grouping than the expected brackets show. One or two short sentences state the grouping that the author means, and name the missing word if there is one. If the difference holds for some of the pipelines only, the sentences name these pipelines.
+
+`date` is the day of the text. For mail, `date` is the UTC day of the message. A page without a date has the day of the visit in `fetched`. An excerpt has at least one of them. `marks` names the author's conventions, and [Text sources](text-sources/README.md) explains each one.
+
+The repository holds no copy of a source page.
 
 ## Running the tests
 
-After a change to `grammars/` or `data/`, run `node tools/sync.js` from the repository root. Each library runs all of its tests and the corpus sample in `core.txt` by default. Use `GENCMU_CORPUS=full` to select the whole corpus.
+After a change to `grammars/` or `data/`, run `node tools/sync.js` from the repository root. Each library runs all of its tests and the core sample of the corpus by default. `GENCMU_CORPUS` selects the corpus cases, and every library reads it in the same way:
+
+| Value | Cases that run |
+| --- | --- |
+| `core`, or not set | The main cases that `core.txt` names |
+| `main` | Every case of `corpus/*.jsonl`, the main corpus |
+| `extra` | Every case of `corpus-extra/*.jsonl`, the extra corpus |
+| `full` | Every case of both folders, the whole corpus |
+
+Any other value fails, and so does an empty one. A runner also fails if a selected folder holds no case, or if two cases of the selected folders have one id.
 
 Run each command from the named library directory:
 
@@ -59,9 +92,34 @@ Rust, Go, and JavaScript have separate corpus pools, which `GENCMU_CORPUS_WORKER
 
 Tests must not depend on execution order. Go tests with process-wide controls or allocation counts stay serial. Other tests cannot enter these controls or change those counts.
 
+## Running every CI check
+
+`node tools/ci.js` runs every step of `.github/workflows/ci.yml` on one machine. It needs bash, so on Windows it needs WSL.
+
+Each job of the workflow is a chain. A job with several toolchain versions or browsers has one chain for each, such as `rust-1.75` and `rust-stable`. Chains run in parallel, and the steps of a chain run in order. After a step fails, the rest of its chain does not run, and the command fails.
+
+The command never installs a toolchain. If a toolchain is missing, its chain is skipped. Two steps need one more program: the Pages step needs `python3`, and the Go race step needs `cc`. If that program is missing, only that step is skipped. Any other missing program makes its step fail.
+
+The summary lists each skipped step with its reason. If every other step passes, the command exits with 0. A skipped step still did not pass.
+
+- `--list` shows the chains, the toolchains that the command found, and the steps.
+- `--only rust,go-stable` runs only the chains or jobs with these names.
+- `--skip-step "The main corpus"` leaves out the steps with this name. A later step can fail without the files of a step that you leave out.
+- `--jobs N` sets how many chains run at once. The default is half of the CPUs, and at most 4. Four chains at once can need more than 18 GB of memory. If your machine has less, set a lower number.
+- `--threads N` limits each worker pool of a chain. The default divides the CPUs among the chains that run at once. `--threads rust=N` sets the limit of one chain or job. The JavaScript suite has more than one pool, so it can use more threads for a time. A browser and a test of concurrency also start their own threads.
+- `--out FOLDER` sets the output folder. The default is `.ci/`, which git ignores.
+
+If you set `GENCMU_CORPUS_WORKERS` or `RUST_TEST_THREADS` yourself, the smaller of your value and the limit applies. `GENCMU_TEST_CONCURRENCY` sets the number of JavaScript test files in the same way. The command removes every other `GENCMU_` variable of yours, because some of them narrow the tests or rewrite expectations.
+
+The output folder holds `summary.txt` and one folder for each chain. `logs/` holds one log per step. The JavaScript chains share one `npm ci`, and its log is in the first of them. `target/` holds the Cargo build, which the next run uses again. Each run replaces the other files of its chains. Do not start two runs with the same output folder at once.
+
+The command runs `npm ci` in `lib/js` and downloads the browsers of Playwright. `cargo package` refuses uncommitted changes in `lib/rust`, so commit them first. To stop a run, press Ctrl+C. The command then ends every process that it started.
+
+A local toolchain can differ from the one in CI. `stable` means the default Go or the installed stable Rust, and a Node later than version 24 also counts. `--list` shows the versions.
+
 ## Engine cases: `engine/*.json`
 
-The bundled grammars use the current notation. A case that loads a bundled pipeline tests that pipeline's documents ([engine.md](../docs/engine.md)). The JavaScript runner executes every engine and notation case and the complete corpus when `GENCMU_CORPUS=full`.
+The bundled grammars use the current notation. A case that loads a bundled pipeline tests that pipeline's documents ([engine.md](../docs/engine.md)). The JavaScript runner executes every engine and notation case, and the corpus cases that `GENCMU_CORPUS` selects.
 
 The corpus records full outcomes. These shared fixtures also express stage cutoffs and token metadata that the corpus cannot record. A description names the grammar documents when a case tests their rules.
 
@@ -616,7 +674,7 @@ So the four runners hold the same invariants, and no library keeps a list of its
 - `remove`, with the value `true`: the runner removes that member. The last path step is a member name because the runners remove list elements in different ways.
 - `append`: the runner adds the given value at the end of the list there.
 
-## Corpus cases: `corpus/*.jsonl` and `core.txt`
+## Corpus cases: `corpus/*.jsonl`, `corpus-extra/*.jsonl` and `core.txt`
 
 Each line is one language text and its required result:
 
@@ -627,11 +685,20 @@ Each line is one language text and its required result:
 
 The corpus format cannot express `feature-conflict`, which has no input position. Shared engine cases pin this error for bundled pipelines.
 
+Two folders hold the cases, in the same format:
+
+- `corpus/*.jsonl` is the main corpus. It holds each case that a person wrote or chose for a purpose. It also holds some cases from collections, such as a case that shows a rare structure, word form or refusal.
+- `corpus-extra/*.jsonl` is the extra corpus. It holds cases from collections, and most of them repeat what main cases show.
+
+"The whole corpus" means both folders. "Rules for the two folders" below says where a case belongs.
+
 Corpus identifiers stay stable when grammar rules change.
 
 Pipeline and grammar documents define pipeline behavior. Corpus cases pin their texts, verdicts, and images. Shared engine cases also test stage values, recipes, attachment ownership, and source gaps. Image equality alone does not establish equal structure or ownership. Structural comparisons use each stage's input coordinates and map positions when token counts differ between stages.
 
-`corpus/literary.jsonl` contains longer story bodies, songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Literary text sources](text-sources/README.md) records their source snapshots, extraction boundaries, and transformations.
+`corpus/literary.jsonl` contains structural twins of stories, poems and songs, and paired repair cases for `lojban/cll` and `lojban/bpfk`. [Text sources](text-sources/README.md) records their sources and the changes of the texts.
+
+`corpus/real-texts.jsonl` is the main file for short texts that speakers wrote in chat, mail, meetings, and web pages. The same document describes the records of their addresses, dates and authors. It also gives the rules for a new text in either folder.
 
 - `pipeline` is the full name of a bundled pipeline. `features`, when present, lists the features that the case turns on. `withoutFeatures` lists those that it turns off.
 - `expect` is `accept` or `reject`. For an accepted text, `verdict` is the verdict of the last stage, and `brackets` is its tree, with elided terminators hidden. For a rejected one, `stage` names the failed stage. A `reported` case requires `verdict`, the failed stage's retained `unique` or `resolved` verdict.
@@ -667,7 +734,84 @@ A case has only the fields above, and none of them is null. An accepted case has
 
 The optional `seeded` field records a reference fixture's verdict, `"accept"` or `"reject"`. When gencmu expects a different verdict, `reason` explains that expectation in terms of its grammar. A case can also have `reason` without `seeded`, to explain a grammar change or a pipeline policy. `node tools/corpus-departures.js` lists every such case, grouped by reason. A change to the `words` or `brackets` of a case needs no field of its own. It is a change to what gencmu produces, made in the same commit as the grammar change that causes it.
 
-`core.txt` lists the ids of the sample that every library runs on each pull request. Each identifier must name an existing corpus case. It holds every case that pins a text that a checked document quotes ("Quoted texts" below). So a change that makes such prose false fails in every library. On a pull request, the JavaScript and Rust libraries also run the whole corpus, and the others run it nightly. To run every case in JavaScript, run `GENCMU_CORPUS=full node --test test/corpus.test.js` in `lib/js/`.
+`core.txt` lists the ids of the core sample, which every library runs on each pull request. Each identifier must name a main case. The sample holds every case that pins a text that a checked document quotes ("Quoted texts" below). So a change that makes such prose false fails in every library. On a pull request, JavaScript also runs the main corpus, and Rust runs the whole corpus. Every library runs the whole corpus nightly. To run every case in JavaScript, run `GENCMU_CORPUS=full node --test test/corpus.test.js` in `lib/js/`.
+
+### Rules for the two folders
+
+The folder of a case states which corpus it belongs to, and no field repeats it. `node tools/check-fixtures.js` makes sure that these statements are true:
+
+- An id is in one folder only.
+- A case with a `reason` is a main case, and so is a case with `seeded`.
+- `core.txt` names main cases only.
+
+A new case goes into the main corpus. A person wrote it or chose it for a purpose, and its id or its `reason` states that purpose. The id of a real text names its source instead.
+
+Sometimes a contributor takes many cases from a collection, and no person chooses each case. Such a set goes into the extra corpus. If one of these statements is true, the contributor then moves a case to the main corpus:
+
+- The case shows a structure, a word form or a refusal that the contributor can name, and no main case shows it. The commit message names it.
+- A grammar document quotes the text of the case.
+- The case has a `reason`.
+
+Before the move, a reader makes sure that the brackets or the rejection of the case follows from the grammar and the written words. An unusual structure often comes from a slip of the author of the text.
+
+A real text is a text that a speaker wrote for other speakers. It needs a reader in either folder, also when it comes from a collection. Before the text becomes a case, the reader makes sure that its brackets or its rejection follows from the grammar and the written words. If the author means another grouping, the case stays valid, and `meant` in its excerpt states the difference. [Text sources](text-sources/README.md#rules-for-a-new-text) gives the rules for such a text and two limits.
+
+The words of a structural twin are made up, so it has no meaning of an author, and no reader can judge its brackets. Its [meaning record](meanings/format.md), if there is one, gives only the sense of the structure. It takes its expectation from its original, after a reader approved that expectation. "Structural twins" below describes the tool that makes sure of the equality. If no reader approved the original, the twin only pins what the parser does.
+
+A move between the folders changes no field of a case. The line of the case goes to the end of the file with the same name. For example, it goes from `corpus-extra/corpus.jsonl` to `corpus/corpus.jsonl`. An extra case that gets a `reason` moves to the main corpus in the same commit. No rule moves a main case to the extra corpus.
+
+### Structural twins
+
+A structural twin is a test text that parses in the same way as its original but does not hold its words. The corpus has a twin if the repository does not hold the original text.
+
+A twin keeps the length, the cmavo, the letter words, the digits, the spaces and the punctuation. Random letters of the same shape replace each content word, which is a brivla, a name or a foreign word. Random letters also replace foreign quotations and the text after `fa'o`. One word of the original has one new word in the whole twin.
+
+If a letter word of the text names the first letter of a content word, that letter stays. So a pronoun such as `gy` keeps its reference, and a name of that one letter stays. The predicate variables `broda` to `brodu` stay too.
+
+`tools/twin.js` makes the twins:
+
+```
+node tools/twin.js make WORDS CASES --report REPORT
+```
+
+`CASES` is a file of corpus cases with the original texts, and each case has its approved expectation. `WORDS` is a list of known words, which no new word can repeat. Each line has a word, a tab and its type, such as `gismu`, `lujvo` or `cmevla`. `twin-words.tsv` is a small list for the tests. For a corpus case, use a list with all words of the dictionary and the corpus.
+
+The command writes a case with the same id for each twin. It leaves out the `reason`, because a reason can quote the original. A maintainer writes the `reason` again, from the twin. The report has one line for each text, with counts and offsets but no word of the original.
+
+The tool parses each twin and compares it with its original at every stage. The tokens, the trees, the verdicts, the warnings and the errors must be equal. Only the letters of the replaced words can differ. If a new word changes a result, the tool draws another word. If it finds no twin after 40 rounds, it reports the text as failed.
+
+Some texts get no twin. For example, a `sa` inside a foreign quotation turns on a feature, and the random letters of a twin rarely form a `sa`. `lojban/cll` can divide a name at `la` or `doi`, and then the text gets a twin only for the other pipelines.
+
+A random word can look like a rude word. Read each twin before you commit it, and make a new one if necessary.
+
+If a grammar change moves the expectation of a twin, compare the twin with its original again:
+
+```
+node tools/twin.js check ORIGINALS
+```
+
+`ORIGINALS` has the original cases under the ids of their twins. The command finds the twins in the corpus, and it exits with 1 if a twin differs. The repository does not hold the originals, so ask a maintainer to run this check. If a twin differs, replace it with a new twin.
+
+A rare word can take another pattern of vowels and consonants, but a name cannot. In the reports of both commands, `reshaped` counts these words.
+
+### Grammar changes that change cases
+
+The author of a grammar change runs both folders in Rust with `GENCMU_CORPUS=full`. A changed case is a case that needs a new outcome because of the grammar change. The pull request lists each cause of changed cases. For each cause it gives these facts:
+
+- The id of each changed main case.
+- The old and new outcome of one of these main cases, which shows the cause.
+- The number of changed extra cases.
+
+A reviewer reads the main cases. The extra cases of a cause get their new outcomes, and nobody has to read each one. They are right if they show the same difference as the main cases of that cause.
+
+If a cause changes extra cases and no main case, the author first adds main cases that show it:
+
+1. Take the two shortest changed extra cases of that cause, or the only one.
+2. If the shortest text has at most 300 characters, move these cases to the main corpus.
+3. If that text is longer, add a short case that shows the cause to `corpus/adhoc.jsonl` instead.
+4. Name the cause and its main cases in the pull request.
+
+So main cases show every cause.
 
 ### Error places in format 50: `corpus-format50.json`
 
@@ -683,6 +827,10 @@ Unnumbered illustrations have numeric fixture labels. Their reasons state that t
 
 Numeric suffixes in `adhoc.syntax.errata.*`, `adhoc.syntax.errata-controls.*`, `adhoc.syntax.elision-unforced.*`, and `adhoc.syntax.negation-scope.*` name their candidate positions. A missing position corresponds to a shared corpus record or duplicate erratum text. The shared records explain their cases, and `core.txt` includes their identifiers. Other identifiers describe their content.
 
+## Meanings: `meanings/*.jsonl`
+
+The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No runner reads it. `alice.jsonl` has the records of *Alice's Adventures in Wonderland*. `cll.jsonl` and `cll-1.0.jsonl` have those of the examples in *The Complete Lojban Language*. The other texts have none yet. [The format](meanings/format.md) explains the records.
+
 ## CLL footnotes: `cll-footnotes.json`
 
 A footnote is a reference whose definition follows the document. `tools/cll-footnotes.js` compares each CLL footnote with the published headings and example anchors in `cll-footnotes.json`. The file pins CLL 1.1 and the later versioned sources that the documents cite.
@@ -693,7 +841,7 @@ Run `python3 tools/cll-footnotes-index.py` from the repository root to refresh t
 
 ## Quoted texts: `quoted-allow.txt`
 
-A grammar document often says what gencmu does with a Lojban text that it quotes. A corpus case pins that text. Then a grammar change that makes the sentence false fails the case. `node tools/quoted-texts.js` makes sure that each quoted text has a case or an entry in the allow-list `quoted-allow.txt`. `node tools/sync.js --check` runs the same check.
+A grammar document often says what gencmu does with a Lojban text that it quotes. A main corpus case pins that text. Then a grammar change that makes the sentence false fails the case. `node tools/quoted-texts.js` makes sure that each quoted text has a case or an entry in the allow-list `quoted-allow.txt`. `node tools/sync.js --check` runs the same check.
 
 A quoted text is a code span in the prose of a document, outside code blocks, with these properties:
 
@@ -709,7 +857,7 @@ The `lojban/experimental` and `lojban/zantufa` pipelines include some of these d
 
 The pipeline documents of those pipelines, and any document that no pipeline includes, have a reason in `UNCHECKED`. A grammar document with no reason is an error, so a new document is not left out in silence.
 
-The words of a quoted text, joined by single spaces, are compared with the text of each corpus case, written the same way. A quoted text needs a case of each pipeline of its document. Its scope can name more pipelines, as in "the `lojban/bpfk` pipeline rejects it" or "In `lojban/cll` and `lojban/bpfk`". The text then needs a case of each of those too.
+The words of a quoted text, joined by single spaces, are compared with the text of each main corpus case, written the same way. A quoted text needs a case of each pipeline of its document. Its scope can name more pipelines, as in "the `lojban/bpfk` pipeline rejects it" or "In `lojban/cll` and `lojban/bpfk`". The text then needs a case of each of those too.
 
 The scope includes the list item that holds the text and every enclosing item, even inside a block quote. It excludes nested lists from each item. Outside a list item, the scope is the paragraph, heading or table row. A blank line inside an item changes no scope.
 
@@ -726,6 +874,8 @@ A sentence that says how a text reads quotes that exact text. For example, it sa
 The case pins what the sentence says about the text: its verdict, and its brackets or words where the sentence says how the text reads. Before you add a case, parse the quoted text to make sure that the claim holds. If the claim is false, correct the prose. No tool compares the verdict that a sentence states with the case.
 
 When a case fails, the JavaScript corpus runner names the lines that the case pins, as `quoted at grammars/lojban/cll/syntax.md:669`. These are the lines that quote the case's text, and those that quote a fragment that an entry of `quoted-allow.txt` pins with the case. The prose there can be false.
+
+A case that pins a quoted text is a main case, and the check does not read the extra corpus. If only an extra case has the text, move that case to `corpus/` and add its id to `core.txt`.
 
 Every case that pins a quoted text, by its own text or through an entry of `quoted-allow.txt`, is in `core.txt`. So every library runs it on a pull request. The check reports a case that is not there.
 

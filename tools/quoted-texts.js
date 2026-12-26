@@ -396,7 +396,7 @@ function allowList(base, names) {
 }
 
 /**
- * Every corpus case of the repository.
+ * Every main corpus case of the repository.
  * @param {string} base
  * @returns {{id: string, text: string, pipeline: string, expect: string, brackets?: string, words?: string[], features?: string[], withoutFeatures?: string[]}[]}
  */
