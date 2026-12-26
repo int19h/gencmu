@@ -32,10 +32,6 @@
     "summary": "unsupported: case/main.md:5:19: the format 50 recognizer cannot yet read the constant $END, whose written form is not a string, in this place",
     "digest": "72a7f266d2800d07003e6973bf203b02e04d92b844ee9084ab875cbb5cb7ed50"
   },
-  "shared engine/267-item-ranked-whole.json": {
-    "summary": "expected an error at 6:14, got rejected",
-    "digest": "434c6218b9ecd7a9af07669f4032e71f01a3d1c5cd35e446ea0a0fabc477622d"
-  },
   "shared engine/attach-anchor.json": {
     "summary": "run 0, parse: the result does not match the reference at /stages/0/output/1/text: \"w\" vs \"bw\"",
     "digest": "df6f1260c1af3c56405cade7bb162dba63341a1bdc43f008ae183e0c60b2cece"

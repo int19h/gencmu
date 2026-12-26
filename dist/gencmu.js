@@ -12351,6 +12351,7 @@
       const key = [written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,item.production.rhs.slice(0,item.dot).map(symbol),item.production.rhs.slice(item.dot).map(symbol),item.prefix,captures.reverse(),item.restores,item.production.rankedBindings,observation(item.observationPrefix)];
       if(context.trees)key.push(item.treePrefix);
       if(item.lists50)key.push({lists:String(item.lists50)});
+      if(item.status50)key.push({status:item.status50});
       return key;
     };
     return {
@@ -12387,7 +12388,7 @@
         const knownPrivate = new Set([...outer?.knownPrivate ?? [],...item.production.rankedPrivate ?? []]);
         const options = optionPath(item.production,outer);
         /** @type {any} */ const frame = {id:next++,key,captures,root,namedOrigin,prefix,inside,sealPrefix,present,knownPrivate,options,
-          observationPrefix,sealObservationPrefix,sealGroup,sealEntry,treePrefix,treeSealPrefix};
+          observationPrefix,sealObservationPrefix,sealGroup,sealEntry,treePrefix,treeSealPrefix,statusItem:item,statusOuter:outer ?? null};
         // Ranking projects named closes, while recognition retains the raw frame.
         /** @type {number|undefined} */ let projectedKey;
         frame.restorationKey = () => {
@@ -19307,6 +19308,16 @@
         for (let part = this.slots; part; part = part.parent) captures.set(this.production.captures[part.index].name,part);
         const production = {...frame.root,tags:this.production.parentTags,lexicalFrame:{...frame,captures,parentWhole:true}};
         const parent = new ChartScope(this.context,production,null,frame.namedOrigin,this.end,structure,observation,prefix);
+        {
+          // The value status of the parent: the prefix before each entry, then this option.
+          const context = this.context;
+          /** @param {any} entry @returns {ValueStatus} the status over [entry.namedOrigin, entry.statusItem.end) */
+          const before = entry => {
+            const item = entry.statusItem, own = runningOf(context, item.status50 ?? 0);
+            return entry.statusOuter ? joinedStatus(context, before(entry.statusOuter), entry.namedOrigin, item.origin, item.end, own) : own;
+          };
+          parent.status50 = internStatus(context, joinedStatus(context, before(frame), frame.namedOrigin, frame.statusItem.end, this.end, runningOf(context, this.status50)));
+        }
         return {treeIdentity:this.context.trees ? this.context.trees.rule(frame.root.lhs,this.context.trees.append(frame.treeSealPrefix ?? 0,sealIdentity(this.context,frame.sealEntry.end,this.end))) : undefined,observation,structure,patterns:machine,start:frame.namedOrigin,end:this.end,space:this.space,
           patternName:frame.root.lhs,patternPrefix:prefix,get tags() {return /** @type {TagSet} */ (parent.constituent());}};
       }
