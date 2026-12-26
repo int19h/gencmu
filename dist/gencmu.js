@@ -1817,6 +1817,9 @@
   /** @internal The diagnostic for a term that reads the bag it builds. */
   const OWN_BAG_TEXT = "a term cannot read the bag of $, which the term builds";
 
+  /** @internal The diagnostic for automatic defaults that read their argument's bag. */
+  const DEFAULT_BAG_TEXT = "the automatic call of $DEFAULTS cannot read the bag of its argument";
+
   // The one error type the library throws: a grammar that cannot be loaded or
   // run. A text that does not parse is not an error but a result.
 
@@ -34607,6 +34610,7 @@
     bagOf(value, node, scope, message) {
       if (value instanceof Bag) return value;
       if (value instanceof Occurrence) {
+        if (value.bag === failDefaultBag) this.fail(DEFAULT_BAG_TEXT, node, scope);
         if (value.bag === failOwnBag) this.fail(OWN_BAG_TEXT, node, scope);
         return value.bag();
       }
@@ -35455,9 +35459,14 @@
     }
   }
 
-  /** @internal The bag of the view that a term gets of its own node. */
+  /** @internal The bag of the view that a term gets of its own node. @returns {never} */
   function failOwnBag() {
     throw new GencmuError("grammar", OWN_BAG_TEXT);
+  }
+
+  /** @internal The bag of the view that automatic defaults get of their argument. @returns {never} */
+  function failDefaultBag() {
+    throw new GencmuError("grammar", DEFAULT_BAG_TEXT);
   }
 
   /**
@@ -35536,8 +35545,11 @@
     }
 
     /** @internal A view of the node whose bag fails at each read. @returns {Occurrence} */
-    unfinished() {
-      return Object.create(this, { bag: { value: failOwnBag } });
+    unfinished(fail = failOwnBag) {
+      // Share the structural fields without making each occurrence a prototype.
+      const view = new Occurrence(this.kind, this);
+      view.bag = fail;
+      return view;
     }
 
     /** The children that a term reads through `.children`. */
@@ -45900,7 +45912,7 @@
       if (data.constants.has("DEFAULTS")) {
         bag.splat(() => {
           const fn = evaluator.constantReference("DEFAULTS", origin.rule, { items: [], names: new Map(), document });
-          return evaluator.bagOf(evaluator.applyFunction(fn, node, origin.rule, { document }), origin.rule, { document });
+          return evaluator.bagOf(evaluator.applyFunction(fn, node.unfinished(failDefaultBag), origin.rule, { document }), origin.rule, { document });
         }, null);
       }
       // A primary inside the operand supplies its bag, and so does the one
@@ -45927,7 +45939,7 @@
       if (!occurrence.erased && data.constants.has("DEFAULTS")) {
         bag.splat(() => {
           const fn = evaluator.constantReference("DEFAULTS", origin.rule, { items: [], names: new Map(), document });
-          return evaluator.bagOf(evaluator.applyFunction(fn, occurrence, origin.rule, { document }), origin.rule, { document });
+          return evaluator.bagOf(evaluator.applyFunction(fn, occurrence.unfinished(failDefaultBag), origin.rule, { document }), origin.rule, { document });
         }, null);
       }
       const terms = [origin.rule.term, origin.alternative.term].filter(Boolean);
@@ -46366,24 +46378,24 @@
     }
 
     /**
-     * The scope that binds a name around the query, and the name there.
+     * The scope that binds a name around the query, the name there, and its capture.
      * @param {string} name
-     * @returns {[LateScope, string]}
+     * @returns {[LateScope, string, any]}
      */
     outer(name) {
       const { around } = this;
       const inside = name === AROUND ? "" : name;
       const value = this.evaluator.capture({ capture: inside, at: this.query.at }, around, false);
+      const occurrence = Array.isArray(value) && value.length === 1 ? value[0] : value;
       const holder = around.node;
       const production = holder?.derivation?.production;
       if (!around.names.has(inside) && production && (inside === "" || production.captureSlot.has(inside) || production.compounds?.some((/** @type {any} */ item) => item.name === inside))) {
-        return [new LateScope(holder.derivation, this.context, holder.reading), inside];
+        return [new LateScope(holder.derivation, this.context, holder.reading), inside, occurrence];
       }
-      const occurrence = Array.isArray(value) && value.length === 1 ? value[0] : value;
       if (!occurrence?.derivation || "read" in occurrence.derivation) {
         throw lateRefusal(`the format 50 engine cannot yet read $${inside} in the predicate of a query after the choice of a parse`, this.query.at, this.document);
       }
-      return [new LateScope(occurrence.derivation, this.context, occurrence.reading), ""];
+      return [new LateScope(occurrence.derivation, this.context, occurrence.reading), "", occurrence];
     }
 
     /**
@@ -46403,12 +46415,13 @@
      */
     capture(name) {
       if (name === "") return super.capture(name);
-      const [scope, inside] = this.outer(name);
+      const [scope, inside, occurrence] = this.outer(name);
       const captured = scope.capture(inside);
-      const value = this.evaluator.capture({ capture: name === AROUND ? "" : name, at: this.query.at }, this.around, false);
-      if ((Array.isArray(value) && value.length === 1 ? value[0] : value)?.bag !== failOwnBag) return captured;
+      const bag = occurrence?.bag;
+      if (bag !== failOwnBag && bag !== failDefaultBag) return captured;
       const { query, document } = this;
-      return Object.defineProperty({ ...captured }, "tags", { get() { throw evaluationError(OWN_BAG_TEXT, query.at, document); } });
+      const message = bag === failDefaultBag ? DEFAULT_BAG_TEXT : OWN_BAG_TEXT;
+      return Object.defineProperty({ ...captured }, "tags", { get() { throw evaluationError(message, query.at, document); } });
     }
   }
 

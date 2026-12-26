@@ -29620,5 +29620,203 @@
         }
       }
     ]
+  },
+  {
+    "id": "own-defaults-rule",
+    "description": "Automatic defaults for a rule can read its span.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {$n.ends-input ? P}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(P) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule t \"a\" \"b\" → {Q,value:image:\"ab\"}"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {$n.has(Q) ? P}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(P) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule t \"a\" \"b\" → {Q,value:image:\"ab\"}"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "Automatic defaults reach a read of their argument's bag.",
+        "at": {
+          "line": 4,
+          "column": 26
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:26: the automatic call of $DEFAULTS cannot read the bag of its argument"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "own-defaults-child",
+    "description": "Automatic defaults for a rule can read a child's bag.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {$n.children.any(.has(H)) ? P}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(P) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule t h \"b\" → {Q,value:image:\"ab\"}",
+        "%rule h \"a\" → {H,value:image:\"a\"}"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {$n.has(Q) ? P}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(P) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule t h \"b\" → {Q,value:image:\"ab\"}",
+        "%rule h \"a\" → {H,value:image:\"a\"}"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "Automatic defaults reach a read of their argument's bag.",
+        "at": {
+          "line": 4,
+          "column": 26
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:26: the automatic call of $DEFAULTS cannot read the bag of its argument"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "own-defaults-compound",
+    "description": "Automatic defaults for a compound capture can read its span.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {$n.ends-input ? P}",
+        "%rule text $t:(\"a\" \"b\")",
+        "%emit ε{Seen,value:($t.has(P) ? \"yes\" | \"no\"),image:\"\"}"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {$n.has(Q) ? P}",
+        "%rule text $t:(\"a\" \"b\")",
+        "%emit ε{Seen,value:($t.has(P) ? \"yes\" | \"no\"),image:\"\"}"
+      ],
+      "input": "ab",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "Automatic defaults reach a read of their argument's bag.",
+        "at": {
+          "line": 4,
+          "column": 26
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:26: the automatic call of $DEFAULTS cannot read the bag of its argument"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    }
   }
 ]
