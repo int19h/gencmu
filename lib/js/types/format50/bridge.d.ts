@@ -1152,6 +1152,26 @@ export declare class Bridge {
      */
     ownedConditions(copy: any, rule: any, facts: CaptureFacts): any[];
     /**
+     * Why no visit of flat braces can run a part of a clause, or null.
+     * @param {any} rule the lowered rule
+     * @param {any} part
+     * @returns {string | null}
+     */
+    visitProblem(rule: any, part: any): string | null;
+    /**
+     * The conditions of the visits that decide a binding test (docs/engine.md,
+     * "4. Recognition"). A visit that binds a list makes each test of it true
+     * for the rest of the proof. So the clause with that test true is a
+     * universal predicate over the list, whose result reads no item. The clause
+     * itself still waits for the list. So a part that the visit cannot run, or
+     * a clause that can fail there, gets no condition here.
+     * @param {any} copy the lowered rule, with its lowered alternatives
+     * @param {any} node the written condition
+     * @param {any[]} parts its lowered parts
+     * @returns {any[]}
+     */
+    boundCases(copy: any, node: any, parts: any[]): any[];
+    /**
      * The conditions of a written clause, from its lowered conjuncts in their
      * order (docs/engine.md, "3.6 Clauses"). A universal predicate over a list
      * of flat braces runs on each visit, where it can prune, after the earlier
