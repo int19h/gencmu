@@ -1,15 +1,93 @@
 //! The shared Lojban corpus (tests/README.md, "Corpus cases"): the core
 //! sample of `tests/core.txt` by default, or the cases that `GENCMU_CORPUS`
 //! selects. Cases run on a pool of threads sharing one loaded pipeline each;
-//! `GENCMU_CORPUS_WORKERS` sets how many threads.
+//! `GENCMU_CORPUS_WORKERS` sets how many threads. With one worker,
+//! `GENCMU_CORE_DUMP` writes the core results in ID order to a new JSONL file.
 
 mod common;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, BufWriter, Write};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use common::{feature_names, parse_json, repository, Value};
+
+#[derive(Clone, Copy)]
+enum Driver {
+    V49,
+}
+
+fn select(version: i64) -> Result<Driver, gencmu::ErrorKind> {
+    match version {
+        49 => {
+            assert_eq!(gencmu::tools::DOM_FORMAT, 49);
+            Ok(Driver::V49)
+        }
+        _ => Err(gencmu::ErrorKind::Usage),
+    }
+}
+
+impl Driver {
+    fn load_bundled(self, name: &str) -> Result<gencmu::Pipeline, gencmu::Error> {
+        match self {
+            Self::V49 => gencmu::load_pipeline(name),
+        }
+    }
+
+    fn load_sources<'a>(
+        self,
+        sources: impl IntoIterator<Item = (&'a str, &'a str)>,
+        path: &str,
+    ) -> Result<gencmu::Pipeline, gencmu::Error> {
+        match self {
+            Self::V49 => gencmu::load_pipeline_sources(sources, path),
+        }
+    }
+}
+
+struct CoreDump {
+    destination: PathBuf,
+    temporary: Option<PathBuf>,
+    writer: Arc<Mutex<BufWriter<File>>>,
+}
+
+impl CoreDump {
+    fn new(destination: PathBuf) -> io::Result<Self> {
+        Self::require_fresh(&destination)?;
+        let mut name = destination.as_os_str().to_os_string();
+        name.push(".tmp");
+        let temporary = PathBuf::from(name);
+        let writer = BufWriter::new(OpenOptions::new().write(true).create_new(true).open(&temporary)?);
+        Ok(Self { destination, temporary: Some(temporary), writer: Arc::new(Mutex::new(writer)) })
+    }
+
+    fn require_fresh(path: &Path) -> io::Result<()> {
+        match fs::symlink_metadata(path) {
+            Ok(_) => Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{} already exists", path.display()))),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn finish(mut self) -> io::Result<()> {
+        self.writer.lock().unwrap().flush()?;
+        Self::require_fresh(&self.destination)?;
+        fs::rename(self.temporary.as_ref().unwrap(), &self.destination)?;
+        self.temporary = None;
+        Ok(())
+    }
+}
+
+impl Drop for CoreDump {
+    fn drop(&mut self) {
+        if let Some(path) = &self.temporary {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
 
 fn read_cases(text: &str) -> Result<Vec<Value>, String> {
     text.lines().filter(|line| !line.bytes().all(|byte| matches!(byte, b' ' | b'\t' | b'\r'))).map(parse_json).collect()
@@ -113,7 +191,11 @@ fn invariants(json: &Value) -> Result<(), String> {
 
 /// What gencmu makes of a case, in the case's own terms, or how its result
 /// breaks an invariant.
-fn outcome(pipeline: &gencmu::Pipeline, case: &Value) -> Result<BTreeMap<&'static str, Value>, String> {
+fn outcome(
+    pipeline: &gencmu::Pipeline,
+    case: &Value,
+    dump: Option<&Mutex<BufWriter<File>>>,
+) -> Result<BTreeMap<&'static str, Value>, String> {
     let text = case.get("text").and_then(Value::str).expect("a text");
     let options = gencmu::ParseOptions {
         features: feature_names(case.get("features")),
@@ -122,7 +204,6 @@ fn outcome(pipeline: &gencmu::Pipeline, case: &Value) -> Result<BTreeMap<&'stati
     };
     let run = || gencmu::tools::with_elision_checks(|| pipeline.parse(text, &options).expect("a parse"));
     let (result, checks) = if let Some(path) = std::env::var_os("GENCMU_BOUNDARY_SPLITS") {
-        use std::io::Write;
         static LOG: std::sync::OnceLock<Mutex<std::fs::File>> = std::sync::OnceLock::new();
         let log = LOG.get_or_init(|| Mutex::new(std::fs::File::create(path).expect("the boundary split log")));
         let (result, statistics) = gencmu::tools::with_slot_statistics(run);
@@ -142,7 +223,13 @@ fn outcome(pipeline: &gencmu::Pipeline, case: &Value) -> Result<BTreeMap<&'stati
     if let Some(problem) = common::witness_problem(&result, &checks) {
         return Err(problem);
     }
-    invariants(&parse_json(&gencmu::to_json(&result)).expect("the canonical result is JSON"))?;
+    let json = gencmu::to_json(&result);
+    invariants(&parse_json(&json).expect("the canonical result is JSON"))?;
+    if let Some(dump) = dump {
+        let id = case.get("id").expect("a core case ID").to_text();
+        writeln!(dump.lock().unwrap(), "[{id},{json}]")
+            .map_err(|error| format!("write a core dump record: {error}"))?;
+    }
     let mut got = BTreeMap::new();
     got.insert("expect", string(if result.ok { "accept" } else { "reject" }));
     if result.ok {
@@ -282,6 +369,8 @@ fn compare(case: &Value, got: &BTreeMap<&'static str, Value>) -> Option<String> 
 fn the_corpus() {
     let selection =
         std::env::var_os("GENCMU_CORPUS").map_or("core".into(), |value| value.to_string_lossy().into_owned());
+    let destination = std::env::var_os("GENCMU_CORE_DUMP").map(PathBuf::from);
+    assert!(destination.is_none() || selection == "core", "GENCMU_CORE_DUMP requires the core corpus");
     let folders = corpus_folders(&selection).unwrap_or_else(|problem| panic!("{problem}"));
     let mut cases: Vec<Value> = folders.iter().flat_map(|folder| folder_cases(folder)).collect();
     let mut ids = HashSet::new();
@@ -289,20 +378,31 @@ fn the_corpus() {
         cases.iter().filter_map(|case| case.get("id").and_then(Value::str)).filter(|id| !ids.insert(*id)).collect();
     assert!(repeated.is_empty(), "ids that more than one corpus case has: {repeated:?}");
     if selection == "core" {
-        let core: HashSet<String> = std::fs::read_to_string(repository().join("tests/core.txt"))
-            .expect("tests/core.txt")
-            .lines()
-            .filter(|line| !line.trim().is_empty())
-            .map(str::to_string)
-            .collect();
+        let list = fs::read_to_string(repository().join("tests/core.txt")).expect("tests/core.txt");
+        let listed_ids = || list.lines().filter(|line| !line.trim().is_empty());
+        let core: HashSet<&str> = listed_ids().collect();
+        if destination.is_some() {
+            assert_eq!(core.len(), listed_ids().count(), "tests/core.txt contains duplicate IDs");
+            assert!(
+                cases.iter().all(|case| case.get("id").and_then(Value::str).is_some_and(|id| !id.trim().is_empty())),
+                "every corpus case requires an ID for a core dump"
+            );
+        }
         cases.retain(|case| case.get("id").and_then(Value::str).is_some_and(|id| core.contains(id)));
         assert_eq!(cases.len(), core.len(), "every id of core.txt names a case of tests/corpus/");
     }
     // With no case selected, as for an empty core.txt, the test would pass
     // without running one.
     assert!(!cases.is_empty(), "the corpus selects no case");
-    // The longest texts first, so that the pool is not left waiting on one.
-    cases.sort_by_key(|case| std::cmp::Reverse(case.get("text").and_then(Value::str).map_or(0, str::len)));
+    if destination.is_some() {
+        fn id(case: &Value) -> &str {
+            case.get("id").and_then(Value::str).expect("a core case ID")
+        }
+        cases.sort_by(|left, right| id(left).cmp(id(right)));
+    } else {
+        // The longest texts first, so that the pool is not left waiting on one.
+        cases.sort_by_key(|case| std::cmp::Reverse(case.get("text").and_then(Value::str).map_or(0, str::len)));
+    }
     // A count of workers from the environment is 1 or more. With none, no
     // case would run.
     let workers = std::env::var("GENCMU_CORPUS_WORKERS")
@@ -313,8 +413,11 @@ fn the_corpus() {
                 .filter(|&n| n > 0)
                 .unwrap_or_else(|| panic!("GENCMU_CORPUS_WORKERS is {n:?}, not a count of 1 or more"))
         })
-        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1)))
-        .min(cases.len());
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1)));
+    assert!(destination.is_none() || workers == 1, "GENCMU_CORE_DUMP requires one worker");
+    let workers = workers.min(cases.len());
+    let dump = destination.map(|path| CoreDump::new(path).expect("create the temporary core dump"));
+    let driver = select(49).expect("the format 49 driver");
     let started = std::time::Instant::now();
     let cases = Arc::new(cases);
     let next = Arc::new(AtomicUsize::new(0));
@@ -323,6 +426,7 @@ fn the_corpus() {
     let threads: Vec<_> = (0..workers)
         .map(|_| {
             let (cases, next, pipelines, failures) = (cases.clone(), next.clone(), pipelines.clone(), failures.clone());
+            let writer = dump.as_ref().map(|dump| dump.writer.clone());
             std::thread::spawn(move || loop {
                 let index = next.fetch_add(1, Ordering::Relaxed);
                 let Some(case) = cases.get(index) else { break };
@@ -332,10 +436,10 @@ fn the_corpus() {
                     let mut pipelines = pipelines.lock().unwrap();
                     pipelines
                         .entry(name.to_string())
-                        .or_insert_with(|| Arc::new(gencmu::load_pipeline(name).expect("a bundled pipeline")))
+                        .or_insert_with(|| Arc::new(driver.load_bundled(name).expect("a bundled pipeline")))
                         .clone()
                 };
-                let problem = match std::panic::catch_unwind(|| outcome(&pipeline, case)) {
+                let problem = match std::panic::catch_unwind(|| outcome(&pipeline, case, writer.as_deref())) {
                     Ok(Ok(got)) => compare(case, &got),
                     Ok(Err(problem)) => Some(problem),
                     Err(panic) => Some(format!(
@@ -371,6 +475,69 @@ fn the_corpus() {
         cases.len(),
         shown.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")
     );
+    if let Some(dump) = dump {
+        dump.finish().expect("publish the core dump");
+    }
+}
+
+mod notation_boundary {
+    use super::{parse_json, repository, select, Value};
+    use gencmu::{to_json, ErrorKind, ParseOptions};
+
+    const MAIN: &str = "main.md";
+    const DOCUMENT: &str = r#"~~~jbogenbau
+%stage main
+%ambiguity-resolution greedy
+%rule text "a"
+~~~
+"#;
+    const BOOTSTRAP: &str = "data/preparsed/gencmu.json";
+    const NOTATION_PATH: &str = "grammars/gencmu/jbogenbau/pipeline.md";
+
+    fn member_mut<'a>(value: &'a mut Value, name: &str) -> &'a mut Value {
+        let Value::Object(members) = value else { panic!("{name} needs an object") };
+        &mut members.iter_mut().find(|(key, _)| key == name).unwrap_or_else(|| panic!("missing {name}")).1
+    }
+
+    #[test]
+    fn format_49_matches_the_unversioned_loader() {
+        let sources = [(MAIN, DOCUMENT)];
+        let options = ParseOptions::default();
+        let versioned = select(49).unwrap().load_sources(sources, MAIN).unwrap().parse("a", &options).unwrap();
+        let unversioned = gencmu::load_pipeline_sources(sources, MAIN).unwrap().parse("a", &options).unwrap();
+        assert!(versioned.ok, "{}", to_json(&versioned));
+        assert_eq!(to_json(&versioned), to_json(&unversioned));
+    }
+
+    #[test]
+    fn format_49_rejects_a_foreign_bootstrap_dom() {
+        let driver = select(49).unwrap();
+        let text = std::fs::read_to_string(repository().join(BOOTSTRAP)).expect("the repository bootstrap");
+        let mut bootstrap = parse_json(&text).expect("the bootstrap is JSON");
+        assert_eq!(bootstrap.get("format").and_then(Value::number), Some(49.0));
+        let round_trip = bootstrap.to_text();
+        let control = driver.load_sources([(MAIN, DOCUMENT), (BOOTSTRAP, &round_trip)], MAIN).unwrap();
+        let result = control.parse("a", &ParseOptions::default()).unwrap();
+        assert!(result.ok, "{}", to_json(&result));
+
+        let entry = member_mut(member_mut(&mut bootstrap, "documents"), NOTATION_PATH);
+        let dom = member_mut(entry, "dom");
+        *dom = parse_json(r#"{"format":50,"rules":[],"directives":[],"constants":[]}"#).unwrap();
+        let foreign = bootstrap.to_text();
+        let Err(error) = driver.load_sources([(MAIN, DOCUMENT), (BOOTSTRAP, &foreign)], MAIN) else {
+            panic!("the loader accepted a foreign bootstrap DOM");
+        };
+        assert_eq!(error.kind, ErrorKind::Grammar, "{error}");
+        assert_eq!(error.document.as_deref(), Some(BOOTSTRAP), "{error}");
+        assert!(error.message.contains(&format!("the bootstrap's DOM of {NOTATION_PATH} is malformed")), "{error}");
+    }
+
+    #[test]
+    fn unsupported_formats_fail_at_selection() {
+        for version in [51, 50] {
+            assert!(matches!(select(version), Err(ErrorKind::Usage)), "unsupported notation format {version}");
+        }
+    }
 }
 
 /// The corpus runner refuses the canonical result of a case once it breaks
@@ -394,12 +561,12 @@ fn the_corpus_runner_refuses_a_result_that_breaks_an_invariant() {
 fn the_corpus_runner_refuses_the_error_elision_witness_lost() {
     let pipeline = gencmu::load_pipeline("lojban/cll").expect("lojban/cll");
     let case = parse_json(r#"{"pipeline": "lojban/cll", "text": "le sutra tavla"}"#).unwrap();
-    let clean = outcome(&pipeline, &case).expect("a clean outcome");
+    let clean = outcome(&pipeline, &case, None).expect("a clean outcome");
     assert_eq!(clean.get("verdict"), Some(&string("resolved")));
-    let (_, checks) = gencmu::tools::with_elision_checks(|| outcome(&pipeline, &case));
+    let (_, checks) = gencmu::tools::with_elision_checks(|| outcome(&pipeline, &case, None));
     assert!(checks.is_empty(), "the outcome reads its own checks");
     for loss in [gencmu::tools::Loss::Roots, gencmu::tools::Loss::Count] {
-        let lost = gencmu::tools::losing_witness(loss, || outcome(&pipeline, &case));
+        let lost = gencmu::tools::losing_witness(loss, || outcome(&pipeline, &case, None));
         let problem = lost.expect_err("the runner refuses it");
         assert!(problem.contains("elision-witness-lost"), "{problem}");
     }
@@ -433,7 +600,7 @@ fn diagnostic_projection_pins_codes_and_optional_warnings() {
             .unwrap();
     let (documents, path) = common::case_documents(&case);
     let p = gencmu::load_pipeline_sources(documents, &path).unwrap();
-    let got = outcome(&p, &case).unwrap();
+    let got = outcome(&p, &case, None).unwrap();
     assert_eq!(got.get("at"), Some(&Value::Number(0.0)));
     assert_eq!(got.get("verdict"), Some(&string("unique")));
     assert_eq!(got.get("errors"), Some(&parse_json(r#"[{"stage":"main","code":"text","at":0}]"#).unwrap()));
@@ -452,7 +619,7 @@ fn diagnostic_projection_keeps_raising_stages_on_rejections() {
     let source = "```jbogenbau\n%stage before\n%ambiguity-resolution greedy\n%rule text bad\n%rule bad \"a\"\n%error \"earlier\"\n%emits $ :: Word\n%stage last\n%ambiguity-resolution greedy\n%rule text B\n```\n";
     let pipeline = gencmu::load_pipeline_sources([("p.md", source)], "p.md").unwrap();
     let case = parse_json(r#"{"text":"a"}"#).unwrap();
-    let got = outcome(&pipeline, &case).unwrap();
+    let got = outcome(&pipeline, &case, None).unwrap();
     assert_eq!(got.get("errors"), Some(&parse_json(r#"[{"stage":"before","code":"bad","at":0}]"#).unwrap()));
     let base = Value::Object(got.iter().map(|(key, value)| (key.to_string(), value.clone())).collect());
     assert!(compare(&base, &got).is_none());

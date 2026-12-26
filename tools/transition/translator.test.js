@@ -5,8 +5,11 @@ import { translateSharedCase as translate } from "../translate-shared-cases.js";
 import { createDifferential, fixtureDifferential } from "./differential.js";
 import { transitionBatch } from "./sweep.js";
 import { operandFields50, recordKind50 } from "../../lib/js/src/format50/records.js";
+import { GencmuError } from "../../lib/js/src/errors.js";
+import { Loader50 } from "../../lib/js/src/format50/loader.js";
 import { Token } from "../../lib/js/src/node.js";
-import { loaderWith } from "../../lib/js/test/shared.js";
+import { loaderWith, readGrammarFile } from "../../lib/js/test/shared.js";
+import { faultProblems, observedFault } from "../../lib/js/test/shared50.js";
 
 const batch = transitionBatch();
 assert.ok(!batch || batch.suite === "catalog" || batch.suite === "written", "select a translator suite");
@@ -111,6 +114,18 @@ test("a custom table can make punctuation an emoji rule name", () => {
   assert.equal(text.conditions[0].right.pattern.name, "!");
 });
 
+function loadNativeFault({ documents, pipelineDocument }) {
+  const read = file => Object.hasOwn(documents, file) ? documents[file] :
+    readGrammarFile(file === "data/unicode/unicode-names-reference.txt" ? "data/unicode/unicode-names.txt" : file);
+  try {
+    new Loader50(read).pipeline(pipelineDocument);
+    return null;
+  } catch (error) {
+    if (!(error instanceof GencmuError)) throw error;
+    return observedFault("load", error);
+  }
+}
+
 const negatives = JSON.parse(fs.readFileSync(new URL("../shared-negative-migrations.json", import.meta.url), "utf8"));
 const definitionOrder = new Set([
   "engine/definition-alternative-tags-name-absent-capture.json",
@@ -181,15 +196,47 @@ for (const [id, record] of selectedNegatives) {
     if (record.native) {
       assert.equal(migrated.status, "native-pending");
       assert.match(migrated.section, /^Engine §/);
-      const compiled = compile();
       if (record.load) {
+        compile();
         assert.equal(migrated.load, true);
         assert.equal(expected, undefined);
-      } else {
-        assert.equal(expected.kind, "grammar");
-        assert.ok(matchesSite(compiled[expected.document], expected),
-          `${expected.document}:${expected.line}:${expected.column} needs a DOM record at the expected site`);
+        if (migrated.fixture?.documents) {
+          assert.ok(migrated.fixture.pipelineDocument, `${id} needs a pipeline document`);
+          const fault = loadNativeFault(migrated.fixture);
+          assert.equal(fault, null, `the loader rejects the pipeline: ${fault?.description}`);
+        }
+        return;
       }
+      assert.ok(expected, `${id} needs an expected fault or load: true`);
+      assert.equal(expected.kind, "grammar");
+      assert.ok(expected.phase === undefined || expected.phase === "load", `unexpected expected.phase: ${expected.phase}`);
+      assert.ok(expected.refusal === undefined || expected.refusal === true, `unexpected expected.refusal: ${expected.refusal}`);
+      assert.ok(migrated.fixture?.documents && migrated.fixture.pipelineDocument,
+        `${id} needs a fixture with documents and a pipeline document`);
+      const fault = loadNativeFault(migrated.fixture);
+      if (expected.phase === "load") {
+        assert.ok(fault, "the loader must reject the pipeline");
+        assert.deepEqual(faultProblems(expected, fault), [], fault.description);
+        let compiled;
+        let sourceFault = null;
+        try {
+          compiled = compile();
+        } catch (error) {
+          if (!(error instanceof GencmuError)) throw error;
+          sourceFault = observedFault("load", error);
+        }
+        if (sourceFault) {
+          assert.deepEqual(faultProblems({ ...expected, stage: undefined }, sourceFault), [], sourceFault.description);
+        } else if (expected.line !== undefined) {
+          assert.ok(matchesSite(compiled[expected.document], expected),
+            `${expected.document}:${expected.line}:${expected.column} needs a DOM record at the expected site`);
+        }
+        return;
+      }
+      assert.equal(fault, null, `the loader rejects the pipeline: ${fault?.description}`);
+      const compiled = compile();
+      assert.ok(matchesSite(compiled[expected.document], expected),
+        `${expected.document}:${expected.line}:${expected.column} needs a DOM record at the expected site`);
       return;
     }
     assert.equal(migrated.status, "retained-negative");

@@ -3340,7 +3340,7 @@ An elidable optional permits only its sole-terminator capture. Then reject bare 
 
 A repeated marker fails at the second marker. A chain marker in a separator fails at that marker. A chain inside a sequence fails at its opening brace before a bad capture in that chain. An ordered subset with more than sixteen items fails at its first item, before any operand faults.
 
-After an alternative's body, inspect duplicate bindings before its term. Read the complete condition list, diagnostic, suppression and output items in written order. An emission item reports its own conversion or scope error before an overlap error. Evaluate no runtime guard during these checks. Whole-definition errors follow local part errors.
+After an alternative's body, inspect its term. Read the complete condition list, diagnostic, suppression and output items in written order. An emission item reports its own conversion or scope error before an overlap error. Evaluate no runtime guard during these checks. Whole-definition errors follow local part errors.
 
 Within a declaration, inspect structural shape first. A fault of an operation uses the operand or operation position under the expression position rules, where a parse reaches it.
 
@@ -3350,7 +3350,7 @@ Read all stage documents in include order before stitching that stage. Ordinary 
 
 #### Body and directive validation
 
-A rule name starts with an ASCII lowercase letter or uses a valid emoji scalar. Report invalid names at the name token. A capture binder uses lowercase syntax and names a symbol or binds a compound operand. A name that binds twice on one route fails at the first later binder that can repeat. Disabled gates cannot hide that conflict.
+A rule name starts with an ASCII lowercase letter or uses a valid emoji scalar. Report invalid names at the name token. A capture binder uses lowercase syntax and names a symbol or binds a compound operand. A name that binds twice on one route fails where a parse completes that route (§3.5).
 
 A test accepts one symbol. The filter, value test and elidable default appear in that order. Report repeated or reversed kinds at the first disallowed operator. A grouped value operand fails at its opening parenthesis. The origin mark `_Elided` takes either sign on a body terminal or elidable head.
 
@@ -3398,7 +3398,7 @@ Inspect pattern references and types together in written order, then depth, then
 
 Templates and their arguments follow §2.3. Retain each argument's parsed category. A symbol parameter is a plain symbol after substitution. Only a whole unnegated requirement can receive a requirement list. A marked expression must close after substitution. Arguments never read caller captures.
 
-Feature expressions use the input span and the restricted observations in §13. Inspect the full expression for invalid forms. A disabled branch does not permit an invalid method, name or scope.
+Feature expressions use the input span and the restricted observations in §13. Check the written form, the names, the scope and the argument counts of the full expression at load. A branch that does not run gets these checks too.
 
 A term that reads the bag of its own occurrence fails where a parse reaches the read (§3.7). Inside a message, reject dependencies on queries, publication, verbatim claims and private bindings. A message must supply a string.
 
@@ -3523,7 +3523,7 @@ For a layer that adds a class, see the [pipeline procedure](pipelines.md#procedu
 
 ### Operators and truth
 
-Here K denotes a key set, B a bag, N a number, P a pattern and T an element type. No operator implicitly maps a list or converts a node to a string. Reject an unknown method, a wrong receiver or a wrong argument count at load.
+Here K denotes a key set, B a bag, N a number, P a pattern and T an element type. No operator implicitly maps a list or converts a node to a string. Reject an unknown method, or an argument count that no form of the method takes, at load. A wrong receiver fails where a parse reaches the call.
 
 | Form | Signature and result |
 |---|---|
@@ -3798,11 +3798,11 @@ Each declaration's conditions form a conjunction with the usual short-circuit ru
 
 Here `$` is the whole input span. Its truth follows whether it contains an original token. A feature declaration can read input strings, source, token slices, key sets, token bags and pure functions of these and closed constants.
 
-Reject context extension, queries, neighbors, restoration, verbatim claims, patterns and named captures, even in a branch that cannot run. Reject a dependency on any gate of the same stage, including a dependency through a constant, classifier or function call.
+A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. Reject a dependency on any gate of the same stage, including a dependency through a constant, classifier or function call.
 
-Resolve feature declarations in input order before specialization. Preserve the possible input interface and the invocation's specialized interface. Neither depends on the presence of a particular emitted token.
+During specialization, evaluate the stage's feature declarations in declaration order on its input. Preserve the possible input interface and the invocation's specialized interface. Neither depends on the presence of a particular emitted token.
 
-Feature conditions undergo every applicable loading check of rule conditions, including closed delimiter checks after constant binding.
+Apply the written-form and binding checks of §2 to each surviving feature condition in its own scope. A split checks its delimiter when it runs.
 
 A global declaration with conditions, or conditions on another directive, is a loading error at that directive. Reject forbidden conditions before converting them. A diagnostic contains the directive location once.
 

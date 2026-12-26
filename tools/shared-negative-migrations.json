@@ -79,9 +79,12 @@
     "reason": "The route of b.md waits for a parse, so the second definition of text in a.md decides the load when the documents stitch.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "a.md",
       "line": 4,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "%rule text is already defined, in a.md; %redefine-rule replaces a rule"
     },
     "native": true,
     "section": "Engine §2, Stitching"
@@ -1209,12 +1212,40 @@
     "entry": "pipeline.md"
   },
   "notation/capture-twice-gated.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "A route that binds $x twice fails where recognition completes it. With f on, the input A B takes that route.",
     "expected": {
+      "kind": "grammar",
+      "document": "notation.md",
       "line": 2,
       "column": 1,
       "description": "a route binds $x twice"
-    }
+    },
+    "native": true,
+    "section": "Engine §3.5, Captures",
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      },
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ],
+    "options": {
+      "features": [
+        "f"
+      ]
+    },
+    "documents": {
+      "notation.md": "```jbogenbau\n%rule a f? [ $x:A] $x:B| C\n```\n",
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule text a\n```\n"
+    },
+    "entry": "pipeline.md"
   },
   "notation/capture-twice-in-alternative.json": {
     "reason": "A route that binds $a twice fails where recognition completes it. A B takes that route.",
@@ -1248,12 +1279,36 @@
     "entry": "pipeline.md"
   },
   "notation/capture-twice-many.json": {
-    "reason": "The same written operand causes a retained fault at the original position.",
+    "reason": "The body has 2³⁰ routes. The engine refuses a body with more than 32768 routes where it lowers the body. The input A B reaches that refusal. The refusal has the mark of a refusal, and it is no grammar fault of the document. So the binding of $c0 on two places of one route gets no report of its own.",
     "expected": {
+      "kind": "grammar",
+      "document": "notation.md",
       "line": 2,
       "column": 1,
-      "description": "a route binds $c0 twice"
-    }
+      "refusal": true,
+      "description": "the format 50 recognizer cannot yet expand a body into more than 32768 routes"
+    },
+    "native": true,
+    "section": "Engine §2, Load and specialization",
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      },
+      {
+        "text": "b",
+        "props": {
+          "B": true
+        }
+      }
+    ],
+    "documents": {
+      "notation.md": "```jbogenbau\n%rule text [ $c0:A] [ $c1:A] [ $c2:A] [ $c3:A] [ $c4:A] [ $c5:A] [ $c6:A] [ $c7:A] [ $c8:A] [ $c9:A] [ $c10:A] [ $c11:A] [ $c12:A] [ $c13:A] [ $c14:A] [ $c15:A] [ $c16:A] [ $c17:A] [ $c18:A] [ $c19:A] [ $c20:A] [ $c21:A] [ $c22:A] [ $c23:A] [ $c24:A] [ $c25:A] [ $c26:A] [ $c27:A] [ $c28:A] [ $c29:A] $c0:B\n```\n",
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n```\n"
+    },
+    "entry": "pipeline.md"
   },
   "notation/capture-twice-nested.json": {
     "reason": "A route that binds $x twice fails where recognition completes it. A C D E takes that route.",
@@ -4438,20 +4493,29 @@
     ]
   },
   "notation/diagnostic-method-restored.json": {
-    "reason": "The suffix query still receives the restored span.",
+    "reason": "The suffix query still receives the restored span. The target that the query names is a rule, as binding requires. The fault waits for a parse that reaches it. The input A reaches it.",
     "native": true,
     "section": "Engine §7, Suffix queries",
     "entry": "pipeline.md",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions $.without-elision.parse(… a)\n```\n",
-      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n```\n"
+      "pipeline.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"notation.md\"\n%rule a A\n```\n"
     },
     "expected": {
       "kind": "grammar",
       "document": "notation.md",
       "line": 3,
-      "column": 30
-    }
+      "column": 30,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "tokens": [
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
+      }
+    ]
   },
   "notation/emit-anchor-missing.json": {
     "reason": "The next surviving cover determines an insertion anchor. An absent cover leaves no invalid named anchor.",
@@ -4839,59 +4903,73 @@
     }
   },
   "engine/backward-ends-restored-family.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "The suffix query receives a restored view of $x. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §7, Suffix queries",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision-except(unit).parse(… unit)\n%rule unit A [+T]\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision-except(unit).parse(… unit)\n%rule unit A [+T]\n```\n"
     },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 13,
+      "column": 44,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "options": {
+      "until": "second"
     }
   },
   "engine/backward-ends-restored-onward.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "Onward keeps the restoration, so the suffix query receives a restored span. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §7, Suffix queries",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.onward.onward.parse(… unit)\n%rule unit A [+T]\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.onward.onward.parse(… unit)\n%rule unit A [+T]\n```\n"
     },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 13,
+      "column": 45,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "options": {
+      "until": "second"
     }
   },
   "engine/backward-ends-restored.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "The suffix query receives the restored span of $x. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §7, Suffix queries",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.parse(… unit)\n%rule unit A [+T]\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.parse(… unit)\n%rule unit A [+T]\n```\n"
     },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 13,
+      "column": 31,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "options": {
+      "until": "second"
     }
   },
   "engine/backward-ends-uncalled-restored.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "No parse reaches the template unused, whose condition has the fault. The pipeline loads. The second stage runs, and A parses.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §2, Load and specialization",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%rule unused(@X) @X\n%conditions $.without-elision.parse(… text)\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%rule unused(@X) @X\n%conditions $.without-elision.parse(… text)\n```\n"
     },
-    "expected": {
-      "kind": "grammar",
-      "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+    "load": true,
+    "options": {
+      "until": "second"
     }
   },
   "engine/capture-optional-emits-nothing.json": {
@@ -5519,9 +5597,12 @@
     "section": "Engine §2, Stage assembly",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 6,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "%rule text is already defined, in main.md; %redefine-rule replaces a rule"
     },
     "native": true,
     "documents": {
@@ -5534,9 +5615,12 @@
     "section": "Engine §2, Stage assembly",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 6,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "missing is not a rule of stage main"
     },
     "native": true,
     "documents": {
@@ -5549,9 +5633,12 @@
     "section": "Engine §2, Stage assembly",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 6,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "missing is not a rule of stage main"
     },
     "native": true,
     "documents": {
@@ -5852,7 +5939,7 @@
     ]
   },
   "engine/without-elision-argument-from.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
@@ -5860,14 +5947,16 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:X\n%conditions $x.onward.without-elision.parse(rival)\n%rule rival X\n```\n"
     },
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 22,
       "description": "a method has the wrong receiver or arguments"
-    }
+    },
+    "native": true
   },
   "engine/without-elision-argument-string.json": {
-    "reason": "Preserve the receiver. Restoration requires a bound node.",
+    "reason": "Preserve the receiver. Restoration requires a bound node. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Method signatures",
     "entry": "pipeline.md",
     "documents": {
@@ -5875,11 +5964,13 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $x:X\n%conditions \"x\".without-elision.parse(rival)\n%rule rival X\n```\n"
     },
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 16,
       "description": "a method has the wrong receiver or arguments"
-    }
+    },
+    "native": true
   },
   "engine/without-elision-unknown-capture.json": {
     "reason": "The clause still reads a name with no written binding in this definition.",
@@ -7131,6 +7222,7 @@
     "entry": "pipeline.md",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 4,
       "column": 18,
@@ -7316,6 +7408,7 @@
     "entry": "pipeline.md",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 5,
       "column": 13,
@@ -7434,7 +7527,7 @@
     "load": true
   },
   "notation/concat-reject-condition-run-left.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions (([\"a\", \"b\"] ++ \"c\") = \"abc\")\n```\n",
@@ -7442,14 +7535,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "notation.md",
       "line": 3,
       "column": 26,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type list"
+    },
+    "native": true
   },
   "notation/concat-reject-condition-run-right.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "notation.md": "```jbogenbau\n%rule text A\n%conditions ((\"a\" ++ [\"b\", \"c\"]) = \"abc\")\n```\n",
@@ -7457,11 +7552,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "notation.md",
       "line": 3,
       "column": 19,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type list"
+    },
+    "native": true
   },
   "notation/concat-reject-constant-run-left.json": {
     "reason": "No parse reads the constant with the fault, so it stays dormant. The document loads.",
@@ -7565,9 +7662,12 @@
     "entry": "pipeline.md",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "notation.md",
       "line": 2,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "a is not a rule of stage main"
     },
     "native": true
   },
@@ -8205,7 +8305,7 @@
     ]
   },
   "engine/character-token-only-tag.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8213,14 +8313,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 23,
       "description": "= requires comparable operands of one type"
-    }
+    },
+    "native": true
   },
   "engine/clause-guarded-concatenation-type.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8228,14 +8330,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 6,
       "column": 50,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-capture.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8243,14 +8347,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 23,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-empty-set.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8258,14 +8364,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 18,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type bag"
+    },
+    "native": true
   },
   "engine/concat-reject-pattern.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8273,11 +8381,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 20,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-recipe-set.json": {
     "reason": "The old string set becomes a list. It cannot supply the string field. The fault waits for a parse that reaches it. The input \"x\" reaches it with the node of text published.",
@@ -8303,7 +8413,7 @@
     ]
   },
   "engine/concat-reject-set.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8311,14 +8421,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 26,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type list"
+    },
+    "native": true
   },
   "engine/concat-reject-span.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8326,14 +8438,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 25,
       "description": "++ requires string operands"
-    }
+    },
+    "native": true
   },
   "engine/concat-reject-tags.json": {
-    "reason": "The original nonstring operand still reaches concatenation.",
+    "reason": "The original nonstring operand still reaches concatenation. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8341,11 +8455,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 19,
-      "description": "++ requires string operands"
-    }
+      "description": "an operand of concatenation is of type bag"
+    },
+    "native": true
   },
   "engine/notation-r4-recipe-invalid-difference.json": {
     "reason": "Keep the set operator and its two string operands. The fault waits for a parse that reaches it. The input \"x\" reaches it with the node of text published.",
@@ -8506,7 +8622,7 @@
     "entry": "pipeline.md"
   },
   "engine/notation-small-strings-invalid-mixed.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8514,14 +8630,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 5,
       "column": 21,
       "description": "∪ requires compatible operands"
-    }
+    },
+    "native": true
   },
   "engine/notation-small-strings-invalid-set-tags.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8529,14 +8647,16 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 18,
       "description": "⊆ requires key sets"
-    }
+    },
+    "native": true
   },
   "engine/notation-small-strings-invalid-span-set.json": {
-    "reason": "Keep both operand domains and the written operation that requires a compatible pair.",
+    "reason": "Keep both operand domains and the written operation that requires a compatible pair. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "documents": {
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n",
@@ -8544,11 +8664,13 @@
     },
     "entry": "pipeline.md",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 22,
       "description": "⊆ requires key sets"
-    }
+    },
+    "native": true
   },
   "engine/tree-pattern-mixed-pattern-tags.json": {
     "reason": "No parse reads the constant with the fault, so it stays dormant. The document loads.",
@@ -9021,9 +9143,12 @@
     "section": "Engine §2, Stitching",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "main.md",
       "line": 2,
-      "column": 1
+      "column": 1,
+      "stage": "main",
+      "description": "has no rules"
     },
     "documents": {
       "main.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%const $C {A}.parse(A)\n```\n"
@@ -9391,18 +9516,23 @@
     }
   },
   "engine/backward-ends-bad-receiver.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "A suffix query on a string has the wrong receiver. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
+    "native": true,
+    "section": "Engine §10, Method signatures",
+    "entry": "p.md",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".parse(… A)\n```\n"
+    },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 11,
+      "column": 16,
+      "description": "a method has the wrong receiver or arguments"
     },
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".parse(… A)\n```\n"
-    },
-    "entry": "p.md",
-    "native": true,
-    "section": "Engine §2, Stage interfaces"
+    "options": {
+      "until": "second"
+    }
   },
   "engine/backward-ends-comma.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9419,18 +9549,23 @@
     "entry": "p.md"
   },
   "engine/backward-span-bad-receiver.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "A preceding span of a string has the wrong receiver. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
+    "native": true,
+    "section": "Engine §10, Method signatures",
+    "entry": "p.md",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".preceding-tokens.tokens!'value.join() = \"\"\n```\n"
+    },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 11,
+      "column": 16,
+      "description": "a method has the wrong receiver or arguments"
     },
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".preceding-tokens.tokens!'value.join() = \"\"\n```\n"
-    },
-    "entry": "p.md",
-    "native": true,
-    "section": "Engine §2, Stage interfaces"
+    "options": {
+      "until": "second"
+    }
   },
   "engine/condition-loading-feature-bad-arity.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9459,18 +9594,23 @@
     "entry": "p.md"
   },
   "engine/condition-loading-rule-bad-receiver.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "A split of a key set has the wrong receiver. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
+    "native": true,
+    "section": "Engine §10, Method signatures",
+    "entry": "p.md",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $T {A}\n%rule text A\n%conditions $.classes.split(\"x\") = $T\n```\n"
+    },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 12,
+      "column": 22,
+      "description": "a method has the wrong receiver or arguments"
     },
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $T {A}\n%rule text A\n%conditions $.classes.split(\"x\") = $T\n```\n"
-    },
-    "entry": "p.md",
-    "native": true,
-    "section": "Engine §2, Stage interfaces"
+    "options": {
+      "until": "second"
+    }
   },
   "engine/names-preamble-lexical-first.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9682,8 +9822,9 @@
     "entry": "pipeline.md"
   },
   "engine/notation-small-ngrams-invalid-string-set-receiver.json": {
-    "reason": "The same operand or written form remains invalid in the stage document.",
+    "reason": "The same operand or written form remains invalid in the stage document. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 3,
       "column": 36,
@@ -9693,7 +9834,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text ε %conditions [\"a\", \"b\"].ngrams(1) = []\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Method signatures"
   },
   "engine/notation-small-ngrams-invalid-string.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9711,8 +9854,9 @@
     "entry": "pipeline.md"
   },
   "engine/notation-small-ngrams-invalid-tag-receiver.json": {
-    "reason": "The same operand or written form remains invalid in the stage document.",
+    "reason": "The same operand or written form remains invalid in the stage document. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 3,
       "column": 29,
@@ -9722,7 +9866,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text ε %conditions {A}.ngrams(1) = []\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Method signatures"
   },
   "engine/notation-small-preceded-by-invalid-comma.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -11188,18 +11334,23 @@
     "entry": "main.md"
   },
   "engine/stage-features-illegal-emitted.json": {
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%features f\n%conditions $'value = \"a\"\n%ambiguity-resolution greedy\n%rule text f? A\n```\n"
-    },
+    "reason": "In a feature condition, $ is the input span, which has no properties. The fault waits for the invocation of the second stage. The second stage runs.",
+    "native": true,
+    "section": "Engine §13, The pipeline",
     "entry": "p.md",
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text A\n%emit\n%stage second\n%features f\n%conditions $'value = \"a\"\n%ambiguity-resolution greedy\n%rule text f? A\n```\n"
+    },
     "expected": {
       "kind": "grammar",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "line": 10,
+      "column": 14,
+      "description": "a property read needs a node or bag"
     },
-    "section": "Engine §2, Stage interfaces",
-    "native": true
+    "options": {
+      "until": "second"
+    }
   },
   "engine/stage-features-illegal-verbatim.json": {
     "documents": {
@@ -11209,8 +11360,10 @@
     "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
     "expected": {
       "kind": "grammar",
+      "phase": "load",
       "document": "p.md",
-      "description": "stage first: the first stage has no $OUTPUTS, so it must be last"
+      "stage": "first",
+      "description": "the first stage has no $OUTPUTS, so it must be last"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11335,8 +11488,9 @@
     "native": true
   },
   "engine/clause-guarded-method-argument-type.json": {
-    "reason": "Both guarded sets stay lists. The string method rejects the same receiver and delimiter forms.",
+    "reason": "Both guarded sets stay lists. The string method rejects the same receiver and delimiter forms. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 47,
@@ -11346,7 +11500,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text $c:A | $d:B\n%conditions [$c? $c.span.tokens!'value.join()].split([$d? $d.span.tokens!'value.join()])\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Method signatures"
   },
   "notation/layered-pattern-74.json": {
     "reason": "The sibling ellipsis still cannot stand inside the repeated or separating child shape.",
@@ -11441,7 +11597,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11455,7 +11613,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11469,7 +11629,9 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
@@ -11483,14 +11645,17 @@
     "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
     "expected": {
       "kind": "grammar",
-      "description": "stage main: has no %ambiguity-resolution"
+      "phase": "load",
+      "stage": "main",
+      "description": "has no %ambiguity-resolution"
     },
     "section": "Engine §2, Stage interfaces",
     "native": true
   },
   "engine/tree-pattern-pattern-equality.json": {
-    "reason": "Keep both patterns on an equality operator. Pattern values do not support equality.",
+    "reason": "Keep both patterns on an equality operator. Pattern values do not support equality. The fault waits for a parse that reaches it.",
     "expected": {
+      "kind": "grammar",
       "document": "main.md",
       "line": 4,
       "column": 18,
@@ -11500,7 +11665,9 @@
       "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%rule text A\n%conditions (#A) = (#A)\n```\n",
       "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n"
     },
-    "entry": "pipeline.md"
+    "entry": "pipeline.md",
+    "native": true,
+    "section": "Engine §10, Operators and truth"
   },
   "notation/grouped-guarded-method-argument.json": {
     "reason": "Keep the free capture. Format 50 permits guarded lists in constant syntax but requires a closed expression.",
@@ -11540,7 +11707,7 @@
     }
   },
   "engine/notation-r2-intersection-own-line.json": {
-    "reason": "Keep the captured input span and the singleton string list on the intersection operator line.",
+    "reason": "Keep the captured input span and the singleton string list on the intersection operator line. The fault waits for a parse that reaches it.",
     "section": "Engine §10, Operators and truth",
     "entry": "main.md",
     "documents": {
@@ -11552,7 +11719,8 @@
       "line": 6,
       "column": 11,
       "description": "∩ requires compatible operands"
-    }
+    },
+    "native": true
   },
   "engine/i276-message-item.json": {
     "reason": "Map each repeated binding to its string, then join the strings in input order.",
@@ -11675,7 +11843,7 @@
     "entry": "main.md"
   },
   "engine/i276-message-query.json": {
-    "reason": "Keep the query in the diagnostic expression.",
+    "reason": "Keep the query in the diagnostic expression. The fault waits for a parse that reaches it.",
     "section": "Engine §9.3, Templates and feature conditions",
     "expected": {
       "kind": "grammar",
@@ -11687,7 +11855,8 @@
     "documents": {
       "main.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%rule text A %error $.parse(probe)\n%rule probe A\n```\n"
     },
-    "entry": "main.md"
+    "entry": "main.md",
+    "native": true
   },
   "engine/notation-r4-recipe-alternative-image-invalid-group.json": {
     "reason": "The recipe now accepts a general expression. Its list result still cannot supply a string field. The fault waits for a parse that reaches it. The input \"x\" reaches it with the node of text published.",
