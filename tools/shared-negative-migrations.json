@@ -4903,67 +4903,73 @@
     }
   },
   "engine/backward-ends-restored-family.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "The suffix query receives a restored view of $x. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §7, Suffix queries",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision-except(unit).parse(… unit)\n%rule unit A [+T]\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision-except(unit).parse(… unit)\n%rule unit A [+T]\n```\n"
     },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 13,
+      "column": 44,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "options": {
+      "until": "second"
     }
   },
   "engine/backward-ends-restored-onward.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "Onward keeps the restoration, so the suffix query receives a restored span. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §7, Suffix queries",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.onward.onward.parse(… unit)\n%rule unit A [+T]\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.onward.onward.parse(… unit)\n%rule unit A [+T]\n```\n"
     },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 13,
+      "column": 45,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "options": {
+      "until": "second"
     }
   },
   "engine/backward-ends-restored.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "The suffix query receives the restored span of $x. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §7, Suffix queries",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.parse(… unit)\n%rule unit A [+T]\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text $x:unit\n%conditions $x.without-elision.parse(… unit)\n%rule unit A [+T]\n```\n"
     },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 13,
+      "column": 31,
+      "description": "suffix parse requires an ordinary span, not a restored span"
+    },
+    "options": {
+      "until": "second"
     }
   },
   "engine/backward-ends-uncalled-restored.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "No parse reaches the template unused, whose condition has the fault. The pipeline loads. The second stage runs, and A parses.",
     "native": true,
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §2, Load and specialization",
     "entry": "p.md",
     "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%rule unused(@X) @X\n%conditions $.without-elision.parse(… text)\n```\n"
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text\n  | _\n  | _ _ [{_}]\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%rule unused(@X) @X\n%conditions $.without-elision.parse(… text)\n```\n"
     },
-    "expected": {
-      "kind": "grammar",
-      "phase": "load",
-      "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+    "load": true,
+    "options": {
+      "until": "second"
     }
   },
   "engine/capture-optional-emits-nothing.json": {
@@ -9510,20 +9516,23 @@
     }
   },
   "engine/backward-ends-bad-receiver.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "A suffix query on a string has the wrong receiver. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
+    "native": true,
+    "section": "Engine §10, Method signatures",
+    "entry": "p.md",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".parse(… A)\n```\n"
+    },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 11,
+      "column": 16,
+      "description": "a method has the wrong receiver or arguments"
     },
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".parse(… A)\n```\n"
-    },
-    "entry": "p.md",
-    "native": true,
-    "section": "Engine §2, Stage interfaces"
+    "options": {
+      "until": "second"
+    }
   },
   "engine/backward-ends-comma.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9540,20 +9549,23 @@
     "entry": "p.md"
   },
   "engine/backward-span-bad-receiver.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "A preceding span of a string has the wrong receiver. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
+    "native": true,
+    "section": "Engine §10, Method signatures",
+    "entry": "p.md",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".preceding-tokens.tokens!'value.join() = \"\"\n```\n"
+    },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 11,
+      "column": 16,
+      "description": "a method has the wrong receiver or arguments"
     },
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text {_}\n%emit\n%stage second\n%ambiguity-resolution greedy\n%rule text A\n%conditions \"a\".preceding-tokens.tokens!'value.join() = \"\"\n```\n"
-    },
-    "entry": "p.md",
-    "native": true,
-    "section": "Engine §2, Stage interfaces"
+    "options": {
+      "until": "second"
+    }
   },
   "engine/condition-loading-feature-bad-arity.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -9582,20 +9594,23 @@
     "entry": "p.md"
   },
   "engine/condition-loading-rule-bad-receiver.json": {
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "reason": "A split of a key set has the wrong receiver. The fault waits for a parse that reaches it. The second stage runs, and the input A reaches it.",
+    "native": true,
+    "section": "Engine §10, Method signatures",
+    "entry": "p.md",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $T {A}\n%rule text A\n%conditions $.classes.split(\"x\") = $T\n```\n"
+    },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 12,
+      "column": 22,
+      "description": "a method has the wrong receiver or arguments"
     },
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $T {A}\n%rule text A\n%conditions $.classes.split(\"x\") = $T\n```\n"
-    },
-    "entry": "p.md",
-    "native": true,
-    "section": "Engine §2, Stage interfaces"
+    "options": {
+      "until": "second"
+    }
   },
   "engine/names-preamble-lexical-first.json": {
     "reason": "The same operand or written form remains invalid in the stage document.",
@@ -11319,20 +11334,23 @@
     "entry": "main.md"
   },
   "engine/stage-features-illegal-emitted.json": {
-    "documents": {
-      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%rule text A\n%emit\n%stage second\n%features f\n%conditions $'value = \"a\"\n%ambiguity-resolution greedy\n%rule text f? A\n```\n"
-    },
+    "reason": "In a feature condition, $ is the input span, which has no properties. The fault waits for the invocation of the second stage. The second stage runs.",
+    "native": true,
+    "section": "Engine §13, The pipeline",
     "entry": "p.md",
-    "reason": "The first stage has no $OUTPUTS, which the binding rule requires of a stage before another. That load error comes first. The fault of the second stage waits for a parse.",
+    "documents": {
+      "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {*$INPUTS}\n%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}\n%rule text A\n%emit\n%stage second\n%features f\n%conditions $'value = \"a\"\n%ambiguity-resolution greedy\n%rule text f? A\n```\n"
+    },
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "document": "p.md",
-      "stage": "first",
-      "description": "the first stage has no $OUTPUTS, so it must be last"
+      "line": 10,
+      "column": 14,
+      "description": "a property read needs a node or bag"
     },
-    "section": "Engine §2, Stage interfaces",
-    "native": true
+    "options": {
+      "until": "second"
+    }
   },
   "engine/stage-features-illegal-verbatim.json": {
     "documents": {
