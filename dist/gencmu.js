@@ -35459,12 +35459,12 @@
     }
   }
 
-  /** @internal The bag of the view that a term gets of its own node. */
+  /** @internal The bag of the view that a term gets of its own node. @returns {never} */
   function failOwnBag() {
     throw new GencmuError("grammar", OWN_BAG_TEXT);
   }
 
-  /** @internal The bag of the view that automatic defaults get of their argument. */
+  /** @internal The bag of the view that automatic defaults get of their argument. @returns {never} */
   function failDefaultBag() {
     throw new GencmuError("grammar", DEFAULT_BAG_TEXT);
   }
@@ -35546,7 +35546,10 @@
 
     /** @internal A view of the node whose bag fails at each read. @returns {Occurrence} */
     unfinished(fail = failOwnBag) {
-      return Object.create(this, { bag: { value: fail } });
+      // Share the structural fields without making each occurrence a prototype.
+      const view = new Occurrence(this.kind, this);
+      view.bag = fail;
+      return view;
     }
 
     /** The children that a term reads through `.children`. */
