@@ -48869,17 +48869,28 @@
 
 
   /**
-   * The gates in the versions of the constants of a stage, with the place of
+   * The gates in the surviving rules and constant versions, with the place of
    * the entry or item that each one gates. A classifier is a constant, so its
    * gates are among them.
    * @param {any} stage
    * @returns {{gate: any, document: string, at: any}[]}
    */
-  function constantGates(stage) {
+  function writtenGates(stage) {
     const found = [];
-    for (const versions of stage.constants.values()) for (const { record, document } of versions) {
+    const records = [...stage.constants.values()].flat();
+    for (const rule of stage.probe.rules.values()) {
+      const seen = new Set();
+      for (const alt of rule.alternatives) {
+        const owner = stage.origins.get(alternativeKey(alt.document, {name:rule.name, at:[alt.at.line,alt.at.column]}, 0));
+        if (owner && !seen.has(owner.rule)) {
+          seen.add(owner.rule);
+          records.push({record:owner.rule, document:owner.document});
+        }
+      }
+    }
+    for (const { record, document } of records) {
       /** @type {any[]} */
-      const pending = [record.value];
+      const pending = [record];
       while (pending.length) {
         const node = pending.pop();
         if (!node || typeof node !== "object") continue;
@@ -48905,6 +48916,7 @@
   function checkFeatures(stages, declared) {
     /** @type {Map<string, string>} */
     const kinds = new Map();
+    const inventory = new Map(stages.map(stage => [stage,writtenGates(stage)]));
     for (const stage of stages) {
       const grammar = stage.probe;
       const roles = [];
@@ -48914,7 +48926,7 @@
         if (alternative.clauses.error) roles.push({ name: rule.name, kind: "error", where });
         if (alternative.clauses.warning) roles.push({ name: rule.name, kind: "warning", where });
       }
-      for (const { gate, document, at } of constantGates(stage)) {
+      for (const { gate, document, at } of inventory.get(stage) ?? []) {
         roles.push({ name: gate.feature, kind: gate.kind, where: { document, line: at[0], column: at[1], stage: stage.name } });
       }
       for (const { name, kind, where } of roles) {
@@ -48942,7 +48954,7 @@
         for (const gate of alternative.gates) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
         if (alternative.clauses.warning && !tested.has(rule.name)) tested.set(rule.name, stage.name);
       }
-      for (const { gate } of constantGates(stage)) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
+      for (const { gate } of inventory.get(stage) ?? []) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
     }
     for (const name of [...declared, ...local]) if (kinds.get(name) === "error") throw new GencmuError("grammar", `%features cannot name error code ${name}`);
   }

@@ -3824,7 +3824,7 @@ A stage-local feature is a loading error if a surviving earlier stage tests it, 
 
 The loader rejects a pipeline without stages or a stage without rules before it examines local feature ownership. Two different stages cannot declare the same feature locally. The loader reports the second surviving declaration in document order, after include expansion. Several declarations of one feature in the same stage are legal. The engine evaluates each declaration in order.
 
-The loader examines gates within surviving rules and constant expressions before feature filtering.
+Count each written gate in a surviving rule or constant before feature filtering. Include gates on alternatives, bag entries, list items and output items at every depth. Use this inventory for feature roles and earlier-stage tests. Disabled gates count too.
 
 A rejection, ambiguity, feature conflict, or grammar failure ends the run with the collection of §12.1. Chosen errors before the reporting stage do not stop it. At that stage, counted errors give `reported` with the chosen tree and verdict. A publishing stage reports after successful emission and keeps its output. A tree-only stage has no output.
 
