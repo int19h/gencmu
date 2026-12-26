@@ -76,6 +76,26 @@ jobs:
         # tools/ci.js sets the number of processes. Here Node chooses it.
         run: node --test --test-shard=${{ matrix.part }}/4 ${GENCMU_TEST_CONCURRENCY:+--test-concurrency=$GENCMU_TEST_CONCURRENCY}
 
+  # Each part runs every fifth batch of each transition suite.
+  transition:
+    name: Transition suites, part ${{ matrix.part }} of 5
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.1
+        with:
+          node-version: 24
+      - name: Install the development dependencies
+        working-directory: lib/js
+        run: npm ci
+      - name: Every batch of this part
+        working-directory: lib/js
+        run: node ../../tools/transition/sweep.js --part ${{ matrix.part }}/5
+
   javascript-package:
     name: JavaScript package
     runs-on: ubuntu-latest
