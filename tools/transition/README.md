@@ -51,7 +51,7 @@ The optional start and count select a slice of the sorted case filenames. Each o
 - `needs-negative` records a format 49 error that still needs an assessed counterpart or retirement.
 - `needs-hand` names a source decision that needs a written translation.
 
-For a record with `native` in `tools/shared-negative-migrations.json`, `expected.phase` set to `"load"` means that the format 50 loader rejects the pipeline. Without `expected.phase`, the pipeline loads and a parse reaches the fault. Setting `expected.refusal` to `true` means that the engine marks the error as a refusal at an engine limit. Without `expected.refusal`, a refusal does not satisfy the record.
+For a record with `native` in `tools/shared-negative-migrations.json`, `expected.phase` set to `"load"` means that the format 50 loader rejects the pipeline. For a native record with `expected`, a missing `phase` means that a parse reaches the fault. A record with `load: true` asks only for successful loading in the shared runner. Setting `expected.refusal` to `true` means that the engine marks the error as a refusal at an engine limit. Without `expected.refusal`, a refusal does not satisfy the record.
 
 ## Diagnostic parity
 
