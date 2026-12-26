@@ -3633,9 +3633,9 @@ Publication checks the covers of the selected output ([Emission overlap](#emissi
 
 Solve their possible consumption by least fixed point. Suppressed descendant emission alone creates no conflict. Order stitch errors by rule, alternative and written item pair. Recheck actual order and overlap on the selected output.
 
-Anchor an insertion before the first following surviving cover in its list. An empty cover qualifies. Skip other insertions, even forwarded ones. A forwarded empty token list supplies no anchor. Use that cover’s span start and source start.
+Anchor each new insertion at the start of the next token in its list. Use that token’s span start and source start. An empty cover qualifies. The next token can itself be an insertion, including one that a child forwards. An empty token list supplies no anchor.
 
-Without a following cover, use the emitting occurrence’s end and its ordinary empty source boundary. Preserve a previously computed forwarded anchor. For input sources [0,1) and [2,3), an insertion before the second token uses source point 2. An ordinary empty occurrence at the same input boundary uses point 1. Require nondecreasing stage-input placement and disjoint nonempty spans.
+If no token follows, use the emitting occurrence’s end and its ordinary empty source boundary. Preserve a previously computed forwarded anchor. For input sources [0,1) and [2,3), an insertion before the second token uses source point 2. An ordinary empty occurrence at the same input boundary uses point 1. Require nondecreasing stage-input placement and disjoint nonempty spans.
 
 Never impose original source order.
 

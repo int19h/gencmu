@@ -1738,7 +1738,7 @@ Bare `$x` on a compound capture forwards the selected child outputs in order. A 
 
 A gate runs before the expression guard of an item. An item that fails either test supplies no token and no anchor. A reached guard can make a verbatim claim before returning false. The braces of a skipped item do not run.
 
-An insertion uses the start of the first following surviving cover. A cover is a token selected over a part, even if that part is empty. Skip insertions and items that supply no tokens. If no cover follows, the insertion uses the end of the emitting node and its ordinary source boundary.
+An insertion uses the start of the next token in its list. A forwarded insertion keeps its place and can be that next token. A cover is a token selected over a part, even if that part is empty. Skip items that supply no tokens. If no token follows, the insertion uses the end of the emitting node and its ordinary source boundary.
 
 Selected spans must be in input order with no overlap between nonempty spans. Insertions can share a boundary. The loader examines unguarded covers, and the engine examines actual output after choice. A failed publication supplies no tokens.
 
