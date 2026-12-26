@@ -706,8 +706,8 @@
   },
   "input": "a",
   "outcome": {
-   "error": "rejected",
-   "message": "the main stage could not continue at token 0; expected \"a\""
+   "error": "grammar",
+   "message": "p.md:5:23: the format 50 recognizer cannot yet compute this string"
   }
  },
  {

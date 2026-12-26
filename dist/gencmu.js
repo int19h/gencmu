@@ -13450,6 +13450,8 @@
       this.buildFailures50 = new Map();
       /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
       this.format50 = bridgeBuild();
+      /** @internal @type {((body: Expr) => Term | undefined) | undefined} */
+      this.queryTags50 = /** @type {any} */ (options).queryTags50;
       /** @type {GencmuError[]} the failures of ranking patterns that a load build leaves to specialization */
       this.rankingFailures50 = [];
       /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
@@ -14601,11 +14603,9 @@
               if (body.ref && !body.ref.startsWith("_") && !this.pending50?.has(body.ref)) name = isTerminalName(body.ref) ? "\u0000query:"+body.ref : body.ref;
               else {
                 name = "\u0000parse:"+this.queryRules.size;
-                // A forest exposes no returned tags. Discarding the anonymous
-                // root's tags also seals ranked bodies without inventing a
-                // restriction on an otherwise legal query constituent.
+                // Leave a sole supplier to ordinary inheritance. Check the whole body before expanding choices.
                 /** @type {RuleClauses} */
-                const clauses = {conditions:[],erased:false,tags:{emptySet:true},emit:undefined,value:undefined,image:undefined,error:undefined,warning:undefined,suppressWarnings:undefined};
+                const clauses = {conditions:[],erased:false,tags:this.queryTags50 ? this.queryTags50(body) : {emptySet:true},emit:undefined,value:undefined,image:undefined,error:undefined,warning:undefined,suppressWarnings:undefined};
                 const source = {...alternative,gates:[],expr:body,tags:undefined,value:undefined,image:undefined,clauses};
                 this.queryRules.set(name,{name,document:alternative.document,at:alternative.at,alternatives:[source]});
                 this.queryNames.set(name,templateBodyText(body,this.unicode));
@@ -40845,6 +40845,9 @@
       if (method === "tags" && query?.method === "parse") {
         const body = query.args[0]?.body;
         const parts = (body?.seq ?? [body]).filter((/** @type {any} */ part) => part && !part.remainder);
+        const keys = this.stage.defaultsKeys;
+        if (keys && (parts.length !== 1 || parts[0].choice || !plainBody(parts[0])))
+          this.fail(`read the keys of a compound query, because the stage defaults can give it ${keys}, which its tags in recognition do not hold`, query.at);
         if (parts.length === 1) for (const name of symbolNames(parts[0])) this.readKeysOf(name);
       }
       return this.observe("root-key", "root", { method, receiver: this.expression(forest), args: [] });
@@ -44864,6 +44867,8 @@
   }
 
   class Stage50 {
+    /** @internal @type {string | null} */
+    defaultsKeys = null;
     /**
      * @param {string} name
      * @param {any} runs the bridged runs of the stage
@@ -45575,7 +45580,7 @@
        * @returns {any}
        */
       const rebase = item => item === base ? { capture: "" } : item.receiver ? { ...item, receiver: rebase(item.receiver) } : item;
-      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, inside.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null, places: this.places50 });
+      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, inside.document ?? "", new Map(), undefined, { constants: this.constants, defaultsKeys: this.defaultsKeys, siteOf: () => null, places: this.places50 });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
       // The query stands at the place of the record that holds it, and in the
@@ -48352,8 +48357,9 @@
         // inventory (grammar.js, checkDiagnosticsAndSplices).
         const writtenTargets50 = new Map([...bridged].map(([document, result]) => [document, result.writtenTargets50]));
         const templates50 = expansion.grammar && { ...expansion.grammar, order: expansion.grammar.order.filter(name => !pending50.has(name)), pending50 };
+        const queryTags50 = (/** @type {any} */ body) => isPlainSymbol(body) ? undefined : {emptySet:true};
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places }));
+        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places, queryTags50 }));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         // The final rule names bind after the stage checks its resolution
         // directive and its start rule (docs/engine.md, "2. Grammars").
@@ -48361,6 +48367,7 @@
         const featureDeclarations = stage.documents.flatMap((/** @type {any} */ run) => run.dom.directives
           .filter((/** @type {any} */ directive) => directive.name === "features")
           .map((/** @type {any} */ directive) => ({ directive, document: run.path })));
+        made.defaultsKeys = defaultsKeys(stageConstants);
         made.queryLinks = queryLinks;
         made.places50 = places;
         made.featureDeclarations = featureDeclarations;
