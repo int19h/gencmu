@@ -1154,7 +1154,7 @@ The views `.keys`, `.flags` and `.classes` return key sets. Their membership que
 
 Build a nonerased rule’s working bag from these entries in order.
 
-1. If the stage defines the unary defaults function, splat `$DEFAULTS($)`.
+1. If the stage defines the unary defaults function, splat `$DEFAULTS($)`. Pass the working node with its bag unavailable, also for a compound capture. This restriction follows the argument through functions, earlier versions, lists, patterns, queries and deferred reads. Apply the same demand rules as for either term. If evaluation reaches a read of that bag, report a grammar error there. Recognition can refuse an unsupported observation before calling the function.
 2. Splat the primary’s whole bag. In an eligible unmarked alternative, use the sole symbol’s bag.
 3. Apply the statement term.
 4. Apply the alternative term.
