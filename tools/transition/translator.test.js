@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { after, test } from "node:test";
+import { checkCompilerCase } from "./case-checks.js";
+import { createTransitionCompiler } from "../transition-compiler.js";
 import { translateSharedCase as translate } from "../translate-shared-cases.js";
 import { createDifferential, fixtureDifferential } from "./differential.js";
 import { transitionBatch } from "./sweep.js";
@@ -48,6 +50,94 @@ function matchesSite(record, expected) {
   const owner = expected.owner.split("/").slice(1).reduce((node, part) => node?.[part], dom);
   return owner?.at?.[0] === expected.line && owner.at[1] === expected.column;
 }
+
+let treePairs, sourceCompiler;
+function checkSourceCase(entry, id) {
+  checkCompilerCase(sourceCompiler ??= createTransitionCompiler(), entry, id);
+}
+
+function sourceFixture(id) {
+  treePairs ??= JSON.parse(fs.readFileSync(new URL("../../tests/tree-emission/pairs.json", import.meta.url), "utf8"));
+  const [name, kind, index] = id.split("/");
+  const pair = treePairs.find(pair => pair.id === name);
+  return structuredClone(kind === "control" ? pair.controls[Number(index)] : pair[kind]);
+}
+
+function editSource(entry, from, to) {
+  if (entry.document !== undefined) {
+    assert.ok(entry.document.includes(from), from);
+    entry.document = entry.document.replace(from, to);
+  } else {
+    const key = entry.source ? "source" : "overlay";
+    const text = entry[key].join("\n");
+    assert.ok(text.includes(from), from);
+    entry[key] = text.replace(from, to).split("\n");
+  }
+  return entry;
+}
+
+for (const [id, from, to] of [
+  ["guarded-defaults/malformed", '.any("x")', ".any(0)"],
+  ["expression-depth/malformed", '"x"', '"z"'],
+  ["expression-depth/control/1", "0 = 0", "0 = 1"],
+  ["truth-conversions/malformed", "$x'value,", "$x'image,"],
+  ["truth-conversions/control/2", "#A? Seen", "#B? Seen"],
+  ["truth-conversions/control/3", '$x ↦ "x"', '$x ↦ "z"'],
+  ["truth-conversions/control/4", ".present,", ".any(),"],
+  ["compound-target-sequence/malformed", "(A B)", "(A | B)"],
+  ["compound-target-choice/malformed", "(A | B)", "(A ≻ B)"],
+  ["compound-target-ranked/malformed", "(A ≻ B)", "(A B)"],
+  ["compound-target-sequence/control/0", "<K>", '="a"'],
+  ["compound-target-sequence/control/1", ')="a"', ')≠"a"'],
+  ["compound-target-sequence/control/2", ')≠"a"', ")<K>"],
+  ["compound-one-operand/malformed", "($y:A)", "(^A)"],
+  ["compound-primary-placement/malformed", "[^A]", "{^A}"],
+  ["compound-chain-ownership/malformed", "{... A / S}", "{... A}"],
+  ["compound-elidable-twins/malformed", "[+$x:JI", "[$x:+JI"],
+  ["compound-elidable-tail/malformed", "[+JI $j:A]", "[$j:+JI A]"],
+  ["origin-filter-on-rule/malformed", "r<_Elided>", "r<¬_Elided>"],
+  ["origin-filter-on-rule/control/1", "select(A)<_Elided>", "r<_Elided>"],
+  ["origin-filter-on-rule/control/3", "*r<_Elided>", "r<_Elided>"],
+  ["origin-filter-on-rule/control/8", "#r<_Elided>", "#r<¬_Elided>"],
+  ["compound-written-empty-string/malformed", "$g'_Elided", "$g.has(_Elided)"],
+  ["compound-omitted-origin-restoration/malformed", "$o.has(_Elided)", "$o'_Elided"],
+]) {
+  test(`source operand ${id} rejects replacing ${from}`, () => {
+    checkSourceCase(sourceFixture(id), id);
+    const mutant = editSource(sourceFixture(id), from, to);
+    assert.throws(() => checkSourceCase(mutant, id), /different source operand/);
+  });
+}
+
+test("a second guard cannot stand in for the one that fails", () => {
+  const id = "guarded-defaults/malformed";
+  const mutant = editSource(sourceFixture(id), '($n.children.any("x"))? Mark',
+    '($n.children.any(0))? Other, ($n.children.any("x"))? Mark');
+  assert.throws(() => checkSourceCase(mutant, id), /reports a different source operand/);
+});
+
+test("capture scope distinguishes the two sibling and statement faults", () => {
+  const ids = [3, 4].map(i => `shared-capture-guard/control/${i}`);
+  for (const [i, id] of ids.entries()) {
+    const entry = sourceFixture(id);
+    checkSourceCase(entry, id);
+    entry.source = sourceFixture(ids[1 - i]).source;
+    assert.throws(() => checkSourceCase(entry, id), /different source operand/);
+  }
+});
+
+test("source operand checks allow spacing and consistent renames", () => {
+  const guard = "guarded-defaults/malformed";
+  checkSourceCase(editSource(sourceFixture(guard), '%rule text $x:_ $y:_', '%rule text   $x:_   $y:_'), guard);
+  const duplicate = "bare-and-zero/malformed";
+  const bag = editSource(sourceFixture(duplicate), 'n: 0, n', 'k: 0, k');
+  bag.expect.cause = "Duplicate unconditional direct key k.";
+  checkSourceCase(bag, duplicate);
+  const missing = "shared-capture-guard/control/4";
+  const capture = editSource(sourceFixture(missing), "$y?", "$new?");
+  capture.expect.cause = "The statement does not declare capture new.";
+  checkSourceCase(capture, missing);
+});
 
 test("the translator keeps statement, alternative and emission terms on their owners", () => {
   const grammar = '%rule text :- "head"\n  | $x:A := "body"\n%emits $x :: Result';
