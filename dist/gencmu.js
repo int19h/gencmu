@@ -37450,27 +37450,29 @@
      * The recognizer's value of a pattern constant: its written pattern, a set
      * of patterns, or a reference to another constant.
      * @param {any} constant
+     * @param {{remaining: number}} [budget]
      * @returns {any}
      */
-    patternConstant(constant) {
-      const value = constant.value;
+    patternConstant(constant, budget = { remaining: 256 }) {
+      const value = choiceOutward(constant.value);
       this.defining = constant.name;
       this.definingSite = this.stage.siteOf(constant);
       try {
         // A closed conditional gives the patterns of its branches, and
         // specialization selects one (stage.js, chosenPattern).
         if (value.if !== undefined && value.else !== undefined) {
-          return { test: value.if, then: this.patternConstant({ ...constant, value: value.then }), else: this.patternConstant({ ...constant, value: value.else }) };
+          return { test: value.if, then: this.patternConstant({ ...constant, value: value.then }, budget), else: this.patternConstant({ ...constant, value: value.else }, budget) };
         }
+        if (--budget.remaining < 0) return this.fail("prepare this pattern constant within its operand limit", constant.at);
         if (value.pattern !== undefined) return { pattern: this.pattern(value.pattern) };
-        if (isPatternSet(value)) {
+        if (value.emptySet || isPatternSet(value, true)) {
           return { pattern: this.pattern(patternSet(value)) };
         }
         if (value.const !== undefined) {
           this.noteConstantRead(value.const, value.at);
           return { const: value.const, ...(value.at ? { at: value.at } : {}) };
         }
-        // A set of patterns that matches nothing.
+        // Readers must refuse unsupported calls and mixed sets before this placeholder can match.
         return { pattern: { wildcard: true, empty: true } };
       } finally {
         this.defining = null;
@@ -42726,6 +42728,19 @@
 
   /** The pattern set that matches nothing. @type {any} */
   const EMPTY_PATTERN = Object.freeze({ difference: [{ wildcard:true }, { wildcard:true }] });
+
+  /** A set operation over a choice as a choice between set operations. @param {any} value @returns {any} */
+  function choiceOutward(value) {
+    const operation = value?.union ? "union" : value?.intersection ? "intersection" : value?.difference ? "difference" : null;
+    if (!operation) return value;
+    for (const [index, operand] of value[operation].entries()) {
+      const part = choiceOutward(operand);
+      if (part?.if === undefined || part.else === undefined) continue;
+      const withArm = (/** @type {any} */ arm) => ({ ...value, [operation]: value[operation].map((/** @type {any} */ other, /** @type {number} */ at) => at === index ? arm : other) });
+      return { if: part.if, then: withArm(part.then), else: withArm(part.else) };
+    }
+    return value;
+  }
 
   /** @param {any} node @returns {boolean} */
   function patternChoice50(node) {

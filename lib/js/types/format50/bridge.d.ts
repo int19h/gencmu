@@ -437,9 +437,12 @@ export declare class Bridge {
      * The recognizer's value of a pattern constant: its written pattern, a set
      * of patterns, or a reference to another constant.
      * @param {any} constant
+     * @param {{remaining: number}} [budget]
      * @returns {any}
      */
-    patternConstant(constant: any): any;
+    patternConstant(constant: any, budget?: {
+        remaining: number;
+    }): any;
     /**
      * The lowered form of a closed part, which the recognizer evaluates only
      * where the stage cannot evaluate the part early. Its lowering leaves no

@@ -980,38 +980,6 @@
     "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≅",
     "digest": "b8c9cd2e529166af494ea40a0cca4c73ff83bfae5df73334e59165d6e3258b93"
   },
-  "shared engine/review-empty-redefine-difference-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-difference-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
-  "shared engine/review-empty-redefine-intersection-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-intersection-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
-  "shared engine/review-empty-redefine-nested-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-nested-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
-  "shared engine/review-empty-redefine-union-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-union-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
   "shared engine/seal-root-value.json": {
     "summary": "run 0, recognition: unexpected error grammar: the value test of the pattern atom e has no proof that the value equals the join of its input: e: alternative 1 writes or keeps a value that is not the join of its input",
     "digest": "befe9a8026d22cde73e72c528db28efa238f8c4074c24aac790bc9c0423ae7d8"
@@ -1135,10 +1103,6 @@
   "shared engine/tree-pattern-alias-self-cycle.json": {
     "summary": "run 0, parse: expected the error grammar, got success",
     "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
-  },
-  "shared engine/tree-pattern-empty-redefinition.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
   },
   "shared engine/tree-pattern-indirect-cycle.json": {
     "summary": "run 0, parse: expected the error grammar, got success",

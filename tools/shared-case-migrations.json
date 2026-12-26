@@ -2179,5 +2179,104 @@
         "%rule text use(= \"abc\".ngrams(2))"
       ]
     }
+  },
+  "engine/review-empty-redefine-difference-accept.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P (∅ ∖ ∅)\n%rule text A\n%conditions ($ ≇ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-difference-reject.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P (∅ ∖ ∅)\n%rule text A\n%conditions ($ ≅ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-intersection-accept.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P (∅ ∩ ∅)\n%rule text A\n%conditions ($ ≇ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-intersection-reject.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P (∅ ∩ ∅)\n%rule text A\n%conditions ($ ≅ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-nested-accept.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P ((∅ ∪ ∅) ∩ (∅ ∖ ∅))\n%rule text A\n%conditions ($ ≇ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-nested-reject.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P ((∅ ∪ ∅) ∩ (∅ ∖ ∅))\n%rule text A\n%conditions ($ ≅ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-union-accept.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P (∅ ∪ ∅)\n%rule text A\n%conditions ($ ≇ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/review-empty-redefine-union-reject.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P (∅ ∪ ∅)\n%rule text A\n%conditions ($ ≅ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/tree-pattern-empty-redefinition.json": {
+    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "section": "Notation, Comparing two constituents",
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution greedy\n%const $P #A\n%redefine-const $P ∅\n%rule text A\n%conditions ($ ≇ $P)\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, P}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
   }
 }
