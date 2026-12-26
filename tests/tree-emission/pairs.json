@@ -28042,5 +28042,1583 @@
         "pending": "groups"
       }
     ]
+  },
+  {
+    "id": "own-bag-guard",
+    "description": "A guard can read the primary child's bag.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Constructors"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q, ¬R}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$.has(R) ? Q, ¬R}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 8,
+          "column": 33
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:9:33: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q, ¬R}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$.has(R) ? Q, ¬R}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 33
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:33: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q, ¬R}"
+        ],
+        "input": "xaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "no"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$.has(R) ? Q, ¬R}"
+        ],
+        "input": "xaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 8,
+            "column": 33
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:33: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-skipped-arm",
+    "description": "A false left operand skips the read on the right.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {($c.any(.has(K)) ∧ $.has(R)) ? Q}"
+      ],
+      "input": "ybz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "no"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {($c.any(.has(K)) ∧ $.has(R)) ? Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 8,
+          "column": 52
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:9:52: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {($c.any(.has(K)) ∧ $.has(R)) ? Q}"
+        ],
+        "input": "ybz",
+        "expect": {
+          "outcome": "rejected"
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {($c.any(.has(K)) ∧ $.has(R)) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 52
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:52: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-hidden-writer",
+    "description": "A hidden writer does not run its guard.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Constructors"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$.has(R) ? Q, Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {Q, $.has(R) ? ¬Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 8,
+          "column": 36
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:9:36: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$.has(R) ? Q, Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {Q, $.has(R) ? ¬Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 36
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:36: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-function",
+    "description": "The restriction follows a node passed to a function.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Constructors"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $HASR $n ↦ $n.has(R)",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$HASR($h) ? Q, ¬R}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $HASR $n ↦ $n.has(R)",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$HASR($) ? Q, ¬R}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 4,
+          "column": 21
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:5:21: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $HASR $n ↦ $n.has(R)",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$HASR($h) ? Q, ¬R}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $HASR $n ↦ $n.has(R)",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$HASR($) ? Q, ¬R}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 4,
+            "column": 21
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:21: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $MARK $n ↦ {$n.has(R) ? Q, ¬R}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$MARK($h)}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $MARK $n ↦ {$n.has(R) ? Q, ¬R}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$MARK($h)}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $MARK $n ↦ {$n.has(R) ? Q, ¬R}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$MARK($)}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 4,
+            "column": 22
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:22: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $MARK $n ↦ {$n.has(R) ? Q, ¬R}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$MARK($)}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 4,
+            "column": 22
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:5:22: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-splat",
+    "description": "Installation reads a splat even after a condition finds its key.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Constructors"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {*$h.flags, Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {*$.flags, Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 8,
+          "column": 34
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:9:34: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$h.flags, Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$.flags, Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 34
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:34: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$, Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 8,
+            "column": 32
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:32: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {*$, Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 32
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:32: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$'Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 8,
+            "column": 32
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:9:32: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$'Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 32
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:32: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {Q, *$}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 35
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:35: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-pattern",
+    "description": "A local pattern test can read the bag of a matching child.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "The structural tree"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {($ ≅ #⁅ head<R> w _ ⁆) ? Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {($ ≅ #·t<R>) ? Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 8,
+          "column": 35
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:9:35: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {($ ≅ #⁅ head<R> w _ ⁆) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {($ ≅ #·t<R>) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 35
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:35: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-two-terms",
+    "description": "The statement and alternative terms build one bag.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Constructors"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t → {$h.has(R) ? Q}",
+        "  | ^$h:head [$c:w] \"z\" → {P}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t → {$.has(P) ? Q}",
+        "  | ^$h:head [$c:w] \"z\" → {P}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 8,
+          "column": 13
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:9:13: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t → {$h.has(R) ? Q}",
+          "  | ^$h:head [$c:w] \"z\" → {P}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t → {$.has(P) ? Q}",
+          "  | ^$h:head [$c:w] \"z\" → {P}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 13
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:13: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t → {P}",
+          "  | ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t → {P}",
+          "  | ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t → {P}",
+          "  | ^$h:head [$c:w] \"z\" → {$.has(P) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "publication",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 9,
+            "column": 29
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:10:29: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t → {P}",
+          "  | ^$h:head [$c:w] \"z\" → {$.has(P) ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 10,
+            "column": 29
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:11:29: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-value",
+    "description": "A term can join the input token values.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$.span.tokens!'value.join() = \"yaz\" ? Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "yes"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+        "%rule text $t:t",
+        "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$'value = \"yaz\" ? Q}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 9,
+          "column": 33
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:10:33: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$.span.tokens!'value.join() = \"yaz\" ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "accept",
+          "assertions": [
+            {
+              "path": "/stages/0/output/0/props/value",
+              "equals": "yes"
+            }
+          ]
+        }
+      },
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $t:t",
+          "%conditions $t.has(Q)",
+          "%emit ε{Seen,value:($t.has(Q) ? \"yes\" | \"no\"),image:\"\"}",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$'value = \"yaz\" ? Q}"
+        ],
+        "input": "yaz",
+        "expect": {
+          "outcome": "grammar",
+          "phase": "recognition",
+          "cause": "A rule term reaches a read of the bag it builds.",
+          "at": {
+            "line": 10,
+            "column": 33
+          },
+          "assertions": [
+            {
+              "path": "/error/message",
+              "equals": "case/pipeline.md:11:33: a term cannot read the bag of $, which the term builds"
+            },
+            {
+              "path": "/stages/0/output",
+              "absent": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "own-bag-finished",
+    "description": "A rule condition and a braced emission can read the finished bag.",
+    "manuals": [
+      {
+        "file": "docs/notation.md",
+        "heading": "Rule bags"
+      },
+      {
+        "file": "docs/engine.md",
+        "heading": "3.7 Ordered bags and demand"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+        "%rule text $t:t",
+        "%emit $t",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q}",
+        "%conditions $.has(Q)",
+        "%emit ${Seen, $.has(Q) ? value: \"q\"}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0/props/value",
+            "equals": "q"
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {Seen}",
+        "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+        "%rule text $t:t",
+        "%emit $t",
+        "%rule head \"y\" → {R} | \"x\"",
+        "%rule w \"a\" → {K} | \"b\"",
+        "%rule t ^$h:head [$c:w] \"z\" → {$.has(R) ? Q}",
+        "%conditions $.has(Q)",
+        "%emit ${Seen, $.has(Q) ? value: \"q\"}"
+      ],
+      "input": "yaz",
+      "expect": {
+        "outcome": "grammar",
+        "phase": "recognition",
+        "cause": "A rule term reaches a read of the bag it builds.",
+        "at": {
+          "line": 9,
+          "column": 33
+        },
+        "assertions": [
+          {
+            "path": "/error/message",
+            "equals": "case/pipeline.md:10:33: a term cannot read the bag of $, which the term builds"
+          },
+          {
+            "path": "/stages/0/output",
+            "absent": true
+          }
+        ]
+      }
+    },
+    "controls": [
+      {
+        "source": [
+          "%stage main",
+          "%ambiguity-resolution greedy",
+          "%const $OUTPUTS {Seen}",
+          "%const $DEFAULTS $n ↦ {value: $n.children!'value.join(), image: $n.children!'image.join()}",
+          "%rule text $t:t",
+          "%emit $t",
+          "%rule head \"y\" → {R} | \"x\"",
+          "%rule w \"a\" → {K} | \"b\"",
+          "%rule t ^$h:head [$c:w] \"z\" → {$h.has(R) ? Q}",
+          "%conditions $.has(Q)",
+          "%emit ${Seen, $.has(Q) ? value: \"q\"}"
+        ],
+        "input": "xaz",
+        "expect": {
+          "outcome": "rejected"
+        }
+      }
+    ]
   }
 ]
