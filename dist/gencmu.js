@@ -15303,6 +15303,8 @@
           this.compoundStack = outside;
         }
       }
+      if (this.grammar.format50 && this.grammar.queryRules.has(rule.name) && sequences.some(route => route.some(item => item.marks50?.primary)))
+        BODY_MARKS50.set(alternative.expr, { ...BODY_MARKS50.get(alternative.expr), routes: { primary: true, site: alternative.at } });
       for (const sequence of sequences) this.addRuleProduction(rule, alternative, sequence);
       if (pending.length) this.flushHelpers(sequences, rule, alternative);
     }
@@ -15593,7 +15595,9 @@
       /** @type {Term | null} */
       let tags = written.length === 0 ? null : written.length === 1 ? written[0] : { union: written };
       const logical = logicalOf(sequence);
-      const inherited = inheritedIndex(logical);
+      const marked = this.grammar.format50 && this.grammar.queryRules.has(rule.name) ? sequence.findIndex(item => item.marks50?.primary) : -1;
+      const inherited = marked < 0 ? inheritedIndex(logical) : marked;
+      if (marked >= 0) tags = null;
       if (!tags && inherited !== null) {
         // A production with one symbol has that symbol's tags (engine §3.7),
         // whether or not the author captured it.
@@ -23243,7 +23247,6 @@
       for (let i = children.length - 1; i >= 0; i--) pending.push(children[i]);
     }
     validateBindings50(body, fail, { query: true, slot: "body" });
-    validateRoutes50(parts.length === 1 ? parts[0] : { seq: parts }, fail);
   }
 
   // The compound operands that a label can bind (docs/engine.md, "Body and
@@ -44963,6 +44966,8 @@
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, name === "at" ? value : replace(value)]));
         copyBoundaryLocation(node, copy);
         keepExpansionMarks50(node, copy);
+        const marks = BODY_MARKS50.get(node);
+        if (marks?.primary) BODY_MARKS50.set(copy, marks);
         copies.set(node, copy);
         return copy;
       };

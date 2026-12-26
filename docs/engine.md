@@ -1255,7 +1255,7 @@ Query helpers follow every production from the written grammar, including its he
 
 An undecorated rule call reuses that rule's query target. An undecorated user-tag terminal reuses its helper, including a tag that only `parse` names. Every other constituent uses a structurally keyed anonymous target that retains its tests and decorations. This includes literals, ranges, wildcards, engine tags, and tested symbols.
 
-Thus `parse(x)` and `parse(x …)` share their target and their recursive-query test. Lowering fixes only identity and target. Recognition uses the same whole, prefix, suffix, or part machinery as the query of that mode. An anonymous target's diagnostic name is its canonical constituent spelling, without remainder. A single nominal target keeps its public name.
+Thus `parse(x)` and `parse(x …)` share their target and their recursive-query test. A single symbol exposes its working bag even with tests. Tests restrict proofs without changing that bag. A compound target follows the bag rules for its body without written terms. Apply the sole-symbol test of §3.7. Check primary coverage on each route as for a rule. A primary in a query supplies its child’s whole bag without adding a presentation edge. A remainder adds no key. Recognition uses the same whole, prefix, suffix, or part machinery as the query of that mode. An anonymous target's diagnostic name is its canonical constituent spelling, without remainder. A single nominal target keeps its public name.
 
 ### 3.11 Spliced calls
 

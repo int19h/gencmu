@@ -1687,7 +1687,7 @@ A leaf that reads a written token starts with that token's bag. An omitted leaf 
 
 A rule builds its bag from four sources in order. It uses the stage defaults, the primary or eligible sole symbol, the statement term, then the alternative term. Both terms use `→ {…}`. The statement term applies to every alternative in its definition. An extension owns its own term and clauses.
 
-The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. It also identifies the core for presentation. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
+The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. In a rule, the primary also identifies the core for presentation. In `$.parse(^A B)`, the mark supplies A’s bag to the query root without adding a presentation edge. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
 
 If neither term is present, one plain mandatory symbol supplies its whole bag. A terminal, rule, string, range, wildcard, call, splice or substituted symbol parameter can qualify. A label, filter or value test can remain on that symbol. An unranked choice qualifies if each route has one plain symbol. Optionals, repetitions, chains and ranked groups do not qualify.
 
@@ -2176,7 +2176,7 @@ The diagrams draw the notation in this way:
 - `A & B & C` is the choice of the item where the subsequence begins, with every later item optional. So `A & B` is `A [B]` or `B`.
 - The gates of an alternative stand over the start of its track, such as `¬cbm?` or `cbm?`. `ε` is a bare track.
 
-A diagram shows what a rule reads. It leaves out capture labels, primary marks and clauses. A primary changes bag construction and presentation without adding a recognition step.
+A diagram shows what a rule reads. It leaves out capture labels, primary marks and clauses. A primary in a rule changes bag construction and presentation without adding a recognition step.
 
 A condition can reject a reading that the diagram shows. So a diagram shows what a rule reads before its conditions, and the diagram of a rule with conditions says "conditions apply" beside its name. The diagram of an `%extend-rule` shows only the alternatives that it adds. It says "conditions apply" when the extension adds conditions of its own.
 
