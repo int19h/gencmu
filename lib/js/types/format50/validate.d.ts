@@ -148,13 +148,20 @@ export declare function methodArgument(name: string): string | undefined;
  * @returns {any[] | undefined}
  */
 export declare function methodReceivers(name: string): any[] | undefined;
+export type TypeFault50 = {
+    description: string;
+    at?: [number, number];
+};
+/**
+ * @typedef {{description: string, at?: [number, number]}} TypeFault50
+ */
 /**
  * The type faults of a clause or a term that the walk can tell from its
  * written operands and the capture slots of its alternative: each faulty
  * operation with the diagnostic that it gives where it runs.
  * @param {any} root
  * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>, constantType?: (name: string) => any}} options
- * @returns {Map<any, string>}
+ * @returns {Map<any, string | TypeFault50>}
  */
 export declare function typeFaults50(root: any, options: {
     slots?: Map<string, boolean>;
@@ -163,7 +170,7 @@ export declare function typeFaults50(root: any, options: {
     hiddenKeys?: Set<string>;
     hiddenStrings?: Set<string>;
     constantType?: (name: string) => any;
-}): Map<any, string>;
+}): Map<any, string | TypeFault50>;
 /**
  * The capture slots that some alternatives of a rule share: a name whose
  * slot is a list on one alternative and a node on another has none.

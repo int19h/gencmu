@@ -11143,6 +11143,12 @@
         "props": {
           "A": true
         }
+      },
+      {
+        "text": "a",
+        "props": {
+          "A": true
+        }
       }
     ]
   },

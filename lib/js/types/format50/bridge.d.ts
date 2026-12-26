@@ -165,10 +165,8 @@ export declare class Bridge {
     valuedCompounds: Set<string>;
     /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
     inherited: Set<string>;
-    /** @type {Map<any, {description: string}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
-    typeFaults: Map<any, {
-        description: string;
-    }>;
+    /** @type {Map<any, import("./validate.js").TypeFault50>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+    typeFaults: Map<any, import("./validate.js").TypeFault50>;
     /** @type {Map<string, boolean>} the capture slots that decide them */
     typedSlots: Map<string, boolean>;
     /** @type {Set<string>} the captures of the clauses or terms in hand that bind a list on some alternative */
@@ -934,22 +932,18 @@ export declare class Bridge {
      * The type faults of the shared clauses of a rule, by the capture slots
      * that the alternatives in hand share.
      * @param {any} rule
-     * @returns {Map<any, {description: string}>}
+     * @returns {Map<any, import("./validate.js").TypeFault50>}
      */
-    clauseFaults(rule: any): Map<any, {
-        description: string;
-    }>;
+    clauseFaults(rule: any): Map<any, import("./validate.js").TypeFault50>;
     /**
      * Notes the type faults of an expression, by the capture slots of the
      * clause or the term in hand. The body of a call is such an expression too,
      * where its argument stands in the place of its parameter.
-     * @param {Map<any, {description: string}>} faults
+     * @param {Map<any, import("./validate.js").TypeFault50>} faults
      * @param {any} root
      * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
      */
-    noteFaults(faults: Map<any, {
-        description: string;
-    }>, root: any, options?: {
+    noteFaults(faults: Map<any, import("./validate.js").TypeFault50>, root: any, options?: {
         truth?: boolean;
         nodeTerm?: boolean;
         constantType?: (name: string) => string | undefined;
@@ -959,11 +953,9 @@ export declare class Bridge {
      * @param {any} rule
      * @param {any} alternative
      * @param {any} written the body of the alternative
-     * @returns {Map<any, {description: string}>}
+     * @returns {Map<any, import("./validate.js").TypeFault50>}
      */
-    termFaults(rule: any, alternative: any, written: any): Map<any, {
-        description: string;
-    }>;
+    termFaults(rule: any, alternative: any, written: any): Map<any, import("./validate.js").TypeFault50>;
     /**
      * The type of a constant that a read in a rule selects, where its written
      * form fixes it: a string or a pattern. Undefined for any other form.

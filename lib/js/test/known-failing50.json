@@ -1276,10 +1276,6 @@
     "summary": "the error is at case/notation.md:6:1, expected :2:11: case/notation.md:6:1: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
     "digest": "bdd7e0713a99bc02ee1a252c41b00617d8ca9ac15e84cc04dec20e0a23b50f15"
   },
-  "shared notation/query-fault-guarded-value-method.json": {
-    "summary": "expected an error at 4:40, got rejected",
-    "digest": "43bc6f0ec41c232421abb4763a3bfd2c943e219da53e7c07d8ec342c150fde49"
-  },
   "site of a substituted endpoint in a pattern comparison": {
     "failure": "strictEqual \"recognition: grammar: p.md:4:14: a range endpoint is one scalar\" vs \"recognition: grammar: p.md:6:20: a range endpoint is one scalar\""
   },

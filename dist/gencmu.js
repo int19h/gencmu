@@ -6211,7 +6211,7 @@
       let guard, unchanged = true;
       for (const item of /** @type {any[]} */ (node[key])) {
         const [part, next] = yield simplifying(item, has, fixed);
-        if (isEmptySet(part)) {
+        if (isEmptySet(part) && (key === "union" || !canFail50(node))) {
           if (key === "intersection") return [DOM_EMPTY, undefined];
           unchanged = false;
         } else { parts.push(part); guard ??= next; }
@@ -6224,7 +6224,8 @@
     if (Array.isArray(node.difference)) {
       const [left, guard] = yield simplifying(node.difference[0], has, fixed);
       const [right, next] = yield simplifying(node.difference[1], has, fixed);
-      return isEmptySet(left) ? [DOM_EMPTY, undefined] : isEmptySet(right) ? [left, guard]
+      return isEmptySet(left) && !canFail50(right) ? [DOM_EMPTY, undefined]
+        : isEmptySet(right) ? [left, guard]
         : [left === node.difference[0] && right === node.difference[1] ? node : {difference:[left,right]}, guard ?? next];
     }
     if (typeof node.op === "string") {
@@ -24204,15 +24205,19 @@
   const LIFTED_TYPE_RULES = /^(a conditional requires compatible branch types|the binder \$\S+ of an empty list needs one element type)$/;
 
   /**
+   * @typedef {{description: string, at?: [number, number]}} TypeFault50
+   */
+
+  /**
    * The type faults of a clause or a term that the walk can tell from its
    * written operands and the capture slots of its alternative: each faulty
    * operation with the diagnostic that it gives where it runs.
    * @param {any} root
    * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>, constantType?: (name: string) => any}} options
-   * @returns {Map<any, string>}
+   * @returns {Map<any, string | TypeFault50>}
    */
   function typeFaults50(root, options) {
-    /** @type {Map<any, string>} */
+    /** @type {Map<any, string | TypeFault50>} */
     const faults = new Map();
     try {
       validateClosedTypes(root, () => {}, { ...options, faults });
@@ -24275,6 +24280,24 @@
      * @param {any} allowed
      */
     const invalid = (value, allowed) => !openType(value) && !allowed.includes(kindOf(value));
+    /** @param {any} node @returns {any[]} */
+    const arms = node => node?.if !== undefined && node.else !== undefined
+      ? [...arms(node.then), ...arms(node.else)] : [node];
+    /**
+     * Keep the type fault on the arm that the operator would read.
+     * @param {any} operand
+     * @param {(string | undefined)[]} allowed
+     * @param {string} description
+     * @param {[number, number] | undefined} at
+     */
+    const armFaults = (operand, allowed, description, at) => {
+      if (!faults || LIFTED_TYPE_RULES.test(description)) return;
+      for (const arm of arms(operand)) {
+        if (arm !== operand && invalid(type(arm), allowed) && !faults.has(arm)) {
+          faults.set(arm, { description, at });
+        }
+      }
+    };
     const pending = [[root, false, new Map(), false, truth, slot, slot === "argument[]"]];
     const captureTypes = new Map([...slots].map(([name, list]) => [name, list ? ["node"] : "node"]));
     const predicates = new WeakMap();
@@ -24441,10 +24464,13 @@
       const signature = methodTypes.get(node.method);
       if (signature) {
         const [result, ...receivers] = signature;
-        const wrong = () => typed(node, "a method has the wrong receiver or arguments");
+        const wrongMethod = "a method has the wrong receiver or arguments";
+        const wrong = () => typed(node, wrongMethod);
         if (invalid(receiver, receivers)) wrong();
         const argumentType = methodArguments.get(node.method);
         if (argumentType && invalid(type(node.args[0]), [argumentType])) wrong();
+        armFaults(node.receiver, receivers, wrongMethod, node.at);
+        if (argumentType) armFaults(node.args[0], [argumentType], wrongMethod, node.at);
         if (node.method === "any" && kindOf(receiver) === "list" && !node.args.length) wrong();
         const member = elementOf(receiver);
         if (node.method === "join" && invalid(member, ["string"]) ||
@@ -24482,10 +24508,14 @@
           const exclusion = Array.isArray(right) && sameElementType(member, elementOf(right));
           if (!direct && !exclusion) typed(node, "∖ requires compatible operands");
         }
+        const op = node.union ? "∪" : node.intersection ? "∩" : "∖";
+        const wrongOperands = `${op} requires compatible operands`;
         if (!listDifference && !openDifference &&
             (known.some((/** @type {any} */ value) => value !== "keys" && value !== "pattern") || new Set(known).size > 1)) {
-          const op = node.union ? "∪" : node.intersection ? "∩" : "∖";
-          typed(node, `${op} requires compatible operands`);
+          typed(node, wrongOperands);
+        }
+        if (!listDifference) {
+          for (const operand of group) armFaults(operand, ["keys", "pattern"], wrongOperands, node.at);
         }
         if (!openDifference) remember(node, listDifference ? type(group[0]) : known[0]);
       }
@@ -24521,13 +24551,19 @@
       }
       if (needsTruth && node.op === "+") typed(node, "this operand does not have a truth value");
       if (["=", "≠"].includes(node.op)) {
+        const wrongOperands = `${node.op} requires comparable operands of one type`;
+        if (!openType(right)) armFaults(node.left, [kindOf(right)], wrongOperands, node.at);
+        if (!openType(left)) armFaults(node.right, [kindOf(left)], wrongOperands, node.at);
         if ([left, right].some(value => !openType(value) && !comparable.has(value)) ||
             joinTypes(left, right) === incompatible) {
-          typed(node, `${node.op} requires comparable operands of one type`);
+          typed(node, wrongOperands);
         }
       }
-      if (["⊆", "⊈"].includes(node.op) && [left, right].some(value => invalid(value, ["keys"]))) {
-        typed(node, `${node.op} requires key sets`);
+      if (["⊆", "⊈"].includes(node.op)) {
+        const wrongOperands = `${node.op} requires key sets`;
+        armFaults(node.left, ["keys"], wrongOperands, node.at);
+        armFaults(node.right, ["keys"], wrongOperands, node.at);
+        if ([left, right].some(value => invalid(value, ["keys"]))) typed(node, wrongOperands);
       }
       if (["∈", "∉"].includes(node.op)) {
         if (invalid(right, ["list"])) typed(node, `${node.op} requires a list on its right`);
@@ -37225,7 +37261,7 @@
       this.valuedCompounds = new Set();
       /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
       this.inherited = new Set();
-      /** @type {Map<any, {description: string}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+      /** @type {Map<any, import("./validate.js").TypeFault50>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
       this.typeFaults = new Map();
       /** @type {Map<string, boolean>} the capture slots that decide them */
       this.typedSlots = new Map();
@@ -39199,10 +39235,10 @@
      * The type faults of the shared clauses of a rule, by the capture slots
      * that the alternatives in hand share.
      * @param {any} rule
-     * @returns {Map<any, {description: string}>}
+     * @returns {Map<any, import("./validate.js").TypeFault50>}
      */
     clauseFaults(rule) {
-      /** @type {Map<any, {description: string}>} */
+      /** @type {Map<any, import("./validate.js").TypeFault50>} */
       const faults = new Map();
       for (const condition of rule.conditions ?? []) this.noteFaults(faults, condition, { truth: true, constantType: name => this.constantType(name) });
       return faults;
@@ -39212,12 +39248,12 @@
      * Notes the type faults of an expression, by the capture slots of the
      * clause or the term in hand. The body of a call is such an expression too,
      * where its argument stands in the place of its parameter.
-     * @param {Map<any, {description: string}>} faults
+     * @param {Map<any, import("./validate.js").TypeFault50>} faults
      * @param {any} root
      * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
      */
     noteFaults(faults, root, options) {
-      for (const [node, description] of typeFaults50(root, { ...options, slots: this.typedSlots })) faults.set(node, { description });
+      for (const [node, description] of typeFaults50(root, { ...options, slots: this.typedSlots })) faults.set(node, typeof description === "string" ? { description } : description);
     }
 
     /**
@@ -39225,10 +39261,10 @@
      * @param {any} rule
      * @param {any} alternative
      * @param {any} written the body of the alternative
-     * @returns {Map<any, {description: string}>}
+     * @returns {Map<any, import("./validate.js").TypeFault50>}
      */
     termFaults(rule, alternative, written) {
-      /** @type {Map<any, {description: string}>} */
+      /** @type {Map<any, import("./validate.js").TypeFault50>} */
       const faults = new Map();
       const slots = captureSlots50(written);
       this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
@@ -39306,7 +39342,7 @@
       if (fault === undefined) return;
       // A node with no place of its own stands at the place of the record
       // around it, as a written diagnostic gives it (validate.js, withOwner50).
-      const at = node.at ?? this.ownerAt;
+      const at = fault.at ?? node.at ?? this.ownerAt;
       const site = this.siteAt(at);
       throw new GencmuError("grammar", fault.description, site);
     }
