@@ -879,6 +879,16 @@ export declare class Bridge {
      */
     tagsHere(node: any, at: any): any;
     /**
+     * The union of the keys of the nodes of a list, as a tag term. An optional
+     * capture binds one node at most, so its keys are the union. No step of the
+     * recognizer holds all the nodes of a list in flat braces, so a read of
+     * their union refuses, also inside a predicate on an item of that list.
+     * @param {any} node the union of an ordered map of `.flags` or `.classes` over a capture
+     * @param {any} [at] the place of the part around it
+     * @returns {any}
+     */
+    listKeys(node: any, at?: any): any;
+    /**
      * The written value of a constant, where the build can find it
      * without running an operation: a call of a written function whose own
      * argument is a written value, a conditional whose closed guard folds, and
@@ -1419,8 +1429,11 @@ export declare class Bridge {
     addTagSource(rule: string, source: string): void;
     /** @param {string} capture @param {any} [at] the place of the read */
     notForestRoot(capture: string, at?: any): void;
-    /** @param {string} capture */
-    capturedTags(capture: string): {
+    /**
+     * @param {string} capture
+     * @param {boolean} [union] whether the read is the union of the keys of a list (listKeys)
+     */
+    capturedTags(capture: string, union?: boolean): {
         method: string;
         receiver: {
             capture: string;

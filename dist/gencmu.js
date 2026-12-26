@@ -38737,6 +38737,7 @@
         }
         return { union: parts };
       }
+      this.checkTypes(value);
       for (const candidate of domain) {
         const test = this.valueTest(value, candidate, guard);
         if (test === false) continue;
@@ -38859,27 +38860,18 @@
         // keys beside the visible ones, which a key set of it leaves out.
         /** @param {any} term */
         const keys = term => method === "tags" ? visibleOf(term) : term;
-        // A list of optional or repeated nodes has the union of their keys.
-        if (receiver?.method === "union" && receiver.receiver?.map?.capture !== undefined &&
-            receiver.receiver.by?.method === node.method) {
-          const capture = receiver.receiver.map.capture;
-          return { if: this.presence("list", capture), then: keys(method === "tags" ? this.capturedTags(capture) : this.nodeKeys(method, capture)) };
-        }
+        if (receiver?.method === "union" && receiver.receiver?.map?.capture !== undefined && receiver.receiver.by?.method === node.method) return this.listKeys(receiver, at);
         if (receiver?.capture !== undefined) return keys(method === "tags" ? this.capturedTags(receiver.capture) : this.nodeKeys(method, receiver.capture));
         if (receiver?.method === "parse" || receiver?.method === "error-free") return keys(this.forestTags(receiver, method));
         // The keys of a span are those of its input tokens.
         if (receiver?.method !== undefined) return keys(this.observe("key-set", "span", { method, receiver: this.expression(receiver), args: [] }));
         return this.fail("read the keys of this expression", node.at ?? at);
       }
-      // A list of optional or repeated nodes has the union of their keys.
       if (node.method === "union" && node.receiver?.map?.capture !== undefined && node.receiver.by?.method === "keys") {
         return this.fail("read .keys of a node, which holds keys that the recognizer does not tag", node.at ?? at);
       }
       if (node.method === "union" && node.receiver?.map?.capture !== undefined && ["flags", "classes"].includes(node.receiver.by?.method)) {
-        const capture = node.receiver.map.capture;
-        const method = node.receiver.by.method === "classes" ? "classes" : "tags";
-        const term = method === "tags" ? visibleOf(this.capturedTags(capture)) : this.nodeKeys(method, capture);
-        return { if: this.presence("list", capture), then: term };
+        return this.listKeys(node, at);
       }
       if (node.method === "select") {
         return { intersection: [this.tagsOf(node.receiver, at), this.tagsOf(node.args[0], at)] };
@@ -38897,6 +38889,21 @@
       // A filtered forest is a forest too (docs/notation.md, "Conditions").
       if (node.method === "parse" || node.method === "error-free") return this.forestTags(node);
       return this.fail("read the keys of this expression", node.at ?? at);
+    }
+
+    /**
+     * The union of the keys of the nodes of a list, as a tag term. An optional
+     * capture binds one node at most, so its keys are the union. No step of the
+     * recognizer holds all the nodes of a list in flat braces, so a read of
+     * their union refuses, also inside a predicate on an item of that list.
+     * @param {any} node the union of an ordered map of `.flags` or `.classes` over a capture
+     * @param {any} [at] the place of the part around it
+     * @returns {any}
+     */
+    listKeys(node, at) {
+      const capture = node.receiver.map.capture, method = node.receiver.by.method;
+      if (this.braceCaptures.has(capture)) return this.fail(`join the keys of the items of $${capture}, which binds in braces`, node.at ?? at);
+      return { if: this.presence("list", capture), then: method === "classes" ? this.nodeKeys(method, capture) : visibleOf(this.capturedTags(capture, true)) };
     }
 
     /**
@@ -40666,9 +40673,15 @@
     // The keys of a captured node, as a tag term. The rules that the capture
     // can bind become key readers, so a rule whose keys the bridge cannot
     // translate fails at load, and is not read as empty.
-    /** @param {string} capture */
-    capturedTags(capture) {
+    /**
+     * @param {string} capture
+     * @param {boolean} [union] whether the read is the union of the keys of a list (listKeys)
+     */
+    capturedTags(capture, union = false) {
       this.notForestRoot(capture);
+      // The typing walk knows no result of a call, so a list can come to the
+      // read of one node here, as `$c` in `$ID($c).has(K)`.
+      if (!union && this.listSlots.has(capture) && !this.itemScope.has(capture)) this.fail(`read the list $${capture} as one node`, undefined);
       // The bag of a compound binding starts with the stage defaults, whose
       // keys its tags do not hold.
       if (this.compounds.has(capture)) {
