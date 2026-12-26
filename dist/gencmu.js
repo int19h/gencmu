@@ -1817,6 +1817,9 @@
   /** @internal The diagnostic for a term that reads the bag it builds. */
   const OWN_BAG_TEXT = "a term cannot read the bag of $, which the term builds";
 
+  /** @internal The diagnostic for automatic defaults that read their argument's bag. */
+  const DEFAULT_BAG_TEXT = "the automatic call of $DEFAULTS cannot read the bag of its argument";
+
   // The one error type the library throws: a grammar that cannot be loaded or
   // run. A text that does not parse is not an error but a result.
 
@@ -34607,6 +34610,7 @@
     bagOf(value, node, scope, message) {
       if (value instanceof Bag) return value;
       if (value instanceof Occurrence) {
+        if (value.bag === failDefaultBag) this.fail(DEFAULT_BAG_TEXT, node, scope);
         if (value.bag === failOwnBag) this.fail(OWN_BAG_TEXT, node, scope);
         return value.bag();
       }
@@ -35460,6 +35464,11 @@
     throw new GencmuError("grammar", OWN_BAG_TEXT);
   }
 
+  /** @internal The bag of the view that automatic defaults get of their argument. */
+  function failDefaultBag() {
+    throw new GencmuError("grammar", DEFAULT_BAG_TEXT);
+  }
+
   /**
    * One occurrence of a chosen tree, a projection or an insertion (engine §1).
    */
@@ -35536,8 +35545,8 @@
     }
 
     /** @internal A view of the node whose bag fails at each read. @returns {Occurrence} */
-    unfinished() {
-      return Object.create(this, { bag: { value: failOwnBag } });
+    unfinished(fail = failOwnBag) {
+      return Object.create(this, { bag: { value: fail } });
     }
 
     /** The children that a term reads through `.children`. */
@@ -45900,7 +45909,7 @@
       if (data.constants.has("DEFAULTS")) {
         bag.splat(() => {
           const fn = evaluator.constantReference("DEFAULTS", origin.rule, { items: [], names: new Map(), document });
-          return evaluator.bagOf(evaluator.applyFunction(fn, node, origin.rule, { document }), origin.rule, { document });
+          return evaluator.bagOf(evaluator.applyFunction(fn, node.unfinished(failDefaultBag), origin.rule, { document }), origin.rule, { document });
         }, null);
       }
       // A primary inside the operand supplies its bag, and so does the one
@@ -45927,7 +45936,7 @@
       if (!occurrence.erased && data.constants.has("DEFAULTS")) {
         bag.splat(() => {
           const fn = evaluator.constantReference("DEFAULTS", origin.rule, { items: [], names: new Map(), document });
-          return evaluator.bagOf(evaluator.applyFunction(fn, occurrence, origin.rule, { document }), origin.rule, { document });
+          return evaluator.bagOf(evaluator.applyFunction(fn, occurrence.unfinished(failDefaultBag), origin.rule, { document }), origin.rule, { document });
         }, null);
       }
       const terms = [origin.rule.term, origin.alternative.term].filter(Boolean);
@@ -46406,9 +46415,11 @@
       const [scope, inside] = this.outer(name);
       const captured = scope.capture(inside);
       const value = this.evaluator.capture({ capture: name === AROUND ? "" : name, at: this.query.at }, this.around, false);
-      if ((Array.isArray(value) && value.length === 1 ? value[0] : value)?.bag !== failOwnBag) return captured;
+      const bag = (Array.isArray(value) && value.length === 1 ? value[0] : value)?.bag;
+      if (bag !== failOwnBag && bag !== failDefaultBag) return captured;
       const { query, document } = this;
-      return Object.defineProperty({ ...captured }, "tags", { get() { throw evaluationError(OWN_BAG_TEXT, query.at, document); } });
+      const message = bag === failDefaultBag ? DEFAULT_BAG_TEXT : OWN_BAG_TEXT;
+      return Object.defineProperty({ ...captured }, "tags", { get() { throw evaluationError(message, query.at, document); } });
     }
   }
 
