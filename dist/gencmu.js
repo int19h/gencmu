@@ -18742,10 +18742,8 @@
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
     if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
-    // A test whose requirement has no form in recognition refuses here, and
-    // a test that applies only to a token fails on a node of a rule.
+    // A test that applies only to a token fails on a node of a rule.
     for (let part = /** @type {any} */ (test); part; part = part.inner) {
-      if (part.refuse50 !== undefined) checkRefusals(context, tagSet([part.refuse50]));
       if (part.ruleFault50 !== undefined && child !== null) throw refusalOf(context, REFUSE_PREFIX + part.ruleFault50.slice("native50:rulefault:".length));
     }
     if (child === null) {
@@ -18804,6 +18802,8 @@
    */
   function testHolds(context, test, from, to, tags) {
     if (test.inner && !testHolds(context, test.inner, from, to, tags)) return false;
+    const deferred = /** @type {any} */ (test).refuse50;
+    if (deferred !== undefined) checkRefusals(context, tagSet([deferred]));
     if (test.op === "tags") {
       for (const tag of /** @type {TagSet} */ (test.positive)) {
         if (hooks.work) countWork(hooks.work, "tags");
@@ -37681,6 +37681,7 @@
      * where the recognizer reaches it.
      * @param {any} node
      * @param {string} [form]
+     * @returns {{const: any, at?: any}}
      */
     constantRead(node, form = "string") {
       // A constant with no definition keeps its reference, which the binding
@@ -37692,7 +37693,7 @@
       // A name whose versions refer to each other in a cycle has no value.
       // A read of it fails where it runs, as the evaluator reports it.
       if (found === "other" && node.const !== "INPUTS" && !!this.stage.constants.get(node.const)?.length &&
-        followConstant(node.const, this.stage.constants, this.definingSite) === null) throw this.cycleError(node.const);
+        followConstant(node.const, this.stage.constants, this.definingSite) === null) return node;
       if (found !== form && !(form === "pattern" && found === "string")) this.fail(`read the constant $${constantName50(node.const)}, whose written form is not ${FORM_NAMES[form]}, in this place`, node.at);
       return { const: node.const, ...(node.at ? { at: node.at } : {}) };
     }
@@ -37721,35 +37722,6 @@
      */
     writtenVersion(name) {
       return constantDefinition(name, this.stage.constants, this.definingSite);
-    }
-
-    /**
-     * The error of a read of a name whose versions refer to each other in a
-     * cycle: the reference that closes the cycle, as the evaluator meets it
-     * (evaluate.js, constant).
-     * @param {string} name
-     * @returns {GencmuError}
-     */
-    cycleError(name) {
-      const seen = new Set();
-      /** @type {any} */
-      let site = this.definingSite;
-      let current = name;
-      /** @type {any} */
-      let closing = null;
-      for (;;) {
-        const versions = this.stage.constants.get(current) ?? [];
-        const index = site?.name === current ? site.index - 1 : versions.length - 1;
-        const key = `${current}#${index}`;
-        if (index < 0 || seen.has(key) || versions[index]?.record.value?.const === undefined) break;
-        seen.add(key);
-        closing = versions[index];
-        site = { name: current, index };
-        current = closing.record.value.const;
-      }
-      const at = closing?.record.value.at;
-      return new GencmuError("grammar", `a cycle of constants reaches $${current}`,
-        { document: closing?.document ?? this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
     }
 
     /**
@@ -38531,6 +38503,8 @@
         const mask = shown === undefined ? this.tagsOf(value.args[0], at) : shown.length === 0 ? { emptySet: true } : shown.length === 1 ? shown[0] : { union: shown };
         const visible = { intersection: [receiver, mask] };
         if (keys === null) {
+          // A cyclic alias has no keys to select. Its read raises the saved failure.
+          if (mask.const && this.constantForm(mask.const) === "other") return visible;
           // A mask whose keys are not closed can name a hidden key that a
           // recognizer test reads.
           if ([...this.hidden.demanded].length) return this.fail("splat a selection by a mask whose keys are not closed, where a test reads a hidden key", at);

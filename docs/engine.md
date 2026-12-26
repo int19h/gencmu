@@ -538,7 +538,7 @@ The dependencies between versions form a directed graph. A cycle error gives sou
 
 The printed dependency path starts at the repeated version and ends by naming it again. It excludes any acyclic entry path. If any cycle name has multiple declarations, every path element includes its declaration location as `$NAME [DOCUMENT:LINE:COLUMN]`.
 
-The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Each operation checks the actual value that it reads.
+The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Preparation of a terminal can save a failure. Report it only when a reader needs that operand. Each operation checks the actual value that it reads.
 
 After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no type of a computed value. The loader checks closed final output masks and defaults functions under [Load and specialization](#load-and-specialization). A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
 
