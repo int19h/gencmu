@@ -16334,7 +16334,12 @@
    * @returns {boolean}
    */
   function holdsCapture(expr, includeRanked = false) {
-    if ("ranked" in expr && !includeRanked) return false;
+    if ("ranked" in expr) {
+      if (!includeRanked) return false;
+      // A ranked option can own a list even when only its brace helper
+      // binds items. The empty route must skip that option's helper.
+      if (BODY_MARKS50.get(expr)?.options?.some(slots => slots.size)) return true;
+    }
     // An item capture binds to the helper of its braces, not to the
     // enclosing production (engine §3.5).
     if ("repeat" in expr) return false;
