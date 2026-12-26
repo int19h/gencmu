@@ -1687,7 +1687,7 @@ A leaf that reads a written token starts with that token's bag. An omitted leaf 
 
 A rule builds its bag from four sources in order. It uses the stage defaults, the primary or eligible sole symbol, the statement term, then the alternative term. Both terms use `→ {…}`. The statement term applies to every alternative in its definition. An extension owns its own term and clauses.
 
-The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. In a rule, the primary also identifies the core for presentation. In `$.parse(^A B)`, the mark supplies A’s bag to the query root without adding a presentation edge. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
+The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. In a rule, the primary also identifies the core for presentation. In `$.parse(^A B)`, the mark supplies A's bag to the query root without adding a presentation edge. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
 
 If neither term is present, one plain mandatory symbol supplies its whole bag. A terminal, rule, string, range, wildcard, call, splice or substituted symbol parameter can qualify. A label, filter or value test can remain on that symbol. An unranked choice qualifies if each route has one plain symbol. Optionals, repetitions, chains and ranked groups do not qualify.
 
@@ -1699,7 +1699,7 @@ The enclosing rule's terms contribute nothing to the capture. An absent supplier
 
 `$DEFAULTS` is a function from a node to a bag. It supplies defaults to each unerased rule occurrence, including chain levels and spliced calls. Leaves, braced items and insertions receive no defaults.
 
-When the engine calls `$DEFAULTS` for a rule or compound capture, the function cannot read its argument’s bag. It can read the node’s span, structure and children, including the children’s bags. A reached read of the argument’s bag is a grammar error. A skipped read raises nothing. An explicit call on a finished node can read its bag.
+When the engine calls `$DEFAULTS` for a rule or compound capture, the function cannot read its argument's bag. It can read the node's span, structure and children, including the children's bags. A reached read of the argument's bag is a grammar error. A skipped read raises nothing. An explicit call on a finished node can read its bag.
 
 The Lojban phoneme, forms and words bases define the two joins below. The Eberban letters and forms bases and the notation lexical base also define them. Bundled pass-through and tree-only stages omit this function.
 
@@ -2118,7 +2118,7 @@ No line of a grammar block holds more than 100 characters, counted as Unicode co
 
 A line that holds only one string does not count, because a string cannot break. A string concatenation can break after `++`.
 
-If a long body line includes its term, break before the term first. Break between top-level items before breaking inside a term or bracket. If the term or its body needs several lines, put the term on a separate line. Indent it four columns past its owner. Count from the header, the alternative bar or the unbarred alternative’s first item.
+If a long body line includes its term, break before the term first. Break between top-level items before breaking inside a term or bracket. If the term or its body needs several lines, put the term on a separate line. Indent it four columns past its owner. Count from the header, the alternative bar or the unbarred alternative's first item.
 
 End a continued condition line with its operator. In a condition list, indent its continuation two columns past the condition start. Align a guard continuation with the guard's condition. Inside brackets, continue one column past the opening bracket. Break first at the loosest operator. Indent a continuation within a tighter operand more deeply.
 
