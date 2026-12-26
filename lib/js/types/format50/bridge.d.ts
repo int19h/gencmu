@@ -197,6 +197,8 @@ export declare class Bridge {
     braceCaptures: Set<string>;
     /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
     itemScope: Set<string>;
+    /** @type {string | null} the list whose binding tests hold on the visit in hand (boundCases) */
+    boundList: string | null;
     /** @type {WeakMap<object, ItemResult>} the parts that hold the result of a predicate for one item (itemResult) */
     itemResults: WeakMap<object, ItemResult>;
     /** @type {Map<string, GencmuError>} the rules whose keys have no tag term */
@@ -1162,7 +1164,8 @@ export declare class Bridge {
      * The conditions of the visits that decide a binding test (docs/engine.md,
      * "4. Recognition"). A visit that binds a list makes each test of it true
      * for the rest of the proof. So the clause with that test true is a
-     * universal predicate over the list, whose result reads no item. The clause
+     * universal over the list, whose result reads no item. The clause keeps its
+     * own scope, because no written function binds a name here. The clause
      * itself still waits for the list. So a part that the visit cannot run, or
      * a clause that can fail there, gets no condition here.
      * @param {any} copy the lowered rule, with its lowered alternatives

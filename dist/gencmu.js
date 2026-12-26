@@ -23887,7 +23887,8 @@
       const [node, locals, slot] = /** @type {any[]} */ (pending.pop());
       if (!node || typeof node !== "object" || slot === "argument[]") continue;
       if (node.lambda !== undefined) {
-        pending.push([node.body, new Set([...locals, node.lambda]), "expression"]);
+        // An implicit function has no name, and a bare $ in it is still the rule.
+        pending.push([node.body, node.lambda ? new Set([...locals, node.lambda]) : locals, "expression"]);
         continue;
       }
       if (node.capture !== undefined && !node.expr && !locals.has(node.capture)) captures.add(node.capture);
@@ -37204,6 +37205,8 @@
       this.braceCaptures = new Set();
       /** @type {Set<string>} the captures that the predicate in hand reads as one item of a list (itemTruth) */
       this.itemScope = new Set();
+      /** @type {string | null} the list whose binding tests hold on the visit in hand (boundCases) */
+      this.boundList = null;
       /** @type {WeakMap<object, ItemResult>} the parts that hold the result of a predicate for one item (itemResult) */
       this.itemResults = new WeakMap();
 
@@ -39758,7 +39761,8 @@
      * The conditions of the visits that decide a binding test (docs/engine.md,
      * "4. Recognition"). A visit that binds a list makes each test of it true
      * for the rest of the proof. So the clause with that test true is a
-     * universal predicate over the list, whose result reads no item. The clause
+     * universal over the list, whose result reads no item. The clause keeps its
+     * own scope, because no written function binds a name here. The clause
      * itself still waits for the list. So a part that the visit cannot run, or
      * a clause that can fail there, gets no condition here.
      * @param {any} copy the lowered rule, with its lowered alternatives
@@ -39771,15 +39775,19 @@
       if (!tested.size || parts.some(part => this.itemResults.has(part) || capturesMentioned(part).some(name => this.braceCaptures.has(name)))) return [];
       return [...tested].flatMap(list => {
         const before = this.snapshot();
-        /** @type {any[]} */
-        let cases = [];
+        /** @type {any} */
+        let test = DOM_TRUE;
+        this.boundList = list;
         try {
-          cases = this.itemPredicate({ method: "all", receiver: { capture: list }, args: [{ lambda: "bound", body: node, at: node.at }], at: node.at });
+          test = this.truth(node);
         } catch (error) {
           // The clause itself reports the failure.
           if (!(error instanceof GencmuError)) throw error;
+        } finally {
+          this.boundList = null;
         }
-        const kept = cases.some(canFail50) ? [] : cases.filter(part => visitDecides(part, list) && this.visitProblem(copy, part) === null);
+        const cases = canFail50(test) ? [] : (Array.isArray(test.all) ? test.all : [test]).map((/** @type {any} */ part) => universalTruth(this.itemBound(list), part));
+        const kept = cases.filter((/** @type {any} */ part) => visitDecides(part, list) && this.visitProblem(copy, part) === null);
         if (!kept.length) this.restoreRecords(before);
         for (const part of kept) BODY_MARKS50.set(part, { visit: list });
         return kept;
@@ -39901,7 +39909,7 @@
      * @returns {any}
      */
     presence(kind, name, at) {
-      if (this.itemScope.has(name)) return DOM_TRUE;
+      if (this.itemScope.has(name) || name === this.boundList) return DOM_TRUE;
       return this.observe("presence", kind, this.braceCaptures.has(name) ? { listed: name } : { captured: name }, at);
     }
 
@@ -41409,6 +41417,10 @@
     collect(value.body, binders, "lambda");
     collect(arg, names, "capture");
     for (const name of names) if (binders.has(name)) return null;
+    // An implicit function has no name, and its item stands as an apostrophe.
+    // A bare $ in its body has an empty name too, but it is the enclosing rule.
+    /** @param {any} name */
+    const binds = name => !!value.lambda && name === value.lambda;
     /**
      * @param {any} item
      * @param {boolean} [implicit]
@@ -41420,10 +41432,10 @@
         return items.every((child, index) => child === item[index]) ? item : items;
       }
       if (!item || typeof item !== "object") return item;
-      if (item.capture === value.lambda && !item.expr || item.item && implicit) {
+      if (binds(item.capture) && !item.expr || item.item && implicit) {
         return arg;
       }
-      if (item.lambda !== undefined && item.lambda === value.lambda) return item;
+      if (binds(item.lambda)) return item;
       const entries = Object.entries(item).map(([key, child]) => [key, key === "at" ? child : substitute(child, implicit && item.lambda === undefined)]);
       if (entries.every(([key, child]) => child === item[key])) return item;
       const copy = Object.fromEntries(entries);
@@ -41681,7 +41693,7 @@
       }
       if (node.op === "≅" || node.op === "≇") {
         /** @param {any} side */
-        const shown = side => side?.item && items.has("") || typeof side?.capture === "string" && items.has(side.capture) ? "an item that is a compound binding" :
+        const shown = side => side?.item && items.has("") || side?.capture && items.has(side.capture) ? "an item that is a compound binding" :
           typeof side?.capture === "string" && !side.expr && compounds.has(side.capture) ? `the compound binding $${side.capture}` : undefined;
         const pattern = isPatternSet(node.right) || node.right?.emptySet || node.right?.pattern !== undefined || node.right?.const !== undefined;
         const found = (pattern ? undefined : shown(node.left)) ?? shown(node.right);
