@@ -2279,6 +2279,54 @@
       "pipelineDocument": "pipeline.md"
     }
   },
+  "engine/stage-features-illegal-classify.json": {
+    "reason": "A feature condition can classify a string. The cutoff skips the decision, and a full run enables f for the matching input.",
+    "section": "Engine §13, Feature conditions",
+    "fixture": {
+      "documents": {
+        "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {A}\n%rule text ^A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $TABLE {A: \"a\"}\n%features f %conditions $TABLE.classify($.source-text).has(A)\n%rule text f? A\n```\n"
+      },
+      "parses": [
+        {
+          "options": {
+            "until": "first"
+          }
+        },
+        {
+          "options": {}
+        }
+      ]
+    },
+    "reference": [
+      {
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "first"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "first"
+              },
+              {
+                "name": "second"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
   "engine/reparse-terminal-recognition-values.json": {
     "reason": "The input join is empty, but the omitted leaf carries T, so the empty flag test fails (engine §7.5).",
     "reference": {

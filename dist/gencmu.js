@@ -34141,9 +34141,9 @@
   const QUERIES = new Set(["parse", "error-free", "followed-by", "preceded-by"]);
 
   // The methods that a %features condition cannot use: queries, neighbors,
-  // context beyond the input, restoration, verbatim text and classifiers.
+  // context beyond the input, restoration, verbatim text and position tests.
   const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input",
-    "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except", "classify"]);
+    "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except"]);
 
   /** The methods of a span, which a node shares. */
   const SPAN_METHODS50 = new Set(["tokens", "flags", "classes", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
@@ -34500,7 +34500,7 @@
         return this.property(receiver, node.property, node, scope);
       }
       // A feature decision observes only the input of its stage, and reaches
-      // no query, neighbor, restoration, verbatim text or classification.
+      // no query, neighbor, restoration, verbatim text or position tests.
       if (this.deciding && node.method !== undefined && FEATURE_FORBIDDEN.has(node.method)) this.fail(`a %features condition cannot use .${node.method}`, node, scope);
       if (this.deciding && (node.op === "≅" || node.op === "≇")) this.fail(`a %features condition cannot compare with ${node.op}`, node, scope);
       // A message reads no query and claims no verbatim text (docs/notation.md,

@@ -3798,7 +3798,7 @@ Each declaration's conditions form a conjunction with the usual short-circuit ru
 
 Here `$` is the whole input span. Its truth follows whether it contains an original token. A feature declaration can read input strings, source, token slices, key sets, token bags and pure functions of these and closed constants.
 
-A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. Reject a dependency on any gate of the same stage, including a dependency through a constant, classifier or function call.
+A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. A feature condition can classify a string using an effective table. A read of a gate of this stage fails when evaluation reaches it, including through a constant, classifier or function.
 
 During specialization, evaluate the stage's feature declarations in declaration order on its input. Preserve the possible input interface and the invocation's specialized interface. Neither depends on the presence of a particular emitted token.
 

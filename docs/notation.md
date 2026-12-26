@@ -1865,7 +1865,7 @@ A conditional declaration reads its stage input once, before that stage parses:
   $.classes.overlaps({SA, SU})
 ```
 
-Here `$` denotes the stage input span. A condition can read the input strings, source, token slices, key sets and bags. It can call pure functions of those and closed constants. It cannot extend the context, restore omissions, query a grammar, test neighbors, claim verbatim text, inspect a pattern, or read a capture.
+Here `$` denotes the stage input span. A condition can read the input strings, source, token slices, key sets and bags. It can classify strings and call pure functions of these inputs and closed constants. It cannot extend the context, restore omissions, query a grammar, test neighbors, claim verbatim text, inspect a pattern, or read a capture.
 
 A global declaration cannot have conditions. A directive other than `%features` cannot have conditions.
 
