@@ -11590,66 +11590,78 @@
   },
   "engine/properties-provenance-header-difference.json": {
     "documents": {
-      "p.md": "```jbogenbau\n%stage main\n%include \"g.md\"\n```",
-      "g.md": "```jbogenbau\n%rule unused(@X) → {*(({_Lu} ∖ {_Ll}) ∪ @X)}\n| $x:@X\n%rule text \"a\"\n```"
+      "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"g.md\"\n```",
+      "g.md": "```jbogenbau\n%rule r → {*(({_Lu} ∖ {_Ll}) ∪ {K})}\n| \"a\"\n%rule text $x:r\n%conditions $x.has(_Lu)\n```"
     },
     "entry": "p.md",
-    "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
+    "reason": "The left _Lu survives the difference and has no evidence. Its installation fails at the reached header splat.",
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "stage": "main",
-      "description": "has no %ambiguity-resolution"
+      "document": "g.md",
+      "line": 2,
+      "column": 12,
+      "owner": "/rules/0/term/bag/0",
+      "description": "a permission set such as $INPUTS cannot supply stored engine memberships"
     },
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §§1, 3.7",
     "native": true
   },
   "engine/properties-provenance-header-intersection.json": {
     "documents": {
-      "p.md": "```jbogenbau\n%stage main\n%include \"g.md\"\n```",
-      "g.md": "```jbogenbau\n%rule unused(@X) → {*(({_Lu} ∪ {_Ll}) ∩ {_Ll})}\n| $x:@X\n%rule text \"a\"\n```"
+      "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"g.md\"\n```",
+      "g.md": "```jbogenbau\n%rule r → {*(({_Lu} ∪ {_Ll}) ∩ {_Ll})}\n| \"a\"\n%rule text $x:r\n%conditions $x.has(_Ll)\n```"
     },
     "entry": "p.md",
-    "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
+    "reason": "Only _Ll from both operands survives the intersection. Neither occurrence has evidence, so the reached header splat fails.",
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "stage": "main",
-      "description": "has no %ambiguity-resolution"
+      "document": "g.md",
+      "line": 2,
+      "column": 12,
+      "owner": "/rules/0/term/bag/0",
+      "description": "a permission set such as $INPUTS cannot supply stored engine memberships"
     },
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §§1, 3.7",
     "native": true
   },
   "engine/properties-provenance-header-right-removed.json": {
     "documents": {
-      "p.md": "```jbogenbau\n%stage main\n%include \"g.md\"\n```",
-      "g.md": "```jbogenbau\n%rule unused(@X) → {*((@X ∖ {_Lu}) ∪ {_Lu})}\n| $x:@X\n%rule text \"a\"\n```"
+      "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"g.md\"\n```",
+      "g.md": "```jbogenbau\n%rule r → {*(({K} ∖ {_Lu}) ∪ {_Lu})}\n| \"a\"\n%rule text $x:r\n%conditions $x.has(_Lu)\n```"
     },
     "entry": "p.md",
-    "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
+    "reason": "The final _Lu enters through the outer union. The _Lu on the right of the difference contributes no membership.",
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "stage": "main",
-      "description": "has no %ambiguity-resolution"
+      "document": "g.md",
+      "line": 2,
+      "column": 12,
+      "owner": "/rules/0/term/bag/0",
+      "description": "a permission set such as $INPUTS cannot supply stored engine memberships"
     },
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §§1, 3.7",
     "native": true
   },
   "engine/properties-provenance-header-union.json": {
     "documents": {
-      "p.md": "```jbogenbau\n%stage main\n%include \"g.md\"\n```",
-      "g.md": "```jbogenbau\n%rule unused(@X) → {*(({_Lu} ∩ @X) ∪ {_Ll})}\n| $x:@X\n%rule text \"a\"\n```"
+      "p.md": "```jbogenbau\n%stage main\n%ambiguity-resolution greedy\n%include \"g.md\"\n```",
+      "g.md": "```jbogenbau\n%rule r → {*(({_Lu} ∩ {K}) ∪ {_Ll})}\n| \"a\"\n%rule text $x:r\n%conditions $x.has(_Ll)\n```"
     },
     "entry": "p.md",
-    "reason": "The stage has no %ambiguity-resolution, which the binding rule requires. That load error comes first. The fault of the term waits for a parse.",
+    "reason": "The intersection is empty. The _Ll on the right of the union reaches the header splat without evidence.",
     "expected": {
       "kind": "grammar",
-      "phase": "load",
       "stage": "main",
-      "description": "has no %ambiguity-resolution"
+      "document": "g.md",
+      "line": 2,
+      "column": 12,
+      "owner": "/rules/0/term/bag/0",
+      "description": "a permission set such as $INPUTS cannot supply stored engine memberships"
     },
-    "section": "Engine §2, Stage interfaces",
+    "section": "Engine §§1, 3.7",
     "native": true
   },
   "engine/tree-pattern-pattern-equality.json": {
