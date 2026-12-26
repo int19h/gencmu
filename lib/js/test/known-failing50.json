@@ -1,0 +1,1382 @@
+{
+  "//": "These known format 50 failures remain visible until their tests pass.",
+  "shared engine/267-condition-guard.json": {
+    "summary": "refusal true, expected false; column 37, expected 17: case/main.md:6:37: the format 50 recognizer cannot yet read the keys of this expression",
+    "digest": "35c8abb7c2284189dde9be04f03ab8eb2f3d4630f80373566a333921170edfab"
+  },
+  "shared engine/267-condition-verbatim-child.json": {
+    "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet read the image of $x, which no certificate covers",
+    "digest": "500091035c6d46adf7e34fa6f17aa4e9bb0c36843a4d9c519df48ea2f841d476"
+  },
+  "shared engine/267-condition-verbatim-direct.json": {
+    "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
+    "digest": "414082423aeaf9448dfd1134e086bdf0a3ef01dff63526ef42957ba21561d789"
+  },
+  "shared engine/267-condition-verbatim-item.json": {
+    "summary": "refusal true, expected false: case/main.md:6:33: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
+    "digest": "65a175efa716f0ec7ff6b16ffc0b9a4ecb172168de54e89d60e52b31f7db682f"
+  },
+  "shared engine/267-condition-verbatim-later-expansion.json": {
+    "summary": "expected an error at 6:15, got success",
+    "digest": "dff262d6076177888b6a3ded40d7d7846db8382677f726ed534e2394f06ead82"
+  },
+  "shared engine/267-condition-verbatim-ranked.json": {
+    "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
+    "digest": "414082423aeaf9448dfd1134e086bdf0a3ef01dff63526ef42957ba21561d789"
+  },
+  "shared engine/267-condition-verbatim-unranked.json": {
+    "summary": "refusal true, expected false: case/main.md:6:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of $x in recognition: r: alternative 1 writes or keeps a value that is not the join of its input",
+    "digest": "414082423aeaf9448dfd1134e086bdf0a3ef01dff63526ef42957ba21561d789"
+  },
+  "shared engine/267-default-constant-tag-set.json": {
+    "summary": "unsupported: case/main.md:5:19: the format 50 recognizer cannot yet read the constant $END, whose written form is not a string, in this place",
+    "digest": "72a7f266d2800d07003e6973bf203b02e04d92b844ee9084ab875cbb5cb7ed50"
+  },
+  "shared engine/267-item-ranked-whole.json": {
+    "summary": "expected an error at 6:14, got rejected",
+    "digest": "434c6218b9ecd7a9af07669f4032e71f01a3d1c5cd35e446ea0a0fabc477622d"
+  },
+  "shared engine/attach-anchor.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/1/text: \"w\" vs \"bw\"",
+    "digest": "df6f1260c1af3c56405cade7bb162dba63341a1bdc43f008ae183e0c60b2cece"
+  },
+  "shared engine/attach-before-after.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/1/text: \"w\" vs \"bwi\"",
+    "digest": "3aa81312c168b814d55b3a705eb429b5726439c48e30f2cca0345862e15cd628"
+  },
+  "shared engine/attach-branch-names-after.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"w a\"",
+    "digest": "1a0347d0547447ca241d40d8568fd18e4ae279f7a9b59b9c0d47cf977e1dca4e"
+  },
+  "shared engine/attach-branch-names.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"b w\"",
+    "digest": "90675b85fe95ed0906406712ef92580301bfd6373f4c9362230df3673f3be94d"
+  },
+  "shared engine/attach-bypass.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"xy\" vs \"bxy\"",
+    "digest": "38642c52e2fa49b99eda34fc03e581fd7b304b7641b5e15e8f9ff97413ecffce"
+  },
+  "shared engine/attach-deep.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\"",
+    "digest": "dc8f9859e0596ad5560eb87e4f79501f66058d2e9f5f2fd4689d5e4727bacbb2"
+  },
+  "shared engine/attach-elision-only-fails.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"a\" vs \"ai\"",
+    "digest": "8f5b13fd3907d06a95e581d360375ef26a7a7e5a0d4dbf6525142cdf902c0914"
+  },
+  "shared engine/attach-elision-only-passes.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/1/text: \"b\" vs \"bi\"",
+    "digest": "35f13835749858a9490dd0f0149457ece9ca9efee8d11988a99ab3b645f36e4c"
+  },
+  "shared engine/attach-empty.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "9fbdf92263ccb4dc50058865a86888b5e6cf697400ca36554093815f0a83b94a"
+  },
+  "shared engine/attach-error-order.json": {
+    "summary": "run 0, publication: the result does not match the reference at /stages/0/name: \"a\" vs \"main\"",
+    "digest": "84818058fcef000f5974334c5c70aace3324eb6fa29fe3710b4e6fc0c533a65a"
+  },
+  "shared engine/attach-forward-erased.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "5bcf403e5e436397448f387fb50c965c5c69d34d63d63a32bf1d5723be470515"
+  },
+  "shared engine/attach-forward-retag.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"bwi\"",
+    "digest": "ad2b41b0c1b5fb84627b2b000bbc6435432cfdf85a35a36081610d414b50b95b"
+  },
+  "shared engine/attach-implications.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "a51fa3169a5cee60e185275fec6a72cfa8a7a98d19c616596cc68b42ac108ba7"
+  },
+  "shared engine/attach-nested.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wun\"",
+    "digest": "ffda8eb92de1a4e25893979f7390c537fcd87c7d27ee6fe7e24dd5189cf78dd8"
+  },
+  "shared engine/attach-opaque-holds.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "45254424027f93d07c91a2805226fd429081429167e6bac37f41c573ae86ef10"
+  },
+  "shared engine/attach-opaque-nested.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wqq\"",
+    "digest": "32d47492db0af1ac9cdb0d44c59565477db99eb16219fceafec46a73622de656"
+  },
+  "shared engine/attach-render-before.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "bdc14b68ebe5f788225fc0689523186e9483bce4527ab89710e852711ab557b3"
+  },
+  "shared engine/attach-several.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"bcwi\"",
+    "digest": "a4703440308751e3b1775e83d4921bc06672d011426215bf0d6d105f9699af61"
+  },
+  "shared engine/attach-tie.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "88ac3bf6585cc3ca1095b2d805d824f3abff895122498f04cab8b8fbfdb2081a"
+  },
+  "shared engine/attach-tree-branching.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"w\" vs \"wi\"",
+    "digest": "a808af24f9423f6c0b9c74c492374abcc637112d8e105a4ca085246013cef483"
+  },
+  "shared engine/backward-ends-choice-resolution.json": {
+    "summary": "phase load, expected parse; line 10, expected 11; column 1, expected 30: case/p.md:10:1: stage second: missing is not a rule of stage second",
+    "digest": "a9107ae44e542a886550d713cb458f221cb97b23263a9140424a57381eebe56a"
+  },
+  "shared engine/bound-method-classifier-receiver-message.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/bound-method-constant-receiver-message.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/bound-method-ngram-receiver-message.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/bound-method-open-delimiter-message.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/bound-method-open-receiver-message.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/bound-method-operand-fault-message.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/capture-in-choice-absent.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:7: a braced output item needs a node",
+    "digest": "68b8ea87a9a1d67fc88994e194c3d5b3bc270a49ee0e58bafed8e525fba6e1ee"
+  },
+  "shared engine/capture-in-choice.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:7: a braced output item needs a node",
+    "digest": "f99ee8aac50589344afbd7e20070356f72538999a175df569019e8251186da11"
+  },
+  "shared engine/captures-128.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output: [{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"L\"],\"span\":[127,128],\"source\":[254,255],\"before\":[{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"M\"],\"source\":[252,2 vs [{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"M\"],\"span\":[126,127],\"source\":[252,253]},{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"L\"],\"span\":[127,128],\"source",
+    "digest": "e78583bfc9dcc155db5f186bf8d1d27f9ed138e7475712231ef8e0b7ee17d7f2"
+  },
+  "shared engine/captures-256.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output: [{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"L\"],\"span\":[255,256],\"source\":[510,511],\"before\":[{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"M\"],\"source\":[508,5 vs [{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"M\"],\"span\":[254,255],\"source\":[508,509]},{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"L\"],\"span\":[255,256],\"source",
+    "digest": "245c83627228cfda3785d965dae267b5afbc90a77ca87609f07c684e038efe75"
+  },
+  "shared engine/captures-258-attachment.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output: [{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"L\"],\"span\":[257,258],\"source\":[514,515],\"before\":[{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"M\"],\"source\":[512,5 vs [{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"M\"],\"span\":[256,257],\"source\":[512,513]},{\"text\":\"a\",\"value\":\"a\",\"image\":\"a\",\"tags\":[\"L\"],\"span\":[257,258],\"source",
+    "digest": "642b393f5bb404e110deab1f0584558db133e2f4e61e15363adef9364cc566c4"
+  },
+  "shared engine/clause-guarded-consequent-template-parameter.json": {
+    "summary": "load error: case/main.md:3:14: the argument for @S of t stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "8f43f1b43a09e7bd0b961c1ca51f986f86673f3420f28164b477edf2550513ad"
+  },
+  "shared engine/closed-set-resolved-negated-tag-guard.json": {
+    "summary": "load error: case/main.md:5:21: stage main: $c is absent from this expansion",
+    "digest": "0daf24c4c6b99e4624f3e53a6424afadbac1a3f43edabdc6b2fc5e5e92b4eae0"
+  },
+  "shared engine/closed-set-resolved-tag-guard.json": {
+    "summary": "load error: case/main.md:5:19: stage main: $c is absent from this expansion",
+    "digest": "ccd89fab3a9db7ff8151162b9b35ba6497bd67cffaa4f244d22ba40eaeb67a3e"
+  },
+  "shared engine/concat-absent-capture.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:17: a method has the wrong receiver or arguments",
+    "digest": "363ae1cce35c759c433b5bfd8c037f9984fc293f2e01051a7ba80e24c48772b5"
+  },
+  "shared engine/concat-bound-error-constant.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
+  },
+  "shared engine/concat-delimiter-direct-computed-constant.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "5ca68d8e6c50350f6c62485de0ec1236acfd6b56824ed1924943b0f862941eef"
+  },
+  "shared engine/concat-delimiter-feature-short-circuit.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "5ca68d8e6c50350f6c62485de0ec1236acfd6b56824ed1924943b0f862941eef"
+  },
+  "shared engine/concat-reject-bound-set.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
+  },
+  "shared engine/concat-reject-key-set.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
+  },
+  "shared engine/concat-reject-terminal-set.json": {
+    "summary": "unsupported: case/main.md:4:12: the format 50 recognizer cannot yet read the constant $S, whose written form is not a string, in this place",
+    "digest": "cb79660e21df4075ea3c57316d175e577ff92b031a26dfa7c70988ba9cae90dc"
+  },
+  "shared engine/concat-reject-test-set.json": {
+    "summary": "unsupported: case/main.md:4:14: the format 50 recognizer cannot yet read the constant $S, whose written form is not a string, in this place",
+    "digest": "b3386c3ce270a2f8410991a139313b32405be35324d422f5c1a2c8ea041288af"
+  },
+  "shared engine/condition-argument-type-before-emission-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/condition-loading-feature-bad-receiver.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-feature-bound-set-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-feature-bound-string-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-feature-empty-nested-concat.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-feature-empty-unreachable.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-rule-bound-set-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-rule-bound-string-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/condition-loading-rule-empty-unreachable.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/const-capture-nonempty.json": {
+    "summary": "run 0, parse: expected the error grammar, got ambiguous: the main stage's text has two best readings, a tie",
+    "digest": "8b868335fbc26cbc417f3904e611f266914c8ae606f5daada48967be50a25645"
+  },
+  "shared engine/const-capture-replaced.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/const-redefine-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "ae2aca037e2fd054c68905c3ae802bc471cd278ff73902a85c27673172ed16fe"
+  },
+  "shared engine/constant-cycle-entry-path.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/constant-cycle-versions.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/constant-type-retry-order.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/deferral-bound-tag.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, C, D",
+    "digest": "378ef4945dc9d2c0fca957a56955b974796d171e19e56e1b5bebf7be2b809ee9"
+  },
+  "shared engine/deferral-recipe-priority.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, X, Y, Z",
+    "digest": "3a48103e836f6b1d61b054ec4640f0ae1f08325c4dfd12214b27492e4a9ef0f9"
+  },
+  "shared engine/deferral-uncalled-empty.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected X",
+    "digest": "7e4d32e98d65d3e0ddf0007a2966b5c628377656895f2396e02d9f61798f937b"
+  },
+  "shared engine/deferral-uncalled-recipe.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected X",
+    "digest": "7e4d32e98d65d3e0ddf0007a2966b5c628377656895f2396e02d9f61798f937b"
+  },
+  "shared engine/deferred-emission-constant-first.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\", \"b\", \"c\"",
+    "digest": "ea98f3be82607a0b7dfa357b443e073dd573ca566c534425e54e80b147e11822"
+  },
+  "shared engine/deferred-emission-literal-first.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\", \"b\", \"c\"",
+    "digest": "ea98f3be82607a0b7dfa357b443e073dd573ca566c534425e54e80b147e11822"
+  },
+  "shared engine/deferred-empty-definition-before-recipe.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "2028af64e2cd91b4402732126a53697fe769c3a1b8b7c56e79e0ae88d1b3c3b5"
+  },
+  "shared engine/deferred-extension-keeps-source-position.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\", \"c\", \"d\"",
+    "digest": "e8b2b000ba3e10670a8ca1d5c420343512fb6dbbccf7e8485dd08f92e08a88eb"
+  },
+  "shared engine/deferred-fix1-attachment-capture-order.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/before/0/warnings: missing, expected [{\"stage\":\"last\",\"code\":\"fresh\",\"rule\":\"fresh\",\"span\":[0,1],\"source\":[0,1],\"message\":\"new\"}]",
+    "digest": "2de77587668ff21238f02c0e90b2b939fe8e276aadcfdfc2e7db40ede4fb68de"
+  },
+  "shared engine/deferred-fix1-attachment-errors.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/before/0/errors: missing, expected [{\"stage\":\"last\",\"code\":\"fresh\",\"rule\":\"fresh\",\"span\":[0,1],\"source\":[0,1],\"message\":\"new\"}]",
+    "digest": "32c5cc5e0c4c5e3d16888cdf052d9287830bc6243cdb76105d8b7fb47b5a789c"
+  },
+  "shared engine/deferred-fix2-attachment-child-preorder.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/before/0/warnings: missing, expected [{\"stage\":\"last\",\"code\":\"fresh\",\"rule\":\"fresh\",\"span\":[0,1],\"source\":[0,1],\"message\":\"new\"}]",
+    "digest": "3b1ceb2a83148aaa1b39bdf4c8a261a179723039e750ea079cdc19770cb6fe80"
+  },
+  "shared engine/deferred-fix2-attachment-parent-preorder.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/before/0/warnings: missing, expected [{\"stage\":\"last\",\"code\":\"pair\",\"rule\":\"pair\",\"span\":[0,2],\"source\":[0,3],\"message\":\"pair\"}]",
+    "digest": "574df2f7ab43bda0cf34b04ace148368e45a6fabc9eecd5cc6ac9f2a204d8de7"
+  },
+  "shared engine/deferred-nullable-and.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-capture.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-choice.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-elidable.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-erased.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-extension.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-false-condition.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-gated.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-instance.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-optional.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-ranked.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-recursive.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-splice.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-tested-call.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-nullable-unreachable.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/deferred-owner-attachment-display.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"b\" vs \"a b\"",
+    "digest": "c7887848b04e6c9b810f8ebcf764c63277ff9909e1a99749977e21e32a2a4ce1"
+  },
+  "shared engine/deferred-owner-attachment-group-order.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/text: \"b\" vs \"a b\"",
+    "digest": "4826c0db727765be0b564937f374e4e184f0f80d1f9893d515195794dcce42e0"
+  },
+  "shared engine/deferred-owner-empty-attachment.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/0/output/0/text: \"b\" vs \"a b\"",
+    "digest": "356c84f50c488e1c8e2d99bdbb9af1d4f2b8207a382e61bcdde50b8ea8629fa2"
+  },
+  "shared engine/deferred-recipe-constant-first.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\", \"b\", \"c\"",
+    "digest": "ea98f3be82607a0b7dfa357b443e073dd573ca566c534425e54e80b147e11822"
+  },
+  "shared engine/deferred-recipe-definition-before-empty.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "2028af64e2cd91b4402732126a53697fe769c3a1b8b7c56e79e0ae88d1b3c3b5"
+  },
+  "shared engine/eberban-delimiter-hyphen-digit-interior.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/2/output/2/image: \"zao\" vs \"zao-\"",
+    "digest": "de0bdce97e9122df3e8dc9a90051b01e4d4414b0c00ee34810bcfb99ff0914cc"
+  },
+  "shared engine/eberban-delimiter-inner-hyphen-interior.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/2/output/1/image: \"zao\" vs \"z-ao\"",
+    "digest": "3f95b1f80ef92b06d3f925acbb4d49dc272f4624b70c83c129dd97cc5ed6e931"
+  },
+  "shared engine/eberban-delimiter-trailing-hyphen-interior.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/2/output/1/image: \"zao\" vs \"zao-\"",
+    "digest": "be171a468007512877e963b7bf08ad5b245a32a4bd76c2ce514f91e1fc39b317"
+  },
+  "shared engine/emission-before-overlap.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "98770c8ae942cea5e7e8c40d1b6897672384dd1d66b8577f813c98feefaafbb0"
+  },
+  "shared engine/emission-multiple-boundary-targets.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: the format 50 engine cannot yet run this query after the choice of a parse",
+    "digest": "0598b10e3270c1d55d4df76dd8e37726757aa49688479ee1e7be91a3331e8471"
+  },
+  "shared engine/expansions-many-gated-on.json": {
+    "summary": "run 0, lowering: unexpected error grammar: case/main.md:3:1: the format 50 recognizer cannot yet expand a body into more than 32768 routes",
+    "digest": "d782b901762665561069d2223c9793beb3b221bc7ee73b36756fb85a2163917b"
+  },
+  "shared engine/experimental-phoneme-prose-cyrillic-cll.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/value: \" \" vs \"'\"",
+    "digest": "0d6c07972cf3b25a156f35d1ab2ae6b8e9b084bb0b838b2f8cabf77570b23f89"
+  },
+  "shared engine/experimental-phoneme-prose-cyrillic-default.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/0/value: \" \" vs \"'\"",
+    "digest": "86db42149ceb5c433f7dd920ab3d69c87e3bd6a3c3cbc3d6faabf152e63ba6a4"
+  },
+  "shared engine/i276-guard-negated-nonliteral-position.json": {
+    "summary": "expected an error at 4:45, got success",
+    "digest": "0757742215094f2566d18bd017566008efef2068f9aacdb735262c63671f518f"
+  },
+  "shared engine/i276-tags-constant-consequent.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/tags: missing, expected [\"One\"]",
+    "digest": "01e095eb8d7e1787e6e3e8c807d232c32af429467b620e8691557d6673644042"
+  },
+  "shared engine/i276-tags-literal-consequent.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/tags: missing, expected [\"One\"]",
+    "digest": "01e095eb8d7e1787e6e3e8c807d232c32af429467b620e8691557d6673644042"
+  },
+  "shared engine/i276-tags-prune-before-cap.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/tags: missing, expected [\"Tag-0\",\"Tag-1\",\"Tag-2\",\"Tag-3\",\"Tag-4\"]",
+    "digest": "8042ef3969a0c7b8fedd53fdc3e1875f02344c81a244f625f2e3410ca0ecfb3a"
+  },
+  "shared engine/nfd-tree-latin.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/children/0/children/0/children/0/children/0/children/0/children/0/children/0/children/1/children/0/children/0/children/0/rule: \"latin-vowel\" vs \"latin-non-y-vowel\"",
+    "digest": "196c46d303729a4ff79bc5a85e6354587d23ddbbe9e4c73d0e91118276ef4a82"
+  },
+  "shared engine/notation-r2-begins-empty-strings.json": {
+    "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
+    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+  },
+  "shared engine/notation-r2-begins-strings-constant.json": {
+    "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
+    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+  },
+  "shared engine/notation-r2-matches-empty-strings.json": {
+    "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
+    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+  },
+  "shared engine/notation-r2-matches-strings-constant.json": {
+    "summary": "refusal true, expected false; column 36, expected 39: case/main.md:9:36: the format 50 recognizer cannot yet read this expression",
+    "digest": "8532f7900743c1d20d4638560f4683068c7485ba9568ac3f4d1083d260adb4a3"
+  },
+  "shared engine/notation-r3-terminal-range-family-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision-except cannot run after the choice of a parse",
+    "digest": "e58b2f531f1f38606327907c06c9bd5518366ce134933ec75d8443db371edbb4"
+  },
+  "shared engine/notation-r3-terminal-range-strict-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision cannot run after the choice of a parse",
+    "digest": "ad64349e56ae55e17e5fb56496b917fa5371c655dde32b690b8929087023ba53"
+  },
+  "shared engine/notation-r3-terminal-string-family-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision-except cannot run after the choice of a parse",
+    "digest": "8ad4d55f9f3ddc0b1e44396078254cb08f97350d269df8f7118348c6518ecc50"
+  },
+  "shared engine/notation-r3-terminal-string-strict-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision cannot run after the choice of a parse",
+    "digest": "3dfddbd4f37dafb66e4e53b31f4126509bbfd799443f4b872488524ec8db8b89"
+  },
+  "shared engine/notation-r3-terminal-tag-family-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision-except cannot run after the choice of a parse",
+    "digest": "04b2ccfcacb56832d8046e925578f0243a759a070b9077c98c51d0a5991a4f74"
+  },
+  "shared engine/notation-r3-terminal-tag-strict-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision cannot run after the choice of a parse",
+    "digest": "c800b9c7bc54441abdeccabc93e25c6b42240333a4df912dec1a77718af5bf79"
+  },
+  "shared engine/notation-r3-terminal-wildcard-family-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision-except cannot run after the choice of a parse",
+    "digest": "7aeb04c79b6961d54615ae7a2c0db970135fdad1f3c18128cafff364bd38895c"
+  },
+  "shared engine/notation-r3-terminal-wildcard-strict-emission.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:14: .without-elision cannot run after the choice of a parse",
+    "digest": "35cdaac321967c4c048defc967f16be8515e60ccc2a39542cee23c355e01dec7"
+  },
+  "shared engine/notation-r5-string-set-body-value-constant.json": {
+    "summary": "unsupported: case/main.md:4:14: the format 50 recognizer cannot yet read the constant $S, whose written form is not a string, in this place",
+    "digest": "b3386c3ce270a2f8410991a139313b32405be35324d422f5c1a2c8ea041288af"
+  },
+  "shared engine/notation-small-strings-guard-absent.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:19: the format 50 recognizer cannot yet test this expression",
+    "digest": "7072c491b78547dbf055001dbddbbbaefc379767c4f63cec43b8010d0a7dec55"
+  },
+  "shared engine/notation-small-strings-guard-dynamic.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:73: the format 50 recognizer cannot yet test this expression",
+    "digest": "0abe027f37d9a4e2ea55d8d06e53673dc9e0b2ab32663555e72dc86c236c7387"
+  },
+  "shared engine/nullable-false-condition.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/nullable-impossible-test.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/nullable-unreachable.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "52b7e8d2391ac0df9f2e1eb08d44e856bb1cbe79c9a734807283715cc16448d1"
+  },
+  "shared engine/open-retained-argument-concat-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/open-retained-argument-delimiter-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/open-retained-argument-empty-delimiter.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/open-retained-argument-range-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/open-retained-argument-receiver-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/open-retained-argument-tag-test.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/open-retained-argument-test-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/parameters-canonical-classifier.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"use(\\\"a\\\".classify(lex))\" vs \"use(= $CLASSIFIER-lex.classify(\\\"a\\\"))\"",
+    "digest": "e46ee9bbc724a1349ae94722c34c5777b0c37c8c589240205c8afcf81f49be97"
+  },
+  "shared engine/parameters-canonical-precedence-concat-in-union.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(\\\"a\\\" ++ \\\"b\\\" ∪ \\\"c\\\")\" vs \"term(= [\\\"a\\\" ++ \\\"b\\\", \\\"c\\\"])\"",
+    "digest": "94660b9de30a0e93920eafc83e5afa93161b0d032f3ff88b3acfba6670fde819"
+  },
+  "shared engine/parameters-canonical-precedence-difference-after-union.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∪ (B ∖ C))\" vs \"term(= {A} ∪ ({B} ∖ {C}))\"",
+    "digest": "a7323fdb9a24c40a3eaab4d8954287dc6607c015b2340edff8a33bdf8d314e58"
+  },
+  "shared engine/parameters-canonical-precedence-difference-before-union.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∖ B ∪ C)\" vs \"term(= {A} ∖ {B} ∪ {C})\"",
+    "digest": "c64ddc46c204ea0f7615161db4dbca204f0d3338113158df923d681851d01ece"
+  },
+  "shared engine/parameters-canonical-precedence-flat-intersection.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∩ B ∩ C)\" vs \"term(= {A} ∩ {B} ∩ {C})\"",
+    "digest": "40ef2191d95b5a00a384adfe1d47a447cadda4d048ffa78c6d12befd7da8d0aa"
+  },
+  "shared engine/parameters-canonical-precedence-guard-conjunction.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term((A = B ∨ C = D) ∧ E = F ⟹ G)\" vs \"term(= (({A} = {B} ∨ {C} = {D}) ∧ {E} = {F} ? {G} | {}))\"",
+    "digest": "e8da52a4bbcb4c8aac997476168d4c5e033e3d46c7d33ac4fc46abca9f12ac5d"
+  },
+  "shared engine/parameters-canonical-precedence-guard-in-union.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term((A = B ⟹ C) ∪ D)\" vs \"term(= ({A} = {B} ? {C} | {}) ∪ {D})\"",
+    "digest": "6e12b92dbe2d98e92177da8520717052f60f9991afb4afd02c7862925728d01f"
+  },
+  "shared engine/parameters-canonical-precedence-guard-negation.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(¬(A = B ∨ C = D) ⟹ E)\" vs \"term(= (¬({A} = {B} ∨ {C} = {D}) ? {E} | {}))\"",
+    "digest": "76cc684908798fbff5a744eba5cd784112fe2b4a613f3fd6e835cbc45a0d2341"
+  },
+  "shared engine/parameters-canonical-precedence-guard.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A = B ⟹ C)\" vs \"term(= ({A} = {B} ? {C} | {}))\"",
+    "digest": "b34da08aa47bdaebd1e8071db7e81142154b0d23f6c6e028f2b172dbc072027a"
+  },
+  "shared engine/parameters-canonical-precedence-intersection-in-union.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∪ B ∩ C)\" vs \"term(= {A} ∪ {B} ∩ {C})\"",
+    "digest": "adee9775b82b8fb4537bf4f0efd79bad99a92d4f105442b41ca7bf8f92acf1c2"
+  },
+  "shared engine/parameters-canonical-precedence-left-difference.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∖ B ∖ C)\" vs \"term(= {A} ∖ {B} ∖ {C})\"",
+    "digest": "839b161c6d554959d11cead34cdfcc5cfbf529fe9c636597c9d6170e3664eae3"
+  },
+  "shared engine/parameters-canonical-precedence-left-implication.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term((A = B ⟹ C = D) ⟹ E)\" vs \"term(= ({A} = {B} ⟹ {C} = {D} ? {E} | {}))\"",
+    "digest": "52d2f6931d76f970f9605f164bfed6b5d79dbb35cd2d29900269cf616c6c5c13"
+  },
+  "shared engine/parameters-canonical-precedence-left-intersection.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term((A ∩ B) ∩ C)\" vs \"term(= {A} ∩ {B} ∩ {C})\"",
+    "digest": "d5a9864e69d489891818794f77056fc551c03c83a3de9ef0c2b9b7cd5b7e1674"
+  },
+  "shared engine/parameters-canonical-precedence-right-difference.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∖ (B ∖ C))\" vs \"term(= {A} ∖ ({B} ∖ {C}))\"",
+    "digest": "576b384478965dc9154c370d78cfdb46255e815a402a20925a96964fce1e4998"
+  },
+  "shared engine/parameters-canonical-precedence-right-implication.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A = B ⟹ C = D ⟹ E)\" vs \"term(= ({A} = {B} ? ({C} = {D} ? {E} | {}) | {}))\"",
+    "digest": "5bf9ec8b35d913b5cdc7830f722f1d0943f2a12573d722542109ef1df3c14fbb"
+  },
+  "shared engine/parameters-canonical-precedence-right-intersection.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term(A ∩ (B ∩ C))\" vs \"term(= {A} ∩ ({B} ∩ {C}))\"",
+    "digest": "7db56dc395245ce5eda25e2f3184daef676d19dff57a0b4244cdc164f53ff610"
+  },
+  "shared engine/parameters-canonical-precedence-run-in-difference.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term((A B) ∖ C)\" vs \"term(= {A} ∪ {B} ∖ {C})\"",
+    "digest": "28a34d27d22b03b3ee9bef463b1c84a5fa2868c410a9136a92a18c9fbc11b9c0"
+  },
+  "shared engine/parameters-canonical-precedence-run-in-intersection.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/rule: \"term((A B) ∩ C)\" vs \"term(= ({A} ∪ {B}) ∩ {C})\"",
+    "digest": "026a55775706b78092dad3b8dcc0b7d6678f281eb04bdfc6e19d1d314e96a2ae"
+  },
+  "shared engine/path-leading-parent-names.json": {
+    "summary": "the error is at g.md:undefined:undefined, expected ../g.md:undefined:undefined: g.md: the resource was not found",
+    "digest": "607a3ea35fabfbdec8e6d79d4b35193760e0e0a3d1345b611675bd3ce31aa4ee"
+  },
+  "shared engine/pattern-depth-empty-redefinitions.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A",
+    "digest": "ed2492d59ee2fc126995c5648494565685e3fcf83fe1338f44a976993e1ecbdc"
+  },
+  "shared engine/period-classification-00.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "f3e0ff393bb256cd1d91b6603bde71663e446103aa78a62f924a47d430ac0f3e"
+  },
+  "shared engine/period-classification-01.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "a59927de107002324a03438d24b24af0a22c8ac6d5a3c4611fdc5f2d38df69ef"
+  },
+  "shared engine/period-classification-02.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "275fa1f8820aeb2c9fb484d3e103f8b3436350e03e007103c3fcc27f78454cda"
+  },
+  "shared engine/period-classification-03.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "e0fd55b7e8a0f9a6fd0a108e0333ae7de9988750acd54f994cb8f600d57d8ab6"
+  },
+  "shared engine/period-classification-04.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "fa8ffefdba433b8ba5749628c7ad3b0b18a26346b3e9ed369c03d36ea7e36059"
+  },
+  "shared engine/period-classification-05.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "5cbc3b94152749918dd0432282e3c0af56fea6076329c8253cf0910f11b0dd2c"
+  },
+  "shared engine/period-classification-06.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "fcc27bb892a34f502a506822d470519bedbbae7ed35bbd383b8cae327b7a60b9"
+  },
+  "shared engine/period-classification-07.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "0d05c4364c506715ddce93d28aa8274804c86f4ba6531c2cf8816f6ae9bbb960"
+  },
+  "shared engine/period-classification-08.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "f551cade733186987539a49399b3dbaf5e7a42a267f573c942ab784b4a5156c8"
+  },
+  "shared engine/period-classification-09.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "53600428a575485de4332fccbcec3d94059a0e759fc327bc47b464988459f690"
+  },
+  "shared engine/period-classification-10.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "bbaeba2456839f55724ff15f0c4e7c2c4980e3a74e8ee9c502ce959f6ae221a9"
+  },
+  "shared engine/period-classification-11.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "66d218c5b73b241e28a4e3ea6c0b444bf1631b281cfb9bb83f4ad0b294f7d3d3"
+  },
+  "shared engine/period-classification-12.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "8fce01ebdb24c48aece11ddf50fbf8cb7c785249aa1541cdc7cca6072bc432b1"
+  },
+  "shared engine/period-classification-13.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "a989e8804f0e1c1c866ea233588014331354acf811e4e7b5d30edcafe8e1d3b8"
+  },
+  "shared engine/period-classification-14.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "07c38405d4d03c056b19aed4170b54cbf46740b5401e7e61204623a554fbc355"
+  },
+  "shared engine/period-classification-15.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "dd21b88da253becd0d39bcff44ad5190d6efe861c74a6b413d5b8c2a638bf528"
+  },
+  "shared engine/period-classification-16.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "85fb92c20f0c64925f305e1b21feb1ffc0d943d3b113c8e326b618930f8c631b"
+  },
+  "shared engine/period-classification-20.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "fa8ffefdba433b8ba5749628c7ad3b0b18a26346b3e9ed369c03d36ea7e36059"
+  },
+  "shared engine/period-classification-21.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "94d3373b28fb8d9afc452d70936ea022e4aa690d4200dd4cc2fa3f1b7639eaca"
+  },
+  "shared engine/period-classification-22.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "f551cade733186987539a49399b3dbaf5e7a42a267f573c942ab784b4a5156c8"
+  },
+  "shared engine/period-classification-23.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "3ba5cbaf6741c13ed08dd3306cc2e668a165018708bd9883bec44afcb70ee6d9"
+  },
+  "shared engine/period-classification-24.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "ab88a80a807ae4332fecb4babd431973f64c59c8f72c9dfc917ad79218d80b5e"
+  },
+  "shared engine/period-classification-25.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "83551e049f93787e51eebdc057cfee43890cad07c5fddcf9311bf704481a82ba"
+  },
+  "shared engine/period-classification-26.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "29dfcc4771f2bed43160aaa5f49059a88231c9673ea4f3027a53f9a8185edcea"
+  },
+  "shared engine/period-classification-27.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "266db34ddfb19f59463777b88d0712cc81358f58b146c628cf2f220d7793c672"
+  },
+  "shared engine/period-classification-28.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "0589b47b051cc9e3e93a2bcfdf45b89313fceaa60ecea5606c2a69a4a107519f"
+  },
+  "shared engine/period-classification-29.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "58d0d3a49e7f943c052f6cb4f16e9f0f8f4cda17e6c7f922aa936f362cc793bd"
+  },
+  "shared engine/period-classification-30.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "94378754f70b515289088ddb22e37d1f5c617b9afe9f8443a378239ec942cbca"
+  },
+  "shared engine/period-classification-31.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "9953dffb2d3ccd47bac997b3cb0af63e277d73dcfce25e06cb92aa9b4852a604"
+  },
+  "shared engine/period-classification-32.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "50a065dfc42b6c8162824f1ee28d45c629d47a00963cd33f22e59aa3a65a8ed2"
+  },
+  "shared engine/period-classification-33.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "a5792429b4e58a14375a2ba0091c03d001ef66c13587e63952a0ef7f7c648764"
+  },
+  "shared engine/period-classification-34.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "aef05e1ec2c92d390d88b4cccb1c5ef5b1acfc5c0d599fbed89981c22580a33e"
+  },
+  "shared engine/period-classification-35.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "de8f2e27068ca978a32c9e67370cc7e5e52b4af90410d998fc2e9bbdda91f8be"
+  },
+  "shared engine/period-classification-36.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "992ce32abe1976e7344878bdd9ac8f2d9362d19677b0881b2ace99b4dca701c1"
+  },
+  "shared engine/period-classification-37.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "04c25f83608ef434750e16774291b503e88cad8ade4c4382ce60860633501c67"
+  },
+  "shared engine/period-classification-38.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "b71b0659707ca8fbb9114d009882e032dbc9b6ce5b669fe69135d8e91b8bfce4"
+  },
+  "shared engine/period-classification-39.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/2/value: \" \" vs \"\\\"\"",
+    "digest": "8bb88045b0792e7fdfe90a0d7bf12b04ccd8981c6db4478fa9f049a8ff476641"
+  },
+  "shared engine/period-classification-43.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "fe90c1d6a1bc37b8032be3a2c0b650d6418655e2be22fd350dc0b514ed9ac9ce"
+  },
+  "shared engine/period-classification-44.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "70e73d52dfb2fec3a0a5f07bf7b66976eb86990f9a0a9ad8da63e1179a3afbc0"
+  },
+  "shared engine/period-classification-45.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "61d979a876bac6f49116f8992dbb6f90576eead7b705a801fa0311d7b4382b53"
+  },
+  "shared engine/period-classification-46.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/1/output/1/value: \" \" vs \"\\\"\"",
+    "digest": "8961d85589363078f760d5bf5b172192a96033c99c7aa28f06b13bdd340c399e"
+  },
+  "shared engine/presence-pruned-conditions.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:27: a method has the wrong receiver or arguments",
+    "digest": "a37288a560b216956a79fe727dc3f0b2bdcd1aa957d6a0bdd57078659f27ac33"
+  },
+  "shared engine/query-conditions-empty-constant-negated.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "b1be629b650790c2e68616976d29507750fa82bfa8dba28fdf2ae52993ce02cd"
+  },
+  "shared engine/query-conditions-features-empty.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/query-instance-anonymous.json": {
+    "summary": "load error: case/main.md:3:18: the argument for @S of check stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "aaa912740bd7bbe1de0236c25f64a9b8976157e0f2f2e742f5cd2d77877016b2"
+  },
+  "shared engine/query-instance-named.json": {
+    "summary": "load error: case/main.md:4:21: the argument for @S of check stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "ebdde0fbadefc44b8f70e4b22d334313413d6de64b988afa2c471bdab08bb1fc"
+  },
+  "shared engine/query-tag-ranked-emits-begins-false.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:13: the format 50 engine cannot yet run this query after the choice of a parse",
+    "digest": "2bbcc31e758ec9427a9feab3c9570d8e2626e99db1f0388c65a917d88e495066"
+  },
+  "shared engine/query-tag-ranked-emits-begins.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:13: the format 50 engine cannot yet run this query after the choice of a parse",
+    "digest": "aa4806bdd4663c044a6f45e36a9ebde52719bc90e6fe9841d4c4b22b19e6411b"
+  },
+  "shared engine/query-tag-ranked-emits-matches-false.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:13: the format 50 engine cannot yet run this query after the choice of a parse",
+    "digest": "2bbcc31e758ec9427a9feab3c9570d8e2626e99db1f0388c65a917d88e495066"
+  },
+  "shared engine/query-tag-ranked-emits-matches.json": {
+    "summary": "run 0, publication: unexpected error grammar: case/main.md:4:13: the format 50 engine cannot yet run this query after the choice of a parse",
+    "digest": "aa4806bdd4663c044a6f45e36a9ebde52719bc90e6fe9841d4c4b22b19e6411b"
+  },
+  "shared engine/query-truthiness-difference-empty.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:23: the format 50 recognizer cannot yet test this expression",
+    "digest": "1cb237a706bfc28b556ebdff7cc6acc149dce5603f9cd43dc8fa5c636c6eadc6"
+  },
+  "shared engine/query-truthiness-guarded-implication.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:3:37: a method has the wrong receiver or arguments",
+    "digest": "6dea5c0d3c481d4c7e13d5a95436df8fa10e01bc6d709a66b511f1bdd0300966"
+  },
+  "shared engine/query-truthiness-parameter.json": {
+    "summary": "load error: case/main.md:3:18: the argument for @S of check stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "e8c8eddd10b59df1c869e505901d42c680f5d85d8c6642ab424baada40f1e79a"
+  },
+  "shared engine/quote-punctuation-bpfk-letteral-control.json": {
+    "summary": "run 0, parse: the result does not match the reference at /stages/2/output/1/tags: [\"BY\",\"Run-Final\",\"Run-Initial\",\"Word\",\"Y-Key\",\"Y-Letter\"] vs [\"BY\",\"Run-Final\",\"Run-Initial\",\"Word\",\"Y-Letter\"]",
+    "digest": "783f9fabff2c8fae37dd8aa03bfd3ce70f127d475ece8c5be25c25dc94ee66df"
+  },
+  "shared engine/quote-token-bpfk-zo.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/children/1/children/0/children/0/children/0/children/0/children/0/rule: \"cmavo-token\" vs \"plain-word\"",
+    "digest": "f097bed8355a5a2eec33e3763731599b05b6bc7c40fe07a776a926e39e348bdd"
+  },
+  "shared engine/quote-token-cll-zo.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/children/1/children/0/children/0/children/0/children/0/children/0/rule: \"cmavo-token\" vs \"plain-word\"",
+    "digest": "ac36c1bef05ae7a7d233e47346499e9a12ddc58d06d072ea125bcfe6b832f09a"
+  },
+  "shared engine/quote-token-experimental-zo.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/children/1/children/0/children/0/children/0/children/0/children/0/rule: \"cmavo-token\" vs \"plain-word\"",
+    "digest": "7e5fcf74d547982f82be8e7dd1528f4df318a2dfdb0c19d7628565be2a10d8f7"
+  },
+  "shared engine/quote-token-kihei-zo.json": {
+    "summary": "run 0, parse: the result does not match the reference at /tree/children/0/children/1/children/0/children/0/children/0/children/0/children/0/rule: \"cmavo-token\" vs \"plain-word\"",
+    "digest": "ac36c1bef05ae7a7d233e47346499e9a12ddc58d06d072ea125bcfe6b832f09a"
+  },
+  "shared engine/ranked-admission-prefix-values.json": {
+    "summary": "run 0, parse: the result does not match the reference at /error/readings/0/children/0/tags: missing, expected [\"High\"]",
+    "digest": "912c67956c04f90e8918be97aba7e27762d8a5ce6fe86b9370234e441e5029f9"
+  },
+  "shared engine/ranked-ordinary-emission-after-expansion-before-template-error.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "38889d6ec0d0a1fafd3e1f658331d96f9cc71697a2f9938a4e484c8609bd98ed"
+  },
+  "shared engine/ranked-ordinary-emission-after-expansion.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "38889d6ec0d0a1fafd3e1f658331d96f9cc71697a2f9938a4e484c8609bd98ed"
+  },
+  "shared engine/ranked-ordinary-recipe-after-expansion-before-template-error.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "38889d6ec0d0a1fafd3e1f658331d96f9cc71697a2f9938a4e484c8609bd98ed"
+  },
+  "shared engine/ranked-ordinary-recipe-after-expansion.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A, B, C",
+    "digest": "38889d6ec0d0a1fafd3e1f658331d96f9cc71697a2f9938a4e484c8609bd98ed"
+  },
+  "shared engine/ranked-recipe-export-cycle-and-inserted-item-image.json": {
+    "summary": "expected an error at 3:23, got rejected",
+    "digest": "c2c6a663789ac5c6087f474484897cdbebe1e6e50784dcf78b6eb0f03eb320d8"
+  },
+  "shared engine/ranked-recipe-export-cycle-and-inserted-item-value.json": {
+    "summary": "expected an error at 3:30, got rejected",
+    "digest": "f70b29e91d5c83ca870fd21f1400c4e417a087bec361d4f819dde9db44f012e2"
+  },
+  "shared engine/ranked-recipe-export-cycle-and-item-image.json": {
+    "summary": "expected an error at 3:23, got rejected",
+    "digest": "c2c6a663789ac5c6087f474484897cdbebe1e6e50784dcf78b6eb0f03eb320d8"
+  },
+  "shared engine/ranked-recipe-export-cycle-and-item-value.json": {
+    "summary": "expected an error at 3:30, got rejected",
+    "digest": "f70b29e91d5c83ca870fd21f1400c4e417a087bec361d4f819dde9db44f012e2"
+  },
+  "shared engine/ranked-recipe-export-earlier-cycle-image.json": {
+    "summary": "expected an error at 4:23, got rejected",
+    "digest": "a22378264d7f5589ac01c35817e6afcdb738df91cd580926b2800cab874940e3"
+  },
+  "shared engine/ranked-recipe-export-earlier-cycle-value.json": {
+    "summary": "expected an error at 4:23, got rejected",
+    "digest": "a22378264d7f5589ac01c35817e6afcdb738df91cd580926b2800cab874940e3"
+  },
+  "shared engine/ranked-recipe-export-local-type-first.json": {
+    "summary": "description \"$x is absent from this expansion\", expected \"a value or image needs a string\": case/main.md:3:35: $x is absent from this expansion",
+    "digest": "694a9ad11d1f788d37e079fed45ddaa84f6226472a4c900254c31e64d9e9748f"
+  },
+  "shared engine/recipe-cycle-inherited-names-position.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the one stage could not continue at token 0; expected \"‹U+E000›\"",
+    "digest": "170e608f68cf963777275fac63d78d01706fc4532715fbfd87c16ad49f400317"
+  },
+  "shared engine/recipe-cycle-position-constant-text-order.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/recipe-cycle-position-document-text-order.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/recipe-cycle-position-extension-text-order.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/recipe-cycle-position-item-mask.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "a651ffa1deed48c3a0f97186c5f95a3cd2ff908987d03ce9b6ce05440b416374"
+  },
+  "shared engine/recipe-cycle-position-overridden-header-later-alternative.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "a651ffa1deed48c3a0f97186c5f95a3cd2ff908987d03ce9b6ce05440b416374"
+  },
+  "shared engine/recipe-cycle-position-redefinition-text-order.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"c\"",
+    "digest": "0f0dc174c065300d9f95f4a4d377cedcf79a01f9cdbd7697f03f35fc5fec9273"
+  },
+  "shared engine/recipe-cycle-position-replaced-production.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/reparse-original-zero-width-token.json": {
+    "summary": "run 0, parse: expected the error ambiguous, got success",
+    "digest": "76e7e5230e6aaba6bd690d477fbbdbaa918404dda102c0419d3889b4a7a9edd9"
+  },
+  "shared engine/reparse-reference-sound-test.json": {
+    "summary": "run 0, parse: unexpected error grammar: case/main.md:10:12: the value test on t has no proof that the value equals the join of its input: t: alternative 1 writes or keeps a value that is not the join of its input",
+    "digest": "d25b45f5759fe9520c30647a968c4840302c58dd9b66a96265b5a804e7798e6d"
+  },
+  "shared engine/review-empty-inline-difference-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≇",
+    "digest": "f1642c8181542eef5f4f702a19800bb2363c9f09462a1dfeeb50a715584b7b14"
+  },
+  "shared engine/review-empty-inline-difference-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≅",
+    "digest": "b8c9cd2e529166af494ea40a0cca4c73ff83bfae5df73334e59165d6e3258b93"
+  },
+  "shared engine/review-empty-inline-intersection-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≇",
+    "digest": "f1642c8181542eef5f4f702a19800bb2363c9f09462a1dfeeb50a715584b7b14"
+  },
+  "shared engine/review-empty-inline-intersection-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≅",
+    "digest": "b8c9cd2e529166af494ea40a0cca4c73ff83bfae5df73334e59165d6e3258b93"
+  },
+  "shared engine/review-empty-inline-nested-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≇",
+    "digest": "f1642c8181542eef5f4f702a19800bb2363c9f09462a1dfeeb50a715584b7b14"
+  },
+  "shared engine/review-empty-inline-nested-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≅",
+    "digest": "b8c9cd2e529166af494ea40a0cca4c73ff83bfae5df73334e59165d6e3258b93"
+  },
+  "shared engine/review-empty-inline-union-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≇",
+    "digest": "f1642c8181542eef5f4f702a19800bb2363c9f09462a1dfeeb50a715584b7b14"
+  },
+  "shared engine/review-empty-inline-union-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≅",
+    "digest": "b8c9cd2e529166af494ea40a0cca4c73ff83bfae5df73334e59165d6e3258b93"
+  },
+  "shared engine/review-empty-redefine-difference-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
+  },
+  "shared engine/review-empty-redefine-difference-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
+  },
+  "shared engine/review-empty-redefine-intersection-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
+  },
+  "shared engine/review-empty-redefine-intersection-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
+  },
+  "shared engine/review-empty-redefine-nested-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
+  },
+  "shared engine/review-empty-redefine-nested-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
+  },
+  "shared engine/review-empty-redefine-union-accept.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
+  },
+  "shared engine/review-empty-redefine-union-reject.json": {
+    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
+  },
+  "shared engine/seal-root-value.json": {
+    "summary": "run 0, recognition: unexpected error grammar: the value test of the pattern atom e has no proof that the value equals the join of its input: e: alternative 1 writes or keeps a value that is not the join of its input",
+    "digest": "befe9a8026d22cde73e72c528db28efa238f8c4074c24aac790bc9c0423ae7d8"
+  },
+  "shared engine/stage-features-bad-method-location.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-bad-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-empty-input.json": {
+    "summary": "run 0, parse: unexpected error rejected: the first stage could not continue at token 0",
+    "digest": "780276cc7969ba98496530ba56938278676674806b9342126d1869ddbe5fb9ec"
+  },
+  "shared engine/stage-features-illegal-begins.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-classify.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-ends.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-followed.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-following.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-matches.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-negative-tree.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-nested-tags.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-onward.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-preceded.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-restored-except.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "58c4687d0d5a20b0a3ecd4b4f79944fcf5ed153c0ae1b661b5a2508db799c58e"
+  },
+  "shared engine/stage-features-illegal-restored.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-starts.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-tree.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
+  },
+  "shared engine/stage-features-illegal-unreachable.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "58c4687d0d5a20b0a3ecd4b4f79944fcf5ed153c0ae1b661b5a2508db799c58e"
+  },
+  "shared engine/stage-features-nested-presence.json": {
+    "summary": "run 0, parse: unexpected error rejected: the first stage could not continue at token 0",
+    "digest": "780276cc7969ba98496530ba56938278676674806b9342126d1869ddbe5fb9ec"
+  },
+  "shared engine/tags-call-step.json": {
+    "summary": "load error: case/main.md:6:20: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "292fbf39f6c73939e4af587c3e725ce5a46f9000df6e47dcae8f3636f4cd7aef"
+  },
+  "shared engine/tags-family-condition.json": {
+    "summary": "load error: case/main.md:6:20: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "dc5916b931af7cda948be538bb5a2c912095c658df107a9ad4bb4c84d3e2d6c4"
+  },
+  "shared engine/tags-family-step.json": {
+    "summary": "load error: case/main.md:6:20: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "292fbf39f6c73939e4af587c3e725ce5a46f9000df6e47dcae8f3636f4cd7aef"
+  },
+  "shared engine/tags-own-tags-constant.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/tags-step-only-call.json": {
+    "summary": "load error: case/main.md:2:44: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "dd28fa1186973986d17508a75f9524b7dab81593f2d6bf5a83632de7d5457ec9"
+  },
+  "shared engine/template-unknown-tag-clause-called.json": {
+    "summary": "load error: case/main.md:4:18: the argument for @T of use stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "dd1a8729b55c4eded76292704581a038c93aa868c287055c532e7eb510469a98"
+  },
+  "shared engine/tree-equality-call-value-step.json": {
+    "summary": "load error: case/main.md:6:20: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "292fbf39f6c73939e4af587c3e725ce5a46f9000df6e47dcae8f3636f4cd7aef"
+  },
+  "shared engine/tree-equality-family-value.json": {
+    "summary": "load error: case/main.md:6:20: the argument for @Tag of family stands in an expression, which takes a marked expression (=…), a string or a constant",
+    "digest": "dc5916b931af7cda948be538bb5a2c912095c658df107a9ad4bb4c84d3e2d6c4"
+  },
+  "shared engine/tree-pattern-alias-self-cycle.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
+  },
+  "shared engine/tree-pattern-empty-redefinition.json": {
+    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
+    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
+  },
+  "shared engine/tree-pattern-indirect-cycle.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
+  },
+  "shared engine/tree-pattern-type-change.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
+  },
+  "shared engine/type-fault-alternative-image-recipe-atom.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/type-fault-alternative-value-recipe-atom.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/type-fault-header-image-recipe-atom.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/type-fault-header-value-recipe-atom.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/type-fault-item-image-recipe-atom.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/type-fault-item-value-recipe-atom.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/type-fault-negative-requirement-operand.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A<A>",
+    "digest": "b6a7b76d605bd08e4075e1cb1cd706143b942955e5f93a306bfee41953a44cdb"
+  },
+  "shared engine/type-fault-requirement-operand.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected A<A>",
+    "digest": "b6a7b76d605bd08e4075e1cb1cd706143b942955e5f93a306bfee41953a44cdb"
+  },
+  "shared engine/type-order-argument-before-tags.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "af350f6f495bd02f3ebaa3b382c2db102cc021a26263b9ecbee24a96b9038653"
+  },
+  "shared engine/type-order-header-before-argument.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "af350f6f495bd02f3ebaa3b382c2db102cc021a26263b9ecbee24a96b9038653"
+  },
+  "shared engine/type-priority-alternatives.json": {
+    "summary": "unsupported: case/main.md:7:5: the format 50 recognizer cannot yet read the constant $T, whose written form is not a string, in this place",
+    "digest": "57c5842fe2f29b684058ce85000552d2c6437d17abbf6b76274a96a350edab48"
+  },
+  "shared engine/type-priority-body-tags.json": {
+    "summary": "unsupported: case/main.md:6:12: the format 50 recognizer cannot yet read the constant $T, whose written form is not a string, in this place",
+    "digest": "def7bf4258a7b29505e00c35cf24fccd7a184b207a8d3d9f1610104e4b22a511"
+  },
+  "shared engine/type-priority-condition-item.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected _",
+    "digest": "8f1eee491775fc2f1b8db657e273a0bd08ee18f174d58361daf95ddfe217417b"
+  },
+  "shared engine/type-priority-conditions.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected _",
+    "digest": "8f1eee491775fc2f1b8db657e273a0bd08ee18f174d58361daf95ddfe217417b"
+  },
+  "shared engine/type-priority-image-tags.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected _",
+    "digest": "8f1eee491775fc2f1b8db657e273a0bd08ee18f174d58361daf95ddfe217417b"
+  },
+  "shared engine/type-priority-repeat.json": {
+    "summary": "unsupported: case/main.md:6:13: the format 50 recognizer cannot yet read the constant $T, whose written form is not a string, in this place",
+    "digest": "a5302204a3d2fa371845e66b8c8ed0125161be92601e988e972f21ffc5bb1a74"
+  },
+  "shared engine/type-priority-sequence.json": {
+    "summary": "unsupported: case/main.md:6:12: the format 50 recognizer cannot yet read the constant $T, whose written form is not a string, in this place",
+    "digest": "def7bf4258a7b29505e00c35cf24fccd7a184b207a8d3d9f1610104e4b22a511"
+  },
+  "shared engine/type-priority-tags-image.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected _",
+    "digest": "8f1eee491775fc2f1b8db657e273a0bd08ee18f174d58361daf95ddfe217417b"
+  },
+  "shared engine/uncalled-template-bound-operand-type.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/uncalled-template-open-argument-delimiter.json": {
+    "summary": "run 0, parse: expected the error grammar, got success",
+    "digest": "7b518dd55513599e7da3688c5c081ca0cd17c72a57495f65a758b778ea70d3f3"
+  },
+  "shared engine/unused-argument-binding.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/unused-argument-body-sequence.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "79e25fcdc47a8f5d5a4687c3325ea538fc11b55eb1d00c3aedd4dc92bd844816"
+  },
+  "shared engine/unused-argument-body-tags.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "e5d7cc78912d451e112112bc6ac4be5d9f47f31e9b4cbedc4ac485176189448d"
+  },
+  "shared engine/unused-argument-body-test.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "4cfc7ec11ab43d57a3a0c0e7c35aedeb8a16301a8bbb22b0eb64e50bc1e8c562"
+  },
+  "shared engine/unused-argument-constant-pattern.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "18a5e70840cf90f022828836e54dcae4b3eb49d5642d3db96f382c5b6d38139d"
+  },
+  "shared engine/unused-argument-edit-head.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "a1fc124d19b8652da4b389b5b1fcf097908818ba089dfaf53985c0f0b492ba11"
+  },
+  "shared engine/unused-argument-empty-delimiter.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "67ce1b5994ab7ffe8793ad8d3baecbafdced71507d5d9b3d8ddec534945599f3"
+  },
+  "shared engine/unused-argument-first-invalid-delimiter.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "d6578ebf7cb22acca7bb13be37786fac1906c00143c0f2cb720ea44a5deec9fd"
+  },
+  "shared engine/unused-argument-nested-empty-delimiter.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "6d307d8954938930867b46c8f1cba5c42d08c3140dea4d7459dbf46c8c28a19a"
+  },
+  "shared engine/unused-argument-nested.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "b00443abb42232d85a1fbdc610b9b8e5f8923e9ab90e36b05b1364bda6273393"
+  },
+  "shared engine/unused-argument-operand-types.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "f19f8c0d5e396ce8befec08663be6e9d30ed0ba2ec396888f3a5f64f288c86f7"
+  },
+  "shared engine/unused-argument-replaced.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"x\"",
+    "digest": "baaf973fc09e530363e40bfc162617806de57cd1fa4c555df664d32dbae9d5b9"
+  },
+  "shared engine/unused-argument-requirement.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "7ac6fd84ed7a27a157f3e677b9f19f85ce7d598b61cb2f1fa414570c1fa0bbbe"
+  },
+  "shared engine/unused-argument-substituted.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0; expected \"a\"",
+    "digest": "e00faa499680fac4d7804e25166ba09d13a9e0af807f877a67b6e6930bf288cb"
+  },
+  "shared engine/values-overlap-consuming.json": {
+    "summary": "run 0, parse: expected the error grammar, got rejected: the main stage could not continue at token 0",
+    "digest": "462bbfbacd02280644fb5c81af3b1a9f4f9e2ce0c47af017c19840d8689cac06"
+  },
+  "shared notation/267-emitted-in-tags.json": {
+    "summary": "expected an error at 6:36, got rejected",
+    "digest": "5a63e995d7d9d80009d7991ba7cb398ed985abc1173182dd82953f068e15631f"
+  },
+  "shared notation/condition-nonquery-parameter.json": {
+    "summary": "document notation.md, expected pipeline.md; line 3, expected 4; column 1, expected 16: case/notation.md:3:1: this operand does not have a truth value",
+    "digest": "15e496df2dc21becbda7fada7ddafe36c585f82e0cea3eed4115aa89ae2146a3"
+  },
+  "shared notation/empty-final-block-open-comment.json": {
+    "summary": "the error is at case/notation.md:2:14, expected :2:11: case/notation.md:2:14: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
+    "digest": "719bbc10aa3a280badc206e9001f7baaf21d01a8270f8964b6612add6870f273"
+  },
+  "shared notation/final-1-blank-lines-open-comment.json": {
+    "summary": "the error is at case/notation.md:2:14, expected :2:11: case/notation.md:2:14: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
+    "digest": "719bbc10aa3a280badc206e9001f7baaf21d01a8270f8964b6612add6870f273"
+  },
+  "shared notation/final-2-blank-lines-open-comment.json": {
+    "summary": "the error is at case/notation.md:6:1, expected :2:11: case/notation.md:6:1: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
+    "digest": "bdd7e0713a99bc02ee1a252c41b00617d8ca9ac15e84cc04dec20e0a23b50f15"
+  },
+  "shared notation/own-tags-after-earlier-local-error.json": {
+    "summary": "description \"a splat of a bag reaches the same bag\", expected \"a term cannot read the bag of $, which the term builds\": case/notation.md:2:32: a splat of a bag reaches the same bag",
+    "digest": "02c19e6b4ddda30eec4d7797e3f56321f90e9bae1672e4d87c0fbdcd31d5344b"
+  },
+  "shared notation/query-fault-guarded-value-method.json": {
+    "summary": "expected an error at 4:40, got rejected",
+    "digest": "43bc6f0ec41c232421abb4763a3bfd2c943e219da53e7c07d8ec342c150fde49"
+  },
+  "site of a substituted endpoint in a pattern comparison": {
+    "failure": "strictEqual \"recognition: grammar: p.md:4:14: a range endpoint is one scalar\" vs \"recognition: grammar: p.md:6:20: a range endpoint is one scalar\""
+  },
+  "tree emission compound-enclosing-children/control/0": {
+    "summary": "expected rejected, got grammar: case/pipeline.md:6:1: the format 50 recognizer cannot yet read the keys of text, because the stage defaults can give it the key Seen, which its tags in recognition do not hold",
+    "digest": "eb18828e0d5596e03e3fef97517ed79f713050936a32d7d5456b6be9730c3592"
+  },
+  "tree emission compound-enclosing-children/valid": {
+    "summary": "expected accept, got grammar: case/pipeline.md:6:1: the format 50 recognizer cannot yet read the keys of text, because the stage defaults can give it the key Seen, which its tags in recognition do not hold",
+    "digest": "09d2dc0a8ad781ebc6cf6dbf468241e0b8953979085942fb9c397dd267781a38"
+  },
+  "tree emission compound-function-recognition/malformed": {
+    "summary": "unsupported: case/pipeline.md:6:18: the format 50 recognizer cannot yet compute the stored value for the read of the value of the compound binding $g in recognition: text: the compound binding $g keeps a value that is not the join of its input",
+    "digest": "1c23bf1ac34fae079d805a62c1ad223427e4075e1962503a6b960b3632c21ebe"
+  },
+  "tree emission compound-omitted-origin-restoration/valid": {
+    "summary": "expected accept, got grammar: case/pipeline.md:7:15: the format 50 recognizer cannot yet restore the compound binding $g",
+    "digest": "4501ece4c3acdd366d59d071b2fda8f054222c499427132a95c9c14936049841"
+  },
+  "tree emission compound-private-inner-label/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "268d4ae246d38ac667929208d8789c8411aafc0c4930143ec48d9aa73170bae4"
+  },
+  "tree emission compound-ranked-choice-subset/control/1": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "268d4ae246d38ac667929208d8789c8411aafc0c4930143ec48d9aa73170bae4"
+  },
+  "tree emission compound-ranked-choice-subset/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "268d4ae246d38ac667929208d8789c8411aafc0c4930143ec48d9aa73170bae4"
+  },
+  "tree emission compound-ranked-default/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:15: the format 50 recognizer cannot yet read the keys of the compound binding $g, because the stage defaults can give it the key Winner, which its tags in recognition do not hold",
+    "digest": "cbceca80151d12cf568c99d8fadf19556150b263e58875440608f38531d6cc8e"
+  },
+  "tree emission compound-ranked-elidable/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "95bd52b028cab960d656e30b090a94e43df035e436e24703c9d57e18141a0d01"
+  },
+  "tree emission compound-ranked-list/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:15: the format 50 recognizer cannot yet run this predicate on the items of its braces, because the condition needs its answer for the whole list",
+    "digest": "86c53740cc3dd4cb76e2b91b1d6a5e8346a8ff653aa326220c8778099de4a893"
+  },
+  "tree emission compound-ranked-optional/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "268d4ae246d38ac667929208d8789c8411aafc0c4930143ec48d9aa73170bae4"
+  },
+  "tree emission compound-ranked-repetition/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "954df4d678c41b85f22b9480ae80f60336fd786006fbe76555c91f8d4d5dde5d"
+  },
+  "tree emission compound-ranked-sequence/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "5cb840f16f91adc86648c8f74905addc97bb1eb6ea5f60373b820d208a4e45b6"
+  },
+  "tree emission compound-ranked-two-labels/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "aae886c7fdb5d1d938d54bc579b78cb2b68f59222f9735b359b851131c3511ef"
+  },
+  "tree emission compound-ranked-value/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:24: the format 50 recognizer cannot yet test this expression",
+    "digest": "268d4ae246d38ac667929208d8789c8411aafc0c4930143ec48d9aa73170bae4"
+  },
+  "tree emission compound-value-certificate/malformed": {
+    "summary": "unsupported: case/pipeline.md:7:15: the format 50 recognizer cannot yet compute the stored value for the read of the value of the compound binding $g in recognition: text: the compound binding $g keeps a value that is not the join of its input",
+    "digest": "d80a19768fc2d3f897b8d65efaeca4305abd1b3deeb34cb3aecad785daba7221"
+  },
+  "tree emission forest-failures/malformed": {
+    "summary": "unsupported: case/pipeline.md:5:38: the format 50 recognizer cannot yet test this expression; the error is at 5:38, the case expects 8:28: case/pipeline.md:5:38: the format 50 recognizer cannot yet test this expression",
+    "digest": "6618d2aa6b29be39d15d62723770ef81ffd407a102cfe6653459d267c4284fbc"
+  }
+}
