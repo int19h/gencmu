@@ -440,7 +440,7 @@ export declare class Bridge {
      */
     patternConstant(constant: any, budget?: {
         remaining: number;
-    }): any;
+    }, value?: any): any;
     /**
      * The lowered form of a closed part, which the recognizer evaluates only
      * where the stage cannot evaluate the part early. Its lowering leaves no

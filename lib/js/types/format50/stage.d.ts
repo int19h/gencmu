@@ -186,11 +186,11 @@ export declare class Stage50 {
     /**
      * The pattern that a closed conditional of a pattern constant selects
      * for this invocation, from the patterns of its branches.
-     * @param {any} saved the record of the constant version. Its choice is a lowered pattern, or a test with the choices of its branches
+     * @param {any} saved the record of the constant version. Its choice holds lowered patterns, tests and set operations.
      * @param {any} data
      * @returns {any}
      */
-    chosenPattern(saved: any, data: any): any;
+    chosenPattern(saved: any, data: any, choice?: any): any;
     /**
      * The value of each constant version that the recognizer reads through a
      * placeholder, as a literal of the form of the placeholder, for this

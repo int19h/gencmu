@@ -2269,7 +2269,7 @@
     }
   },
   "engine/tree-pattern-empty-redefinition.json": {
-    "reason": "The redefinition uses the empty pattern as an operand of the pattern set operation.",
+    "reason": "The redefinition replaces the original pattern with the empty pattern ∅.",
     "section": "Notation, Comparing two constituents",
     "fixture": {
       "documents": {

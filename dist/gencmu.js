@@ -37440,7 +37440,7 @@
         if (form === "pattern") {
           const value = this.reading(constant, () => this.patternConstant(constant));
           // A closed conditional selects its pattern at specialization.
-          if (value.test !== undefined) {
+          if (value.test !== undefined || value.operation) {
             const origin50 = this.origin({ constant, site, staged: site, form, choice: value });
             constants.push({ name: constant.name, op: constant.op, value: { pattern: { wildcard: true } }, at: constant.at, origin50 });
             continue;
@@ -37494,17 +37494,21 @@
      * @param {{remaining: number}} [budget]
      * @returns {any}
      */
-    patternConstant(constant, budget = { remaining: 256 }) {
-      const value = choiceOutward(constant.value);
+    patternConstant(constant, budget = { remaining: 256 }, value = constant.value) {
       this.defining = constant.name;
       this.definingSite = this.stage.siteOf(constant);
       try {
         // A closed conditional gives the patterns of its branches, and
         // specialization selects one (stage.js, chosenPattern).
         if (value.if !== undefined && value.else !== undefined) {
-          return { test: value.if, then: this.patternConstant({ ...constant, value: value.then }, budget), else: this.patternConstant({ ...constant, value: value.else }, budget) };
+          return { test: value.if, then: this.patternConstant(constant, budget, value.then), else: this.patternConstant(constant, budget, value.else) };
         }
-        if (--budget.remaining < 0) return this.fail("prepare this pattern constant within its operand limit", constant.at);
+        // Lower each operand once. Only the selected patterns enter the set.
+        const operation = value.union ? "union" : value.intersection ? "intersection" : value.difference ? "difference" : null;
+        if (operation && patternChoice50(value)) {
+          return { operation, parts: value[operation].map((/** @type {any} */ part) => this.patternConstant(constant, budget, part)) };
+        }
+        if (--budget.remaining < 0) return { limit: true };
         if (value.pattern !== undefined) return { pattern: this.pattern(value.pattern) };
         if (value.emptySet || isPatternSet(value, true)) {
           return { pattern: this.pattern(patternSet(value)) };
@@ -42774,19 +42778,6 @@
   /** The pattern set that matches nothing. @type {any} */
   const EMPTY_PATTERN = Object.freeze({ difference: [{ wildcard:true }, { wildcard:true }] });
 
-  /** A set operation over a choice as a choice between set operations. @param {any} value @returns {any} */
-  function choiceOutward(value) {
-    const operation = value?.union ? "union" : value?.intersection ? "intersection" : value?.difference ? "difference" : null;
-    if (!operation) return value;
-    for (const [index, operand] of value[operation].entries()) {
-      const part = choiceOutward(operand);
-      if (part?.if === undefined || part.else === undefined) continue;
-      const withArm = (/** @type {any} */ arm) => ({ ...value, [operation]: value[operation].map((/** @type {any} */ other, /** @type {number} */ at) => at === index ? arm : other) });
-      return { if: part.if, then: withArm(part.then), else: withArm(part.else) };
-    }
-    return value;
-  }
-
   /** @param {any} node @returns {boolean} */
   function patternChoice50(node) {
     if (node.apply !== undefined || node.if !== undefined && node.else !== undefined) return true;
@@ -45161,15 +45152,19 @@
     /**
      * The pattern that a closed conditional of a pattern constant selects
      * for this invocation, from the patterns of its branches.
-     * @param {any} saved the record of the constant version. Its choice is a lowered pattern, or a test with the choices of its branches
+     * @param {any} saved the record of the constant version. Its choice holds lowered patterns, tests and set operations.
      * @param {any} data
      * @returns {any}
      */
-    chosenPattern(saved, data) {
-      let { choice } = saved;
+    chosenPattern(saved, data, choice = saved.choice) {
       while (choice.test !== undefined) {
         const test = choice.test;
         choice = data.evaluator.owned(saved.constant.at, () => data.evaluator.truth(test, savedScope(saved))) ? choice.then : choice.else;
+      }
+      if (choice.limit) throw lateRefusal("the format 50 recognizer cannot yet prepare this pattern constant within its operand limit", saved.constant.at, saved.document);
+      if (choice.operation) {
+        const parts = choice.parts.map((/** @type {any} */ part) => this.chosenPattern(saved, data, part));
+        return { pattern: patternSet({ [choice.operation]: parts }) };
       }
       return choice;
     }
