@@ -24091,7 +24091,7 @@
      * @returns {Generator<any, any, any>}
      */
     function* decide(root, names, slot, truth = false) {
-      if (!root || typeof root !== "object" || slot === "argument[]" || root.gates?.length) return;
+      if (!root || typeof root !== "object" || slot === "argument[]") return;
       const kind = recordKind50(root, slot);
       /** @param {any} part @param {boolean} [asTruth] */
       const walk = (part, asTruth = false) => decide(part, names, "expression", asTruth);
@@ -37167,6 +37167,7 @@
    * @returns {string[]}
    */
   function decidingNames(node, unit) {
+    node = node.written50 ?? node;
     const names = captureNames50(node), found = new Set();
     // The different slots of the options and of a unit without this choice.
     // Only the names of the clause count.
@@ -37196,6 +37197,7 @@
    * @returns {(path?: Map<string, boolean>[]) => boolean}
    */
   function unitDecision(node, unit) {
+    node = node.written50 ?? node;
     const names = captureNames50(node);
     /** @type {Map<string, boolean>} */
     const decisions = new Map();
@@ -38439,7 +38441,6 @@
       for (const entry of term.bag) this.owned(entry.at, () => {
         /** @param {any} key */
         const hidden = key => this.hidden.demanded.has(key) || !!this.hidden.roots.get(key)?.has(this.currentRule);
-        if (entry.gates.length && this.entryReadsKeys(entry, hidden)) this.fail("gate an entry of a bag", entry.at);
         // The guard is lowered only for an entry that changes the tags. A
         // guard that the bridge decides adds no test, as the recognizer has
         // no constant truth. A part runs only where its guard holds, so a
@@ -38659,17 +38660,6 @@
      */
     closedKeys(mask, self = null) {
       return closedKeySet(mask, this.stage.constants, self);
-    }
-
-    /**
-     * Whether an entry writes, copies, splats or deletes a key that the tag
-     * term holds.
-     * @param {any} entry
-     * @param {(key: string) => boolean} hidden
-     */
-    entryReadsKeys(entry, hidden) {
-      const keys = entry.kind === "write" ? entry.keys : entry.kind === "splat" ? null : [entry.key];
-      return keys === null || keys.some((/** @type {string} */ key) => isVisibleKey(key) || hidden(key));
     }
 
     /**
@@ -39873,7 +39863,7 @@
      * @returns {Map<any, object>}
      */
     clauseOwners(rule) {
-      const named = new Set(rule.conditions.flatMap((/** @type {any} */ node) => [...captureNames50(node)])), others = {};
+      const named = new Set((rule.written50 ?? rule).conditions.flatMap((/** @type {any} */ node) => [...captureNames50(node)])), others = {};
       return new Map(rule.alternatives.map((/** @type {any} */ alternative) => {
         const symbols = new Map();
         collectCaptureSymbols(this.bodies?.get(alternative), symbols);
@@ -39901,7 +39891,7 @@
           this.typeFaults = this.clauseFaults(rule);
           return rule.conditions.flatMap((/** @type {any} */ node, /** @type {number} */ source) => {
             // One alternative decides for its owner, since the others differ in no name of a clause.
-            const unit = this.unitsOf(alternatives[0]), admits = unitDecision(node, unit), names = optionNames(captureNames50(node), unit);
+            const unit = this.unitsOf(alternatives[0]), admits = unitDecision(node, unit), names = optionNames(captureNames50(node.written50 ?? node), unit);
             // A clause that the owner does not admit runs nowhere, so it has no lowered form here.
             if (rule.alternatives.length > 1 && !admits()) return [];
             const marks = { source, ...(owners.length > 1 && { owner }), ...(names.length && { admits, names, deciding: new Set(decidingNames(node, unit)) }) };
@@ -48006,6 +47996,7 @@
 
 
 
+
   /** The bundle of notation 50 in the package. */
   const BUNDLE_50 = Object.freeze({
     format: 50,
@@ -48375,45 +48366,69 @@
         const bindRuleNames = bindWrittenNames50(source.declarations, source.rules, source.versions, writtenStage.name, bindings);
         const places = writtenPlaces50(writtenStage.documents);
         const expansion = expandStage50(writtenStage.documents, this.unicode, places);
-        const { stage, bridged, origins, constants: stageConstants, pending50, queryLinks, values } = lowerStage(writtenStage, expansion, bindings, inputs, places);
-        inputs = values;
-        const documents = [...bridged.values()];
-        // Each rule that an early read of a value reaches gives its completed
-        // items a value status (earley.js, valueStatus).
-        giveValueStatuses(documents);
-        // The written targets of the rules of each document, for the splice
-        // inventory (grammar.js, checkDiagnosticsAndSplices).
-        const writtenTargets50 = new Map([...bridged].map(([document, result]) => [document, result.writtenTargets50]));
-        const templates50 = expansion.grammar && { ...expansion.grammar, order: expansion.grammar.order.filter(name => !pending50.has(name)), pending50 };
-        const queryTags50 = (/** @type {any} */ body) => isPlainSymbol(body) ? undefined : {emptySet:true};
-        /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places, queryTags50 }));
-        const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
-        // The final rule names bind after the stage checks its resolution
-        // directive and its start rule (docs/engine.md, "2. Grammars").
-        bindRuleNames();
-        const featureDeclarations = stage.documents.flatMap((/** @type {any} */ run) => run.dom.directives
-          .filter((/** @type {any} */ directive) => directive.name === "features")
-          .map((/** @type {any} */ directive) => ({ directive, document: run.path })));
-        made.defaultsKeys = defaultsKeys(stageConstants);
-        made.queryLinks = queryLinks;
-        made.places50 = places;
-        made.featureDeclarations = featureDeclarations;
-        for (const { directive, document } of featureDeclarations) {
-          validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
+        const incoming = inputs;
+        /** @param {ReturnType<typeof expandStage50>} expansion @param {boolean} initial */
+        const build = (expansion, initial) => {
+          const { stage, bridged, origins, constants: stageConstants, pending50, queryLinks, values } = lowerStage(writtenStage, expansion, bindings, incoming, places);
+          if (initial) inputs = values;
+          const documents = [...bridged.values()];
+          // Each rule that an early read of a value reaches gives its completed
+          // items a value status (earley.js, valueStatus).
+          giveValueStatuses(documents);
+          // The written targets of the rules of each document, for the splice
+          // inventory (grammar.js, checkDiagnosticsAndSplices).
+          const writtenTargets50 = new Map([...bridged].map(([document, result]) => [document, result.writtenTargets50]));
+          const templates50 = expansion.grammar && { ...expansion.grammar, order: expansion.grammar.order.filter(name => !pending50.has(name)), pending50 };
+          const queryTags50 = (/** @type {any} */ body) => isPlainSymbol(body) ? undefined : {emptySet:true};
+          /** @param {any} runs */
+          const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places, queryTags50 }));
+          const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
+          // The final rule names bind after the stage checks its resolution
+          // directive and its start rule (docs/engine.md, "2. Grammars").
+          if (initial) bindRuleNames();
+          const featureDeclarations = stage.documents.flatMap((/** @type {any} */ run) => run.dom.directives
+            .filter((/** @type {any} */ directive) => directive.name === "features")
+            .map((/** @type {any} */ directive) => ({ directive, document: run.path })));
+          made.defaultsKeys = defaultsKeys(stageConstants);
+          made.queryLinks = queryLinks;
+          made.places50 = places;
+          made.featureDeclarations = featureDeclarations;
+          for (const { directive, document } of featureDeclarations) {
+            validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
+          }
+          // An obligatory closed role fails at load where its evaluation fails
+          // (closedRoles), after the written checks of every stage.
+          if (initial) roles.push(() => closedRoles(stage.name, stageConstants, this.unicode));
+          for (const document of documents) {
+            for (const [name, read] of document.reads50) made.reads50.set(name, read);
+            for (const [name, text] of document.suppliers50) made.suppliers50.set(name, text);
+            for (const [name, error] of document.failures50) made.failures50.set(name, error);
+            // A test that enumerates the values of a key reads the values that
+            // the writes of the stage give it (stage.js, unreadPayload).
+            for (const read of document.domainReads) made.domains50.set(read.key, document.domains.get(read.key) ?? []);
+          }
+          return made;
+        };
+        /** @type {Stage50 & {selectEntries?: (features: Set<string>) => Stage50}} */
+        const base = build(expansion, true);
+        /** @type {Set<string>} */
+        const names = new Set();
+        entryView(expansion, bindings, names);
+        if (names.size) {
+          const gateNames = [...names];
+          /** @type {Map<string, Stage50>} each selected stage keeps its own input specializations */
+          const selections = new Map();
+          base.selectEntries = features => {
+            const key = gateNames.map(name => features.has(name) ? "1" : "0").join("");
+            let selected = selections.get(key);
+            if (!selected) {
+              selected = build(entryView(expansion, bindings, names, features), false);
+              selections.set(key, selected);
+            }
+            return selected;
+          };
         }
-        // An obligatory closed role fails at load where its evaluation fails
-        // (closedRoles), after the written checks of every stage.
-        roles.push(() => closedRoles(stage.name, stageConstants, this.unicode));
-        for (const document of documents) {
-          for (const [name, read] of document.reads50) made.reads50.set(name, read);
-          for (const [name, text] of document.suppliers50) made.suppliers50.set(name, text);
-          for (const [name, error] of document.failures50) made.failures50.set(name, error);
-          // A test that enumerates the values of a key reads the values that
-          // the writes of the stage give it (stage.js, unreadPayload).
-          for (const read of document.domainReads) made.domains50.set(read.key, document.domains.get(read.key) ?? []);
-        }
-        return made;
+        return base;
       });
       // A stage that a later stage reads declares $OUTPUTS (the binding rule).
       for (const stage of stages.slice(0, -1)) {
@@ -48629,7 +48644,7 @@
         /** @type {number} */
         const stageErrors = stages.reduce((/** @type {number} */ total, /** @type {any} */ earlier) => total + (earlier.errors?.length ?? 0), 0);
         /** @type {any} */
-        const report = conflict ?? stage.run(tokens, sourceText, unicode, { features, inputKeys, elisionOnly, stageErrors });
+        const report = conflict ?? (stage.selectEntries?.(features) ?? stage).run(tokens, sourceText, unicode, { features, inputKeys, elisionOnly, stageErrors });
         report.input = tokens;
         report.inputIndex = index - 1;
         stages.push(report);
@@ -49147,6 +49162,39 @@
         copy.tags = own === undefined ? entry.choice : { union: [own, entry.choice] };
       }
     }
+  }
+
+  /** @param {ReturnType<typeof expandStage50>} expansion @param {WeakMap<object, any[]>} bindings
+   * @param {Set<string>} names @param {Set<string>} [features] */
+  function entryView(expansion, bindings, names, features) {
+    const copies = new Map(), instanceRules = new Map();
+    /** @param {any} node @param {string} [slot] @returns {any} */
+    function select(node, slot) {
+      if (copies.has(node)) return copies.get(node);
+      const gates = slot === "bagEntry" || slot === "listItem" ? node.gates : [];
+      if (gates.length && features && !gates.every((/** @type {any} */ gate) => features.has(gate.feature) !== gate.negated)) {
+        copies.set(node, null);
+        return null;
+      }
+      if (!features) for (const gate of gates) names.add(gate.feature);
+      let result = gates.length && features ? { ...node, gates: [] } : node;
+      for (const [key, value, kind] of operandFields50(node, slot)) {
+        const next = select(value, kind);
+        if (next === value) continue;
+        if (result === node) result = Array.isArray(node) ? node.slice() : { ...node };
+        result[key] = next;
+      }
+      if (result !== node) {
+        if (slot === "bagEntry[]" || slot === "listItem[]") result = result.filter(Boolean);
+        if (slot === "rules" || slot === "expression") Object.defineProperty(result, "written50", { value: node });
+        if (bindings.has(node)) bindings.set(result, /** @type {any[]} */ (bindings.get(node)));
+      }
+      if (expansion.instanceRules?.has(node)) instanceRules.set(result, expansion.instanceRules.get(node));
+      copies.set(node, result);
+      return result;
+    }
+    const documents = expansion.documents.map(run => ({ ...run, dom: select(run.dom, "document") }));
+    return { ...expansion, documents, instanceRules };
   }
 
   // ---- format50/result.js

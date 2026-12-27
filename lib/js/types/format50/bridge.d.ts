@@ -773,13 +773,6 @@ export declare class Bridge {
         index: number;
     } | null): string[] | null;
     /**
-     * Whether an entry writes, copies, splats or deletes a key that the tag
-     * term holds.
-     * @param {any} entry
-     * @param {(key: string) => boolean} hidden
-     */
-    entryReadsKeys(entry: any, hidden: (key: string) => boolean): any;
-    /**
      * The query of a written `parse`, for its link to a target. A term, an
      * emission item and the function that either calls run after the choice
      * of a parse, so recognition does not meet these queries. The target
