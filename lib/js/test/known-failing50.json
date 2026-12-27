@@ -32,10 +32,6 @@
     "summary": "unsupported: case/main.md:5:19: the format 50 recognizer cannot yet read the constant $END, whose written form is not a string, in this place",
     "digest": "72a7f266d2800d07003e6973bf203b02e04d92b844ee9084ab875cbb5cb7ed50"
   },
-  "shared engine/267-item-ranked-whole.json": {
-    "summary": "expected an error at 6:14, got rejected",
-    "digest": "434c6218b9ecd7a9af07669f4032e71f01a3d1c5cd35e446ea0a0fabc477622d"
-  },
   "shared engine/attach-anchor.json": {
     "summary": "run 0, parse: the result does not match the reference at /stages/0/output/1/text: \"w\" vs \"bw\"",
     "digest": "df6f1260c1af3c56405cade7bb162dba63341a1bdc43f008ae183e0c60b2cece"
@@ -836,10 +832,6 @@
     "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:23: the format 50 recognizer cannot yet test this expression",
     "digest": "1cb237a706bfc28b556ebdff7cc6acc149dce5603f9cd43dc8fa5c636c6eadc6"
   },
-  "shared engine/query-truthiness-guarded-implication.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:3:37: a method has the wrong receiver or arguments",
-    "digest": "6dea5c0d3c481d4c7e13d5a95436df8fa10e01bc6d709a66b511f1bdd0300966"
-  },
   "shared engine/query-truthiness-parameter.json": {
     "summary": "load error: case/main.md:3:18: the argument for @S of check stands in an expression, which takes a marked expression (=…), a string or a constant",
     "digest": "e8c8eddd10b59df1c869e505901d42c680f5d85d8c6642ab424baada40f1e79a"
@@ -984,38 +976,6 @@
     "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:4:16: the format 50 recognizer cannot yet compare with ≅",
     "digest": "b8c9cd2e529166af494ea40a0cca4c73ff83bfae5df73334e59165d6e3258b93"
   },
-  "shared engine/review-empty-redefine-difference-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-difference-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
-  "shared engine/review-empty-redefine-intersection-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-intersection-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
-  "shared engine/review-empty-redefine-nested-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-nested-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
-  "shared engine/review-empty-redefine-union-accept.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
-  },
-  "shared engine/review-empty-redefine-union-reject.json": {
-    "summary": "run 0, recognition: expected the error rejected, got grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "4a685f7bfeef0421437a1b1664e882a3594be9453cdb03f4c3d129edf1c22624"
-  },
   "shared engine/seal-root-value.json": {
     "summary": "run 0, recognition: unexpected error grammar: the value test of the pattern atom e has no proof that the value equals the join of its input: e: alternative 1 writes or keeps a value that is not the join of its input",
     "digest": "befe9a8026d22cde73e72c528db28efa238f8c4074c24aac790bc9c0423ae7d8"
@@ -1139,10 +1099,6 @@
   "shared engine/tree-pattern-alias-self-cycle.json": {
     "summary": "run 0, parse: expected the error grammar, got success",
     "digest": "d33723c656b007a90d26c84ddba166202e9a3fc59e8f03584699bf20b1c32f65"
-  },
-  "shared engine/tree-pattern-empty-redefinition.json": {
-    "summary": "run 0, recognition: unexpected error grammar: case/main.md:6:16: a structural comparison needs a pattern or a bound node on its right",
-    "digest": "0a5e73661716d4593584a179ec891b5d14629662346e83c5a7c87279b61ad280"
   },
   "shared engine/tree-pattern-indirect-cycle.json": {
     "summary": "run 0, parse: expected the error grammar, got success",
@@ -1315,10 +1271,6 @@
   "shared notation/final-2-blank-lines-open-comment.json": {
     "summary": "the error is at case/notation.md:6:1, expected :2:11: case/notation.md:6:1: stage syntax: the syntax stage could not continue at token 2; expected \"&\", \"(\", \"*\", \"=\", \"[\", \"^\", \"_\", \"{\", \"|\", \"¬\", \"ε\", \"→\", Call-Name, Capture, Constant, Emoji-Name, Engine-Tag, Identifier, Lowercase-Name, Parameter, String, Uppercase-Name",
     "digest": "bdd7e0713a99bc02ee1a252c41b00617d8ca9ac15e84cc04dec20e0a23b50f15"
-  },
-  "shared notation/query-fault-guarded-value-method.json": {
-    "summary": "expected an error at 4:40, got rejected",
-    "digest": "43bc6f0ec41c232421abb4763a3bfd2c943e219da53e7c07d8ec342c150fde49"
   },
   "site of a substituted endpoint in a pattern comparison": {
     "failure": "strictEqual \"recognition: grammar: p.md:4:14: a range endpoint is one scalar\" vs \"recognition: grammar: p.md:6:20: a range endpoint is one scalar\""

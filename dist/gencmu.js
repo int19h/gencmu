@@ -6070,6 +6070,8 @@
 
   /** @type {WeakMap<object, boolean>} */
   const failing50 = new WeakMap();
+  /** @type {WeakMap<object, boolean>} */
+  const failingEmptyFold50 = new WeakMap();
 
   /**
    * Whether a part of a condition holds a method of the format 50 bridge, or a
@@ -6082,8 +6084,19 @@
    * @returns {boolean}
    */
   function canFail50(node) {
+    return findFailure50(node, false);
+  }
+
+  /** @param {any} node */
+  function canFailInEmptyFold50(node) {
+    return findFailure50(node, true);
+  }
+
+  /** @param {any} node @param {boolean} emptyFold */
+  function findFailure50(node, emptyFold) {
     if (!node || typeof node !== "object") return false;
-    const known = failing50.get(node);
+    const cache = emptyFold ? failingEmptyFold50 : failing50;
+    const known = cache.get(node);
     if (known !== undefined) return known;
     /** @type {any[]} */
     const pending = [node];
@@ -6095,10 +6108,13 @@
         for (const each of item) pending.push(each);
         continue;
       }
-      if (item.fails50 || typeof item.method === "string" && item.method.startsWith("native50:")) found = true;
+      // The visible-key filter can only inherit failures from its receiver.
+      const native = typeof item.method === "string" && item.method.startsWith("native50:") &&
+        !(emptyFold && item.method === NATIVE_VISIBLE);
+      if (item.fails50 || native) found = true;
       else for (const value of Object.values(item)) if (value && typeof value === "object") pending.push(value);
     }
-    failing50.set(node, found);
+    cache.set(node, found);
     return found;
   }
 
@@ -6211,7 +6227,7 @@
       let guard, unchanged = true;
       for (const item of /** @type {any[]} */ (node[key])) {
         const [part, next] = yield simplifying(item, has, fixed);
-        if (isEmptySet(part)) {
+        if (isEmptySet(part) && (key === "union" || !canFailInEmptyFold50(node))) {
           if (key === "intersection") return [DOM_EMPTY, undefined];
           unchanged = false;
         } else { parts.push(part); guard ??= next; }
@@ -6224,7 +6240,8 @@
     if (Array.isArray(node.difference)) {
       const [left, guard] = yield simplifying(node.difference[0], has, fixed);
       const [right, next] = yield simplifying(node.difference[1], has, fixed);
-      return isEmptySet(left) ? [DOM_EMPTY, undefined] : isEmptySet(right) ? [left, guard]
+      return isEmptySet(left) && !canFailInEmptyFold50(right) ? [DOM_EMPTY, undefined]
+        : isEmptySet(right) ? [left, guard]
         : [left === node.difference[0] && right === node.difference[1] ? node : {difference:[left,right]}, guard ?? next];
     }
     if (typeof node.op === "string") {
@@ -12351,6 +12368,7 @@
       const key = [written(item.production),item.production.guardConditions?.length ? item.production.id : null,item.origin,item.production.rhs.slice(0,item.dot).map(symbol),item.production.rhs.slice(item.dot).map(symbol),item.prefix,captures.reverse(),item.restores,item.production.rankedBindings,observation(item.observationPrefix)];
       if(context.trees)key.push(item.treePrefix);
       if(item.lists50)key.push({lists:String(item.lists50)});
+      if(item.status50)key.push({status:item.status50});
       return key;
     };
     return {
@@ -12387,7 +12405,7 @@
         const knownPrivate = new Set([...outer?.knownPrivate ?? [],...item.production.rankedPrivate ?? []]);
         const options = optionPath(item.production,outer);
         /** @type {any} */ const frame = {id:next++,key,captures,root,namedOrigin,prefix,inside,sealPrefix,present,knownPrivate,options,
-          observationPrefix,sealObservationPrefix,sealGroup,sealEntry,treePrefix,treeSealPrefix};
+          observationPrefix,sealObservationPrefix,sealGroup,sealEntry,treePrefix,treeSealPrefix,statusItem:item,statusOuter:outer ?? null};
         // Ranking projects named closes, while recognition retains the raw frame.
         /** @type {number|undefined} */ let projectedKey;
         frame.restorationKey = () => {
@@ -16332,7 +16350,12 @@
    * @returns {boolean}
    */
   function holdsCapture(expr, includeRanked = false) {
-    if ("ranked" in expr && !includeRanked) return false;
+    if ("ranked" in expr) {
+      if (!includeRanked) return false;
+      // A ranked option can own a list even when only its brace helper
+      // binds items. The empty route must skip that option's helper.
+      if (BODY_MARKS50.get(expr)?.options?.some(slots => slots.size)) return true;
+    }
     // An item capture binds to the helper of its braces, not to the
     // enclosing production (engine §3.5).
     if ("repeat" in expr) return false;
@@ -19307,6 +19330,16 @@
         for (let part = this.slots; part; part = part.parent) captures.set(this.production.captures[part.index].name,part);
         const production = {...frame.root,tags:this.production.parentTags,lexicalFrame:{...frame,captures,parentWhole:true}};
         const parent = new ChartScope(this.context,production,null,frame.namedOrigin,this.end,structure,observation,prefix);
+        {
+          // The value status of the parent: the prefix before each entry, then this option.
+          const context = this.context;
+          /** @param {any} entry @returns {ValueStatus} the status over [entry.namedOrigin, entry.statusItem.end) */
+          const before = entry => {
+            const item = entry.statusItem, own = runningOf(context, item.status50 ?? 0);
+            return entry.statusOuter ? joinedStatus(context, before(entry.statusOuter), entry.namedOrigin, item.origin, item.end, own) : own;
+          };
+          parent.status50 = internStatus(context, joinedStatus(context, before(frame), frame.namedOrigin, frame.statusItem.end, this.end, runningOf(context, this.status50)));
+        }
         return {treeIdentity:this.context.trees ? this.context.trees.rule(frame.root.lhs,this.context.trees.append(frame.treeSealPrefix ?? 0,sealIdentity(this.context,frame.sealEntry.end,this.end))) : undefined,observation,structure,patterns:machine,start:frame.namedOrigin,end:this.end,space:this.space,
           patternName:frame.root.lhs,patternPrefix:prefix,get tags() {return /** @type {TagSet} */ (parent.constituent());}};
       }
@@ -20979,6 +21012,15 @@
   }
 
   /**
+   * @template T,R
+   * @param {T|Halt} value @param {(value:T)=>R|Halt} next
+   * @returns {R|Halt}
+   */
+  function readThen(value,next) {
+    return value === HALT ? pause(next) : next(/** @type {T} */ (value));
+  }
+
+  /**
    * Whether a condition holds (engine §10). HALT where it halts for a
    * nested parse, and each part that has more to do saves a frame that goes
    * on after it (see Pending).
@@ -20991,6 +21033,20 @@
     if (hooks.work) countWork(hooks.work, "visits");
     // A connective keeps a part that can fail before the constant that
     // decides it (dom.js, canFail50), so a constant can stand inside one.
+    const atom = /** @type {any} */ (condition);
+    if (atom.actual50) {
+      const { actual50: op, key50: key, member50: member } = atom;
+      KEYED_READS50.add(atom.left);
+      KEYED_READS50.add(atom.right);
+      return readThen(evaluate(context,atom.left,scope), left => {
+        const x = actual50(context, asSet(left), key, member);
+        return readThen(evaluate(context,atom.right,scope), right => {
+          const y = actual50(context, asSet(right), key, member);
+          if (typeof x !== typeof y || typeof x === "object") throw new GencmuError("grammar",op+" requires comparable operands of one type",atom.site50);
+          return (x === y) === (op === "=");
+        });
+      });
+    }
     if ("constant" in condition) return /** @type {any} */ (condition).constant;
     if ("any" in condition) return anyFrom(context, condition.any, 0, scope);
     if ("all" in condition) return allFrom(context, condition.all, 0, scope);
@@ -22277,10 +22333,35 @@
     const prefix = `native50:payload:${fact.key}:21`;
     for (const tag of tags) {
       if (!tag.startsWith(prefix)) continue;
-      const name = textOfHex(tag.slice(prefix.length));
-      if (name.startsWith("#")) throw statusFailures(context)[Number(name.slice(1))];
-      throw /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
+      throw unreadPayloadError50(context,tag,fact.key);
     }
+  }
+
+  /** @param {ParseContext} context @param {string} tag @param {string} key @returns {Error} */
+  function unreadPayloadError50(context,tag,key) {
+    const name = textOfHex(tag.slice(`native50:payload:${key}:21`.length));
+    if (name.startsWith("#")) return statusFailures(context)[Number(name.slice(1))];
+    return /** @type {any} */ (context.lowered).failures50?.get(name) ?? new GencmuError("grammar", "a payload has no form in recognition");
+  }
+
+  /**
+   * Reads a payload or the truth of its bare key.
+   * @param {ParseContext} context
+   * @param {TagSet} tags
+   * @param {string} key
+   * @param {string} member
+   */
+  function actual50(context, tags, key, member) {
+    checkRefusals(context,tags,new Set([key]));
+    const prefix = payloadFact(key,"");
+    for (let tag of tags) if (tag.startsWith(prefix)) {
+      if (tag.startsWith(prefix+"21")) {
+        throw unreadPayloadError50(context,tag,key);
+      }
+      return JSON.parse(textOfHex(tag.slice(prefix.length)));
+    }
+    if (tags.has(payloadFact(key))) throw refusal(new GencmuError("grammar","missing payload"));
+    return tags.has(member);
   }
 
   // ---- competitor-rejection.js
@@ -24193,15 +24274,19 @@
   const LIFTED_TYPE_RULES = /^(a conditional requires compatible branch types|the binder \$\S+ of an empty list needs one element type)$/;
 
   /**
+   * @typedef {{description: string, at?: [number, number]}} TypeFault50
+   */
+
+  /**
    * The type faults of a clause or a term that the walk can tell from its
    * written operands and the capture slots of its alternative: each faulty
    * operation with the diagnostic that it gives where it runs.
    * @param {any} root
    * @param {{slots?: Map<string, boolean>, truth?: boolean, nodeTerm?: boolean, hiddenKeys?: Set<string>, hiddenStrings?: Set<string>, constantType?: (name: string) => any}} options
-   * @returns {Map<any, string>}
+   * @returns {Map<any, string | TypeFault50>}
    */
   function typeFaults50(root, options) {
-    /** @type {Map<any, string>} */
+    /** @type {Map<any, string | TypeFault50>} */
     const faults = new Map();
     try {
       validateClosedTypes(root, () => {}, { ...options, faults });
@@ -24264,6 +24349,24 @@
      * @param {any} allowed
      */
     const invalid = (value, allowed) => !openType(value) && !allowed.includes(kindOf(value));
+    /** @param {any} node @returns {any[]} */
+    const arms = node => node?.if !== undefined && node.else !== undefined
+      ? [...arms(node.then), ...arms(node.else)] : [node];
+    /**
+     * Keep the type fault on the arm that the operator would read.
+     * @param {any} operand
+     * @param {(string | undefined)[]} allowed
+     * @param {string} description
+     * @param {[number, number] | undefined} at
+     */
+    const armFaults = (operand, allowed, description, at) => {
+      if (!faults || LIFTED_TYPE_RULES.test(description)) return;
+      for (const arm of arms(operand)) {
+        if (arm !== operand && invalid(type(arm), allowed) && !faults.has(arm)) {
+          faults.set(arm, { description, at });
+        }
+      }
+    };
     const pending = [[root, false, new Map(), false, truth, slot, slot === "argument[]"]];
     const captureTypes = new Map([...slots].map(([name, list]) => [name, list ? ["node"] : "node"]));
     const predicates = new WeakMap();
@@ -24430,10 +24533,13 @@
       const signature = methodTypes.get(node.method);
       if (signature) {
         const [result, ...receivers] = signature;
-        const wrong = () => typed(node, "a method has the wrong receiver or arguments");
+        const wrongMethod = "a method has the wrong receiver or arguments";
+        const wrong = () => typed(node, wrongMethod);
         if (invalid(receiver, receivers)) wrong();
         const argumentType = methodArguments.get(node.method);
         if (argumentType && invalid(type(node.args[0]), [argumentType])) wrong();
+        armFaults(node.receiver, receivers, wrongMethod, node.at);
+        if (argumentType) armFaults(node.args[0], [argumentType], wrongMethod, node.at);
         if (node.method === "any" && kindOf(receiver) === "list" && !node.args.length) wrong();
         const member = elementOf(receiver);
         if (node.method === "join" && invalid(member, ["string"]) ||
@@ -24471,10 +24577,14 @@
           const exclusion = Array.isArray(right) && sameElementType(member, elementOf(right));
           if (!direct && !exclusion) typed(node, "∖ requires compatible operands");
         }
+        const op = node.union ? "∪" : node.intersection ? "∩" : "∖";
+        const wrongOperands = `${op} requires compatible operands`;
         if (!listDifference && !openDifference &&
             (known.some((/** @type {any} */ value) => value !== "keys" && value !== "pattern") || new Set(known).size > 1)) {
-          const op = node.union ? "∪" : node.intersection ? "∩" : "∖";
-          typed(node, `${op} requires compatible operands`);
+          typed(node, wrongOperands);
+        }
+        if (!listDifference) {
+          for (const operand of group) armFaults(operand, ["keys", "pattern"], wrongOperands, node.at);
         }
         if (!openDifference) remember(node, listDifference ? type(group[0]) : known[0]);
       }
@@ -24510,13 +24620,19 @@
       }
       if (needsTruth && node.op === "+") typed(node, "this operand does not have a truth value");
       if (["=", "≠"].includes(node.op)) {
+        const wrongOperands = `${node.op} requires comparable operands of one type`;
+        if (!openType(right)) armFaults(node.left, [kindOf(right)], wrongOperands, node.at);
+        if (!openType(left)) armFaults(node.right, [kindOf(left)], wrongOperands, node.at);
         if ([left, right].some(value => !openType(value) && !comparable.has(value)) ||
             joinTypes(left, right) === incompatible) {
-          typed(node, `${node.op} requires comparable operands of one type`);
+          typed(node, wrongOperands);
         }
       }
-      if (["⊆", "⊈"].includes(node.op) && [left, right].some(value => invalid(value, ["keys"]))) {
-        typed(node, `${node.op} requires key sets`);
+      if (["⊆", "⊈"].includes(node.op)) {
+        const wrongOperands = `${node.op} requires key sets`;
+        armFaults(node.left, ["keys"], wrongOperands, node.at);
+        armFaults(node.right, ["keys"], wrongOperands, node.at);
+        if ([left, right].some(value => invalid(value, ["keys"]))) typed(node, wrongOperands);
       }
       if (["∈", "∉"].includes(node.op)) {
         if (invalid(right, ["list"])) typed(node, `${node.op} requires a list on its right`);
@@ -37214,7 +37330,7 @@
       this.valuedCompounds = new Set();
       /** @type {Set<string>} the captures whose value status the alternative in hand inherits through a copy */
       this.inherited = new Set();
-      /** @type {Map<any, {description: string}>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
+      /** @type {Map<any, import("./validate.js").TypeFault50>} the type faults of the clauses or terms in hand (validate.js, typeFaults50) */
       this.typeFaults = new Map();
       /** @type {Map<string, boolean>} the capture slots that decide them */
       this.typedSlots = new Map();
@@ -37388,7 +37504,7 @@
         if (form === "pattern") {
           const value = this.reading(constant, () => this.patternConstant(constant));
           // A closed conditional selects its pattern at specialization.
-          if (value.test !== undefined) {
+          if (value.test !== undefined || value.operation) {
             const origin50 = this.origin({ constant, site, staged: site, form, choice: value });
             constants.push({ name: constant.name, op: constant.op, value: { pattern: { wildcard: true } }, at: constant.at, origin50 });
             continue;
@@ -37439,27 +37555,33 @@
      * The recognizer's value of a pattern constant: its written pattern, a set
      * of patterns, or a reference to another constant.
      * @param {any} constant
+     * @param {{remaining: number}} [budget]
      * @returns {any}
      */
-    patternConstant(constant) {
-      const value = constant.value;
+    patternConstant(constant, budget = { remaining: 256 }, value = constant.value) {
       this.defining = constant.name;
       this.definingSite = this.stage.siteOf(constant);
       try {
         // A closed conditional gives the patterns of its branches, and
         // specialization selects one (stage.js, chosenPattern).
         if (value.if !== undefined && value.else !== undefined) {
-          return { test: value.if, then: this.patternConstant({ ...constant, value: value.then }), else: this.patternConstant({ ...constant, value: value.else }) };
+          return { test: value.if, then: this.patternConstant(constant, budget, value.then), else: this.patternConstant(constant, budget, value.else) };
         }
+        // Lower each operand once. Only the selected patterns enter the set.
+        const operation = value.union ? "union" : value.intersection ? "intersection" : value.difference ? "difference" : null;
+        if (operation && patternChoice50(value)) {
+          return { operation, parts: value[operation].map((/** @type {any} */ part) => this.patternConstant(constant, budget, part)) };
+        }
+        if (--budget.remaining < 0) return { limit: true };
         if (value.pattern !== undefined) return { pattern: this.pattern(value.pattern) };
-        if (isPatternSet(value)) {
+        if (value.emptySet || isPatternSet(value, true)) {
           return { pattern: this.pattern(patternSet(value)) };
         }
         if (value.const !== undefined) {
           this.noteConstantRead(value.const, value.at);
           return { const: value.const, ...(value.at ? { at: value.at } : {}) };
         }
-        // A set of patterns that matches nothing.
+        // Readers must refuse unsupported calls and mixed sets before this placeholder can match.
         return { pattern: { wildcard: true, empty: true } };
       } finally {
         this.defining = null;
@@ -38278,12 +38400,14 @@
       let tags = null;
       if (primary !== null) tags = this.observe("tag-term", this.receiverKind({ capture: primary }), { method: "tags", receiver: { capture: primary }, args: [] });
       else if (!terms.length) return isSingleSymbol(alternative.expr) ? undefined : { emptySet: true };
-      const outer = this.inTagTerm;
+      const outer = this.inTagTerm, dormant = this.dormant;
       this.inTagTerm = rule.name;
+      this.dormant = true;
       try {
         for (const term of terms) tags = this.bagTags(term, tags);
       } finally {
         this.inTagTerm = outer;
+        this.dormant = dormant;
       }
       return tags ?? { emptySet: true };
     }
@@ -39186,10 +39310,10 @@
      * The type faults of the shared clauses of a rule, by the capture slots
      * that the alternatives in hand share.
      * @param {any} rule
-     * @returns {Map<any, {description: string}>}
+     * @returns {Map<any, import("./validate.js").TypeFault50>}
      */
     clauseFaults(rule) {
-      /** @type {Map<any, {description: string}>} */
+      /** @type {Map<any, import("./validate.js").TypeFault50>} */
       const faults = new Map();
       for (const condition of rule.conditions ?? []) this.noteFaults(faults, condition, { truth: true, constantType: name => this.constantType(name) });
       return faults;
@@ -39199,12 +39323,12 @@
      * Notes the type faults of an expression, by the capture slots of the
      * clause or the term in hand. The body of a call is such an expression too,
      * where its argument stands in the place of its parameter.
-     * @param {Map<any, {description: string}>} faults
+     * @param {Map<any, import("./validate.js").TypeFault50>} faults
      * @param {any} root
      * @param {{truth?: boolean, nodeTerm?: boolean, constantType?: (name: string) => string | undefined}} [options]
      */
     noteFaults(faults, root, options) {
-      for (const [node, description] of typeFaults50(root, { ...options, slots: this.typedSlots })) faults.set(node, { description });
+      for (const [node, description] of typeFaults50(root, { ...options, slots: this.typedSlots })) faults.set(node, typeof description === "string" ? { description } : description);
     }
 
     /**
@@ -39212,10 +39336,10 @@
      * @param {any} rule
      * @param {any} alternative
      * @param {any} written the body of the alternative
-     * @returns {Map<any, {description: string}>}
+     * @returns {Map<any, import("./validate.js").TypeFault50>}
      */
     termFaults(rule, alternative, written) {
-      /** @type {Map<any, {description: string}>} */
+      /** @type {Map<any, import("./validate.js").TypeFault50>} */
       const faults = new Map();
       const slots = captureSlots50(written);
       this.listSlots = new Set([...slots].filter(([, list]) => list).map(([name]) => name));
@@ -39293,7 +39417,7 @@
       if (fault === undefined) return;
       // A node with no place of its own stands at the place of the record
       // around it, as a written diagnostic gives it (validate.js, withOwner50).
-      const at = node.at ?? this.ownerAt;
+      const at = fault.at ?? node.at ?? this.ownerAt;
       const site = this.siteAt(at);
       throw new GencmuError("grammar", fault.description, site);
     }
@@ -40830,6 +40954,18 @@
           this.rootValueReads?.push(this.valueRead(shown, node.at));
         }
       }
+      if (this.linkedBody && (node.op === "=" || node.op === "≠") && !onRoot(left) && !onRoot(right)) {
+        const literal = literalPayload(left ? node.right : node.left);
+        if (literal !== undefined) {
+          const side = left ?? right;
+          const key = hex(side.property);
+          const constant = { tag: payloadTag(side.property, literal) };
+          return { op: "=", actual50: node.op, key50: key, site50: this.siteAt(node.at),
+            member50: isVisibleKey(side.property) ? side.property : presentFact(key),
+            left: left ? this.receiverTags(left.receiver) : constant,
+            right: right ? this.receiverTags(right.receiver) : constant };
+        }
+      }
       /**
        * @param {any} a
        * @param {any} b
@@ -41655,6 +41791,8 @@
         return;
       }
       if ((node.method === "any" || node.method === "all") && node.args?.[0]?.lambda !== undefined) {
+        // A predicate that runs after the choice of a parse reads the same tags.
+        keyReads(node.args[0].body, demanded, valued);
         const rule = forestRootRule(node.receiver);
         if (rule !== undefined) {
           for (const key of rootKeysRead(node.args[0])) {
@@ -45090,15 +45228,19 @@
     /**
      * The pattern that a closed conditional of a pattern constant selects
      * for this invocation, from the patterns of its branches.
-     * @param {any} saved the record of the constant version. Its choice is a lowered pattern, or a test with the choices of its branches
+     * @param {any} saved the record of the constant version. Its choice holds lowered patterns, tests and set operations.
      * @param {any} data
      * @returns {any}
      */
-    chosenPattern(saved, data) {
-      let { choice } = saved;
+    chosenPattern(saved, data, choice = saved.choice) {
       while (choice.test !== undefined) {
         const test = choice.test;
         choice = data.evaluator.owned(saved.constant.at, () => data.evaluator.truth(test, savedScope(saved))) ? choice.then : choice.else;
+      }
+      if (choice.limit) throw lateRefusal("the format 50 recognizer cannot yet prepare this pattern constant within its operand limit", saved.constant.at, saved.document);
+      if (choice.operation) {
+        const parts = choice.parts.map((/** @type {any} */ part) => this.chosenPattern(saved, data, part));
+        return { pattern: patternSet({ [choice.operation]: parts }) };
       }
       return choice;
     }
