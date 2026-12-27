@@ -538,7 +538,7 @@ The dependencies between versions form a directed graph. A cycle error gives sou
 
 The printed dependency path starts at the repeated version and ends by naming it again. It excludes any acyclic entry path. If any cycle name has multiple declarations, every path element includes its declaration location as `$NAME [DOCUMENT:LINE:COLUMN]`.
 
-The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Preparation of a terminal can save a failure. Report it only when a reader needs that operand. Each operation checks the actual value that it reads.
+The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Preparation of a terminal can save a failure. Report the failure at the first required read of the operand. Each operation checks the actual value that it reads.
 
 After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no type of a computed value. The loader checks closed final output masks and defaults functions under [Load and specialization](#load-and-specialization). A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
 
@@ -3798,7 +3798,7 @@ Each declaration's conditions form a conjunction with the usual short-circuit ru
 
 Here `$` is the whole input span. Its truth follows whether it contains an original token. A feature declaration can read input strings, source, token slices, key sets, token bags and pure functions of these and closed constants.
 
-A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. A feature condition can classify a string using an effective table. A read of a gate of this stage fails when evaluation reaches it, including through a constant, classifier or function.
+A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. A feature condition can classify a string using an effective table. Any reached read of this stage’s gates fails. This includes reads through constants, classifiers and functions.
 
 During specialization, evaluate the stage's feature declarations in declaration order on its input. Preserve the possible input interface and the invocation's specialized interface. Neither depends on the presence of a particular emitted token.
 
