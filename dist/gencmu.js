@@ -48393,7 +48393,7 @@
           made.queryLinks = queryLinks;
           made.places50 = places;
           made.featureDeclarations = featureDeclarations;
-          for (const { directive, document } of featureDeclarations) {
+          if (initial) for (const { directive, document } of featureDeclarations) {
             validateFeatureDeclaration50({ ...directive, conditions: directive.conditions50 ?? [] }, document, this.unicode);
           }
           // An obligatory closed role fails at load where its evaluation fails
