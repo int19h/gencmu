@@ -2,7 +2,7 @@
 
 This folder records what Lojban texts of the corpus mean. A person or a program can compare the output of a semantic tool with a record. No parser test reads the records.
 
-Four groups of texts have records now, and "Files" below lists them: *Alice's Adventures in Wonderland*, the examples of *The Complete Lojban Language* (CLL), short real texts, and the muplis phrases. The other texts of the corpus have no records yet.
+Five groups of texts have records now, and "Files" below lists them: *Alice's Adventures in Wonderland*, the examples of *The Complete Lojban Language* (CLL), short real texts, the muplis phrases, and half of the chat texts. The other texts of the corpus have no records yet.
 
 This document describes the format for all texts. The present records do not use the member `undecided` and the sense `foreign`.
 
@@ -27,6 +27,9 @@ The readers of these records were language models, and a person did not check ea
 | CLL | 2 of 100 |
 | Short real texts | 16 of 100 |
 | muplis | 14 of 100 |
+| Chat texts | 29 of 100 |
+
+The chat texts have the largest share, because a reader must find the sense from the other lines of the chat. The share counts only records that the first reader completed.
 
 All these faults are corrected. Nobody read the records a third time, so some faults can remain.
 
@@ -43,7 +46,8 @@ The member `undecided` with the value `true` says that no reader decided this ye
 - `cll.jsonl` has the texts of all other cases `cll.*`. They are the examples of CLL 1.1, some variants of them, and four texts of the chrestomathy, which is an appendix of later editions.
 - `cll-1.0.jsonl` has the examples in `corpus.camxes.351` to `corpus.camxes.1978` whose exact text no Lojban case `cll.*` has. Some of them also stand in CLL 1.1. Some differ from a text in `cll.jsonl` only in a pause or a mark, and some are only a piece of an example.
 - `real.jsonl` has the short real texts: all cases `real.*`, and real sentences that other tests use.
-- `muplis.jsonl` has the cases `muplis.18.*`. It has no record for 34 very short texts, such as `mi sipna`, because people also wrote them in chats, and the chat texts have no records yet.
+- `muplis.jsonl` has the cases `muplis.18.*`. 34 very short texts of muplis, such as `mi sipna`, have their record in `chat.jsonl`, because people also wrote them in chats.
+- `chat.jsonl` has texts from the chat of the #lojban channel, from `corpus.camxes.2792` on. It covers two kinds: texts with a word that refers to something, such as `ri` or `ko'a`, and other texts of at least 8 words, counted by the spaces. The shorter chat texts have no records yet.
 
 One record serves all Lojban cases that share a text. So a record in `cll.jsonl` can also name cases `corpus.camxes.*` or cases from other tests. The corpus files do not name the records.
 
@@ -64,7 +68,7 @@ One record serves all Lojban cases that share a text. So a record in `cll.jsonl`
 | `refs` | The words that refer to something else in the text or outside it. |
 | `notes` | Points where a careful reader can go wrong: `about` and `note`. |
 | `basis` | Where the meaning comes from. |
-| `source` | The translation or the original that the reader used. It is present only where the source record of the case does not name it. |
+| `source` | The translation or the original that the reader used. It is present only where the source record of the case does not name it. For a chat text, it is the place in the chat log, as "Lines of a chat" below describes it. |
 | `unsure` | A question for another reader. The rest of the record then gives the preferred reading. |
 | `undecided` | No reader decided the meaning yet. See "Who decides" above. |
 
@@ -280,6 +284,12 @@ A `translation` note names a difference between the text and a known translation
 | `form` | The text shows the form of words, such as a name alone or a word in syllables. It has no `en`. |
 | `random` | The order of the words has no sense. It has no `en`. |
 | `foreign` | The text is in another language. It has no `en`. |
+
+### Lines of a chat
+
+In `chat.jsonl`, `source` names the log in [jbocirvei](https://github.com/int19h/jbocirvei) and the line of the text, as in "jbocirvei: irc/lojban/2003/2003-05-16.txt, line 12". If the exact line is not known, `source` names only the file. A few records have no place, and a few name another work that the text comes from.
+
+A target, a note or a `change` can name a person of the chat and another line, such as "line 24". It is then a line of the same log. A target outside the text often repeats a few words of that line.
 
 ### `basis`
 
