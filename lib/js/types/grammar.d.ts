@@ -97,6 +97,8 @@ export declare class Grammar {
     buildFailures50: Map<string, GencmuError>;
     /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
     format50: boolean;
+    /** @internal @type {((body: Expr) => Term | undefined) | undefined} */
+    queryTags50: ((body: Expr) => Term | undefined) | undefined;
     /** @type {GencmuError[]} the failures of ranking patterns that a load build leaves to specialization */
     rankingFailures50: GencmuError[];
     /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */

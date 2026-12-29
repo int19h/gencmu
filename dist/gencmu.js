@@ -6249,6 +6249,18 @@
       const [right, next] = yield simplifying(node.right, has, fixed);
       return [left === node.left && right === node.right ? node : {...node,left,right}, guard ?? next];
     }
+    // A concatenation holds string terms.
+    if (Array.isArray(node.concat)) {
+      const parts = [];
+      let guard, unchanged = true;
+      for (const item of node.concat) {
+        const [part, next] = yield simplifying(item, has, fixed);
+        parts.push(part);
+        unchanged &&= part === item;
+        guard ??= next;
+      }
+      return [unchanged ? node : { ...node, concat: parts }, guard];
+    }
     if (node.method === NATIVE_CHOOSE50 && Array.isArray(node.args)) {
       const [test, guard] = yield simplifying(node.receiver, has, fixed);
       if (isEmptySet(test) || typeof test.tag === "string") {
@@ -6295,6 +6307,22 @@
       }
       if (isEmptySet(receiver)) return [DOM_EMPTY, undefined];
       return [receiver === node.receiver && args === node.args ? node : {...node, receiver, args}, guard ?? next];
+    }
+    // Any other method holds terms in its receiver and in its arguments. An
+    // argument that is no term, such as a name, a mode or a query body, has no
+    // form that this function knows, so it stays as it is.
+    if (typeof node.method === "string" && Array.isArray(node.args)) {
+      let [receiver, guard] = [node.receiver, undefined];
+      if (isDomObject(receiver)) [receiver, guard] = yield simplifying(receiver, has, fixed);
+      const args = [];
+      let unchanged = receiver === node.receiver;
+      for (const item of node.args) {
+        const [part, next] = yield simplifying(item, has, fixed);
+        args.push(part);
+        unchanged &&= part === item;
+        guard ??= next;
+      }
+      return [unchanged ? node : { ...node, receiver, args }, guard];
     }
     return [node, undefined];
   }
@@ -9289,7 +9317,7 @@
   /** @param {any} context @param {string} terminal @param {number} at */
   function terminalIdentity(context,terminal,at) {
     if(context.recon && !context.recon.raw) {
-      if(context.synthetic?.[at])return context.trees.emptyProjection;
+      if(context.synthetic?.[at])return context.lowered.failures50 ? context.trees.omitted(terminal) : context.trees.emptyProjection;
       return context.trees.written(terminal,context.recon.observed.tokens[context.recon.project[at]].value);
     }
     return context.trees.written(terminal,context.tokens[at].value);
@@ -13466,6 +13494,8 @@
       this.buildFailures50 = new Map();
       /** Whether the format 50 bridge builds this grammar, which its lowering keeps knowing. */
       this.format50 = bridgeBuild();
+      /** @internal @type {((body: Expr) => Term | undefined) | undefined} */
+      this.queryTags50 = /** @type {any} */ (options).queryTags50;
       /** @type {GencmuError[]} the failures of ranking patterns that a load build leaves to specialization */
       this.rankingFailures50 = [];
       /** @type {Set<string> | undefined} the rules whose effective alternatives are all erased (erasure50) */
@@ -14130,7 +14160,7 @@
      * @returns {SymbolTest}
      */
     failingTest50(name) {
-      return /** @type {any} */ ({ op: "tags", positive: new Set(), negative: new Set(), written: `<$${name}>`, refuse50: refuseFact(`$${name}`) });
+      return /** @type {any} */ ({ op: "tags", positive: new Set(), negative: new Set(), written: `<$${name}>`, refuse50: refuseFact(`$${name}`), failed50: name });
     }
 
     /**
@@ -14559,7 +14589,9 @@
           for (const requirement of /** @type {import("./types.js").Requirement[]} */ (test.requirements)) {
             const value = this.closedOrFailing50(path, requirement.value, at);
             if (value.failed !== undefined) return this.symbolTestFailing50(test, value.failed, path, at);
-            for (const name of /** @type {{set: TagSet}} */ (value).set) (requirement.negated ? negative : positive).add(name);
+            // A constant with no key set in this build gives no name here. The
+            // build of an invocation knows its failure (symbolTestFailing50).
+            for (const name of /** @type {{set?: TagSet}} */ (value).set ?? []) (requirement.negated ? negative : positive).add(name);
           }
           // A requirement of the format 50 bridge that refuses makes the test
           // refuse where it runs (earley.js, symbolTestHolds).
@@ -14617,11 +14649,9 @@
               if (body.ref && !body.ref.startsWith("_") && !this.pending50?.has(body.ref)) name = isTerminalName(body.ref) ? "\u0000query:"+body.ref : body.ref;
               else {
                 name = "\u0000parse:"+this.queryRules.size;
-                // A forest exposes no returned tags. Discarding the anonymous
-                // root's tags also seals ranked bodies without inventing a
-                // restriction on an otherwise legal query constituent.
+                // Leave a sole supplier to ordinary inheritance. Check the whole body before expanding choices.
                 /** @type {RuleClauses} */
-                const clauses = {conditions:[],erased:false,tags:{emptySet:true},emit:undefined,value:undefined,image:undefined,error:undefined,warning:undefined,suppressWarnings:undefined};
+                const clauses = {conditions:[],erased:false,tags:this.queryTags50 ? this.queryTags50(body) : {emptySet:true},emit:undefined,value:undefined,image:undefined,error:undefined,warning:undefined,suppressWarnings:undefined};
                 const source = {...alternative,gates:[],expr:body,tags:undefined,value:undefined,image:undefined,clauses};
                 this.queryRules.set(name,{name,document:alternative.document,at:alternative.at,alternatives:[source]});
                 this.queryNames.set(name,templateBodyText(body,this.unicode));
@@ -15319,6 +15349,8 @@
           this.compoundStack = outside;
         }
       }
+      if (this.grammar.format50 && this.grammar.queryRules.has(rule.name) && sequences.some(route => route.some(item => item.marks50?.primary)))
+        BODY_MARKS50.set(alternative.expr, { ...BODY_MARKS50.get(alternative.expr), routes: { primary: true, site: alternative.at } });
       for (const sequence of sequences) this.addRuleProduction(rule, alternative, sequence);
       if (pending.length) this.flushHelpers(sequences, rule, alternative);
     }
@@ -15609,7 +15641,9 @@
       /** @type {Term | null} */
       let tags = written.length === 0 ? null : written.length === 1 ? written[0] : { union: written };
       const logical = logicalOf(sequence);
-      const inherited = inheritedIndex(logical);
+      const marked = this.grammar.format50 && this.grammar.queryRules.has(rule.name) ? sequence.findIndex(item => item.marks50?.primary) : -1;
+      const inherited = marked < 0 ? inheritedIndex(logical) : marked;
+      if (marked >= 0) tags = null;
       if (!tags && inherited !== null) {
         // A production with one symbol has that symbol's tags (engine §3.7),
         // whether or not the author captured it.
@@ -16178,6 +16212,20 @@
           fault50 = error;
         }
       }
+      // A head test that reads a failed constant fails where an omission takes
+      // it, after the tests that it wraps hold of the omitted leaf.
+      if (this.grammar.format50 && !fault50 && test) {
+        /** @type {(t: SymbolTest) => boolean | Error} */
+        const reached = t => {
+          const inner = t.inner ? reached(t.inner) : true;
+          if (inner !== true) return inner;
+          const failed = /** @type {any} */ (t).failed50;
+          if (failed !== undefined) return this.grammar.constantFailures50?.get(failed) ?? true;
+          return t.op === "tags" ? [...t.positive ?? []].every(tag => tag === name) && !t.negative?.has(name) : ((value ?? "") === t.value) === (t.op === "=");
+        };
+        const found = reached(test);
+        if (found instanceof GencmuError) fault50 = found;
+      }
       return { terminal: name, test, value, ...(fault50 ? { fault50 } : {}) };
     }
   }
@@ -16640,14 +16688,15 @@
   }
 
   /** @param {ParseContext} context @param {string|null} terminal @returns {number} */
-  function omittedState(context, terminal) {
-    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal, value: "", tags: new Set([terminal,"_Elided"]) }) : -1;
+  function omittedState(context, terminal, value = "") {
+    return context.patterns ? context.patterns.node(null, context.patterns.empty, { terminal, value: /** @type {any} */ (context.lowered).failures50 ? value : "", tags: new Set([terminal,"_Elided"]) }) : -1;
   }
 
   /** @param {ParseContext} context @param {string} terminal @param {number} at @returns {number} */
   function structuralRead(context, terminal, at) {
     const machine = context.patterns;
     if (!machine) return -1;
+    if (context.synthetic?.[at] && /** @type {any} */ (context.lowered).failures50) return omittedState(context, terminal, storedValue(context, at));
     if (context.synthetic?.[at] && !rawObservations(context)) return machine.empty;
     return machine.node(null, machine.empty, { terminal, value: storedValue(context, at), tags: context.tokens[at].tags });
   }
@@ -16666,8 +16715,9 @@
   function terminalState(context, production, dot, at) {
     const machine = context.patterns;
     if (!machine) return -1;
+    if (context.synthetic?.[at] && /** @type {any} */ (context.lowered).failures50) return omittedState(context, production.rhs[dot].name, storedValue(context, at));
     if (context.synthetic?.[at] && !rawObservations(context)) {
-      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided);
+      if (production.helper && production.elided !== null && dot === 0) return omittedState(context, production.elided, production.elidedValue);
       return machine.empty;
     }
     const token = context.tokens[at];
@@ -16682,7 +16732,7 @@
     let structure = prefix;
     if (dot === production.rhs.length) {
       if (!production.helper) structure = machine.node(production.lhs, prefix,null,undefined,machine.nodeValues ? patternValue(context,previous?.origin ?? end,end) : undefined);
-      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided);
+      else if (production.rhs.length === 0 && production.elided !== null) structure = omittedState(context, production.elided, production.elidedValue);
     }
     return { prefix, structure };
   }
@@ -18026,7 +18076,7 @@
       const test = production.elidedTest;
       if (test && !fault("F11", "restore") && !testHolds(context, test, position, position + 1, token.tags)) return;
       const target = setAt(position + 1);
-      const structure = omittedState(context, production.elided);
+      const structure = omittedState(context, production.elided, storedValue(context, position));
       const tree = context.trees ? treeStep(context,production,0,null,null,position) : null;
       let key = itemKey((production.id * dots) * width + position - start, null);
       if (production.closeRequested || production.treeRequested) key = `${key}/observed${Number(production.closeRequested) | (production.treeRequested ? 2 : 0)}`;
@@ -18230,11 +18280,11 @@
       let slots = item.slots;
       const captureIndex = production.captureAt[item.dot];
       if (captureIndex >= 0) {
-        // A terminal that reads a synthetic token captures no tags (engine
+        // In format 49 a synthetic read captures no tags (engine
         // §7.5), unless a fault gives it the token's, to a capture and to a
         // production that inherits from the terminal (F7:capture).
         const tags = child ? child.tagId
-          : context.interner.intern(synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
+          : context.interner.intern(!/** @type {any} */ (context.lowered).failures50 && synthetic !== null && synthetic[from] && !rawObservations(context) && !fault("F7:capture") ? tagSet() : tokens[from].tags);
         let structure=child ? child.structure : terminalState(context,production,item.dot,from);
         let observation=child ? closeChild(context,item,child) : terminalObservation(context,production.rhs[item.dot].name,from);
         let identity=context.trees && localTreeDemand(production).parts.has(item.dot) ? child ? /** @type {any} */ (child).treeIdentity : terminalIdentity(context,production.rhs[item.dot].name,from) : undefined;
@@ -18752,10 +18802,8 @@
     // rule value").
     if (child !== null && /** @type {any} */ (test).read50 !== undefined) valueTestStatus(context, test, child);
     if (child !== null) checkRefusals(context, context.interner.get(child.tagId));
-    // A test whose requirement has no form in recognition refuses here, and
-    // a test that applies only to a token fails on a node of a rule.
+    // A test that applies only to a token fails on a node of a rule.
     for (let part = /** @type {any} */ (test); part; part = part.inner) {
-      if (part.refuse50 !== undefined) checkRefusals(context, tagSet([part.refuse50]));
       if (part.ruleFault50 !== undefined && child !== null) throw refusalOf(context, REFUSE_PREFIX + part.ruleFault50.slice("native50:rulefault:".length));
     }
     if (child === null) {
@@ -18814,6 +18862,8 @@
    */
   function testHolds(context, test, from, to, tags) {
     if (test.inner && !testHolds(context, test.inner, from, to, tags)) return false;
+    const deferred = /** @type {any} */ (test).refuse50;
+    if (deferred !== undefined) checkRefusals(context, tagSet([deferred]));
     if (test.op === "tags") {
       for (const tag of /** @type {TagSet} */ (test.positive)) {
         if (hooks.work) countWork(hooks.work, "tags");
@@ -19769,7 +19819,10 @@
       const args = term.args;
       switch (term.method) {
         case "value": case "image": {
-          const where = observe(context, spanOf(context, receiver, scope), scope, term.method);
+          const span = spanOf(context, receiver, scope);
+          const physical = reconstructionOf(scope);
+          if (/** @type {any} */ (context.lowered).failures50 && term.method === "value" && span.space === "R" && physical?.synthetic?.[span.start] && span.end === span.start + 1 && capturesToken(scope,/** @type {any} */ (receiver).capture)) return { string: storedValue(physical,span.start) };
+          const where = observe(context, span, scope, term.method);
           return { string: where.context.tokens.slice(where.start, where.end).map(token => token[/** @type {"value" | "image"} */ (term.method)]).join("") };
         }
         case NATIVE_INSTALL: {
@@ -23259,7 +23312,6 @@
       for (let i = children.length - 1; i >= 0; i--) pending.push(children[i]);
     }
     validateBindings50(body, fail, { query: true, slot: "body" });
-    validateRoutes50(parts.length === 1 ? parts[0] : { seq: parts }, fail);
   }
 
   // The compound operands that a label can bind (docs/engine.md, "Body and
@@ -34149,9 +34201,9 @@
   const QUERIES = new Set(["parse", "error-free", "followed-by", "preceded-by"]);
 
   // The methods that a %features condition cannot use: queries, neighbors,
-  // context beyond the input, restoration, verbatim text and classifiers.
+  // context beyond the input, restoration, verbatim text and position tests.
   const FEATURE_FORBIDDEN = new Set(["parse", "error-free", "followed-by", "preceded-by", "starts-input", "ends-input",
-    "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except", "classify"]);
+    "onward", "following-tokens", "preceding-tokens", "verbatim-text", "without-elision", "without-elision-except"]);
 
   /** The methods of a span, which a node shares. */
   const SPAN_METHODS50 = new Set(["tokens", "flags", "classes", "first-token", "last-token", "tokens-after-first", "onward", "following-tokens",
@@ -34508,7 +34560,7 @@
         return this.property(receiver, node.property, node, scope);
       }
       // A feature decision observes only the input of its stage, and reaches
-      // no query, neighbor, restoration, verbatim text or classification.
+      // no query, neighbor, restoration, verbatim text or position tests.
       if (this.deciding && node.method !== undefined && FEATURE_FORBIDDEN.has(node.method)) this.fail(`a %features condition cannot use .${node.method}`, node, scope);
       if (this.deciding && (node.op === "≅" || node.op === "≇")) this.fail(`a %features condition cannot compare with ${node.op}`, node, scope);
       // A message reads no query and claims no verbatim text (docs/notation.md,
@@ -37689,6 +37741,7 @@
      * where the recognizer reaches it.
      * @param {any} node
      * @param {string} [form]
+     * @returns {{const: any, at?: any}}
      */
     constantRead(node, form = "string") {
       // A constant with no definition keeps its reference, which the binding
@@ -37700,7 +37753,7 @@
       // A name whose versions refer to each other in a cycle has no value.
       // A read of it fails where it runs, as the evaluator reports it.
       if (found === "other" && node.const !== "INPUTS" && !!this.stage.constants.get(node.const)?.length &&
-        followConstant(node.const, this.stage.constants, this.definingSite) === null) throw this.cycleError(node.const);
+        followConstant(node.const, this.stage.constants, this.definingSite) === null) return node;
       if (found !== form && !(form === "pattern" && found === "string")) this.fail(`read the constant $${constantName50(node.const)}, whose written form is not ${FORM_NAMES[form]}, in this place`, node.at);
       return { const: node.const, ...(node.at ? { at: node.at } : {}) };
     }
@@ -37729,35 +37782,6 @@
      */
     writtenVersion(name) {
       return constantDefinition(name, this.stage.constants, this.definingSite);
-    }
-
-    /**
-     * The error of a read of a name whose versions refer to each other in a
-     * cycle: the reference that closes the cycle, as the evaluator meets it
-     * (evaluate.js, constant).
-     * @param {string} name
-     * @returns {GencmuError}
-     */
-    cycleError(name) {
-      const seen = new Set();
-      /** @type {any} */
-      let site = this.definingSite;
-      let current = name;
-      /** @type {any} */
-      let closing = null;
-      for (;;) {
-        const versions = this.stage.constants.get(current) ?? [];
-        const index = site?.name === current ? site.index - 1 : versions.length - 1;
-        const key = `${current}#${index}`;
-        if (index < 0 || seen.has(key) || versions[index]?.record.value?.const === undefined) break;
-        seen.add(key);
-        closing = versions[index];
-        site = { name: current, index };
-        current = closing.record.value.const;
-      }
-      const at = closing?.record.value.at;
-      return new GencmuError("grammar", `a cycle of constants reaches $${current}`,
-        { document: closing?.document ?? this.path, ...(at ? { line: at[0], column: at[1] } : {}) });
     }
 
     /**
@@ -38539,6 +38563,8 @@
         const mask = shown === undefined ? this.tagsOf(value.args[0], at) : shown.length === 0 ? { emptySet: true } : shown.length === 1 ? shown[0] : { union: shown };
         const visible = { intersection: [receiver, mask] };
         if (keys === null) {
+          // A cyclic alias has no keys to select. Its read raises the saved failure.
+          if (mask.const && this.constantForm(mask.const) === "other") return visible;
           // A mask whose keys are not closed can name a hidden key that a
           // recognizer test reads.
           if ([...this.hidden.demanded].length) return this.fail("splat a selection by a mask whose keys are not closed, where a test reads a hidden key", at);
@@ -40861,6 +40887,9 @@
       if (method === "tags" && query?.method === "parse") {
         const body = query.args[0]?.body;
         const parts = (body?.seq ?? [body]).filter((/** @type {any} */ part) => part && !part.remainder);
+        const keys = this.stage.defaultsKeys;
+        if (keys && (parts.length !== 1 || parts[0].choice || !plainBody(parts[0])))
+          this.fail(`read the keys of a compound query, because the stage defaults can give it ${keys}, which its tags in recognition do not hold`, query.at);
         if (parts.length === 1) for (const name of symbolNames(parts[0])) this.readKeysOf(name);
       }
       return this.observe("root-key", "root", { method, receiver: this.expression(forest), args: [] });
@@ -44880,6 +44909,8 @@
   }
 
   class Stage50 {
+    /** @internal @type {string | null} */
+    defaultsKeys = null;
     /**
      * @param {string} name
      * @param {any} runs the bridged runs of the stage
@@ -44974,6 +45005,8 @@
           : Object.fromEntries(Object.entries(node).map(/** @returns {any} */ ([name, value]) => [name, name === "at" ? value : replace(value)]));
         copyBoundaryLocation(node, copy);
         keepExpansionMarks50(node, copy);
+        const marks = BODY_MARKS50.get(node);
+        if (marks?.primary) BODY_MARKS50.set(copy, marks);
         copies.set(node, copy);
         return copy;
       };
@@ -45591,7 +45624,7 @@
        * @returns {any}
        */
       const rebase = item => item === base ? { capture: "" } : item.receiver ? { ...item, receiver: rebase(item.receiver) } : item;
-      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, inside.document ?? "", new Map(), undefined, { constants: this.constants, siteOf: () => null, places: this.places50 });
+      const bridge = new Bridge({ rules: [], directives: [], constants: [] }, inside.document ?? "", new Map(), undefined, { constants: this.constants, defaultsKeys: this.defaultsKeys, siteOf: () => null, places: this.places50 });
       bridge.hidden = { demanded: new Set(), domains: new Map(), roots: new Map() };
       if (data.context?.lowered?.failures50) bridge.failures50 = data.context.lowered.failures50;
       // The query stands at the place of the record that holds it, and in the
@@ -48368,8 +48401,9 @@
         // inventory (grammar.js, checkDiagnosticsAndSplices).
         const writtenTargets50 = new Map([...bridged].map(([document, result]) => [document, result.writtenTargets50]));
         const templates50 = expansion.grammar && { ...expansion.grammar, order: expansion.grammar.order.filter(name => !pending50.has(name)), pending50 };
+        const queryTags50 = (/** @type {any} */ body) => isPlainSymbol(body) ? undefined : {emptySet:true};
         /** @param {any} runs */
-        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places }));
+        const grammar = runs => withNativeMethods(() => new Grammar(stage.name, runs, this.unicode, { writtenTargets50, templates50, places50: places, queryTags50 }));
         const made = new Stage50(stage.name, stage.documents, origins, stageConstants, grammar);
         // The final rule names bind after the stage checks its resolution
         // directive and its start rule (docs/engine.md, "2. Grammars").
@@ -48377,6 +48411,7 @@
         const featureDeclarations = stage.documents.flatMap((/** @type {any} */ run) => run.dom.directives
           .filter((/** @type {any} */ directive) => directive.name === "features")
           .map((/** @type {any} */ directive) => ({ directive, document: run.path })));
+        made.defaultsKeys = defaultsKeys(stageConstants);
         made.queryLinks = queryLinks;
         made.places50 = places;
         made.featureDeclarations = featureDeclarations;
@@ -48868,17 +48903,28 @@
 
 
   /**
-   * The gates in the versions of the constants of a stage, with the place of
+   * The gates in the surviving rules and constant versions, with the place of
    * the entry or item that each one gates. A classifier is a constant, so its
    * gates are among them.
    * @param {any} stage
    * @returns {{gate: any, document: string, at: any}[]}
    */
-  function constantGates(stage) {
+  function writtenGates(stage) {
     const found = [];
-    for (const versions of stage.constants.values()) for (const { record, document } of versions) {
+    const records = [...stage.constants.values()].flat();
+    for (const rule of stage.probe.rules.values()) {
+      const seen = new Set();
+      for (const alt of rule.alternatives) {
+        const owner = stage.origins.get(alternativeKey(alt.document, {name:rule.name, at:[alt.at.line,alt.at.column]}, 0));
+        if (owner && !seen.has(owner.rule)) {
+          seen.add(owner.rule);
+          records.push({record:owner.rule, document:owner.document});
+        }
+      }
+    }
+    for (const { record, document } of records) {
       /** @type {any[]} */
-      const pending = [record.value];
+      const pending = [record];
       while (pending.length) {
         const node = pending.pop();
         if (!node || typeof node !== "object") continue;
@@ -48904,6 +48950,7 @@
   function checkFeatures(stages, declared) {
     /** @type {Map<string, string>} */
     const kinds = new Map();
+    const inventory = new Map(stages.map(stage => [stage,writtenGates(stage)]));
     for (const stage of stages) {
       const grammar = stage.probe;
       const roles = [];
@@ -48913,7 +48960,7 @@
         if (alternative.clauses.error) roles.push({ name: rule.name, kind: "error", where });
         if (alternative.clauses.warning) roles.push({ name: rule.name, kind: "warning", where });
       }
-      for (const { gate, document, at } of constantGates(stage)) {
+      for (const { gate, document, at } of inventory.get(stage) ?? []) {
         roles.push({ name: gate.feature, kind: gate.kind, where: { document, line: at[0], column: at[1], stage: stage.name } });
       }
       for (const { name, kind, where } of roles) {
@@ -48941,7 +48988,7 @@
         for (const gate of alternative.gates) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
         if (alternative.clauses.warning && !tested.has(rule.name)) tested.set(rule.name, stage.name);
       }
-      for (const { gate } of constantGates(stage)) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
+      for (const { gate } of inventory.get(stage) ?? []) if (!tested.has(gate.feature)) tested.set(gate.feature, stage.name);
     }
     for (const name of [...declared, ...local]) if (kinds.get(name) === "error") throw new GencmuError("grammar", `%features cannot name error code ${name}`);
   }

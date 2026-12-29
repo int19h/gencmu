@@ -540,8 +540,14 @@ for (const [source, anchor] of [
   });
 }
 
+const queryWithTwoPrimaries = '%rule r "a"\n%conditions $.parse(^"a" ^"b")';
+test(`body or method fault at its DOM owner in ${queryWithTwoPrimaries}`, () => {
+  const reached = queryWithTwoPrimaries.replace('%rule r "a"', '%rule r "a" "b"');
+  assert.ok(read("%stage s\n" + queryWithTwoPrimaries));
+  assertReached(reached, "ab", /more than one primary/, 2, 1);
+});
+
 for (const [body, message, line, column] of [
-  ['%rule r "a"\n%conditions $.parse(^"a" ^"b")', /more than one primary/, 4, 14],
   ['%rule f(@X) @X\n%rule r f((^"a" ^"b"))', /more than one primary/, 4, 11],
   ['%rule r "a"\n%conditions $.parse([^"a"])', /primary must mark/, 4, 14],
   ['%rule r "a"\n%conditions $.parse([+_White_Space])', /elidable optional/, 4, 14],
@@ -573,9 +579,9 @@ test("stored query and template body arguments receive the same shape checks", (
   const [line, column] = rule.conditions[0].at;
   const atom = { literal: { string: "a" } };
   const primary = { primary: atom };
-  for (const [body, message] of [
-    [{ seq: [primary, primary] }, /more than one primary/],
-    [{ choice: [primary, atom] }, /each route must have one primary/],
+  for (const [body, message, reached = false] of [
+    [{ seq: [primary, primary] }, /more than one primary/, true],
+    [{ choice: [primary, atom] }, /each route must have one primary/, true],
     [{ and: Array(17).fill(atom) }, /at most sixteen operands/],
     [{ optional: primary }, /primary must mark/],
     [{ optional: { ref: "_White_Space" }, elidable: true }, /elidable optional/],
@@ -585,7 +591,9 @@ test("stored query and template body arguments receive the same shape checks", (
     assertFault(() => validateDocument50(dom), message, 2, 11);
     argument.body = valid;
     query.body = { seq: [{ remainder: true }, body, { remainder: true }] };
-    assertFault(() => validateDocument50(dom), message, line, column);
+    // Query routes check primary coverage when recognition completes them.
+    if (reached) assert.doesNotThrow(() => validateDocument50(dom));
+    else assertFault(() => validateDocument50(dom), message, line, column);
   }
   const chain = { repeat: atom, separator: { literal: { string: "," } }, chain: "left" };
   for (const body of [chain, { seq: [{ remainder: true }, chain] }, { seq: [chain, { remainder: true }] }]) {

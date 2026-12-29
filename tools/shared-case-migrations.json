@@ -2278,5 +2278,357 @@
       },
       "pipelineDocument": "pipeline.md"
     }
+  },
+  "engine/stage-features-illegal-classify.json": {
+    "reason": "A feature condition can classify a string. The cutoff skips the decision, and a full run enables f for the matching input.",
+    "section": "Engine §13, Feature conditions",
+    "fixture": {
+      "documents": {
+        "p.md": "```jbogenbau\n%stage first\n%ambiguity-resolution greedy\n%const $OUTPUTS {A}\n%rule text ^A\n%emit\n%stage second\n%ambiguity-resolution greedy\n%const $TABLE {A: \"a\"}\n%features f %conditions $TABLE.classify($.source-text).has(A)\n%rule text f? A\n```\n"
+      },
+      "parses": [
+        {
+          "options": {
+            "until": "first"
+          }
+        },
+        {
+          "options": {}
+        }
+      ]
+    },
+    "reference": [
+      {
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "first"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "expect": {
+          "result": {
+            "ok": true,
+            "stages": [
+              {
+                "name": "first"
+              },
+              {
+                "name": "second"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "engine/reparse-terminal-recognition-values.json": {
+    "reason": "The input join is empty, but the omitted leaf carries T, so the empty flag test fails (engine §7.5).",
+    "reference": {
+      "result": {
+        "ok": true,
+        "stages": [
+          {
+            "name": "main",
+            "verdict": "resolved",
+            "tree": {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "a",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "kind": "elided",
+                      "terminal": "T",
+                      "span": [
+                        1,
+                        1
+                      ],
+                      "value": "ta"
+                    }
+                  ]
+                }
+              ]
+            },
+            "output": []
+          }
+        ],
+        "tree": {
+          "rule": "text",
+          "children": [
+            {
+              "rule": "a",
+              "children": [
+                {
+                  "terminal": "A"
+                },
+                {
+                  "kind": "elided",
+                  "terminal": "T",
+                  "span": [
+                    1,
+                    1
+                  ],
+                  "value": "ta"
+                }
+              ]
+            }
+          ]
+        },
+        "error": null
+      }
+    },
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution late #·_<_Elided>\n%elision-only\n%rule text\n  | a\n  | b\n  | c\n%rule a A [+T=\"ta\"] → {value: $.span.tokens!'value.join()}\n%rule b A [+T=\"ta\"] [+U] → {value: $.span.tokens!'value.join()}\n%rule c A $t:T=\"ta\"\n%conditions ($t.span.tokens!'value.join() = \"\"), ($t.flags = {})\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, T, U}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/tree-pattern-ordinary-synthetic-read.json": {
+    "reason": "Both routes give the pattern an omitted T with an empty value, so their distinct derivations tie (engine §§7.5 and 7.10).",
+    "reference": {
+      "error": "ambiguous",
+      "result": {
+        "ok": false,
+        "stages": [
+          {
+            "name": "main",
+            "verdict": "resolved",
+            "tree": {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "r",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "kind": "elided",
+                      "terminal": "T",
+                      "span": [
+                        1,
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "output": []
+          }
+        ],
+        "tree": null,
+        "error": {
+          "kind": "ambiguous",
+          "stage": "main",
+          "reason": "elision-only",
+          "readings": [
+            {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "r",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "kind": "elided",
+                      "terminal": "T",
+                      "span": [
+                        1,
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "r",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "kind": "elided",
+                      "terminal": "T",
+                      "span": [
+                        1,
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "witness": [
+            {
+              "close": {
+                "rule": "r",
+                "production": 1,
+                "span": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "close": {
+                "rule": "r",
+                "production": 4,
+                "span": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution late #·_<_Elided>\n%rule text r\n%rule r\n  | A [+T]\n  | A T\n  | A [+OTHER] [+OTHER]\n%conditions (($ ≅ #⁅ A T=\"\" ⁆) ∨ ($ ≅ #⁅ A OTHER OTHER ⁆))\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, OTHER, T}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
+  },
+  "engine/reparse-reference-tag-test.json": {
+    "reason": "Rule t copies the key T from its sole leaf, so the test on t admits c (engine §§3.7 and 7.5).",
+    "reference": {
+      "error": "ambiguous",
+      "result": {
+        "ok": false,
+        "stages": [
+          {
+            "name": "main",
+            "verdict": "resolved",
+            "tree": {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "a",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "kind": "elided",
+                      "terminal": "T",
+                      "span": [
+                        1,
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "output": []
+          }
+        ],
+        "tree": null,
+        "error": {
+          "kind": "ambiguous",
+          "stage": "main",
+          "reason": "elision-only",
+          "readings": [
+            {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "a",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "kind": "elided",
+                      "terminal": "T",
+                      "span": [
+                        1,
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rule": "text",
+              "children": [
+                {
+                  "rule": "c",
+                  "children": [
+                    {
+                      "terminal": "A"
+                    },
+                    {
+                      "rule": "t",
+                      "children": [
+                        {
+                          "kind": "elided",
+                          "terminal": "T",
+                          "span": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "witness": [
+            {
+              "close": {
+                "rule": "a",
+                "production": 3,
+                "span": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "close": {
+                "rule": "c",
+                "production": 11,
+                "span": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "fixture": {
+      "documents": {
+        "main.md": "```jbogenbau\n%ambiguity-resolution late #·_<_Elided>\n%elision-only\n%rule text\n  | a\n  | b\n  | c\n%rule a A [+T]\n%rule b A [+T] [+U]\n%rule c A t<T>\n%rule t T\n```\n",
+        "pipeline.md": "```jbogenbau\n%stage main\n%include \"main.md\"\n```\n\n```jbogenbau\n%extend-stage main\n%const $DEFAULTS $node ↦ {value: $node.children!'value.join(), image: $node.children!'image.join()}\n%const $OUTPUTS {*$INPUTS, A, T, U}\n```\n"
+      },
+      "pipelineDocument": "pipeline.md"
+    }
   }
 }

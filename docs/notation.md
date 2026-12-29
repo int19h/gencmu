@@ -1687,7 +1687,7 @@ A leaf that reads a written token starts with that token's bag. An omitted leaf 
 
 A rule builds its bag from four sources in order. It uses the stage defaults, the primary or eligible sole symbol, the statement term, then the alternative term. Both terms use `→ {…}`. The statement term applies to every alternative in its definition. An extension owns its own term and clauses.
 
-The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. It also identifies the core for presentation. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
+The primary is one mandatory child marked with `^` before the symbol or capture label. A primary supplies its whole bag, including private keys. In a rule, the primary also identifies the core for presentation. In `$.parse(^A B)`, the mark supplies A's bag to the query root without adding a presentation edge. Each route of an alternative must have exactly one primary, or all routes must have none. A route that breaks this rule fails where recognition completes it. A mark inside an optional, repetition, chain or ranked option is an error at load. A splice cannot carry the mark.
 
 If neither term is present, one plain mandatory symbol supplies its whole bag. A terminal, rule, string, range, wildcard, call, splice or substituted symbol parameter can qualify. A label, filter or value test can remain on that symbol. An unranked choice qualifies if each route has one plain symbol. Optionals, repetitions, chains and ranked groups do not qualify.
 
@@ -1699,7 +1699,7 @@ The enclosing rule's terms contribute nothing to the capture. An absent supplier
 
 `$DEFAULTS` is a function from a node to a bag. It supplies defaults to each unerased rule occurrence, including chain levels and spliced calls. Leaves, braced items and insertions receive no defaults.
 
-When the engine calls `$DEFAULTS` for a rule or compound capture, the function cannot read its argument’s bag. It can read the node’s span, structure and children, including the children’s bags. A reached read of the argument’s bag is a grammar error. A skipped read raises nothing. An explicit call on a finished node can read its bag.
+When the engine calls `$DEFAULTS` for a rule or compound capture, the function cannot read its argument's bag. It can read the node's span, structure and children, including the children's bags. A reached read of the argument's bag is a grammar error. A skipped read raises nothing. An explicit call on a finished node can read its bag.
 
 The Lojban phoneme, forms and words bases define the two joins below. The Eberban letters and forms bases and the notation lexical base also define them. Bundled pass-through and tree-only stages omit this function.
 
@@ -1738,7 +1738,7 @@ Bare `$x` on a compound capture forwards the selected child outputs in order. A 
 
 A gate runs before the expression guard of an item. An item that fails either test supplies no token and no anchor. A reached guard can make a verbatim claim before returning false. The braces of a skipped item do not run.
 
-An insertion uses the start of the first following surviving cover. A cover is a token selected over a part, even if that part is empty. Skip insertions and items that supply no tokens. If no cover follows, the insertion uses the end of the emitting node and its ordinary source boundary.
+An insertion uses the start of the next token in its list. A forwarded insertion keeps its place and can be that next token. A cover is a token selected over a part, even if that part is empty. Skip items that supply no tokens. If no token follows, the insertion uses the end of the emitting node and its ordinary source boundary.
 
 Selected spans must be in input order with no overlap between nonempty spans. Insertions can share a boundary. The loader examines unguarded covers, and the engine examines actual output after choice. A failed publication supplies no tokens.
 
@@ -1865,7 +1865,7 @@ A conditional declaration reads its stage input once, before that stage parses:
   $.classes.overlaps({SA, SU})
 ```
 
-Here `$` denotes the stage input span. A condition can read the input strings, source, token slices, key sets and bags. It can call pure functions of those and closed constants. It cannot extend the context, restore omissions, query a grammar, test neighbors, claim verbatim text, inspect a pattern, or read a capture.
+Here `$` denotes the stage input span. A condition can read the input strings, source, token slices, key sets and bags. It can classify strings and call pure functions of these inputs and closed constants. It cannot extend the context, restore omissions, query a grammar, test neighbors, claim verbatim text, inspect a pattern, or read a capture.
 
 A global declaration cannot have conditions. A directive other than `%features` cannot have conditions.
 
@@ -2118,7 +2118,7 @@ No line of a grammar block holds more than 100 characters, counted as Unicode co
 
 A line that holds only one string does not count, because a string cannot break. A string concatenation can break after `++`.
 
-If a long body line includes its term, break before the term first. Break between top-level items before breaking inside a term or bracket. If the term or its body needs several lines, put the term on a separate line. Indent it four columns past its owner. Count from the header, the alternative bar or the unbarred alternative’s first item.
+If a long body line includes its term, break before the term first. Break between top-level items before breaking inside a term or bracket. If the term or its body needs several lines, put the term on a separate line. Indent it four columns past its owner. Count from the header, the alternative bar or the unbarred alternative's first item.
 
 End a continued condition line with its operator. In a condition list, indent its continuation two columns past the condition start. Align a guard continuation with the guard's condition. Inside brackets, continue one column past the opening bracket. Break first at the loosest operator. Indent a continuation within a tighter operand more deeply.
 
@@ -2176,7 +2176,7 @@ The diagrams draw the notation in this way:
 - `A & B & C` is the choice of the item where the subsequence begins, with every later item optional. So `A & B` is `A [B]` or `B`.
 - The gates of an alternative stand over the start of its track, such as `¬cbm?` or `cbm?`. `ε` is a bare track.
 
-A diagram shows what a rule reads. It leaves out capture labels, primary marks and clauses. A primary changes bag construction and presentation without adding a recognition step.
+A diagram shows what a rule reads. It leaves out capture labels, primary marks and clauses. A primary in a rule changes bag construction and presentation without adding a recognition step.
 
 A condition can reject a reading that the diagram shows. So a diagram shows what a rule reads before its conditions, and the diagram of a rule with conditions says "conditions apply" beside its name. The diagram of an `%extend-rule` shows only the alternatives that it adds. It says "conditions apply" when the extension adds conditions of its own.
 

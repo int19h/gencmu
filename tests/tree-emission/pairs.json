@@ -29818,5 +29818,145 @@
         ]
       }
     }
+  },
+  {
+    "id": "forwarded-insertion",
+    "description": "A forwarded insertion anchors a preceding insertion across a source gap.",
+    "manuals": [
+      {
+        "file": "docs/engine.md",
+        "heading": "11.1 Selecting nodes"
+      },
+      {
+        "file": "docs/notation.md",
+        "heading": "Emission"
+      }
+    ],
+    "valid": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {}",
+        "%rule text $c:child X $b:B",
+        "%emit ε{value:image:\"i\"}, $c, $b{}",
+        "%rule child ^A",
+        "%emit ε{value:image:\"j\"}"
+      ],
+      "input": "a x b",
+      "tokens": [
+        {
+          "text": "a",
+          "props": {
+            "A": true
+          }
+        },
+        {
+          "text": "x",
+          "props": {
+            "X": true
+          }
+        },
+        {
+          "text": "b",
+          "props": {
+            "B": true
+          }
+        }
+      ],
+      "expect": {
+        "outcome": "accept",
+        "assertions": [
+          {
+            "path": "/stages/0/output/0",
+            "matches": {
+              "props": {
+                "value": "i"
+              },
+              "span": [
+                1,
+                1
+              ],
+              "source": [
+                1,
+                1
+              ]
+            }
+          },
+          {
+            "path": "/stages/0/output/1",
+            "matches": {
+              "props": {
+                "value": "j"
+              },
+              "span": [
+                1,
+                1
+              ],
+              "source": [
+                1,
+                1
+              ]
+            }
+          },
+          {
+            "path": "/stages/0/output/2",
+            "matches": {
+              "props": {
+                "value": "b"
+              },
+              "span": [
+                2,
+                3
+              ],
+              "source": [
+                4,
+                5
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "malformed": {
+      "source": [
+        "%stage main",
+        "%ambiguity-resolution greedy",
+        "%const $OUTPUTS {}",
+        "%rule text $c:child X $b:B",
+        "%emit ε{value:image:\"i\"}, $b{}, $c",
+        "%rule child ^A",
+        "%emit ε{value:image:\"j\"}"
+      ],
+      "input": "a x b",
+      "tokens": [
+        {
+          "text": "a",
+          "props": {
+            "A": true
+          }
+        },
+        {
+          "text": "x",
+          "props": {
+            "X": true
+          }
+        },
+        {
+          "text": "b",
+          "props": {
+            "B": true
+          }
+        }
+      ],
+      "expect": {
+        "outcome": "grammar",
+        "phase": "publication",
+        "at": {
+          "line": 5,
+          "column": 33
+        },
+        "cause": "The emission orders the forwarded insertion after the later covered token."
+      }
+    }
   }
 ]

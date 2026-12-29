@@ -996,10 +996,6 @@
     "summary": "run 0, parse: expected the error grammar, got success",
     "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
   },
-  "shared engine/stage-features-illegal-classify.json": {
-    "summary": "run 0, parse: expected the error grammar, got success",
-    "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"
-  },
   "shared engine/stage-features-illegal-ends.json": {
     "summary": "run 0, parse: expected the error grammar, got success",
     "digest": "c2b23fe937683947fb4a5cb1b2113301a18d00ca4697fcad4abdfeccfc541d4d"

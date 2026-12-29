@@ -538,7 +538,7 @@ The dependencies between versions form a directed graph. A cycle error gives sou
 
 The printed dependency path starts at the repeated version and ends by naming it again. It excludes any acyclic entry path. If any cycle name has multiple declarations, every path element includes its declaration location as `$NAME [DOCUMENT:LINE:COLUMN]`.
 
-The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Each operation checks the actual value that it reads.
+The loader rejects unknown names and a first definition that uses itself. A cycle of constants fails at the read that reenters the active value. Preparation of a terminal can save a failure. Report the failure at the first required read of the operand. Each operation checks the actual value that it reads.
 
 After the loader stitches the stage, it inspects the constant names of each rule definition. An undefined user constant is an error there. The loader proves no type of a computed value. The loader checks closed final output masks and defaults functions under [Load and specialization](#load-and-specialization). A term, condition or test that reads a constant of a wrong type fails where a parse reaches the read (§9, §10).
 
@@ -1255,7 +1255,7 @@ Query helpers follow every production from the written grammar, including its he
 
 An undecorated rule call reuses that rule's query target. An undecorated user-tag terminal reuses its helper, including a tag that only `parse` names. Every other constituent uses a structurally keyed anonymous target that retains its tests and decorations. This includes literals, ranges, wildcards, engine tags, and tested symbols.
 
-Thus `parse(x)` and `parse(x …)` share their target and their recursive-query test. Lowering fixes only identity and target. Recognition uses the same whole, prefix, suffix, or part machinery as the query of that mode. An anonymous target's diagnostic name is its canonical constituent spelling, without remainder. A single nominal target keeps its public name.
+Thus `parse(x)` and `parse(x …)` share their target and their recursive-query test. A single symbol exposes its working bag even with tests. Tests restrict proofs without changing that bag. A compound target follows the bag rules for its body without written terms. Apply the sole-symbol test of §3.7. Check primary coverage on each route as for a rule. A primary in a query supplies its child’s whole bag without adding a presentation edge. A remainder adds no key. Recognition uses the same whole, prefix, suffix, or part machinery as the query of that mode. An anonymous target's diagnostic name is its canonical constituent spelling, without remainder. A single nominal target keeps its public name.
 
 ### 3.11 Spliced calls
 
@@ -2451,7 +2451,7 @@ The mode removes no other derivation. Strict items remove only paths on which th
 
 Project each occurrence’s span onto original tokens before reading input methods. A span's tokens, truth, flags and classes come from that projected window. A span with only synthetic tokens is empty. A node bound at that span is still present. The `.span` of a reading in a label predicate uses its physical boundaries in R (§6.2).
 
-A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. This binding participates in working children even though its span contributes no original input token.
+A written leaf retains its input bag. An omitted or restored leaf has its terminal key, resolved default and empty image. A bare synthetic read binds one omitted leaf. Its terminal test, capture and structural pattern see the same leaf with the restoration record’s value and empty image. This binding participates in working children even though its span contributes no original input token.
 
 A terminal value test reads the leaf's value. A rule value test compares the stored value with the input join of the reconstruction mode. An explicit input join ignores synthetic tokens. A child join can include their defaults, so a nonempty synthetic default can make the two differ.
 
@@ -3633,9 +3633,9 @@ Publication checks the covers of the selected output ([Emission overlap](#emissi
 
 Solve their possible consumption by least fixed point. Suppressed descendant emission alone creates no conflict. Order stitch errors by rule, alternative and written item pair. Recheck actual order and overlap on the selected output.
 
-Anchor an insertion before the first following surviving cover in its list. An empty cover qualifies. Skip other insertions, even forwarded ones. A forwarded empty token list supplies no anchor. Use that cover’s span start and source start.
+Anchor each new insertion at the start of the next token in its list. Use that token’s span start and source start. An empty cover qualifies. The next token can itself be an insertion, including one that a child forwards. An empty token list supplies no anchor.
 
-Without a following cover, use the emitting occurrence’s end and its ordinary empty source boundary. Preserve a previously computed forwarded anchor. For input sources [0,1) and [2,3), an insertion before the second token uses source point 2. An ordinary empty occurrence at the same input boundary uses point 1. Require nondecreasing stage-input placement and disjoint nonempty spans.
+If no token follows, use the emitting occurrence’s end and its ordinary empty source boundary. Preserve a previously computed forwarded anchor. For input sources [0,1) and [2,3), an insertion before the second token uses source point 2. An ordinary empty occurrence at the same input boundary uses point 1. Require nondecreasing stage-input placement and disjoint nonempty spans.
 
 Never impose original source order.
 
@@ -3798,7 +3798,7 @@ Each declaration's conditions form a conjunction with the usual short-circuit ru
 
 Here `$` is the whole input span. Its truth follows whether it contains an original token. A feature declaration can read input strings, source, token slices, key sets, token bags and pure functions of these and closed constants.
 
-A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. Reject a dependency on any gate of the same stage, including a dependency through a constant, classifier or function call.
+A feature condition cannot use context extension, queries, neighbors, restoration, verbatim text or patterns. Such a read fails where the evaluation of the condition reaches it. A named capture has no binding in a feature condition, so it fails at load. A feature condition can classify a string using an effective table. Any reached read of this stage’s gates fails. This includes reads through constants, classifiers and functions.
 
 During specialization, evaluate the stage's feature declarations in declaration order on its input. Preserve the possible input interface and the invocation's specialized interface. Neither depends on the presence of a particular emitted token.
 
@@ -3824,7 +3824,7 @@ A stage-local feature is a loading error if a surviving earlier stage tests it, 
 
 The loader rejects a pipeline without stages or a stage without rules before it examines local feature ownership. Two different stages cannot declare the same feature locally. The loader reports the second surviving declaration in document order, after include expansion. Several declarations of one feature in the same stage are legal. The engine evaluates each declaration in order.
 
-The loader examines gates within surviving rules and constant expressions before feature filtering.
+Count each written gate in a surviving rule or constant before feature filtering. Include gates on alternatives, bag entries, list items and output items at every depth. Use this inventory for feature roles and earlier-stage tests. Disabled gates count too.
 
 A rejection, ambiguity, feature conflict, or grammar failure ends the run with the collection of §12.1. Chosen errors before the reporting stage do not stop it. At that stage, counted errors give `reported` with the chosen tree and verdict. A publishing stage reports after successful emission and keeps its output. A tree-only stage has no output.
 

@@ -497,6 +497,7 @@ export declare class Bridge {
      * where the recognizer reaches it.
      * @param {any} node
      * @param {string} [form]
+     * @returns {{const: any, at?: any}}
      */
     constantRead(node: any, form?: string): {
         const: any;
@@ -524,14 +525,6 @@ export declare class Bridge {
         };
         document: string;
     } | null;
-    /**
-     * The error of a read of a name whose versions refer to each other in a
-     * cycle: the reference that closes the cycle, as the evaluator meets it
-     * (evaluate.js, constant).
-     * @param {string} name
-     * @returns {GencmuError}
-     */
-    cycleError(name: string): GencmuError;
     /**
      * The recognizer's string of a concatenation or a constant reference,
      * with its constants as references, or null.
