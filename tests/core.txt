@@ -6765,6 +6765,9 @@ eberban.zi-bi.mi-zi-sa-zi-se-duna-mo
 eberban.zi-bi.a-zi-sa-zi
 eberban.zi-bi.a-zi-sa-zi-se
 eberban.zi-bi.a-bi
+eberban.adhoc.elided-quote-two-sentences
+eberban.adhoc.elided-quote-in-parenthetical
+eberban.adhoc.elided-quote-in-bind
 eberban.adhoc.pa-deepest-verb
 eberban.adhoc.pa-fourth-resumption
 eberban.adhoc.pa-echo-without-annotation
