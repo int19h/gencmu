@@ -85,6 +85,8 @@ The cases `muplis.18.*` come from [the collection "muplis phrases"](https://lens
 
 Tatoeba uses "the default Creative Commons Attribution 2.0 France license (CC-BY 2.0 FR)" for its sentences. [Its terms of use](https://tatoeba.org/en/terms_of_use) ask for the name of the author of each sentence. The collection does not give these names, so we credit the contributors of Tatoeba together.
 
+The file [`meanings/muplis.jsonl`](meanings/format.md) repeats the phrases and says in English what each one means. Its readers also used the English sentences of the collection. Some English sentences are equal to those of the collection, and some notes quote a few words of it. The other sentences, the corrected phrases and the notes are ours.
+
 ### The Complete Lojban Language
 
 The cases `cll.*` come from [*The Complete Lojban Language*](https://lojban.org/publications/cll/) by John Woldemar Cowan, published by The Logical Language Group in 1997. The id gives the number of the example. Many of these texts came to gencmu through jbotci. Some cases correct an error of the printed example, and their `reason` says so.
@@ -121,6 +123,8 @@ A twin does not hide everything. It keeps the order and the shapes of the words,
 The cases `real.*` are short excerpts from chat, mail, meeting minutes, wiki pages and web pages. Each one has a record with its author, date and link. Many links go to [jbocirvei](https://github.com/int19h/jbocirvei), the public archive of Lojban texts. The Discord messages come from [the public archive of the roljbogu'e server](https://github.com/lojbo/roljboguhe-discord), which has the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Some excerpts are structural twins, and their ids have the part `.twin`. The corpus has a twin of the same work, and a quotation would show its words.
+
+The file [`meanings/real.jsonl`](meanings/format.md) repeats these texts and says in English what each one means. The English, the corrected texts and the notes are ours. If the author or a translator gave an English version, some notes quote a few words of it. A few entries quote a line around the text to name what a word refers to.
 
 Some tests of single rules also use real sentences. `borrowed.json` records these. For chat, it links to the oldest log that we found with the sentence, and the author is the name in the log.
 

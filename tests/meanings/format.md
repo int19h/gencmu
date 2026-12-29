@@ -2,9 +2,9 @@
 
 This folder records what Lojban texts of the corpus mean. A person or a program can compare the output of a semantic tool with a record. No parser test reads the records.
 
-Two books have records now, and "Files" below lists them: *Alice's Adventures in Wonderland* and *The Complete Lojban Language* (CLL). The other texts of the corpus have no records yet.
+Four groups of texts have records now, and "Files" below lists them: *Alice's Adventures in Wonderland*, the examples of *The Complete Lojban Language* (CLL), short real texts, and the muplis phrases. The other texts of the corpus have no records yet.
 
-This document describes the format for all texts. The present records do not use the members `readings`, `pipelines`, `source`, `unsure` and `undecided`. They also have no text with the sense `random` or `foreign`, and no meaning with the basis `collection` or `translation`.
+This document describes the format for all texts. The present records do not use the member `undecided` and the sense `foreign`.
 
 ## Two meanings
 
@@ -19,7 +19,16 @@ A semantic tool starts from the written meaning.
 
 A reader decides each meaning and each target. No program does this, because no parser is the authority for a meaning.
 
-The readers of these records were language models, and a person did not check each record. In a random sample of 100 records of *Alice*, a second reader found 3 with a wrong relation or a wrong target. These records, and others with the same kinds of mistake, were corrected after that. In a random sample of 100 records of the CLL examples, a second reader found 1 with a fault in its meaning. It had no `intended`, although the book shows its sentence as a failed translation. That record and others of the same kind were corrected after that.
+The readers of these records were language models, and a person did not check each record. A second reader read every record again and corrected it. The second reader found a wrong relation, a wrong target or a missing repair in these shares of the records:
+
+| Records | Share |
+| --- | --- |
+| *Alice* | 8 of 100 |
+| CLL | 2 of 100 |
+| Short real texts | 16 of 100 |
+| muplis | 14 of 100 |
+
+All these faults are corrected. Nobody read the records a third time, so some faults can remain.
 
 The member `undecided` with the value `true` says that no reader decided this yet. It stands in two places:
 
@@ -33,6 +42,8 @@ The member `undecided` with the value `true` says that no reader decided this ye
 - `alice.jsonl` has *Alice's Adventures in Wonderland* in the translation by la .xorxes. It covers the cases `corpus.alis.*`, the earlier version in `corpus.camxes.1979` to `corpus.camxes.2791`, and `cll.chrestomathy.alice01`.
 - `cll.jsonl` has the texts of all other cases `cll.*`. They are the examples of CLL 1.1, some variants of them, and four texts of the chrestomathy, which is an appendix of later editions.
 - `cll-1.0.jsonl` has the examples in `corpus.camxes.351` to `corpus.camxes.1978` whose exact text no Lojban case `cll.*` has. Some of them also stand in CLL 1.1. Some differ from a text in `cll.jsonl` only in a pause or a mark, and some are only a piece of an example.
+- `real.jsonl` has the short real texts: all cases `real.*`, and real sentences that other tests use.
+- `muplis.jsonl` has the cases `muplis.18.*`. It has no record for 34 very short texts, such as `mi sipna`, because people also wrote them in chats, and the chat texts have no records yet.
 
 One record serves all Lojban cases that share a text. So a record in `cll.jsonl` can also name cases `corpus.camxes.*` or cases from other tests. The corpus files do not name the records.
 
