@@ -83,29 +83,50 @@ function readAccepted(filename, ids) {
   return result;
 }
 
-function opensCheckpoint(directory, k, n, rows) {
-  if (!directory) return { completed: new Map(), save() {} };
-  fs.mkdirSync(directory, { recursive: true });
-  const journal = path.join(directory, `part-${k}-of-${n}.jsonl`);
+function checkRun(directory, parts, sample) {
   // Pin the code and resources that ran, even for an uncommitted source edit.
-  const hash = createHash("sha256").update(process.version).update(JSON.stringify(rows));
+  const sampleSignature = createHash("sha256").update(JSON.stringify(sample)).digest("hex");
+  const hash = createHash("sha256").update(process.version);
   for (const directory of ["src", "data", "grammars", "grammars50"]) {
     const location = path.join(root, "lib/js", directory);
     const files = fs.readdirSync(location, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
       .map(entry => path.join(entry.parentPath, entry.name)).sort();
     for (const filename of files) hash.update(path.relative(root, filename) + "\0").update(fs.readFileSync(filename));
   }
-  const signature = hash.update(fs.readFileSync(file))
+  const engine = hash.update(fs.readFileSync(file))
     .update(fs.readFileSync(new URL("corpus-outcome.js", import.meta.url))).digest("hex");
-  const header = JSON.stringify({ signature }) + "\n";
-  if (!fs.existsSync(journal)) fs.writeFileSync(journal, header, { flag: "wx" });
+  const contents = JSON.stringify({ sample: sampleSignature, parts, engine }) + "\n";
+  const manifest = path.join(directory, "run.json");
+  if (!fs.existsSync(manifest)) {
+    // Publish a complete manifest once, even if several parts start together.
+    const scratch = fs.mkdtempSync(path.join(directory, ".run-"));
+    try {
+      const draft = path.join(scratch, "run.json");
+      fs.writeFileSync(draft, contents);
+      try {
+        fs.linkSync(draft, manifest);
+      } catch (error) {
+        if (error.code !== "EEXIST") throw error;
+      }
+    } finally {
+      fs.rmSync(scratch, { recursive: true });
+    }
+  }
+  if (fs.readFileSync(manifest, "utf8") !== contents) throw new Error(`checkpoint inputs changed for ${manifest}`);
+}
+
+function opensCheckpoint(directory, k, n, sample, rows) {
+  if (!directory) return { completed: new Map(), save() {} };
+  fs.mkdirSync(directory, { recursive: true });
+  checkRun(directory, n, sample);
+  const journal = path.join(directory, `part-${k}-of-${n}.jsonl`);
+  if (!fs.existsSync(journal)) fs.writeFileSync(journal, "", { flag: "wx" });
   const bytes = fs.readFileSync(journal);
-  if (bytes.subarray(0, header.length).toString() !== header) throw new Error(`checkpoint inputs changed for ${journal}`);
   const end = bytes.lastIndexOf(10) + 1;
   if (end !== bytes.length) fs.truncateSync(journal, end);
   const completed = new Map();
   const ids = new Set(rows.map(row => row.id));
-  for (const line of bytes.subarray(header.length, end).toString().split("\n").slice(0, -1)) {
+  for (const line of bytes.subarray(0, end).toString().split("\n").slice(0, -1)) {
     const entry = JSON.parse(line);
     if (!ids.has(entry.id) || completed.has(entry.id) || !Array.isArray(entry.differences)) {
       throw new Error(`invalid checkpoint entry ${entry.id} in ${journal}`);
@@ -242,11 +263,6 @@ function report(rows, completed, accepted, counts) {
 async function main() {
   const options = mainOptions();
   const ids = readCases(options.folders);
-  if (options["expect-ids"]) {
-    for (const id of fs.readFileSync(options["expect-ids"], "utf8").split(/\s+/).filter(Boolean)) {
-      if (!ids.has(id)) throw new Error(`missing case ${id}`);
-    }
-  }
   const pipelines = options.pipelines === "all" ? new Set([...ids.values()].map(row => row.pipeline))
     : new Set(options.pipelines.split(","));
   for (const name of pipelines) {
@@ -260,16 +276,21 @@ async function main() {
   }]));
   const sample = [...ids.values()].filter(row => pipelines.has(row.pipeline))
     .filter((row, index) => index % options.step === 0 && [...row.text].length <= options.max);
+  const sampleIds = new Set(sample.map(row => row.id));
+  if (options["expect-ids"]) {
+    for (const id of fs.readFileSync(options["expect-ids"], "utf8").split(/\s+/).filter(Boolean)) {
+      if (!sampleIds.has(id)) throw new Error(`missing case ${id} in the selected sample`);
+    }
+  }
   if (!sample.length) throw new Error("the selection has no cases");
   const rows = sample.filter((_, index) => index % options.n === options.k - 1);
-  const sampleIds = new Set(sample.map(row => row.id));
   const partIds = new Set(rows.map(row => row.id));
   const accepted = readAccepted(options.accepted, ids);
   for (const key of accepted.keys()) {
     const [id] = JSON.parse(key);
     if (sampleIds.has(id) && !partIds.has(id)) accepted.delete(key);
   }
-  const journal = opensCheckpoint(options.checkpoint, options.k, options.n, rows);
+  const journal = opensCheckpoint(options.checkpoint, options.k, options.n, sample, rows);
   const tasks = rows.filter(row => counts.get(row.pipeline).support === "both" && !journal.completed.has(row.id));
   const batches = Array.from({ length: Math.min(tasks.length, options.workers) }, () => []);
   tasks.forEach((row, index) => batches[index % batches.length].push(row));

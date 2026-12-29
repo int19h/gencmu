@@ -106,7 +106,9 @@ node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra \
   --step 20 --max-chars 600 --part 1/4 --workers 2 --checkpoint OUT
 ```
 
-The selection follows folder, sorted filename and line order. The step counts cases selected by pipeline. The character limit counts Unicode scalars. Part `K/N` takes every Nth sampled case starting at K. Run different parts in parallel. Use the same checkpoint directory and inputs to resume a part. Use a fresh directory after an input changes. Give `--expect-ids FILE` to check an independent list of required case IDs.
+The selection follows folder, sorted filename and line order. The step counts cases selected by pipeline. The character limit counts Unicode scalars. Give `--expect-ids FILE` to check required case IDs after these filters and before dividing the sample into parts. Part `K/N` takes every Nth sampled case starting at K.
+
+Run different parts in parallel with one checkpoint directory. Its `run.json` records the ordered sample, part count and engine signatures. Each part writes its own journal. Use the same directory to resume a part. Use a fresh directory if the sample, part count or engine changes.
 
 Standard output gives one JSON line per changed field. Standard error gives counts by pipeline. The word counts show how often format 50 images and values match the pins. The raw and adjusted counts show how many cases differ between notations. The adjusted count undoes only a new leading attitudinal group with `nai`. A difference against a format 49 pin has comparison `pin49`. An engine difference has comparison `notation`.
 

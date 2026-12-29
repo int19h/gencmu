@@ -19,13 +19,20 @@ export function wordsOf(result, name) {
   return result.stages.find(report => report.name === stage)?.output;
 }
 
-function places(got, result) {
+function checkPositions(result) {
   const error = result.error;
-  if (error?.kind === "ambiguous") delete got.at;
-  if (error?.kind === "reported") got.at = error.errors[0].source[0];
+  if (error?.kind === "ambiguous" && (error.source !== undefined || error.token !== undefined)) {
+    throw new Error(`ambiguity has source ${JSON.stringify(error.source)} and token ${error.token}, expected no position`);
+  }
   if (error?.kind === "rejected") {
     const stage = result.stages.at(-1);
-    if (error.token >= stage.input.length) got.at = stage.input.at(-1)?.source[1] ?? 0;
+    if (error.token >= stage.input.length) {
+      const end = stage.input.at(-1)?.source[1] ?? 0;
+      const expected = [end, end];
+      if (!equal(error.source, expected)) {
+        throw new Error(`rejection at exhaustion has source ${JSON.stringify(error.source)}, expected ${JSON.stringify(expected)}`);
+      }
+    }
   }
 }
 
@@ -34,12 +41,13 @@ export function project(result, pipeline, render) {
   if (error?.refusal || error?.code === "elision-witness-lost") {
     throw new Error(error.message ?? error.code);
   }
+  checkPositions(result);
   const got = caseOutcome({ ...result, tree: null });
+  if (error?.kind === "reported") got.at = error.errors[0].source[0];
   const words = wordsOf(result, pipeline);
   got.words = words?.map(token => token.image);
   got.values = words?.map(token => token.value);
   if (result.ok) got.brackets = render(result.stages.at(-1));
-  places(got, result);
   return got;
 }
 

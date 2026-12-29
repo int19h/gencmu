@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { leadingNaiGroups } from "./corpus-outcome.js";
+import { leadingNaiGroups, project } from "./corpus-outcome.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const run = (binary, args) => {
@@ -22,6 +22,54 @@ test("only new leading attitudinal groups can be removed", () => {
   assert.deepEqual(leadingNaiGroups("(lu ui nai zoi gy. (a b] .gy)", "(lu [ui nai] zoi gy. (a b] .gy)",
     [word("lu"), ...words.slice(1)]), []);
   assert.deepEqual(leadingNaiGroups("(lu ui nai zoi gy. (a b] .gy)", "([lu {ui nai}] zoi gy. (a b] .gy)", words), []);
+});
+
+test("the shared projection checks both source ends at exhaustion", () => {
+  const error = { kind: "rejected", stage: "syntax", token: 1, source: [5, 5] };
+  const result = { ok: false, error, stages: [{ name: "syntax", input: [{ source: [3, 5] }] }] };
+  assert.equal(project(result, "lojban/cll").at, 5);
+  for (const source of [[0, 0], [5, 6]]) {
+    assert.throws(() => project({ ...result, error: { ...error, source } }, "lojban/cll"),
+      { message: `rejection at exhaustion has source ${JSON.stringify(source)}, expected [5,5]` });
+  }
+});
+
+test("the shared projection rejects a position on an ambiguity", () => {
+  const error = { kind: "ambiguous", stage: "syntax", reason: "tie" };
+  const result = { ok: false, error, stages: [{ name: "syntax", verdict: "tie" }] };
+  assert.equal(project(result, "lojban/cll").at, undefined);
+  assert.throws(() => project({ ...result, error: { ...error, source: [0, 1] } }, "lojban/cll"),
+    /ambiguity has source \[0,1\].*expected no position/);
+});
+
+function smallCorpus(context) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gencmu-select-"));
+  context.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const row = { pipeline: "lojban/cll", text: "mi klama", expect: "accept",
+    verdict: "unique", brackets: "(mi klama)", words: ["mi", "klama"] };
+  const rows = [{ ...row, id: "first" }, { ...row, id: "longer", text: "mi klama vau" }, { ...row, id: "last" }];
+  fs.writeFileSync(path.join(dir, "cases.jsonl"), rows.map(entry => JSON.stringify(entry)).join("\n") + "\n");
+  const required = path.join(dir, "ids.txt");
+  fs.writeFileSync(required, "longer\n");
+  return { dir, required, args: ["tools/transition/corpus-compare.js", dir] };
+}
+
+test("a required case must survive the sampling step", context => {
+  const { required, args } = smallCorpus(context);
+  const result = run(process.execPath, [...args, "--step", "2", "--expect-ids", required]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /missing case longer in the selected sample/);
+});
+
+test("a second part cannot change the checkpoint selection", context => {
+  const { dir, required, args } = smallCorpus(context);
+  const checkpoint = path.join(dir, "checkpoint");
+  const first = run(process.execPath, [...args, "--part", "1/2", "--checkpoint", checkpoint, "--expect-ids", required]);
+  assert.equal(first.status, 0, first.stderr);
+  const second = run(process.execPath, [...args, "--part", "2/2", "--checkpoint", checkpoint, "--max-chars", "8"]);
+  assert.equal(second.status, 1);
+  assert.match(second.stderr, /checkpoint inputs changed for .*run\.json/);
+  assert.equal(fs.existsSync(path.join(checkpoint, "part-2-of-2.jsonl")), false);
 });
 
 test("the corpus comparison reports changed pins, a stale allowance and a missing case", context => {
