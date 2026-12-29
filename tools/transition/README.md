@@ -96,3 +96,45 @@ For a valid source, the harness also replaces operands in the converted records 
 If one fixture exceeds the time limit, select it with a case count of 1. Set `GENCMU_DIFFERENTIAL_MUTATION_START` and `GENCMU_DIFFERENTIAL_MUTATION_COUNT` to select a range of replacements. Run adjacent ranges until they cover the reported operand count. A mutation count of 0 reports coverage totals with the original source comparison.
 
 For large documents, the harness reuses validation of declarations that the replacement leaves unchanged. It preserves the names preamble and compares the full document for each set of edited declarations.
+
+## Compare corpus results
+
+Run both notations on the same selected cases. Name one or more folders of JSON Lines cases. Use `--pipelines` with a comma-separated list, or `all` for every pipeline in the input.
+
+```sh
+node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra \
+  --step 20 --max-chars 600 --part 1/4 --workers 2 --checkpoint OUT
+```
+
+The selection follows folder, sorted filename and line order. The step counts cases selected by pipeline. The character limit counts Unicode scalars. Give `--expect-ids FILE` to check required case IDs after these filters and before dividing the sample into parts. Part `K/N` takes every Nth sampled case starting at K.
+
+Run different parts in parallel with one checkpoint directory. Its `run.json` records the ordered sample, part count and engine signatures. Each part writes its own journal. Use the same directory to resume a part. Use a fresh directory if the sample, part count or engine changes.
+
+Standard output gives one JSON line per changed field. Standard error gives counts by pipeline. The word counts show how often format 50 images and values match the pins. The raw and adjusted counts show how many cases differ between notations. The adjusted count undoes only a new leading attitudinal group with `nai`. A difference against a format 49 pin has comparison `pin49`. An engine difference has comparison `notation`.
+
+Use `--accepted FILE` to supply exact accepted values. The file maps an ID to a list of objects with `comparison`, `field`, `old` and `new`. A null value stands for an absent field. Supply each accepted raw change, including a change that the leading group adjustment undoes. The command fails on missing cases, unsupported pipelines, failed runs, unlisted changes and stale entries.
+
+Each part checks accepted entries for its selected cases. An ID absent from every input folder always fails. Use a full run across all parts to find every stale entry.
+
+## Measure loads and parses
+
+Use a fresh process for each run. The two revisions take turns within each pair. The next pair starts with the other revision.
+
+```sh
+python3 tools/transition/measure.py BASE CANDIDATE javascript \
+  tools/transition/measure-texts.jsonl
+```
+
+The text file holds JSON Lines corpus records with expected outputs. A record with `file` and `id` reads its case from the base tree. Use `--id ID` to select a text. Per-text `base` and `candidate` objects can supply different expected fields.
+
+Each worker loads the pipeline in `load` and parses a short text in `first`. Set `warm` in a row to choose that short text. The defaults are `mi klama` for Lojban and `di a mi` for Eberban. The worker collects garbage before `parse`, which parses the row's text.
+
+The driver measures elapsed time and reads processor time and peak resident memory from Linux. It resets the peak before each phase, after garbage collection for `parse`. Output rendering and validation follow the measurement. For each phase the report gives individual readings, median elapsed and processor seconds, and the largest peak RSS in KiB.
+
+Set `--pairs` and `--timeout` to change the run count and timeout. `--wall-ratio` sets the ratio limit for both elapsed and processor time. `--rss-ratio` sets the memory ratio limit. `--max-seconds` and `--max-rss-kib` set absolute limits on each candidate run. These performance limits apply to `load` and `parse`. The default ratios are 1.5 for JavaScript and 1.25 for Rust.
+
+Use `rust --base-language javascript --base-notation 50` to compare a Rust candidate with JavaScript 50. For this pair the default ratios are 0.5.
+
+JavaScript uses the bundled loaders of each tree. Select notation with `--base-notation` and `--candidate-notation`. The defaults are 49 and 50. For Rust, give two release executables with `--base-worker` and `--candidate-worker`. Each executable takes the tree path and notation as arguments. It uses the same JSON Lines protocol as `measure-worker.js`.
+
+The worker sends `ready`, then reads the input row and sends `loaded`. It answers `first` with `first-parsed`, `collect` with `collected`, and `parse` with `parsed`. A worker without a garbage collector answers `collect` at once. After `output`, the worker returns the projected outcome and exits.
