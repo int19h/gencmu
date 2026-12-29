@@ -214,8 +214,8 @@ const lojbanMeaning = object({ cases: caseList(words), text: words }, {
 ]);
 
 // Eberban records name the values that predicates share.
-const eberbanPlaces = ["E", "A", "O", "U"];
-const eberbanNameFields = [...eberbanPlaces, "apply", "property", "result", "defaultA"];
+const eberbanPlace = choice("E", "A", "O", "U");
+const eberbanNameFields = [...eberbanPlace.choice, "apply", "property", "result", "defaultA"];
 const eberbanLinks = ["from", "resume", "target"];
 const referentName = { pattern: /^[xsupq][1-9][0-9]*$/ };
 const scopeName = { pattern: /^[pqndcthmf][1-9][0-9]*$/ };
@@ -223,7 +223,7 @@ const eberbanPredicate = object({ word: words, at: pair }, {
   ...Object.fromEntries(eberbanNameFields.map((key) => [key, referentName])),
   ...Object.fromEntries(eberbanLinks.map((key) => [key, natural])),
   end: natural, in: scopeName, items: list(referentName), value: { pattern: /^-?\d+(?:\.\d+)?(?:e-?\d+)?$|^-?\d+:-?\d+$/ },
-  open: choice(true), attempt: choice(...eberbanPlaces), focus: words, modifier: words,
+  open: choice(true), attempt: eberbanPlace, focus: words, modifier: words,
   role: choice("assign", "binder", "disable", "enable", "extract", "extractAll", "head", "inline",
     "missing", "modified", "namespace", "skip", "unassigned"),
 }, [(v) => v.attempt && !has(v, v.attempt) ? [`attempt needs the place ${v.attempt}`] : []]);
