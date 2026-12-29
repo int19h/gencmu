@@ -45,9 +45,9 @@ The table counts the texts and the cases of each source. One text can have a cas
 | Short real texts from chat, mail, wiki pages and web pages | 1798 | 2184 | 2707 | 11.5% |
 | Real sentences in the tests of this project | 152 | 154 | 0 | 0.4% |
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.8% |
-| Eberban tests of this project | 631 | 636 | 0 | 1.5% |
+| Eberban tests of this project | 634 | 639 | 0 | 1.5% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.1% |
-| Lojban tests of this project | 6446 | 9417 | 0 | 22.2% |
+| Lojban tests of this project | 6446 | 9417 | 0 | 22.1% |
 
 ## The sources
 
