@@ -16,7 +16,7 @@ The readers used version 0.67.5 of the Eberban reference grammar at commit [`f10
 
 ## Reading a record
 
-- `cases` lists the covered accepted case IDs in corpus order. Records follow the order of their first case in the corpus file. A case can appear in at most one record. Rejected cases have no record.
+- `cases` lists the covered accepted case IDs in corpus order. Records follow the order of their first case in the corpus file. A case can appear in at most one record. A text also has at most one record. Rejected cases have no record.
 - `text` includes every original character, even a final space. Offsets count Unicode code points from zero. A pair includes its start and excludes its end.
 - `en` describes the written meaning. It names every filler shared by places. Only a formal body input used in one place may go unnamed in English. Use “singleton” in English only when the number matters. English number alone says nothing about set size.
 - `referents` gives each name a short description and a starting point.
@@ -113,13 +113,13 @@ For a short negation, put just the transformed predicate in a `zi` scope such as
 
 Use `role` for special uses of a word. Each KI or GI in an argument list gets a `binder` entry. A BA there has role `skip`. Its slot remains visible even when the body ignores it. Elsewhere an `inline` BA adds and uses an input. An `assign` entry with `bo` or `boi` spans both the particle and the assigned word.
 
-The field `apply` names a predicate used with the indicated places. A proposition takes none. With `zu` or `zui`, show the applied predicate separately from the variable holding it. For `ze` or `zeu`, put `target` on the operand and give the earlier predicate's start. Give the operand role `missing` if there is no earlier instance. Show the places tested for a match. Under `zeu`, E tests the earlier context.
+The field `apply` names a predicate used with the indicated places. A proposition takes none. With `zu` or `zui`, show the applied predicate separately from the variable holding it. For `ze`, `zei` or `zeu`, put `target` on the operand and give the earlier predicate's start. The particle `zei` looks for the latest compound that contains the operand. Give the operand role `missing` if there is no match, as with `ban` in `a mi dona zei ban`. Show the places tested for a match. Under `zeu`, E tests the earlier context.
 
 For `zai`, E holds the name itself and `property` identifies the naming property. For `zue`, record the new E and A on the prefix. Its `result` is the original verb's proposition. This proposition applies A to E. A formal input already fixed by the receiver keeps the outer name in `args`. The same convention shows a common event supplied to several tense relations.
 
 For an unknown transformation, give its operand role `modified` and put the prefix in `modifier`. The recorded places then belong to the transformed expression. A note describes any unknown link to the operand.
 
-A parse can request a missing place, a predicate in an atom's place, or an atom in a predicate's place. Mark the requested place with `attempt` and explain the conflict in a note. The entry always gives the member named by `attempt` and its proposed filler. A missing place appears only where the attempted connection needs it. Use an ordinary shared name when two atoms compete for one place, as when a speaker is also a quote. Keep the shared filler and use `property` for an incompatible equivalence. An attempt adds no place to the dictionary definition.
+A parse can request a missing place, a predicate in an atom's place, or an atom in a predicate's place. Mark the requested place with `attempt` and explain the conflict in a note. The entry always includes the place named by `attempt`. If no other binding fills it, put the proposed filler there, as in `sai dona mo`. If a sharing binding already fills it, keep that filler. In that case, put the incompatible equivalence in `property`. A missing place appears only where the attempted connection needs it. Use an ordinary shared name when two atoms compete for one place, as when a speaker is also a quote. An attempt adds no place to the dictionary definition.
 
 An open signature can have no recorded places. A spelling alone need not suggest an arity. A note gives the evidence when the record shows a possible signature. Unknown truth differs from a failed test of an unassigned variable.
 

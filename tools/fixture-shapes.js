@@ -532,7 +532,7 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
 function eberbanCoverageProblems(rows, context) {
   const cases = context.eberban();
   const order = new Map(Array.from(cases.keys(), (id, index) => [id, index]));
-  const seen = new Set(), problems = [];
+  const seen = new Set(), seenTexts = new Set(), problems = [];
   let previousRow = -1;
   for (const row of rows) {
     const first = order.get(row.cases[0]);
@@ -550,6 +550,8 @@ function eberbanCoverageProblems(rows, context) {
       if (index < previousCase) problems.push(`case ${id} is out of corpus order in its record`);
       if (index !== undefined) previousCase = index;
     }
+    if (seenTexts.has(row.text)) problems.push(`repeated meaning text for ${row.cases[0]}`);
+    seenTexts.add(row.text);
   }
   return problems;
 }
