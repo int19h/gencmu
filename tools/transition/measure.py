@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure paired cold loads and first parses on Linux."""
+"""Measure paired cold loads, first parses and warmed parses on Linux."""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,9 @@ import sys
 import time
 
 WORKER = Path(__file__).with_name("measure-worker.js").resolve()
+CLOCK_TICKS = os.sysconf("SC_CLK_TCK")
+WARM_TEXTS = {"lojban": "mi klama", "eberban": "di a mi"}
+PHASES = ("load", "first", "parse")
 FIELDS = ("expect", "verdict", "stage", "at", "error", "errors", "ties", "words", "brackets", "warnings", "values")
 
 
@@ -41,7 +44,7 @@ def options():
     parser.add_argument("--pairs", type=pairs, default=10)
     parser.add_argument("--id", action="append", help="measure only this ID (repeatable)")
     parser.add_argument("--timeout", type=positive, default=120)
-    parser.add_argument("--wall-ratio", type=positive)
+    parser.add_argument("--wall-ratio", type=positive, help="ratio limit for elapsed and processor time")
     parser.add_argument("--rss-ratio", type=positive)
     parser.add_argument("--max-seconds", type=positive)
     parser.add_argument("--max-rss-kib", type=positive)
@@ -97,17 +100,20 @@ def send(proc, value, deadline):
             continue
 
 
-def peak(pid, reset=False):
-    proc = Path("/proc") / str(pid)
-    if reset:
-        # 5 resets VmHWM to the current RSS. Each phase includes the resident baseline.
-        (proc / "clear_refs").write_text("5\n")
+def peak(proc):
     for line in (proc / "status").read_text().splitlines():
         if line.startswith("VmHWM:"):
             label, size, unit = line.split()
             if unit == "kB" and int(size) > 0:
                 return int(size)
-    raise RuntimeError(f"worker {pid} has no peak RSS")
+    raise RuntimeError(f"worker {proc.name} has no peak RSS")
+
+
+def processor_ticks(proc):
+    # After the command name, the first item is field 3. Fields 14 and 15
+    # give user and system processor time for the worker's threads.
+    fields = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+    return int(fields[11]) + int(fields[12])
 
 
 def check_output(expected, actual):
@@ -132,15 +138,23 @@ def measure(command, tree, row, expected, config):
             try:
                 receive(proc, selector, "ready", time.monotonic() + config.timeout)
                 measurements = {}
-                for phase, ack, message in (("load", "loaded", row), ("parse", "parsed", "parse")):
-                    peak(proc.pid, reset=True)
+                process_stats = Path("/proc") / str(proc.pid)
+                for phase, ack, message in (("load", "loaded", row), ("first", "first-parsed", "first"),
+                                            ("parse", "parsed", "parse")):
+                    if phase == "parse":
+                        deadline = time.monotonic() + config.timeout
+                        send(proc, "collect", deadline)
+                        receive(proc, selector, "collected", deadline)
+                    # Each phase starts with the resident memory of the worker.
+                    (process_stats / "clear_refs").write_text("5\n")
+                    ticks = processor_ticks(process_stats)
                     start = time.monotonic()
                     deadline = start + config.timeout
                     send(proc, message, deadline)
                     receive(proc, selector, ack, deadline)
                     wall = time.monotonic() - start
-                    rss = peak(proc.pid)
-                    measurements[phase] = {"seconds": wall, "rss_kib": rss}
+                    cpu = (processor_ticks(process_stats) - ticks) / CLOCK_TICKS
+                    measurements[phase] = {"seconds": wall, "cpu_seconds": cpu, "rss_kib": peak(process_stats)}
                 deadline = time.monotonic() + config.timeout
                 send(proc, "output", deadline)
                 outcome = receive(proc, selector, "output", deadline)
@@ -173,6 +187,10 @@ def read_rows(raw, base):
             rows[index] = row = sources[filename][name] | row
         if not isinstance(row.get("text"), str) or not isinstance(row.get("pipeline"), str):
             raise ValueError(f"{name}: each text needs a pipeline and text")
+        warm = row.get("warm", WARM_TEXTS.get(row["pipeline"].split("/", 1)[0]))
+        if not isinstance(warm, str):
+            raise ValueError(f"{name}: give the first parse text in warm")
+        row["warm"] = warm
         for side in ("base", "candidate"):
             expected = row | row.get(side, {})
             if expected.get("expect") not in ("accept", "reject"):
@@ -186,15 +204,19 @@ def read_rows(raw, base):
 
 def test_limits(id, results, config):
     failed = False
-    for phase in ("load", "parse"):
+    for phase in PHASES:
         for metric, aggregate, ratio_limit, absolute in (
             ("seconds", statistics.median, config.wall_ratio, config.max_seconds),
+            ("cpu_seconds", statistics.median, config.wall_ratio, config.max_seconds),
             ("rss_kib", max, config.rss_ratio, config.max_rss_kib),
         ):
             series = [[run[phase][metric] for run in results[side]] for side in ("base", "candidate")]
             base, candidate = map(aggregate, series)
-            ratio = candidate / base
-            excess = ratio > ratio_limit or (absolute is not None and max(series[1]) > absolute)
+            ratio = candidate / base if base else None
+            if phase == "first":
+                ratio_limit, absolute = None, None
+            excess = (ratio_limit is not None and candidate > ratio_limit * base
+                      or absolute is not None and max(series[1]) > absolute)
             output({"id": id, "phase": phase, "metric": metric, "base": base, "candidate": candidate,
                     "ratio": ratio, "limit": ratio_limit, "absolute_limit": absolute, "excess": excess})
             failed |= excess
@@ -216,7 +238,7 @@ def main(config):
     for side, tree in trees.items():
         revisions[side] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip()
         executable = executables[side]
-        commands[side] = ([str(executable.resolve())] if executable else ["node", str(WORKER)]) + [str(tree), versions[side]]
+        commands[side] = ([str(executable.resolve())] if executable else ["node", "--expose-gc", str(WORKER)]) + [str(tree), versions[side]]
     inputs = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
     output({"revisions": revisions, "notations": versions, "base_language": config.base_language,
             "candidate_language": config.language,
@@ -225,7 +247,7 @@ def main(config):
     failed = False
     for row in rows:
         id = row["id"]
-        request = {field: row[field] for field in ("pipeline", "text", "features", "withoutFeatures") if field in row}
+        request = {field: row[field] for field in ("pipeline", "text", "warm", "features", "withoutFeatures") if field in row}
         results = {"base": [], "candidate": []}
         for pair in range(config.pairs):
             order = ("base", "candidate") if pair % 2 == 0 else ("candidate", "base")

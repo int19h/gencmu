@@ -152,17 +152,21 @@ function getPipelines(name) {
 
 const render49 = stage => stage.tree ? api.nodeBrackets(stage.tree, stage.input, { showElided: false }) : "";
 const render50 = stage => stage.root ? native.nodeBrackets(stage.root, { showElided: false }) : "";
-// Prior stages keep complete roots so the first changed rendering can be found.
 function compare(row) {
   const [pipeline49, pipeline50] = getPipelines(row.pipeline);
-  const options = { features: row.features ?? [], withoutFeatures: row.withoutFeatures ?? [], stageTrees: "all" };
+  const options = { features: row.features ?? [], withoutFeatures: row.withoutFeatures ?? [] };
   const result49 = pipeline49.parse(row.text, options);
   const result50 = pipeline50.parse(row.text, options);
   const old = project(result49, row.pipeline, render49);
   const current = project(result50, row.pipeline, render50);
   const pinDiffs = compareFields(row, row, old);
   const runDiffs = compareFields(row, old, current);
-  const first = runDiffs.length ? firstStage(result49, result50, render49, render50) : null;
+  let first = null;
+  if (runDiffs.length) {
+    // Keep complete roots to find the first changed rendering.
+    const full = { ...options, stageTrees: "all" };
+    first = firstStage(pipeline49.parse(row.text, full), pipeline50.parse(row.text, full), render49, render50);
+  }
   const attach = (difference, comparison, firstStage) => ({
     id: row.id, pipeline: row.pipeline, ...difference, firstStage, comparison,
   });
@@ -288,7 +292,7 @@ async function main() {
   const accepted = readAccepted(options.accepted, ids);
   for (const key of accepted.keys()) {
     const [id] = JSON.parse(key);
-    if (sampleIds.has(id) && !partIds.has(id)) accepted.delete(key);
+    if (!partIds.has(id)) accepted.delete(key);
   }
   const journal = opensCheckpoint(options.checkpoint, options.k, options.n, sample, rows);
   const tasks = rows.filter(row => counts.get(row.pipeline).support === "both" && !journal.completed.has(row.id));

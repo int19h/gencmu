@@ -114,7 +114,9 @@ Standard output gives one JSON line per changed field. Standard error gives coun
 
 Use `--accepted FILE` to supply exact accepted values. The file maps an ID to a list of objects with `comparison`, `field`, `old` and `new`. A null value stands for an absent field. Supply each accepted raw change, including a change that the leading group adjustment undoes. The command fails on missing cases, unsupported pipelines, failed runs, unlisted changes and stale entries.
 
-## Measure loads and first parses
+Each part checks accepted entries for its selected cases. An ID absent from every input folder always fails. Use a full run across all parts to find every stale entry.
+
+## Measure loads and parses
 
 Use a fresh process for each run. The two revisions take turns within each pair. The next pair starts with the other revision.
 
@@ -125,10 +127,14 @@ python3 tools/transition/measure.py BASE CANDIDATE javascript \
 
 The text file holds JSON Lines corpus records with expected outputs. A record with `file` and `id` reads its case from the base tree. Use `--id ID` to select a text. Per-text `base` and `candidate` objects can supply different expected fields.
 
-The driver times each phase from outside the parser and reads peak resident memory from Linux. The parse peak includes the pipeline already in memory. Output rendering and validation follow both measurements. The report gives each run, median elapsed seconds and the largest peak RSS in KiB for each phase.
+Each worker loads the pipeline in `load` and parses a short text in `first`. Set `warm` in a row to choose that short text. The defaults are `mi klama` for Lojban and `di a mi` for Eberban. The worker collects garbage before `parse`, which parses the row's text.
 
-Set `--pairs`, `--timeout`, `--wall-ratio` and `--rss-ratio` to change the limits. Use `--max-seconds` and `--max-rss-kib` to set absolute limits on each candidate run. The default ratios are 1.5 for JavaScript and 1.25 for Rust.
+The driver measures elapsed time and reads processor time and peak resident memory from Linux. It resets the peak before each phase, after garbage collection for `parse`. Output rendering and validation follow the measurement. For each phase the report gives individual readings, median elapsed and processor seconds, and the largest peak RSS in KiB.
+
+Set `--pairs` and `--timeout` to change the run count and timeout. `--wall-ratio` sets the ratio limit for both elapsed and processor time. `--rss-ratio` sets the memory ratio limit. `--max-seconds` and `--max-rss-kib` set absolute limits on each candidate run. These performance limits apply to `load` and `parse`. The default ratios are 1.5 for JavaScript and 1.25 for Rust.
 
 Use `rust --base-language javascript --base-notation 50` to compare a Rust candidate with JavaScript 50. For this pair the default ratios are 0.5.
 
 JavaScript uses the bundled loaders of each tree. Select notation with `--base-notation` and `--candidate-notation`. The defaults are 49 and 50. For Rust, give two release executables with `--base-worker` and `--candidate-worker`. Each executable takes the tree path and notation as arguments. It uses the same JSON Lines protocol as `measure-worker.js`.
+
+The worker sends `ready`, then reads the input row and sends `loaded`. It answers `first` with `first-parsed`, `collect` with `collected`, and `parse` with `parsed`. A worker without a garbage collector answers `collect` at once. After `output`, the worker returns the projected outcome and exits.

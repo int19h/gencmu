@@ -38,7 +38,7 @@ function checkPositions(result) {
 
 export function project(result, pipeline, render) {
   const error = result.error;
-  if (error?.refusal || error?.code === "elision-witness-lost") {
+  if (error?.kind === "grammar" || error?.code === "elision-witness-lost") {
     throw new Error(error.message ?? error.code);
   }
   checkPositions(result);

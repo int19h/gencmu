@@ -18,8 +18,15 @@ send({ phase: "ready" });
 const row = await read();
 const pipeline = loader.loadPipeline(row.pipeline);
 send({ phase: "loaded" });
+const options = { features: row.features, withoutFeatures: row.withoutFeatures };
+if (await read() !== "first") throw new Error("expected first parse");
+pipeline.parse(row.warm, options);
+send({ phase: "first-parsed" });
+if (await read() !== "collect") throw new Error("expected garbage collection");
+globalThis.gc();
+send({ phase: "collected" });
 if (await read() !== "parse") throw new Error("expected parse");
-const result = pipeline.parse(row.text, { features: row.features, withoutFeatures: row.withoutFeatures });
+const result = pipeline.parse(row.text, options);
 send({ phase: "parsed" });
 if (await read() !== "output") throw new Error("expected output");
 const render = format === "49" ? stage => api.nodeBrackets(stage.tree, stage.input, { showElided: false })
