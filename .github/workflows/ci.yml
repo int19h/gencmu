@@ -95,6 +95,9 @@ jobs:
       - name: Every batch of this part
         working-directory: lib/js
         run: node ../../tools/transition/sweep.js --part ${{ matrix.part }}/5
+      - name: Cutover driver checks
+        if: matrix.part == '1'
+        run: node --test tools/transition/drivers.test.js
 
   javascript-package:
     name: JavaScript package

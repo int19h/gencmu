@@ -96,3 +96,37 @@ For a valid source, the harness also replaces operands in the converted records 
 If one fixture exceeds the time limit, select it with a case count of 1. Set `GENCMU_DIFFERENTIAL_MUTATION_START` and `GENCMU_DIFFERENTIAL_MUTATION_COUNT` to select a range of replacements. Run adjacent ranges until they cover the reported operand count. A mutation count of 0 reports coverage totals with the original source comparison.
 
 For large documents, the harness reuses validation of declarations that the replacement leaves unchanged. It preserves the names preamble and compares the full document for each set of edited declarations.
+
+## Compare corpus results
+
+Run both notations on the same selected cases. Name one or more folders of JSON Lines cases. Use `--pipelines` with a comma-separated list, or `all` for every pipeline in the input.
+
+```sh
+node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra \
+  --step 20 --max-chars 600 --part 1/4 --workers 2 --checkpoint OUT
+```
+
+The selection follows folder, sorted filename and line order. The step counts cases selected by pipeline. The character limit counts Unicode scalars. Part `K/N` takes every Nth sampled case starting at K. Run different parts in parallel. Use the same checkpoint directory and inputs to resume a part. Use a fresh directory after an input changes. Give `--expect-ids FILE` to check an independent list of required case IDs.
+
+Standard output gives one JSON line per changed field. Standard error gives counts by pipeline. The word counts show how often format 50 images and values match the pins. The raw and adjusted counts show how many cases differ between notations. The adjusted count undoes only a new leading attitudinal group with `nai`. A difference against a format 49 pin has comparison `pin49`. An engine difference has comparison `notation`.
+
+Use `--accepted FILE` to supply exact accepted values. The file maps an ID to a list of objects with `comparison`, `field`, `old` and `new`. A null value stands for an absent field. Supply each accepted raw change, including a change that the leading group adjustment undoes. The command fails on missing cases, unsupported pipelines, failed runs, unlisted changes and stale entries.
+
+## Measure loads and first parses
+
+Use a fresh process for each run. The two revisions take turns within each pair. The next pair starts with the other revision.
+
+```sh
+python3 tools/transition/measure.py BASE CANDIDATE javascript \
+  tools/transition/measure-texts.jsonl
+```
+
+The text file holds JSON Lines corpus records with expected outputs. A record with `file` and `id` reads its case from the base tree. Use `--id ID` to select a text. Per-text `base` and `candidate` objects can supply different expected fields.
+
+The driver times each phase from outside the parser and reads peak resident memory from Linux. The parse peak includes the pipeline already in memory. Output rendering and validation follow both measurements. The report gives each run, median elapsed seconds and the largest peak RSS in KiB for each phase.
+
+Set `--pairs`, `--timeout`, `--wall-ratio` and `--rss-ratio` to change the limits. Use `--max-seconds` and `--max-rss-kib` to set absolute limits on each candidate run. The default ratios are 1.5 for JavaScript and 1.25 for Rust.
+
+Use `rust --base-language javascript --base-notation 50` to compare a Rust candidate with JavaScript 50. For this pair the default ratios are 0.5.
+
+JavaScript uses the bundled loaders of each tree. Select notation with `--base-notation` and `--candidate-notation`. The defaults are 49 and 50. For Rust, give two release executables with `--base-worker` and `--candidate-worker`. Each executable takes the tree path and notation as arguments. It uses the same JSON Lines protocol as `measure-worker.js`.
