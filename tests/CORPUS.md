@@ -34,7 +34,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | camxes list: "Red Book examples" | 1628 | 329 | 1311 | 3.9% |
 | Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.0% |
 | camxes list: chat of the #lojban channel, 2000 | 918 | 140 | 790 | 2.2% |
-| camxes list: chat of the #lojban channel, 2002 | 9835 | 1623 | 8347 | 23.5% |
+| camxes list: chat of the #lojban channel, 2002 | 9835 | 1623 | 8347 | 23.4% |
 | camxes list: chat of the #lojban channel, 2003 | 8129 | 1372 | 6901 | 19.5% |
 | camxes list: chat of the #lojban channel, 2004 | 835 | 191 | 660 | 2.0% |
 | camxes list: sentences that camxes-py added | 4 | 1 | 3 | 0.0% |
@@ -45,7 +45,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | Short real texts from chat, mail, wiki pages and web pages | 1798 | 2184 | 2707 | 11.5% |
 | Real sentences in the tests of this project | 152 | 154 | 0 | 0.4% |
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.8% |
-| Eberban tests of this project | 634 | 639 | 0 | 1.5% |
+| Eberban tests of this project | 636 | 641 | 0 | 1.5% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.1% |
 | Lojban tests of this project | 6446 | 9417 | 0 | 22.1% |
 
@@ -132,7 +132,7 @@ Some tests of single rules also use real sentences. `borrowed.json` records thes
 
 Eberban is a language by mia. The cases `eberban.*` with the names of upstream files, such as `eberban.binds.*`, come from [the test corpus of the Eberban parser](https://github.com/eberban/eberban/tree/master/web/src/grammar/corpus). Many of the sentences are also in the Eberban reference grammar. Eberban has the MIT license, "Copyright (c) 2021 mia, johnjq, lagleki, ilmen, and other contributors."
 
-The file [`meanings/eberban.jsonl`](meanings/eberban.jsonl) covers every accepted Eberban case. It gives the written meaning in English and shows which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
+The file [`meanings/eberban.jsonl`](meanings/eberban.jsonl) has 603 records for all 607 accepted Eberban cases. It gives the written meaning in English and shows which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
 
 ### Tests of jbotci and gencmu
 

@@ -2,6 +2,8 @@
 
 Each line of [`eberban.jsonl`](eberban.jsonl) holds one JSON object. Each object describes one exact text in [the Eberban corpus](../corpus/eberban.jsonl).
 
+There are 603 records for 607 accepted cases.
+
 Eberban predicates share their places through chaining. The records name each shared referent and show which places it fills. A semantic tool can compare its own place assignments with the records.
 
 ## Who decides
@@ -96,7 +98,7 @@ A numerical string can use decimal digits, a leading minus sign and a power of t
 
 A definition has a scope such as `d1`. Its kind is the opening particle. Give the defined word role `head` and list the formal places in `args`. With `on`, the body defines the head in the caller's context. Without an argument list it exports the leftmost predicate's places. With `oia`, `defaultA` names the new default property. Neither use asserts an instance.
 
-A grammatical quote has an outer text value. If predicates survive inside, a `quote` scope such as `t1` starts at the same opener. Read its sentences locally. Treat word, family, spelling, sound and foreign quotes as whole predicates. Their contents have no separate entries. The same rule covers the skipped quote `coi`. See [Quotes][quotes].
+A grammatical quote has an outer text value. If predicates survive inside, a `quote` scope such as `t1` starts at the same opener. Its opener's `end` reaches at least the end of every entry in the quote, including entries in nested scopes. Read its sentences locally. Treat word, family, spelling, sound and foreign quotes as whole predicates. Their contents have no separate entries. The same rule covers the skipped quote `coi`. See [Quotes][quotes].
 
 An `aside` scope such as `h1` holds the text between `da` and `dai`. A `de` scope such as `m1` holds an interjection with open roles in `args`. In both, `host` points to the annotated word's start. A prefix such as `di` appears in `focus` on that word. Annotations leave the surrounding claim unchanged.
 

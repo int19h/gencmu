@@ -432,6 +432,14 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
       if (has(p, key) && !(p[key] < start && byStart.has(p[key]))) problems.push(`${key} at ${start} must point to an earlier predicate start`);
     }
     const visible = ancestors(p.in, `predicate at ${start}`);
+    for (const name of visible) {
+      const scope = scopes[name];
+      if (scope?.kind !== "quote") continue;
+      const opener = byStart.get(scope.at);
+      if (opener?.end === undefined || opener.end < (p.end ?? end)) {
+        problems.push(`quote ${name} at ${scope.at} must reach the end of the entry at ${start}`);
+      }
+    }
     for (const name of namesOf(p)) {
       usedNames.set(name, (usedNames.get(name) ?? 0) + 1);
       if (!has(referents, name)) problems.push(`undefined referent ${name} at ${start}`);

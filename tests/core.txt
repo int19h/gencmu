@@ -6768,6 +6768,8 @@ eberban.zi-bi.a-bi
 eberban.adhoc.elided-quote-two-sentences
 eberban.adhoc.elided-quote-in-parenthetical
 eberban.adhoc.elided-quote-in-bind
+eberban.adhoc.elided-quote-two-paragraphs
+eberban.adhoc.elided-quote-in-quote
 eberban.adhoc.pa-deepest-verb
 eberban.adhoc.pa-fourth-resumption
 eberban.adhoc.pa-echo-without-annotation
