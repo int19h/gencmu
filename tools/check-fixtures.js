@@ -160,7 +160,7 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
         index.corpus.get(record.id).add(record.text);
         folder.set(record.id, relative);
         if (record.expect === "reject") index.rejected.add(record.id);
-        if (relative === "corpus/eberban.jsonl" && typeof record.pipeline === "string" && record.pipeline.startsWith("eberban/")) {
+        if (relative === "corpus/eberban.jsonl") {
           index.eberban.set(record.id, record);
         }
         if (typeof record.pipeline !== "string" || !record.pipeline.startsWith("lojban/")) continue;

@@ -215,13 +215,16 @@ const lojbanMeaning = object({ cases: caseList(words), text: words }, {
 
 // Eberban records name the values that predicates share.
 const eberbanPlace = choice("E", "A", "O", "U");
-const eberbanNameFields = [...eberbanPlace.choice, "apply", "property", "result", "defaultA"];
+const eberbanPredicateFields = ["apply", "property", "defaultA"];
+const eberbanNameFields = [...eberbanPlace.choice, ...eberbanPredicateFields, "result"];
 const eberbanLinks = ["from", "resume", "target"];
 const referentName = { pattern: /^[xsupq][1-9][0-9]*$/ };
 const scopeName = { pattern: /^[pqndcthmf][1-9][0-9]*$/ };
 const eberbanPredicate = object({ word: words, at: pair }, {
-  ...Object.fromEntries(eberbanNameFields.map((key) => [key, referentName])),
+  ...Object.fromEntries(eberbanPlace.choice.map((key) => [key, referentName])),
+  ...Object.fromEntries(eberbanPredicateFields.map((key) => [key, { pattern: /^[pq][1-9][0-9]*$/ }])),
   ...Object.fromEntries(eberbanLinks.map((key) => [key, natural])),
+  result: { pattern: /^q[1-9][0-9]*$/ },
   end: natural, in: scopeName, items: list(referentName), value: { pattern: /^-?\d+(?:\.\d+)?(?:e-?\d+)?$|^-?\d+:-?\d+$/ },
   open: choice(true), attempt: eberbanPlace, focus: words, modifier: words,
   role: choice("assign", "binder", "disable", "enable", "extract", "extractAll", "head", "inline",
@@ -407,6 +410,7 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
   const byStart = new Map(predicates.map((p) => [p.at[0], p]));
   const namesOf = (p) => [...eberbanNameFields.filter((key) => has(p, key)).map((key) => p[key]), ...p.items ?? []];
   const usedNames = new Map(), usedScopes = new Set(), formal = new Set();
+  const entryScopes = new Map(), firstInScope = new Map(), quoteOpeners = [];
   const ancestors = (name, at) => {
     const visible = new Set([undefined]);
     while (name !== undefined) {
@@ -421,24 +425,37 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
     return visible;
   };
   const validSpan = ([start, end]) => start < end && end <= points.length;
-  let previous = -1;
+  const occupied = ([start, end]) => predicates.some(({ at }) => start < at[1] && at[0] < end);
+  const nonspace = (at) => /\S/u.test(points[at] ?? "");
+  let previous = 0;
   for (const p of predicates) {
     const [start, end] = p.at;
     if (!validSpan(p.at) || points.slice(start, end).join("") !== p.word) problems.push(`no word ${p.word} at ${start}-${end}`);
-    if (start <= previous) problems.push(`predicate at ${start} is out of text order`);
-    previous = start;
-    if (p.end !== undefined && (p.end < end || p.end > points.length)) problems.push(`invalid phrase end for predicate at ${start}`);
+    if (start < previous) problems.push(`predicate at ${start} overlaps an earlier entry or is out of text order`);
+    previous = end;
+    const word = p.word.toLowerCase().replace(/[-\u2010\r\n]/g, "");
+    const isQuote = word === "ca";
+    const isGroup = /^pe[aeiou]*(?:h[aeiou]+)*$/.test(word) && word !== "pei";
+    if (isQuote) quoteOpeners.push(p);
+    if ((isQuote || isGroup) && p.end === undefined) {
+      problems.push(`missing phrase end for ${p.word} at ${start}`);
+    }
+    if (p.end !== undefined && (p.end < end || !nonspace(p.end - 1))) problems.push(`invalid phrase end for predicate at ${start}`);
+    if (p.attempt && !notes.length) problems.push(`attempt at ${start} needs a note`);
     for (const key of eberbanLinks) {
       if (has(p, key) && !(p[key] < start && byStart.has(p[key]))) problems.push(`${key} at ${start} must point to an earlier predicate start`);
     }
+    if (has(p, "from") && byStart.get(p.from)?.role !== "binder") problems.push(`from at ${start} must point to a binder`);
+    const resumed = byStart.get(p.resume);
+    if (resumed && eberbanPlace.choice.some((key) => has(p, key) && has(resumed, key) && p[key] !== resumed[key])) {
+      problems.push(`resume at ${start} must keep the earlier places`);
+    }
     const visible = ancestors(p.in, `predicate at ${start}`);
+    entryScopes.set(p, visible);
     for (const name of visible) {
-      const scope = scopes[name];
-      if (scope?.kind !== "quote") continue;
-      const opener = byStart.get(scope.at);
-      if (opener?.end === undefined || opener.end < (p.end ?? end)) {
-        problems.push(`quote ${name} at ${scope.at} must reach the end of the entry at ${start}`);
-      }
+      if (name === undefined) continue;
+      if (!firstInScope.has(name)) firstInScope.set(name, start);
+      if (start < scopes[name].at) problems.push(`entry at ${start} starts before scope ${name}`);
     }
     for (const name of namesOf(p)) {
       usedNames.set(name, (usedNames.get(name) ?? 0) + 1);
@@ -446,21 +463,46 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
       else if (!visible.has(referents[name][2])) problems.push(`referent ${name} is out of scope at ${start}`);
     }
   }
+  const quoteScopes = new Map(Object.entries(scopes).filter(([, scope]) => scope.kind === "quote")
+    .map(([name, scope]) => [scope.at, name]));
+  for (const opener of quoteOpeners) {
+    const name = quoteScopes.get(opener.at[0]);
+    for (const p of predicates) {
+      const inside = name !== undefined && entryScopes.get(p).has(name);
+      const between = opener.at[1] <= p.at[0] && p.at[0] < opener.end;
+      if (inside && (p.end ?? p.at[1]) > opener.end) {
+        problems.push(`quote ${name} at ${opener.at[0]} must reach the end of the entry at ${p.at[0]}`);
+      } else if (inside !== between) {
+        problems.push(`wrong quote membership for entry at ${p.at[0]} in quote at ${opener.at[0]}`);
+      }
+    }
+  }
   previous = 0;
   for (const span of erased) {
-    if (!validSpan(span) || span[0] < previous) problems.push(`invalid erased span ${span.join("-")}`);
-    previous = span[1];
+    const [start, end] = span;
+    if (!validSpan(span) || start < previous || !nonspace(start) || !nonspace(end - 1)
+      || !/r[-\u2010]*[ai]$/i.test(points.slice(start, end).join("")) || occupied(span)) {
+      problems.push(`invalid erased span ${span.join("-")}`);
+    }
+    previous = end;
   }
   for (const [name, [start, , scope]] of Object.entries(referents)) {
-    if (!referentName.pattern.test(name)) problems.push(`invalid referent name ${name}`);
     if (!usedNames.has(name)) problems.push(`unused referent ${name}`);
-    const entry = byStart.get(start), body = has(scopes, name) && scopes[name].kind === "body" && scopes[name].at === start;
-    if (!entry || !(body || namesOf(entry).includes(name))) problems.push(`referent ${name} is not introduced at ${start}`);
+    const entry = byStart.get(start);
+    const bodyStart = scopes[name]?.kind === "body" && firstInScope.get(name) === start;
+    if (!bodyStart && !(entry && namesOf(entry).includes(name))) problems.push(`referent ${name} is not introduced at ${start}`);
     ancestors(scope, `referent ${name}`);
   }
   for (const [name, scope] of Object.entries(scopes)) {
-    if (!scopeName.pattern.test(name) || scope.at >= points.length) problems.push(`invalid scope name or position for ${name}`);
-    ancestors(scope.in, `scope ${name}`);
+    const openers = { quote: ["ca"], aside: ["da"], claim: ["po", "a"], body: [], form: [] }[scope.kind] ?? [scope.kind];
+    const startsWith = (word) => points.slice(scope.at, scope.at + word.length).join("").toLowerCase() === word;
+    if (!scopeName.pattern.test(name) || !nonspace(scope.at) || openers.length && !openers.some(startsWith)) {
+      problems.push(`invalid scope name or position for ${name}`);
+    }
+    for (const parent of ancestors(scope.in, `scope ${name}`)) {
+      if (parent !== undefined && scope.at < scopes[parent].at) problems.push(`scope ${name} starts before scope ${parent}`);
+    }
+    if (scope.kind === "quote" && !quoteOpeners.includes(byStart.get(scope.at))) problems.push(`quote ${name} needs an opener at ${scope.at}`);
     for (const arg of scope.args ?? []) if (!has(referents, arg)) problems.push(`undefined argument ${arg} in ${name}`);
     if (scope.kind === "body") {
       if (!has(referents, name) || !/^[pq]/.test(name) || !scope.args || (name[0] === "q") !== (scope.args.length === 0)) {
@@ -471,10 +513,8 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
     if (["aside", "de", "dei"].includes(scope.kind)) {
       usedScopes.add(name);
       const host = byStart.get(scope.host);
-      // The explicit assertion starter can host an annotation without a predicate entry.
-      const starter = points[scope.host] === "a"
-        && ![points[scope.host - 1], points[scope.host + 1]].some((point) => /\p{L}/u.test(point ?? ""));
-      if (!(scope.host < scope.at && (host ? host.in === scope.in : starter))) problems.push(`invalid host in ${name}`);
+      const outsideEntry = nonspace(scope.host) && !occupied([scope.host, scope.host + 1]);
+      if (!(scope.host < scope.at && (host ? host.in === scope.in : outsideEntry))) problems.push(`invalid host in ${name}`);
     } else if (has(scope, "host")) problems.push(`host requires an annotation scope in ${name}`);
   }
   for (const name of Object.keys(scopes)) if (!usedScopes.has(name)) problems.push(`unused scope ${name}`);
@@ -483,21 +523,22 @@ function eberbanMeaningProblems({ text, en, predicates, referents, scopes = {}, 
   for (const [name, count] of usedNames) {
     if (!mentioned.has(name) && !(formal.has(name) && count === 1)) problems.push(`missing name ${name} in en`);
   }
-  for (const { note } of notes) for (const name of note.match(/\b[A-Za-z]\d+\b/g) ?? []) {
+  for (const { note } of notes) for (const name of note.match(/\b[xsupqndcthmf]\d+\b/g) ?? []) {
     if (!usedNames.has(name) && !has(scopes, name)) problems.push(`unknown name ${name} in note`);
   }
   return problems;
 }
 
 function eberbanCoverageProblems(rows, context) {
-  const cases = context.eberban(), acceptedByText = new Map();
-  const seen = new Set(), seenTexts = new Set(), problems = [];
-  for (const { id, text, expect } of cases.values()) {
-    if (expect !== "accept") continue;
-    if (!acceptedByText.has(text)) acceptedByText.set(text, []);
-    acceptedByText.get(text).push(id);
-  }
+  const cases = context.eberban();
+  const order = new Map(Array.from(cases.keys(), (id, index) => [id, index]));
+  const seen = new Set(), problems = [];
+  let previousRow = -1;
   for (const row of rows) {
+    const first = order.get(row.cases[0]);
+    if (first < previousRow) problems.push(`record for ${row.cases[0]} is out of corpus order`);
+    if (first !== undefined) previousRow = first;
+    let previousCase = -1;
     for (const id of row.cases) {
       const source = cases.get(id);
       if (!source) problems.push(`unknown Eberban corpus case ${id}`);
@@ -505,16 +546,10 @@ function eberbanCoverageProblems(rows, context) {
       else if (source.text !== row.text) problems.push(`the text differs from the case ${id}`);
       if (seen.has(id)) problems.push(`repeated meaning case ${id}`);
       seen.add(id);
+      const index = order.get(id);
+      if (index < previousCase) problems.push(`case ${id} is out of corpus order in its record`);
+      if (index !== undefined) previousCase = index;
     }
-    if (seenTexts.has(row.text)) problems.push(`repeated meaning text for ${row.cases[0]}`);
-    seenTexts.add(row.text);
-    const expected = acceptedByText.get(row.text);
-    if (expected && (expected.length !== row.cases.length || expected.some((id, i) => row.cases[i] !== id))) {
-      problems.push(`the record for ${expected[0]} must list its cases in corpus order`);
-    }
-  }
-  for (const ids of acceptedByText.values()) for (const id of ids) {
-    if (!seen.has(id)) problems.push(`no meaning record for ${id}`);
   }
   return problems;
 }

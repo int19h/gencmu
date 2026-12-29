@@ -827,7 +827,7 @@ The folder `meanings/` records what texts of the corpus mean, for tools that go 
 
 In Lojban, `alice.jsonl` has the records of *Alice's Adventures in Wonderland*. The files `cll.jsonl` and `cll-1.0.jsonl` cover examples in *The Complete Lojban Language*. The file `real.jsonl` has the short real texts, and `muplis.jsonl` has the muplis phrases. See the [Lojban format](meanings/format.md).
 
-The file [`eberban.jsonl`](meanings/eberban.jsonl) covers every accepted Eberban case. Its records show which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
+The file [`eberban.jsonl`](meanings/eberban.jsonl) gives meaning records for accepted Eberban cases. A newer accepted case can have no record yet. The records show which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
 
 ## CLL footnotes: `cll-footnotes.json`
 

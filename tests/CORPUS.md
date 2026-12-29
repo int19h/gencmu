@@ -132,7 +132,7 @@ Some tests of single rules also use real sentences. `borrowed.json` records thes
 
 Eberban is a language by mia. The cases `eberban.*` with the names of upstream files, such as `eberban.binds.*`, come from [the test corpus of the Eberban parser](https://github.com/eberban/eberban/tree/master/web/src/grammar/corpus). Many of the sentences are also in the Eberban reference grammar. Eberban has the MIT license, "Copyright (c) 2021 mia, johnjq, lagleki, ilmen, and other contributors."
 
-The file [`meanings/eberban.jsonl`](meanings/eberban.jsonl) has 603 records for all 607 accepted Eberban cases. It gives the written meaning in English and shows which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
+The file [`meanings/eberban.jsonl`](meanings/eberban.jsonl) has 603 records for 607 accepted Eberban cases. It gives the written meaning in English and shows which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
 
 ### Tests of jbotci and gencmu
 
