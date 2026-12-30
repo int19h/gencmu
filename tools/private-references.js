@@ -13,10 +13,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { repositoryFiles } from "./documents.js";
 
-// This file, which lists the words, and the files that quote outside text:
-// the corpus, the Unicode data and the diagrams, whose path data holds such
-// letters as M60.
-const SKIPPED = /^tools\/private-references\.js$|\.svg$|^tests\/corpus\/|^tests\/core\.txt$|^tests\/quoted-allow\.txt$|^tests\/text-sources\/|(?:^|\/)data\/unicode\//;
+// Skip this list, tests/corpus/, tests/corpus-extra/, tests/meanings/*.jsonl,
+// the case and source lists, Unicode data, and diagrams with path data such as M60.
+const SKIPPED = /^tools\/private-references\.js$|\.svg$|^tests\/corpus(?:-extra)?\/|^tests\/meanings\/[^/]+\.jsonl$|^tests\/core\.txt$|^tests\/quoted-allow\.txt$|^tests\/text-sources\/|(?:^|\/)data\/unicode\//;
 // The files whose words "review" and "finding" are code or data.
 const CODE = /\.(?:js|mjs|cjs|ts|rs|go|py|json|jsonl|toml|sh)$/;
 
