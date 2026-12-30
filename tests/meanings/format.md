@@ -1,10 +1,12 @@
-# Meanings of the corpus
+# Meanings of Lojban texts
 
-This folder records what Lojban texts of the corpus mean. A person or a program can compare the output of a semantic tool with a record. No parser test reads the records.
+The Lojban records in this folder describe what Lojban texts of the corpus mean. A person or a program can compare the output of a semantic tool with a record. No parser test reads the records.
 
-Five groups of texts have records now, and "Files" below lists them: *Alice's Adventures in Wonderland*, the examples of *The Complete Lojban Language* (CLL), short real texts, the muplis phrases, and half of the chat texts. The other texts of the corpus have no records yet.
+The Lojban records cover five groups of texts. They cover *Alice's Adventures in Wonderland*, examples of *The Complete Lojban Language* (CLL), short real texts, the muplis phrases, and a third of the chat texts. The other Lojban texts of the corpus have no records yet. See [Files](#files).
 
-This document describes the format for all texts. The present records do not use the member `undecided` and the sense `foreign`.
+This document describes the Lojban format. The present Lojban records do not use the member `undecided` or the sense `foreign`.
+
+The Eberban records are in [`eberban.jsonl`](eberban.jsonl). See the [Eberban format](format-eberban.md).
 
 ## Two meanings
 
