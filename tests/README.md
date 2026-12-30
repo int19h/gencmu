@@ -704,7 +704,7 @@ Pipeline and grammar documents define pipeline behavior. Corpus cases pin their 
 - `expect` is `accept` or `reject`. For an accepted text, `verdict` is the verdict of the last stage, and `brackets` is its tree, with elided terminators hidden. For a rejected one, `stage` names the failed stage. A `reported` case requires `verdict`, the failed stage's retained `unique` or `resolved` verdict.
 - In a plain rejection, `at` is the start of the error's `source` in the text. For a `reported` result, it is the first diagnostic's source start. A carried diagnostic keeps its raising stage's source coordinates. It counts code points from 0.
 
-  At the end of the stage's input, `at` is the end of the source of its last token. If no pause, attached indicator, or erased word follows that token, the position equals the text length. For example, `mi le ui` stops at 5, the end of `le`, which carries `ui`, and not at 8 (case `adhoc.syntax.at-end-after-attached-indicator`).
+  At the end of the stage's input, `at` is the end of the source of its last token. If no pause, attached indicator, or erased word follows that token, the position equals the text length. In case `adhoc.syntax.at-end-after-attached-indicator`, format 49 stops at 5 in `mi le ui`. That is the end of `le`, which carries `ui`. Format 50 stops at 8.
 
   A change in a preceding stage can move the failing token's start or end. For example, splitting words differently can move `at`. A change of that position fails the case. Two different failures can stop at the same place, so `at` does not show the reason for the rejection. It and the accepted twins of a rejection make the cases stronger, and neither proves the reason.
 
@@ -813,11 +813,46 @@ If a cause changes extra cases and no main case, the author first adds main case
 
 So main cases show every cause.
 
-### Error places in format 50: `corpus-format50.json`
+### Accepted differences
 
-The field `at` of a corpus case gives the place of an error in format 49. In format 50, some errors stand at an earlier place. `corpus-format50.json` lists these cases, with the place in format 50 under `at` and the cause under `reason`. A runner that reads the corpus with the format 50 grammars uses the listed place instead of the place of the case. Every other field stays the same.
+`corpus-differences.json` lists the agreed differences between formats 49 and 50. The list includes cases from both corpus folders.
 
-`lib/js/test/format50-corpus.test.js` runs the listed cases in format 50. When the corpus moves to format 50, the listed places move into the cases, and this list goes away.
+Each group has a reason and a list of changes. Each change gives a corpus ID, a field and its exact format 50 value. The corpus case supplies the pipeline and the format 49 pin. An ID and field pair occurs once in the list.
+
+```json
+[{
+  "reason": "The failing unit starts at its marker ba'e. The error points to the start of that unit.",
+  "changes": [{"id":"corpus.camxes.255","field":"at","new":1}]
+}]
+```
+
+The list holds `at` as a nonnegative integer, `words` as an array of strings, and `brackets` as a string. The change that first pins `values` in a case also adds that field to the shape of the list.
+
+`lib/js/test/format50-corpus.test.js` checks the whole format 50 outcome of each listed case of at most 600 Unicode scalars. CI compares a paired sample and all `eberban/refgram` cases. The full comparison below also covers the long listed cases, including Alice chapters 05, 06, 07 and 09.
+
+At the switch to format 50, the new values move into the corpus cases. The list and the comparison go away.
+
+#### Repair a difference
+
+> A new difference can come from an earlier change because added cases move the sample. After changing cases or grammar, run the affected pipelines without `--step`. Inspect both results. Fix defects or add agreed fields to tests/corpus-differences.json. See “Accepted differences” in tests/README.md.
+
+Run this command from the root. Replace `eberban/refgram` with the affected paired pipelines, separated by commas.
+
+```sh
+node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines eberban/refgram --accepted tests/corpus-differences.json --workers 4
+```
+
+Use both corpus folders and the complete list. Leave out the step, length and part limits. For a Lojban pipeline, keep `--max-chars 1500` or use the heap of the full command below.
+
+Inspect both results, starting with the first differing stage and its grammar. A pin mismatch or a difference outside `at`, `words` and `brackets` is a defect and cannot go in the list.
+
+For an intentional change, get agreement on the exact fields. Copy only `id`, `field` and `new` from each approved `notation` line into its reason group. Add a group for a new cause. Investigate stale entries before removing them and any empty groups. Rerun the affected pipelines. Only the full comparison checks every live difference.
+
+```sh
+node --max-old-space-size=14336 tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines paired --accepted tests/corpus-differences.json --workers 1 --checkpoint OUT > differences.jsonl
+```
+
+Use a fresh checkpoint for changed code or selection. Keep raw output outside the input folders. On the shared VM, prefix corpus runs with `HEAVY_PRIORITY=normal HEAVY_LABEL=gencmu/accepted-map /build/locks/run-heavy`.
 
 ### CLL source identities
 

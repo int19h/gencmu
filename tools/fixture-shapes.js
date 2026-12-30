@@ -460,6 +460,22 @@ const eberbanMeaning = object({
   scopes: map(eberbanScope), erased: list(pair), notes: list(object({ about: words, note: words })),
 }, [eberbanMeaningProblems]);
 
+const difference = (field, value) => object({ id: nonempty, field: choice(field), new: value });
+const corpusDifferences = {
+  ...list(object({ reason: nonempty, changes: caseList(either(
+    difference("at", natural), difference("words", strings), difference("brackets", string),
+  )) })),
+  rules: [(groups) => {
+    const seen = new Set(), problems = [];
+    for (const { changes } of groups) for (const { id, field } of changes) {
+      const key = JSON.stringify([id, field]);
+      if (seen.has(key)) problems.push(`duplicate difference for ${id} ${field}`);
+      seen.add(key);
+    }
+    return problems;
+  }],
+};
+
 // A directory's format applies to each member. Documentation is not a fixture.
 // Text formats have their row rules below, next to the JSON descriptions.
 export const fixtureShapes = {
@@ -508,8 +524,9 @@ export const fixtureShapes = {
   "diagnostic-notation.json": { shape: caseList(object({ description: string, grammar: string, text: string, term: any }, { abbreviation: string })) },
   "playground-includes.json": { shape: caseList(object({ description: string, sources: map(string), documents: strings }, { stages: list(object({ name: string, documents: strings })) })) },
   "playground-names-paths.json": { shape: caseList(string) },
-  "corpus-format50.json": { shape: object({ reason: nonempty, at: map(natural) }),
-    audit: (value, context) => Object.keys(value.at).filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
+  "corpus-differences.json": { shape: corpusDifferences, scalarStrings: true,
+    audit: (groups, context) => [...new Set(groups.flatMap(({ changes }) => changes.map(({ id }) => id)))]
+      .filter((id) => !context.corpus().has(id)).map((id) => `unknown corpus case ${id}`) },
   "cll-footnotes.json": { shape: object({ edition: string, index: object({ url: string, sha256: digest }), pages: map(page) }) },
   "unicode/property-digests.json": { shape: object({ unicode: string, algorithm: choice("fnv1a64"), scalars: positive, properties: map(hash) }) },
   "text-sources/excerpts.json": { shape: excerptManifest({ pattern: /^(irc|mail|minutes|discord|nalvai|wiki|web)\.\d{3}(\.twin)?$/ }), audit: excerptProblems("real.") },

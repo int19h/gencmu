@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual as equal, parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 import * as api from "../../lib/js/src/node.js";
-import { compareFields, fields, firstStage, leadingNaiGroups, project, wordsOf, wordStages } from "./corpus-outcome.js";
+import { compareFields, firstStage, project, wordStages } from "./corpus-outcome.js";
+import { describeDifference, readAccepted, readCases, repairHint } from "./corpus-differences.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const file = fileURLToPath(import.meta.url);
@@ -36,51 +37,6 @@ function mainOptions() {
   const workers = integer(values.workers, "--workers");
   const max = values["max-chars"] === undefined ? Infinity : integer(values["max-chars"], "--max-chars", 0);
   return { ...values, folders: positionals, k, n, step, workers, max };
-}
-
-function readCases(folders) {
-  const ids = new Map();
-  for (const folder of folders) {
-    const files = fs.readdirSync(folder).filter(name => name.endsWith(".jsonl")).sort();
-    if (!files.length) throw new Error(`no corpus files in ${folder}`);
-    for (const name of files) {
-      const filename = path.join(folder, name);
-      const text = new TextDecoder("utf-8", { fatal: true }).decode(fs.readFileSync(filename));
-      for (const [index, line] of text.split("\n").entries()) {
-        if (!line.trim()) continue;
-        const row = JSON.parse(line);
-        const where = `${filename}:${index + 1}`;
-        if (!row.id || typeof row.id !== "string" || typeof row.pipeline !== "string" || typeof row.text !== "string") {
-          throw new Error(`invalid case at ${where}`);
-        }
-        if (ids.has(row.id)) throw new Error(`duplicate case ${row.id} at ${where}`);
-        ids.set(row.id, row);
-      }
-    }
-  }
-  if (!ids.size) throw new Error("no corpus cases");
-  return ids;
-}
-
-function readAccepted(filename, ids) {
-  const result = new Map();
-  if (!filename) return result;
-  const list = JSON.parse(fs.readFileSync(filename, "utf8"));
-  if (!list || Array.isArray(list) || typeof list !== "object") throw new Error("expected accepted differences by case ID");
-  for (const [id, entries] of Object.entries(list)) {
-    if (!ids.has(id)) throw new Error(`stale accepted entry for missing case ${id}`);
-    if (!Array.isArray(entries) || !entries.length) throw new Error(`empty accepted entry for ${id}`);
-    for (const entry of entries) {
-      if (!entry || !["notation", "pin49"].includes(entry.comparison) || !fields.includes(entry.field)
-          || !Object.hasOwn(entry, "old") || !Object.hasOwn(entry, "new")) {
-        throw new Error(`invalid accepted difference for ${id}`);
-      }
-      const key = JSON.stringify([id, entry.comparison, entry.field]);
-      if (result.has(key)) throw new Error(`duplicate accepted difference for ${id} ${entry.field}`);
-      result.set(key, entry);
-    }
-  }
-  return result;
 }
 
 function checkRun(directory, parts, sample) {
@@ -137,7 +93,6 @@ function opensCheckpoint(directory, k, n, sample, rows) {
     completed,
     save(entry) {
       fs.appendFileSync(journal, JSON.stringify(entry) + "\n");
-      completed.set(entry.id, entry);
     },
   };
 }
@@ -177,15 +132,7 @@ function compare(row) {
       : old.stage ?? row.stage ?? result49.stages.at(-1)?.name;
     return attach(difference, "pin49", stage ?? null);
   });
-  for (const difference of runDiffs) {
-    const record = attach(difference, "notation", first);
-    if (difference.field === "brackets" && typeof difference.old === "string"
-        && typeof difference.new === "string" && equal(old.words, current.words) && row.pipeline.startsWith("lojban/")) {
-      const groups = leadingNaiGroups(difference.old, difference.new, wordsOf(result49, row.pipeline));
-      if (groups.length) record.leadingNai = groups;
-    }
-    differences.push(record);
-  }
+  differences.push(...runDiffs.map(difference => attach(difference, "notation", first)));
   const words = Object.hasOwn(row, "words");
   return {
     id: row.id, differences, words,
@@ -237,26 +184,28 @@ function report(rows, completed, accepted, counts) {
     if (entry.words) count.words++;
     if (entry.imageMatch) count.images++;
     if (entry.valueMatch) count.values++;
-    const runDiffs = entry.differences.filter(difference => difference.comparison === "notation");
-    if (runDiffs.length) count.raw++;
-    if (runDiffs.some(difference => !difference.leadingNai)) count.adjusted++;
+    if (entry.differences.some(difference => difference.comparison === "notation")) count.raw++;
     if (entry.differences.some(difference => difference.comparison === "pin49")) count.pin49++;
+    const approvals = accepted.get(row.id);
     for (const difference of entry.differences) {
-      const key = JSON.stringify([row.id, difference.comparison, difference.field]);
-      const approval = accepted.get(key);
-      if (!approval || !equal(approval.old, difference.old) || !equal(approval.new, difference.new)) {
+      console.log(JSON.stringify(difference));
+      const pin = difference.comparison === "pin49";
+      const approval = approvals?.get(difference.field);
+      if (!pin && approval) approvals.delete(difference.field);
+      if (pin || !approval || !equal(approval.new, difference.new)) {
         failed = true;
         count.unaccepted++;
-      } else accepted.delete(key);
-      console.log(JSON.stringify(difference));
+        console.error(describeDifference(pin ? "pin49" : approval ? "changed" : "new",
+          difference, pin || !approval ? difference.old : approval.new, approval?.reason));
+      }
+    }
+    for (const [field, approval] of approvals ?? []) {
+      console.error(describeDifference("stale", { id: row.id, pipeline: row.pipeline, field },
+        approval.new, approval.reason) + " (engines agree)");
+      failed = true;
     }
   }
-  for (const key of accepted.keys()) {
-    const [id, comparison, field] = JSON.parse(key);
-    console.error(`stale accepted difference: ${id} ${comparison} ${field}`);
-    failed = true;
-  }
-  const columns = ["checked", "missing", "words", "images", "values", "raw", "adjusted", "pin49", "unaccepted"];
+  const columns = ["checked", "missing", "words", "images", "values", "raw", "pin49", "unaccepted"];
   console.error(["pipeline", ...columns, "support"].join("\t"));
   for (const [pipeline, count] of counts) {
     console.error([pipeline, ...columns.map(key => count[key]), count.support].join("\t"));
@@ -264,22 +213,50 @@ function report(rows, completed, accepted, counts) {
   return failed;
 }
 
+export function selectCases(ids, options, accepted, old, current) {
+  const support = name => old.has(name) && current.has(name) ? "both" : old.has(name) ? "49 only"
+    : current.has(name) ? "50 only" : "neither";
+  const oneSided = name => old.has(name) !== current.has(name);
+  const paired = options.pipelines === "paired";
+  const available = new Set([...ids.values()].map(row => row.pipeline));
+  const pipelines = paired || options.pipelines === "all" ? available
+    : new Set(options.pipelines.split(","));
+  let sample = [...ids.values()].filter(row => pipelines.has(row.pipeline))
+    .filter((row, index) => index % options.step === 0 && [...row.text].length <= options.max);
+  const omitted = new Map();
+  if (paired) {
+    for (const row of sample) {
+      if (oneSided(row.pipeline)) omitted.set(row.pipeline, (omitted.get(row.pipeline) ?? 0) + 1);
+    }
+    sample = sample.filter(row => !omitted.has(row.pipeline));
+    for (const [id, approvals] of accepted) {
+      const { pipeline } = ids.get(id);
+      if (!oneSided(pipeline)) continue;
+      const [[field, approval]] = approvals;
+      throw new Error(`${options.accepted}: ${describeDifference(
+        `approval for one-sided pipeline (${support(pipeline)})`, { id, pipeline, field }, approval.new, approval.reason,
+      )}\n${repairHint}`);
+    }
+  }
+  const selected = paired ? new Set(sample.map(row => row.pipeline)) : pipelines;
+  for (const name of selected) {
+    if (paired && support(name) === "neither") throw new Error(`pipeline ${name} is bundled by neither notation`);
+    if (!wordStages.has(name)) throw new Error(`no word rule for ${name}`);
+    if (!available.has(name)) throw new Error(`no cases for ${name}`);
+  }
+  const counts = new Map([...selected].sort().map(name => [name, {
+    checked: 0, missing: 0, words: 0, images: 0, values: 0, raw: 0, pin49: 0, unaccepted: 0,
+    support: support(name),
+  }]));
+  for (const [name, count] of omitted) console.error(`omitted ${name} (${support(name)}): ${count} sampled cases`);
+  return { sample, counts };
+}
+
 async function main() {
   const options = mainOptions();
   const ids = readCases(options.folders);
-  const pipelines = options.pipelines === "all" ? new Set([...ids.values()].map(row => row.pipeline))
-    : new Set(options.pipelines.split(","));
-  for (const name of pipelines) {
-    if (!wordStages.has(name)) throw new Error(`no word rule for ${name}`);
-    if (![...ids.values()].some(row => row.pipeline === name)) throw new Error(`no cases for ${name}`);
-  }
-  const old = new Set(api.bundledPipelines()), current = new Set(native.bundledPipelines());
-  const counts = new Map([...pipelines].sort().map(name => [name, {
-    checked: 0, missing: 0, words: 0, images: 0, values: 0, raw: 0, adjusted: 0, pin49: 0, unaccepted: 0,
-    support: old.has(name) && current.has(name) ? "both" : old.has(name) ? "49 only" : current.has(name) ? "50 only" : "neither",
-  }]));
-  const sample = [...ids.values()].filter(row => pipelines.has(row.pipeline))
-    .filter((row, index) => index % options.step === 0 && [...row.text].length <= options.max);
+  const accepted = readAccepted(options.accepted, ids);
+  const { sample, counts } = selectCases(ids, options, accepted, new Set(api.bundledPipelines()), new Set(native.bundledPipelines()));
   const sampleIds = new Set(sample.map(row => row.id));
   if (options["expect-ids"]) {
     for (const id of fs.readFileSync(options["expect-ids"], "utf8").split(/\s+/).filter(Boolean)) {
@@ -289,11 +266,7 @@ async function main() {
   if (!sample.length) throw new Error("the selection has no cases");
   const rows = sample.filter((_, index) => index % options.n === options.k - 1);
   const partIds = new Set(rows.map(row => row.id));
-  const accepted = readAccepted(options.accepted, ids);
-  for (const key of accepted.keys()) {
-    const [id] = JSON.parse(key);
-    if (!partIds.has(id)) accepted.delete(key);
-  }
+  for (const id of accepted.keys()) if (!partIds.has(id)) accepted.delete(id);
   const journal = opensCheckpoint(options.checkpoint, options.k, options.n, sample, rows);
   const tasks = rows.filter(row => counts.get(row.pipeline).support === "both" && !journal.completed.has(row.id));
   const batches = Array.from({ length: Math.min(tasks.length, options.workers) }, () => []);
@@ -305,18 +278,19 @@ async function main() {
   for (const result of outcomes) {
     if (result.status === "rejected") console.error(result.reason.message);
   }
-  const failed = report(rows, journal.completed, accepted, counts);
-  if (failed || outcomes.some(entry => entry.status === "rejected") || [...counts.values()].some(count => count.support !== "both")) {
+  if (report(rows, journal.completed, accepted, counts)
+      || outcomes.some(entry => entry.status === "rejected") || [...counts.values()].some(count => count.support !== "both")) {
+    console.error(repairHint);
     process.exitCode = 1;
   }
 }
 
-if (isMainThread) {
+if (isMainThread && import.meta.main) {
   await main().catch(error => {
     console.error(error.message);
     process.exitCode = 1;
   });
-} else {
+} else if (!isMainThread) {
   parentPort.on("message", row => {
     if (row === null) { parentPort.close(); return; }
     try {
