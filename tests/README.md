@@ -827,9 +827,13 @@ Unnumbered illustrations have numeric fixture labels. Their reasons state that t
 
 Numeric suffixes in `adhoc.syntax.errata.*`, `adhoc.syntax.errata-controls.*`, `adhoc.syntax.elision-unforced.*`, and `adhoc.syntax.negation-scope.*` name their candidate positions. A missing position corresponds to a shared corpus record or duplicate erratum text. The shared records explain their cases, and `core.txt` includes their identifiers. Other identifiers describe their content.
 
-## Meanings: `meanings/*.jsonl`
+## Meaning records in `meanings/`
 
-The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No runner reads it. `alice.jsonl` has the records of *Alice's Adventures in Wonderland*. `cll.jsonl` and `cll-1.0.jsonl` have those of the examples in *The Complete Lojban Language*. The other texts have none yet. [The format](meanings/format.md) explains the records.
+The folder `meanings/` records what texts of the corpus mean, for tools that go further than a parse. No parser test reads these records.
+
+In Lojban, `alice.jsonl` has the records of *Alice's Adventures in Wonderland*. The files `cll.jsonl` and `cll-1.0.jsonl` cover examples in *The Complete Lojban Language*. The file `real.jsonl` has the short real texts, and `muplis.jsonl` has the muplis phrases. The file `chat.jsonl` has the longer chat texts, and those with words such as `ri`. See the [Lojban format](meanings/format.md).
+
+The file [`eberban.jsonl`](meanings/eberban.jsonl) gives meaning records for accepted Eberban cases. A newer accepted case can have no record yet. The records show which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
 
 ## CLL footnotes: `cll-footnotes.json`
 

@@ -2945,7 +2945,7 @@
         "heading": "A parse result"
       }
     ],
-    "bundledSource": "grammars/eberban/refgram/syntax.md:513–517",
+    "bundledSource": "grammars/eberban/refgram/syntax.md:515–519",
     "valid": {
       "pipeline": "eberban/refgram",
       "input": "a mi pe ca a mo a ke bu ke",

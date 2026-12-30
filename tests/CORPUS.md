@@ -34,7 +34,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | camxes list: "Red Book examples" | 1628 | 329 | 1311 | 3.9% |
 | Alice's Adventures in Wonderland, in: Test sentences of the camxes parser | 813 | 328 | 510 | 2.0% |
 | camxes list: chat of the #lojban channel, 2000 | 918 | 140 | 790 | 2.2% |
-| camxes list: chat of the #lojban channel, 2002 | 9835 | 1623 | 8347 | 23.5% |
+| camxes list: chat of the #lojban channel, 2002 | 9835 | 1623 | 8347 | 23.4% |
 | camxes list: chat of the #lojban channel, 2003 | 8129 | 1372 | 6901 | 19.5% |
 | camxes list: chat of the #lojban channel, 2004 | 835 | 191 | 660 | 2.0% |
 | camxes list: sentences that camxes-py added | 4 | 1 | 3 | 0.0% |
@@ -45,7 +45,7 @@ The table counts the texts and the cases of each source. One text can have a cas
 | Short real texts from chat, mail, wiki pages and web pages | 1798 | 2184 | 2707 | 11.5% |
 | Real sentences in the tests of this project | 152 | 154 | 0 | 0.4% |
 | Test corpus of the Eberban parser | 352 | 353 | 0 | 0.8% |
-| Eberban tests of this project | 631 | 636 | 0 | 1.5% |
+| Eberban tests of this project | 636 | 641 | 0 | 1.5% |
 | Tests of the jbotci project | 362 | 454 | 0 | 1.1% |
 | Lojban tests of this project | 6447 | 9420 | 0 | 22.2% |
 
@@ -71,6 +71,8 @@ The headings of Robin Lee Powell's file divide the list into these four parts:
 
 People also translated games, songs and stories in the chat. The table of published works lists the ones that we found.
 
+The file [`meanings/chat.jsonl`](meanings/format.md) repeats many of the chat texts and says in English what each one means. The English, the corrected texts and the notes are ours. A few entries quote words from the lines around the text and name the person who wrote them.
+
 ### Alice's Adventures in Wonderland
 
 The cases `corpus.alis.*` hold the whole book by Lewis Carroll in the Lojban of la .xorxes. The source is [alis.lojban.org](https://alis.lojban.org/), and the page states no license. The text came to gencmu through jbotci.
@@ -84,6 +86,8 @@ The file [`meanings/alice.jsonl`](meanings/format.md) repeats the Lojban text an
 The cases `muplis.18.*` come from [the collection "muplis phrases"](https://lensisku.lojban.org/en/collections/18), which la gleki selected from [Tatoeba](https://tatoeba.org/). The number is the number of the item in the collection.
 
 Tatoeba uses "the default Creative Commons Attribution 2.0 France license (CC-BY 2.0 FR)" for its sentences. [Its terms of use](https://tatoeba.org/en/terms_of_use) ask for the name of the author of each sentence. The collection does not give these names, so we credit the contributors of Tatoeba together.
+
+The file [`meanings/muplis.jsonl`](meanings/format.md) repeats the phrases and says in English what each one means. Its readers also used the English sentences of the collection. Some English sentences are equal to those of the collection, and some notes quote a few words of it. The other sentences, the corrected phrases and the notes are ours.
 
 ### The Complete Lojban Language
 
@@ -122,11 +126,15 @@ The cases `real.*` are short excerpts from chat, mail, meeting minutes, wiki pag
 
 Some excerpts are structural twins, and their ids have the part `.twin`. The corpus has a twin of the same work, and a quotation would show its words.
 
+The file [`meanings/real.jsonl`](meanings/format.md) repeats these texts and says in English what each one means. The English, the corrected texts and the notes are ours. If the author or a translator gave an English version, some notes quote a few words of it. A few entries quote a line around the text to name what a word refers to.
+
 Some tests of single rules also use real sentences. `borrowed.json` records these. For chat, it links to the oldest log that we found with the sentence, and the author is the name in the log.
 
 ### The Eberban corpus
 
 Eberban is a language by mia. The cases `eberban.*` with the names of upstream files, such as `eberban.binds.*`, come from [the test corpus of the Eberban parser](https://github.com/eberban/eberban/tree/master/web/src/grammar/corpus). Many of the sentences are also in the Eberban reference grammar. Eberban has the MIT license, "Copyright (c) 2021 mia, johnjq, lagleki, ilmen, and other contributors."
+
+The file [`meanings/eberban.jsonl`](meanings/eberban.jsonl) has 603 records for 607 accepted Eberban cases. It gives the written meaning in English and shows which referents fill the places of each predicate. See the [Eberban format](meanings/format-eberban.md).
 
 ### Tests of jbotci and gencmu
 
@@ -141,6 +149,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [2026/8/31: coi coi](https://suzypavlis.neocities.org/lojban/karni/2026-08-31-coi-coi.html) | suzypavlis |  | `literary` (twin) |
 | [A Charm invests a face](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-07-08.txt#L11) | Emily Dickinson | sanxiyn | `corpus.camxes.` 19006 to 19013, 19015 (twin) |
 | [A haiku in the chat](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-06-02.txt#L108) | bancus |  | `corpus.camxes.` 16930 to 16931 (twin) |
+| [A Princess of Mars](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2004/2004-03-20.txt#L3) | Edgar Rice Burroughs | bancus | `corpus.camxes.` 22564 |
 | [A terrorist, he is watching](https://lojban.pw/en/texts/a-terrorist-he-is-watching/) | Wisława Szymborska | la uakci | `excerpts` |
 | [Alice in Wonderland](https://lojban.pw/en/texts/alice-in-wonderland/) | Lewis Carroll | la .xorxes. | `excerpts` |
 | [Alice in Wonderland](https://lojban.pw/en/texts/alice-in-wonderland/) | Lewis Carroll | la gleki | `excerpts` |
@@ -150,6 +159,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [All Star](https://suzypavlis.neocities.org/lojban/zgike-valsi/tarzan.html) | Greg Camp | suzypavlis | `literary` (twin) |
 | [Alone Again (Naturally)](https://suzypavlis.neocities.org/lojban/zgike-valsi/uenaisai.html) | Gilbert O'Sullivan | suzypavlis | `literary` (twin), `adhoc.syntax.elided-run.five-nested-abstractions.twin` (twin) |
 | [Assessment of EGIDS Levels](https://nalvai.neocities.org/translations/egids-scale/) | M. Paul Lewis and Gary F. Simons | la nalvai | `excerpts` |
+| [Bible, Daniel 12:4](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-09-14.txt#L52) | not named | sanxiyn | `corpus.camxes.` 20315 to 20316 |
 | [BPFK Section: Subordinators](https://mw.lojban.org/papri/BPFK_Section:_Subordinators) | not named |  | `excerpts` |
 | [BPFK Section: Subordinators](https://mw.lojban.org/papri/BPFK_Section:_Subordinators) | Lewis Carroll | la .xorxes. | `excerpts` |
 | [Carefree Wandering](https://www.youtube.com/watch?v=FGY3awgABhU) | Zhuangzi | geezmolycos | `excerpts` |
@@ -160,12 +170,14 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [Emerald Tablet](https://lojban.pw/en/texts/emerald-tablet/) | not named | la gleki | `literary` (twin), `borrowed` (twin) |
 | [Forest nymph](https://lojban.pw/en/texts/forest-nymph/) | Elin Pelin | la gleki | `cll.chrestomathy.forest-nymph.twin` (twin), `excerpts` (twin) |
 | [gadri: an unofficial commentary from a logical point of view](https://mw.lojban.org/papri/gadri:_an_unofficial_commentary_from_a_logical_point_of_view) | guskant |  | `excerpts` |
+| [Heigh-Ho](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-25.txt#L22) | Larry Morey and Frank Churchill | rlpowell | `corpus.camxes.` 20854 |
 | [How the enemy came to Thlunrana](https://lojban.pw/en/texts/how-the-enemy-came-to-thlunrana/) | Lord Dunsany | la gleki | `literary` (twin) |
 | [In A Bitter Hour](https://lojban.pw/en/texts/in-a-bitter-hour/) | Kalman Kalocsay | la gleki and la nitcion | `excerpts` |
 | [In a Grove](https://guskant.github.io/yabu/html5/jbopoho.html) | Ryūnosuke Akutagawa | la .guskant. | `excerpts` |
 | [Invisible Touch](https://suzypavlis.neocities.org/lojban/zgike-valsi/klinasexance.html) | Tony Banks, Phil Collins and Mike Rutherford | suzypavlis | `literary` (twin) |
 | [jetnu vrici](https://suzypavlis.neocities.org/lojban/karni/2026-06-22-jetnu-vrici.html) | suzypavlis |  | `excerpts` |
 | [Jokes](https://lojban.pw/en/texts/jokes/) | not named | la gleki | `excerpts` |
+| [Jump](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-04.txt#L3) | Jermaine Dupri | norpan | `corpus.camxes.` 20674 |
 | [Killing Me Softly With His Song](https://suzypavlis.neocities.org/lojban/zgike-valsi/catramilxe.html) | Charles Fox, Norman Gimbel and Lori Lieberman | suzypavlis | `literary` (twin) |
 | [Krótkość żywota](https://cezram.neocities.org/jbo/) | Daniel Naborowski | la .ezras. | `borrowed` |
 | [Kubla Khan](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/cll/editions/1.3.2/A1-chrestomathy.txt) | Samuel Taylor Coleridge |  | `cll.chrestomathy.in-xanadu` |
@@ -210,11 +222,14 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [pe’a la cevni ku nenri le tcila](https://suzypavlis.neocities.org/lojban/karni/2026-06-03-cevni-tcila.html) | suzypavlis |  | `excerpts` |
 | [pe’a mi gasta je lindi](https://suzypavlis.neocities.org/lojban/karni/2026-05-19-gasta-lindi.html) | suzypavlis |  | `excerpts` |
 | [People Make the World Go Round](https://suzypavlis.neocities.org/lojban/zgike-valsi/prenucuntu.html) | Thom Bell and Linda Creed | suzypavlis | `literary` (twin) |
+| [Popular Mechanics](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002/2002-05-12--2002-11-28.txt#L779) | Raymond Carver | fracture | `corpus.camxes.` 4263 |
 | [prami simbi'o](https://www.youtube.com/watch?v=g3BQ-pE7ypY) | Djemynai |  | `borrowed` |
 | [Promises, Promises](https://suzypavlis.neocities.org/lojban/zgike-valsi/nupre.html) | Burt Bacharach and Hal David | suzypavlis | `literary` (twin) |
 | [Proud Mary](https://suzypavlis.neocities.org/lojban/zgike-valsi/lameris.html) | John Fogerty | suzypavlis | `literary` (twin) |
 | [Pump Up the Jam](https://suzypavlis.neocities.org/lojban/zgike-valsi/kolaurgau.html) | Manuela Kamosi and Jo Bogaert | suzypavlis | `literary` (twin) |
 | [ralci nu zalvi](https://suzypavlis.neocities.org/lojban/karni/2026-09-03-zalvi.html) | suzypavlis |  | `excerpts` |
+| [Row, Row, Row Your Boat](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-02.txt#L11) | not named | bancus | `corpus.camxes.` 20631 |
+| [Sonnet 73](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-20.txt#L5) | William Shakespeare | sanxiyn | `corpus.camxes.` 20834 |
 | [Terry the Tiger Visits the Big City](https://lojban.pw/en/texts/terry-the-tiger-visits-the-big-city/) | Michael Turniansky |  | `cll.chrestomathy.terry.twin` (twin), `literary` (twin) |
 | [The black-n-blue night, and The Red Moon](https://lojban.pw/en/texts/various-texts/) | Joanna Kurki (The Red Moon) |  | `literary` (twin) |
 | [The Book](https://lojban.pw/en/texts/the-book/) | H. P. Lovecraft | Jordan DeLong | `literary` (twin) |
@@ -226,8 +241,11 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [The Library of Babel](https://mw.lojban.org/papri/la_ckuzda_pe_la_babel) | Jorge Luis Borges | la .xorxes. | `excerpts` |
 | [The Mask](https://lojban.pw/en/texts/the-mask/) | Stanisław Lem | la gleki | `excerpts`, `borrowed` |
 | [The Metamorphosis](https://mw.lojban.org/images/f/fc/lonubinxo.pdf) | Franz Kafka | la .xorxes. | `excerpts` |
+| [The Naming of Cats](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-05-27.txt#L49) | T. S. Eliot | sanxiyn | `corpus.camxes.` 16574 |
 | [The North Wind and the Sun](https://lojban.pw/en/texts/the-north-wind-and-the-sun/) | Aesop | an anonymous translator, revised by la gleki | `cll.chrestomathy.north-wind.twin` (twin), `literary` (twin) |
+| [The Princess Bride](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002/2002-11-29--2002-12-26.txt#L167) | William Goldman | bancus | `corpus.camxes.` 12654 |
 | [The Restaurant of Many Orders](https://docs.google.com/document/d/10Rnm80SieLrpFnk9kn_9bCuon96CNSPTA8hqVaWQYbQ/edit?tab=t.0) | Kenji Miyazawa | la .tijlan. | `excerpts` |
+| [The Satanic Bible](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-04-16.txt#L47) | Anton LaVey | bancus | `corpus.camxes.` 15583 |
 | [The Scientific Ape](https://mw.lojban.org/papri/le_saske_smani) | Robert Louis Stevenson | la .xorxes. | `excerpts` |
 | [The Song That Never Ends](https://mw.lojban.org/papri/the_Song_That_Never_Ends) | Norman Martin | zirbolc and others | `corpus.camxes.` 8864 to 8868 (twin) |
 | [The Windmills of Your Mind](https://suzypavlis.neocities.org/lojban/zgike-valsi/lebifmlo.html) | Michel Legrand, Alan Bergman and Marilyn Bergman | suzypavlis | `literary` (twin) |
@@ -236,6 +254,7 @@ The table lists the works by other authors that the corpus quotes in part or in 
 | [Tlön, Uqbar, Orbis Tertius](https://lojban.pw/en/texts/tlon-uqbar/) | Jorge Luis Borges | la gleki | `literary`, `excerpts` |
 | [To Kill a Child](https://lojban.pw/en/texts/to-kill-a-child/) | Stig Dagerman | la danmo rozgu | `excerpts` (twin) |
 | [To Kill a Child](https://lojban.pw/en/texts/to-kill-a-child/) | Stig Dagerman | danmo rozgu, revised by la gleki | `i216.audit.read-01606.twin` (twin), `i216.audit.read-02933.twin` (twin), `i216.audit.read-04286.twin` (twin) |
+| [Universal Declaration of Human Rights](https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002/2002-11-29--2002-12-26.txt#L965) | United Nations | tirno | `corpus.camxes.` 13176 to 13177 |
 | [voksa](https://suzypavlis.neocities.org/lojban/karni/2026-07-06-voksa.html) | suzypavlis |  | `excerpts` |
 | [zi’o lafti](https://suzypavlis.neocities.org/lojban/prux/ziholafti) | Joi Massat |  | `borrowed` (twin) |
 
