@@ -90,6 +90,7 @@ export function fixtureProblems(relative, bytes, context) {
   if (text.startsWith("\ufeff")) return [`tests/${relative}: not JSON: initial byte order mark`];
   if (format === "jsonl" && jsonWhitespaceOnly(text)) return [`tests/${relative}: expected at least one corpus record`];
   const parts = format === "jsonl" ? text.split("\n") : [text];
+  const rows = [];
   parts.forEach((part, index) => {
     if (format === "jsonl" && jsonWhitespaceOnly(part)) return;
     const at = `tests/${relative}${format === "jsonl" ? `:${index + 1}` : ""}`;
@@ -107,7 +108,11 @@ export function fixtureProblems(relative, bytes, context) {
     if (!errors.length && context && description.audit) {
       for (const message of description.audit(value, context)) problems.push(`${at}: ${message}`);
     }
+    if (context && description.auditRows) rows.push(value);
   });
+  if (!problems.length && context && description.auditRows) {
+    for (const message of description.auditRows(rows, context)) problems.push(`tests/${relative}: ${message}`);
+  }
   return problems;
 }
 
@@ -130,14 +135,14 @@ export function fixtureFiles(root) {
 // indexed once, on demand, and malformed records remain the shape check's job.
 // `corpus` gives the texts of each id of both corpus folders. `main` and
 // `extra` give the file of each id of one folder. `lojban` gives the ids of the
-// Lojban cases with each text, and `rejected` has the ids of the cases that
-// reject their text.
+// Lojban cases with each text. `eberban` gives the cases of the Eberban corpus
+// file, and `rejected` has the ids of the cases that reject their text.
 export function fixtureContext(root, files = fixtureFiles(root)) {
   const read = (relative) => fs.readFileSync(path.join(root, "tests", relative));
   let index;
   const indexed = () => {
     if (index) return index;
-    index = { corpus: new Map(), main: new Map(), extra: new Map(), lojban: new Map(), rejected: new Set() };
+    index = { corpus: new Map(), main: new Map(), extra: new Map(), lojban: new Map(), eberban: new Map(), rejected: new Set() };
     const folders = { "corpus/*.jsonl": index.main, "corpus-extra/*.jsonl": index.extra };
     for (const relative of files) {
       const folder = folders[fixtureKind(relative)];
@@ -155,6 +160,9 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
         index.corpus.get(record.id).add(record.text);
         folder.set(record.id, relative);
         if (record.expect === "reject") index.rejected.add(record.id);
+        if (relative === "corpus/eberban.jsonl") {
+          index.eberban.set(record.id, record);
+        }
         if (typeof record.pipeline !== "string" || !record.pipeline.startsWith("lojban/")) continue;
         if (!index.lojban.has(record.text)) index.lojban.set(record.text, new Set());
         index.lojban.get(record.text).add(record.id);
@@ -164,7 +172,7 @@ export function fixtureContext(root, files = fixtureFiles(root)) {
   };
   return {
     files: new Set(files), read, corpus: () => indexed().corpus, main: () => indexed().main, extra: () => indexed().extra,
-    lojban: () => indexed().lojban, rejected: () => indexed().rejected,
+    lojban: () => indexed().lojban, eberban: () => indexed().eberban, rejected: () => indexed().rejected,
   };
 }
 
