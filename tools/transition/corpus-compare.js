@@ -132,7 +132,7 @@ function compare(row) {
       : old.stage ?? row.stage ?? result49.stages.at(-1)?.name;
     return attach(difference, "pin49", stage ?? null);
   });
-  differences.push(...runDiffs.map(difference => attach(difference, "notation", first)));
+  for (const difference of runDiffs) differences.push(attach(difference, "notation", first));
   const words = Object.hasOwn(row, "words");
   return {
     id: row.id, differences, words,

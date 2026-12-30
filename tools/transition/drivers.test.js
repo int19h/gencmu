@@ -55,7 +55,9 @@ function smallCorpus(context, rows) {
   write(rows);
   return {
     dir, write,
-    compare: (...args) => run(process.execPath, ["tools/transition/corpus-compare.js", dir, ...args]),
+    compare: (args = [], approvals = []) => run(process.execPath, [
+      "tools/transition/corpus-compare.js", dir, ...args, ...approvals,
+    ]),
     approve: (...changes) => {
       fs.writeFileSync(accepted, JSON.stringify(changes.length ? [{ reason: "Test approval", changes }] : []));
       return ["--accepted", accepted];
@@ -68,30 +70,30 @@ test("a sample validates the full list and the IDs before splitting into parts",
   const { dir, write, compare, approve } = smallCorpus(context, [first, longer, { ...lojban, id: "last" }]);
   const entry = { id: longer.id, field: "at", new: 10 };
   const sample = ["--step", "2"];
-  const noPin = compare(...sample, ...approve(entry));
+  const noPin = compare(sample, approve(entry));
   assert.equal(noPin.status, 1);
   assert.match(noPin.stderr, /accepted.json: missing format 49 pin for longer lojban\/cll at/);
   const change = { id: longer.id, field: "words", new: ["other"] };
-  const known = compare(...sample, ...approve(change));
+  const known = compare(sample, approve(change));
   assert.equal(known.status, 0, known.stderr);
-  const missing = compare(...sample, ...approve({ ...change, id: "absent" }));
+  const missing = compare(sample, approve({ ...change, id: "absent" }));
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /accepted.json: missing case absent/);
   const required = path.join(dir, "ids.txt");
   fs.writeFileSync(required, "longer\n");
-  const excluded = compare(...sample, "--expect-ids", required);
+  const excluded = compare([...sample, "--expect-ids", required]);
   assert.equal(excluded.status, 1);
   assert.match(excluded.stderr, /missing case longer in the selected sample/);
   const checkpoint = path.join(dir, "checkpoint");
-  const part = compare("--part", "1/2", "--checkpoint", checkpoint, "--expect-ids", required);
+  const part = compare(["--part", "1/2", "--checkpoint", checkpoint, "--expect-ids", required]);
   assert.equal(part.status, 0, part.stderr);
-  const changed = compare("--part", "2/2", "--checkpoint", checkpoint, "--max-chars", "8");
+  const changed = compare(["--part", "2/2", "--checkpoint", checkpoint, "--max-chars", "8"]);
   assert.equal(changed.status, 1);
   assert.match(changed.stderr, /checkpoint inputs changed for .*run\.json/);
   assert.equal(fs.existsSync(path.join(checkpoint, "part-2-of-2.jsonl")), false);
 
   write([first, longer, longer]);
-  const duplicate = compare(...sample);
+  const duplicate = compare(sample);
   assert.equal(duplicate.status, 1);
   assert.match(duplicate.stderr, /duplicate case longer/);
 });
@@ -102,7 +104,7 @@ test("a resumed comparison reapplies both approved Eberban fields to the same ra
   const part = ["--part", "1/2", "--checkpoint", checkpoint];
   const words = { id: eberban.id, field: "words", new: ["a", "mia-n"] };
   const brackets = { id: eberban.id, field: "brackets", new: "(a mia-n)" };
-  const good = compare(...part, ...approve(words, brackets));
+  const good = compare(part, approve(words, brackets));
   assert.equal(good.status, 0, good.stderr);
   const diffs = good.stdout.trim().split("\n").map(line => JSON.parse(line));
   assert.deepEqual(diffs.map(({ field, old, new: value }) => ({ field, old, new: value })), [
@@ -113,27 +115,27 @@ test("a resumed comparison reapplies both approved Eberban fields to the same ra
   const journal = path.join(checkpoint, "part-1-of-2.jsonl");
   fs.appendFileSync(journal, '{"interrupted":');
 
-  const omitted = compare(...part, ...approve(words));
+  const omitted = compare(part, approve(words));
   assert.equal(omitted.status, 1);
   assert.match(omitted.stderr, /new: eberban.morphology.a-mia-n eberban\/refgram brackets.*expected "\(a mian\)", observed "\(a mia-n\)"/);
   assert.equal(omitted.stdout, good.stdout);
   assert.ok(fs.readFileSync(journal, "utf8").endsWith("\n"));
 
-  const changed = compare(...part, ...approve(words, { ...brackets, new: "(wrong)" }));
+  const changed = compare(part, approve(words, { ...brackets, new: "(wrong)" }));
   assert.equal(changed.status, 1);
   assert.match(changed.stderr, /changed: .* brackets \(Test approval\) at stage .*expected "\(wrong\)", observed "\(a mia-n\)"/);
   assert.doesNotMatch(changed.stderr, /stale:/);
   assert.equal(changed.stdout, good.stdout);
 
-  const equalPin = compare(...part, ...approve({ ...words, new: eberban.words }, brackets));
+  const equalPin = compare(part, approve({ ...words, new: eberban.words }, brackets));
   assert.equal(equalPin.status, 1);
   assert.match(equalPin.stderr, /approved value equals the format 49 pin for .* words/);
 
-  const otherPart = compare("--part", "2/2", "--checkpoint", checkpoint, ...approve(words, brackets));
+  const otherPart = compare(["--part", "2/2", "--checkpoint", checkpoint], approve(words, brackets));
   assert.equal(otherPart.status, 0, otherPart.stderr);
   assert.equal(otherPart.stdout, "");
   fs.copyFileSync(journal, path.join(checkpoint, "part-2-of-2.jsonl"));
-  const wrongPart = compare("--part", "2/2", "--checkpoint", checkpoint);
+  const wrongPart = compare(["--part", "2/2", "--checkpoint", checkpoint]);
   assert.equal(wrongPart.status, 1);
   assert.match(wrongPart.stderr, /invalid checkpoint entry .*part-2-of-2/);
 });
@@ -142,7 +144,7 @@ test("stale fields, wrong nai brackets and planted pins fail", context => {
   const { compare, approve } = smallCorpus(context, [
     nai, { ...eberban, words: ["a", "planted"], brackets: "(a planted)" },
   ]);
-  const comparison = compare("--workers", "2", ...approve(
+  const comparison = compare(["--workers", "2"], approve(
     { id: nai.id, field: "brackets", new: "([ui {nai nai}] [mi klama])" },
     { id: nai.id, field: "words", new: ["ui", "nai", "mi", "klama"] },
     { id: eberban.id, field: "words", new: ["a", "mia-n"] },
@@ -176,11 +178,11 @@ test("paired selection samples before omitting either one-sided direction", cont
   assert.throws(() => select(2, approvals), /custom.json: approval for one-sided pipeline \(49 only\): old/);
 
   const { compare, approve } = smallCorpus(context, rows.slice(0, 3));
-  const strict = compare("--step", "2", ...approve({ id: "old", field: "words", new: ["other"] }));
+  const strict = compare(["--step", "2"], approve({ id: "old", field: "words", new: ["other"] }));
   assert.equal(strict.status, 1);
   assert.match(strict.stderr, /lojban\/zantufa.*49 only/);
   assert.doesNotMatch(strict.stderr, /approval for one-sided/);
-  const explicit = compare("--pipelines", "lojban/cll", ...approve({ id: "old", field: "words", new: ["other"] }));
+  const explicit = compare(["--pipelines", "lojban/cll"], approve({ id: "old", field: "words", new: ["other"] }));
   assert.equal(explicit.status, 0, explicit.stderr);
 });
 
@@ -191,14 +193,14 @@ test("paired selection checks bundling and word rules only in the sample", conte
     ["gencmu/jbogenbau", /no word rule for gencmu\/jbogenbau/],
   ]) {
     const { compare } = smallCorpus(context, [row, { ...row, id: "other", pipeline }]);
-    const included = compare("--pipelines", "paired");
+    const included = compare(["--pipelines", "paired"]);
     assert.equal(included.status, 1);
     assert.match(included.stderr, error);
-    const skipped = compare("--pipelines", "paired", "--step", "2");
+    const skipped = compare(["--pipelines", "paired", "--step", "2"]);
     assert.equal(skipped.status, 0, skipped.stderr);
   }
   const { compare } = smallCorpus(context, [{ ...row, pipeline: "lojban/zantufa" }]);
-  const empty = compare("--pipelines", "paired");
+  const empty = compare(["--pipelines", "paired"]);
   assert.equal(empty.status, 1);
   assert.match(empty.stderr, /selection has no cases/);
 });
