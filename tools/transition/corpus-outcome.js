@@ -1,7 +1,7 @@
 import { CASE_FIELDS, caseOutcome } from "../../lib/js/src/cases.js";
 import { isDeepStrictEqual as equal } from "node:util";
 
-export const fields = [...CASE_FIELDS, "values"];
+const fields = [...CASE_FIELDS, "values"];
 export const wordStages = new Map([
   ["eberban/refgram", "words"],
   ["eberban/joined", "wordView"],
@@ -12,7 +12,7 @@ export const wordStages = new Map([
   ["lojban/zantufa", "words"],
 ]);
 
-export function wordsOf(result, name) {
+function wordsOf(result, name) {
   const stage = wordStages.get(name);
   if (!stage) throw new Error(`no word rule for ${name}`);
   if (stage === "wordView") return result.wordView?.words;
@@ -88,70 +88,4 @@ export function compareFields(row, before, after) {
     }
     return equal(old, current) ? [] : [{ field, old: old ?? null, new: current ?? null }];
   });
-}
-
-// Read leaves against the complete word images, including the contents of quotes.
-function bracketTree(text, words) {
-  const root = [], stack = [root];
-  let at = 0, word = 0;
-  while (at < text.length) {
-    if (text[at] === " ") { at++; continue; }
-    const image = words[word];
-    const end = at + (image?.length ?? 0);
-    const leaf = image && text.startsWith(image, at) && (end === text.length || " )]}".includes(text[end]));
-    const open = "([{".indexOf(text[at]), close = ")]}".indexOf(text[at]);
-    if (leaf && (open >= 0 || close >= 0)) return null;
-    if (leaf) {
-      stack.at(-1).push(word++);
-      at = end;
-    } else if (open === (stack.length - 1) % 3) {
-      const group = [];
-      stack.at(-1).push(group);
-      stack.push(group);
-      at++;
-    } else if (stack.length > 1 && close === (stack.length - 2) % 3) {
-      if (!stack.pop().length) return null;
-      at++;
-    } else return null;
-  }
-  return stack.length === 1 && word === words.length && root.length === 1 ? root[0] : null;
-}
-
-function render(node, words, depth = 0) {
-  if (typeof node === "number") return words[node];
-  return "([{"[depth % 3] + node.map(child => render(child, words, depth + 1)).join(" ") + ")]}"[depth % 3];
-}
-
-function groups(node, found) {
-  if (!Array.isArray(node)) return;
-  if (node.length === 2 && node.every(child => typeof child === "number")) found.add(node[0]);
-  for (const child of node) groups(child, found);
-}
-
-// The only permitted edit removes newly grouped UI/CAI + NAI in leading runs.
-export function leadingNaiGroups(before, after, words) {
-  if (before === after || !words?.length) return [];
-  const images = words.map(token => token.image);
-  const a = bracketTree(before, images), b = bracketTree(after, images);
-  if (a === null || b === null || render(a, images) !== before || render(b, images) !== after) return [];
-  const old = new Set(), leading = new Set(), added = [];
-  groups(a, old);
-  let inRun = true;
-  for (const [index, { tags }] of words.entries()) {
-    if (inRun && (tags.has("UI") || tags.has("CAI")) && words[index + 1]?.tags.has("NAI")) leading.add(index);
-    inRun = tags.has("LU") || tags.has("LUhEI") || tags.has("CIhAU")
-      || (inRun && (tags.has("Indicator") || tags.has("BAhE") || tags.has("NAI")));
-  }
-  function undo(node) {
-    return node.flatMap(child => {
-      if (!Array.isArray(child)) return [child];
-      if (child.length === 2 && child[1] === child[0] + 1 && leading.has(child[0]) && !old.has(child[0])) {
-        added.push(child[0]);
-        return child;
-      }
-      return [undo(child)];
-    });
-  }
-  const undone = typeof b === "number" ? b : undo(b);
-  return added.length && render(undone, images) === before ? added : [];
 }

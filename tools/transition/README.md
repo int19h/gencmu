@@ -99,22 +99,27 @@ For large documents, the harness reuses validation of declarations that the repl
 
 ## Compare corpus results
 
-Run both notations on the same selected cases. Name one or more folders of JSON Lines cases. Use `--pipelines` with a comma-separated list, or `all` for every pipeline in the input.
+Run both notations on the same selected cases. Name one or more folders of JSON Lines cases. Use `--pipelines` with a comma-separated list, `all` for every pipeline, or `paired` to compare the pipelines that both notations bundle.
 
 ```sh
-node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra \
-  --step 20 --max-chars 600 --part 1/4 --workers 2 --checkpoint OUT
+node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines paired --accepted tests/corpus-differences.json --step 20 --max-chars 600 --part 1/5
 ```
 
-The selection follows folder, sorted filename and line order. The step counts cases selected by pipeline. The character limit counts Unicode scalars. Give `--expect-ids FILE` to check required case IDs after these filters and before dividing the sample into parts. Part `K/N` takes every Nth sampled case starting at K.
+The selection follows folder, sorted filename and line order. For `all` or a list, the step counts cases selected by pipeline. In paired mode, the step counts cases from all pipelines. A step of 20 takes indices 0, 20, 40 and so on. Next, the length limit counts Unicode scalars.
+
+Paired mode then drops pipelines bundled by exactly one notation. It reports the support and sampled count of each dropped pipeline. It rejects an approval for any one-sided pipeline and checks bundling and word rules for the remaining sample. The `all` and list modes require support for every selected pipeline.
+
+Part `K/N` takes every Nth sampled case starting at K. A sample must contain at least one case.
 
 Run different parts in parallel with one checkpoint directory. Its `run.json` records the ordered sample, part count and engine signatures. Each part writes its own journal. Use the same directory to resume a part. Use a fresh directory if the sample, part count or engine changes.
 
-Standard output gives one JSON line per changed field. Standard error gives counts by pipeline. The word counts show how often format 50 images and values match the pins. The raw and adjusted counts show how many cases differ between notations. The adjusted count undoes only a new leading attitudinal group with `nai`. A difference against a format 49 pin has comparison `pin49`. An engine difference has comparison `notation`.
+Standard output gives a raw JSON line per changed field with the pipeline, old and new values, and first differing stage. An absent value is null. Standard error gives counts by pipeline and explains failures. The raw count gives the number of cases with an engine difference. The word counts show how often format 50 images and values match the pins.
 
-Use `--accepted FILE` to supply exact accepted values. The file maps an ID to a list of objects with `comparison`, `field`, `old` and `new`. A null value stands for an absent field. Supply each accepted raw change, including a change that the leading group adjustment undoes. The command fails on missing cases, unsupported pipelines, failed runs, unlisted changes and stale entries.
+Use `--accepted FILE` to supply the accepted differences. Omit it to run without approvals.
 
-Each part checks accepted entries for its selected cases. An ID absent from every input folder always fails. Use a full run across all parts to find every stale entry.
+The command validates the whole list against the input before sampling. Each part checks approvals for its own cases, using the current list on resume. A difference with comparison `pin49` always fails. Only a raw `notation` difference can use an approval. An unlisted difference is new, a different value is changed, and an unused approval for a completed case is stale.
+
+See [Accepted differences](../../tests/README.md#accepted-differences) for the file format and repair steps.
 
 ## Measure loads and parses
 

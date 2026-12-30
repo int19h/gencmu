@@ -98,6 +98,11 @@ jobs:
       - name: Cutover driver checks
         if: matrix.part == '1'
         run: node --test tools/transition/drivers.test.js
+      - name: Sampled corpus comparison
+        run: node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines paired --accepted tests/corpus-differences.json --step 20 --max-chars 600 --part ${{ matrix.part }}/5
+      - name: Full Eberban refgram corpus comparison
+        if: matrix.part == '5'
+        run: node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines eberban/refgram --accepted tests/corpus-differences.json --workers 4
 
   javascript-package:
     name: JavaScript package
