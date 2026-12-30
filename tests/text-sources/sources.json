@@ -100,7 +100,8 @@
     {
      "prefix": "corpus.camxes.",
      "numbers": [
-      [3712, 6141],
+      [3712, 4262],
+      [4264, 6141],
       [6147, 6230],
       [6232, 6270],
       [6272, 6314],
@@ -119,7 +120,9 @@
       [11977, 12086],
       [12088, 12088],
       [12096, 12099],
-      [12102, 13585]
+      [12102, 12653],
+      [12655, 13175],
+      [13178, 13585]
      ]
     }
    ],
@@ -142,14 +145,21 @@
       [14365, 14365],
       [14368, 14648],
       [14651, 15117],
-      [15119, 16035],
-      [16038, 16929],
+      [15119, 15582],
+      [15584, 16035],
+      [16038, 16573],
+      [16575, 16929],
       [16932, 18170],
       [18172, 19005],
       [19014, 19014],
       [19016, 20032],
       [20038, 20044],
-      [20046, 21727]
+      [20046, 20314],
+      [20317, 20630],
+      [20632, 20673],
+      [20675, 20833],
+      [20835, 20853],
+      [20855, 21727]
      ]
     }
    ],
@@ -169,7 +179,7 @@
      "numbers": [
       [21728, 21871],
       [21873, 22299],
-      [22301, 22564]
+      [22301, 22563]
      ]
     }
    ],
@@ -292,6 +302,210 @@
    ],
    "terms": "The wiki page quotes the consent of Peter Suber to a Lojban translation.",
    "note": "The entries are the first two sentences of rule 101."
+  },
+  {
+   "id": "camxes-popular-mechanics",
+   "kind": "work",
+   "title": "Popular Mechanics",
+   "part_of": "camxes-irc-2002",
+   "author": "Raymond Carver",
+   "translator": "fracture",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002/2002-05-12--2002-11-28.txt#L779",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [4263, 4263]
+     ]
+    }
+   ],
+   "note": "The entry has a part of the first paragraph. The table also has the story under its other title, \"Little Things\"."
+  },
+  {
+   "id": "camxes-princess-bride",
+   "kind": "work",
+   "title": "The Princess Bride",
+   "part_of": "camxes-irc-2002",
+   "author": "William Goldman",
+   "translator": "bancus",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002/2002-11-29--2002-12-26.txt#L167",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [12654, 12654]
+     ]
+    }
+   ],
+   "note": "The entry has the words of Inigo Montoya."
+  },
+  {
+   "id": "camxes-human-rights",
+   "kind": "work",
+   "title": "Universal Declaration of Human Rights",
+   "part_of": "camxes-irc-2002",
+   "author": "United Nations",
+   "translator": "tirno",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2002/2002-11-29--2002-12-26.txt#L965",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [13176, 13177]
+     ]
+    }
+   ],
+   "note": "The entries have a part of the preamble."
+  },
+  {
+   "id": "camxes-satanic-bible",
+   "kind": "work",
+   "title": "The Satanic Bible",
+   "part_of": "camxes-irc-2003",
+   "author": "Anton LaVey",
+   "translator": "bancus",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-04-16.txt#L47",
+   "date": "2003-04-16",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [15583, 15583]
+     ]
+    }
+   ],
+   "note": "The entry has the start of The Book of Satan, part I."
+  },
+  {
+   "id": "camxes-naming-of-cats",
+   "kind": "work",
+   "title": "The Naming of Cats",
+   "part_of": "camxes-irc-2003",
+   "author": "T. S. Eliot",
+   "translator": "sanxiyn",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-05-27.txt#L49",
+   "date": "2003-05-27",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [16574, 16574]
+     ]
+    }
+   ],
+   "note": "The entry has the start of the poem."
+  },
+  {
+   "id": "camxes-daniel",
+   "kind": "work",
+   "title": "Bible, Daniel 12:4",
+   "part_of": "camxes-irc-2003",
+   "translator": "sanxiyn",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-09-14.txt#L52",
+   "date": "2003-09-14",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [20315, 20316]
+     ]
+    }
+   ],
+   "note": "The entries have one verse."
+  },
+  {
+   "id": "camxes-row-your-boat",
+   "kind": "work",
+   "title": "Row, Row, Row Your Boat",
+   "part_of": "camxes-irc-2003",
+   "translator": "bancus",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-02.txt#L11",
+   "date": "2003-10-02",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [20631, 20631]
+     ]
+    }
+   ],
+   "note": "The entry has the last line of the song."
+  },
+  {
+   "id": "camxes-jump",
+   "kind": "work",
+   "title": "Jump",
+   "part_of": "camxes-irc-2003",
+   "author": "Jermaine Dupri",
+   "translator": "norpan",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-04.txt#L3",
+   "date": "2003-10-04",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [20674, 20674]
+     ]
+    }
+   ],
+   "note": "The entry follows a line of the song, and it names the group Kris Kross."
+  },
+  {
+   "id": "camxes-sonnet-73",
+   "kind": "work",
+   "title": "Sonnet 73",
+   "part_of": "camxes-irc-2003",
+   "author": "William Shakespeare",
+   "translator": "sanxiyn",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-20.txt#L5",
+   "date": "2003-10-20",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [20834, 20834]
+     ]
+    }
+   ],
+   "note": "The entry has the start of the poem."
+  },
+  {
+   "id": "camxes-heigh-ho",
+   "kind": "work",
+   "title": "Heigh-Ho",
+   "part_of": "camxes-irc-2003",
+   "author": "Larry Morey and Frank Churchill",
+   "translator": "rlpowell",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2003/2003-10-25.txt#L22",
+   "date": "2003-10-25",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [20854, 20854]
+     ]
+    }
+   ],
+   "note": "The entry changes the first line of the song."
+  },
+  {
+   "id": "camxes-princess-of-mars",
+   "kind": "work",
+   "title": "A Princess of Mars",
+   "part_of": "camxes-irc-2004",
+   "author": "Edgar Rice Burroughs",
+   "translator": "bancus",
+   "url": "https://github.com/int19h/jbocirvei/blob/8c1579254e73c72d20d202557e42d4d92346f6bc/irc/lojban/2004/2004-03-20.txt#L3",
+   "date": "2004-03-20",
+   "cases": [
+    {
+     "prefix": "corpus.camxes.",
+     "numbers": [
+      [22564, 22564]
+     ]
+    }
+   ],
+   "note": "The entry has a part of the first chapter."
   },
   {
    "id": "camxes-py",
