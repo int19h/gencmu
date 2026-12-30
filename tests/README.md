@@ -834,15 +834,17 @@ At the switch to format 50, the new values move into the corpus cases. The list 
 
 #### Repair a difference
 
+The comparison prints this hint when differences need repair.
+
 > A new difference can come from an earlier change because added cases move the sample. After changing cases or grammar, run the affected pipelines without `--step`. Inspect both results. Fix defects or add agreed fields to tests/corpus-differences.json. See “Accepted differences” in tests/README.md.
 
-Run this command from the root. Replace `eberban/refgram` with the affected paired pipelines, separated by commas.
+Run this command from the root. Replace `eberban/refgram` with the affected paired pipelines, separated by commas. A pipeline bundled by only one notation has no comparison.
 
 ```sh
 node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines eberban/refgram --accepted tests/corpus-differences.json --workers 4
 ```
 
-Use both corpus folders and the complete list. Leave out the step, length and part limits. For a Lojban pipeline, keep `--max-chars 1500` or use the heap of the full command below.
+Use both corpus folders and the complete list. Leave out the step, length and part limits. For a Lojban pipeline, add `--max-chars 1500` or use the heap of the full command below.
 
 Inspect both results, starting with the first differing stage and its grammar. A pin mismatch or a difference outside `at`, `words` and `brackets` is a defect and cannot go in the list.
 
@@ -852,7 +854,7 @@ For an intentional change, get agreement on the exact fields. Copy only `id`, `f
 node --max-old-space-size=14336 tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines paired --accepted tests/corpus-differences.json --workers 1 --checkpoint OUT > differences.jsonl
 ```
 
-Use a fresh checkpoint for changed code or selection. Keep raw output outside the input folders. On the shared VM, prefix corpus runs with `HEAVY_PRIORITY=normal HEAVY_LABEL=gencmu/accepted-map /build/locks/run-heavy`.
+Use a fresh checkpoint for changed code or selection. Keep raw output outside the input folders.
 
 ### CLL source identities
 

@@ -79,13 +79,8 @@ test("a sample validates the full list and the IDs before splitting into parts",
   const missing = compare(sample, approve({ ...change, id: "absent" }));
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /accepted.json: missing case absent/);
-  const required = path.join(dir, "ids.txt");
-  fs.writeFileSync(required, "longer\n");
-  const excluded = compare([...sample, "--expect-ids", required]);
-  assert.equal(excluded.status, 1);
-  assert.match(excluded.stderr, /missing case longer in the selected sample/);
   const checkpoint = path.join(dir, "checkpoint");
-  const part = compare(["--part", "1/2", "--checkpoint", checkpoint, "--expect-ids", required]);
+  const part = compare(["--part", "1/2", "--checkpoint", checkpoint]);
   assert.equal(part.status, 0, part.stderr);
   const changed = compare(["--part", "2/2", "--checkpoint", checkpoint, "--max-chars", "8"]);
   assert.equal(changed.status, 1);
@@ -152,7 +147,7 @@ test("stale fields, wrong nai brackets and planted pins fail", context => {
   ));
   assert.equal(comparison.status, 1);
   assert.match(comparison.stderr, /changed: .* brackets .*observed "\(\[\{ui nai\} nai\] \[mi klama\]\)"/);
-  assert.match(comparison.stderr, /stale: .* words \(Test approval\).*observed absent \(engines agree\)/);
+  assert.match(comparison.stderr, /stale: .* words \(Test approval\).*observed \["ui","nai","nai","mi","klama"\] \(engines agree\)/);
   assert.match(comparison.stderr, /pin49: .* eberban\/refgram words .*observed \["a","mian"\]/);
   assert.match(comparison.stderr, /pin49: .* eberban\/refgram brackets .*observed "\(a mian\)"/);
   assert.equal(comparison.stderr.match(/A new difference can come/g)?.length, 1);
@@ -175,13 +170,19 @@ test("paired selection samples before omitting either one-sided direction", cont
   ]);
   assert.deepEqual(select(2), ["first", "last"]);
   const approvals = new Map([["old", new Map([["words", { new: ["other"], reason: "Test approval" }]])]]);
-  assert.throws(() => select(2, approvals), /custom.json: approval for one-sided pipeline \(49 only\): old/);
+  assert.throws(() => select(2, approvals), {
+    message: "custom.json: approval for old lojban/zantufa words: format 50 is missing",
+  });
 
-  const { compare, approve } = smallCorpus(context, rows.slice(0, 3));
-  const strict = compare(["--step", "2"], approve({ id: "old", field: "words", new: ["other"] }));
-  assert.equal(strict.status, 1);
-  assert.match(strict.stderr, /lojban\/zantufa.*49 only/);
-  assert.doesNotMatch(strict.stderr, /approval for one-sided/);
+  const { dir, compare, approve } = smallCorpus(context, rows.slice(0, 3));
+  const checkpoint = path.join(dir, "checkpoint");
+  for (const pipelines of ["all", "lojban/zantufa"]) {
+    const strict = compare(["--pipelines", pipelines, "--step", "2", "--checkpoint", checkpoint],
+      approve({ id: "old", field: "words", new: ["other"] }));
+    assert.equal(strict.status, 1);
+    assert.equal(strict.stderr.trim(), "pipeline lojban/zantufa (49 only): no comparison");
+    assert.equal(fs.existsSync(checkpoint), false);
+  }
   const explicit = compare(["--pipelines", "lojban/cll"], approve({ id: "old", field: "words", new: ["other"] }));
   assert.equal(explicit.status, 0, explicit.stderr);
 });

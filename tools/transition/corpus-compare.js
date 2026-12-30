@@ -19,7 +19,7 @@ function mainOptions() {
       pipelines: { type: "string", default: "all" }, part: { type: "string", default: "1/1" },
       step: { type: "string", default: "1" }, "max-chars": { type: "string" },
       workers: { type: "string", default: "1" }, accepted: { type: "string" },
-      "expect-ids": { type: "string" }, checkpoint: { type: "string" },
+      checkpoint: { type: "string" },
     },
   });
   if (!positionals.length) throw new Error("give one or more corpus folders");
@@ -200,7 +200,9 @@ function report(rows, completed, accepted, counts) {
       }
     }
     for (const [field, approval] of approvals ?? []) {
-      console.error(describeDifference("stale", { id: row.id, pipeline: row.pipeline, field },
+      const pin = entry.differences.find(difference => difference.comparison === "pin49" && difference.field === field);
+      const observed = pin ? pin.new : row[field];
+      console.error(describeDifference("stale", { id: row.id, pipeline: row.pipeline, field, new: observed },
         approval.new, approval.reason) + " (engines agree)");
       failed = true;
     }
@@ -232,15 +234,15 @@ export function selectCases(ids, options, accepted, old, current) {
     for (const [id, approvals] of accepted) {
       const { pipeline } = ids.get(id);
       if (!oneSided(pipeline)) continue;
-      const [[field, approval]] = approvals;
-      throw new Error(`${options.accepted}: ${describeDifference(
-        `approval for one-sided pipeline (${support(pipeline)})`, { id, pipeline, field }, approval.new, approval.reason,
-      )}\n${repairHint}`);
+      const [field] = approvals.keys();
+      throw new Error(`${options.accepted}: approval for ${id} ${pipeline} ${field}: format ${old.has(pipeline) ? 50 : 49} is missing`);
     }
   }
   const selected = paired ? new Set(sample.map(row => row.pipeline)) : pipelines;
   for (const name of selected) {
-    if (paired && support(name) === "neither") throw new Error(`pipeline ${name} is bundled by neither notation`);
+    const bundled = support(name);
+    if (bundled === "neither") throw new Error(`pipeline ${name} is bundled by neither notation`);
+    if (bundled !== "both") throw new Error(`pipeline ${name} (${bundled}): no comparison`);
     if (!wordStages.has(name)) throw new Error(`no word rule for ${name}`);
     if (!available.has(name)) throw new Error(`no cases for ${name}`);
   }
@@ -257,18 +259,10 @@ async function main() {
   const ids = readCases(options.folders);
   const accepted = readAccepted(options.accepted, ids);
   const { sample, counts } = selectCases(ids, options, accepted, new Set(api.bundledPipelines()), new Set(native.bundledPipelines()));
-  const sampleIds = new Set(sample.map(row => row.id));
-  if (options["expect-ids"]) {
-    for (const id of fs.readFileSync(options["expect-ids"], "utf8").split(/\s+/).filter(Boolean)) {
-      if (!sampleIds.has(id)) throw new Error(`missing case ${id} in the selected sample`);
-    }
-  }
   if (!sample.length) throw new Error("the selection has no cases");
   const rows = sample.filter((_, index) => index % options.n === options.k - 1);
-  const partIds = new Set(rows.map(row => row.id));
-  for (const id of accepted.keys()) if (!partIds.has(id)) accepted.delete(id);
   const journal = opensCheckpoint(options.checkpoint, options.k, options.n, sample, rows);
-  const tasks = rows.filter(row => counts.get(row.pipeline).support === "both" && !journal.completed.has(row.id));
+  const tasks = rows.filter(row => !journal.completed.has(row.id));
   const batches = Array.from({ length: Math.min(tasks.length, options.workers) }, () => []);
   tasks.forEach((row, index) => batches[index % batches.length].push(row));
   const outcomes = await Promise.allSettled(batches.map(batch => runWorker(batch, entry => {
@@ -278,14 +272,13 @@ async function main() {
   for (const result of outcomes) {
     if (result.status === "rejected") console.error(result.reason.message);
   }
-  if (report(rows, journal.completed, accepted, counts)
-      || outcomes.some(entry => entry.status === "rejected") || [...counts.values()].some(count => count.support !== "both")) {
+  if (report(rows, journal.completed, accepted, counts) || outcomes.some(entry => entry.status === "rejected")) {
     console.error(repairHint);
     process.exitCode = 1;
   }
 }
 
-if (isMainThread && import.meta.main) {
+if (isMainThread && process.argv[1] === file) {
   await main().catch(error => {
     console.error(error.message);
     process.exitCode = 1;

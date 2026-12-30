@@ -109,7 +109,7 @@ The selection follows folder, sorted filename and line order. For `all` or a lis
 
 Paired mode then drops pipelines bundled by exactly one notation. It reports the support and sampled count of each dropped pipeline. It rejects an approval for any one-sided pipeline and checks bundling and word rules for the remaining sample. The `all` and list modes require support for every selected pipeline.
 
-Use `--expect-ids FILE` to check IDs after filtering and before dividing the sample into parts. Part `K/N` takes every Nth sampled case starting at K. A sample must contain at least one case.
+Part `K/N` takes every Nth sampled case starting at K. A sample must contain at least one case.
 
 Run different parts in parallel with one checkpoint directory. Its `run.json` records the ordered sample, part count and engine signatures. Each part writes its own journal. Use the same directory to resume a part. Use a fresh directory if the sample, part count or engine changes.
 
@@ -117,40 +117,9 @@ Standard output gives a raw JSON line per changed field with the pipeline, old a
 
 Use `--accepted FILE` to supply the accepted differences. Omit it to run without approvals.
 
-Each group has a reason and a list of changes. Each change gives a corpus ID, a field and its exact format 50 value. The corpus case supplies the pipeline and the format 49 pin. An ID and field pair occurs once in the list.
-
-```json
-[{
-  "reason": "The failing unit starts at its marker ba'e. The error points to the start of that unit.",
-  "changes": [{"id":"corpus.camxes.255","field":"at","new":1}]
-}]
-```
-
-The list holds `at` as a nonnegative integer, `words` as an array of strings, and `brackets` as a string. The change that first pins `values` in a case also adds that field to the shape of the list.
-
 The command validates the whole list against the input before sampling. Each part checks approvals for its own cases, using the current list on resume. A difference with comparison `pin49` always fails. Only a raw `notation` difference can use an approval. An unlisted difference is new, a different value is changed, and an unused approval for a completed case is stale.
 
-### Repair a difference
-
-> A new difference can come from an earlier change because added cases move the sample. After changing cases or grammar, run the affected pipelines without `--step`. Inspect both results. Fix defects or add agreed fields to tests/corpus-differences.json. See “Accepted differences” in tests/README.md.
-
-Run this command from the root. Replace `eberban/refgram` with the affected paired pipelines, separated by commas.
-
-```sh
-node tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines eberban/refgram --accepted tests/corpus-differences.json --workers 4
-```
-
-Use both corpus folders and the complete list. Leave out the step, length and part limits. For a Lojban pipeline, keep `--max-chars 1500` or use the heap of the full command below.
-
-Inspect both results, starting with the first differing stage and its grammar. A pin mismatch or a difference outside `at`, `words` and `brackets` is a defect and cannot go in the list.
-
-For an intentional change, get agreement on the exact fields. Copy only `id`, `field` and `new` from each approved `notation` line into its reason group. Add a group for a new cause. Investigate stale entries before removing them and any empty groups. Rerun the affected pipelines. Only the full comparison checks every live difference.
-
-```sh
-node --max-old-space-size=14336 tools/transition/corpus-compare.js tests/corpus tests/corpus-extra --pipelines paired --accepted tests/corpus-differences.json --workers 1 --checkpoint OUT > differences.jsonl
-```
-
-Use a fresh checkpoint for changed code or selection. Keep raw output outside the input folders. On the shared VM, prefix corpus runs with `HEAVY_PRIORITY=normal HEAVY_LABEL=gencmu/accepted-map /build/locks/run-heavy`.
+See [Accepted differences](../../tests/README.md#accepted-differences) for the file format and repair steps.
 
 ## Measure loads and parses
 
